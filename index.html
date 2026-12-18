@@ -1888,9 +1888,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     function loadProjectWbsSchedule() {
       const pid = APP_STATE.selectedProjectId;
       if (!pid) return;
+      const container = document.getElementById('ws-tab-content');
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res.success) return;
+          if (!res || res.success !== true) {
+            if (container) container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return project hierarchy and schedule data. Reopen this workspace or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.wbsData = res;
           const structurePanel = document.getElementById('wbs-structure-panels');
           const activityPanel = document.getElementById('schedule-activity-panel');
@@ -2422,9 +2426,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const pid = APP_STATE.selectedProjectId;
       if (!pid) return;
 
+      const container = document.getElementById('ws-tab-content');
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res.success) return;
+          if (!res || res.success !== true) {
+            if (container) container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return Gantt and baseline data. Reopen the schedule view or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.ganttData = res;
           const canManageControls = Boolean(res.canManageControls);
           const rollupControls = document.getElementById('gantt-rollup-controls');
@@ -3505,7 +3513,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res.success) return;
+          if (!res || res.success !== true) {
+            if (container) container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return registry data. Reopen this module or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.registryState = {
             key: registryKey,
             idCol: res.idCol,
@@ -3903,7 +3914,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res.success) return;
+          if (!res || res.success !== true) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return progress logs and weekly report data. Reopen this module or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.phase8State = {
             activeSubTab: APP_STATE.phase8State.activeSubTab || 'logs',
             project: res.project,
@@ -5052,7 +5066,10 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res.success) return;
+          if (!res || res.success !== true) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return procurement and financial monitoring data. Reopen this module or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.procFinState = {
             subtab: APP_STATE.procFinState.subtab || 'procurement',
             projectId: res.projectId,
@@ -6025,7 +6042,10 @@ button, input, select, textarea { min-height: 2.25rem; }
       const pid = APP_STATE.selectedProjectId || '';
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (!res || res.success !== true || typeof res.csvContent !== 'string') {
+            alert((res && res.error) || 'The server did not return a verified CSV export. No file was downloaded.');
+            return;
+          }
           triggerCsvDownload_(res.filename, res.csvContent);
         })
         .withFailureHandler(err => {
