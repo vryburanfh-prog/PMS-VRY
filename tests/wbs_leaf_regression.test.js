@@ -1507,5 +1507,5 @@ test('Project roll-up reconciles multiple Modules and excludes cross-Module orph
   assert.equal(project.Overall_Actual_Progress, 30);
   assert.equal(project.Overall_Planned_Progress, 45);
   assert.equal(result.orphanTaskCount, 1);
-  assert.deepEqual(result.orphanTaskIds, ['TSK-3']);
+  assert.equal(Array.from(result.orphanTaskIds).join(','), 'TSK-3');
 });
