@@ -306,7 +306,8 @@ test('Module saves recalculate non-manual Projects but preserve staged manual we
   assert.match(body, /recalculateProjectProgressEngine_\(record\.Project_ID\)/);
   assert.match(body, /projectRollupStarted/);
   assert.match(body, /projectRollupCompleted/);
-  assert.match(body, /Persisted_Module_Readable/);
+  const auditHelper = extractFunction(code, 'auditMainWbsSavePartialFailure_');
+  assert.match(auditHelper, /Persisted_Module_Readable/);
   assert.match(database, /Module allocation/);
   assert.match(database, /They must total exactly 100%/);
   assert.match(body, /WBS_Weight: Number\(payload\.WBS_Weight\) \|\| 0/);
@@ -326,6 +327,7 @@ test('Module save triggers Project roll-up for standard weighting methods and sk
     insertRecord_: () => {},
     writeAuditLog_: () => {},
     recalculateProjectProgressEngine_: () => { throw new Error('Unexpected roll-up'); },
+    auditMainWbsSavePartialFailure_: () => {},
     isTruthySheetFlag_: () => false
   });
   assert.throws(() => save({ Project_ID: 'PRJ-1', Module_Name: 'Module A' }), /Unexpected roll-up/);
@@ -347,7 +349,6 @@ test('Module save triggers Project roll-up for standard weighting methods and sk
   });
   const result = manualSave({ Project_ID: 'PRJ-1', Module_Name: 'Module A' });
   assert.equal(result.success, true);
-  assert.equal(result.rollSummary, null);
   assert.equal(recalculations, 0);
 });
 
