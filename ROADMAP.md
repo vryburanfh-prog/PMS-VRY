@@ -192,3 +192,31 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 **Next action:** implement the privileged, project-scoped direct Activity-leaf progress endpoint under the shared mutation lock, preserving Task-bearing read-only behavior and existing progress/status semantics. Then continue Activity reparent/delete guards and remaining recalculation coverage.
 
 **Repository checkpoint at source commit:** branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `70e8cdffad177c95dc61c6f0041697e4e8946c34` (2026-12-18T13:25:14Z); `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison at checkpoint reported 350 ahead / 0 behind. No other development branch was found (branch listing pagination completed).
+
+
+## WBS-LEAF-03 implementation increment — guarded leaf Activity progress (2026-12-18)
+
+**Source commit:** `6f19cd1c25d4a0f02b5e69539eaee74696771a82`  
+**Changed source:** `Code.gs` (blob `00394554eec35f3bcc481ecd03da8019ab3b479f`)
+
+- Added the server endpoint `apiUpdateLeafActivityProgress(projectId, subWbsId, updates)` for direct progress maintenance on a Sub_WBS Activity only while it has zero active Tasks.
+- The endpoint executes under the shared WBS mutation lock, validates the current active Activity and parent Module in the requested Project, and uses the existing privileged WBS role/permission path (`assertPrivilegedWbsRole_(..., 'edit')`).
+- Task-bearing Activities are rejected as derived/read-only; no Task progress is overwritten by an Activity-level edit.
+- Supports only the approved leaf fields: Planned_Progress, Actual_Progress, Status, Actual_Start_Date, Actual_Finish_Date and Remarks. Progress values are validated to 0–100; supplied dates must be valid YYYY-MM-DD calendar dates. No schema/header or quantity fields were added.
+- The update is recorded in existing Audit_Logs, followed by Project roll-up recalculation. If roll-up fails after persistence, a separate failure audit is written and the error is surfaced; no transaction guarantee is claimed.
+- Existing APIs and UI were not changed; this endpoint is backend-only and is not yet wired to the Activity editor or Gantt.
+
+### Verification
+- Full `Code.gs` source compiled with JavaScript `new Function(source)`: passed.
+- Static pre-commit assertions passed for unique endpoint insertion, shared lock, privileged permission, leaf-mode guard, 0–100 validation, date validation, roll-up call, audit action and schema/quantity neutrality.
+- No Apps Script runtime, live Sheets, identity/role, browser, concurrency, or deployment test was performed. No isolated behavioral test was claimed for this increment.
+
+### WBS-LEAF-03 remaining
+- Guard `apiSaveSubWbs` with the shared mutation lock; safely reparent its child Tasks' Module references, preflight manual-weight constraints, audit and recalculate affected parents.
+- Protect permanent deletion against Progress_Updates/dependency references and active children.
+- Complete mutation-triggered recalculation and audit coverage across Module/Activity/Task save, archive, restore, reparent, delete, weights, schedule edits and progress updates.
+- Add broader zero-cost source-level regression coverage before WBS-LEAF-03 closure.
+
+**Next action:** inspect and implement safe guarded Activity reparenting in `apiSaveSubWbs`; do not begin WBS-LEAF-04 UI until WBS-LEAF-03 backend and source-level regression coverage are complete.
+
+**Repository checkpoint:** development branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `6f19cd1c25d4a0f02b5e69539eaee74696771a82`; `main` remains protected and untouched. The current branch was verified as the only development branch (branch search pagination complete).
