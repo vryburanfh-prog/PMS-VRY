@@ -600,3 +600,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - PMO snapshot capture now requires explicit success and a snapshots array before replacing the displayed snapshot data.
 - No Apps Script API, payload, permission, stored data, business rule, or audit operation was changed. No automatic retries were added. Ambiguous transport outcomes still require inspection before retrying.
 - Targeted static source checks only. No browser, Apps Script runtime, email dispatch, trigger creation, or live Google Sheets verification was performed.
+
+
+### WP-UX05 continuation — data-loader and export failure visibility (2026-12-18)
+
+- Updated Project WBS/Schedule, Gantt/Baseline, Controls Registry, Progress/Weekly Reports, and Procurement/Financial Monitoring loaders to handle missing or unsuccessful success-callback payloads explicitly. Instead of silently retaining the loading state or stale content, each affected workspace now displays a clear in-view message and leaves the existing state unmodified.
+- Scoped CSV export now requires an explicit successful response with a string CSV payload before starting a download. An unsuccessful, empty, or malformed response displays an error and does not create a misleading empty download.
+- Existing API calls, payloads, permissions, business logic, and valid-response rendering were preserved. Transport failure handlers remain unchanged.
+- Static source checks only; no browser, Apps Script runtime, or live Sheets verification was performed.
