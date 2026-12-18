@@ -997,6 +997,18 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       return map[tabName] || '';
     }
 
+    function getFirstAccessibleProjectTab_() {
+      const access = (APP_STATE.ctx && APP_STATE.ctx.pageAccess) || {};
+      const buttons = Array.from(document.querySelectorAll('.proj-tab'));
+      const firstAllowed = buttons.find(btn => {
+        const label = btn.dataset.navLabel || btn.textContent.replace(/^\s*\d+\.\s*/, '').trim();
+        const pageKey = getPageKeyForProjectTab_(label);
+        return pageKey && access[pageKey] === true;
+      });
+      if (!firstAllowed) return '';
+      return firstAllowed.dataset.navLabel || firstAllowed.textContent.replace(/^\s*\d+\.\s*/, '').trim();
+    }
+
     function applyRoleNavigation_() {
       const access = (APP_STATE.ctx && APP_STATE.ctx.pageAccess) || {};
       const portfolio = document.getElementById('nav-portfolio');
@@ -1053,8 +1065,18 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       } else if (visibleView === 'project') {
         const selectedPageKey = getPageKeyForProjectTab_(APP_STATE.selectedProjectTab || '');
         if (!selectedPageKey || access[selectedPageKey] !== true) {
-          APP_STATE.selectedProjectTab = 'Project Overview';
-          selectProjectTab('Project Overview');
+          const fallbackTab = getFirstAccessibleProjectTab_();
+          if (fallbackTab) {
+            APP_STATE.selectedProjectTab = fallbackTab;
+            selectProjectTab(fallbackTab);
+          } else {
+            const fallback = ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
+            if (fallback) switchView(fallback);
+            else {
+              document.getElementById('view-project')?.classList.add('hidden');
+              document.getElementById('nav-project')?.removeAttribute('aria-current');
+            }
+          }
         }
       }
     }
@@ -1151,8 +1173,15 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       const financeAllowed = Boolean(APP_STATE.ctx && APP_STATE.ctx.pageAccess && APP_STATE.ctx.pageAccess.Financial_Monitoring);
       document.getElementById('subnav-finance').classList.toggle('hidden', !finEnabled || !financeAllowed);
 
+      const access = (APP_STATE.ctx && APP_STATE.ctx.pageAccess) || {};
+      const requestedTab = APP_STATE.selectedProjectTab || 'Project Overview';
+      const requestedKey = getPageKeyForProjectTab_(requestedTab);
+      const targetTab = requestedKey && access[requestedKey] === true
+        ? requestedTab
+        : 'Project Overview';
+
       switchView('project');
-      selectProjectTab(APP_STATE.selectedProjectTab || 'Project Overview');
+      selectProjectTab(targetTab);
     }
 
     function selectProjectTab(tabName) {
