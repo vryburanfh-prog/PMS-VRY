@@ -849,3 +849,9 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 - Reviewed Project Register and workload table containers: horizontal overflow wrappers are present; the Portfolio and Project Register tables have labelled keyboard-focusable regions, captions, and scoped column headers. No source change was warranted from this review alone; no pagination, row truncation, or chart-scope behavior was introduced.
 - Reconfirmed Cross-Module Work keeps a bounded first 150 matching rows while counting every match, preserving source order and the total matched count. This was retained rather than adding a second rendering architecture to an already bounded list.
 - These are static source observations, not browser viewport, keyboard, assistive-technology, chart-rendering, or performance benchmark results.
+
+### WP-UX05 / WP-UX06 continuation — Weekly Reports and Executive Dashboard output encoding (2026-12-18)
+
+- Source review found several API-backed text fields interpolated directly into HTML in the Weekly Reports cards and Executive Dashboard audit/portfolio tables. Added the existing HTML text encoder to Weekly Report form value attributes, report titles/periods/progress/content/lead/remarks, audit timestamp/actor/action/entity/summary, and executive portfolio project ID/name/status/latest-progress/over-allocation cells.
+- Preserved field selection, fallback labels, numeric formatting/calculations, row ordering, permission-gated actions, and existing layout. No API/server/data/permission/business-rule changes.
+- Static verification confirmed all identified dynamic text sinks in these two renderers use the established encoder. Encoder behavior was checked for ampersand, angle brackets, quotes, apostrophes, null, and ordinary text. This is a source-level output-encoding correction; browser rendering, Apps Script runtime, and live Sheets verification remain reserved for final acceptance.
