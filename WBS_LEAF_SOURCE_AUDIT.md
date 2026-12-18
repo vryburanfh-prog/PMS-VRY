@@ -430,3 +430,10 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 
 **Next bounded audit:** continue inventorying remaining Project/Progress mutation paths and cross-check API callers for the new partial-failure behavior. In particular, inspect any Project Register create/update callers and confirm the returned Project object and approval/application messages remain consistent. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked; WP-UX01–WP-UX06 remain frozen. Final browser, Apps Script runtime, live Sheets and identity/role acceptance remains reserved for the user and Not Tested.
 
+
+
+### Project/Progress API caller cross-check — 2026-12-18
+
+- Static inspection of `index.html` confirms Project Register create/update share the same success callback and the server response shape remains `{ success: true, project }`; server exceptions flow to the existing failure callback. No caller contract adjustment was required.
+- Progress Log review validates `res.success` and matching `Log_ID` before refreshing. Its failure callback currently displays an error but does not refresh the log list. Because approval can persist while schedule application fails, the displayed status may remain stale after such an error. **Deferred to the already-blocked WBS-LEAF-04 targeted UI alignment**, not treated as a new UX work package or WP-UX07. Until then, refresh and inspect the log's Approval_Status and Audit_Logs before retrying; do not infer that approval failed from the UI error alone.
+- Progress Log submission currently refreshes after success; no UI behavior or API payload was changed in this source audit.
