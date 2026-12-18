@@ -221,7 +221,8 @@ test('Activity reparent synchronizes child Task Module references with compensat
   assert.match(save, /child Task has an inconsistent Project or Module reference/);
   assert.match(save, /assertManualWbsWeightsAfterActivityReparent_/);
   assert.match(save, /batchUpdateRecordsById_\(DB_CONFIG\.TABS\.ACTIVITIES/);
-  assert.match(save, /compensateActivityReparentTaskReferences_/);\n  assert.match(extractFunction(code, 'compensateActivityReparentTaskReferences_'), /ACTIVITY_REPARENT_COMPENSATION_FAILED/);
+  assert.match(save, /compensateActivityReparentTaskReferences_/);
+  assert.match(extractFunction(code, 'compensateActivityReparentTaskReferences_'), /ACTIVITY_REPARENT_COMPENSATION_FAILED/);
   assert.match(save, /REPARENT_TASK_WITH_ACTIVITY/);
   assert.match(save, /REPARENT_SUB_WBS/);
   assert.match(save, /recalculateProjectProgressEngine_\(record\.Project_ID\)/);
