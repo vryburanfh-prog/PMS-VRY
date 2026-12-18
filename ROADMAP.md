@@ -68,7 +68,7 @@ The binding rules are documented in [WBS_LEAF_EXECUTION_CONTRACT.md](WBS_LEAF_EX
 | WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **In Progress — 67 passed; coverage expansion remains** |
 | WBS-LEAF-06 | Documentation and closure | Final evidence, residual risk, handoff and user-led acceptance record. | Not started |
 
-Work sequentially. WBS-LEAF-01 and WBS-LEAF-02 are complete. WBS-LEAF-03 may now implement the backend contract. Do not begin WBS-LEAF-04 UI work until backend behavior and source-level regression coverage are in place.
+Work sequentially. WBS-LEAF-01 through WBS-LEAF-03 are complete at source level. WBS-LEAF-04 is now authorized to implement only the targeted execution-mode UI/report behavior; WBS-LEAF-05 continues regression and reconciliation coverage in parallel.
 
 ## 6. Required source audit coverage
 
