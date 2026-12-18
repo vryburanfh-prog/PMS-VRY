@@ -762,3 +762,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - Consolidated closed-record counting, module-specific alert counting, and (for Risks) matrix bucket aggregation into one pass over the record collection. The matrix now consumes the precomputed buckets rather than filtering and iterating a second time.
 - Preserved each module's exact existing status/date comparisons, case/trim behavior, risk-score parsing and default score, matrix eligibility, alert definitions, and KPI outputs. No API, server code, payload, stored data, permissions, dependencies, or business rules changed.
 - Deterministic old-versus-new fixture parity passed for Risks, Permits, Milestones, Issues, and Approvals. Closed counts, alert counts, and all Risk Matrix buckets matched exactly. This is source-level fixture validation, not browser rendering, Apps Script runtime, or live Sheets verification.
+
+
+### WP-UX06 continuation — Record Details reference indexing (2026-12-18)
+
+- The shared read-only Record Details modal previously rebuilt combined WBS arrays and repeatedly searched Projects, Modules, Activities, Tasks, and workload assignments while rendering each reference field.
+- Added a per-render lookup builder with first-match Maps for Projects, Modules, Activities, Tasks, employees, and assignments. The server-provided reference-name directory retains precedence.
+- Preserved source collection precedence, first-match behavior for duplicate IDs, fallback name-field order, directory precedence, key-to-entity mapping, and blank fallback for unresolved references. Maps are rebuilt for each modal render. No API, server, stored data, permissions, or business rules changed.
+- Deterministic old-versus-new parity passed across 108 cases (nine reference-field types × 12 IDs), including duplicates, directory overrides, fallback names, and unresolved IDs. Static assertions confirmed one-time map construction and no repeated collection `.find()` calls in the resolver.
+- Browser modal rendering, Apps Script runtime, and live Google Sheets checks remain reserved for final acceptance.
