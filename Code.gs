@@ -1430,6 +1430,46 @@ function assertManualWbsWeightsAfterActivityReparent_(projectId, subWbsId, targe
   });
 }
 
+function compensateActivityReparentTaskReferences_(ctx, activityId, projectId, taskRows, oldParentId, stage, originalError) {
+  const result = { attempted: false, completed: false, changedCount: 0, expectedCount: (taskRows || []).length, error: '' };
+  if (!taskRows || !taskRows.length) return result;
+  result.attempted = true;
+  try {
+    result.changedCount = batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', taskRows.map(task =>
+      ({ id: task.Activity_ID, updates: { Main_WBS_ID: oldParentId } })));
+    result.completed = result.changedCount === result.expectedCount;
+    if (!result.completed) result.error = 'Compensation updated ' + result.changedCount + ' of ' + result.expectedCount + ' child Tasks.';
+  } catch (rollbackError) {
+    result.error = String(rollbackError && rollbackError.message || rollbackError);
+  }
+  if (!result.completed) {
+    try {
+      writeAuditLog_(ctx, 'ACTIVITY_REPARENT_COMPENSATION_FAILED', 'WBS_Schedule', activityId, null, {
+        Activity_ID: activityId, Project_ID: projectId, Stage: stage,
+        Expected_Task_Count: result.expectedCount, Restored_Task_Count: result.changedCount,
+        Compensation_Error: result.error, Original_Error: String(originalError && originalError.message || originalError || '')
+      }, 'Child Task Module-reference compensation was incomplete; reconcile Activity and Task parent references.');
+    } catch (auditError) { /* Preserve the original reparent failure. */ }
+  }
+  return result;
+}
+
+function auditActivityReparentPartialFailure_(ctx, activityId, projectId, stage, flags, originalError, compensation, persistedParentId) {
+  try {
+    writeAuditLog_(ctx, 'ACTIVITY_REPARENT_PARTIAL_FAILURE', 'WBS_Schedule', activityId, null, {
+      Activity_ID: activityId, Project_ID: projectId, Persistence_Stage: stage,
+      Child_Task_Count: Number(flags && flags.childTaskCount) || 0,
+      Child_Task_References_Updated: Boolean(flags && flags.childTaskReferencesUpdated),
+      Child_Task_Audits_Completed: Boolean(flags && flags.childTaskAuditsCompleted),
+      Activity_Save_Completed: Boolean(flags && flags.activitySaveCompleted),
+      Activity_Audit_Completed: Boolean(flags && flags.activityAuditCompleted),
+      Persisted_Parent_Main_WBS_ID: persistedParentId || '',
+      Compensation: compensation || null,
+      Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'Activity reparent encountered a partial failure; reconcile Activity and child Task parent references before retrying.');
+  } catch (auditError) { /* Preserve the original reparent failure. */ }
+}
+
 function apiSaveSubWbsLocked_(payload) {
   if (!payload || typeof payload !== 'object') throw new Error('Activity payload is required.');
   const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
@@ -1510,41 +1550,52 @@ function apiSaveSubWbsLocked_(payload) {
   };
 
   if (isReparent && childTasks.length) {
-    const updates = childTasks.map(task => ({ id: task.Activity_ID, updates: { Main_WBS_ID: newParentId } }));
-    const changed = batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', updates);
-    if (changed !== childTasks.length) {
-      try {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', childTasks.map(task =>
-          ({ id: task.Activity_ID, updates: { Main_WBS_ID: oldParentId } })));
-      } catch (rollbackError) {
-        writeAuditLog_(ctx, 'ACTIVITY_REPARENT_COMPENSATION_FAILED', 'WBS_Schedule', subWbsId,
-          existing, null, 'Child Task Module-reference compensation failed: ' + rollbackError.message);
-      }
-      throw new Error('Activity reparent aborted: not all child Task references could be updated. A compensation attempt was made; inspect the audit history before retrying.');
-    }
-    childTasks.forEach(task => writeAuditLog_(ctx, 'REPARENT_TASK_WITH_ACTIVITY', 'WBS_Schedule',
-      task.Activity_ID, task, Object.assign({}, task, { Main_WBS_ID: newParentId }),
-      'Updated Task Module reference with its Activity reparent'));
-  }
-
-  if (isUpdate) {
-    let res;
+    const flags = { childTaskCount: childTasks.length, childTaskReferencesUpdated: false, childTaskAuditsCompleted: false, activitySaveCompleted: false, activityAuditCompleted: false };
+    let stage = 'CHILD_TASK_BATCH_UPDATE';
     try {
-      res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
-    } catch (saveError) {
-      if (isReparent && childTasks.length) {
-        try {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', childTasks.map(task =>
-            ({ id: task.Activity_ID, updates: { Main_WBS_ID: oldParentId } })));
-        } catch (rollbackError) {
-          writeAuditLog_(ctx, 'ACTIVITY_REPARENT_COMPENSATION_FAILED', 'WBS_Schedule', subWbsId,
-            existing, null, 'Activity save failed and child Task Module-reference compensation also failed: ' + rollbackError.message);
-        }
-      }
-      throw saveError;
+      const updates = childTasks.map(task => ({ id: task.Activity_ID, updates: { Main_WBS_ID: newParentId } }));
+      const changed = batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', updates);
+      if (changed !== childTasks.length) throw new Error('Activity reparent aborted: only ' + changed + ' of ' + childTasks.length + ' child Task references were updated.');
+      flags.childTaskReferencesUpdated = true;
+      stage = 'CHILD_TASK_AUDIT';
+      childTasks.forEach(task => writeAuditLog_(ctx, 'REPARENT_TASK_WITH_ACTIVITY', 'WBS_Schedule',
+        task.Activity_ID, task, Object.assign({}, task, { Main_WBS_ID: newParentId }),
+        'Updated Task Module reference with its Activity reparent'));
+      flags.childTaskAuditsCompleted = true;
+    } catch (reparentError) {
+      const compensation = compensateActivityReparentTaskReferences_(ctx, subWbsId, payload.Project_ID, childTasks, oldParentId, stage, reparentError);
+      auditActivityReparentPartialFailure_(ctx, subWbsId, payload.Project_ID, stage, flags, reparentError, compensation, oldParentId);
+      throw reparentError;
     }
-    writeAuditLog_(ctx, isReparent ? 'REPARENT_SUB_WBS' : 'UPDATE_SUB_WBS', 'WBS_Schedule',
-      record.Sub_WBS_ID, res.previous, res.updated, isReparent ? 'Reparented Activity' : 'Updated Sub WBS');
+    let activityRes;
+    stage = 'ACTIVITY_UPDATE';
+    try {
+      activityRes = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
+      flags.activitySaveCompleted = true;
+      stage = 'ACTIVITY_AUDIT';
+      writeAuditLog_(ctx, 'REPARENT_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID,
+        activityRes.previous, activityRes.updated, 'Reparented Activity');
+      flags.activityAuditCompleted = true;
+    } catch (activitySaveError) {
+      let persistedParentId = '';
+      let parentReadSucceeded = false;
+      try {
+        const persistedActivity = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subWbsId);
+        persistedParentId = String(persistedActivity && persistedActivity.Parent_Main_WBS_ID || '').trim();
+        parentReadSucceeded = Boolean(persistedActivity);
+      } catch (readError) { /* An unreadable state is uncertain; do not compensate speculatively. */ }
+      let compensation = { attempted: false, completed: false, expectedCount: childTasks.length, changedCount: 0, error: '' };
+      if (parentReadSucceeded && persistedParentId !== newParentId) {
+        compensation = compensateActivityReparentTaskReferences_(ctx, subWbsId, payload.Project_ID, childTasks, oldParentId, stage, activitySaveError);
+      } else if (!parentReadSucceeded) {
+        compensation.error = 'Activity parent state could not be read; child Task references were not changed again.';
+      }
+      auditActivityReparentPartialFailure_(ctx, subWbsId, payload.Project_ID, stage, flags, activitySaveError, compensation, persistedParentId);
+      throw activitySaveError;
+    }
+  } else if (isUpdate) {
+    const res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
+    writeAuditLog_(ctx, 'UPDATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, res.previous, res.updated, 'Updated Sub WBS');
   } else {
     insertRecord_(DB_CONFIG.TABS.SUB_WBS, record);
     writeAuditLog_(ctx, 'CREATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, null, record, 'Created Sub WBS');
