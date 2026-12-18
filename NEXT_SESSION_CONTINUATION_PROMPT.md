@@ -320,3 +320,16 @@ Both public API signatures, response shapes, audit actions, field payloads and U
 Static checks: complete `Code.gs` and `Database.gs` parsed with `new Function(source)`; targeted source assertions passed. No Apps Script runtime, live Sheets, browser, concurrency or identity test.
 
 **Next action:** inspect and reconcile the Project Register's `apiUpdateProject` path, which can write `Progress_Method` directly without the shared lock or roll-up. Then finish the remaining schedule/progress mutation audit and deterministic source-level regression coverage. Keep WBS-LEAF-04 blocked until WBS-LEAF-03 is closed. Preserve the manual-weight staging constraint and do not auto-normalize.
+
+
+## Latest WBS-LEAF-03 checkpoint — Project weighting-method path (2026-12-18)
+
+Current branch: `pms-modernization/workspace-actions-and-compact-forms`. Starting HEAD: `01e5e683f3a15b71e7bce1a6c303d357ddb62a75`.
+
+Commits:
+- `56ffee2100110274034d444710441ebc0d7dda3e`: serialize `apiUpdateProject`; if `Progress_Method` actually changes, recalculate the Project under the same lock. On roll-up failure, restore the previous method and audit `ROLLBACK_PROGRESS_METHOD_CHANGE`.
+- `3dfc2da7bb50da0df85af3f519e208db3a4691c8`: apply the same prior-method restoration to `apiRecalculateWeightedProgress` when a method-change roll-up fails.
+
+`Code.gs` syntax and targeted static assertions passed. No Apps Script runtime, browser, concurrency or live Sheet test. Compensation is not a transaction; other Project Register fields may have persisted if the method-change roll-up fails.
+
+**Next action:** finish inventory of all schedule/progress mutation endpoints, verify lock and recalculation requirements for each writer, then add dependency-free deterministic source-level regression coverage. Do not start WBS-LEAF-04 until WBS-LEAF-03 closure evidence is complete.
