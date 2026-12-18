@@ -371,3 +371,12 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - All secondary audit writes are best-effort and do not mask the original reparent failure. Compensation is not transactional; it can itself partially fail. Manual reconciliation is required for uncertain/incomplete states.
 - Five regression tests added. GitHub Actions run 50318144486 passed 32/32, 0 failed, 0 skipped, Node 20; checkout SHA 7c0bb70925b09633c1e9d155e012478afed24bf0 verified from job logs.
 - Remaining: Sub-WBS create/update partial persistence, weighted-method rollback/audit failures, and archive/delete roll-up/audit failure paths. No live Sheets fault injection, schema change, deployment or merge.
+
+## 2026-12-18 — Weighted rollback and archive/delete failure paths
+
+- apiRecalculateWeightedProgressLocked_ now catches rollback update and rollback-audit errors separately. A secondary failure emits PROGRESS_METHOD_CHANGE_ROLLBACK_FAILED where possible and does not replace the original roll-up failure. The caller receives a distinct message if the previous method could not be restored versus restored but audit failed.
+- apiSetWbsRecordArchivedLocked_ records stage flags for record write, primary archive/restore audit, Project roll-up and execution-mode transition audit. WBS_MUTATION_PARTIAL_FAILURE provides reconciliation detail. WBS_ARCHIVE_ROLLUP_FAILED is best-effort and does not mask the roll-up exception.
+- apiDeleteWbsRecordLocked_ records delete/audit stage failure and wraps DELETE_WBS_ROLLUP_FAILED audit best-effort, preserving the original roll-up error.
+- Four regression tests added for archive/restore/delete failure-stage behavior. Actions run 50318628455 passed **38/38**, 0 failed, 0 skipped, Node 20; checkout SHA 05e40f555604be76858b953d7228a3af6064e142 verified in job logs.
+- Together with Activity reparent compensation, these changes add reconciliation visibility but do not provide transactions or guarantee rollback across Google Sheets writes.
+- Remaining source review: Sub-WBS create/update persistence/audit failure, initial Progress_Method update uncertain outcome, final recalculation audit failure, and Project archive/restore partial failures. No live Sheets fault injection, schema change, deployment or merge.
