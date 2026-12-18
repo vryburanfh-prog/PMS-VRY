@@ -364,3 +364,8 @@ Continue only on `pms-modernization/workspace-actions-and-compact-forms` in `vry
 Recent commits: `2d6d4d91eeeb24e6e1d917fb9781d19185770c50` adds Progress Log evidence-only/team-member immutability source coverage; `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8` adds the free, dependency-free GitHub Actions runner (`.github/workflows/wbs-leaf-regression.yml`, Node 20, `node --test tests/wbs_leaf_regression.test.js`). Run `50311978906` was queued. **First action: fetch its current status, jobs, step summaries and logs; record the actual result.**
 
 Then continue the source audit and regression suite: first/last active Task mode transitions and snapshot preservation; archive/restore parent-child guards; same-Project Activity reparent and compensation/audit; manual and automatic weight roll-up; baseline lock; Progress Log stale/duplicate/failure paths. Keep WBS-LEAF-03 and WBS-LEAF-05 In Progress until verified. Do not start WBS-LEAF-04 UI until backend source audit and regression coverage are complete. Browser, Apps Script runtime, live Sheets and identity/role acceptance remain reserved for the user's final stage.
+
+
+## 2026-12-18 — GitHub Actions result
+
+Workflow run `50311978906` is now **successful**: 12 passed, 0 failed, 0 skipped. Node 20 test duration was 74.47 ms; logs and checkout SHA `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8` were inspected. Continue broadening tests and source audit; do not treat this as Apps Script/runtime/live Sheets acceptance.
