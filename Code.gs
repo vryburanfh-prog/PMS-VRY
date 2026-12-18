@@ -819,6 +819,28 @@ function apiUpdateProject(projectId, updates, reason) {
   });
 }
 
+function auditProjectUpdatePartialFailure_(ctx, projectId, stage, previousRecord, attemptedRecord, persistedRecord, persistedReadSucceeded, originalError, rollupCompleted) {
+  try {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
+    writeAuditLog_(ctx, 'PROJECT_UPDATE_PARTIAL_FAILURE', 'Projects', projectId,
+      clean(previousRecord), {
+        Persistence_Stage: stage,
+        Attempted_Record: clean(attemptedRecord),
+        Persisted_Record: clean(persistedRecord),
+        Persisted_State_Readable: Boolean(persistedReadSucceeded),
+        Weighted_Rollup_Completed: Boolean(rollupCompleted),
+        Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+      }, 'Project update or its audit did not complete cleanly; inspect the persisted Project record and related roll-up/audit state before retrying.');
+  } catch (auditError) {
+    // Preserve the original Project update or audit failure.
+  }
+}
+
 function apiUpdateProjectLocked_(projectId, updates, reason) {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   updates = updates || {};
@@ -838,34 +860,96 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   });
   cleanUpdates.Updated_At = getNowTimestamp_();
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, cleanUpdates);
-  const previousMethod = String(result.previous.Progress_Method || 'Approved Activity Weights').trim();
-  const updatedMethod = String(result.updated.Progress_Method || 'Approved Activity Weights').trim();
-  if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method') && previousMethod !== updatedMethod) {
+  const projectBefore = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!projectBefore) throw new Error('Project not found: ' + projectId);
+  const previousMethod = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
+  const requestedMethod = Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')
+    ? String(cleanUpdates.Progress_Method || 'Approved Activity Weights').trim()
+    : previousMethod;
+  const methodChanged = requestedMethod !== previousMethod;
+
+  // Enforce the additional WBS permission before persisting any Project Register fields.
+  const progressCtx = methodChanged
+    ? assertPermission_('WBS_Schedule', 'edit', projectId)
+    : null;
+
+  let result;
+  try {
+    result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, cleanUpdates);
+  } catch (projectWriteError) {
+    let persistedProject = null;
+    let persistedReadSucceeded = false;
     try {
-      const progressCtx = assertPermission_('WBS_Schedule', 'edit', projectId);
-      const summary = recalculateProjectProgressEngine_(String(projectId).trim());
-      writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', projectId, null, summary,
-        'Project Register weighting method changed from ' + previousMethod + ' to ' + updatedMethod);
-    } catch (error) {
-      const rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
-        Progress_Method: result.previous.Progress_Method,
-        Updated_At: getNowTimestamp_()
-      });
-      writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', projectId,
-        result.updated, rollback.updated,
-        'Weighting-method roll-up failed; restored the previous method. Cause: ' + String(error && error.message || error));
-      throw new Error('Progress weighting method was not changed because its roll-up failed. The previous method was restored. ' + String(error && error.message || error));
+      persistedProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+      persistedReadSucceeded = Boolean(persistedProject);
+    } catch (readError) {
+      // Persisted outcome remains unknown; do not retry or compensate speculatively.
+    }
+    auditProjectUpdatePartialFailure_(ctx, projectId, 'PROJECT_ROW_WRITE',
+      projectBefore, cleanUpdates, persistedProject, persistedReadSucceeded, projectWriteError, false);
+    throw projectWriteError;
+  }
+
+  let rollupSummary = null;
+  if (methodChanged) {
+    try {
+      rollupSummary = recalculateProjectProgressEngine_(String(projectId).trim());
+    } catch (rollupError) {
+      let rollback = null;
+      let rollbackError = null;
+      let rollbackAuditError = null;
+      try {
+        rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
+          Progress_Method: projectBefore.Progress_Method,
+          Updated_At: getNowTimestamp_()
+        });
+      } catch (error) {
+        rollbackError = error;
+      }
+      if (!rollbackError) {
+        try {
+          writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', projectId,
+            result.updated, rollback && rollback.updated,
+            'Weighting-method roll-up failed; restored the previous method. Cause: ' + String(rollupError && rollupError.message || rollupError));
+        } catch (error) {
+          rollbackAuditError = error;
+        }
+      }
+      if (rollbackError || rollbackAuditError) {
+        auditProgressMethodRollbackFailure_(ctx, projectId, previousMethod, requestedMethod,
+          rollbackError ? 'METHOD_ROLLBACK' : 'ROLLBACK_AUDIT', rollupError, rollbackError, rollbackAuditError);
+      }
+      if (rollbackError) {
+        throw new Error('Project fields were saved, but weighted recalculation failed and restoring the previous Progress_Method also failed. Inspect Project ' + projectId + ' before retrying. Rollback error: ' + String(rollbackError && rollbackError.message || rollbackError) + '. Original roll-up error: ' + String(rollupError && rollupError.message || rollupError));
+      }
+      if (rollbackAuditError) {
+        throw new Error('Project fields were saved and the previous Progress_Method was restored, but its rollback audit failed. Inspect Project ' + projectId + ' audit history. Original roll-up error: ' + String(rollupError && rollupError.message || rollupError));
+      }
+      throw new Error('Project fields were saved, but the Progress_Method was restored because its weighted roll-up failed. ' + String(rollupError && rollupError.message || rollupError));
+    }
+
+    try {
+      writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', projectId, null, rollupSummary,
+        'Project Register weighting method changed from ' + previousMethod + ' to ' + requestedMethod);
+    } catch (recalculationAuditError) {
+      auditWeightedRecalculationAuditFailure_(progressCtx, projectId, rollupSummary, recalculationAuditError);
+      auditProjectUpdatePartialFailure_(ctx, projectId, 'WEIGHTED_ROLLUP_COMPLETED_AUDIT_FAILED',
+        result.previous, result.updated, result.updated, true, recalculationAuditError, true);
+      throw recalculationAuditError;
     }
   }
-  writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated, reason || 'Updated project details');
 
-  return { success: true, project: result.updated };
+  try {
+    writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated,
+      reason || 'Updated project details');
+  } catch (projectAuditError) {
+    auditProjectUpdatePartialFailure_(ctx, projectId, 'PROJECT_PRIMARY_AUDIT',
+      result.previous, result.updated, result.updated, true, projectAuditError, Boolean(methodChanged));
+    throw projectAuditError;
+  }
+
+  return { success: true, project: result.updated, rollupSummary: rollupSummary };
 }
-
-/**
- * Archives or restores a project (soft-delete protection).
- */
 function apiArchiveProject(projectId, archiveFlag, reason) {
   return withWbsExecutionMutationLock_(function () {
     return apiArchiveProjectLocked_(projectId, archiveFlag, reason);
