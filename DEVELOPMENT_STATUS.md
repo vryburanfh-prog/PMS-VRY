@@ -218,3 +218,15 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - No HTML, JavaScript, form IDs, event handlers, responsive breakpoints, dark-theme selectors, or reduced-motion rules were changed in this edit.
 - Verification limitation: static source/cascade review only. No browser rendering, visual regression, keyboard execution, Apps Script runtime, or live-data test was performed.
 - WP-UX01 remains **In Progress**. Next: inspect table/data-display CSS and responsive overflow behavior; do not consolidate selectors that differ by theme or media scope without a verified cascade analysis.
+
+
+### WP-UX01 continuation — table/data-display CSS audit (2026-12-18)
+
+- Audited the table presentation rules, sticky header styling, row hover/transition treatment, dark-theme overrides, and horizontal overflow behavior.
+- Removed the earlier superseded global table typography/header block and the earlier row-hover color. The later table rules already define the effective width, numeric alignment, sticky header position/layer/background/typography, row separators, and hover color.
+- Retained the row transition rule because it is not superseded by the later row separator/hover declarations. Retained the dark-theme table header and row-hover overrides.
+- Preserved the responsive table minimum widths (620px and 650px in their respective media scopes) and `.overflow-x-auto` max-width constraints. These intentionally allow wide tables to scroll horizontally rather than compressing dense columns; no responsive breakpoint or overflow wrapper was changed.
+- Implementation commit: `040d868c45ba0fdd8b060107dc8553fb479a8b97`.
+- Static verification: primary stylesheet is now 156 parsed rule blocks (from 159 before this edit). One canonical global table base rule and one canonical table-header rule remain; the two responsive table minimum-width rules remain in their respective media scopes. Dark-theme overrides remain present.
+- No HTML, JavaScript, table markup, data logic, responsive breakpoints, or theme logic was changed. No browser rendering, visual regression, keyboard, Apps Script runtime, or live-data test was performed.
+- WP-UX01 remains **In Progress**. Next: review remaining breakpoint duplication and theme/reduced-motion consistency; only consolidate when media scope and cascade equivalence are proven.
