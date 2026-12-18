@@ -1051,6 +1051,12 @@ function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archive
 
 /** Permanently delete a WBS record only when no dependent records remain. */
 function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiDeleteWbsRecordLocked_(recordType, recordId, projectId, reason);
+  });
+}
+
+function apiDeleteWbsRecordLocked_(recordType, recordId, projectId, reason) {
   const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
   const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
   const type = String(recordType || '').toLowerCase();
@@ -1059,20 +1065,45 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
   assertRecordProjectOwnership_(existing, projectId, type + ' record');
   const pid = String(projectId).trim();
+  const progressLogs = getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES) || [];
+  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
   if (type === 'main') {
-    const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
-    const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
-    if (hasSubs || hasActs) throw new Error('Cannot delete this Module because it still has Activities or Tasks. Archive it instead, or remove its child records first.');
+    const hasSubs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(r =>
+      String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
+    const hasTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(r =>
+      String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
+    const hasLogs = progressLogs.some(log => String(log.Project_ID) === pid && String(log.Main_WBS_ID || '') === String(recordId));
+    if (hasSubs || hasTasks || hasLogs) {
+      throw new Error('Cannot permanently delete this Module while child records or Progress Log history reference it. Archive it instead.');
+    }
   } else if (type === 'sub') {
-    const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
-    if (hasActs) throw new Error('Cannot delete this Activity because it still has Tasks. Archive it instead, or remove its child tasks first.');
+    const hasTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(r =>
+      String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
+    const hasLogs = progressLogs.some(log => String(log.Project_ID) === pid && String(log.Sub_WBS_ID || '') === String(recordId));
+    if (hasTasks || hasLogs) {
+      throw new Error('Cannot permanently delete this Activity while child Tasks or Progress Log history reference it. Archive it instead.');
+    }
   } else {
-    const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
-    if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
+    const hasLogs = progressLogs.some(log =>
+      String(log.Project_ID) === pid && String(log.Activity_ID || '') === String(recordId));
+    const hasDependencies = dependencies.some(dep =>
+      String(dep.Project_ID) === pid &&
+      (String(dep.Predecessor_ID || '') === String(recordId) || String(dep.Successor_ID || '') === String(recordId)));
+    if (hasLogs || hasDependencies) {
+      throw new Error('Cannot permanently delete this Task while Progress Log or schedule dependency history references it. Archive it instead.');
+    }
   }
   const previous = deleteRecordById_(cfg[0], cfg[1], recordId);
   writeAuditLog_(ctx, 'DELETE_WBS_RECORD', 'WBS_Structure', recordId, previous, null, reason || 'Deleted WBS record');
-  return { success: true, recordType: type, recordId: String(recordId) };
+  let rollSummary = null;
+  try {
+    rollSummary = recalculateProjectProgressEngine_(pid);
+  } catch (rollupError) {
+    writeAuditLog_(ctx, 'DELETE_WBS_ROLLUP_FAILED', 'WBS_Structure', recordId, previous, null,
+      'WBS record was deleted but Project roll-up failed: ' + rollupError.message);
+    throw rollupError;
+  }
+  return { success: true, recordType: type, recordId: String(recordId), rollSummary: rollSummary };
 }
 
 function assertScheduleActivityPermission_(projectId, action, existingActivity) {
