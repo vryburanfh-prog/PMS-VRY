@@ -6685,13 +6685,15 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (!res || !body) return;
 
       const activePid = APP_STATE.selectedProjectId || '';
-      const filtered = (res.items || []).filter(it => {
-        if (!st.onlyActiveProject || !activePid) return true;
-        return it.projectId === activePid;
+      const filtered = [];
+      let overdueFiltered = 0;
+      let dueSoonFiltered = 0;
+      (res.items || []).forEach(item => {
+        if (st.onlyActiveProject && activePid && item.projectId !== activePid) return;
+        filtered.push(item);
+        if (item.riskLevel === 'OVERDUE') overdueFiltered++;
+        else if (item.riskLevel === 'DUE_SOON') dueSoonFiltered++;
       });
-
-      const overdueFiltered = filtered.filter(i => i.riskLevel === 'OVERDUE').length;
-      const dueSoonFiltered = filtered.filter(i => i.riskLevel === 'DUE_SOON').length;
 
       body.innerHTML = `
         <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap items-end justify-between gap-3">
@@ -6770,7 +6772,6 @@ button, input, select, textarea { min-height: 2.25rem; }
         </div>
       `;
     }
-
     function copyScheduleRiskDigest_() {
       const text = APP_STATE.scheduleRiskState.data?.digestText || '';
       if (!text) return;
