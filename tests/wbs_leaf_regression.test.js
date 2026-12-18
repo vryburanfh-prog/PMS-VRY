@@ -151,6 +151,9 @@ test('dedicated weighted recalculation restores prior method when roll-up fails'
   assert.match(body, /try\s*\{\s*summary = recalculateProjectProgressEngine_\(/);
   assert.match(body, /Progress_Method: projectBefore\.Progress_Method/);
   assert.match(body, /ROLLBACK_PROGRESS_METHOD_CHANGE/);
+  assert.match(body, /rollbackError/);
+  assert.match(body, /rollbackAuditError/);
+  assert.match(body, /auditProgressMethodRollbackFailure_/);
 });
 
 test('manual WBS weighting validates each immediate-child allocation without normalization', () => {
@@ -613,4 +616,31 @@ test('Activity reparent failure audit cannot mask the original error', () => {
     writeAuditLog_: () => { throw new Error('Audit sheet unavailable'); }
   });
   assert.doesNotThrow(() => audit({}, 'ACT-1', 'PRJ-1', 'ACTIVITY_UPDATE', {}, new Error('Original update failure'), {}, 'MOD-OLD'));
+});
+
+
+test('weighted-method rollback failure is audited without masking the original roll-up failure', () => {
+  const audit = sourceFunction(code, 'auditProgressMethodRollbackFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit service unavailable'); }
+  });
+  assert.doesNotThrow(() => audit({}, 'PRJ-1', 'Old Method', 'New Method', 'METHOD_ROLLBACK',
+    new Error('Roll-up failed'), new Error('Rollback failed'), null));
+  const body = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
+  assert.match(body, /catch \(failure\) \{\s*rollbackError = failure/);
+  assert.match(body, /catch \(failure\) \{\s*rollbackAuditError = failure/);
+  assert.match(body, /Weighted recalculation failed and restoring the previous Progress_Method also failed/);
+  assert.match(body, /The previous Progress_Method was restored, but its rollback audit failed/);
+});
+
+test('weighted-method rollback failure audit includes original and compensation errors', () => {
+  let args;
+  const audit = sourceFunction(code, 'auditProgressMethodRollbackFailure_', {
+    writeAuditLog_: (...values) => { args = values; }
+  });
+  audit({}, 'PRJ-1', 'Old Method', 'New Method', 'ROLLBACK_AUDIT',
+    new Error('Roll-up failed'), null, new Error('Rollback audit failed'));
+  assert.equal(args[1], 'PROGRESS_METHOD_CHANGE_ROLLBACK_FAILED');
+  assert.equal(args[5].Persistence_Stage, 'ROLLBACK_AUDIT');
+  assert.equal(args[5].Original_Rollup_Error, 'Roll-up failed');
+  assert.equal(args[5].Rollback_Audit_Error, 'Rollback audit failed');
 });
