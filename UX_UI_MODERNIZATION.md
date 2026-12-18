@@ -792,3 +792,8 @@ Consolidated Workload view over-allocation counting and average active utilizati
 ### WP-UX06 continuation — bounded Cross-Module Work rendering (2026-12-18)
 
 The Cross-Module Work panel previously materialized all matching records in a filtered array and then sliced the first 150 for display. The renderer now counts all matches while retaining only the first 150 rows in source order, avoiding an additional full-size intermediate array for large result sets. Active-project, module, risk-state, and search predicates, predicate semantics/order, empty state, 150-row display cap, row content/actions, and visible ordering are unchanged. Deterministic old-versus-new fixture parity covered filter combinations and 0/1/150/151/400 matches with identical counts and row identities/order. No API, server, data, permissions, or business rules changed. Browser/runtime/live Sheets checks remain deferred to final acceptance.
+
+
+### WP-UX06 continuation — Admin Users project-reference indexing (2026-12-18)
+
+Admin Users rendering previously scanned the full portfolio project collection for every assigned project on every user row. It now builds a per-render Project_ID lookup Map once and resolves each assignment from that index. The Map preserves the old first-match behavior for duplicate project IDs. User and assignment ordering, string-based ID matching, unresolved-ID display, non-array fallback, and all row actions/status behavior are unchanged. Deterministic parity fixtures confirmed identical assigned-project display strings, and static assertions confirmed there is no project-array .find() inside the row renderer. No API, server, data, permissions, or business rules changed. Live Users & Permissions verification remains reserved for final acceptance.
