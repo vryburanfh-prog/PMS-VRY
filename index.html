@@ -4799,9 +4799,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       const canWrite = st.permissions.create || st.permissions.edit;
 
       const uniquePeopleCount = st.resourceRollup.length;
-      const overallocatedCount = st.resourceRollup.filter(r => r.isOverallocated).length;
+      let overallocatedCount = 0;
+      let totalActiveAllocation = 0;
+      st.resourceRollup.forEach(resource => {
+        if (resource.isOverallocated) overallocatedCount++;
+        totalActiveAllocation += Number(resource.totalActiveAllocationPct) || 0;
+      });
       const avgUtil = uniquePeopleCount > 0
-        ? (st.resourceRollup.reduce((sum, r) => sum + (Number(r.totalActiveAllocationPct) || 0), 0) / uniquePeopleCount).toFixed(1)
+        ? (totalActiveAllocation / uniquePeopleCount).toFixed(1)
         : '0.0';
 
       const mainOpts = '<option value="">-- Optional Module --</option>' +
