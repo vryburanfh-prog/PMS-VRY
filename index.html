@@ -8705,6 +8705,14 @@ function canManageProject_() {
         return;
       }
 
+      // Preserve Array.find's first-match behavior while avoiding a project scan
+      // for every assigned project on every rendered user row.
+      const projectById = new Map();
+      (APP_STATE.allProjects || []).forEach(project => {
+        const projectId = String(project.Project_ID);
+        if (!projectById.has(projectId)) projectById.set(projectId, project);
+      });
+
       tbody.innerHTML = users.map(u => {
         const uid = String(u.User_ID || '');
         const fullName = String(u.Full_Name || '-');
@@ -8713,7 +8721,7 @@ function canManageProject_() {
         const pos = String(u.Position || '');
         const dept = String(u.Department || u.Department_Or_Team || '');
         const posDept = [pos, dept].filter(Boolean).join(' / ') || '-';
-        const assigned = Array.isArray(u.Assigned_Project_IDs) ? u.Assigned_Project_IDs.map(id => { const p = (APP_STATE.allProjects || []).find(x => String(x.Project_ID) === String(id)); return p ? (p.Project_Name + ' (' + id + ')') : id; }).join(', ') : '';
+        const assigned = Array.isArray(u.Assigned_Project_IDs) ? u.Assigned_Project_IDs.map(id => { const p = projectById.get(String(id)); return p ? (p.Project_Name + ' (' + id + ')') : id; }).join(', ') : '';
         const isActive = String(u.Is_Active || 'TRUE').toUpperCase() === 'TRUE';
 
         const statusBadge = isActive
