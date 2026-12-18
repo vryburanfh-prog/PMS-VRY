@@ -323,3 +323,14 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - **Duplicate/conflict acceptance:** targeted consolidated areas have source-level evidence; distinct panel, theme, and breakpoint rules were not flattened where their cascade roles differ. No full CSS parser/linter or runtime visual test is available in the recorded evidence.
 - **User disposition:** browser rendering, actual keyboard navigation, and physical mobile-device acceptance have not been performed; the user accepted these as verification limitations. This acceptance is not a test pass.
 - **Closure decision:** **WP-UX01 remains In Progress — User-Accepted Verification Limitations; DoD Closure Pending.** The documented token-system criterion remains incomplete. Continue by inventorying and defining spacing, typography, shadow, and breakpoint tokens from existing effective values, then migrate repeated declarations incrementally without changing rendered values.
+
+
+### WP-UX01 design-token implementation and closure — 2026-12-18
+
+- Expanded the canonical `:root` token block from 9 to 43 tokens: existing colors/surfaces, spacing, typography, component radii, and component-specific shadows/elevation. Four original surface/accent/brand tokens remain reserved extension points; no artificial usage was introduced.
+- Documented the existing responsive breakpoints as design literals: 767px (app shell/navigation), 640px (PMO tools panel), and 420px (narrow header/content refinements). The existing `@media` values and scopes are unchanged because CSS custom properties cannot be used directly in media-query conditions.
+- Migrated matching spacing, typography, border-radius, and box-shadow declarations to tokens while preserving original numeric values and units. Distinct shadow treatments remain separately named and scoped.
+- Static comparison against the prior committed stylesheet confirmed 82 affected declarations have equivalent effective values after token expansion. One canonical `:root` block remains; all referenced PMO variables are defined; no undefined PMO references were found; breakpoint occurrences are unchanged; reduced-motion and solid focus-visible declarations remain; brace counts balance.
+- No business logic, DOM structure, API contract, data schema, routing, theme state, or breakpoint value was intentionally changed in this WP-UX01 token pass.
+- User acceptance disposition remains: browser rendering, actual keyboard navigation, and physical mobile-device acceptance were not performed and are accepted as limitations. This is not a claim that those tests passed.
+- **WP-UX01 status: Done — source-level implementation complete; user-accepted verification limitations retained as residual risk.** The Done decision closes the documented source-level work package scope and static checks; it does not represent runtime/browser/device test completion.
