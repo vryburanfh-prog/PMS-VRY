@@ -408,3 +408,23 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - Source commits: `9bffc445c000f4b53dea0f16d2ed7b9b0df7fc8a` (initial Gantt failure audit) and `10245111af7bd05cd1aa1c1a45d67d462e4149e9` (scope/return correction). Regression commit: `6cc698ca30355c99fd8bc3ffadaca326312531d1`.
 - GitHub Actions run `50315425503` passed on source commit `10245111af7bd05cd1aa1c1a45d67d462e4149e9` (20 tests; full run inspected). Run `50315459498` passed on test commit `6cc698ca30355c99fd8bc3ffadaca326312531d1`: **21 passed, 0 failed, 0 skipped**, Node 20; 80.68 ms. Job logs inspected.
 - Remaining: inspect baseline capture partial insert/audit failure and the full remaining public mutation inventory. Keep manual-weight staged Module save limitation explicit. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 blocked; WP-UX01–WP-UX06 frozen. No merge/deployment/live Sheets mutation/paid service/runtime verification.
+
+## Latest continuation — baseline and schedule mutation failure audit (2026-12-18)
+
+Current checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, tested commit 89dbf52259efab3abaa02623ffae130229cba4ec. GitHub Actions run 50316898729 passed 27/27 (Node 20).
+
+Completed this increment:
+- Baseline capture now records BASELINE_CREATE_PARTIAL_FAILURE if baseline insertion or the normal creation audit fails; inspect baseline ID/revision before retrying.
+- Module save now records MAIN_WBS_SAVE_PARTIAL_FAILURE if persistence/audit fails; do not add per-save roll-up or auto-normalization to the staged manual-weight editor.
+- Leaf Activity and Activity(Sub-WBS) roll-up failure handlers preserve the original roll-up error even if the secondary audit write fails.
+- Baseline capture and WBS mutation paths remain under the shared lock; no baseline restore endpoint exists.
+
+Next bounded source action:
+1. Audit Activity reparent child-Task batch update followed by per-Task audit writes; ensure audit failure cannot leave Task Module references changed while the Activity remains on its old Module.
+2. Complete Sub-WBS create/update/reparent partial-persistence audit, including compensation failure and original-error preservation.
+3. Inspect apiRecalculateWeightedProgressLocked_ rollback/audit failure paths so rollback failure cannot mask the initial roll-up error and uncertain state is auditable.
+4. Review WBS archive/delete roll-up exception paths for best-effort failure audit and original-error preservation.
+5. Add dependency-free tests, run the existing GitHub Actions workflow, inspect the exact checkout SHA and full TAP summary.
+6. Update the same tracking files and source audit. Keep WBS-LEAF-03/05 In Progress until the backend audit and regression DoD is complete; WBS-LEAF-04 remains blocked.
+
+Before proceeding, re-read all seven required records, verify branch pagination/HEAD/date/main comparison, and inspect current source. Do not create branches, merge, deploy, mutate live Sheets, change identities/roles, add paid services, or reopen WP-UX01–WP-UX06. Browser acceptance, Apps Script runtime, live Sheets and identity checks remain reserved for the user's final stage.
