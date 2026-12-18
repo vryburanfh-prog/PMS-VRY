@@ -708,3 +708,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved the existing hierarchy labels, row field values, source-array order within each parent, direct-Task classification, string-based identifier matching, and behavior for records not reachable from the displayed Module hierarchy. No report fields, print layout, APIs, server code, stored data, permissions, or business rules changed.
 - Static assertions passed. A deterministic Node fixture compared the previous filtering algorithm with the indexed algorithm across multiple Modules, multiple Activities, nested Tasks, direct Module Tasks, and orphaned records; row membership and order were identical.
 - No browser report-print test or Apps Script runtime/live Sheets test was performed. Final acceptance should verify report output and printing with actual project data.
+
+
+### WP-UX06 continuation — Schedule Risk single-pass aggregation (2026-12-18)
+
+- Reviewed the Schedule Risk panel's deadline aggregation. It previously filtered the source items into the displayed list, then performed two additional full scans of that filtered list to count overdue and due-soon items.
+- Consolidated selection and both counters into one pass over the source items. The renderer retains the original record order, active-project filter semantics (including the no-active-project fallback), displayed list, count definitions, empty state, and table mapping.
+- No API, server code, payload, stored data, permissions, dependencies, or risk-classification rules changed.
+- Static assertions passed: one source iteration, no repeated filter calls, counters calculated during selection, and existing ordered table mapping/empty state retained. A deterministic fixture compared the prior algorithm with the new algorithm across six filter/active-project combinations; selected records, order, overdue count, and due-soon count were identical.
+- This is a source-level algorithm parity check, not browser profiling or Apps Script runtime validation. Actual Schedule Risk panel rendering and live data behavior remain reserved for final acceptance.
