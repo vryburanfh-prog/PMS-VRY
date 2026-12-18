@@ -755,3 +755,10 @@ No server API contracts, stored data, permissions, or business rules were change
 - Consolidated both counters into one pass while retaining the exact trimmed, case-sensitive Submitted/Approved status comparisons. All other statuses remain excluded from these two counts.
 - Static assertions and deterministic fixture parity passed across Submitted, Approved, Rejected, blank, null, and whitespace-padded status values. Both counters matched the previous two-filter implementation.
 - No row filtering, display order, server/API contract, stored data, permissions, or business rules changed. Browser/runtime/live Sheets verification remains deferred to final acceptance.
+
+### WP-UX06 continuation — Controls Registry summary aggregation (2026-12-18)
+
+- Reviewed the Controls Registry summary and Risk Matrix renderer. Each module independently scanned its full record collection for closed records and its alert KPI; Risks also scanned again to populate the 5×5 matrix.
+- Consolidated closed-record counting, module-specific alert counting, and (for Risks) matrix bucket aggregation into one pass over the record collection. The matrix now consumes the precomputed buckets rather than filtering and iterating a second time.
+- Preserved each module's exact existing status/date comparisons, case/trim behavior, risk-score parsing and default score, matrix eligibility, alert definitions, and KPI outputs. No API, server code, payload, stored data, permissions, dependencies, or business rules changed.
+- Deterministic old-versus-new fixture parity passed for Risks, Permits, Milestones, Issues, and Approvals. Closed counts, alert counts, and all Risk Matrix buckets matched exactly. This is source-level fixture validation, not browser rendering, Apps Script runtime, or live Sheets verification.
