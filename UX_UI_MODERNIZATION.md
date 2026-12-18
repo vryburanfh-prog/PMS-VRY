@@ -304,3 +304,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Static verification: the primary stylesheet now uses the solid focus color in both focus-visible declarations; the reduced-motion query and light/dark theme selectors remain present. This is source-level verification only; actual contrast against rendered components and focus visibility still require browser/keyboard testing in both themes.
 - Implementation commit: `d2ca2908b3f85f89caeee5c03c48f2793649ccf9`.
 - WP-UX01 remains **In Progress**. No browser, visual regression, keyboard, Apps Script runtime, live Sheets/identity, or physical mobile test was performed.
+
+
+### WP-UX01 user acceptance disposition — 2026-12-18
+
+- User explicitly stated: **“Browser rendering, actual keyboard navigation, and mobile-device acceptance have not been performed. approved on my end”** (the message began with “WP-UX01”).
+- Disposition: **User-Accepted — Verification Limitations Accepted; Closure Review Pending**.
+- The accepted limitations are specifically: browser rendering, actual keyboard navigation, and physical mobile-device acceptance were not performed. This is acceptance of those known omissions, not evidence of successful test execution.
+- No new browser, keyboard, or mobile-device test was performed to record this approval. Existing source-level CSS findings remain source-level evidence only.
+- WP-UX01 must not be labelled Done solely on this approval. Complete a DoD closure review against the remaining requirements and retain the limitations as explicit residual risks. Do not report the unperformed tests as passed.
