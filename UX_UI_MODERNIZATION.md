@@ -438,3 +438,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Chart construction now checks for the canvas and Chart.js availability before instantiating; chart data and rendering behavior otherwise remain unchanged. No API, server logic, data schema, permissions, or business calculations were changed.
 - Static source checks: KPI renderer and both chart markup blocks updated; empty-data branches and accessible descriptions present; first-eight selection remains explicit; source braces balanced. No browser rendering, screen-reader, Apps Script runtime, or live Sheets test was performed. These remain reserved for the final coordinated acceptance stage.
 - WP-UX04 remains **In Progress**. Next: inspect table readability/responsive overflow and light/dark theme consistency, then complete source-level syntax and regression checks.
+
+
+### WP-UX04 continuation — accessible and responsive project tables (2026-12-18)
+
+- Added descriptive, visually-hidden captions to the Portfolio Snapshot and Project Register tables, and explicit column-header scope to each table header cell.
+- Made each horizontally scrollable table container a labelled keyboard-focusable region so users navigating by keyboard can identify and reach the wide table viewport.
+- Improved long-value handling: project names, client names, manager names, and locations can wrap within bounded cell widths; project IDs, status/health values, and progress figures remain compact and readable without splitting key identifiers or percentages.
+- Preserved the existing table columns, sorting/filter behavior, action handlers, archive/edit logic, data values, and HTML escaping. No server/API or data changes were made.
+- Static source checks only; actual horizontal keyboard scrolling, narrow viewport rendering, screen-reader announcement, and light/dark contrast remain for the final coordinated browser acceptance stage. WP-UX04 remains **In Progress**.
