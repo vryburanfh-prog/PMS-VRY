@@ -476,3 +476,17 @@ Completed in this continuation:
 Boundaries: all compensation/audit is best-effort across separate Sheets operations, not transactional. Reconcile persisted records and Project roll-up after any partial-failure event. No live Apps Script/Sheets/browser fault injection was performed.
 
 Next: inspect Sub-WBS create/update row-write then audit failures; initial Progress_Method write uncertain outcome; successful roll-up followed by final audit failure; Project archive/restore partial failures. Keep one branch, zero-cost, no deployment/merge/live data mutation. UX packages frozen; final user acceptance reserved.
+
+
+# Latest handoff — Activity create/update partial-failure audit (2026-12-18)
+
+- Branch: `pms-modernization/workspace-actions-and-compact-forms`
+- Source commit: `2949b3115acc097dbfff5c9ef20cddde53cdbd95`
+- Regression commit: `3b1f892f821ed991e34262fb94430bfdaf9f68fc`
+- Actions run `50319766019`: **40 passed, 0 failed, 0 skipped**, Node 20; checkout SHA and full TAP summary inspected.
+
+Completed: non-reparent Activity create/update now uses `auditSubWbsSavePartialFailure_` and `SUB_WBS_SAVE_PARTIAL_FAILURE` to capture attempted/completed row write, primary audit stage, Activity/Project identifiers, attempted record and original error. Secondary audit failure cannot mask the original. Reparent logic, roll-up logic, IDs, schemas and API contracts are unchanged.
+
+Boundary: no rollback/transaction/idempotent retry claim. If insert/update throws, inspect the Activity ID and persisted row before retrying because the write outcome may be uncertain.
+
+Next: inspect initial Project Progress_Method write uncertainty; audit successful weighted recalculation followed by final audit failure; then add Project archive/restore partial-persistence auditing. Add deterministic tests and inspect the existing free Actions run logs. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; WP-UX01–WP-UX06 frozen. Browser, Apps Script runtime, live Sheets and identity/role acceptance remain Not Tested and reserved for the user's final stage. No merge/deploy/live data/paid services/branch changes.
