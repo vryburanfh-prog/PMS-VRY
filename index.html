@@ -497,12 +497,14 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800 mb-3">Projects by Status</h3>
-            <canvas id="chart-status" height="170"></canvas>
+            <h3 id="chart-status-heading" class="text-sm font-bold text-slate-800 mb-3">Projects by Status</h3>
+            <canvas id="chart-status" height="170" role="img" aria-label="Bar chart showing the number of projects in each status" aria-describedby="chart-status-summary"></canvas>
+            <p id="chart-status-summary" class="mt-2 text-xs text-slate-500" role="status" aria-live="polite">Chart summary will appear when portfolio data loads.</p>
           </div>
           <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800 mb-3">Planned vs. Actual Progress (%)</h3>
-            <canvas id="chart-progress" height="170"></canvas>
+            <h3 id="chart-progress-heading" class="text-sm font-bold text-slate-800 mb-3">Planned vs. Actual Progress (%)</h3>
+            <canvas id="chart-progress" height="170" role="img" aria-label="Bar chart comparing planned and actual project progress for up to eight filtered projects" aria-describedby="chart-progress-summary"></canvas>
+            <p id="chart-progress-summary" class="mt-2 text-xs text-slate-500" role="status" aria-live="polite">Chart summary will appear when portfolio data loads.</p>
           </div>
         </div>
 
@@ -2774,40 +2776,62 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
+    function formatPortfolioKpiValue_(value, options) {
+      if (value === null || value === undefined || value === '') return '—';
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return '—';
+      return new Intl.NumberFormat('en-US', Object.assign({ maximumFractionDigits: 1 }, options || {})).format(numeric);
+    }
+
     function renderKPIs(k) {
+      k = k || {};
+      const pair = (left, right) => `${formatPortfolioKpiValue_(left, { maximumFractionDigits: 0 })} / ${formatPortfolioKpiValue_(right, { maximumFractionDigits: 0 })}`;
       const cards = [
-        { label: 'Total Projects', val: k.totalProjects, color: 'text-slate-900' },
-        { label: 'Active Projects', val: k.activeProjects, color: 'text-indigo-700' },
-        { label: 'Completed', val: k.completedProjects, color: 'text-emerald-700' },
-        { label: 'On Hold / Delayed', val: `${k.onHoldProjects} / ${k.delayedProjects}`, color: 'text-amber-700' },
-        { label: 'Avg Progress', val: `${k.avgPortfolioProgress}%`, color: 'text-blue-700' },
-        { label: 'Ahead / Behind', val: `${k.projectsAhead} / ${k.projectsBehind}`, color: 'text-slate-800' },
-        { label: 'Delayed Milestones', val: k.delayedMilestones, color: 'text-rose-700' },
-        { label: 'Critical Risks', val: k.criticalRisks, color: 'text-rose-700' },
-        { label: 'Open Issues', val: k.openIssues, color: 'text-amber-700' },
-        { label: 'Pending Deliverables', val: k.pendingDeliverables, color: 'text-slate-800' }
+        { label: 'Total Projects', val: formatPortfolioKpiValue_(k.totalProjects, { maximumFractionDigits: 0 }), color: 'text-slate-900' },
+        { label: 'Active Projects', val: formatPortfolioKpiValue_(k.activeProjects, { maximumFractionDigits: 0 }), color: 'text-indigo-700' },
+        { label: 'Completed', val: formatPortfolioKpiValue_(k.completedProjects, { maximumFractionDigits: 0 }), color: 'text-emerald-700' },
+        { label: 'On Hold / Delayed', val: pair(k.onHoldProjects, k.delayedProjects), color: 'text-amber-700' },
+        { label: 'Avg Progress', val: `${formatPortfolioKpiValue_(k.avgPortfolioProgress)}${k.avgPortfolioProgress === null || k.avgPortfolioProgress === undefined || k.avgPortfolioProgress === '' ? '' : '%'}`, color: 'text-blue-700' },
+        { label: 'Ahead / Behind', val: pair(k.projectsAhead, k.projectsBehind), color: 'text-slate-800' },
+        { label: 'Delayed Milestones', val: formatPortfolioKpiValue_(k.delayedMilestones, { maximumFractionDigits: 0 }), color: 'text-rose-700' },
+        { label: 'Critical Risks', val: formatPortfolioKpiValue_(k.criticalRisks, { maximumFractionDigits: 0 }), color: 'text-rose-700' },
+        { label: 'Open Issues', val: formatPortfolioKpiValue_(k.openIssues, { maximumFractionDigits: 0 }), color: 'text-amber-700' },
+        { label: 'Pending Deliverables', val: formatPortfolioKpiValue_(k.pendingDeliverables, { maximumFractionDigits: 0 }), color: 'text-slate-800' }
       ];
 
-      document.getElementById('kpi-grid').innerHTML = cards.map(c => `
-        <div class="bg-white p-3.5 rounded-lg shadow-sm border border-slate-200">
-          <div class="text-[11px] font-semibold text-slate-400 uppercase">${c.label}</div>
-          <div class="text-xl font-bold ${c.color} mt-1">${c.val}</div>
+      const grid = document.getElementById('kpi-grid');
+      if (!grid) return;
+      grid.innerHTML = cards.map(c => `
+        <div role="group" aria-label="${c.label}: ${c.val}" class="bg-white p-3.5 rounded-lg shadow-sm border border-slate-200 min-w-0">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${c.label}</div>
+          <div class="text-xl font-bold ${c.color} mt-1 tabular-nums break-words" aria-hidden="true">${c.val}</div>
         </div>
       `).join('');
     }
 
     function renderCharts(projects) {
+      projects = Array.isArray(projects) ? projects : [];
       const statusCounts = {};
       projects.forEach(p => {
-        const st = p.Project_Status || 'Unspecified';
+        const st = String(p.Project_Status || 'Unspecified');
         statusCounts[st] = (statusCounts[st] || 0) + 1;
       });
 
+      const statusLabels = Object.keys(statusCounts);
+      const statusSummary = document.getElementById('chart-status-summary');
+      if (statusSummary) statusSummary.textContent = statusLabels.length
+        ? `Portfolio contains ${projects.length} matching project${projects.length === 1 ? '' : 's'}. ` + statusLabels.map(label => `${label}: ${statusCounts[label]}`).join('; ') + '.'
+        : 'No matching projects. The status chart has no data to display.';
+      const statusCanvas = document.getElementById('chart-status');
+      if (statusCanvas) statusCanvas.setAttribute('aria-label', statusLabels.length
+        ? `Projects by status: ${statusLabels.map(label => `${label}, ${statusCounts[label]}`).join('; ')}`
+        : 'Projects by status: no matching project data');
+
       if (APP_STATE.statusChart) APP_STATE.statusChart.destroy();
-      APP_STATE.statusChart = new Chart(document.getElementById('chart-status'), {
+      APP_STATE.statusChart = statusCanvas && window.Chart ? new Chart(statusCanvas, {
         type: 'bar',
         data: {
-          labels: Object.keys(statusCounts),
+          labels: statusLabels,
           datasets: [{
             label: 'Projects',
             data: Object.values(statusCounts),
@@ -2815,11 +2839,21 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           }]
         },
         options: { responsive: true, plugins: { legend: { display: false } } }
-      });
+      }) : null;
 
+      // Preserve the established behavior: compare the first eight projects in the filtered order.
       const topProj = projects.slice(0, 8);
+      const progressSummary = document.getElementById('chart-progress-summary');
+      if (progressSummary) progressSummary.textContent = topProj.length
+        ? `Showing ${topProj.length} of ${projects.length} matching projects in the current filtered order. ` + topProj.map(p => `${String(p.Project_ID || 'Unnamed project')}: planned ${formatPortfolioKpiValue_(p.Overall_Planned_Progress)}%, actual ${formatPortfolioKpiValue_(p.Overall_Actual_Progress)}%`).join('; ') + '.'
+        : 'No matching projects. The progress chart has no data to display.';
+      const progressCanvas = document.getElementById('chart-progress');
+      if (progressCanvas) progressCanvas.setAttribute('aria-label', topProj.length
+        ? `Planned and actual progress for ${topProj.length} projects: ${topProj.map(p => String(p.Project_ID || 'Unnamed project')).join(', ')}`
+        : 'Planned and actual progress: no matching project data');
+
       if (APP_STATE.progressChart) APP_STATE.progressChart.destroy();
-      APP_STATE.progressChart = new Chart(document.getElementById('chart-progress'), {
+      APP_STATE.progressChart = progressCanvas && window.Chart ? new Chart(progressCanvas, {
         type: 'bar',
         data: {
           labels: topProj.map(p => p.Project_ID),
@@ -2829,7 +2863,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
-      });
+      }) : null;
     }
 
     function renderPortfolioTable(projects) {
