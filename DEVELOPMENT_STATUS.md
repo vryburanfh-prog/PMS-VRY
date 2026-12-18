@@ -726,3 +726,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved the existing exported fields, hierarchy labels, direct-Task handling, source-array order, string-based ID comparisons, and omission of orphaned records not reachable from displayed Modules. The dependency section and print layout are unchanged.
 - Static assertions passed: all three indexes are present, nested filter calls are absent from the export renderer, and each source collection is indexed once. A deterministic fixture with multiple Modules, Activities, nested Tasks, direct Module Tasks, and orphaned records produced identical row membership and order under the old and new algorithms.
 - No APIs, server code, data, permissions, business rules, or dependencies changed. Browser printing, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
+
+
+### WP-UX06 continuation — WBS tree rendering hierarchy indexing (2026-12-18)
+
+- Reviewed the interactive Module / Activity / Task tree. Each expanded Module previously filtered the complete Task collection for direct Module Tasks and the complete Activity collection for child Activities; each expanded Activity then filtered the complete Task collection again. Collapse toggles rerendered the tree and repeated those scans.
+- Added one-pass indexes for Tasks by parent Activity, direct Tasks by Module, and Activities by parent Module. The renderer now retrieves the same ordered child buckets while retaining its existing collapse-state checks.
+- Preserved the empty state, hierarchy row order, direct Module Task classification, string-based ID comparisons, collapse/expand behavior, row fields, action controls, and omission of orphaned records outside the displayed Module hierarchy.
+- Static assertions passed: all three indexes are built, no filter calls remain in the tree renderer, each hierarchy lookup uses its indexed bucket, and both collapse guards remain. A deterministic fixture with multiple Modules, Activities, nested Tasks, direct Module Tasks, and orphaned records produced identical row membership and order under the old and new algorithms.
+- No API, server code, data, permissions, business rules, or dependencies changed. Browser interaction, responsive table rendering, Apps Script runtime, and live Sheets verification remain deferred to final acceptance.
