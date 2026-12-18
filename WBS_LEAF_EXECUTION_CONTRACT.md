@@ -76,7 +76,7 @@ A nonblank `Sub_WBS_ID` that points to a missing, archived, or cross-Module Acti
 
 - `Planned_Progress` remains separate from actual progress. It may be maintained by an authorized schedule editor using the existing 0–100% range and the approved schedule/planned-progress process.
 - `Actual_Progress` is a cumulative actual-to-date value from 0–100%.
-- `Actual_Quantity` is cumulative actual-to-date quantity, not an increment to add to a previous value.
+- The current Activity (`Sub_WBS`) save contract does not define `Target_Quantity` / `Actual_Quantity` fields. Do not add Activity quantity columns as part of this workstream. Activity-leaf actual progress is therefore recorded as a 0–100% value; quantity entered on an Activity-scoped Progress Log remains evidence in the log and is not treated as a persisted Activity quantity.
 - Actual start/finish dates and status follow the existing project schedule conventions.
 - A privileged user may make a direct correction through an authorized schedule edit; the server must validate range, project scope, execution mode and reason/audit context.
 - Project Team Members submit progress evidence through Daily Progress Logs; they cannot directly alter the Activity or bypass approval.
@@ -103,7 +103,7 @@ To avoid an unapproved change to current business meaning:
 1. The Project's configured `Progress_Method` remains authoritative. No method is silently replaced and no automatic equal weighting is introduced.
 2. Existing weighting bases and fallbacks are retained:
    - Manually Approved WBS Weights: existing immediate-child allocation validation remains; required sibling allocations total 100% within the existing tolerance. No automatic normalization.
-   - Quantity-Based Accomplishment: positive target quantity is the weight basis; where the Task quantity rule applies, actual percentage continues to derive from cumulative actual quantity / target quantity, capped at 100%. Existing fallback to configured Activity/WBS weight and then unit weight remains.
+   - Quantity-Based Accomplishment: positive target quantity is the weight basis for records that actually carry that field (currently Task records). For a leaf Activity/Sub WBS record, no quantity fields exist in the current source contract, so the existing WBS weight fallback (then unit weight) is used and its reported `Actual_Progress` remains authoritative. Task actual percentage continues to derive from cumulative actual quantity / target quantity when both are positive, capped at 100%.
    - Duration-Based Weighting: positive baseline duration is the weight basis; existing fallback to configured Activity/WBS weight and then unit weight remains.
    - Existing approved Activity/WBS weight basis remains the default/fallback.
 3. Planned and actual progress are rolled separately at every level.
@@ -135,7 +135,7 @@ The server validates that all selected records belong to the same Project and th
 - A Task-scoped log can be applied only to the exact Task and valid parent chain selected at submission/review.
 - Rejected logs never affect progress.
 - Reviewed logs are immutable for ordinary submitters. Corrections are made by a new log or by a privileged, audited correction path; prior log history is retained.
-- Reported progress and quantity are cumulative-to-date snapshots, consistent with the current API's replacement behavior, not additive increments.
+- Reported progress and quantity are cumulative-to-date snapshots, consistent with the current API's replacement behavior, not additive increments. For Activity-leaf logs, `Reported_Progress_Pct` is the persisted actual-progress value; `Quantity_Accomplished` remains log evidence only because the current Activity record has no quantity fields. For Task logs, existing Task quantity behavior remains unchanged.
 - An older-dated snapshot must not overwrite a newer applied snapshot. The application path must detect prior application from existing audit history and reject stale/out-of-order application unless an authorized correction explicitly records a reason.
 - Applying the same `Log_ID` more than once is idempotent: after the first successful application, a repeat is a no-op and must not add quantity or create a second effective progress change.
 - Application writes actual progress/quantity, actual start/finish dates when appropriate, and recalculates Activity→Module→Project in the same guarded server operation.
