@@ -5508,8 +5508,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       const firstById = (rows, idOf, valueOf) => {
         const map = new Map();
         rows.forEach(row => {
-          const id = String(idOf(row) || '');
-          if (id && !map.has(id)) map.set(id, valueOf(row));
+          const id = String(idOf(row));
+          if (!map.has(id)) map.set(id, valueOf(row));
         });
         return map;
       };
@@ -5521,8 +5521,8 @@ button, input, select, textarea { min-height: 2.25rem; }
         mainWbs: firstById(mainRows, x => x.Main_WBS_ID || x.id, x => x.Module_Name || x.name),
         subWbs: firstById(subRows, x => x.Sub_WBS_ID || x.id, x => x.Task_Name || x.name),
         activities: firstById(activityRows, x => x.Activity_ID || x.id, x => x.Activity_Name || x.name),
-        employees: firstById(workloads, x => x.Employee_ID, x => x.Employee_Name),
-        assignments: firstById(workloads, x => x.Assignment_ID, x => x.Employee_Name),
+        employees: firstById(workloads, x => String(x.Employee_ID), x => x.Employee_Name),
+        assignments: firstById(workloads, x => String(x.Assignment_ID), x => x.Employee_Name),
         directory: APP_STATE.referenceNameDirectory || {}
       };
     }
