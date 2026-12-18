@@ -830,3 +830,11 @@ Daily Progress Log and Controls Registry renderers now apply their existing filt
 **Behavior preserved:** Daily Log search/status semantics, scope labels, status badges, permission-gated actions, row markup and empty state; Controls Registry schema-specific search-field ordering and value conversion, status trimming/case comparison, columns, badges, links, permission-gated actions and schema-specific empty states. No API/server/data/permission/business-rule changes.
 
 **Validation:** Daily Log filter/order parity passed 75 fixtures across empty, mixed and 420-record datasets. Controls Registry filter/order parity passed 100 fixtures across five registry types, four status filters and five search terms. Static assertions passed. These are source-level checks, not browser/runtime/live Sheets acceptance.
+
+### WP-UX06 continuation — Schedule Risk rendering allocation reduction (2026-12-18)
+
+Schedule Risk now applies the existing project-scope filter, updates overdue/due-soon counters, and builds matching table row strings in one ordered traversal. The intermediate filtered-item array and subsequent rendering traversal were removed.
+
+**Behavior preserved:** Active-project filter semantics, source order, overdue/due-soon counts, timing labels, escaped row values, CSS classes, total count, and empty-state output. No API/server/data/permission/schedule-rule changes.
+
+**Validation:** Deterministic old-versus-new output and counter parity passed 18 cases across empty, mixed, and 500-item datasets, including active-project filtering off/on and multiple selected project IDs. Static assertions passed. This is source-level validation only; browser/runtime/live Sheets checks remain reserved for final acceptance.
