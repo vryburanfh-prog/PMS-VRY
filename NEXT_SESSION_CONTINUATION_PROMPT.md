@@ -355,3 +355,12 @@ Covers source syntax, Activity execution mode and target validation, status sema
 Artifact parses; isolated leaf/task-bearing/status helper checks and 22 source assertions passed. Full Node test runner remains **Not Run** because the container could not resolve GitHub to retrieve the checkout. Do not claim it passed. Test commits: `dd664b7ad82e8dbe8316ad8d332c8d135dadde85`, `ea536d0c3733595167c9586bdbf62e82d921c5b9`, `d7bdcdba9ac4238256347111b4114a524bdaf40b`, `62454900262e26d885dd4ba4b8867472c2945b88`.
 
 **Next action:** review and extend the test artifact against the final source, then execute `node --test tests/wbs_leaf_regression.test.js` from an available repository checkout. Keep WBS-LEAF-03 and WBS-LEAF-05 open until actual test-runner output is recorded. Do not start WBS-LEAF-04 yet.
+
+
+## Latest GitHub-native continuation — 2026-12-18
+
+Continue only on `pms-modernization/workspace-actions-and-compact-forms` in `vryburanfh-prog/PMS-VRY`. Before the next step, reread `DEVELOPMENT_STATUS.md`, `UX_UI_MODERNIZATION.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WBS_LEAF_SOURCE_AUDIT.md`, and `WBS_LEAF_EXECUTION_CONTRACT.md`; verify branch listing pagination, exact HEAD/date, and compare to `main`; inspect relevant current source. Never create another branch, merge, deploy, mutate live Sheets, change identity/roles, or use paid services.
+
+Recent commits: `2d6d4d91eeeb24e6e1d917fb9781d19185770c50` adds Progress Log evidence-only/team-member immutability source coverage; `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8` adds the free, dependency-free GitHub Actions runner (`.github/workflows/wbs-leaf-regression.yml`, Node 20, `node --test tests/wbs_leaf_regression.test.js`). Run `50311978906` was queued. **First action: fetch its current status, jobs, step summaries and logs; record the actual result.**
+
+Then continue the source audit and regression suite: first/last active Task mode transitions and snapshot preservation; archive/restore parent-child guards; same-Project Activity reparent and compensation/audit; manual and automatic weight roll-up; baseline lock; Progress Log stale/duplicate/failure paths. Keep WBS-LEAF-03 and WBS-LEAF-05 In Progress until verified. Do not start WBS-LEAF-04 UI until backend source audit and regression coverage are complete. Browser, Apps Script runtime, live Sheets and identity/role acceptance remain reserved for the user's final stage.
