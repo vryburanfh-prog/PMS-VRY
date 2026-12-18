@@ -182,3 +182,16 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
   6. Do not submit forms, import/export data, start a fresh database, or trigger live administrative actions during a read-only acceptance pass. Do not use production records for destructive testing.
 - Environment limitation: the repository does not currently provide an automated browser/test harness, and the user’s constraints exclude live Google Sheets/identity testing, production deployment, and disposable spreadsheet restore tests. Do not claim those checks have passed.
 - WP-UX03 remains User-Accepted (scope presented), not Done. Technical acceptance remains pending or must be explicitly dispositioned under the programme DoD before closing this work package.
+
+
+## Latest continuation — WP-UX03 disposition and WP-UX01 kickoff (2026-12-18)
+
+- User explicitly approved WP-UX03. The approval is recorded in `WP-UX03_APPROVAL_RECORD.md` (approval commit `80a3828b9874c4e4651f668889d488949154cdca`).
+- WP-UX03 status is **User-Approved; technical verification limitations remain open**. The approval is not represented as a browser/keyboard execution result. No browser automation/test harness, Apps Script runtime test, live Sheets/identity test, or physical mobile test was available/evidenced. Those checks remain unverified and are not claimed as passed.
+- WP-UX01 — Design System and CSS Consolidation — has started on the existing single development branch.
+- Baseline audit of the primary `index.html` stylesheet found 167 parsed CSS rule blocks, two competing `:root` token blocks, repeated selectors across the global and responsive scopes, and existing light/dark theme plus reduced-motion rules. The primary stylesheet includes breakpoints at 767px, 640px, and 420px, in addition to the reduced-motion query. Two additional inline style blocks are generated/used by print output and are not part of the main global stylesheet.
+- Consolidated the two global `:root` blocks into one canonical token block. The final effective values for the shared tokens were preserved; unused-but-declared surface/accent/brand aliases were retained. No component rules, HTML, JavaScript, theme logic, or application behavior were changed in this commit.
+- Implementation commit: `3ee73f4a45147cd0e1e675e411c80726aa15e523`.
+- Post-edit static verification: exactly one `:root` block remains in the primary stylesheet; all referenced CSS custom properties still have definitions. This is a targeted source check, not a CSS parser, visual regression, browser, or runtime test.
+- Repository controls: active branch remains `pms-modernization/workspace-actions-and-compact-forms`; `main` remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. No new branch, PR, merge, deployment, paid service, or live database operation.
+- Next: inventory and consolidate repeated foundational CSS by component family (header/navigation first), preserving responsive, theme, focus, and reduced-motion behavior. Re-fetch current source before each edit; avoid broad selector rewrites without a cascade/usage check.
