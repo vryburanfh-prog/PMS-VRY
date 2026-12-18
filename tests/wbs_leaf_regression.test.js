@@ -900,3 +900,40 @@ test('Project update partial-failure audit is best-effort and records persisted 
   assert.equal(entries[0][5].Persisted_Record._rowIndex, undefined);
   assert.equal(entries[0][5].Original_Error, 'recalc audit failed');
 });
+
+
+test('Project creation partial-failure audit captures Project and creator-assignment persistence', () => {
+  const helper = sourceFunction(code, 'auditProjectCreatePartialFailure_', {
+    writeAuditLog_: () => { throw new Error('secondary audit unavailable'); }
+  });
+  assert.doesNotThrow(() => helper({}, 'PRJ-2', 'PROJECT_ASSIGNMENT_WRITE',
+    { Project_ID: 'PRJ-2' }, { Assignment_ID: 'ASG-2', Project_ID: 'PRJ-2' },
+    { Project_ID: 'PRJ-2', _rowIndex: 2 }, true,
+    null, true, new Error('assignment write uncertain')
+  ));
+  const entries = [];
+  const recording = sourceFunction(code, 'auditProjectCreatePartialFailure_', {
+    writeAuditLog_: (...args) => entries.push(args)
+  });
+  recording({}, 'PRJ-3', 'PROJECT_PRIMARY_AUDIT',
+    { Project_ID: 'PRJ-3' }, { Assignment_ID: 'ASG-3' },
+    { Project_ID: 'PRJ-3', _rowIndex: 1 }, true,
+    { Assignment_ID: 'ASG-3', _rowIndex: 4 }, true, new Error('primary audit failed'));
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0][1], 'PROJECT_CREATE_PARTIAL_FAILURE');
+  assert.equal(entries[0][5].Persistence_Stage, 'PROJECT_PRIMARY_AUDIT');
+  assert.equal(entries[0][5].Persisted_Project._rowIndex, undefined);
+  assert.equal(entries[0][5].Persisted_Assignment.Assignment_ID, 'ASG-3');
+});
+
+test('Project creation guards Project row, creator assignment, and primary audit stages', () => {
+  const create = extractFunction(code, 'apiCreateProject');
+  assert.ok(create.indexOf('generateNextId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS') < create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECTS"));
+  assert.ok(create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECTS") < create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS"));
+  assert.ok(create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS") < create.indexOf("writeAuditLog_(ctx, 'CREATE_PROJECT'"));
+  assert.match(create, /PROJECT_ROW_WRITE/);
+  assert.match(create, /PROJECT_ASSIGNMENT_WRITE/);
+  assert.match(create, /PROJECT_PRIMARY_AUDIT/);
+  assert.match(create, /auditProjectCreatePartialFailure_/);
+  assert.match(create, /throw createError/);
+});
