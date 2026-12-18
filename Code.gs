@@ -1811,6 +1811,29 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
   });
 }
 
+/**
+ * Records a reconciliation breadcrumb when baseline capture or its audit fails.
+ * A Sheets insert can be uncertain if the call throws after the underlying write;
+ * callers must inspect Baseline_ID/revision before retrying.
+ */
+function auditProjectBaselinePartialFailure_(ctx, baselineId, projectId, stage, flags, error, attemptedRecord) {
+  try {
+    writeAuditLog_(ctx, 'BASELINE_CREATE_PARTIAL_FAILURE', 'WBS_Schedule', baselineId, null, {
+      Baseline_ID: baselineId,
+      Project_ID: projectId,
+      Revision_Number: attemptedRecord ? attemptedRecord.Revision_Number : null,
+      Persistence_Stage: stage,
+      Baseline_Insert_Attempted: Boolean(flags && flags.baselineInsertAttempted),
+      Baseline_Insert_Completed: Boolean(flags && flags.baselineInsertCompleted),
+      Creation_Audit_Completed: Boolean(flags && flags.baselineAuditCompleted),
+      Attempted_Record: attemptedRecord || null,
+      Error: String(error && error.message || error || 'Unknown error')
+    }, 'Baseline capture may be partially persisted; inspect baseline ID and revision before retrying');
+  } catch (auditError) {
+    // Preserve the original insert/audit error if the secondary audit also fails.
+  }
+}
+
 function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
   const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -1847,8 +1870,24 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
     Remarks: String(remarks || '').trim()
   };
 
-  insertRecord_(DB_CONFIG.TABS.BASELINES, record);
-  writeAuditLog_(ctx, 'CREATE_BASELINE', 'WBS_Schedule', baselineId, null, { Baseline_ID: baselineId, Project_ID: pid, Revision_Number: nextRev }, record.Baseline_Name);
+  let baselineInsertCompleted = false;
+  let baselineAuditCompleted = false;
+  let persistenceStage = 'BASELINE_INSERT';
+  try {
+    insertRecord_(DB_CONFIG.TABS.BASELINES, record);
+    baselineInsertCompleted = true;
+    persistenceStage = 'BASELINE_AUDIT';
+    writeAuditLog_(ctx, 'CREATE_BASELINE', 'WBS_Schedule', baselineId, null,
+      { Baseline_ID: baselineId, Project_ID: pid, Revision_Number: nextRev }, record.Baseline_Name);
+    baselineAuditCompleted = true;
+  } catch (error) {
+    auditProjectBaselinePartialFailure_(ctx, baselineId, pid, persistenceStage, {
+      baselineInsertAttempted: true,
+      baselineInsertCompleted: baselineInsertCompleted,
+      baselineAuditCompleted: baselineAuditCompleted
+    }, error, record);
+    throw error;
+  }
 
   return { success: true, baseline: record };
 }
