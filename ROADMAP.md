@@ -379,3 +379,8 @@ The test file parses, and 22 targeted source assertions plus isolated leaf/task-
 - Added `.github/workflows/wbs-leaf-regression.yml` to run the Node built-in test suite on relevant changes to the approved development branch. No external packages or secrets are required; GitHub-hosted runner use is limited to a five-minute job.
 - Workflow run `50311978906` is queued. Test status remains **Pending** until its final result and logs are inspected.
 - WBS-LEAF-03/WBS-LEAF-05 remain In Progress; WBS-LEAF-04 remains blocked until backend contract and regression evidence are complete.
+
+
+## 2026-12-18 — GitHub Actions result
+
+- GitHub Actions run `50311978906` completed successfully: `node --test tests/wbs_leaf_regression.test.js` — **12 passed, 0 failed, 0 skipped**. The job steps and full log were inspected. The initial runner limitation is resolved; broader regression scenarios remain before WBS-LEAF-05 closure.
