@@ -225,3 +225,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Recorded as user acceptance/sign-off of the current WP-UX03 UI changes presented for review.
 - This is a user acceptance decision; it is not evidence that automated browser tests, a separate browser session, keyboard test execution, Apps Script runtime tests, or mobile-device tests were run. Those technical verification items remain unperformed unless separately evidenced.
 - WP-UX03 may be reported as **User-Accepted (scope presented)**, but must not be marked **Done** until the remaining applicable technical checks and work-package DoD evidence are completed or explicitly dispositioned.
+
+
+### WP-UX03 continuation — remaining dynamic form and independent-dialog audit (2026-12-18)
+
+- Rechecked the complete form inventory in `index.html`: login, Project Register, Add User, Edit User, Module, Activity, Task, Controls Registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, and Finance. No additional unreviewed Add/Edit form template was found in the current source inventory.
+- Rechecked 13 independently rendered administrative, reporting, utility, and presentation dialogs. All retain bounded 85vh viewport shells; long content has internal scrolling. The administrative/reporting workspaces use flex-column shells with independently scrollable bodies; Database Transfer and Project Overview Report Builder use bounded scrolling panels with sticky headers.
+- Widths remain intentionally tiered: narrow utility dialogs and wider administrative/reporting workspaces (4xl–6xl) for dense tables and multi-column content. No blanket width change was warranted.
+- Close controls are present and expose accessible names through visible Close text or explicit aria-labels. Shared auxiliary-modal focus/keyboard behavior remains applicable.
+- No code change was made in this audit because no additional defect was substantiated. This is static source inspection, not browser, keyboard, Apps Script runtime, live database, or mobile-device testing.
+- WP-UX03 remains User-Accepted (scope presented), but not Done. Technical acceptance evidence and any test limitations still require disposition.
