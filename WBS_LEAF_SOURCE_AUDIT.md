@@ -389,3 +389,13 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - The guarded block is limited to the non-reparent branch. The existing Activity reparent child-Task compensation path and the separate Project roll-up failure handler remain intact. No schema/header/API/ID/business-rule changes.
 - Regression tests cover stage payload, best-effort audit failure, and wiring in create/update paths. Actions run `50319766019`: 40/40 passed, 0 failed, 0 skipped, Node 20.
 - Limitation: no transaction or automatic rollback. A write exception may have an uncertain persisted outcome; inspect Activity ID and row before retrying.
+
+
+## 2026-12-18 — Progress_Method / weighted audit / Project archive failure paths
+
+- `apiRecalculateWeightedProgressLocked_`: initial Project `Progress_Method` write is now caught. On exception, reread Project by ID and classify persisted method; record `PROGRESS_METHOD_CHANGE_WRITE_FAILED` with requested/persisted values, readable flag, outcome and original error. If reread fails, outcome is explicitly UNKNOWN. Roll-up is not started; no speculative rollback is attempted.
+- Same function: final `RECALCULATE_PROGRESS` primary audit is now guarded after successful engine completion. Audit failure records `WEIGHTED_RECALCULATION_AUDIT_FAILED` with `Rollup_Completed=true`, summary and original audit error. Original error propagates; no success object is returned.
+- `apiArchiveProjectLocked_`: row-write exception rereads persisted Project `Is_Archived` and records `PROJECT_ARCHIVE_PARTIAL_FAILURE`; primary archive/restore audit failure records the same event after confirmed row update. Requested and persisted states, stage, completion and original error are captured. The project archive operation still does not cascade to children.
+- Tests cover requested/previous/unknown classification, audit best-effort behavior, no roll-up after method write exception, final-audit failure after completed roll-up, and archive/restore row-write/primary-audit failure wiring.
+- Source commits `7330e17a`, `fee9320a`, `26eb29ea`; test commits `ee093d62`, `cc3d14bf`, `dd29a476`. Actions run `50321044293`: 46/46 passed, 0 failed, 0 skipped, Node 20.
+- No transaction, automatic rollback, or retry idempotency is claimed. A failed reread means persisted state is unknown; reconcile before retrying. No schema/header/API/ID/business-rule changes.
