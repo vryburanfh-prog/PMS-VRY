@@ -778,3 +778,11 @@ No server API contracts, stored data, permissions, or business rules were change
 - Consolidated the Workload view's over-allocation count and average active-allocation total into one pass over `resourceRollup`, replacing separate `filter` and `reduce` traversals.
 - Preserved the original truthy `isOverallocated` test, numeric conversion with zero fallback, denominator (all unique resource-rollup rows), one-decimal rounding, and empty-list `0.0` display. No workload data, server/API, permissions, or allocation rules changed.
 - Deterministic parity passed across five fixtures, including empty data, mixed numeric/string/null/invalid allocation values, negative values, and truthy/falsy flags. Browser/runtime/live Sheets checks remain deferred.
+
+
+### WP-UX06 continuation — bounded Cross-Module Work rendering (2026-12-18)
+
+- Reviewed the Cross-Module Work panel, which displayed at most 150 matching rows but first allocated an intermediate array containing every match, then sliced that array to 150 for rendering.
+- Changed the filter pass to count every matching record while retaining only the first 150 matching records in source order. Rendering consumes this bounded list directly; the full match count is retained for the existing empty/non-empty decision.
+- Preserved all active-project, module, risk-state, and search predicates; exact predicate ordering and comparison semantics; source-array order; the 150-row display cap; row content/actions; and the existing empty state. No API, server code, payload, stored data, permissions, or business rules changed.
+- Deterministic parity validation compared the prior filter-plus-slice algorithm with the bounded collector across combinations of active-project, module, risk, and search filters, including 0, 1, 150, 151, and 400 matching records. Match counts and rendered row identities/order were identical. This is source-level algorithm validation, not browser profiling or live service verification.
