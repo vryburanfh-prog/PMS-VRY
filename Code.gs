@@ -814,6 +814,12 @@ function apiCreateProject(payload) {
  * Updates an existing project and logs previous/updated values in Audit_Logs.
  */
 function apiUpdateProject(projectId, updates, reason) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiUpdateProjectLocked_(projectId, updates, reason);
+  });
+}
+
+function apiUpdateProjectLocked_(projectId, updates, reason) {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   updates = updates || {};
   if (!projectId) throw new Error('Project_ID is required.');
@@ -833,6 +839,24 @@ function apiUpdateProject(projectId, updates, reason) {
   cleanUpdates.Updated_At = getNowTimestamp_();
 
   const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, cleanUpdates);
+  const previousMethod = String(result.previous.Progress_Method || 'Approved Activity Weights').trim();
+  const updatedMethod = String(result.updated.Progress_Method || 'Approved Activity Weights').trim();
+  if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method') && previousMethod !== updatedMethod) {
+    try {
+      const summary = recalculateProjectProgressEngine_(String(projectId).trim());
+      writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', projectId, null, summary,
+        'Project Register weighting method changed from ' + previousMethod + ' to ' + updatedMethod);
+    } catch (error) {
+      const rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
+        Progress_Method: result.previous.Progress_Method,
+        Updated_At: getNowTimestamp_()
+      });
+      writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', projectId,
+        result.updated, rollback.updated,
+        'Weighting-method roll-up failed; restored the previous method. Cause: ' + String(error && error.message || error));
+      throw new Error('Progress weighting method was not changed because its roll-up failed. The previous method was restored. ' + String(error && error.message || error));
+    }
+  }
   writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated, reason || 'Updated project details');
 
   return { success: true, project: result.updated };
