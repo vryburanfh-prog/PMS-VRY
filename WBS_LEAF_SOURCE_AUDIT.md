@@ -1,0 +1,253 @@
+# WBS Leaf Activity Progress — Source & Contract Audit
+
+**Work package:** WBS-LEAF-01 — Complete Source & Contract Audit  
+**Status:** **Complete — source-level audit only**  
+**Audit date:** 2026-12-18  
+**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Audited HEAD:** `8e31477f1bcf565f9d8d06fbad022f95f43fd637`  
+**Main baseline:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Comparison at audit start:** 322 ahead / 0 behind
+
+> This document records static source inspection. It is not evidence of browser acceptance, Apps Script execution, live Google Sheets behavior, or production data validation. No application source was changed during WBS-LEAF-01.
+
+## 1. Executive conclusion
+
+The current application has **partial backend support** for a Task-free Activity as an executable progress leaf. The stored progress fields on the Activity record are preserved by the roll-up engine when there are no active Task records under that Activity, and the Module roll-up can consume that stored Activity progress.
+
+The application does **not** provide a complete user workflow for managing that leaf:
+
+- The Activity editor does not expose planned progress, actual progress, status, or actual dates.
+- A Daily Progress Log can be saved with Module + Activity and no Task, but the save/review application paths update progress only when a Task ID is supplied.
+- The Gantt renders an Activity row and its stored progress, but quick edit is enabled only for Task rows.
+- Creating the first Task under a leaf Activity recalculates the parent Activity from its Tasks and can overwrite the previously stored leaf progress without a defined transition or a separate parent-progress audit event.
+- Archiving/restoring/deleting Tasks and archiving/reparenting WBS records do not consistently trigger recalculation.
+- The UI and WBS API have a static permission-property naming mismatch: the API returns `canCreateActivities` / `canEditActivities`, while the UI reads `canCreateTasks` / `canEditTasks`. Browser impact is not verified, but the source contract is inconsistent.
+
+Therefore, this is not just a missing input field. It is an end-to-end execution-mode, persistence, approval, roll-up, transition, authorization, and presentation gap.
+
+## 2. Approved concepts and internal source mapping
+
+The approved user-facing hierarchy remains:
+
+**Project → Module → Activity → Task**
+
+The audited source maps those concepts as follows:
+
+| Approved concept | Internal source record / storage |
+|---|---|
+| Project | `Projects` |
+| Module | `Main_WBS` |
+| Activity | `Sub_WBS` |
+| Task | `Activities_Schedule` (key: `Activity_ID`) |
+| Activity-level progress log scope | `Progress_Updates` with `Sub_WBS_ID` and no `Activity_ID` |
+| Task-level progress log scope | `Progress_Updates` with `Activity_ID` populated |
+
+Important naming clarification: `DB_CONFIG.TABS.ACTIVITIES` resolves to the physical sheet name **`Activities_Schedule`**, not `Activities`. In the source, an `Activity_ID` record is the Task concept; it is not the approved Activity node.
+
+### Existing direct-Task compatibility path
+
+The source also allows a Task to be linked directly to a Module by leaving `Sub_WBS_ID` blank. This is explicit in `apiSaveActivity()`, the WBS editor, Daily Progress Log selectors, Gantt construction, and hierarchical export. It is an existing compatibility path outside the strict four-level chain.
+
+Do not silently remove or reinterpret this path. WBS-LEAF-02 must explicitly disposition it while preserving existing Task workflows unless a separate change is approved.
+
+## 3. Source inventory and responsibilities
+
+Blob SHAs below identify the exact branch files inspected.
+
+| File | Blob SHA | Relevant responsibilities |
+|---|---|---|
+| `Database.gs` | `3c35b7f0202a3e1a9e6cffe02a46f95dfaa5d10d` | DB tab mapping, weighted progress engine, parent status derivation, schema compatibility helpers |
+| `Code.gs` | `f0ad7016d1ee5e6187ba498ef7f5db1e50746a77` | WBS/Task CRUD, archive/delete, relationship checks, Gantt APIs, progress log APIs, progress recalculation callers, project/portfolio APIs |
+| `Security.gs` | `579f970c63a27a39c3f1b880cf6d37a079d4ac60` | Role ceilings, project assignment checks, permission evaluation, authenticated API dispatch and guards |
+| `index.html` | `f585b77dd7c0427f2f0703bb0ac506d04d0db9d4` | WBS forms/tree, Project Overview, Gantt, Daily Progress Log, client-side weighted summaries, hierarchy export |
+| `Presentation.html` | `de415279326e2fcf93e98c4044d7bdc608e72935` | Presentation output; no progress/WBS fields or progress calculation references found in the inspected file |
+
+The recursive repository tree contained 11 files and no test/spec/fixture files, package manifest, or workflow directory. There is no repository-local automated test harness available in this branch.
+
+## 4. Data and field contract
+
+The existing source already reads/writes the following progress-related fields:
+
+| Record | Existing fields relevant to leaf execution |
+|---|---|
+| Project | `Progress_Method`, `Overall_Planned_Progress`, `Overall_Actual_Progress` |
+| Module (`Main_WBS`) | `WBS_Weight`, `Planned_Progress`, `Actual_Progress`, `Status`, baseline/actual dates and durations |
+| Activity (`Sub_WBS`) | `WBS_Weight`, `Planned_Progress`, `Actual_Progress`, `Status`, baseline/actual dates and durations, `Remarks` |
+| Task (`Activities_Schedule`) | `Activity_Weight`, `Target_Quantity`, `Actual_Quantity`, `Planned_Progress`, `Actual_Progress`, `Status`, baseline/forecast/actual dates, duration, critical flag and dependency fields |
+| Progress log (`Progress_Updates`) | `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, `Reported_Progress_Pct`, `Quantity_Accomplished`, `Approval_Status`, submitter/reviewer and notes |
+
+`apiSaveSubWbs()` constructs and persists Activity-level `Planned_Progress`, `Actual_Progress`, `Status`, dates, and remarks. It can therefore store leaf values through its server path if those fields are supplied. The current UI payload does not supply the progress/status/actual-date fields.
+
+The schema compatibility routine shown in `Database.gs` adds metadata columns to existing WBS, Task, dependency, and progress sheets; it does not define a new Activity-progress schema. This source audit did not inspect live spreadsheet headers. No new database column is assumed necessary for the basic leaf-progress capability, but the actual live header set remains unverified.
+
+## 5. Progress calculation and weighting behavior
+
+The single persisted roll-up engine is `recalculateProjectProgressEngine_()` in `Database.gs` (approximately lines 469–690). It reads non-archived Modules, Activities, and Tasks for the selected Project and applies the Project's configured `Progress_Method`.
+
+### 5.1 Manually Approved WBS Weights
+
+- Module weights must total 100%.
+- Each Module's immediate children (Activity records plus direct Module-level Tasks) must total 100% when children exist.
+- Task weights under each Activity must total 100% when Tasks exist.
+- Values are validated as numeric 0–100%; no automatic normalization is performed.
+- When an Activity has no Tasks, the engine skips recalculating that Activity record. Its stored planned/actual progress and status remain available to the Module roll-up.
+- When Tasks exist, the Activity is recalculated from its Tasks using `Activity_Weight`.
+- The Module is then calculated from its Activity children and any direct Module-level Tasks; Project progress is calculated from Module weights.
+
+### 5.2 Other supported methods
+
+The engine supports:
+- `Quantity-Based Accomplishment`
+- `Duration-Based Weighting`
+- The default/approved Task-weight method (the engine's fallback branch; the code's fallback label is `Approved Activity Weights`).
+
+For these methods:
+- Quantity uses `Target_Quantity` when it is positive; otherwise the engine falls back to `Activity_Weight` / `WBS_Weight`, then a unit weight of 1.
+- Duration uses `Baseline_Duration` when positive; otherwise it falls back to configured Activity/WBS weight, then a unit weight of 1.
+- The default branch uses Activity/WBS weight, falling back to 1 when the configured value is not positive.
+- Task actual progress can be derived from `Actual_Quantity / Target_Quantity` when both are positive.
+- Planned and actual progress are calculated separately.
+- A Task with exact status `Completed` and zero actual progress is treated as 100% actual for the weighted calculation.
+
+### 5.3 Leaf behavior already present
+
+For a Task-free Activity, `computeWeightedAvg()` returns no result for an empty Task collection. The engine therefore does not overwrite that Activity's stored progress in the standard methods. In manual mode, the explicit empty-child guard likewise skips the Activity update. The Module roll-up can then include the Activity's stored values.
+
+This is the partial leaf support confirmed by source inspection. It does not prove that every caller refreshes the correct values after every data mutation.
+
+### 5.4 Status and weighting inconsistencies
+
+- `deriveWbsRollupStatus_()` excludes `Cancelled` children when deriving parent status, but both manual and standard progress calculations include non-archived Cancelled Tasks in the weighted progress inputs. Progress and status can therefore use different child populations.
+- Parent status recognizes both `Completed` and `Closed` as complete; the weighted progress helper's zero-to-100 shortcut recognizes exact `Completed` only.
+- Empty/all-cancelled child groups preserve the current parent status. This can preserve a previously `Completed` status when the active child set is empty.
+- In the standard methods, a Module with no applicable children produces no Module update; the Project calculation may continue to use the Module's previously stored progress. This can leave stale progress after children are archived or removed. Manual mode instead computes the Module from an empty sum (zero). Empty-parent behavior is not consistent across methods.
+- The Overview and Gantt client-side weight-basis helpers return zero when quantity/duration is unavailable. The backend falls back to Activity/WBS weights or a unit weight. For incomplete quantity/duration inputs, client-side earned-weight presentation can diverge from the persisted backend calculation.
+
+These behaviors require explicit contract and regression decisions; do not change weighting semantics casually.
+
+## 6. Recalculation call-site audit
+
+All five call sites found for `recalculateProjectProgressEngine_()` are:
+
+| Caller | Trigger | Scope/limitation |
+|---|---|---|
+| `apiSaveActivity()` | Task create/update | Recalculates after Task persistence and dependency synchronization |
+| `apiRecalculateWeightedProgress()` | Explicit manual recalculation | Recalculates after optional Project method update |
+| `apiQuickUpdateGanttActivity()` | Gantt Task quick edit | Recalculates after Task schedule/progress update |
+| `apiSaveProgressLog()` | Save with apply enabled / approved state | Recalculates only when a Task `Activity_ID` is present and applied |
+| `apiReviewProgressLog()` | Approved log with apply enabled | Recalculates only when the log has a Task `Activity_ID` |
+
+No other call site was found in the audited `Code.gs` / `Database.gs` source.
+
+The following mutations do **not** call the roll-up engine:
+
+- `apiSaveMainWbs()`: Module create/update, including weight/status changes.
+- `apiSaveSubWbs()`: Activity create/update/reparent, including stored progress fields.
+- `apiSetWbsRecordArchived()`: Module, Activity, or Task archive/restore.
+- `apiDeleteWbsRecord()`: Module, Activity, or Task permanent delete.
+
+These omissions can leave Module/Project values stale after hierarchy/weight/child-set changes.
+
+## 7. First-Task / last-Task transition behavior
+
+### First Task added to a leaf Activity
+
+`apiSaveActivity()` recalculates immediately after Task creation. Once a Task exists, the roll-up engine replaces the Activity's stored progress with the weighted result from its Tasks. A newly created Task normally begins at zero actual progress, so the previously stored leaf Activity progress can be overwritten by the Task-derived result.
+
+There is no explicit execution-mode transition, no preservation/snapshot rule for the prior leaf progress, and no separate audit entry describing the Activity-level progress replacement. The Task creation audit does not by itself document the prior and resulting Activity progress.
+
+### Last Task archived, restored, or deleted
+
+Archive/restore/delete APIs do not recalculate. The Activity can retain its last Task-derived progress until a later recalculation. When recalculation eventually sees no Tasks, the empty-child guard preserves that stored value as the leaf Activity value. This may be a usable transition, but it is implicit and not a documented business rule.
+
+### Parent Activity archived while Tasks remain active
+
+Archiving an Activity does not cascade to its Tasks or prevent the operation. The roll-up and presentation consequences differ:
+- Standard weighting can treat a Task whose Activity parent is no longer in the active Activity set as a direct Module-level Task.
+- Manual weighting does not include that Task in the direct-Module collection because its `Sub_WBS_ID` remains populated.
+- Gantt can display remaining Task rows through its unlinked/parent-missing fallback.
+- The WBS tree does not place those Tasks under an active Activity or in the direct-Task list.
+
+This is a high-risk archive consistency gap.
+
+## 8. API, approval, and authorization trace
+
+| Operation | Current server control |
+|---|---|
+| Read WBS and schedule | `WBS_Schedule` view permission and Project assignment |
+| Create/update Module or Activity WBS node | Privileged WBS role, Project assignment, `WBS_Structure` create/edit permission |
+| Create/update Task | `assertScheduleActivityPermission_()`, Project assignment, `Schedule_Activities` permission; Project Team Member edits are limited to their own created/assigned Task |
+| Gantt Task quick edit | Authenticated API plus `WBS_Schedule` edit permission and Project scope |
+| Submit/edit Daily Progress Log | `Progress` create/edit permission; Project Team Member can edit only their own unreviewed log |
+| Apply log to schedule | Only privileged project roles may apply during save; review requires `Progress` approve permission |
+| Archive/restore WBS | Privileged WBS role plus `WBS_Structure` edit permission |
+| Delete WBS | Privileged WBS role plus `WBS_Structure` delete permission |
+
+The authenticated dispatcher and API wrappers protect the allowlisted RPC methods. Project assignment and server-side permission checks remain authoritative; client visibility is not an authorization boundary.
+
+A new Activity-leaf progress path must explicitly define whether it uses `Progress` create/edit/approve, `WBS_Schedule` edit, or a carefully scoped combination. Do not grant Team Members the ability to bypass review or modify other users' records.
+
+## 9. UX/UI and consumer trace
+
+| Surface | Current source behavior | Gap |
+|---|---|---|
+| WBS Activity editor | Edits Activity name, Module, owner, weight, baseline fields and dependency attributes | No direct planned/actual progress, status, or actual-date controls |
+| WBS tree | Shows Module / Activity / Task hierarchy and status/weight/date fields | No progress column or leaf progress action |
+| Project Overview | Reads Project totals and Module/Activity/Task progress; weighted chart can display a Task-free Activity's stored progress | Read/display only; no Activity-leaf progress entry |
+| Gantt | Renders Module, Activity, and Task progress rows | Only Task rows are clickable for quick edit |
+| Gantt quick-edit API | Updates `Activities_Schedule` Task records | Cannot update a Task-free Activity record |
+| Daily Progress Log | Selects Module, Activity, and Task; supports saving a Module+Activity log without Task | Save/review applies to schedule only when Task `Activity_ID` is present |
+| Portfolio | Uses persisted Project `Overall_Planned_Progress` / `Overall_Actual_Progress` | Depends on roll-up having been triggered after every relevant mutation |
+| Hierarchy export | Exports Module, Activity, Task progress and status | Reflects stored values; cannot correct stale roll-ups |
+| Presentation output | No progress/WBS calculation or data fields found | No leaf-progress integration in this file |
+
+### WBS API/UI permission property mismatch
+
+`apiGetProjectWbsAndSchedule()` returns `canCreateActivities` and `canEditActivities`. The current `index.html` checks `canCreateTasks` when showing the Task form and `canEditTasks` when enabling Task edit actions. Those property names are absent from `Code.gs` and appear only in the UI references. Static source counts: Code.gs — 0 `canCreateTasks` / 0 `canEditTasks`; index.html — 1 / 2 respectively.
+
+This is a source contract mismatch likely to suppress Task creation/edit affordances. Actual browser behavior remains unverified. It must be corrected as a tightly scoped WBS/Scheduling compatibility fix, not represented as browser-tested.
+
+## 10. Gap matrix and priority
+
+| ID | Gap / risk | Priority | Work-package disposition |
+|---|---|---|---|
+| AUD-01 | No Activity-leaf progress/status editor or direct authorized update workflow | Critical | WBS-LEAF-02 contract; WBS-LEAF-03 backend; WBS-LEAF-04 UI |
+| AUD-02 | Activity-only Daily Progress Log saves but is not applied to Activity | Critical | WBS-LEAF-02 contract; WBS-LEAF-03 backend; WBS-LEAF-04 UI |
+| AUD-03 | First Task creation can overwrite stored leaf Activity progress without a defined transition or parent-progress audit event | Critical | WBS-LEAF-02 contract; WBS-LEAF-03 backend; WBS-LEAF-05 regression |
+| AUD-04 | Activity row is read-only in Gantt quick edit although its stored progress is rendered | High | WBS-LEAF-02 contract; WBS-LEAF-04 UI |
+| AUD-05 | Module/Activity save, reparent, archive/restore, and delete do not consistently recalculate roll-ups | High | WBS-LEAF-02 contract; WBS-LEAF-03 backend; WBS-LEAF-05 regression |
+| AUD-06 | Archiving an Activity with active Tasks creates inconsistent orphan handling across weighting methods and views | Critical | WBS-LEAF-02 contract; WBS-LEAF-03 backend; WBS-LEAF-05 regression |
+| AUD-07 | Cancelled Tasks are excluded from parent status but included in progress weighting; Closed/Completed handling differs | High | WBS-LEAF-02 contract; WBS-LEAF-05 regression |
+| AUD-08 | Empty Module behavior can preserve stale progress under standard weighting methods | High | WBS-LEAF-02 contract; WBS-LEAF-03 backend; WBS-LEAF-05 regression |
+| AUD-09 | Overview/Gantt client-side quantity/duration weight basis can differ from backend fallback behavior | Medium | WBS-LEAF-02 contract; WBS-LEAF-04 presentation; WBS-LEAF-05 regression |
+| AUD-10 | Task creation/edit UI reads permission properties not returned by WBS API | High | WBS-LEAF-04 targeted compatibility correction; WBS-LEAF-05 regression |
+| AUD-11 | Existing direct Module→Task path is not the strict approved hierarchy | Decision required | WBS-LEAF-02; preserve existing behavior unless explicitly changed |
+| AUD-12 | Deleting a Task does not check historical Progress_Updates references; archive/delete/review operations do not consistently log the derived parent progress transition | High | WBS-LEAF-02 contract; WBS-LEAF-03 audit/persistence; WBS-LEAF-05 regression |
+| AUD-13 | No repository-local automated test harness or fixtures are present | Medium | WBS-LEAF-05 use zero-cost static/deterministic checks; do not invent CI success |
+
+## 11. Decisions WBS-LEAF-02 must settle before implementation
+
+1. **Execution mode:** define active Task detection (including archived Tasks and Tasks under archived Activities) and the authoritative source of progress in each mode.
+2. **Direct Module Tasks:** explicitly preserve the existing direct Module→Task compatibility path or define a separately approved migration; do not silently break existing records.
+3. **First Task added:** define how existing Activity-leaf progress is preserved in history and how Task-derived progress takes ownership.
+4. **Last Task removed/archived/restored:** define whether the Activity retains the last calculated value as leaf progress, resets, or requires an explicit reviewed value.
+5. **Activity-only Progress Log:** define submit, review, approve/reject, apply, duplicate/out-of-order log, and audit semantics when `Sub_WBS_ID` is populated and `Activity_ID` is blank.
+6. **Parent archive/delete:** define whether archiving a Module/Activity with active children is prohibited, cascaded, or represented as a controlled orphan state.
+7. **Recalculation coverage:** define required recalculation triggers for all create/update/reparent/archive/restore/delete and progress-application paths.
+8. **Weighting/status semantics:** settle Cancelled/Closed handling, empty-parent behavior, quantity/duration fallbacks, and whether existing formulas are preserved or corrected through explicit regression evidence.
+9. **Authorization:** define which roles may directly update a leaf Activity and which updates require approval; preserve project assignment and ownership constraints.
+10. **Audit/history:** define how direct Activity progress changes, mode transitions, log applications, roll-up changes, and deletions remain traceable without losing historical records.
+11. **UI contract:** correct the `canCreateActivities` / `canEditActivities` versus `canCreateTasks` / `canEditTasks` mismatch without changing server permission policy.
+
+## 12. Audit result and boundary
+
+- WBS-LEAF-01 source/contract trace: **Complete**.
+- Application source changed: **None**.
+- Database schema changed: **None**.
+- Branch/PR/merge/deployment: no new branch, no PR, no merge, no deployment.
+- Tests: static source inspection only; no automated test harness exists in the repository tree.
+- Browser, keyboard, mobile, Apps Script runtime, live Google Sheets, and Google identity/role verification: **Not Tested** and remain reserved for final user-led acceptance.
+- Production data, account/role settings, and paid services: untouched.
+
+**Next package:** WBS-LEAF-02 — Define the Execution-Mode Contract. Do not begin backend/UI implementation until the decisions in Section 11 are documented.
