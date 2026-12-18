@@ -1454,3 +1454,12 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 ## 2026-12-18 — GitHub Actions result
 
 GitHub Actions run `50311978906` completed successfully on commit `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8`. The Node 20 runner executed `node --test tests/wbs_leaf_regression.test.js`: **12 tests passed, 0 failed, 0 skipped** (74.47 ms test duration). Logs and job steps were inspected; checkout used the approved branch at the workflow commit. This closes the initial executable-runner limitation for the current 12-case artifact, but does not close WBS-LEAF-05: broader transition/reparent/archive/roll-up coverage and final source audit remain.
+
+
+2026-12-18 — WBS transition/reparent/roll-up regression increment
+
+- Extended `tests/wbs_leaf_regression.test.js` with coverage for last active Task archive/restore transition audit, Activity reparent child-reference synchronization and compensation, actual execution of the `recalculateProjectProgressEngine_` function for Task-bearing→leaf snapshot retention, both automatic and manually approved weighting, and the deliberate no-roll-up behavior of an individual Module save during staged manual sibling-weight redistribution.
+- GitHub Actions run `50312778982` completed successfully on commit `0a1311495b61d21c79858bf17d36082f0b010033`: **16 passed, 0 failed, 0 skipped**; Node 20 test duration 54.06 ms. Job steps and test output were inspected.
+- No production Apps Script source change was necessary in this increment; it adds regression evidence around existing behavior. Reparent compensation paths are source-asserted, not fault-injected against Sheets.
+- Important remaining design boundary: `apiSaveMainWbs` now uses the shared lock, but does not invoke Project roll-up after each individual Module save. This is deliberate because manual sibling weights may be redistributed through intermediate saves whose temporary total is not 100%; the roll-up engine rejects those intermediate states and no auto-normalization is permitted. A future batch-weight-edit contract would be required before changing this behavior. Do not silently treat Module-weight persistence and Project roll-up as atomic.
+- WBS-LEAF-03 and WBS-LEAF-05 remain In Progress; WBS-LEAF-04 remains blocked. No merge, deployment, live Sheets mutation, paid service, or production operation.
