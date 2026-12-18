@@ -294,3 +294,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - No source code was changed in this pass. This is an intentional audit outcome: no safe, user-visible improvement was substantiated by static cascade inspection.
 - Verification is limited to source inspection. No CSS parser/linter, browser rendering, visual regression, keyboard test, Apps Script runtime, or physical mobile-device test was performed.
 - WP-UX01 remains **In Progress**. Next review: inspect theme-token consumption and focus/contrast-sensitive selectors for concrete issues, preserving the existing light/dark and reduced-motion behavior. Do not flatten theme overrides solely to reduce selector count.
+
+
+### WP-UX01 continuation — theme-token and keyboard-focus contrast audit (2026-12-18)
+
+- Re-fetched the active branch stylesheet and both programme status documents before editing. The canonical design-token block contains nine tokens; ink, muted, line, canvas, and radius are currently consumed by the primary stylesheet. Surface, panel, accent, and brand tokens are declared but not consumed there; they were retained as intentional design-system extension points rather than removed without a component migration plan.
+- Found that the later combined `button:focus-visible`, `a:focus-visible`, `input:focus-visible`, `select:focus-visible`, and `textarea:focus-visible` rule replaced the earlier solid indigo focus outline with a low-opacity indigo outline. This weakened the visible keyboard-focus cue for those controls.
+- Updated that combined rule to use the same solid `#6366f1` outline as the global `:focus-visible` rule, retaining the existing 3px width, `!important`, and 2px offset. No selectors, DOM, handlers, theme state, data logic, or application behavior were changed.
+- Static verification: the primary stylesheet now uses the solid focus color in both focus-visible declarations; the reduced-motion query and light/dark theme selectors remain present. This is source-level verification only; actual contrast against rendered components and focus visibility still require browser/keyboard testing in both themes.
+- Implementation commit: `d2ca2908b3f85f89caeee5c03c48f2793649ccf9`.
+- WP-UX01 remains **In Progress**. No browser, visual regression, keyboard, Apps Script runtime, live Sheets/identity, or physical mobile test was performed.
