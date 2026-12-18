@@ -1482,3 +1482,18 @@ GitHub Actions run `50311978906` completed successfully on commit `83b77c3f857e2
 - Source commit `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`; regression test commit `9a4c875f5fb6436bac06fec2551d62a9df59172b`; final source documentation comment commit `56b07c0033277ee0c8d5b61978e83f0786362e21`.
 - GitHub Actions run `50314128988` succeeded. Full suite: **18 passed, 0 failed, 0 skipped** (Node 20; 74.25 ms). TAP output and job steps inspected. New test exercises active-child rejection, no writes on rejection, successful archive after children are archived, and restore; wrapper lock is source-asserted.
 - Remaining source-audit target: `apiSaveActivityLocked_` persists the Task record before synchronizing predecessor dependency rows. A dependency-write failure may leave Task/dependency state partially synchronized; inspect failure handling and add explicit audit/compensation coverage before changing behavior. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked. No merge, deployment, live Sheets mutation, paid service, or production runtime operation.
+
+
+## Latest WBS-LEAF-03 continuation — Task/dependency partial-failure audit (2026-12-18)
+
+- Starting branch HEAD: `75218703c5c0e5ef856dbd767b3d32fca3700523`; `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7` (443 ahead / 0 behind before this increment). Branch pagination confirmed only `main` and the approved development branch.
+- Inspected `apiSaveActivityLocked_` and its callers. The Task record is persisted before its predecessor dependency rows are synchronized, then Project roll-up runs. These are multiple Sheets writes, not a transaction; a dependency or roll-up failure could leave a partially completed save.
+- Added `auditActivitySavePartialFailure_` and stage flags to record `ACTIVITY_SAVE_PARTIAL_FAILURE` in existing `Audit_Logs`, including the Task ID, Project ID, failed stage, save/dependency/roll-up completion flags, attempted record and original error. The catch rethrows the original failure; a secondary audit failure is swallowed so it cannot mask the primary error.
+- Added two regression tests for stage-specific failure audit and best-effort audit behavior.
+- Source commit: `26610289eb169754a6f4230a86c7a2da092d3c78`; test commit: `778a665b035305a73a9d4ac85f323ac1fe00ab48`.
+- GitHub Actions run `50314732332` completed successfully. Job logs show checkout of `778a665b035305a73a9d4ac85f323ac1fe00ab48` and **20 passed, 0 failed, 0 skipped** (Node 20.20.2; 90.93 ms). A second run `50314768666` was also triggered for the test commit and was pending at handoff time.
+- Limitation: this is failure visibility and reconciliation evidence, **not automatic rollback or transactionality**. A partially saved Task/dependency set may still require controlled reconciliation. No fault-injection against Google Sheets or Apps Script runtime was performed. The next increment must decide whether a safe compensation strategy is possible without risking loss of dependency history; do not claim atomicity.
+- WP-UX01–WP-UX06 remain closed/frozen. WBS-LEAF-03 and WBS-LEAF-05 remain In Progress; WBS-LEAF-04 remains blocked. Browser acceptance, Apps Script runtime, live Sheets and identity/role checks remain reserved for the user's final stage.
+- No merge, deployment, live data mutation, paid service, branch creation or `main` change.
+
+**Next action:** inspect the exact dependency schema and all dependency writers/readers, then design and test a safe compensating/reconciliation approach for `apiSaveActivityLocked_`; also audit Gantt quick-update and baseline restore failure paths. Re-read all seven tracking/contract files and verify branch/HEAD/main comparison before editing.
