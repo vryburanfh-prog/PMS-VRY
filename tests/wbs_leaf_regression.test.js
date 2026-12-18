@@ -140,7 +140,7 @@ test('Project Register weighting-method changes require WBS edit and recalculate
   const body = extractFunction(code, 'apiUpdateProjectLocked_');
   assert.match(body, /assertPermission_\('Projects', 'edit', projectId\)/);
   assert.match(body, /assertPermission_\('WBS_Schedule', 'edit', projectId\)/);
-  assert.match(body, /previousMethod !== updatedMethod/);
+  assert.match(body, /const methodChanged = requestedMethod !== previousMethod/);
   assert.match(body, /recalculateProjectProgressEngine_\(/);
   assert.match(body, /ROLLBACK_PROGRESS_METHOD_CHANGE/);
 });
