@@ -666,3 +666,11 @@ No server API contracts, stored data, permissions, or business rules were change
 - Reworked the client-side aggregation to build one-pass indexes for Activities by parent Activity, direct Tasks by Module, Activities by parent Module, and the relevant weight-basis totals. Selected rows and weighted shares now use those indexes rather than repeatedly scanning the complete arrays.
 - Preserved the existing progress-method rules, hierarchy levels, ordering (Modules/Activities/Tasks retain source-array order), exact identifier matching, fallback behavior for missing parent records, and the existing first-eight-project portfolio chart behavior. No API calls, server code, payloads, stored data, permissions, or business rules changed.
 - Static review only. The optimization has not been benchmarked in a browser, and no Apps Script runtime or live Google Sheets test was performed. Final visual and data-parity acceptance remains reserved for the user's final verification stage.
+
+### WP-UX06 continuation — Project Overview chart lifecycle reuse (2026-12-18)
+
+- Reviewed the Project Overview progress chart lifecycle. Every filter or Weighted/Actual toggle previously destroyed and reconstructed the Chart.js instance on the same canvas, repeatedly rebuilding its observers and event handlers.
+- Updated the chart refresh path to reuse the existing instance when it is still attached to the same canvas: labels, datasets, and options are replaced and the chart is updated in place. A new instance is created only when no reusable instance exists or the canvas changes; a mismatched old instance is destroyed before replacement.
+- Preserved chart types, dataset labels and values, filter selection, Weighted/Actual behavior, tooltip content, axis configuration, and canvas identity. No dependency, API, server code, data, permissions, or business rule changed.
+- A deterministic client-side mock check verified that the first call creates one instance and a subsequent Activity selection/Actual-mode refresh reuses that same instance (one construction, one update, zero destroys) with the updated Task label and dataset. This is a source-level mock test, not browser or real Chart.js acceptance.
+- Browser rendering, responsive chart sizing, real Chart.js interaction, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
