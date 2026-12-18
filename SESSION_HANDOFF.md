@@ -28,7 +28,7 @@ The contract resolves the decisions identified by WBS-LEAF-01. It is the binding
 - **Archive/reparent:** block parent archive while active children remain; preserve IDs/history and validate full parent chain on reparent/restore.
 - **Weighting/status:** retain existing configured weighting methods/fallbacks and existing Cancelled/Closed meaning. Empty Modules/Projects resolve to 0% rather than stale values or false completion.
 - **Consistency/security:** all relevant mutations recalculate under a server-side mutation guard; preserve role ceilings, project scope and audit controls.
-- No new database headers/columns are required by the contract baseline.
+- No new database headers/columns are required by the contract baseline. The contract explicitly does not add quantity fields to Activity records.
 
 See the full contract for exact rules, status behavior, progress log scope identifiers, API/UI requirements and acceptance criteria.
 
