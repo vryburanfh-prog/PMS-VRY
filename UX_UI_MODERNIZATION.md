@@ -727,3 +727,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - No API, server code, payload, stored data, permissions, dependencies, or risk-classification rules changed.
 - Static assertions passed: one source iteration, no repeated filter calls, counters calculated during selection, and existing ordered table mapping/empty state retained. A deterministic fixture compared the prior algorithm with the new algorithm across six filter/active-project combinations; selected records, order, overdue count, and due-soon count were identical.
 - This is a source-level algorithm parity check, not browser profiling or Apps Script runtime validation. Actual Schedule Risk panel rendering and live data behavior remain reserved for final acceptance.
+
+
+### WP-UX06 continuation — hierarchical WBS export indexing (2026-12-18)
+
+- Reviewed the Module / Activity / Task hierarchy export. It previously filtered the full Activity collection for direct Module Tasks, filtered the Sub-WBS collection for each Module, and filtered the Activity collection again for every Activity node.
+- Added one-pass indexes for Tasks by Activity, direct Tasks by Module, and Activities by parent Module. Export row construction now traverses the same Module → Activity → Task order using ordered index buckets.
+- Preserved the existing exported fields, hierarchy labels, direct-Task handling, source-array order, string-based ID comparisons, and omission of orphaned records not reachable from displayed Modules. The dependency section and print layout are unchanged.
+- Static assertions passed: all three indexes are present, nested filter calls are absent from the export renderer, and each source collection is indexed once. A deterministic fixture with multiple Modules, Activities, nested Tasks, direct Module Tasks, and orphaned records produced identical row membership and order under the old and new algorithms.
+- No APIs, server code, data, permissions, business rules, or dependencies changed. Browser printing, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
