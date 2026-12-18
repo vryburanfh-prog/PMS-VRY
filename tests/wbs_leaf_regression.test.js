@@ -1540,7 +1540,8 @@ test('WBS archive and restore enforce active-child and parent restoration order 
       withWbsExecutionMutationLock_: fn => fn()
     };
     const fn = sourceFunction(code, 'apiSetWbsRecordArchivedLocked_', globals);
-    const result = fn(type, existing.Main_WBS_ID || existing.Sub_WBS_ID || existing.Activity_ID, 'PRJ-1', archive, 'test');
+    const recordId = type === 'main' ? existing.Main_WBS_ID : (type === 'sub' ? existing.Sub_WBS_ID : existing.Activity_ID);
+    const result = fn(type, recordId, 'PRJ-1', archive, 'test');
     return { result, writes };
   };
   const activeTask = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' };
