@@ -103,11 +103,34 @@ Acceptance:
 - No paid dependencies or hosting are introduced.
 - Existing server calls and authorization boundaries remain intact.
 
-## Implementation sequence
 
-WP-UX03 (dialog consistency and the user-reported Add Task panel) → WP-UX01 (design tokens/CSS consolidation) → WP-UX02 (navigation) → WP-UX04 (dashboards/tables) → WP-UX05 (feedback/accessibility) → WP-UX06 (maintainability/performance).
+## Current authoritative programme status and closure sequence
 
-The sequence may be adjusted only when source dependencies or a verified defect make a different order safer. Record the reason in `DEVELOPMENT_STATUS.md`.
+This status snapshot supersedes earlier sequencing notes and historical “next step” entries below. Historical entries are retained as an audit trail; they are not current instructions.
+
+| Work package | Current status | Closure focus |
+|---|---|---|
+| WP-UX01 — Design system and CSS consolidation | **Done — source-level scope** | User-accepted browser, keyboard, and physical mobile verification limitations remain explicit residual risks for final acceptance. |
+| WP-UX02 — Navigation and workspace redesign | **In Progress** | Complete the bounded source-level navigation/access-state closure review; preserve existing authorization boundaries. |
+| WP-UX03 — Standardized modal and form architecture | **In Progress — user-approved scope** | Source inventory and consistency audit substantially completed; retain the user's acceptance of deferred browser/runtime checks as limitations, not test passes. |
+| WP-UX04 — Dashboard, tables and data visualization | **In Progress** | Complete dashboard data consistency, chart edge-case, table usability, and source regression review. |
+| WP-UX05 — Notifications, validation and accessibility | **Done — source-level scope** | Browser, Apps Script runtime, live data, email, trigger, printing, and role workflows remain for final acceptance; known Users & Permissions defects remain open. |
+| WP-UX06 — Frontend performance and maintainability | **In Progress** | Complete a bounded performance/maintainability audit and regression review; do not add optimizations without a demonstrated issue. |
+
+**Next closure sequence:** WP-UX02 → WP-UX03 → WP-UX04 → WP-UX06 → programme scope freeze → final user-led browser, Apps Script runtime, and live Google Sheets acceptance.
+
+Do not reopen WP-UX01 or WP-UX05 for cosmetic refinement unless a concrete, material defect is discovered. Do not create additional work packages. Improvements outside the approved scope belong in a future backlog.
+
+## Programme Definition of Done and scope freeze
+
+The source-level modernization programme is ready for implementation closure when:
+1. All six approved work packages meet their documented source-level scope, with each criterion recorded as evidenced, not applicable, accepted limitation, or outstanding.
+2. No unresolved critical/high-severity source defect remains within the approved UX/UI scope.
+3. Available static/source checks and deterministic regression/parity checks pass, with exact limitations recorded. Do not imply a browser, Apps Script, identity, or live-data test passed when it was not run.
+4. `DEVELOPMENT_STATUS.md` and this plan agree on work-package status, residual risks, and the next action.
+5. Both documents contain the final acceptance checklist and handoff. Scope is then frozen; new enhancements are deferred to a future backlog.
+
+The user's final operational verification is a separate acceptance stage, not a reason to keep adding source changes indefinitely. It includes browser/responsive/keyboard acceptance, actual Apps Script runtime, live Google Sheets persistence and identity/role workflows, and relevant operational functions. Previously reported Users & Permissions defects must be retested and explicitly dispositioned. No production deployment, live data mutation, or destructive test is authorized by this plan.
 
 ## Continuous improvement cycle
 
