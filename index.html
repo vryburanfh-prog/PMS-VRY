@@ -2479,7 +2479,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const remarks = prompt('Optional remarks or approval reference:', '') || '';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true || !res.baseline || !String(res.baseline.Baseline_ID || '').trim()) {
+            alert((res && res.error) || 'The server did not return a verified baseline confirmation. Refresh the baseline list and inspect it before retrying.');
+            return;
+          }
           alert('Baseline snapshot captured successfully.');
           loadGanttAndBaselines();
         })
@@ -2497,7 +2501,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = '⟳ Recalculate Weighted Progress';
-          if (res.success) {
+          if (!res || res.success !== true || !res.summary) {
+            alert((res && res.error) || 'The server did not confirm the weighted progress recalculation.');
+            return;
+          }
+          if (res.success === true) {
             document.getElementById('gantt-planned-val').textContent = res.summary.overallPlanned + '%';
             document.getElementById('gantt-actual-val').textContent = res.summary.overallActual + '%';
             loadGanttAndBaselines();
@@ -3859,7 +3867,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!confirm(`Delete ${recordId} from ${st.key}? This action will be recorded in Audit_Logs.`)) return;
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true) {
+            alert((res && res.error) || 'The server did not confirm deletion. Refresh the registry and inspect the record before retrying.');
+            return;
+          }
           openControlsRegistryModule(st.key);
           refreshAll();
         })
@@ -4290,7 +4302,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (decision === 'Rejected' && !applyToSchedule) return;
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true || !res.log || String(res.log.Log_ID || '') !== String(logId)) {
+            alert((res && res.error) || 'The server did not confirm the review decision for this progress log. Refresh the list and inspect the record before retrying.');
+            return;
+          }
           openProgressAndWeeklyReportsModule('logs');
           refreshAll();
         })
@@ -4500,7 +4516,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     function deleteWeeklyReport(reportId) {
       if (!confirm('Delete weekly report ' + reportId + '? This will be logged in Audit_Logs.')) return;
       PMS_SERVER_RUN
-        .withSuccessHandler(() => openProgressAndWeeklyReportsModule('weekly'))
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true) {
+            alert((res && res.error) || 'The server did not confirm deletion of the weekly report. Refresh the list and inspect the record before retrying.');
+            return;
+          }
+          openProgressAndWeeklyReportsModule('weekly');
+        })
         .withFailureHandler(err => alert('Error deleting weekly report: ' + err.message))
         .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
     }
@@ -5547,7 +5569,11 @@ button, input, select, textarea { min-height: 2.25rem; }
     function deleteProcurementItem(procId) {
       if (!confirm('Delete procurement item ' + procId + '? This will be recorded in Audit_Logs.')) return;
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true) {
+            alert((res && res.error) || 'The server did not confirm deletion of the procurement item. Refresh the list and inspect the record before retrying.');
+            return;
+          }
           openProcurementAndFinancialsModule('procurement');
           refreshAll();
         })
@@ -5619,7 +5645,11 @@ button, input, select, textarea { min-height: 2.25rem; }
     function deleteFinancialItem(finId) {
       if (!confirm('Delete financial item ' + finId + '? This will be recorded in Audit_Logs.')) return;
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true) {
+            alert((res && res.error) || 'The server did not confirm deletion of the financial item. Refresh the list and inspect the record before retrying.');
+            return;
+          }
           openProcurementAndFinancialsModule('financials');
           refreshAll();
         })
@@ -6778,10 +6808,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       }
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           if (btn) {
             btn.disabled = false;
             btn.textContent = '✉ Send Digest Email';
+          }
+          if (!res || res.success !== true || !Array.isArray(res.recipients) || !res.recipients.length) {
+            alert((res && res.error) || 'The server did not confirm digest email dispatch. Check the recipient and delivery status before retrying.');
+            return;
           }
           alert('PMO digest email sent and recorded in Audit Logs.');
         })
@@ -6974,6 +7008,10 @@ button, input, select, textarea { min-height: 2.25rem; }
           if (btn) {
             btn.disabled = false;
             btn.textContent = 'Save Schedule & Trigger';
+          }
+          if (!res || res.success !== true || !res.config || !Number.isFinite(Number(res.activeTriggerCount))) {
+            alert((res && res.error) || 'The server did not confirm the digest schedule configuration. Reload the schedule settings before retrying.');
+            return;
           }
           renderDigestScheduleContent_(res);
           alert('Digest schedule updated.');
@@ -7531,6 +7569,10 @@ button, input, select, textarea { min-height: 2.25rem; }
           if (btn) {
             btn.disabled = false;
             btn.textContent = '📸 Save Snapshot';
+          }
+          if (!res || res.success !== true || !Array.isArray(res.snapshots)) {
+            alert((res && res.error) || 'The server did not confirm the snapshot capture. Refresh the snapshot list and inspect it before retrying.');
+            return;
           }
           APP_STATE.snapshotPhase19Data = res;
           renderSnapshotsAndTemplatesContent_(res);
