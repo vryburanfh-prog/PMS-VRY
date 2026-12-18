@@ -1235,6 +1235,73 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
  * Creates or updates a Sub WBS task under a parent Main WBS.
  */
 function apiSaveSubWbs(payload) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveSubWbsLocked_(payload);
+  });
+}
+
+function assertManualWbsWeightsAfterActivityReparent_(projectId, subWbsId, targetMainId) {
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (String(project && project.Progress_Method || 'Approved Activity Weights').trim() !== 'Manually Approved WBS Weights') return;
+  const modules = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(r =>
+    String(r.Project_ID || '').trim() === String(projectId).trim() && !isTruthySheetFlag_(r.Is_Archived));
+  const moduleIds = Object.create(null);
+  modules.forEach(r => { moduleIds[String(r.Main_WBS_ID || '').trim()] = true; });
+  const subs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(r =>
+    String(r.Project_ID || '').trim() === String(projectId).trim() &&
+    !isTruthySheetFlag_(r.Is_Archived) && moduleIds[String(r.Parent_Main_WBS_ID || '').trim()])
+    .map(r => String(r.Sub_WBS_ID || '').trim() === String(subWbsId).trim()
+      ? Object.assign({}, r, { Parent_Main_WBS_ID: String(targetMainId).trim() }) : r);
+  const subById = Object.create(null);
+  subs.forEach(r => { subById[String(r.Sub_WBS_ID || '').trim()] = r; });
+  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(r =>
+    String(r.Project_ID || '').trim() === String(projectId).trim() && !isTruthySheetFlag_(r.Is_Archived))
+    .map(r => String(r.Sub_WBS_ID || '').trim() === String(subWbsId).trim()
+      ? Object.assign({}, r, { Main_WBS_ID: String(targetMainId).trim() }) : r);
+  const tasksBySub = Object.create(null), directByModule = Object.create(null);
+  tasks.forEach(task => {
+    const mid = String(task.Main_WBS_ID || '').trim(), sid = String(task.Sub_WBS_ID || '').trim();
+    if (!moduleIds[mid]) return;
+    if (!sid) { (directByModule[mid] = directByModule[mid] || []).push(task); return; }
+    const sub = subById[sid];
+    if (sub && String(sub.Parent_Main_WBS_ID || '').trim() === mid) (tasksBySub[sid] = tasksBySub[sid] || []).push(task);
+  });
+  const validate = function (items, field, label, require100) {
+    if (!items.length) return;
+    let total = 0;
+    items.forEach(item => {
+      const raw = item[field], value = Number(raw);
+      if (raw === null || raw === undefined || String(raw).trim() === '' ||
+          !Number.isFinite(value) || value < 0 || value > 100) {
+        throw new Error(label + ': weights must be numeric values between 0 and 100%.');
+      }
+      total += value;
+    });
+    if (require100 && Math.abs(total - 100) > 0.01) {
+      throw new Error(label + ': manually assigned sibling weights total ' + total.toFixed(2) +
+        '%. They must total exactly 100%. No automatic normalization was applied.');
+    }
+  };
+  validate(modules, 'WBS_Weight', 'Module allocation', true);
+  modules.forEach(module => {
+    const mid = String(module.Main_WBS_ID || '').trim();
+    const childSubs = subs.filter(s => String(s.Parent_Main_WBS_ID || '').trim() === mid);
+    const direct = directByModule[mid] || [];
+    const childTotal = childSubs.reduce((sum, s) => sum + Number(s.WBS_Weight), 0) +
+      direct.reduce((sum, t) => sum + Number(t.Activity_Weight), 0);
+    validate(childSubs, 'WBS_Weight', 'Activities under Module ' + mid, false);
+    validate(direct, 'Activity_Weight', 'Direct Tasks under Module ' + mid, false);
+    if (childSubs.length + direct.length && Math.abs(childTotal - 100) > 0.01) {
+      throw new Error('Children of Module ' + mid + ': direct Task and Activity weights total ' +
+        childTotal.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
+    }
+    childSubs.forEach(sub => validate(tasksBySub[String(sub.Sub_WBS_ID || '').trim()] || [],
+      'Activity_Weight', 'Tasks under Activity ' + sub.Sub_WBS_ID, true));
+  });
+}
+
+function apiSaveSubWbsLocked_(payload) {
+  if (!payload || typeof payload !== 'object') throw new Error('Activity payload is required.');
   const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
@@ -1249,6 +1316,7 @@ function apiSaveSubWbs(payload) {
   }
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
+  if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before saving this Activity.');
 
   const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
     ? Number(payload.Baseline_Duration)
@@ -1267,6 +1335,20 @@ function apiSaveSubWbs(payload) {
       String(x.WBS_Code || x.Sub_WBS_ID || '').trim().toLowerCase() === subWbsCode.toLowerCase() &&
       String(x.Sub_WBS_ID) !== subWbsId && !isTruthySheetFlag_(x.Is_Archived);
   })) throw new Error('Duplicate Activity Code under this Module.');
+  const oldParentId = isUpdate ? String(existing.Parent_Main_WBS_ID || '').trim() : '';
+  const newParentId = String(payload.Parent_Main_WBS_ID).trim();
+  const isReparent = Boolean(isUpdate && oldParentId !== newParentId);
+  const childTasks = isReparent ? (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(task =>
+    String(task.Sub_WBS_ID || '').trim() === subWbsId) : [];
+  if (isReparent) {
+    childTasks.forEach(task => {
+      if (String(task.Project_ID || '').trim() !== String(payload.Project_ID).trim() ||
+          String(task.Main_WBS_ID || '').trim() !== oldParentId) {
+        throw new Error('Activity reparent blocked: a child Task has an inconsistent Project or Module reference. Reconcile the orphan before moving this Activity.');
+      }
+    });
+    assertManualWbsWeightsAfterActivityReparent_(payload.Project_ID, subWbsId, newParentId);
+  }
   const now = getNowTimestamp_();
   const record = {
     Sub_WBS_ID: subWbsId,
@@ -1297,15 +1379,55 @@ function apiSaveSubWbs(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
+  if (isReparent && childTasks.length) {
+    const updates = childTasks.map(task => ({ id: task.Activity_ID, updates: { Main_WBS_ID: newParentId } }));
+    const changed = batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', updates);
+    if (changed !== childTasks.length) {
+      try {
+        batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', childTasks.map(task =>
+          ({ id: task.Activity_ID, updates: { Main_WBS_ID: oldParentId } })));
+      } catch (rollbackError) {
+        writeAuditLog_(ctx, 'ACTIVITY_REPARENT_COMPENSATION_FAILED', 'WBS_Schedule', subWbsId,
+          existing, null, 'Child Task Module-reference compensation failed: ' + rollbackError.message);
+      }
+      throw new Error('Activity reparent aborted: not all child Task references could be updated. A compensation attempt was made; inspect the audit history before retrying.');
+    }
+    childTasks.forEach(task => writeAuditLog_(ctx, 'REPARENT_TASK_WITH_ACTIVITY', 'WBS_Schedule',
+      task.Activity_ID, task, Object.assign({}, task, { Main_WBS_ID: newParentId }),
+      'Updated Task Module reference with its Activity reparent'));
+  }
+
   if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, res.previous, res.updated, 'Updated Sub WBS');
+    let res;
+    try {
+      res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
+    } catch (saveError) {
+      if (isReparent && childTasks.length) {
+        try {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', childTasks.map(task =>
+            ({ id: task.Activity_ID, updates: { Main_WBS_ID: oldParentId } })));
+        } catch (rollbackError) {
+          writeAuditLog_(ctx, 'ACTIVITY_REPARENT_COMPENSATION_FAILED', 'WBS_Schedule', subWbsId,
+            existing, null, 'Activity save failed and child Task Module-reference compensation also failed: ' + rollbackError.message);
+        }
+      }
+      throw saveError;
+    }
+    writeAuditLog_(ctx, isReparent ? 'REPARENT_SUB_WBS' : 'UPDATE_SUB_WBS', 'WBS_Schedule',
+      record.Sub_WBS_ID, res.previous, res.updated, isReparent ? 'Reparented Activity' : 'Updated Sub WBS');
   } else {
     insertRecord_(DB_CONFIG.TABS.SUB_WBS, record);
     writeAuditLog_(ctx, 'CREATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, null, record, 'Created Sub WBS');
   }
-
-  return { success: true, subWbs: record };
+  let rollSummary;
+  try {
+    rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+  } catch (rollupError) {
+    writeAuditLog_(ctx, 'SUB_WBS_ROLLUP_FAILED', 'WBS_Schedule', record.Sub_WBS_ID,
+      existing || null, record, 'Activity was saved but Project roll-up failed: ' + rollupError.message);
+    throw rollupError;
+  }
+  return { success: true, subWbs: record, rollSummary: rollSummary, reparentedTaskCount: isReparent ? childTasks.length : 0 };
 }
 
 function apiSaveProjectWbsDepth(projectId, depth) {
