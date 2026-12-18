@@ -529,3 +529,31 @@ test('leaf Activity progress preserves the original roll-up error if failure aud
   assert.match(handler, /catch \(err\) \{\s*try \{\s*writeAuditLog_\(ctx, 'LEAF_ACTIVITY_PROGRESS_ROLLUP_FAILED'/);
   assert.match(handler, /catch \(auditError\) \{[\s\S]*?throw err;/);
 });
+
+
+test('Module save partial persistence is audited without triggering an intermediate roll-up', () => {
+  const save = extractFunction(code, 'apiSaveMainWbsLocked_');
+  assert.match(save, /persistenceStage = isUpdate \? 'MODULE_UPDATE' : 'MODULE_INSERT'/);
+  assert.match(save, /auditMainWbsSavePartialFailure_\(ctx, record\.Main_WBS_ID, record\.Project_ID/);
+  assert.match(save, /throw saveError/);
+  assert.doesNotMatch(save, /recalculateProjectProgressEngine_/);
+
+  const audits = [];
+  const audit = sourceFunction(code, 'auditMainWbsSavePartialFailure_', {
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+  audit({ email: 'pm@example.test' }, 'MOD-1', 'PRJ-1', 'MODULE_AUDIT', {
+    moduleSaveAttempted: true, moduleSaveCompleted: true, saveAuditCompleted: false
+  }, new Error('Module audit failed'), null, { Main_WBS_ID: 'MOD-1' });
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0][1], 'MAIN_WBS_SAVE_PARTIAL_FAILURE');
+  assert.equal(audits[0][5].Persistence_Stage, 'MODULE_AUDIT');
+  assert.equal(audits[0][5].Module_Save_Completed, true);
+  assert.equal(audits[0][5].Save_Audit_Completed, false);
+});
+
+test('Activity roll-up audit failure does not mask the original roll-up error', () => {
+  const save = extractFunction(code, 'apiSaveSubWbsLocked_');
+  assert.match(save, /catch \(rollupError\) \{\s*try \{\s*writeAuditLog_\(ctx, 'SUB_WBS_ROLLUP_FAILED'/);
+  assert.match(save, /catch \(auditError\) \{[\s\S]*?throw rollupError;/);
+});
