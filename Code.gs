@@ -4175,7 +4175,8 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     portfolioBudget += budget;
     portfolioActual += actual;
 
-    const latestProgress = pProg.length ? (pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct ?? '-') : '-';
+    // Executive progress must reflect the authoritative Project WBS roll-up, not the latest submitted Progress Log snapshot.
+    const latestProgress = Number(p.Overall_Actual_Progress) || 0;
 
     return {
       Project_ID: pId,
