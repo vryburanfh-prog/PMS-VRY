@@ -757,3 +757,11 @@ No server API contracts, stored data, permissions, or business rules were change
 - Deterministic old-versus-new fixture parity passed for all four progress methods. The fixture covered multiple Modules, nested Activities/Tasks, direct Module Tasks, an orphaned Task, multiple dependencies for one Task, and mixed progress/weight/duration/quantity values. Row order, dependency ordering, assigned weights, and earned weights matched exactly.
 - This is source-level deterministic validation, not browser performance profiling, real Chart/Gantt rendering, Apps Script runtime testing, or live Google Sheets verification. Those remain deferred to final acceptance.
 - No server/API contract, stored data, permissions, business rules, dependencies, or external services changed.
+
+
+### WP-UX06 continuation — Daily Progress Log KPI counting (2026-12-18)
+
+- Reviewed the Progress & Reports workspace summary. Pending and approved Daily Progress Log KPIs each independently scanned the complete log collection.
+- Consolidated both counters into one pass while retaining the exact trimmed, case-sensitive Submitted/Approved status comparisons. All other statuses remain excluded from these two counts.
+- Static assertions and deterministic fixture parity passed across Submitted, Approved, Rejected, blank, null, and whitespace-padded status values. Both counters matched the previous two-filter implementation.
+- No row filtering, display order, server/API contract, stored data, permissions, or business rules changed. Browser/runtime/live Sheets verification remains deferred to final acceptance.
