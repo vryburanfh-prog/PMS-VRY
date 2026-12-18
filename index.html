@@ -1422,8 +1422,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         addToTotal(mainPeerBasisTotals, parentId, basis(sub, false));
       });
       activities.forEach(activity => {
-        const subId = String(activity.subWbsId || '').trim();
-        if (subId) {
+        const subId = String(activity.subWbsId || '');
+        if (subId.trim()) {
           if (!activitiesBySub.has(subId)) activitiesBySub.set(subId, []);
           activitiesBySub.get(subId).push(activity);
           addToTotal(activityBasisTotalsBySub, subId, basis(activity, true));
