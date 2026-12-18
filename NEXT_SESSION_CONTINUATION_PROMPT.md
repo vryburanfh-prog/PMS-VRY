@@ -344,3 +344,14 @@ Commits:
 Reviewed mutation endpoints: Activity/Task save, leaf Activity progress, archive/restore/delete, Module save, Gantt quick update, Progress Log submit/review, weighted recalculation and baseline capture all use the shared lock. The fixed-depth compatibility endpoint is read-only/no-op. No repository-local tests/package manifest were found.
 
 **Next action:** add repeatable, dependency-free deterministic source-level regression checks for execution-mode transitions, weighting, Progress Log application/idempotency/staleness, authorization and lock coverage. Then finish WBS-LEAF-03 source audit; WBS-LEAF-04 remains blocked.
+
+
+## Latest WBS-LEAF-05 checkpoint — regression artifact (2026-12-18)
+
+Added `tests/wbs_leaf_regression.test.js`, dependency-free using Node built-ins. Run command: `node --test tests/wbs_leaf_regression.test.js`.
+
+Covers source syntax, Activity execution mode and target validation, status semantics, shared lock coverage, Project Register method-change authorization/rollback, dedicated recalculation rollback, manual WBS weight validation, Progress Log approval/skip/idempotency/staleness/leaf-mode safeguards, and orphan Tasks.
+
+Artifact parses; isolated leaf/task-bearing/status helper checks and 22 source assertions passed. Full Node test runner remains **Not Run** because the container could not resolve GitHub to retrieve the checkout. Do not claim it passed. Test commits: `dd664b7ad82e8dbe8316ad8d332c8d135dadde85`, `ea536d0c3733595167c9586bdbf62e82d921c5b9`, `d7bdcdba9ac4238256347111b4114a524bdaf40b`, `62454900262e26d885dd4ba4b8867472c2945b88`.
+
+**Next action:** review and extend the test artifact against the final source, then execute `node --test tests/wbs_leaf_regression.test.js` from an available repository checkout. Keep WBS-LEAF-03 and WBS-LEAF-05 open until actual test-runner output is recorded. Do not start WBS-LEAF-04 yet.
