@@ -1257,6 +1257,6 @@ test('Progress Log review refreshes source records after uncertain approval/appl
   assert.match(review, /refreshAfterUncertainReview/);
   assert.match(review, /openProgressAndWeeklyReportsModule\('logs'\)/);
   assert.match(review, /approval may already have persisted/);
-  assert.match(review, /inspect Approval Status and Audit_Logs before retrying/);
+  assert.match(review, /Inspect Approval Status and Audit_Logs before retrying/);
   assert.match(review, /the leaf Activity/);
 });
