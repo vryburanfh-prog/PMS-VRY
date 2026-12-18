@@ -1295,3 +1295,18 @@ test('leaf Activity Gantt quick edit does not expose Task-only schedule or criti
   assert.match(leafUpdate, /withWbsExecutionMutationLock_/);
   assert.match(leafUpdate, /state\.mode !== 'LEAF_ACTIVITY'/);
 });
+
+
+test('Activity-only Progress Logs remain leaf-only at submission and application time', () => {
+  const save = extractFunction(code, 'apiSaveProgressLogLocked_');
+  const apply = extractFunction(code, 'applyApprovedProgressLogToExecutionTarget_');
+  assert.match(save, /if \(!isUpdate && !payload\.Activity_ID && payload\.Sub_WBS_ID\)/);
+  assert.match(save, /getActivityExecutionState_\(pid, payload\.Sub_WBS_ID\)/);
+  assert.match(save, /submissionMode\.mode !== 'LEAF_ACTIVITY'/);
+  assert.match(apply, /getActivityExecutionState_\(pid, subId\)/);
+  assert.match(apply, /executionState\.mode !== 'LEAF_ACTIVITY'/);
+  assert.match(apply, /activity_is_task_bearing_historical_log_only/);
+  assert.match(apply, /targetType = 'ACTIVITY_LEAF'; targetId = subId; targetTable = DB_CONFIG\.TABS\.SUB_WBS/);
+  assert.match(apply, /if \(targetType === 'TASK'\) patch\.Actual_Quantity/);
+  assert.match(apply, /direct_module_task_activity_mismatch/);
+});
