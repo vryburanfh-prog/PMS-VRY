@@ -167,3 +167,18 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 1. Prepare a concise browser/keyboard acceptance checklist for the user to execute when an authorized Apps Script web-app test environment is available; keep it distinct from static source checks.
 2. Run any zero-cost local/static checks that can be performed without deployment or live database access, and record results and limitations.
 3. Close WP-UX03 only after the remaining applicable DoD evidence is completed or explicitly dispositioned; then begin WP-UX01 CSS consolidation.
+
+
+### WP-UX03 continuation — verification inventory and browser acceptance checklist (2026-12-18)
+
+- Inspected the active branch tree: it currently contains seven tracked files (`Code.gs`, `Database.gs`, `Security.gs`, `index.html`, `Presentation.html`, and the two modernization documents). No repository test/spec files, package manifest, lint configuration, or GitHub Actions workflow was present in this branch tree. The latest combined commit status returned no CI status entries.
+- Ran additional lightweight source inventory checks on `index.html`: 13 form IDs were found; 13 independently rendered modal markup templates were found; 369 literal ID-attribute occurrences were scanned. The only repeated ID token was the intentional Controls Registry template expression `reg-f-${escapeHtmlSafe_(f.name)}`, whose runtime suffix is generated from each field name. These checks do not parse the live DOM and cannot prove runtime uniqueness.
+- Browser/keyboard acceptance checklist prepared for a future authorized test session:
+  1. At desktop, tablet, and narrow-mobile widths, open each Module, Activity, Task, Controls Registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, and Finance Add/Edit form. Confirm content-driven height, appropriate width, no clipped controls, readable labels, and internal scrolling for long forms.
+  2. Open Project Register, Add User, and Edit User. Confirm responsive field layout, label/control association, and that Cancel/Close returns focus to the invoking control.
+  3. Open each independent administrative/reporting/utility/presentation dialog. Confirm header and close control remain usable, body scrolls independently, and no content is hidden below the viewport.
+  4. Keyboard-only: open dialogs, verify initial focus, Tab and Shift+Tab containment, Escape close, focus restoration, visible focus indication, and correct topmost-dialog behavior when overlays are stacked.
+  5. Check reduced-motion preference and dark theme for clipped, unreadable, or low-contrast controls.
+  6. Do not submit forms, import/export data, start a fresh database, or trigger live administrative actions during a read-only acceptance pass. Do not use production records for destructive testing.
+- Environment limitation: the repository does not currently provide an automated browser/test harness, and the user’s constraints exclude live Google Sheets/identity testing, production deployment, and disposable spreadsheet restore tests. Do not claim those checks have passed.
+- WP-UX03 remains User-Accepted (scope presented), not Done. Technical acceptance remains pending or must be explicitly dispositioned under the programme DoD before closing this work package.
