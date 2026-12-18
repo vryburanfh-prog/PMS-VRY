@@ -2939,7 +2939,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <td class="py-2 px-3 max-w-[200px] break-words">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
-            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}% / ${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
+            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Actual_Progress))}% / ${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Planned_Progress))}%</td>
             <td class="py-2 px-3 text-right space-x-2">
               <button onclick='startEditProject(${escapeHtmlSafe_(JSON.stringify(p))})' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
