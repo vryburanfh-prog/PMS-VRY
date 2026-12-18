@@ -966,7 +966,7 @@ test('Progress Log application audits target-write, roll-up, and final-audit fai
   assert.match(apply, /PROJECT_ROLLUP/);
   assert.match(apply, /APPLICATION_PRIMARY_AUDIT/);
   assert.match(apply, /auditProgressLogApplicationPartialFailure_/);
-  assert.match(apply, /catch (auditError)/);
+  assert.match(apply, /catch.*auditError/);
   assert.match(apply, /throw targetWriteError/);
   assert.match(apply, /throw err/);
   assert.match(apply, /throw applicationAuditError/);
