@@ -2955,6 +2955,22 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       `).join('');
     }
 
+    // Reuse portfolio chart instances while their canvas remains mounted.
+    function updatePortfolioChart_(currentChart, canvas, config) {
+      if (!canvas || !window.Chart) {
+        if (currentChart) currentChart.destroy();
+        return null;
+      }
+      if (currentChart && currentChart.canvas === canvas) {
+        currentChart.data = config.data;
+        currentChart.options = config.options;
+        currentChart.update();
+        return currentChart;
+      }
+      if (currentChart) currentChart.destroy();
+      return new Chart(canvas, config);
+    }
+
     function renderCharts(projects) {
       projects = Array.isArray(projects) ? projects : [];
       const statusCounts = {};
@@ -2973,8 +2989,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         ? `Projects by status: ${statusLabels.map(label => `${label}, ${statusCounts[label]}`).join('; ')}`
         : 'Projects by status: no matching project data');
 
-      if (APP_STATE.statusChart) APP_STATE.statusChart.destroy();
-      APP_STATE.statusChart = statusCanvas && window.Chart ? new Chart(statusCanvas, {
+      APP_STATE.statusChart = updatePortfolioChart_(APP_STATE.statusChart, statusCanvas, {
         type: 'bar',
         data: {
           labels: statusLabels,
@@ -2985,7 +3000,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           }]
         },
         options: { responsive: true, plugins: { legend: { display: false } } }
-      }) : null;
+      });
 
       // Preserve the established behavior: compare the first eight projects in the filtered order.
       const topProj = projects.slice(0, 8);
@@ -2998,8 +3013,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         ? `Planned and actual progress for ${topProj.length} projects: ${topProj.map(p => String(p.Project_ID || 'Unnamed project')).join(', ')}`
         : 'Planned and actual progress: no matching project data');
 
-      if (APP_STATE.progressChart) APP_STATE.progressChart.destroy();
-      APP_STATE.progressChart = progressCanvas && window.Chart ? new Chart(progressCanvas, {
+      APP_STATE.progressChart = updatePortfolioChart_(APP_STATE.progressChart, progressCanvas, {
         type: 'bar',
         data: {
           labels: topProj.map(p => p.Project_ID),
@@ -3009,7 +3023,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
-      }) : null;
+      });
     }
 
     function renderPortfolioTable(projects) {
