@@ -777,3 +777,38 @@ test('weighted recalculation only returns success after primary audit and audits
   assert.match(body, /catch \(recalculationAuditError\)[\s\S]*?auditWeightedRecalculationAuditFailure_\(ctx, pid, summary, recalculationAuditError\)[\s\S]*?throw recalculationAuditError/);
   assert.ok(body.indexOf('throw recalculationAuditError') < body.indexOf('return { success: true, summary: summary }'));
 });
+
+
+test('Project archive partial-failure audit classifies persisted state and preserves original errors', () => {
+  let args;
+  const audit = sourceFunction(code, 'auditProjectArchivePartialFailure_', {
+    writeAuditLog_: (...values) => { args = values; }
+  });
+  audit({}, 'PRJ-1', 'ARCHIVE_PROJECT', true, 'PROJECT_WRITE_OUTCOME_READ', false, true, true,
+    new Error('Project update timed out'));
+  assert.equal(args[1], 'PROJECT_ARCHIVE_PARTIAL_FAILURE');
+  assert.equal(args[5].Write_Outcome, 'REQUESTED_STATE_PERSISTED');
+  assert.equal(args[5].Record_Write_Completed, false);
+  assert.equal(args[5].Persisted_Is_Archived, true);
+  audit({}, 'PRJ-1', 'RESTORE_PROJECT', false, 'PROJECT_WRITE_OUTCOME_READ', false, true, true,
+    new Error('Restore rejected'));
+  assert.equal(args[5].Write_Outcome, 'REQUESTED_STATE_NOT_PERSISTED');
+  audit({}, 'PRJ-1', 'ARCHIVE_PROJECT', true, 'PROJECT_WRITE_OUTCOME_READ', false, null, false,
+    new Error('Read failed'));
+  assert.equal(args[5].Write_Outcome, 'UNKNOWN');
+  const bestEffort = sourceFunction(code, 'auditProjectArchivePartialFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit unavailable'); }
+  });
+  assert.doesNotThrow(() => bestEffort({}, 'PRJ-1', 'ARCHIVE_PROJECT', true, 'PROJECT_PRIMARY_AUDIT',
+    true, true, true, new Error('Original primary audit failure')));
+});
+
+test('Project archive and restore guard both row-write and primary-audit partial failures', () => {
+  const body = extractFunction(code, 'apiArchiveProjectLocked_');
+  assert.match(body, /catch \(projectWriteError\)[\s\S]*?findRecordRowById_\(DB_CONFIG\.TABS\.PROJECTS, 'Project_ID', pid\)/);
+  assert.match(body, /auditProjectArchivePartialFailure_\(ctx, pid, action, archiveFlag, 'PROJECT_WRITE_OUTCOME_READ'/);
+  assert.match(body, /catch \(projectAuditError\)[\s\S]*?auditProjectArchivePartialFailure_\(ctx, pid, action, archiveFlag, 'PROJECT_PRIMARY_AUDIT'/);
+  assert.match(body, /throw projectWriteError/);
+  assert.match(body, /throw projectAuditError/);
+  assert.ok(body.indexOf('throw projectAuditError') < body.indexOf('return { success: true, project: result.updated }'));
+});
