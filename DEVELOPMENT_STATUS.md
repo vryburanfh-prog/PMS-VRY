@@ -965,3 +965,65 @@ All six work packages are Done for source-level scope and the programme is froze
 ### Final continuation instruction
 
 Before any further step, reread this file and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, and determine whether the user is asking to begin final acceptance or to record a specific result. Do not resume cosmetic or speculative development after scope freeze. If the user is not ready for final acceptance, preserve the frozen source baseline and wait for the user's acceptance results.
+
+
+---
+
+## Current authoritative hand-off — WBS leaf Activity progress workstream (2026-12-18)
+
+> This section supersedes the earlier "Next concrete action" instruction that stated the UX/UI scope freeze should lead directly to final acceptance only. The six UX/UI work packages remain closed. The user has now directed preparation of a separate, bounded WBS/Scheduling correctness workstream on the same existing branch.
+
+### Repository controls and baseline
+- Repository: https://github.com/vryburanfh-prog/PMS-VRY
+- Only development branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Starting HEAD for this planning session: `1780b980f43792416ea828feb2497946fcbd06ed`.
+- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; starting comparison: 318 ahead / 0 behind.
+- Documentation commits created on the same branch:
+  - `ROADMAP.md`: `86d481dbc0b4372b699fbd50aa5eea19b8b0d273`
+  - `SESSION_HANDOFF.md`: `0fc48b9afd6bed56f377129581dec6ef7d68136b`
+  - `NEXT_SESSION_CONTINUATION_PROMPT.md`: `fafdfa3fa24067d99a1daa0fd0d1568526df6e13`
+- The status-file update is the final documentation operation for this session; verify its resulting commit and branch HEAD before closure.
+- No application source changes, deployment, merge, paid service, live spreadsheet operation, or production change.
+
+### UX/UI modernization status — unchanged
+WP-UX01 through WP-UX06 remain **Done — source-level scope**. Their scope remains frozen. This WBS/Scheduling workstream is not a seventh UX/UI work package. Only strictly necessary UI behavior changes may be made under WBS-LEAF-04 after the source and execution-mode contracts are established.
+
+### WBS/Scheduling workstream objective
+Support an Activity as an executable leaf when it has no Tasks, so its progress can be managed at Activity level and rolled up to Module and Project. If Tasks exist, Task progress is the source and Activity progress is calculated/read-only.
+
+Approved hierarchy: **Project → Module → Activity → Task**.
+
+Current internal source mapping observed:
+- Module = `Main_WBS`
+- Activity = `Sub_WBS`
+- Task = `Activities` records (`Activity_ID`)
+
+### Source assessment — findings, not runtime proof
+- The inspected `recalculateProjectProgressEngine_()` path preserves an Activity's existing progress when it has no child Tasks; Module roll-up includes Activity values and Project rolls up from Modules. Full behavior across every weighting method and every caller is not yet verified.
+- Activity editor does not expose actual progress, planned progress or status in its current user-facing save payload.
+- `apiSaveSubWbs()` accepts/stores relevant Activity fields but does not itself trigger the full project recalculation.
+- Daily Progress Log can represent Activity scope without a Task, but the inspected application path applies progress only when a Task is selected.
+- Gantt renders Activity rows, but the inspected quick-edit path targets Task records.
+- No application source was changed in this assessment.
+
+### Authoritative WBS work-package status
+| ID | Work package | Status |
+|---|---|---|
+| WBS-LEAF-01 | Complete source and contract audit | **Next — Not started** |
+| WBS-LEAF-02 | Define execution-mode contract | Not started |
+| WBS-LEAF-03 | Backend persistence and roll-up | Not started |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | Not started |
+| WBS-LEAF-06 | Documentation and closure | Not started |
+
+### Mandatory next action
+Begin WBS-LEAF-01 only after rereading the complete `DEVELOPMENT_STATUS.md`, `UX_UI_MODERNIZATION.md`, `ROADMAP.md`, and `SESSION_HANDOFF.md`; verify active branch/HEAD and comparison with `main`; then inspect all relevant current source. Produce a source map and gap matrix before editing any application code. Follow `NEXT_SESSION_CONTINUATION_PROMPT.md`.
+
+### Continuing controls
+- Use only `pms-modernization/workspace-actions-and-compact-forms`; never create a second branch.
+- Do not merge into or modify `main`.
+- Maintain zero-cost policy.
+- No production deployment, live Google Sheets mutation, account/role change, destructive test, or paid service.
+- User reserves browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks for the final stage.
+- Preserve IDs, schema/headers, history, permissions, approved weighting semantics, Task workflows and API contracts.
+- Do not reopen WP-UX01 through WP-UX06.
