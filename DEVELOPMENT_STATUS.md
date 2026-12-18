@@ -906,7 +906,7 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 |---|---|---|
 | WP-UX01 | **Done — source-level scope** | Retain accepted browser/keyboard/mobile verification omissions as final acceptance limitations. |
 | WP-UX02 | **Done — source-level scope** | Final browser, keyboard, responsive viewport, and Apps Script role-change verification remains reserved for final acceptance. |
-| WP-UX03 | **In Progress — user-approved scope** | Complete source-level closure evidence and document deferred technical verification as limitations, not test passes. |
+| WP-UX03 | **Done — source-level scope; user-approved** | Browser, keyboard, mobile-device, and Apps Script runtime verification remains reserved for final acceptance. |
 | WP-UX04 | **Done — source-level scope** | Final browser, responsive table, Chart.js, and assistive-technology acceptance remains reserved for final verification. |
 | WP-UX05 | **Done — source-level scope** | Preserve final acceptance limitations and known Users & Permissions defects. |
 | WP-UX06 | **Done — source-level scope** | Actual browser profiling and Apps Script performance remain unverified and are not claimed. |
@@ -915,7 +915,7 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 The user will perform browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks only at the final stage. Until then, these remain unperformed/unverified. Final acceptance must include responsive and keyboard behavior, themes/reduced motion, forms/dialogs/tables/charts, Google identity and role recognition, Users & Permissions CRUD/deactivation/reset-password behavior, persistence, Module → Activity → Task relationships and parent propagation, scheduling/Gantt, financial/procurement/reporting, audit/restore/reconciliation, email/triggers, printing, and presentation generation/sharing. Previously reported Users & Permissions defects remain open; UX source work must not be represented as fixing them.
 
 ### Next concrete action
-Reread both tracking documents, verify branch/HEAD, then perform the WP-UX02 bounded source-level closure review. Update both tracking documents after that review. Do not ask for interim browser/runtime/live-Sheets testing.
+All six work packages are Done for source-level scope and the programme is frozen. The next stage is the user's final browser, Apps Script runtime, and live Google Sheets/identity acceptance. Do not resume speculative source development or ask for interim testing.
 
 
 ### WP-UX02 closure hand-off — 2026-12-18
