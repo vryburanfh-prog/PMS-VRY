@@ -509,3 +509,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Required dynamic select fields now receive an explicit empty “Select an option” placeholder, so native browser constraint validation cannot silently accept the first real option as an unreviewed default. Optional select fields retain their existing options and default behavior.
 - No backend validation, stored data, permissions, registry field definitions beyond the two visibly required risk fields, or API behavior changed.
 - Static source verification only; browser-native validation UI and focus behavior remain part of final acceptance.
+
+
+### WP-UX05 continuation — non-negative numeric input constraints (2026-12-18)
+
+- Added native `min="0"` constraints to Project Contract Value and Approved Budget, Module Weight, Activity Weight, Task Weight, Task Target Quantity, and Daily Progress Log Quantity Accomplished.
+- Existing decimal precision (`step="0.01"`) and optional/required status were preserved. The changes prevent negative values through native browser constraint validation without changing server-side rules or silently clamping submitted values.
+- Existing constraints remain unchanged for progress percentages (0–100), workload allocation (0–200), procurement quantities/costs, and financial budget/committed/actual amounts.
+- No date-order rules or sibling-weight totals were introduced because those require explicit business-rule confirmation and coordinated validation across edit paths.
+- Static source checks only; native browser validation and Apps Script behavior remain reserved for final acceptance.
