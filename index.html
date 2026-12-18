@@ -347,6 +347,28 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
   #kpi-grid { gap: var(--pmo-space-compact) !important; }
 }
 
+
+/* WP-UX04: keep portfolio KPIs, chart panels, and chart summaries legible in dark theme. */
+html[data-theme="dark"] #view-portfolio .bg-white,
+html[data-theme="dark"] #view-register .bg-white {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] #view-portfolio h3,
+html[data-theme="dark"] #view-register h2 {
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] #kpi-grid > * { background-color: #1e293b !important; }
+html[data-theme="dark"] #kpi-grid > * > div:first-child { color: #cbd5e1 !important; }
+html[data-theme="dark"] #kpi-grid .text-slate-900,
+html[data-theme="dark"] #kpi-grid .text-slate-800 { color: #f1f5f9 !important; }
+html[data-theme="dark"] #kpi-grid .text-indigo-700 { color: #a5b4fc !important; }
+html[data-theme="dark"] #kpi-grid .text-emerald-700 { color: #6ee7b7 !important; }
+html[data-theme="dark"] #kpi-grid .text-amber-700 { color: #fcd34d !important; }
+html[data-theme="dark"] #kpi-grid .text-rose-700 { color: #fda4af !important; }
+html[data-theme="dark"] #kpi-grid .text-blue-700 { color: #93c5fd !important; }
+html[data-theme="dark"] #chart-status-summary,
+html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
