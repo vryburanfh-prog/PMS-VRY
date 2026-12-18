@@ -305,3 +305,18 @@ Browser acceptance, keyboard/mobile acceptance, actual Apps Script runtime and l
 - Add broader zero-cost regression coverage before WBS-LEAF-03 closure. Do not begin WBS-LEAF-04 UI until backend behavior and source-level coverage are complete.
 
 **Repository checkpoint:** source commit `864331f0959c0bf7733fa7858231e1e668ec9eaa`; `main` remains untouched.
+
+
+## Latest WBS-LEAF-03 checkpoint — 2026-12-18
+
+Current branch: `pms-modernization/workspace-actions-and-compact-forms`. Starting HEAD for this increment: `9921618a657ace829d551fd6d2aabf652cf3868b`.
+
+Commits:
+- `662fd78b63613454a114b076448fa0a8e558b7c0` — serialize `apiSaveMainWbs` with `withWbsExecutionMutationLock_`; implementation preserved in `apiSaveMainWbsLocked_`.
+- `f3a8cdcc1c89c2f9d262970c4baace8f9f84b32c` — serialize `apiRecalculateWeightedProgress` so optional Progress_Method update, roll-up and audit share the WBS mutation guard.
+
+Both public API signatures, response shapes, audit actions, field payloads and UI callers remain unchanged. No per-Module roll-up was added: the UI saves one Module at a time, while manual weighting requires all active Module siblings to total 100%, so recalculating after each save would break staged redistribution.
+
+Static checks: complete `Code.gs` and `Database.gs` parsed with `new Function(source)`; targeted source assertions passed. No Apps Script runtime, live Sheets, browser, concurrency or identity test.
+
+**Next action:** inspect and reconcile the Project Register's `apiUpdateProject` path, which can write `Progress_Method` directly without the shared lock or roll-up. Then finish the remaining schedule/progress mutation audit and deterministic source-level regression coverage. Keep WBS-LEAF-04 blocked until WBS-LEAF-03 is closed. Preserve the manual-weight staging constraint and do not auto-normalize.
