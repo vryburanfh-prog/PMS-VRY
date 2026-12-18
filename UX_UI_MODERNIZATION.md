@@ -773,3 +773,12 @@ No server API contracts, stored data, permissions, or business rules were change
 **Behavior preserved:** Existing module-specific status/date predicates, exact case and trimming semantics, risk score parsing/defaults, matrix eligibility, alert labels, KPI definitions, and displayed outputs. No API/server/data/permission/business-rule changes.
 
 **Validation:** Deterministic old-versus-new fixture parity passed for Risks, Permits, Milestones, Issues, and Approvals. Closed counts, alert counts, and Risk Matrix buckets were identical. Static source checks and fixture parity are not substitutes for browser, Apps Script runtime, or live Google Sheets verification; those remain reserved for final acceptance.
+
+
+### WP-UX06 continuation — Record Details reference indexing (2026-12-18)
+
+Optimized the shared read-only Record Details modal's reference-name resolution. It now builds first-match Maps once per modal render for Projects, Modules, Activities, Tasks, employees, and workload assignments, rather than repeatedly concatenating and scanning the same collections for every reference field. The server-provided reference directory retains precedence.
+
+Behavior preserved: source collection precedence, duplicate-ID first-match behavior, fallback name-field order, reference-field mapping, directory overrides, and unresolved-reference output. Maps are rebuilt on each render rather than persisted. No API, server, stored data, permission, or business-rule changes.
+
+Validation: deterministic old-versus-new parity passed across 108 cases (nine reference-field types × 12 IDs), including duplicates, directory overrides, fallback names, and missing IDs. Static assertions confirmed one-time map construction and no repeated collection `.find()` calls in the resolver. Browser rendering, Apps Script runtime, and live Sheets verification remain deferred to final acceptance.
