@@ -195,3 +195,14 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Post-edit static verification: exactly one `:root` block remains in the primary stylesheet; all referenced CSS custom properties still have definitions. This is a targeted source check, not a CSS parser, visual regression, browser, or runtime test.
 - Repository controls: active branch remains `pms-modernization/workspace-actions-and-compact-forms`; `main` remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. No new branch, PR, merge, deployment, paid service, or live database operation.
 - Next: inventory and consolidate repeated foundational CSS by component family (header/navigation first), preserving responsive, theme, focus, and reduced-motion behavior. Re-fetch current source before each edit; avoid broad selector rewrites without a cascade/usage check.
+
+
+### WP-UX01 continuation — header and navigation base-rule consolidation (2026-12-18)
+
+- Audited repeated global header/navigation selectors against their later declarations and responsive overrides before editing.
+- Consolidated the global `body > header` rule to one base rule. Retained the unique header bottom border while preserving the later effective sticky positioning, height, padding, gradient, and shadow.
+- Consolidated the global header action-row rule to one definition and retained its desktop right alignment.
+- Removed earlier global declarations for the header title, active-project selector, and sidebar where the later global rules superseded every declaration. Responsive mobile sidebar, header, and project-selector rules were not changed.
+- Implementation commit: `978e3ec895d5fac0cfdb0258efa27879ddd39a2e`.
+- Static verification: one global `body > header` rule and one global `body > header > div:last-child` rule remain; unique header border and desktop action alignment declarations are present. The edit did not touch HTML, JavaScript, theme selectors, or media-query declarations.
+- Verification limitation: source-level cascade review only; no browser, visual regression, accessibility automation, or runtime test.
