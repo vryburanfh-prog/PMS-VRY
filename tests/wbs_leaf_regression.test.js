@@ -57,6 +57,13 @@ function sourceFunction(source, name, globals) {
   return sandbox.__tested;
 }
 
+function functionSegment(source, name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const next = source.indexOf('\nfunction ', start + 10);
+  return source.slice(start, next < 0 ? source.length : next);
+}
+
 test('all Apps Script source files parse without executing services', () => {
   assert.doesNotThrow(() => new vm.Script(code, { filename: 'Code.gs' }));
   assert.doesNotThrow(() => new vm.Script(database, { filename: 'Database.gs' }));
@@ -155,7 +162,7 @@ test('manual WBS weighting validates each immediate-child allocation without nor
 
 test('Progress Log review is approval-gated and non-applied outcomes are audited', () => {
   const review = extractFunction(code, 'apiReviewProgressLogLocked_');
-  const apply = extractFunction(code, 'applyApprovedProgressLogToExecutionTarget_');
+  const apply = functionSegment(code, 'applyApprovedProgressLogToExecutionTarget_');
   assert.match(review, /assertPermission_\('Progress', 'approve'/);
   assert.match(review, /applyApprovedProgressLogToExecutionTarget_/);
   assert.match(review, /SKIP_PROGRESS_LOG_APPLICATION/);
@@ -164,7 +171,7 @@ test('Progress Log review is approval-gated and non-applied outcomes are audited
 });
 
 test('Progress Log application retains duplicate and stale snapshot guards', () => {
-  const auditState = extractFunction(code, 'getProgressLogApplicationAuditState_');
+  const auditState = functionSegment(code, 'getProgressLogApplicationAuditState_');
   const apply = extractFunction(code, 'applyApprovedProgressLogToExecutionTarget_');
   assert.match(auditState, /APPLY_PROGRESS_LOG/);
   assert.match(apply, /alreadyApplied|already applied|idempotent/i);
