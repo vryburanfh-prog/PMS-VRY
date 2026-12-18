@@ -700,3 +700,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved Escape handling for mobile navigation and open dialogs, topmost-modal ordering, Tab/Shift+Tab focus containment, and the existing auxiliary-dialog list. No modal structure, focus rules, authorization, APIs, or business behavior changed.
 - Static source assertions passed: the key guard precedes modal queries; the Set is declared once; Escape and Tab paths remain present. No browser, keyboard, screen-reader, Apps Script runtime, or live Sheets verification was performed.
 - Final acceptance should verify Escape and Tab behavior across nested dialogs, mobile drawer interaction, and keyboard navigation in the deployed web app.
+
+
+### WP-UX06 continuation — modal stacking style-read optimization (2026-12-18)
+
+- Continued the shared modal keyboard-handler review. For Escape/Tab events, visible overlays were sorted by z-index, but the comparator called getComputedStyle repeatedly for the same elements during O(n log n) comparisons.
+- Changed the handler to capture each visible modal's numeric z-index once before sorting, then sort the small snapshot by z-index with original DOM order as the stable tie-breaker. The selected top modal is then read from that snapshot.
+- Preserved the Escape/Tab early return, visible-overlay filtering, equal-z-index DOM ordering, mobile navigation behavior, topmost-dialog selection, and focus containment logic. No modal behavior, API, authorization, data, or business rule changed.
+- Static assertions passed for one style read per modal snapshot, a comparator with no computed-style reads, top-modal extraction, and the Escape/Tab guard. This reduces repeated style reads but is not a browser performance benchmark.
+- Final browser keyboard acceptance, nested-dialog stacking, screen-reader behavior, Apps Script runtime, and live Sheets checks remain deferred.
