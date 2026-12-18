@@ -217,3 +217,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Eleven independent administrative/reporting dialog headers now use a responsive stacked-to-horizontal layout and smaller mobile gutters. Existing dialog width tiers, 85vh viewport caps, and internal scroll regions are retained.
 - Existing IDs, required attributes, submit/reset handlers, API calls, payloads, and business logic were preserved.
 - Static verification only: 30/30 hierarchy controls have accessible names; all four Client Deck labels are associated; all 11 targeted independent dialog headers have the responsive layout class; the hierarchy forms retain responsive action rows. No browser, keyboard, JavaScript runtime, Apps Script, or mobile-device acceptance was performed.
+
+
+### User acceptance record — 2026-12-18
+
+- User explicitly provided: **“Browser Acceptance - I accept.”**
+- Recorded as user acceptance/sign-off of the current WP-UX03 UI changes presented for review.
+- This is a user acceptance decision; it is not evidence that automated browser tests, a separate browser session, keyboard test execution, Apps Script runtime tests, or mobile-device tests were run. Those technical verification items remain unperformed unless separately evidenced.
+- WP-UX03 may be reported as **User-Accepted (scope presented)**, but must not be marked **Done** until the remaining applicable technical checks and work-package DoD evidence are completed or explicitly dispositioned.
