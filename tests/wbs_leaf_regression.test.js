@@ -276,4 +276,30 @@ test('weighted roll-up calculates Task-bearing Activity and retains its last cal
   assert.equal(activity.Actual_Start_Date, '2026-01-03');
   assert.equal(activity.Actual_Finish_Date, '');
   assert.equal(module.Actual_Progress, 55);
+
+  // Repeat the same first/last Task lifecycle under strict manual sibling weights.
+  project.Progress_Method = 'Manually Approved WBS Weights';
+  activity.Planned_Progress = 12;
+  activity.Actual_Progress = 8;
+  activity.Status = 'Not Started';
+  task.Is_Archived = 'FALSE';
+  rollup('PRJ-1');
+  assert.equal(activity.Planned_Progress, 70);
+  assert.equal(activity.Actual_Progress, 55);
+  task.Is_Archived = 'TRUE';
+  rollup('PRJ-1');
+  assert.equal(activity.Planned_Progress, 70);
+  assert.equal(activity.Actual_Progress, 55);
+  assert.equal(activity.Actual_Start_Date, '2026-01-03');
+});
+
+
+test('Module saves are locked but do not recalculate during staged manual sibling-weight redistribution', () => {
+  const save = extractFunction(code, 'apiSaveMainWbs');
+  const body = extractFunction(code, 'apiSaveMainWbsLocked_');
+  assert.match(save, /withWbsExecutionMutationLock_/);
+  assert.doesNotMatch(body, /recalculateProjectProgressEngine_/);
+  assert.match(database, /Module allocation/);
+  assert.match(database, /They must total exactly 100%/);
+  assert.match(body, /WBS_Weight: Number\(payload\.WBS_Weight\) \|\| 0/);
 });
