@@ -366,3 +366,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Static verification: inline JavaScript parses after a temporary replacement of the Apps Script template expression; Users view has a page-level H1; page-title updates and prior navigation state improvements remain present.
 - No routing, authorization, server/API, database, or project hierarchy behavior was changed. Runtime/browser/device acceptance remains outstanding.
 - WP-UX02 remains **In Progress**. Next: inspect mobile drawer close behavior, focus order and Escape handling in relation to existing shared keyboard handlers. Do not implement a focus trap unless the navigation is intentionally treated as a modal dialog.
+
+
+### WP-UX02 continuation — mobile drawer keyboard behavior (2026-12-18)
+
+- The existing shared modal keydown handler was inspected and reused; no competing document-level Escape listener was added.
+- Opening the mobile navigation moves focus to the first visible enabled navigation button. Selecting a destination closes the drawer and returns focus to the menu toggle. Escape closes the drawer and restores focus when no modal is open.
+- The drawer remains non-modal navigation. Tab is intentionally not trapped, and open dialog Escape/Tab handling retains priority. No modal semantics or focus trap were introduced.
+- Static verification: inline JavaScript parses after temporary Apps Script template substitution; source checks confirm initial focus movement, Escape close, focus restoration, selection close, and no Tab trap. Actual browser focus order and keyboard operation remain untested.
+- WP-UX02 remains **In Progress** pending final source audit and runtime acceptance where available.
