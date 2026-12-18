@@ -6633,9 +6633,32 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       const counts = res.counts || {};
       const activePid = APP_STATE.selectedProjectId || '';
-      const items = (res.alerts || []).filter(a => {
-        if (!st.onlyActiveProject || !activePid) return true;
-        return Boolean(a.isFocus) || String(a.projectId || '').includes(activePid);
+      // Retain only rendered alert markup and its count, rather than keeping a
+      // second filtered copy of every alert record for this modal refresh.
+      let displayedAlertCount = 0;
+      const alertCards = [];
+      (res.alerts || []).forEach(a => {
+        if (st.onlyActiveProject && activePid &&
+            !(Boolean(a.isFocus) || String(a.projectId || '').includes(activePid))) return;
+        displayedAlertCount++;
+        const badge = a.severity === 'HIGH'
+          ? 'bg-rose-100 text-rose-800'
+          : a.severity === 'MEDIUM'
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-indigo-50 text-indigo-700';
+        alertCards.push(`
+          <div class="p-3 rounded-lg border border-slate-200 bg-white flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge}">${escapeHtmlSafe_(a.severity)}</span>
+                <span class="font-semibold text-slate-500">${escapeHtmlSafe_(a.category)}</span>
+                <span class="font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(a.projectId || '-')}</span>
+              </div>
+              <div class="font-bold text-slate-900 mt-1">${escapeHtmlSafe_(a.title)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlSafe_(a.detail)}</div>
+            </div>
+          </div>
+        `);
       });
 
       body.innerHTML = `
@@ -6679,33 +6702,14 @@ button, input, select, textarea { min-height: 2.25rem; }
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Displayed Alerts</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${items.length}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${displayedAlertCount}</div>
           </div>
         </div>
 
         <div class="space-y-2">
-          ${!items.length
+${!displayedAlertCount
             ? `<div class="p-6 text-center rounded-lg border border-slate-200 text-slate-400">No alerts match the current thresholds and filter.</div>`
-            : items.map(a => {
-                const badge = a.severity === 'HIGH'
-                  ? 'bg-rose-100 text-rose-800'
-                  : a.severity === 'MEDIUM'
-                  ? 'bg-amber-100 text-amber-800'
-                  : 'bg-indigo-50 text-indigo-700';
-                return `
-                  <div class="p-3 rounded-lg border border-slate-200 bg-white flex items-start justify-between gap-3">
-                    <div>
-                      <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge}">${escapeHtmlSafe_(a.severity)}</span>
-                        <span class="font-semibold text-slate-500">${escapeHtmlSafe_(a.category)}</span>
-                        <span class="font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(a.projectId || '-')}</span>
-                      </div>
-                      <div class="font-bold text-slate-900 mt-1">${escapeHtmlSafe_(a.title)}</div>
-                      <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlSafe_(a.detail)}</div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+            : alertCards.join('')}
         </div>
       `;
     }
