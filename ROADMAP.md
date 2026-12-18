@@ -449,3 +449,8 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - WBS deletion now records delete/audit partial failures and preserves the original roll-up error if the secondary failure audit also fails.
 - Regression suite: **38 passed, 0 failed, 0 skipped**, Node 20; Actions run 50318628455, checkout SHA 05e40f555604be76858b953d7228a3af6064e142.
 - Next: Sub-WBS create/update partial persistence, initial Progress_Method uncertain-write behavior, final recalculation audit failure and Project archive/restore failure paths. Backend and regression packages remain in progress.
+
+
+## 2026-12-18 — Activity create/update partial-failure audit
+
+Added `SUB_WBS_SAVE_PARTIAL_FAILURE` handling to the non-reparent Activity create/update path. The audit captures CREATE/UPDATE, Activity and Project IDs, row-write/audit stage flags, attempted record and original error. Secondary audit failure does not mask the original error. Reparent handling and roll-up behavior are unchanged. This is reconciliation visibility, not rollback; inspect the Activity ID/row before retrying an uncertain insert/update. Source `2949b3115acc097dbfff5c9ef20cddde53cdbd95`; tests `3b1f892f821ed991e34262fb94430bfdaf9f68fc`; Actions run `50319766019` passed **40/40**, 0 failed, 0 skipped, Node 20, checkout SHA verified. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 blocked. UX packages frozen; final user-led acceptance pending. Next: initial Progress_Method uncertain write, final recalculation audit failure, Project archive/restore partial persistence.
