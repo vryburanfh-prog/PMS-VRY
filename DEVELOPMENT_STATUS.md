@@ -465,3 +465,10 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 
 - Escaped Project Manager and Client filter option values and labels with the existing `escapeHtmlSafe_()` helper before inserting them into the dashboard select controls. These values originate from project records and were previously interpolated directly into HTML.
 - Preserved filter option values, selected-filter restoration, filter behavior, and backend/API behavior. This is a client-side output-encoding correction; no permissions or data were changed.
+
+
+### WP-UX05 start — accessible global loading and system error announcements (2026-12-18)
+
+- Marked the global loading panel as a polite, atomic status region so assistive technology can announce its loading message without interrupting the user.
+- Marked the global system/access error panel as an assertive, atomic alert and made its container programmatically focusable for future explicit focus management. Existing hidden-state behavior, error text updates, authentication flow, and error handling remain unchanged.
+- This is a source-level accessibility improvement only. Actual screen-reader announcement timing and focus behavior require the deferred browser/accessibility acceptance stage.
