@@ -331,3 +331,11 @@ Commits:
 Checks: `Code.gs` syntax parsing and targeted static assertions passed. No runtime/live Sheets/concurrency test. Compensating recovery does not provide transaction semantics; if the Project Register path fails during roll-up, other fields in the same Project update may already have persisted.
 
 Next: complete a full inventory of schedule/progress mutation endpoints, verify each write path's lock/recalculation behavior, and add dependency-free deterministic source-level regression coverage. WBS-LEAF-04 remains blocked.
+
+
+## 2026-12-18 — WBS mutation inventory checkpoint
+
+- `2933b2c1fb4062746666a767fb038fc50377e8f8`: baseline capture is now serialized with WBS mutations so the snapshot reads and insert cannot interleave with guarded execution changes.
+- `5425110e04e7012eaefd8ed2e4b2cbce1d8078d6`: Project Register method changes additionally require `WBS_Schedule.edit`; existing `Projects.edit` remains required. Roll-up audit uses the authorized WBS context and failure restores the prior method.
+- Audited public mutation paths: Activity/Task save, leaf Activity progress, archive/restore/delete, Module save, Gantt quick update, Progress Log submit/review, weighted recalculation and baseline capture all use the shared lock. `apiSaveProjectWbsDepth` is a fixed-depth compatibility no-op.
+- No existing test directory/package/test harness found in the branch tree. Next: add dependency-free deterministic source regression coverage, then close remaining source audit gaps. No Apps Script runtime, live Sheets, concurrency or browser test.
