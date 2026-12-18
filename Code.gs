@@ -843,8 +843,9 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   const updatedMethod = String(result.updated.Progress_Method || 'Approved Activity Weights').trim();
   if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method') && previousMethod !== updatedMethod) {
     try {
+      const progressCtx = assertPermission_('WBS_Schedule', 'edit', projectId);
       const summary = recalculateProjectProgressEngine_(String(projectId).trim());
-      writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', projectId, null, summary,
+      writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', projectId, null, summary,
         'Project Register weighting method changed from ' + previousMethod + ' to ' + updatedMethod);
     } catch (error) {
       const rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
