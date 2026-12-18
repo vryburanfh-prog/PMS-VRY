@@ -1391,3 +1391,17 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 - Add broader zero-cost regression coverage before WBS-LEAF-03 closure. Do not begin WBS-LEAF-04 UI until backend behavior and source-level coverage are complete.
 
 **Repository checkpoint:** source commit `864331f0959c0bf7733fa7858231e1e668ec9eaa`; `main` remains untouched.
+
+
+## WBS-LEAF-03 continuation — serialize Module saves and progress recalculation (2026-12-18)
+
+- Starting HEAD: `9921618a657ace829d551fd6d2aabf652cf3868b`; active branch remained `pms-modernization/workspace-actions-and-compact-forms`; `main` remained `0f1439266b090af71eee4bc06fc8c67f4da7bce7` (379 ahead / 0 behind).
+- Wrapped `apiSaveMainWbs` in the existing shared WBS execution mutation lock and moved its existing behavior to `apiSaveMainWbsLocked_`. Module create/update, ownership checks, record payload, audit actions, response shape and UI caller are unchanged. This serializes Module writes against Activity/Task/archive/reparent/progress operations using the same lock.
+- Wrapped `apiRecalculateWeightedProgress` in the same lock and moved its implementation to `apiRecalculateWeightedProgressLocked_`. A requested Progress_Method change, weighted roll-up and recalculation audit now execute within one shared mutation guard; the public API signature, response shape and audit action are unchanged.
+- Deliberately did not add automatic per-record Module roll-up or strict weight validation. The existing UI saves one Module at a time, while the manual-weight engine requires all active sibling Module weights to total exactly 100%; a multi-record reallocation may temporarily be incomplete. No automatic normalization or intermediate-state rejection was introduced.
+- Exact implementation commits: `662fd78b63613454a114b076448fa0a8e558b7c0` (Module save lock) and `f3a8cdcc1c89c2f9d262970c4baace8f9f84b32c` (recalculation lock).
+- Verification: complete `Code.gs` and `Database.gs` parsed with JavaScript `new Function(source)`; targeted static assertions confirmed both lock wrappers, the single locked implementations, preserved audit actions/response shapes, and that Module save does not trigger a premature roll-up. This is source/syntax verification only.
+- Newly confirmed follow-up: the Project Register edit form also sends `Progress_Method` through `apiUpdateProject`, which currently writes it without the shared WBS lock or a roll-up. This direct method-change path must be reconciled before WBS-LEAF-03 closure. The Module form exposes individual weight saves and has no batch reallocation UI. The manual-weight roll-up validates all Module and child allocations before it writes roll-up values; preserve this staged-edit constraint.
+- No Apps Script runtime, browser, concurrency, live Sheets, identity/role, deployment, merge or production mutation was performed.
+
+**Next action:** inspect and safely reconcile the `apiUpdateProject` Progress_Method path, then complete the remaining mutation-entry-point audit and deterministic source-level regression coverage. Do not begin WBS-LEAF-04 until WBS-LEAF-03 backend coverage is complete.
