@@ -45,7 +45,7 @@ The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is ret
 |---|---|---|
 | WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
 | WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
-| WBS-LEAF-03 | Backend persistence and roll-up | **Next — Not started** |
+| WBS-LEAF-03 | Backend persistence and roll-up | **In Progress — roll-up integrity increment committed** |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
 | WBS-LEAF-05 | Regression and reconciliation | Not started |
 | WBS-LEAF-06 | Documentation and closure | Not started |
@@ -94,3 +94,17 @@ Before each source edit, inspect the exact current function and its callers. Kee
 - At session end, leave one concrete next action and a resumable handoff.
 
 Browser acceptance, keyboard/mobile acceptance, actual Apps Script runtime and live Google Sheets/identity verification remain **Not Tested** until the user's final stage.
+
+---
+
+## Latest continuation checkpoint — WBS-LEAF-03 (2026-12-18)
+
+- Verified branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` and this branch are the only available branches.
+- Source commits: `0cea0531983fc628c762267c3fb0810dcebb566b` and `f19c57e62b2bac584f44fde2afa07c91d1f5745e`.
+- `Database.gs` now classifies active Tasks against active Module/Activity parents. Blank `Sub_WBS_ID` remains the only direct Module Task path. Invalid, archived, missing or cross-Module Activity references are surfaced in roll-up diagnostics and excluded from normal roll-up.
+- Activity values remain authoritative when no valid active Tasks exist. Empty Modules resolve to 0% planned/actual in manual and standard weighting paths; explicit On Hold/Cancelled/Closed statuses are preserved, otherwise Not Started. Projects with no active Modules resolve to 0% planned/actual.
+- Existing weighting methods, manual allocation validation, Task quantity calculations, IDs and sheet headers are unchanged. No application UI or database schema changes were made.
+- Static checks passed for the targeted routing/empty-parent conditions and balanced source delimiters. No runtime, browser, Apps Script or live Sheets tests were run.
+- Current WBS-LEAF-03 status: **In Progress**. WBS-LEAF-04 through WBS-LEAF-06 remain not started. WP-UX01 through WP-UX06 remain closed/frozen.
+
+**Next action:** implement the authoritative Activity execution-mode helper, then integrate it into guarded Task create/archive/restore and preserve first/last-Task progress snapshots. Next implement Activity-leaf progress update and Activity-only Progress Log review/application, idempotency and out-of-order protection. Continue source-only and zero-cost; do not start UI.
