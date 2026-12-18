@@ -1312,8 +1312,12 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
     try {
       rollupSummary = recalculateProjectProgressEngine_(pid);
     } catch (err) {
-      writeAuditLog_(ctx, 'LEAF_ACTIVITY_PROGRESS_ROLLUP_FAILED', 'WBS_Schedule', sid,
-        result.previous, result.updated, 'Activity progress was saved but Project roll-up failed: ' + err.message);
+      try {
+        writeAuditLog_(ctx, 'LEAF_ACTIVITY_PROGRESS_ROLLUP_FAILED', 'WBS_Schedule', sid,
+          result.previous, result.updated, 'Activity progress was saved but Project roll-up failed: ' + String(err && err.message || err));
+      } catch (auditError) {
+        // Preserve the original roll-up failure if the secondary audit write also fails.
+      }
       throw err;
     }
     return { success: true, activity: result.updated, rollupSummary: rollupSummary };
