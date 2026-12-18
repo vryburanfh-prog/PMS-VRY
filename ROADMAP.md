@@ -327,3 +327,22 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 - Add broader zero-cost regression coverage before WBS-LEAF-03 closure. Do not begin WBS-LEAF-04 UI until backend behavior and source-level coverage are complete.
 
 **Repository checkpoint:** source commit `864331f0959c0bf7733fa7858231e1e668ec9eaa`; `main` remains untouched.
+
+
+## WBS-LEAF-03 implementation increment — shared mutation lock coverage (2026-12-18)
+
+**Implementation commits:** `662fd78b63613454a114b076448fa0a8e558b7c0` and `f3a8cdcc1c89c2f9d262970c4baace8f9f84b32c`.
+
+- `apiSaveMainWbs` now serializes Module create/update with all existing WBS execution mutations through `withWbsExecutionMutationLock_`; the previous save implementation is preserved in `apiSaveMainWbsLocked_`.
+- `apiRecalculateWeightedProgress` now holds the same lock across optional `Progress_Method` update, Project roll-up and audit write through `apiRecalculateWeightedProgressLocked_`.
+- No schema, IDs, payloads, public signatures, response shapes, audit actions, UI handlers or weighting semantics changed.
+- No Module save-triggered recalculation was added. The current UI performs individual Module saves, while manual weighting requires active sibling Module weights to total exactly 100%; automatic recalculation/validation after each individual save would reject a legitimate staged redistribution. No auto-normalization was introduced.
+
+### Verification
+- Full `Code.gs` and `Database.gs` syntax parsing with `new Function(source)`: **PASS**.
+- Targeted static assertions for both lock wrappers, locked implementation uniqueness, preserved response/audit contracts and absence of premature Module-save recalculation: **PASS**.
+- No Apps Script runtime, live Sheets, browser or concurrency test was performed.
+
+### Remaining
+- Project Register updates `Progress_Method` through `apiUpdateProject`, a separate direct-write path that is not yet serialized or followed by roll-up. Inspect and resolve this path without breaking manual-weight staging.
+- Complete remaining schedule/progress mutation audit and dependency-free deterministic regression coverage before WBS-LEAF-03 closure.
