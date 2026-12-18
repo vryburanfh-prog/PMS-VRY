@@ -384,3 +384,10 @@ The test file parses, and 22 targeted source assertions plus isolated leaf/task-
 ## 2026-12-18 — GitHub Actions result
 
 - GitHub Actions run `50311978906` completed successfully: `node --test tests/wbs_leaf_regression.test.js` — **12 passed, 0 failed, 0 skipped**. The job steps and full log were inspected. The initial runner limitation is resolved; broader regression scenarios remain before WBS-LEAF-05 closure.
+
+
+2026-12-18 — WBS regression expansion
+
+- Regression suite now contains 16 tests. GitHub Actions run `50312778982` passed: **16 passed, 0 failed, 0 skipped** (Node 20; 54.06 ms test duration). It includes automatic/manual Task-bearing→leaf snapshot retention, archive/restore transition audit, Activity reparent consistency/compensation source checks, and Module staged-weight behavior.
+- Clarification of the Module-save item: `apiSaveMainWbs` is protected by the shared mutation lock, but intentionally does not recalculate after each individual save. The current editor is single-record; manually approved sibling weights can require staged redistribution. Per-save recalculation would reject intermediate totals and no automatic normalization is allowed. Keep this as a documented contract limitation until a batch-edit workflow is designed; do not change silently.
+- WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked pending backend closure.
