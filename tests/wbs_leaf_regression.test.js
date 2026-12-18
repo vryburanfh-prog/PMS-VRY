@@ -93,7 +93,7 @@ test('Activity execution mode ignores archived Tasks and counts active Tasks onl
   ]);
   assert.equal(fn('PRJ-1', 'ACT-1').mode, 'TASK_BEARING');
   assert.equal(fn('PRJ-1', 'ACT-1').activeTaskCount, 1);
-  assert.equal(fn('PRJ-1', 'ACT-1').snapshot.Actual_Progress, 37);
+  assert.equal(fn('PRJ-1', 'ACT-1').activitySnapshot.Actual_Progress, 37);
 });
 
 test('Activity execution mode rejects missing, archived and cross-project Activity targets', () => {
