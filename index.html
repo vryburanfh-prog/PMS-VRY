@@ -2138,6 +2138,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function handleSaveMainWbs(e) {
       e.preventDefault();
+      const btn = document.getElementById('mwbs-submit');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
       const payload = {
         Project_ID: APP_STATE.selectedProjectId,
         Main_WBS_ID: document.getElementById('mwbs-id').value,
@@ -2150,8 +2154,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Remarks: document.getElementById('mwbs-remarks').value
       };
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Module.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
-        .withFailureHandler(err => alert('Error: ' + err.message))
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Save Module';
+          if (res && res.success === false) return alert(res.error || 'Unable to save Module.');
+          resetMainWbsForm();
+          loadProjectWbsSchedule();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Save Module';
+          alert('Error: ' + err.message);
+        })
         .apiSaveMainWbs(payload);
     }
 
@@ -2165,6 +2179,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function handleSaveSubWbs(e) {
       e.preventDefault();
+      const btn = document.getElementById('swbs-submit');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
       const payload = {
         Project_ID: APP_STATE.selectedProjectId,
         Sub_WBS_ID: document.getElementById('swbs-id').value,
@@ -2178,8 +2196,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Lag_Or_Lead: document.getElementById('swbs-lag').value
       };
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetSubWbsForm(); loadProjectWbsSchedule(); })
-        .withFailureHandler(err => alert('Error: ' + err.message))
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Save Activity';
+          if (res && res.success === false) return alert(res.error || 'Unable to save Activity.');
+          resetSubWbsForm();
+          loadProjectWbsSchedule();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Save Activity';
+          alert('Error: ' + err.message);
+        })
         .apiSaveSubWbs(payload);
     }
 
@@ -2204,6 +2232,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function handleSaveActivity(e) {
       e.preventDefault();
+      const btn = document.getElementById('act-submit');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
       const payload = {
         Project_ID: APP_STATE.selectedProjectId,
         Activity_ID: document.getElementById('act-id').value,
@@ -2224,8 +2256,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Is_Critical: document.getElementById('act-critical').checked
       };
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Task.'); resetActivityForm(); loadProjectWbsSchedule(); })
-        .withFailureHandler(err => alert('Error: ' + err.message))
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Save Task';
+          if (res && res.success === false) return alert(res.error || 'Unable to save Task.');
+          resetActivityForm();
+          loadProjectWbsSchedule();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Save Task';
+          alert('Error: ' + err.message);
+        })
         .apiSaveActivity(payload);
     }
 
