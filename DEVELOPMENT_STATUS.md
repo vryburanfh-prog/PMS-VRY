@@ -355,3 +355,12 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Static verification: inline JavaScript parses after temporary substitution of the Apps Script template expression; Users page has a page-level H1; top-level and project document-title updates are present; active-page markers, mobile toggle accessibility and cleared-project fallback remain present.
 - No routing, permissions, server calls, project data, or hierarchy behavior was changed. Browser/runtime/device acceptance remains outstanding.
 - WP-UX02 remains **In Progress**. Next: inspect mobile drawer close behavior, focus order and Escape handling against the existing shared keyboard handlers; do not introduce a modal focus trap unless the drawer is intentionally converted to a modal dialog.
+
+
+### WP-UX02 continuation — mobile drawer keyboard behavior (2026-12-18)
+
+- Reviewed the shared document keydown handler before adding navigation keyboard behavior. It returns early when no recognized project/auxiliary modal is open, so the mobile drawer can be handled in that existing handler without creating a competing global Escape listener.
+- Opening the mobile navigation now moves focus to the first visible, enabled navigation button. Selecting a view/module closes the drawer and returns focus to the menu toggle. Escape closes the mobile drawer and restores focus to the toggle when no modal is currently open.
+- The drawer is deliberately kept as non-modal navigation: Tab is not trapped, no modal role is added, and existing dialog Escape/Tab handling retains priority when a dialog is open.
+- Static verification: the complete inline JavaScript parses after temporary Apps Script template substitution; source checks confirm opening focus, Escape close, focus restoration, selection close, and absence of a navigation Tab trap. This does not prove actual browser focus order or keyboard usability.
+- WP-UX02 remains **In Progress**. Browser/mobile/actual keyboard acceptance remains outstanding. Next: final source audit for navigation state consistency and responsive drawer constraints, then document acceptance criteria and remaining runtime limitations.
