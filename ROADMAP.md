@@ -356,3 +356,11 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 - `Code.gs` syntax and targeted source assertions passed. No runtime/live Sheet test; compensating writes are not transaction guarantees. Other Project Register fields may already have persisted if a method-change roll-up fails.
 
 **Next:** finish the mutation-entry-point audit and deterministic source-level regression coverage. WBS-LEAF-04 remains blocked until WBS-LEAF-03 backend closure.
+
+
+## WBS-LEAF-03 — baseline snapshot consistency and authorization audit (2026-12-18)
+
+- `apiCreateProjectBaseline` now holds the shared WBS mutation lock across schedule reads, snapshot creation, persistence and audit (`2933b2c1fb4062746666a767fb038fc50377e8f8`).
+- Project Register `Progress_Method` changes now additionally require `WBS_Schedule.edit`; the existing `Projects.edit` requirement remains. Roll-up audit uses the WBS-authorized context; permission/roll-up failure restores the previous method (`5425110e04e7012eaefd8ed2e4b2cbce1d8078d6`).
+- Reviewed all WBS execution mutation endpoints: Activity/Task save, leaf Activity progress, archive/restore/delete, Module save, Gantt quick update, Progress Log submit/review, weighted recalculation and baseline snapshot capture are serialized under the shared lock. The fixed-depth compatibility endpoint performs no write.
+- No repository-local test harness or package manifest exists. Next: create dependency-free deterministic source-level regression coverage and complete WBS-LEAF-03 closure review. No runtime/live Sheet verification was performed.
