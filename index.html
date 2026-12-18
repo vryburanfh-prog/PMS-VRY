@@ -4223,6 +4223,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <select id="p8-log-act" onchange="onLogActivityChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${actOpts}</select>
                 </div>
 
+                <div id="p8-log-scope-note" class="sm:col-span-2 lg:col-span-3 text-[11px] text-slate-500" role="status">Select a Module and Activity or Task to define the progress-log scope.</div>
                 <div>
                   <label for="p8-log-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity Accomplished</label>
                   <input type="number" step="0.01" min="0" id="p8-log-qty" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
@@ -4249,7 +4250,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 </div>
                 <div class="flex items-end">
                   <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded px-2.5 py-1.5 w-full">
-                    <input type="checkbox" id="p8-log-apply" checked> Sync Task & Roll Up %
+                    <input type="checkbox" id="p8-log-apply" checked> Apply approved progress to selected execution item
                   </label>
                 </div>
 
@@ -4339,11 +4340,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         return activityMainId === String(mainId) &&
           (subId ? activitySubId === String(subId) : !activitySubId);
       });
-      actSel.innerHTML = '<option value="">-- Select Task --</option>' +
+      const isLeafActivity = Boolean(subId) && activities.length === 0;
+      const firstOption = isLeafActivity
+        ? '<option value="">-- Activity-level log (leaf Activity; no Task) --</option>'
+        : '<option value="">-- Select Task --</option>';
+      actSel.innerHTML = firstOption +
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
-      actSel.disabled = activities.length === 0;
-      if (!activities.length) {
-        actSel.innerHTML = '<option value="">-- No tasks under this selection --</option>';
+      actSel.disabled = !isLeafActivity && activities.length === 0;
+      const scopeNote = document.getElementById('p8-log-scope-note');
+      if (scopeNote) {
+        scopeNote.textContent = isLeafActivity
+          ? 'This Activity has no active Tasks. Leave Task blank to submit an Activity-level progress snapshot.'
+          : (subId ? 'This Activity has active Tasks. Select the Task that owns the progress entry.' : 'Select an Activity to log Activity-level progress, or leave Activity blank for a direct Module Task.');
       }
     }
 
@@ -4496,21 +4504,29 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function reviewDailyLog(logId, decision) {
+      const log = (APP_STATE.phase8State.logs || []).find(item => String(item.Log_ID) === String(logId)) || {};
+      const targetLabel = log.Activity_ID ? 'the selected Task' : (log.Sub_WBS_ID ? 'the leaf Activity' : 'the direct Module Task');
       const applyToSchedule = decision === 'Approved'
-        ? confirm('Approve ' + logId + ' and sync its progress/quantity to the linked schedule task?')
+        ? confirm('Approve ' + logId + ' and apply its progress snapshot to ' + targetLabel + '?')
         : confirm('Reject ' + logId + '?');
       if (decision === 'Rejected' && !applyToSchedule) return;
 
+      const refreshAfterUncertainReview = message => {
+        // Approval can persist before schedule application fails. Refresh the
+        // source-of-truth list before asking the reviewer to inspect/retry.
+        openProgressAndWeeklyReportsModule('logs');
+        alert(message);
+      };
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || res.success !== true || !res.log || String(res.log.Log_ID || '') !== String(logId)) {
-            alert((res && res.error) || 'The server did not confirm the review decision for this progress log. Refresh the list and inspect the record before retrying.');
+            refreshAfterUncertainReview((res && res.error) || 'The server did not confirm the review result. The log list is refreshing; inspect its Approval Status and audit history before retrying.');
             return;
           }
           openProgressAndWeeklyReportsModule('logs');
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error reviewing progress log: ' + err.message))
+        .withFailureHandler(err => refreshAfterUncertainReview('Review/application returned an error: ' + (err && err.message || err) + '. The log list is refreshing because approval may already have persisted. Inspect Approval Status and Audit_Logs before retrying.'))
         .apiReviewProgressLog(APP_STATE.selectedProjectId, logId, decision, decision === 'Approved' && applyToSchedule);
     }
 
