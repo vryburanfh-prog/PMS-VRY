@@ -574,7 +574,7 @@ test('Activity reparent checks persisted Activity parent before compensating an 
   assert.match(save, /findRecordRowById_\(DB_CONFIG\.TABS\.SUB_WBS, 'Sub_WBS_ID', subWbsId\)/);
   assert.match(save, /parentReadSucceeded && persistedParentId !== newParentId/);
   assert.match(save, /else if \(!parentReadSucceeded\)[\s\S]*?were not changed again/);
-  assert.match(save, /ACTIVITY_REPARENT_PARTIAL_FAILURE/);
+  assert.match(extractFunction(code, 'auditActivityReparentPartialFailure_'), /ACTIVITY_REPARENT_PARTIAL_FAILURE/);
 });
 
 test('Activity reparent compensation verifies the restored child Task count', () => {
