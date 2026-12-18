@@ -563,3 +563,6 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Delete User now requires explicit success and an exact matching `deletedUserId` before announcing deletion or refreshing the list. This preserves the API's returned deletion confirmation contract.
 - Existing Apps Script API names, payloads, authorization checks, database operations, audit behavior, and business rules were not changed. No automatic retries were added; transport failures can still have uncertain server-side outcomes and should be inspected before retrying.
 - Static source checks only. No browser, Apps Script runtime, or live Google Sheets test was performed; the previously reported Users & Permissions persistence and status-display defects remain reserved for final coordinated verification.
+
+
+- Follow-up audit of the Administrator user-list read paths: `reloadAdminUsersList_` now reports an explicit unsuccessful or malformed list response instead of silently retaining a potentially stale table; `openEditUserModal_` now requires an explicit successful list response with a users array before opening the editor. Existing API calls and rendering behavior on valid responses are preserved.
