@@ -5948,7 +5948,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="font-bold text-slate-900">Generated Executive &amp; Weekly Status Brief</h3>
-                <p class="text-[11px] text-slate-500">Scoped to active project (${data.activeProjectId || 'Portfolio'}) and accessible projects.</p>
+                <p class="text-[11px] text-slate-500">Scoped to active project (${escapeHtmlSafe_(data.activeProjectId || 'Portfolio')}) and accessible projects.</p>
               </div>
               <button onclick="copyExecutiveReportText_()" class="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                 Copy Report Text
