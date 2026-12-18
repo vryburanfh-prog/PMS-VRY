@@ -1339,3 +1339,27 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 **Next action:** audit the remaining progress/schedule mutation entry points and the Module save path; preserve the manual allocation rule that sibling weights must total exactly 100% and must never be auto-normalized.
 
 **Repository checkpoint:** development branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `9bf71b225e39d0da035de2fee3c9b41d3c28d2b5`; `main` remains untouched.
+
+## WBS-LEAF-03 implementation increment — guarded Gantt quick updates (2026-12-18)
+
+**Source commit:** `262d1ce5901840b7b741ce6e896daba139774140`  
+**Changed source:** `Code.gs` (blob `88a2666c5ee379808b01ff36043e32f3065b1978`)
+
+- Wrapped `apiQuickUpdateGanttActivity` in the shared WBS execution mutation lock and moved its implementation to `apiQuickUpdateGanttActivityLocked_`.
+- The locked implementation re-reads the Task, rejects missing/archived Tasks, and validates that its Module and optional Activity parents exist, belong to the same Project, and are active/consistent before writing.
+- Progress values supplied by the quick-update endpoint are now explicitly constrained to numeric 0–100 values; blank status values are rejected. Existing date, status, critical-path, audit and project-roll-up behavior is retained.
+- The existing function name, argument shape, return shape, Gantt UI call, sheet schema, record IDs, and authorization policy are unchanged.
+
+### Verification
+- Full committed `Code.gs` parsed with JavaScript `new Function(source)`: **PASS**.
+- Eight source assertions passed: lock wrapper, single locked implementation, active Task guard, Module ownership, Activity ownership, progress bounds, Project roll-up, and existing Gantt audit action.
+- These are syntax/static source checks, not Apps Script runtime, browser, concurrency, or live Sheets tests. No live data was changed.
+
+### WBS-LEAF-03 remaining
+- Inspect and safely address Module save mutation consistency while preserving multi-record manual-weight reallocation semantics.
+- Complete the Progress Log review/application audit and deterministic source-level regression coverage for authorization, leaf-mode transition, idempotency and stale cumulative snapshots.
+- Audit remaining schedule/progress mutation entry points and add broader zero-cost source-level regression checks before closing WBS-LEAF-03.
+
+**Next action:** inspect the Module save and Progress Log apply paths in full; do not add a per-record manual-weight recalculation that rejects valid staged reallocations. Do not begin WBS-LEAF-04 UI until backend behavior and source-level regression coverage are complete.
+
+**Repository checkpoint:** source commit `262d1ce5901840b7b741ce6e896daba139774140`; `main` remains protected and untouched.
