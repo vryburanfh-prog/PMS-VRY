@@ -2680,6 +2680,27 @@ function apiGetProgressAndWeeklyReports(projectId) {
  * If applyToActivityAndRollup is true (or status is Approved), updates the linked Activity
  * and recalculates project weighted progress.
  */
+function auditProgressLogMutationPartialFailure_(ctx, action, logId, stage, recordWriteAttempted, recordWriteCompleted, primaryAuditCompleted, previousRecord, attemptedRecord, persistedRecord, persistedReadSucceeded, originalError) {
+  try {
+    const persistedClean = persistedRecord ? Object.assign({}, persistedRecord) : null;
+    if (persistedClean) delete persistedClean._rowIndex;
+    writeAuditLog_(ctx, action, 'Progress', logId, previousRecord || null, {
+      Persistence_Stage: stage,
+      Record_Write_Attempted: Boolean(recordWriteAttempted),
+      Record_Write_Completed: Boolean(recordWriteCompleted),
+      Primary_Audit_Completed: Boolean(primaryAuditCompleted),
+      Persisted_Record_Readable: Boolean(persistedReadSucceeded),
+      Persisted_Record: persistedClean,
+      Attempted_Record: attemptedRecord || null,
+      Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, action === 'PROGRESS_LOG_REVIEW_PARTIAL_FAILURE'
+      ? 'Progress Log review persistence/audit did not complete cleanly; inspect Approval_Status and audit history before retrying.'
+      : 'Progress Log save persistence/audit did not complete cleanly; inspect the Log_ID and persisted row before retrying.');
+  } catch (auditError) {
+    // Preserve the original Progress Log write/audit failure.
+  }
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   return withWbsExecutionMutationLock_(function () {
     return apiSaveProgressLogLocked_(projectId, payload, applyToSchedule);
@@ -2788,12 +2809,38 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
-    writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.PROGRESS_UPDATES, record);
-    writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG', 'Progress', logId, null, record, 'Submitted daily progress log');
+  let saveStage = 'PROGRESS_LOG_RECORD_WRITE';
+  let recordWriteAttempted = false;
+  let recordWriteCompleted = false;
+  let primaryAuditCompleted = false;
+  try {
+    recordWriteAttempted = true;
+    if (isUpdate) {
+      updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
+    } else {
+      insertRecord_(DB_CONFIG.TABS.PROGRESS_UPDATES, record);
+    }
+    recordWriteCompleted = true;
+    saveStage = 'PROGRESS_LOG_PRIMARY_AUDIT';
+    if (isUpdate) {
+      writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
+    } else {
+      writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG', 'Progress', logId, null, record, 'Submitted daily progress log');
+    }
+    primaryAuditCompleted = true;
+  } catch (saveError) {
+    let persistedRecord = null;
+    let persistedReadSucceeded = false;
+    try {
+      persistedRecord = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+      persistedReadSucceeded = true;
+    } catch (readError) {
+      // Preserve an unknown persisted outcome; never retry or compensate speculatively.
+    }
+    auditProgressLogMutationPartialFailure_(ctx, 'PROGRESS_LOG_SAVE_PARTIAL_FAILURE', logId,
+      saveStage, recordWriteAttempted, recordWriteCompleted, primaryAuditCompleted,
+      prevClean, record, persistedRecord, persistedReadSucceeded, saveError);
+    throw saveError;
   }
 
   // Submission is evidence only. Schedule application is exclusively handled
@@ -2835,11 +2882,38 @@ function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule
     Approved_By: ctx.user.fullName + ' (' + ctx.user.email + ')'
   };
 
-  const res = updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, patch);
-  const updatedClean = Object.assign({}, res.updated);
-  delete updatedClean._rowIndex;
+  let res = null;
+  let updatedClean = null;
+  let reviewStage = 'PROGRESS_LOG_REVIEW_WRITE';
+  let recordWriteAttempted = false;
+  let recordWriteCompleted = false;
+  let primaryAuditCompleted = false;
+  try {
+    recordWriteAttempted = true;
+    res = updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, patch);
+    recordWriteCompleted = true;
+    updatedClean = Object.assign({}, res.updated);
+    delete updatedClean._rowIndex;
 
-  writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
+    reviewStage = 'PROGRESS_LOG_REVIEW_PRIMARY_AUDIT';
+    writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
+    primaryAuditCompleted = true;
+  } catch (reviewError) {
+    let persistedRecord = updatedClean;
+    let persistedReadSucceeded = Boolean(updatedClean);
+    if (!persistedReadSucceeded) {
+      try {
+        persistedRecord = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+        persistedReadSucceeded = true;
+      } catch (readError) {
+        // Approval state remains unknown; do not apply the log or speculate with rollback.
+      }
+    }
+    auditProgressLogMutationPartialFailure_(ctx, 'PROGRESS_LOG_REVIEW_PARTIAL_FAILURE', logId,
+      reviewStage, recordWriteAttempted, recordWriteCompleted, primaryAuditCompleted,
+      prevClean, Object.assign({ Log_ID: logId }, patch), persistedRecord, persistedReadSucceeded, reviewError);
+    throw reviewError;
+  }
 
   let rollupSummary = null;
   let application = null;
