@@ -507,3 +507,17 @@ Completed:
 Boundary: audit breadcrumbs are best-effort over separate Sheets writes, not a transaction. If reread fails, state is unknown; inspect Project row and audit history before retrying. No schema/API/ID/business-rule changes, cascade, or speculative rollback.
 
 Next: re-read all seven tracking/contract files; inspect complete Project/Progress mutation inventory and remaining uncovered partial-write paths. Preserve WBS-LEAF-03/05 In Progress and WBS-LEAF-04 blocked until source audit/regression closure. UX packages frozen. Browser, Apps Script runtime, live Sheets and identity/role acceptance remain final-stage Not Tested items. No merge/deploy/live mutation/paid service/branch changes.
+
+
+## 2026-12-18 — Progress Log save/review partial-failure audit
+
+- Audited the complete Progress Log submission and review paths. Both previously persisted or updated the `Progress_Updates` row and then wrote the primary audit entry without a stage-specific failure record if either step threw.
+- Added `auditProgressLogMutationPartialFailure_` and existing-`Audit_Logs` events `PROGRESS_LOG_SAVE_PARTIAL_FAILURE` and `PROGRESS_LOG_REVIEW_PARTIAL_FAILURE`. Events capture operation stage, row-write attempted/completed flags, primary-audit completion, readable persisted-row snapshot where available, attempted record, and original error.
+- A failed row write triggers a best-effort reread by `Log_ID`; an unreadable outcome is left explicitly unknown. A primary audit failure after a successful row write records the persisted row and does not proceed to review-triggered schedule application. Secondary audit failure never masks the original save/review error. No speculative rollback, retry, or transaction guarantee is claimed.
+- Existing ownership, Project scope, Team Member edit ceiling, reviewed-log immutability, approval permission, evidence-only submission, and separate schedule-application behavior are preserved. No schema/header/API/ID/business-rule changes.
+- Source commit: `97f52bf890d9ff8e4621c831009530e8a249c396`.
+- Regression commit: `1786081ded2912da3602bc7d5bf1d8f8bafd0bc3`.
+- GitHub Actions run `50322224431` completed successfully on exact checkout SHA `1786081ded2912da3602bc7d5bf1d8f8bafd0bc3`: **48 passed, 0 failed, 0 skipped**, Node 20; full TAP output and job checkout inspected. The source-push run `50322215318` also completed successfully.
+- No live Apps Script/Sheets fault injection, browser acceptance, deployment, merge, paid service, or production data operation.
+
+**Next bounded action:** continue the Project/Progress mutation inventory. Inspect `apiCreateProject` multi-write creation (Project row → creator assignment → primary audit), then `apiUpdateProjectLocked_` weighting-method authorization/write/rollback/audit ordering and final Project update audit. Also inspect the approved Progress Log application target-write → roll-up → final-audit sequence for any audit failure that could mask the original error or misstate whether application completed. Add only evidence-backed, dependency-free regression coverage. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked; WP-UX01–WP-UX06 remain frozen. Final browser, Apps Script runtime, live Sheets and identity/role acceptance remains reserved for the user and Not Tested.
