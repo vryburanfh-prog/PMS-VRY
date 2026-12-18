@@ -1,6 +1,6 @@
 # PMS-VRY WBS / Scheduling Roadmap — Activity-Level Execution
 
-**Status:** WBS-LEAF-01 and WBS-LEAF-02 complete; WBS-LEAF-03 backend implementation next  
+**Status:** WBS-LEAF-01 and WBS-LEAF-02 complete; WBS-LEAF-03 backend implementation in progress  
 **Date:** 2026-12-18  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`
@@ -63,7 +63,7 @@ The binding rules are documented in [WBS_LEAF_EXECUTION_CONTRACT.md](WBS_LEAF_EX
 |---|---|---|---|
 | WBS-LEAF-01 | Complete source and contract audit | Source map and gap matrix completed; findings recorded in `WBS_LEAF_SOURCE_AUDIT.md`. | **Done — source audit** |
 | WBS-LEAF-02 | Define execution-mode contract | Binding execution-mode, log, transition, archive, weighting, authorization, audit and UI/API contract recorded in `WBS_LEAF_EXECUTION_CONTRACT.md`. | **Done — contract baseline** |
-| WBS-LEAF-03 | Backend persistence and roll-up | Implement server-side execution-mode detection, transition guards, Activity leaf updates/log application, archive/reparent integrity, complete recalculation triggers and audit behavior. | **Next — Not started** |
+| WBS-LEAF-03 | Backend persistence and roll-up | Implement server-side execution-mode detection, transition guards, Activity leaf updates/log application, archive/reparent integrity, complete recalculation triggers and audit behavior. | **In Progress — roll-up integrity increment committed** |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | Expose direct Activity progress controls only for leaf Activities; show calculated/read-only progress when Tasks exist; make Daily Progress Log and Gantt correctly target the selected execution level. | Not started |
 | WBS-LEAF-05 | Regression and reconciliation | Validate all weighting methods, roll-ups, status, log approval, Gantt, historical compatibility, permission gates, and Task-based regression. | Not started |
 | WBS-LEAF-06 | Documentation and closure | Update data-flow notes, tests/evidence, known limitations, session handoff and final acceptance checklist. | Not started |
@@ -115,4 +115,17 @@ Produce a source map and a gap matrix before editing. Do not infer runtime behav
 
 ## 9. Next action
 
-WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. Next, begin WBS-LEAF-03 — Backend Persistence & Roll-up. Re-read the contract and current source, then implement the server-side behavior in small, auditable increments. Do not begin UI work yet.
+WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. WBS-LEAF-03 is in progress. The first backend increment now excludes orphan Tasks from normal roll-up and makes empty Module/Project progress deterministic. Continue with the authoritative execution-mode helper, guarded Task transitions, Activity-leaf Progress Log application, archive/reparent integrity and complete recalculation triggers. Do not begin UI work yet.
+
+
+## WBS-LEAF-03 implementation increment — roll-up integrity (2026-12-18)
+
+- Updated `Database.gs` to classify active Task records once against active Module and Activity parents.
+- Blank `Sub_WBS_ID` remains the only direct Module→Task compatibility path. A nonblank missing, archived, or cross-Module Activity reference is now excluded from normal roll-up rather than being counted as a direct Module Task.
+- Activity rows under missing/archived Modules are excluded from the active Activity roll-up population. Activity values remain authoritative when no valid active Tasks exist; no Task values are blended into a leaf Activity.
+- Both manual and standard weighting paths use the same validated Task grouping. Existing weighting bases, fallbacks, manual allocation validation, and Task quantity calculation are retained.
+- Empty Modules now resolve to 0% planned/actual; explicit On Hold/Cancelled/Closed statuses are preserved, otherwise status becomes Not Started. Projects with no active Modules resolve to 0% planned/actual rather than retaining stale prior values.
+- Roll-up summary now returns orphan Task IDs and count for reconciliation. No sheet headers, IDs, or records are added or changed.
+- Commit: `0cea0531983fc628c762267c3fb0810dcebb566b` (orphan Task classification); `f19c57e62b2bac584f44fde2afa07c91d1f5745e` (empty-parent behavior).
+- Static checks: legacy orphan-as-direct filters absent; both weighting paths use validated grouping; empty Module and Project zero paths present; delimiter-balance check passed. No automated application test harness, JavaScript runtime, Apps Script runtime, browser, or live Sheets test was run.
+- Remaining WBS-LEAF-03 work: execution-mode helper and guarded first/last-Task transitions; direct Activity-leaf progress update; Activity-only log review/application/idempotency/order checks; archive/restore/delete/reparent validation; all mutation recalculation triggers and audit consistency.
