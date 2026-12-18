@@ -999,8 +999,10 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
     function applyRoleNavigation_() {
       const access = (APP_STATE.ctx && APP_STATE.ctx.pageAccess) || {};
+      const portfolio = document.getElementById('nav-portfolio');
       const register = document.getElementById('nav-register');
       const users = document.getElementById('nav-users');
+      if (portfolio) portfolio.classList.toggle('hidden', access.Portfolio !== true);
       if (register) register.classList.toggle('hidden', access.Project_Register !== true);
       if (users) users.classList.toggle('hidden', access.Users_Permissions !== true);
       const headerAdd = document.getElementById('btn-header-add-user');
@@ -1037,6 +1039,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           (APP_STATE.allProjects || []).some(p => String(p.Project_ID) === String(APP_STATE.selectedProjectId)),
         users: access.Users_Permissions === true
       };
+      if (!viewAllowed.project) document.getElementById('project-nav-section')?.classList.add('hidden');
 
       if (visibleView && !viewAllowed[visibleView]) {
         const fallback = ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
