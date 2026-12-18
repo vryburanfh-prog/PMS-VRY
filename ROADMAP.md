@@ -27,7 +27,7 @@ The full source map and gap matrix are recorded in [WBS_LEAF_SOURCE_AUDIT.md](WB
 - Archiving an Activity with active Tasks creates inconsistent orphan handling across standard/manual weighting and the WBS tree/Gantt.
 - Static API/UI mismatch: the WBS API returns `canCreateActivities` / `canEditActivities`, while the UI reads `canCreateTasks` / `canEditTasks`.
 - Existing direct Module→Task assignment is supported as a compatibility path and is retained under `WBS_LEAF_EXECUTION_CONTRACT.md`.
-- A zero-dependency Node built-in regression harness and free GitHub Actions workflow now cover the source contract. Latest verified run: 50337864359, exact checkout `91bbb610ce2679afd32ab4e73531096ffdd8a642`, 83 passed / 0 failed / 0 skipped. Browser, Apps Script runtime, and live Sheets behavior remain untested.
+- A zero-dependency Node built-in regression harness and free GitHub Actions workflow now cover the source contract. Latest verified run: 50338776728, exact checkout `d3b478c8f2acb435c0fb8f300467bb98eac16e14`, 87 passed / 0 failed / 0 skipped. Browser, Apps Script runtime, and live Sheets behavior remain untested.
 
 **Audit boundary:** source inspection only; no application source or database schema was changed. No runtime/browser/Sheets result is claimed.
 
@@ -65,7 +65,7 @@ The binding rules are documented in [WBS_LEAF_EXECUTION_CONTRACT.md](WBS_LEAF_EX
 | WBS-LEAF-02 | Define execution-mode contract | Binding execution-mode, log, transition, archive, weighting, authorization, audit and UI/API contract recorded in `WBS_LEAF_EXECUTION_CONTRACT.md`. | **Done — contract baseline** |
 | WBS-LEAF-03 | Backend persistence and roll-up | Execution-mode transitions, Activity-leaf progress/log application, archive/reparent integrity, mutation locking, recalculation and partial-failure audit coverage implemented and source-audited. | **Done — source-level implementation and consumer audit** |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | Align Activity editor, Daily Progress Log, Gantt and progress report presentation with the execution-mode contract. | **Done — source-level alignment** |
-| WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **In Progress — 83 passed; coverage expansion and mutation-path reconciliation remain** |
+| WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **In Progress — 87 passed; broader mutation-path and weight-method reconciliation remains** |
 | WBS-LEAF-06 | Documentation and closure | Final evidence, residual risk, handoff and user-led acceptance record. | Not started |
 
 Work sequentially. WBS-LEAF-01 through WBS-LEAF-04 are complete at source level. WBS-LEAF-05 continues regression and reconciliation coverage; WBS-LEAF-06 follows for documentation and closure.
@@ -617,3 +617,22 @@ Added three bounded failure-audit controls. (1) A failed initial `Progress_Metho
 - WBS-LEAF-04 remains Done at source level. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07. Browser/keyboard/mobile acceptance, actual Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid services, destructive tests and production mutation remain Not Tested / not performed.
 
 **Next bounded action:** continue WBS-LEAF-05 by reconciling the remaining archive/restore/reparent and weighted/status scenarios against the contract, then inspect the remaining Project/Portfolio/report consumers for stale Activity leaf values. Do not close WBS-LEAF-05 until that matrix is covered and the final test run passes. Keep all work on the single approved branch.
+
+
+## 2026-12-19 — WBS-LEAF-05 archive/restore, status and reparent-weight coverage
+
+- Re-read the seven required programme/UX/contract documents and verified the approved branch before continuing. Work remained on `pms-modernization/workspace-actions-and-compact-forms`; no new branch or branch switch.
+- Added executable in-memory coverage of the actual `apiSetWbsRecordArchivedLocked_` function:
+  - Module archive is rejected while active Activities or Tasks remain.
+  - Activity archive is rejected while active Tasks remain.
+  - Activity restore is rejected while its parent Module is archived.
+  - Task restore is rejected while its parent Activity is archived.
+  - Successful Task archive and restore each trigger Project roll-up and Activity execution-mode transition audit.
+- Added executable coverage for `deriveWbsRollupStatus_` and `deriveEmptyWbsParentStatus_`: empty-parent On Hold/Cancelled/Closed preservation, Completed-to-Not Started reset for otherwise empty parents, Cancelled-child exclusion, all-complete aggregation, and mixed On Hold/In Progress outcomes.
+- Added executable coverage for `assertManualWbsWeightsAfterActivityReparent_`: moving an Activity is rejected when the source Module's remaining immediate-child weights no longer total 100%; no auto-normalization is performed.
+- First run **50338490433** exposed a test-fixture record-ID selection mistake (the fixture passed the Task's Module ID rather than Activity_ID); this was test code only. Corrected the fixture. The corrected archive/restore/status suite passed in run **50338671359** (86/86). A further manual-weight reparent case was added and final run **50338776728** succeeded on exact checkout SHA `d3b478c8f2acb435c0fb8f300467bb98eac16e14`: **87 passed, 0 failed, 0 skipped**, Node 20.
+- Source consumer review reconfirmed that Project Overview exposes current Project roll-up fields and separate Module/Activity/Task records; Portfolio reads persisted `Overall_Planned_Progress` / `Overall_Actual_Progress`; Executive Dashboard `Latest_Progress` uses persisted Project WBS actual progress, while Progress Log counts remain historical counts. Project Progress report already separates current WBS roll-up from historical log records. No source change was warranted in these consumers during this pass.
+- WBS-LEAF-05 remains In Progress: executable coverage now includes Progress Log lifecycle/parent integrity, multi-Module roll-up/orphan handling, archive/restore guards and transition audit, status roll-up, and manual-weight reparent validation. Remaining work is broader reconciliation of all weighting methods/fallbacks, transition and reparent compensation paths, plus final regression/source-consumer matrix review. WBS-LEAF-06 remains Not Started.
+- WBS-LEAF-04 remains Done at source level. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07. Browser/keyboard/mobile acceptance, actual Apps Script runtime, live Sheets, identity/role integration, deployment, merge, paid services, destructive tests and production mutation remain Not Tested / not performed.
+
+**Next bounded action:** continue WBS-LEAF-05 by adding deterministic tests for automatic weighting methods (Approved Activity Weights, Duration-Based Weighting and Quantity-Based Accomplishment), preserving existing fallback semantics; then inspect reparent compensation and first/last Task transition behavior for any uncovered edge. Keep all work on the single approved branch.
