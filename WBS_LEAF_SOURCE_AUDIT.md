@@ -287,3 +287,12 @@ This is a source contract mismatch likely to suppress Task creation/edit afforda
 - It tests source parsing; isolated Activity execution mode; status derivation; guarded endpoint coverage; method-change authorization and compensation; manual weight validation; Progress Log approval, idempotency, staleness and leaf-only behavior; and invalid/orphan Task handling.
 - Test file syntax parsing passed. In the available tool runtime, isolated helper execution checks passed for leaf/task-bearing mode and status semantics, and 22 targeted source assertions passed. Full Node test-runner execution was not possible because the container could not resolve GitHub to clone the branch. The Node test suite therefore remains unexecuted and must not be marked passed.
 - Follow-up commits: `dd664b7ad82e8dbe8316ad8d332c8d135dadde85`, `ea536d0c3733595167c9586bdbf62e82d921c5b9`, `d7bdcdba9ac4238256347111b4114a524bdaf40b`, `62454900262e26d885dd4ba4b8867472c2945b88`.
+
+
+## 2026-12-18 — Progress Log submission/review source trace
+
+- UI caller trace in `index.html`: `submitDailyLogForm` sends the form to `apiSaveProgressLog`; `reviewDailyLog` sends explicit Approve/Reject actions to `apiReviewProgressLog`.
+- Server trace in `Code.gs`: `apiSaveProgressLogLocked_` validates Project ownership and edit permission. Project Team Members may update only their own unreviewed logs; Approved/Rejected records are blocked. Their submitted approval state is forced to the existing state or `Submitted`. The save path records evidence and returns `rollupSummary: null`; it does not call the application or roll-up engine. Non-Team-Member attempts to set Approved/Rejected require `Progress.approve`.
+- `apiReviewProgressLogLocked_` separately requires `Progress.approve`, records the review audit, and is the only endpoint that invokes `applyApprovedProgressLogToExecutionTarget_`. Non-applied outcomes are audited as `SKIP_PROGRESS_LOG_APPLICATION`.
+- Conclusion: this trace is consistent with the approved evidence-only submission and Team Member immutability contract. No production source change was justified in this increment. Added a deterministic regression case for the boundary (commit `2d6d4d91eeeb24e6e1d917fb9781d19185770c50`).
+- Added GitHub Actions execution for the dependency-free test file (commit `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8`); run `50311978906` was queued at checkpoint time. Result is pending and must be inspected before any pass claim.
