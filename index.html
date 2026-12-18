@@ -2633,13 +2633,16 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const rows = [];
       const usedActIds = new Set();
       const subWbsByMain = new Map(), activitiesBySub = new Map(), activitiesByMain = new Map();
-      const directActivitiesByMain = new Map(), activitiesById = new Map(), dependenciesBySuccessor = new Map();
+      const directActivitiesByMain = new Map(), activitiesBySubAndMain = new Map(), activitiesById = new Map(), dependenciesBySuccessor = new Map();
       (subWbs || []).forEach(sub => { const key = String(sub.Parent_Main_WBS_ID); if (!subWbsByMain.has(key)) subWbsByMain.set(key, []); subWbsByMain.get(key).push(sub); });
       (activities || []).forEach(activity => {
         const subKey = String(activity.Sub_WBS_ID), mainKey = String(activity.Main_WBS_ID);
         if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []); activitiesBySub.get(subKey).push(activity);
         if (!activitiesByMain.has(mainKey)) activitiesByMain.set(mainKey, []); activitiesByMain.get(mainKey).push(activity);
         if (!String(activity.Sub_WBS_ID || '').trim()) { if (!directActivitiesByMain.has(mainKey)) directActivitiesByMain.set(mainKey, []); directActivitiesByMain.get(mainKey).push(activity); }
+        const siblingKey = mainKey + '\\u0000' + String(activity.Sub_WBS_ID || '');
+        if (!activitiesBySubAndMain.has(siblingKey)) activitiesBySubAndMain.set(siblingKey, []);
+        activitiesBySubAndMain.get(siblingKey).push(activity);
         if (!activitiesById.has(String(activity.Activity_ID))) activitiesById.set(String(activity.Activity_ID), activity);
       });
       (dependencies || []).forEach(dependency => { const key = String(dependency.Successor_ID); if (!dependenciesBySuccessor.has(key)) dependenciesBySuccessor.set(key, []); dependenciesBySuccessor.get(key).push(dependency); });
@@ -2723,8 +2726,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         else if (r.type === 'SUB') {
           const sub = subById.get(String(r.id)); const parent = sub && mainById.get(String(sub.Parent_Main_WBS_ID));
           if (parent) {
-            const directActs = directActivitiesByMain.get(String(parent.Main_WBS_ID)) || [];
-            const peers = (subWbsByMain.get(String(parent.Main_WBS_ID)) || []).concat(directActs);
             const subShare = selectedMethod === 'Manually Approved WBS Weights'
               ? (Number(sub.WBS_Weight) || 0) / 100
               : mainPeerShare(sub, parent, false);
@@ -2735,7 +2736,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           const sub = a && subById.get(String(a.Sub_WBS_ID || ''));
           const parent = a && mainById.get(String(a.Main_WBS_ID || (sub || {}).Parent_Main_WBS_ID || ''));
           if (a && parent) {
-            const siblings = a.Sub_WBS_ID ? (activitiesBySub.get(String(a.Sub_WBS_ID)) || []) : (directActivitiesByMain.get(String(parent.Main_WBS_ID)) || []);
+            const siblings = a.Sub_WBS_ID ? (activitiesBySub.get(String(a.Sub_WBS_ID)) || []) : (activitiesBySubAndMain.get(String(parent.Main_WBS_ID) + '\\u0000' + String(a.Sub_WBS_ID || '')) || []);
             let peerShare = 1;
             if (sub) {
               const subSiblings = activitiesBySub.get(String(sub.Sub_WBS_ID)) || [];
