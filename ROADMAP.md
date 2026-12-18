@@ -434,3 +434,10 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - Regression suite expanded to 27 tests. GitHub Actions run 50316898729 completed successfully: 27 passed, 0 failed, 0 skipped (Node 20; checkout SHA 89dbf52259efab3abaa02623ffae130229cba4ec). Prior baseline helper harness defect was corrected and the successful run's checkout/logs were inspected.
 - Baseline snapshots are immutable capture records; no baseline restore endpoint exists in the current public API inventory.
 - Continue the finite backend audit on Activity reparent batch/audit compensation, Sub-WBS partial persistence, weighted-method rollback/audit failures, and archive/delete roll-up exception auditing. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 blocked; UX packages frozen. No runtime/live Sheets/deployment/merge/paid-service operations.
+
+## 2026-12-18 — Activity reparent compensation hardening
+
+- Activity reparent now guards child Task batch updates and per-Task audit writes. Pre-Activity failures trigger best-effort restoration of child Task Main_WBS_ID references, with changed-row count verification and explicit compensation/partial-failure audit events.
+- If the Activity save throws, the implementation rereads the persisted Activity parent before compensating. It avoids speculative Task rollback when the Activity is already moved or its persisted state cannot be read.
+- Regression suite: 32 passed, 0 failed, 0 skipped. GitHub Actions run 50318144486, Node 20, checkout SHA 7c0bb70925b09633c1e9d155e012478afed24bf0.
+- Compensation is not transactional; unresolved state requires controlled reconciliation. Continue with Sub-WBS create/update failure, weighted-method rollback/audit failure and archive/delete roll-up failure paths.
