@@ -1,85 +1,69 @@
 # PMS-VRY Session Handoff — WBS Leaf Activity Progress
 
 **Session date:** 2026-12-18  
-**Session type:** Source assessment and planning/documentation  
+**Session type:** WBS-LEAF-01 source and contract audit  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
-**Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Starting HEAD:** `1780b980f43792416ea828feb2497946fcbd06ed`  
+**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Audit starting HEAD:** `8e31477f1bcf565f9d8d06fbad022f95f43fd637`  
 **Main baseline:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
-**Starting comparison:** 318 ahead / 0 behind
+**Comparison at audit start:** 322 ahead / 0 behind
 
-## 1. User request and decision
+## 1. Work completed
 
-The user asked how to manage progress when an Activity has no Tasks, so that progress can roll up to Module and Project. The user then requested a source-code assessment and UX/UI impact assessment before implementation.
+WBS-LEAF-01 — **Complete Source & Contract Audit: Done (source-level)**.
 
-The agreed direction is to support Activity as an executable leaf when it has no Tasks, while retaining Task-derived progress when Tasks exist. The user then requested a roadmap, session handoff, and next-session continuation prompt, all on the single existing UX/UI modernization branch.
+Created [WBS_LEAF_SOURCE_AUDIT.md](WBS_LEAF_SOURCE_AUDIT.md), commit `aff5de03955a350c44c8eb347479af51f021f5f2`. It contains the source map, persisted field mapping, calculation/weighting trace, all five recalculation callers, API/permission trace, UI consumer trace, gap matrix and WBS-LEAF-02 decisions.
 
-## 2. Source assessment summary
+## 2. Confirmed source mapping
 
-Internal source mapping:
+- Project: `Projects`
+- Module: `Main_WBS`
+- Activity: `Sub_WBS`
+- Task: `Activities_Schedule` records keyed by `Activity_ID`
+- Progress log: `Progress_Updates`; `Sub_WBS_ID` identifies Activity scope and `Activity_ID` identifies Task scope.
 
-- Project → Project record.
-- Module → `Main_WBS`.
-- Activity → `Sub_WBS`.
-- Task → `Activities` records (`Activity_ID`).
+The source also permits direct Module→Task assignments (blank `Sub_WBS_ID`). This existing compatibility path must be explicitly dispositioned in WBS-LEAF-02; do not silently remove it.
 
-Findings from the audited source:
+## 3. Principal findings
 
-1. `recalculateProjectProgressEngine_()` already preserves an Activity's existing progress when no child Tasks exist in the inspected calculation path. Module roll-up includes Activity values and Project rolls up from Modules.
-2. This is partial support only; all weighting methods, recalculation call sites, status logic, and consumers still require complete tracing.
-3. Activity editor does not expose actual progress, planned progress, or status in its current user-facing payload.
-4. `apiSaveSubWbs()` accepts/stores relevant Activity values but does not itself trigger the full project progress recalculation.
-5. Daily Progress Log can represent Activity scope without a Task, but the inspected apply path only applies progress when a Task is selected.
-6. Gantt Activity rows exist, but the inspected quick-edit path targets Task records rather than reliably updating an Activity leaf.
-7. No application source was changed in the assessment.
+1. The roll-up engine already preserves stored Activity progress when no active Tasks exist and can include that value in Module→Project roll-up. This is partial backend support.
+2. Activity editor does not expose direct planned/actual progress, status or actual dates.
+3. Activity-scoped Daily Progress Logs can be saved without a Task, but save/review applies progress only when a Task ID is selected.
+4. Gantt displays Activity progress but its quick-edit action is Task-only.
+5. Adding the first Task recalculates the Activity from Tasks and can overwrite prior leaf progress without a defined transition or separate parent-progress audit event.
+6. Last-Task archive/restore/delete and Activity/Module archive/reparent/delete do not consistently trigger roll-up.
+7. Cancelled Task progress/status populations differ; Closed/Completed treatment differs; empty Module and client-side quantity/duration fallback behavior need contract/regression review.
+8. Archiving an Activity while Tasks remain active produces inconsistent orphan handling across standard/manual weighting and WBS/Gantt views.
+9. Static API/UI mismatch: API returns `canCreateActivities` / `canEditActivities`, while UI reads `canCreateTasks` / `canEditTasks`.
+10. No repository-local test/spec/fixture harness exists in the inspected tree.
 
-## 3. UX/UI impact decision
+See the audit document for exact source references and the full gap matrix.
 
-A targeted behavior update is needed, but it is not a new UX/UI work package:
+## 4. Work-package status
 
-- Zero Tasks: show direct Activity progress controls.
-- One or more Tasks: show Activity progress as calculated/read-only, derived from Tasks.
-- Daily Progress Log and Gantt must target the actual lowest executable level.
-- Keep the completed WP-UX01 to WP-UX06 source scope closed. Any UI change must be strictly necessary for WBS/Scheduling correctness.
+| ID | Work package | Status |
+|---|---|---|
+| WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
+| WBS-LEAF-02 | Define execution-mode contract | **Next — Not started** |
+| WBS-LEAF-03 | Backend persistence and roll-up | Not started |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | Not started |
+| WBS-LEAF-06 | Documentation and closure | Not started |
 
-## 4. Documentation created/updated
+WP-UX01 through WP-UX06 remain closed/frozen. WBS-LEAF-04 is the only place for strictly necessary WBS behavior UI corrections; this does not reopen the UX/UI work packages.
 
-- `ROADMAP.md` — bounded WBS leaf Activity workstream, rules, sequence, DoD and exclusions.
-- `SESSION_HANDOFF.md` — this session's findings and continuation state.
-- `NEXT_SESSION_CONTINUATION_PROMPT.md` — self-contained next-session instructions.
-- `DEVELOPMENT_STATUS.md` — authoritative status updated to point to the new workstream and handoff.
-- `UX_UI_MODERNIZATION.md` remains closed/frozen; it is not reopened by this work.
+## 5. Controls and limitations
 
-## 5. Current workstream state
+- One branch only: `pms-modernization/workspace-actions-and-compact-forms`.
+- No merge to or modification of `main`.
+- Zero-cost only.
+- No application source or schema changes in WBS-LEAF-01.
+- No deployment, live spreadsheet mutation, account/role changes, paid service or destructive test.
+- Browser acceptance, actual Apps Script runtime and live Google Sheets/identity checks remain reserved for the user's final stage.
+- All runtime/browser/live-Sheets verification remains **Not Tested**.
 
-| Work package | Status |
-|---|---|
-| WBS-LEAF-01 — Complete source and contract audit | **Next — Not started** |
-| WBS-LEAF-02 — Define execution-mode contract | Not started |
-| WBS-LEAF-03 — Backend persistence and roll-up | Not started |
-| WBS-LEAF-04 — Targeted UX/UI adjustment | Not started |
-| WBS-LEAF-05 — Regression and reconciliation | Not started |
-| WBS-LEAF-06 — Documentation and closure | Not started |
+## 6. Next concrete action
 
-No implementation work has started. Do not mark any package complete based on this assessment alone.
+Begin WBS-LEAF-02: write the execution-mode contract before implementation. Settle zero-Task detection, the direct Module→Task compatibility path, Activity/Task progress ownership, Activity-only Progress Log approval/application, first-Task and last-Task transitions, archive/reparent behavior, weighting/status semantics, recalculation triggers, authorization and audit/history. Use Section 11 of `WBS_LEAF_SOURCE_AUDIT.md` as the decision checklist.
 
-## 6. Controls and limitations
-
-- Single branch only: `pms-modernization/workspace-actions-and-compact-forms`.
-- `main` is protected; no merge or modification.
-- Zero-cost policy.
-- No deployment, live spreadsheet mutation, account/role changes, paid service, or destructive test.
-- User reserves browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks for final stage.
-- No runtime, browser, live data or production verification was performed in this session.
-- Preserve IDs, headers, schemas, existing Task-based behavior, weighting rules, security and audit controls.
-
-## 7. Next concrete action
-
-Begin WBS-LEAF-01: reread both mandatory tracking documents and this handoff/roadmap, verify branch/HEAD, then perform a complete source map and gap matrix covering all progress methods, recalculation callers, Activity/Task APIs, Daily Progress Log approval/application, Gantt, dashboards/reports, status roll-up, schemas and permissions. Do not edit application source until that audit and the execution-mode contract are documented.
-
-## 8. Session completion record
-
-- Application source files changed: **None**.
-- Tests run: repository/document/source inspection only; no runtime/browser/Sheets tests.
-- Main branch: unchanged.
-- Production deployment/live data operations: none.
+**No application source edits until WBS-LEAF-02 is documented and reconciled with the roadmap.**
