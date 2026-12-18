@@ -396,3 +396,20 @@ Next: inspect and extend the deterministic regression artifact as needed, then e
 - Regression coverage verifies lock wrapper, active-child rejection with no write, archive after all children are archived, and restore. GitHub Actions run `50314128988`: **18/18 passed**, 0 failed, 0 skipped; Node 20, 74.25 ms; full TAP output inspected.
 - Commits: `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`, `9a4c875f5fb6436bac06fec2551d62a9df59172b`, `56b07c0033277ee0c8d5b61978e83f0786362e21`.
 - Next: inspect partial failure behavior when `apiSaveActivityLocked_` saves a Task then synchronizes predecessor Dependency rows. Keep WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. No live runtime/Sheets/browser/identity tests.
+
+
+# Latest session handoff — Task save/dependency partial-failure audit
+
+**Date:** 2026-12-18  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Starting HEAD:** `75218703c5c0e5ef856dbd767b3d32fca3700523`  
+**Source commit:** `26610289eb169754a6f4230a86c7a2da092d3c78`  
+**Regression commit:** `778a665b035305a73a9d4ac85f323ac1fe00ab48`
+
+`apiSaveActivityLocked_` writes the Task row, synchronizes active predecessor dependencies, then recalculates the Project. These operations are not transactional. Added `auditActivitySavePartialFailure_` with explicit persistence stage flags and `ACTIVITY_SAVE_PARTIAL_FAILURE` audit action. The original error is rethrown even if the best-effort audit itself fails. Added regression coverage for the failure audit and audit-write failure behavior.
+
+**Verification:** GitHub Actions run `50314732332` success; logs show checkout SHA `778a665b035305a73a9d4ac85f323ac1fe00ab48`, Node 20.20.2, 20 passed / 0 failed / 0 skipped (90.93 ms). No Apps Script runtime or Google Sheets fault injection.
+
+**Important limitation:** No automatic rollback was added. A partial Task/dependency write can remain and needs controlled reconciliation; the audit breadcrumb does not make it atomic. Do not represent this as transaction consistency.
+
+**Next:** inspect dependency schema, dependency writers/readers and audit history retention; determine whether compensation can safely restore prior dependency links and Task state. Then audit Gantt quick-update and baseline restore failure paths. Preserve one branch, zero-cost, no deployment/merge/live Sheets. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; UX packages remain frozen.
