@@ -771,3 +771,10 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved source collection precedence, first-match behavior for duplicate IDs, fallback name-field order, directory precedence, key-to-entity mapping, and blank fallback for unresolved references. Maps are rebuilt for each modal render. No API, server, stored data, permissions, or business rules changed.
 - Deterministic old-versus-new parity passed across 108 cases (nine reference-field types × 12 IDs), including duplicates, directory overrides, fallback names, and unresolved IDs. Static assertions confirmed one-time map construction and no repeated collection `.find()` calls in the resolver.
 - Browser modal rendering, Apps Script runtime, and live Google Sheets checks remain reserved for final acceptance.
+
+
+### WP-UX06 continuation — Team Workload KPI aggregation (2026-12-18)
+
+- Consolidated the Workload view's over-allocation count and average active-allocation total into one pass over `resourceRollup`, replacing separate `filter` and `reduce` traversals.
+- Preserved the original truthy `isOverallocated` test, numeric conversion with zero fallback, denominator (all unique resource-rollup rows), one-decimal rounding, and empty-list `0.0` display. No workload data, server/API, permissions, or allocation rules changed.
+- Deterministic parity passed across five fixtures, including empty data, mixed numeric/string/null/invalid allocation values, negative values, and truthy/falsy flags. Browser/runtime/live Sheets checks remain deferred.
