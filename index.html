@@ -4030,8 +4030,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const container = document.getElementById('ws-tab-content');
       const isLogs = st.activeSubTab === 'logs';
 
-      const pendingLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Submitted').length;
-      const approvedLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Approved').length;
+      let pendingLogs = 0;
+      let approvedLogs = 0;
+      (st.logs || []).forEach(log => {
+        const status = String(log.Approval_Status || '').trim();
+        if (status === 'Submitted') pendingLogs++;
+        else if (status === 'Approved') approvedLogs++;
+      });
       const projPlanned = st.project ? st.project.Overall_Planned_Progress : 0;
       const projActual = st.project ? st.project.Overall_Actual_Progress : 0;
 
