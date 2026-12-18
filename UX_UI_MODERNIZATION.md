@@ -812,3 +812,12 @@ The PMO Alerts modal previously materialized a filtered alert-object array and t
 ### WP-UX06 continuation — report table column discovery allocation reduction (2026-12-18)
 
 The shared print-report table helper previously used `flatMap` plus per-row `filter` arrays to discover the ordered union of visible column keys. Replaced those intermediate arrays with a single ordered pass that inserts non-underscore-prefixed keys into a `Set`, then materializes the final ordered key list once. Preserved first-seen column order, hidden-key exclusion, empty-report behavior, row rendering, value formatting, and print layout. Deterministic old-versus-new parity passed six fixtures, including empty rows, overlapping and sparse columns, null/zero/false values, hidden metadata, and 500 rows with repeated/sparse keys. No report fields, APIs, server code, data, permissions, or business rules changed. This is source-level validation only; actual browser printing, Apps Script runtime, and live Sheets verification remain deferred to final acceptance.
+
+
+### WP-UX06 continuation — Resource Rollup table rendering allocation reduction (2026-12-18)
+
+The Resource Rollup table now evaluates its existing search predicate and renders matching rows in one ordered pass, avoiding the previous intermediate filtered-record array followed by a second mapped row-string array. It retains only the final row strings and a match count.
+
+**Behavior preserved:** Exact search haystack and escaped employee-name search semantics, trim/lowercase behavior, source order, row fields/markup, allocation numeric fallback, three capacity badge branches, and empty-state message. No API/server/data/permission/allocation-rule changes.
+
+**Validation:** Deterministic old-versus-new HTML parity passed 15 fixtures across empty, mixed, and 420-row datasets and five search terms, including escaped names, missing fields, no-match searches, and mixed allocation values. Static source assertions passed. This is not browser profiling, Apps Script runtime, or live Google Sheets verification; those remain reserved for final acceptance.
