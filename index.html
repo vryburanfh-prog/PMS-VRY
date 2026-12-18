@@ -2807,6 +2807,17 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       return new Intl.NumberFormat('en-US', Object.assign({ maximumFractionDigits: 1 }, options || {})).format(numeric);
     }
 
+    function portfolioChartPercent_(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric : null;
+    }
+
+    function portfolioChartPercentLabel_(value) {
+      const numeric = portfolioChartPercent_(value);
+      return numeric === null ? 'unavailable' : `${formatPortfolioKpiValue_(numeric)}%`;
+    }
+
     function renderKPIs(k) {
       k = k || {};
       const pair = (left, right) => `${formatPortfolioKpiValue_(left, { maximumFractionDigits: 0 })} / ${formatPortfolioKpiValue_(right, { maximumFractionDigits: 0 })}`;
@@ -2869,7 +2880,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const topProj = projects.slice(0, 8);
       const progressSummary = document.getElementById('chart-progress-summary');
       if (progressSummary) progressSummary.textContent = topProj.length
-        ? `Showing ${topProj.length} of ${projects.length} matching projects in the current filtered order. ` + topProj.map(p => `${String(p.Project_ID || 'Unnamed project')}: planned ${formatPortfolioKpiValue_(p.Overall_Planned_Progress)}%, actual ${formatPortfolioKpiValue_(p.Overall_Actual_Progress)}%`).join('; ') + '.'
+        ? `Showing ${topProj.length} of ${projects.length} matching projects in the current filtered order. ` + topProj.map(p => `${String(p.Project_ID || 'Unnamed project')}: planned ${portfolioChartPercentLabel_(p.Overall_Planned_Progress)}, actual ${portfolioChartPercentLabel_(p.Overall_Actual_Progress)}`).join('; ') + '.'
         : 'No matching projects. The progress chart has no data to display.';
       const progressCanvas = document.getElementById('chart-progress');
       if (progressCanvas) progressCanvas.setAttribute('aria-label', topProj.length
@@ -2882,8 +2893,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         data: {
           labels: topProj.map(p => p.Project_ID),
           datasets: [
-            { label: 'Planned %', data: topProj.map(p => Number(p.Overall_Planned_Progress) || 0), backgroundColor: '#94a3b8' },
-            { label: 'Actual %', data: topProj.map(p => Number(p.Overall_Actual_Progress) || 0), backgroundColor: '#10b981' }
+            { label: 'Planned %', data: topProj.map(p => portfolioChartPercent_(p.Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
+            { label: 'Actual %', data: topProj.map(p => portfolioChartPercent_(p.Overall_Actual_Progress)), backgroundColor: '#10b981' }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
