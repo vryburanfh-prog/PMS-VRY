@@ -304,14 +304,52 @@ test('Module saves recalculate non-manual Projects but preserve staged manual we
   assert.match(save, /withWbsExecutionMutationLock_/);
   assert.match(body, /progressMethod !== 'Manually Approved WBS Weights'/);
   assert.match(body, /recalculateProjectProgressEngine_\(record\.Project_ID\)/);
-  assert.match(body, /Project_Rollup_Started/);
-  assert.match(body, /Project_Rollup_Completed/);
+  assert.match(body, /projectRollupStarted/);
+  assert.match(body, /projectRollupCompleted/);
   assert.match(body, /Persisted_Module_Readable/);
   assert.match(database, /Module allocation/);
   assert.match(database, /They must total exactly 100%/);
   assert.match(body, /WBS_Weight: Number\(payload\.WBS_Weight\) \|\| 0/);
 });
 
+
+test('Module save triggers Project roll-up for standard weighting methods and skips staged manual weights', () => {
+  const save = sourceFunction(code, 'apiSaveMainWbsLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS' } },
+    assertPrivilegedWbsRole_: () => ({ email: 'pm@example.test' }),
+    assertRecordProjectOwnership_: () => {},
+    findRecordRowById_: () => ({ Project_ID: 'PRJ-1', WBS_Hierarchy_Depth: 2, Progress_Method: 'Approved Activity Weights' }),
+    getTableRecords_: () => [],
+    calculateDurationDays_: () => 0,
+    generateNextId_: () => 'MOD-1',
+    getNowTimestamp_: () => '2026-12-18T00:00:00Z',
+    insertRecord_: () => {},
+    writeAuditLog_: () => {},
+    recalculateProjectProgressEngine_: () => { throw new Error('Unexpected roll-up'); },
+    isTruthySheetFlag_: () => false
+  });
+  assert.throws(() => save({ Project_ID: 'PRJ-1', Module_Name: 'Module A' }), /Unexpected roll-up/);
+
+  let recalculations = 0;
+  const manualSave = sourceFunction(code, 'apiSaveMainWbsLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS' } },
+    assertPrivilegedWbsRole_: () => ({ email: 'pm@example.test' }),
+    assertRecordProjectOwnership_: () => {},
+    findRecordRowById_: () => ({ Project_ID: 'PRJ-1', WBS_Hierarchy_Depth: 2, Progress_Method: 'Manually Approved WBS Weights' }),
+    getTableRecords_: () => [],
+    calculateDurationDays_: () => 0,
+    generateNextId_: () => 'MOD-1',
+    getNowTimestamp_: () => '2026-12-18T00:00:00Z',
+    insertRecord_: () => {},
+    writeAuditLog_: () => {},
+    recalculateProjectProgressEngine_: () => { recalculations++; },
+    isTruthySheetFlag_: () => false
+  });
+  const result = manualSave({ Project_ID: 'PRJ-1', Module_Name: 'Module A' });
+  assert.equal(result.success, true);
+  assert.equal(result.rollSummary, null);
+  assert.equal(recalculations, 0);
+});
 
 test('Module roll-up failure audit records persisted state and preserves the original error', () => {
   const helper = sourceFunction(code, 'auditMainWbsSavePartialFailure_', {
@@ -563,12 +601,12 @@ test('leaf Activity progress preserves the original roll-up error if failure aud
 });
 
 
-test('Module save partial persistence is audited without triggering an intermediate roll-up', () => {
+test('Module save partial persistence is audited and manual-weight staging remains roll-up-free', () => {
   const save = extractFunction(code, 'apiSaveMainWbsLocked_');
   assert.match(save, /persistenceStage = isUpdate \? 'MODULE_UPDATE' : 'MODULE_INSERT'/);
   assert.match(save, /auditMainWbsSavePartialFailure_\(ctx, record\.Main_WBS_ID, record\.Project_ID/);
   assert.match(save, /throw saveError/);
-  assert.doesNotMatch(save, /recalculateProjectProgressEngine_/);
+  assert.match(save, /progressMethod !== 'Manually Approved WBS Weights'/);
 
   const audits = [];
   const audit = sourceFunction(code, 'auditMainWbsSavePartialFailure_', {
