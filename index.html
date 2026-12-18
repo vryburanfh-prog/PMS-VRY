@@ -1154,12 +1154,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">Loading Project Register...</td></tr>';
       const includeArchived = Boolean(document.getElementById('include-archived-chk') && document.getElementById('include-archived-chk').checked);
       PMS_SERVER_RUN.withSuccessHandler(function (res) {
-        if (!res || !res.success) {
+        projectRegisterRequestInFlight_ = false;
+        if (!res || res.success !== true || !Array.isArray(res.projects)) {
           if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-rose-600">Unable to load Project Register data.</td></tr>';
           return;
         }
-        renderRegisterTable(res.projects || []);
-        projectRegisterRequestInFlight_ = false;
+        renderRegisterTable(res.projects);
       }).withFailureHandler(function (err) {
         if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-rose-600">' + escapeHtmlSafe_(err && err.message ? err.message : 'Project Register access denied.') + '</td></tr>';
         projectRegisterRequestInFlight_ = false;
@@ -2025,8 +2025,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
-      PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
-        .withFailureHandler(err => alert('Unable to archive record: ' + (err && err.message ? err.message : err)))
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!res || res.success !== true || String(res.recordId || '') !== String(recordId) ||
+            String(res.recordType || '').toLowerCase() !== String(recordType || '').toLowerCase() ||
+            res.isArchived !== Boolean(archiveFlag)) {
+          alert((res && res.error) || 'The server did not confirm the requested archive/restore operation. Refresh the hierarchy and inspect the record before retrying.');
+          return;
+        }
+        loadProjectWbsSchedule();
+      }).withFailureHandler(err => alert('Unable to archive record: ' + (err && err.message ? err.message : err)))
         .apiSetWbsRecordArchived(recordType, recordId, APP_STATE.selectedProjectId, Boolean(archiveFlag), reason);
     }
 
@@ -2035,8 +2042,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Module / Activity / Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
-      PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
-        .withFailureHandler(err => alert('Unable to delete record: ' + (err && err.message ? err.message : err)))
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!res || res.success !== true || String(res.recordId || '') !== String(recordId) ||
+            String(res.recordType || '').toLowerCase() !== String(recordType || '').toLowerCase()) {
+          alert((res && res.error) || 'The server did not return a matching deletion confirmation. Refresh the hierarchy and inspect the record before retrying.');
+          return;
+        }
+        loadProjectWbsSchedule();
+      }).withFailureHandler(err => alert('Unable to delete record: ' + (err && err.message ? err.message : err)))
         .apiDeleteWbsRecord(recordType, recordId, APP_STATE.selectedProjectId, reason);
     }
 
@@ -7223,7 +7236,13 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (!row) return;
       const updated = Object.assign({}, row, { Status: 'RESOLVED' });
       PMS_SERVER_RUN
-        .withSuccessHandler(res => renderEscalationsContent_(res))
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true || !Array.isArray(res.escalations)) {
+            alert((res && res.error) || 'The server did not confirm the escalation update. Refresh the escalation list and inspect the record before retrying.');
+            return;
+          }
+          renderEscalationsContent_(res);
+        })
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
         .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
     }
@@ -7262,6 +7281,10 @@ button, input, select, textarea { min-height: 2.25rem; }
           if (btn) {
             btn.disabled = false;
             btn.textContent = 'Save Escalation';
+          }
+          if (!res || res.success !== true || !Array.isArray(res.escalations)) {
+            alert((res && res.error) || 'The server did not confirm the escalation save. Keep the form data and inspect the escalation list before retrying.');
+            return;
           }
           renderEscalationsContent_(res);
         })
