@@ -52,7 +52,7 @@ The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is ret
 
 ### Completed design documents
 
-- `WBS_LEAF_SOURCE_AUDIT.md`: source map, five recalculation call sites, API/permission and UI traces, 13-item gap matrix.
+- `WBS_LEAF_SOURCE_AUDIT.md`: source map, ten direct Project roll-up mutation call sites, API/permission and UI traces, report/export consumer audit, and gap matrix.
 - `WBS_LEAF_EXECUTION_CONTRACT.md`: binding rules for execution modes, direct Module Task compatibility, progress ownership, log approval/application/idempotency, first/last Task transitions, archive/reparent/delete, weighting/status, recalculation, authorization, audit and targeted UI/API requirements.
 
 ### Binding contract highlights
@@ -79,12 +79,12 @@ The backend execution-mode contract is implemented and source-audited. Continue 
 - Refresh/reconcile the Progress Log list after review/application errors that may occur after approval has persisted; do not imply rollback.
 - Preserve server-side project scope, role ceilings, ownership, audit behavior, existing IDs, API contracts and Task workflows.
 
-Before each source edit, inspect the exact current function and its callers. Keep changes small and coherent. Do not edit UI in this package unless a minimal server response/API compatibility change is strictly necessary; defer visible UI behavior to WBS-LEAF-04.
+Before each source edit, inspect the exact current function and its callers. Keep changes small and coherent. WBS-LEAF-04 now permits only the targeted UI/API behavior listed above; do not reopen WP-UX01–WP-UX06 or add unrelated cosmetic work.
 
 ## Testing and completion behavior
 
-- Use zero-cost static/deterministic checks. No repository-local automated test harness was found during WBS-LEAF-01; if adding tests, keep them dependency-free and offline.
-- Do not require secrets, live Sheets, browser, Apps Script runtime, paid services or destructive data.
+- Use the existing zero-cost, dependency-free Node built-in test harness in tests/wbs_leaf_regression.test.js and GitHub Actions workflow wbs-leaf-regression.yml. Keep tests offline and free of secrets/live Sheets.
+- Do not require secrets, live Sheets, browser, Apps Script runtime, paid services or destructive data for automated regression checks.
 - Record exact checks and results; do not call static checks runtime tests.
 - Do not claim atomic transaction guarantees that Apps Script/Sheets do not provide.
 - Update `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md` and this prompt as appropriate.
