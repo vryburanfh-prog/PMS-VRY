@@ -15,13 +15,13 @@
 
 ## Current session
 
-- Session date: 2026-12-18
-- Session scope: Continue WP-UX03; audit dynamically generated utility forms and refine responsive Project Overview Report Builder and Database Transfer controls.
-- Starting branch head: `13e6527a48788939351a3081bc662b04517ae807`.
-- Implementation commit: `884d5701468d5dcfe262a5ed71a06c8454441ea5` — responsive report builder and labeled database import field.
-- Documentation commits: `a2cfa22db5f1ea1d1f7d3ac1b5f06d51e3ab2b47` (UX plan) and `6a8d776c0616d6788649712c2501ab62687973bf` (status hand-off).
-- Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
-- No pull request, merge, deployment, paid service, or production data operation performed.
+- Session date: 2026-12-18.
+- Session scope: Correct programme tracking and session handoff so that the current WP-UX01–WP-UX06 status, finite closure sequence, final acceptance boundary, and continuation rules are authoritative.
+- Required pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
+- Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Starting branch HEAD: `45898bef7f5baa4ebca998836f54e4167d7087fe`.
+- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; branch comparison before this documentation update: 306 commits ahead, 0 behind.
+- No application source code, Apps Script runtime, Google Sheets data, deployment, paid service, or production setting was changed in this documentation-alignment step.
 
 ## Work completed this session
 
@@ -62,13 +62,16 @@
   - Password reset action visibility for non-password-login accounts.
 - Inspect all interrelated Apps Script files before any backend or data-contract changes.
 
-## Next actions
+## Next actions — authoritative
 
-1. Review dynamically rendered Add/Edit templates and their action rows, labels, and responsive spacing outside the nine shared project-form dialogs; do not change field/API behavior.
-2. Complete the WP-UX03 width, sticky-header, close-control, internal-scroll, and content-driven-height review while retaining justified wide dashboard/deck exceptions.
-3. Validate short and long forms at desktop and narrow mobile viewport sizes when browser acceptance becomes available.
-4. Run available source/static checks and record exact limits; do not claim browser acceptance without testing.
-5. Once WP-UX03 is stable, begin WP-UX01 CSS consolidation.
+1. **WP-UX02 closure review (next):** reread both tracking documents and inspect the latest navigation/access source. Complete only the bounded source-level review of role-aware navigation, selected workspace reconciliation, mobile drawer state, and authorization preservation. Record evidence and any remaining limitation.
+2. **WP-UX03 closure review:** reconcile its approved scope, complete source inventory, modal/form consistency evidence, and user's acceptance of deferred browser/runtime verification. Do not represent unperformed tests as passed.
+3. **WP-UX04 closure review:** complete dashboard data consistency, chart edge-case, table usability, and source regression review.
+4. **WP-UX06 closure review:** finish the bounded performance/maintainability and regression audit. Do not add speculative optimizations.
+5. Freeze the approved programme scope when all six work packages meet their source-level Definition of Done; move unrelated enhancements to a future backlog.
+6. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
+
+Do not restart WP-UX01 or WP-UX05 absent a concrete material defect. Do not create additional work packages or ask the user for interim live testing.
 
 ## Session closure template
 
@@ -87,10 +90,18 @@ At the end of each session, update this file with:
 Continue the PMS-VRY Comprehensive Modernization Programme in repository
 https://github.com/vryburanfh-prog/PMS-VRY.
 
-Read `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md` first, then verify the live GitHub branch and commit state. Use only the existing development branch
-`pms-modernization/workspace-actions-and-compact-forms`; do not create another development branch and do not merge into `main`.
-Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, inspect the actual current source before editing, preserve all existing business logic/data contracts, and update `DEVELOPMENT_STATUS.md` with commits, changes, verification, limitations, and the next hand-off. Do not claim browser/live-Sheets testing unless it was actually performed.
+**Mandatory first steps before any continuation or development action:**
+1. Read the complete current `DEVELOPMENT_STATUS.md`.
+2. Read the complete current `UX_UI_MODERNIZATION.md`.
+3. Recheck the actual GitHub branch, latest HEAD, and comparison with `main`.
+4. Read the relevant current source file(s) before editing.
+5. Reconcile the next action with the authoritative status table and handoff at the end of `DEVELOPMENT_STATUS.md`. Historical notes are an audit trail, not current instructions.
 
+Use only `pms-modernization/workspace-actions-and-compact-forms`; do not create another development branch and do not merge into or modify `main`. Maintain the zero-cost policy. Do not deploy, mutate production/live Google Sheets data, change account/role settings, introduce paid services, or run destructive tests. Preserve Module → Activity → Task terminology, IDs, database headers/schemas, API contracts, permissions, calculations, and existing business rules.
+
+Follow the finite closure sequence: WP-UX02 → WP-UX03 → WP-UX04 → WP-UX06 → scope freeze → final user-led operational acceptance. Work only on the next bounded closure action; do not invent new work packages or expand scope through cosmetic improvements. The user has reserved browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks for the final stage. Keep these explicitly pending; never claim they passed. Retain the known Users & Permissions defects as open final-acceptance cases.
+
+After each substantive step, update both tracking documents with the actual change, commit, checks/results, limitations, WP status, and next concrete action. At session end, leave a concise, self-contained handoff. Before the next step, reread both documents again.
 
 ## Latest continuation — 2026-12-18
 
@@ -864,3 +875,31 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 - Reviewed the Project Overview KPI and generic workspace-scope output after the Weekly Reports / Executive Dashboard encoding pass. Pending/total deliverable counts and open risk/issue counts were directly interpolated into HTML; these are now normalized to numeric values (existing missing-value fallback of zero) and HTML-encoded before rendering. The generic workspace scope now encodes the tab label, Project_ID, and Project_Name.
 - Preserved KPI meanings, zero fallback, existing progress calculations, hierarchy filters, labels, and workspace behavior. No server/API, data, permission, or business-rule changes.
 - Static source assertions confirmed the targeted KPI and scope values are normalized/encoded. This is source-level validation only; browser rendering, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
+
+
+---
+
+## Current authoritative hand-off — 2026-12-18
+
+### Repository state and controls
+- Repository: https://github.com/vryburanfh-prog/PMS-VRY
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms` (single development branch).
+- Starting HEAD for this handoff update: `45898bef7f5baa4ebca998836f54e4167d7087fe`; UX plan documentation update: `c72c64946be89c4bcb696cfb1d9e6d3d16ccbf87`. The current HEAD is the commit created by this status-file update; verify it from GitHub at the next session.
+- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Before this handoff update, the branch was 306 commits ahead and 0 behind.
+- No merge to `main`, deployment, paid service, live spreadsheet operation, or production change.
+
+### Authoritative work-package status
+| Work package | Status | Next closure action |
+|---|---|---|
+| WP-UX01 | **Done — source-level scope** | Retain accepted browser/keyboard/mobile verification omissions as final acceptance limitations. |
+| WP-UX02 | **In Progress** | Next: bounded source-level navigation and authorization-state closure review. |
+| WP-UX03 | **In Progress — user-approved scope** | Complete source-level closure evidence and document deferred technical verification as limitations, not test passes. |
+| WP-UX04 | **In Progress** | Dashboard data consistency, chart edge cases, table usability, source regression review. |
+| WP-UX05 | **Done — source-level scope** | Preserve final acceptance limitations and known Users & Permissions defects. |
+| WP-UX06 | **In Progress** | Bounded performance/maintainability and regression review; no speculative optimization. |
+
+### Final acceptance boundary
+The user will perform browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks only at the final stage. Until then, these remain unperformed/unverified. Final acceptance must include responsive and keyboard behavior, themes/reduced motion, forms/dialogs/tables/charts, Google identity and role recognition, Users & Permissions CRUD/deactivation/reset-password behavior, persistence, Module → Activity → Task relationships and parent propagation, scheduling/Gantt, financial/procurement/reporting, audit/restore/reconciliation, email/triggers, printing, and presentation generation/sharing. Previously reported Users & Permissions defects remain open; UX source work must not be represented as fixing them.
+
+### Next concrete action
+Reread both tracking documents, verify branch/HEAD, then perform the WP-UX02 bounded source-level closure review. Update both tracking documents after that review. Do not ask for interim browser/runtime/live-Sheets testing.
