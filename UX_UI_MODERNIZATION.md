@@ -576,3 +576,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 
 
 - Follow-up audit of the Administrator user-list read paths: `reloadAdminUsersList_` now reports an explicit unsuccessful or malformed list response instead of silently retaining a potentially stale table; `openEditUserModal_` now requires an explicit successful list response with a users array before opening the editor. Existing API calls and rendering behavior on valid responses are preserved.
+
+
+### WP-UX05 continuation — asynchronous response and request-state recovery audit (2026-12-18)
+
+- Corrected the Project Register request-in-flight lifecycle: the flag is now cleared immediately when the server success callback arrives, before validating the response. An explicit unsuccessful or malformed response can no longer leave the loader permanently blocking subsequent refresh attempts. Valid responses still render the returned project array; transport failures still clear the flag and show the existing error row.
+- Hardened Module/Activity/Task archive and restore callbacks against the actual `apiSetWbsRecordArchived` result contract. The client now requires explicit success, matching record ID/type, and the expected archive state before reloading the hierarchy.
+- Hardened permanent WBS record deletion against the actual `apiDeleteWbsRecord` contract. The client requires explicit success and matching record ID/type before reloading the hierarchy or implying the requested operation completed.
+- Hardened Escalation create/update/resolve callbacks against the `apiUpsertEscalationItem` contract, which returns the escalation-list data. The client now requires explicit success and an escalation array before rerendering; incomplete responses retain the current view and prompt inspection before retrying.
+- No Apps Script APIs, payloads, permissions, stored data, audit behavior, or business rules were changed. No automatic retries were added. These guards do not resolve uncertain transport outcomes or prove database persistence.
+- Targeted static checks only. No browser, Apps Script runtime, or live Google Sheets test was performed.
