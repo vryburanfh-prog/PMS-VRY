@@ -586,3 +586,17 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Hardened Escalation create/update/resolve callbacks against the `apiUpsertEscalationItem` contract, which returns the escalation-list data. The client now requires explicit success and an escalation array before rerendering; incomplete responses retain the current view and prompt inspection before retrying.
 - No Apps Script APIs, payloads, permissions, stored data, audit behavior, or business rules were changed. No automatic retries were added. These guards do not resolve uncertain transport outcomes or prove database persistence.
 - Targeted static checks only. No browser, Apps Script runtime, or live Google Sheets test was performed.
+
+
+### WP-UX05 continuation — reporting, financial, and governance operation confirmations (2026-12-18)
+
+- Reconciled additional client callbacks against the current Apps Script API return contracts.
+- Controls Registry, Weekly Report, Procurement, and Financial Item delete handlers now require explicit `success: true` before refreshing the relevant view. Their APIs return `{ success: true }` after the delete/audit operation; no record identifier is returned, so no unsupported ID check was introduced.
+- Daily Progress Log review now requires explicit success and a returned `log.Log_ID` matching the reviewed record before reloading the list or refreshing portfolio data.
+- Baseline capture now requires explicit success and a non-empty returned `baseline.Baseline_ID` before announcing completion.
+- Weighted progress recalculation now checks explicit success and a summary object before updating the displayed KPIs or refreshing dependent views. Existing button restoration remains in place.
+- PMO digest email dispatch now requires explicit success and a non-empty recipients array before announcing that email was sent. This validates the Apps Script dispatch result; it does not verify recipient inbox delivery.
+- Digest trigger configuration now requires explicit success, a returned configuration object, and a numeric active-trigger count before announcing that the schedule was updated.
+- PMO snapshot capture now requires explicit success and a snapshots array before replacing the displayed snapshot data.
+- No Apps Script API, payload, permission, stored data, business rule, or audit operation was changed. No automatic retries were added. Ambiguous transport outcomes still require inspection before retrying.
+- Targeted static source checks only. No browser, Apps Script runtime, email dispatch, trigger creation, or live Google Sheets verification was performed.
