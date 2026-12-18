@@ -782,3 +782,8 @@ Optimized the shared read-only Record Details modal's reference-name resolution.
 Behavior preserved: source collection precedence, duplicate-ID first-match behavior, fallback name-field order, reference-field mapping, directory overrides, and unresolved-reference output. Maps are rebuilt on each render rather than persisted. No API, server, stored data, permission, or business-rule changes.
 
 Validation: deterministic old-versus-new parity passed across 108 cases (nine reference-field types × 12 IDs), including duplicates, directory overrides, fallback names, and missing IDs. Static assertions confirmed one-time map construction and no repeated collection `.find()` calls in the resolver. Browser rendering, Apps Script runtime, and live Sheets verification remain deferred to final acceptance.
+
+
+### WP-UX06 continuation — Team Workload KPI aggregation (2026-12-18)
+
+Consolidated Workload view over-allocation counting and average active utilization into a single traversal of the resource-rollup collection. The existing truthy over-allocation predicate, numeric conversion/zero fallback, all-resource denominator, one-decimal rounding, and empty-list display remain unchanged. Five deterministic fixture cases passed, including empty and mixed-type data. No server/API, data, permission, or allocation-rule changes. Browser/runtime/live Sheets acceptance remains deferred.
