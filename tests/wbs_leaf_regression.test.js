@@ -1000,3 +1000,34 @@ test('Progress Log review preserves the original skipped-application audit error
   assert.match(review, /auditProgressLogSkippedApplicationAuditFailure_/);
   assert.match(review, /throw skipAuditError/);
 });
+
+
+test('Leaf Activity progress partial-failure audit records persisted state and preserves original errors', () => {
+  const helper = sourceFunction(code, 'auditLeafActivityProgressPartialFailure_', {
+    writeAuditLog_: () => { throw new Error('secondary audit unavailable'); }
+  });
+  assert.doesNotThrow(() => helper({}, 'PRJ-6', 'ACT-6', 'ACTIVITY_PROGRESS_WRITE',
+    { Actual_Progress: 10 }, { Actual_Progress: 45 },
+    { Actual_Progress: 45, _rowIndex: 8 }, true, false, new Error('write outcome uncertain')));
+  const entries = [];
+  const recording = sourceFunction(code, 'auditLeafActivityProgressPartialFailure_', {
+    writeAuditLog_: (...args) => entries.push(args)
+  });
+  recording({}, 'PRJ-7', 'ACT-7', 'ACTIVITY_PROGRESS_PRIMARY_AUDIT',
+    { Actual_Progress: 15 }, { Actual_Progress: 55 },
+    { Actual_Progress: 55, _rowIndex: 3 }, true, false, new Error('primary audit failed'));
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0][1], 'LEAF_ACTIVITY_PROGRESS_PARTIAL_FAILURE');
+  assert.equal(entries[0][5].Persistence_Stage, 'ACTIVITY_PROGRESS_PRIMARY_AUDIT');
+  assert.equal(entries[0][5].Persisted_Activity._rowIndex, undefined);
+});
+
+test('Leaf Activity progress guards write and primary-audit failures before roll-up', () => {
+  const update = extractFunction(code, 'apiUpdateLeafActivityProgress');
+  assert.match(update, /ACTIVITY_PROGRESS_WRITE/);
+  assert.match(update, /ACTIVITY_PROGRESS_PRIMARY_AUDIT/);
+  assert.match(update, /auditLeafActivityProgressPartialFailure_/);
+  assert.ok(update.indexOf('ACTIVITY_PROGRESS_PRIMARY_AUDIT') < update.indexOf('recalculateProjectProgressEngine_'));
+  assert.match(update, /throw activityWriteError/);
+  assert.match(update, /throw activityAuditError/);
+});
