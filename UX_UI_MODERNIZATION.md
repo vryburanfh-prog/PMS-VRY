@@ -500,3 +500,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Existing payload construction, API method/arguments, server-side validation, success/failure callbacks, button reset behavior, and business rules remain unchanged.
 - This is a client-side duplicate-submit safeguard only; it is not a substitute for server-side idempotency and does not guarantee transaction-level exactly-once behavior.
 - Static syntax and source checks only. Actual keyboard interaction, browser validation, and Apps Script request behavior remain reserved for final acceptance.
+
+
+### WP-UX05 continuation — Controls Registry required-field validation alignment (2026-12-18)
+
+- Corrected the dynamic Controls Registry select renderer to apply each schema field's existing `required` metadata to select controls, matching the behavior already applied to text/date/url input controls.
+- Marked Risk Probability and Impact Level as required in the Risks registry schema, consistent with their existing required asterisk labels.
+- Required dynamic select fields now receive an explicit empty “Select an option” placeholder, so native browser constraint validation cannot silently accept the first real option as an unreviewed default. Optional select fields retain their existing options and default behavior.
+- No backend validation, stored data, permissions, registry field definitions beyond the two visibly required risk fields, or API behavior changed.
+- Static source verification only; browser-native validation UI and focus behavior remain part of final acceptance.
