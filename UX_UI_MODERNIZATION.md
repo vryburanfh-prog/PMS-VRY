@@ -518,3 +518,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Existing constraints remain unchanged for progress percentages (0–100), workload allocation (0–200), procurement quantities/costs, and financial budget/committed/actual amounts.
 - No date-order rules or sibling-weight totals were introduced because those require explicit business-rule confirmation and coordinated validation across edit paths.
 - Static source checks only; native browser validation and Apps Script behavior remain reserved for final acceptance.
+
+
+### WP-UX05 continuation — date-field contract review (2026-12-18)
+
+- Reviewed all 19 date inputs across Project Register, Module/Activity/Task forms, Gantt quick edit, Daily Progress Log, Team Workload, and Procurement.
+- Confirmed these controls use native `type="date"` inputs and their values are mapped into the corresponding save payloads.
+- Inspected the relevant Apps Script save APIs (`apiSaveMainWbs`, `apiSaveSubWbs`, `apiSaveActivity`, `apiSaveTeamWorkloadAssignment`, and `apiSaveProcurementItem`). These APIs normalize/store the date strings but do not establish a consistent start-before-finish or cross-date ordering rule.
+- Therefore no `min`/`max` relationship or submit-time rejection was added. Introducing such a rule only in the UI would create a new restriction not consistently enforced by the server and could block legitimate historical, forecast, or corrected records.
+- Existing date-entry controls and payload mappings were preserved. Calendar validity is provided by the native date control; business chronology remains an explicit policy gap for a future coordinated server-and-client decision.
+- Static review only. No browser, Apps Script runtime, or live Sheets validation was performed.
