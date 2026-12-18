@@ -10,7 +10,7 @@ Repository: https://github.com/vryburanfh-prog/PMS-VRY
 
 1. Read the complete current `DEVELOPMENT_STATUS.md`.
 2. Read the complete current `UX_UI_MODERNIZATION.md`.
-3. Read `ROADMAP.md`, `SESSION_HANDOFF.md`, and `WBS_LEAF_SOURCE_AUDIT.md`.
+3. Read `ROADMAP.md`, `SESSION_HANDOFF.md`, `WBS_LEAF_SOURCE_AUDIT.md`, and `WBS_LEAF_EXECUTION_CONTRACT.md`.
 4. Verify actual branch, latest HEAD SHA/date, branch comparison with `main`, and available branch list. Do not rely on stale SHAs in this prompt.
 5. Inspect current source relevant to the next step before editing.
 6. Reconcile with the latest authoritative handoff at the end of `DEVELOPMENT_STATUS.md`.
@@ -27,66 +27,70 @@ Repository: https://github.com/vryburanfh-prog/PMS-VRY
 
 ## Workstream objective
 
-An Activity with zero active Tasks must be manageable as an executable leaf, with progress rolling up to Module and Project. When Tasks exist, Task progress is the source and Activity progress is calculated/read-only.
+An Activity with zero active Tasks is an executable leaf and owns its progress. When one or more active Tasks exist, Task progress is the source of truth and Activity progress/status are calculated/read-only.
 
-Internal source mapping verified:
+Internal source mapping:
 - Project = `Projects`
 - Module = `Main_WBS`
 - Activity = `Sub_WBS`
 - Task = `Activities_Schedule` records keyed by `Activity_ID`
-- Activity-scope log = `Progress_Updates` with `Sub_WBS_ID` and no `Activity_ID`
-- Task-scope log = `Progress_Updates` with `Activity_ID`
+- Activity-scope Progress Log = `Progress_Updates` with `Sub_WBS_ID` and no `Activity_ID`
+- Task-scope Progress Log = `Progress_Updates` with `Activity_ID`
 
-The application currently permits direct Module→Task records (blank `Sub_WBS_ID`). Treat this as an existing compatibility path and explicitly disposition it in the execution-mode contract; do not silently remove it.
+The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is retained. Invalid nonblank parent references are orphan exceptions, not direct Tasks.
 
 ## Current work-package status
 
 | ID | Work package | Status |
 |---|---|---|
 | WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
-| WBS-LEAF-02 | Define execution-mode contract | **Next — Not started** |
-| WBS-LEAF-03 | Backend persistence and roll-up | Not started |
+| WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
+| WBS-LEAF-03 | Backend persistence and roll-up | **Next — Not started** |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
 | WBS-LEAF-05 | Regression and reconciliation | Not started |
 | WBS-LEAF-06 | Documentation and closure | Not started |
 
-WBS-LEAF-01 findings are documented in `WBS_LEAF_SOURCE_AUDIT.md`, including the source map, five recalculation call sites, API/permission and UI traces, and gap matrix. Key findings include:
-- The backend preserves a Task-free Activity's stored progress, but current UI does not provide direct Activity progress controls.
-- Activity-only Daily Progress Logs can be saved but are not applied to the Activity.
-- Gantt renders Activity progress but quick edit is Task-only.
-- Adding the first Task can overwrite previous leaf progress; last-Task and archive/reparent/delete transitions are not consistently recalculated.
-- Cancelled/Closed status and weighting behavior, empty Module behavior, and frontend/backend quantity/duration weight fallback need explicit disposition.
-- Archiving an Activity with active Tasks produces inconsistent orphan behavior across weighting methods/views.
-- The WBS API returns `canCreateActivities` / `canEditActivities`; the UI reads `canCreateTasks` / `canEditTasks`. This static source contract mismatch is not browser-verified.
-- No repository-local automated test harness/fixtures exist in the inspected tree.
+### Completed design documents
 
-## Next action — WBS-LEAF-02 only
+- `WBS_LEAF_SOURCE_AUDIT.md`: source map, five recalculation call sites, API/permission and UI traces, 13-item gap matrix.
+- `WBS_LEAF_EXECUTION_CONTRACT.md`: binding rules for execution modes, direct Module Task compatibility, progress ownership, log approval/application/idempotency, first/last Task transitions, archive/reparent/delete, weighting/status, recalculation, authorization, audit and targeted UI/API requirements.
 
-Define and document the execution-mode contract before changing application source. Resolve:
-1. Zero-Task detection and active/archived Task semantics.
-2. Direct Module→Task compatibility path.
-3. Progress ownership: direct Activity leaf vs Task-derived Activity.
-4. Planned vs actual progress and status/date/remarks rules.
-5. Activity-only Progress Log submission, approval/rejection, application and history.
-6. First Task addition and last Task archive/restore/delete transitions, preserving prior history.
-7. Parent Activity/Module archive, restore, reparent and delete behavior.
-8. Recalculation triggers after every relevant mutation.
-9. Weighting methods, Cancelled/Closed behavior, empty-parent semantics and quantity/duration fallbacks.
-10. Server-side role, project assignment, ownership and approval controls.
-11. Audit evidence for direct changes, log application, mode transitions and parent roll-up.
-12. UI/API property compatibility correction as a bounded WBS/Scheduling requirement.
+### Binding contract highlights
 
-Use `ROADMAP.md` and Section 11 of `WBS_LEAF_SOURCE_AUDIT.md`. Do not begin WBS-LEAF-03 or WBS-LEAF-04 until WBS-LEAF-02 is complete.
+1. Leaf Activity = active Activity with zero non-archived Tasks. Activity owns progress and may be directly updated by authorized schedule editors.
+2. Task-bearing Activity = one or more non-archived Tasks. Task progress owns Activity roll-up; Activity progress/status are read-only.
+3. Archived Tasks do not make an Activity Task-bearing; Cancelled but non-archived Tasks remain active and retain their frozen weighted contribution.
+4. Preserve direct Module→Task records; invalid nonblank parent references are not treated as direct Tasks.
+5. First Task addition records the previous leaf snapshot in audit history and does not copy it into the new Task. Last Task archive/removal retains the last Task-derived Activity values as the new leaf starting point.
+6. Activity-only Progress Logs apply only after approval and only if the Activity remains a leaf. Same-log application is idempotent; stale snapshots cannot overwrite newer applied progress.
+7. Parent archive is blocked while active children remain. Reparenting must preserve valid parent references, IDs and history.
+8. Retain existing weighting methods/fallbacks and current Cancelled/Closed semantics. Empty Modules/Projects resolve to 0%, not stale values or false completion.
+9. Recalculate after all progress/tree mutations under a server-side mutation guard. Preserve existing authorization ceilings, project scope and audit history.
+10. No new database headers/columns are required by the contract baseline.
 
-## Required completion behavior
+## Next action — WBS-LEAF-03 only
 
-At each substantive step:
-- Record exact files changed and why.
-- Record checks actually run and exact outcomes.
-- Distinguish static/source checks from parser, runtime, browser, Apps Script and live Sheets tests.
-- Update `DEVELOPMENT_STATUS.md`, `ROADMAP.md` and `SESSION_HANDOFF.md` as appropriate.
-- Keep this prompt aligned with the next concrete action.
-- Verify resulting commit and branch after updates.
-- Never claim unperformed tests passed.
+Implement backend behavior against `WBS_LEAF_EXECUTION_CONTRACT.md`:
 
-At session end, leave a resumable handoff with current branch HEAD, work-package status, evidence, limitations and one concrete next action.
+- Server-side active-Task detection and a single authoritative execution-mode helper.
+- Guarded first-Task/last-Task transition logic with audit snapshots and no progress double counting.
+- Authorized direct Activity-leaf progress update path; reject direct Activity progress updates in Task-bearing mode.
+- Activity-only Progress Log validation, approval/application, stale/out-of-order protection and idempotency using existing data/audit structures where feasible.
+- Archive/restore/delete/reparent parent-child integrity; preserve IDs and historical references.
+- Recalculation after all relevant create/update/archive/restore/delete/reparent/progress/weight/schedule mutations.
+- Empty-parent deterministic behavior, while preserving configured weighting methods and existing status meanings.
+- Server-side project scope, role ceilings, ownership and audit behavior.
+
+Before each source edit, inspect the exact current function and its callers. Keep changes small and coherent. Do not edit UI in this package unless a minimal server response/API compatibility change is strictly necessary; defer visible UI behavior to WBS-LEAF-04.
+
+## Testing and completion behavior
+
+- Use zero-cost static/deterministic checks. No repository-local automated test harness was found during WBS-LEAF-01; if adding tests, keep them dependency-free and offline.
+- Do not require secrets, live Sheets, browser, Apps Script runtime, paid services or destructive data.
+- Record exact checks and results; do not call static checks runtime tests.
+- Do not claim atomic transaction guarantees that Apps Script/Sheets do not provide.
+- Update `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md` and this prompt as appropriate.
+- Verify commit, branch, HEAD date and comparison with `main` after changes.
+- At session end, leave one concrete next action and a resumable handoff.
+
+Browser acceptance, keyboard/mobile acceptance, actual Apps Script runtime and live Google Sheets/identity verification remain **Not Tested** until the user's final stage.
