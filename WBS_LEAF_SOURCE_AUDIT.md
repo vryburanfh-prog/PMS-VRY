@@ -312,3 +312,12 @@ This is a source contract mismatch likely to suppress Task creation/edit afforda
 - `apiSaveMainWbs` uses `withWbsExecutionMutationLock_`, but `apiSaveMainWbsLocked_` deliberately does not call roll-up after each individual save. The manual weighting engine requires immediate-child totals to equal 100%; current UI saves one Module at a time, so an intermediate redistribution can be invalid. No auto-normalization or partial roll-up is safe. A future batch sibling-weight editor/contract is needed to reconcile immediate recalculation with staged allocation; preserve this as an explicit open item.
 - GitHub Actions run `50312778982` passed **16 tests, 0 failures, 0 skipped** (Node 20; 54.06 ms). Reparent compensation source assertions are not equivalent to fault injection. No runtime/live Sheets test.
 
+
+
+2026-12-18 — Approved Progress Log application failure trace
+
+- `apiReviewProgressLogLocked_` previously persisted/audited the Approved decision, then called `applyApprovedProgressLogToExecutionTarget_` without a surrounding failure audit. Exceptions raised before the lower-level target update/roll-up audit (such as invalid `Log_Date`) therefore left an approved evidence record with no explicit application-failure event.
+- The application call is now wrapped. On exception it writes `PROGRESS_LOG_APPLICATION_FAILED` to existing `Audit_Logs`, including `Application_Requested: true`, `Application_Applied: false`, and the original error message, then rethrows the original error. If writing this audit fails, the original application error is still rethrown. Existing `APPLY_PROGRESS_LOG_ROLLUP_FAILED` remains the more specific audit for target persistence followed by roll-up failure.
+- Regression test invokes the actual review handler in an isolated VM with a deterministic application failure and asserts both the review audit and failure audit, plus original error propagation.
+- Commits: `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af` and `7a3e1d085ac7fb87942d2da78757d21d412938dd`; GitHub Actions run `50313284976`: **17 passed, 0 failed, 0 skipped**.
+- Limitation: this is audit visibility, not transaction/rollback. The approval decision remains persisted as evidence even if application fails; if the target write succeeds and roll-up fails, target progress may remain persisted and the existing lower-level failure audit describes that partial state. No new sheet columns.
