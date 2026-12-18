@@ -1463,3 +1463,13 @@ GitHub Actions run `50311978906` completed successfully on commit `83b77c3f857e2
 - No production Apps Script source change was necessary in this increment; it adds regression evidence around existing behavior. Reparent compensation paths are source-asserted, not fault-injected against Sheets.
 - Important remaining design boundary: `apiSaveMainWbs` now uses the shared lock, but does not invoke Project roll-up after each individual Module save. This is deliberate because manual sibling weights may be redistributed through intermediate saves whose temporary total is not 100%; the roll-up engine rejects those intermediate states and no auto-normalization is permitted. A future batch-weight-edit contract would be required before changing this behavior. Do not silently treat Module-weight persistence and Project roll-up as atomic.
 - WBS-LEAF-03 and WBS-LEAF-05 remain In Progress; WBS-LEAF-04 remains blocked. No merge, deployment, live Sheets mutation, paid service, or production operation.
+
+
+2026-12-18 — Progress Log application-failure audit correction
+
+- Source audit found a gap in `apiReviewProgressLogLocked_`: the Progress Log review decision was persisted and audited before schedule application, but an exception thrown by `applyApprovedProgressLogToExecutionTarget_` (for example, invalid report date or a target/roll-up failure) propagated without a dedicated review-level application-failure audit. Roll-up failures had their own lower-level audit, but early validation failures did not.
+- Updated the approved application branch to write `PROGRESS_LOG_APPLICATION_FAILED` to the existing `Audit_Logs` structure with application-requested/applied flags and the original error message, then rethrow the original application error. The approval decision remains recorded; the log remains evidence and is not silently marked as applied. If audit persistence itself fails, the original application error is preserved.
+- Production source commit: `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af`. Regression test commit: `7a3e1d085ac7fb87942d2da78757d21d412938dd`.
+- GitHub Actions run `50313284976` completed successfully. Node 20 executed the full suite: **17 passed, 0 failed, 0 skipped** (93.04 ms). Job steps and TAP output were inspected.
+- This adds an explicit failure audit; it does not claim atomic transaction semantics. If the execution target was updated before a roll-up failure, the lower-level audit still records that partial outcome. No schema/header changes.
+- WBS-LEAF-03/05 remain In Progress pending remaining mutation-path, permission and recovery review. WBS-LEAF-04 remains blocked. No merge, deployment, live Sheets mutation, paid service, or production runtime operation.
