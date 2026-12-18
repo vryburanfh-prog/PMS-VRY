@@ -683,3 +683,11 @@ No server API contracts, stored data, permissions, or business rules were change
 - Applied the helper to both status and progress charts. Preserved chart types, labels, datasets, first-eight-project filtered-order behavior, accessibility summaries, responsive options, and the existing empty-state behavior. No API, server code, data, permissions, dependencies, or business rules changed.
 - Static source assertions passed: both portfolio charts use the helper, both update paths reuse the existing instance, and chart destruction is isolated to missing/unavailable canvas or canvas replacement. No browser, real Chart.js, Apps Script runtime, or live Sheets test was performed.
 - Final acceptance still needs to check chart resizing, filter transitions, empty portfolios, long labels, and responsive rendering in the actual web app.
+
+
+### WP-UX06 continuation — Portfolio table-rendering lifecycle review (2026-12-18)
+
+- Reviewed the Portfolio filter pipeline and table renderer. Each filter application derives a new ordered result from the current project collection, then refreshes the table and its associated chart summaries.
+- The table renderer currently replaces the table body for a changed filtered result. This is intentional: the visible row set and row-level Open actions change with the filter, and no stable keyed-row reconciliation layer exists. Introducing one solely to avoid the table-body replacement would add state/focus/event-handler complexity without a demonstrated benefit at the current scale.
+- Confirmed that project identifiers, names, client/manager values, status/health labels, and row action arguments continue through the existing HTML/JavaScript escaping helpers. Empty results retain the explicit “No matching projects found” row. The current filtered order remains the source for the first-eight-project progress chart.
+- No table DOM rewrite was made. Keep this as a measured design decision rather than introducing speculative virtualization or row-diffing. Browser responsiveness, keyboard focus after filtering, horizontal overflow, and larger-portfolio performance remain final-acceptance checks.
