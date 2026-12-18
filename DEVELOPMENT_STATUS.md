@@ -364,3 +364,14 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - The drawer is deliberately kept as non-modal navigation: Tab is not trapped, no modal role is added, and existing dialog Escape/Tab handling retains priority when a dialog is open.
 - Static verification: the complete inline JavaScript parses after temporary Apps Script template substitution; source checks confirm opening focus, Escape close, focus restoration, selection close, and absence of a navigation Tab trap. This does not prove actual browser focus order or keyboard usability.
 - WP-UX02 remains **In Progress**. Browser/mobile/actual keyboard acceptance remains outstanding. Next: final source audit for navigation state consistency and responsive drawer constraints, then document acceptance criteria and remaining runtime limitations.
+
+
+
+### WP-UX02 continuation — authorization reconciliation and responsive drawer state (2026-12-18)
+
+- Final source audit identified two navigation-state gaps: a role/permission refresh could leave a previously active but now unauthorized project tab marked as the current page or leave its view visible; and a mobile drawer opened before crossing to desktop width could retain its open state when returning to a narrow viewport.
+- Updated `applyRoleNavigation_()` to clear `aria-current` from project tabs that are no longer authorized and reconcile the currently visible portfolio/register/project/users view against the latest `pageAccess` context. When project-module access is withdrawn while the project workspace remains authorized, the selected tab returns to Project Overview. When the current view itself is no longer authorized, the function selects an accessible portfolio/register/users fallback; if none exists, it hides the application views and clears active navigation state.
+- Added a resize listener that resets the mobile drawer's hidden and ARIA-expanded state when the viewport crosses above 767px. The existing desktop sidebar display rule remains in control at desktop widths; no modal semantics, Tab trap, route change, or new permission grant was introduced.
+- Static source checks confirm the authorization reconciliation, stale active-marker cleanup, project-tab fallback, and breakpoint reset are present; braces remain balanced. These checks do not execute the DOM, simulate role changes, or verify real browser resize/focus behavior.
+- Existing `switchView()` and `selectProjectTab()` authorization guards remain unchanged. No server/API, spreadsheet, identity, or project data logic was modified.
+- WP-UX02 remains **In Progress** pending broader acceptance and applicable runtime/browser verification. No browser, keyboard, Apps Script runtime, live Sheets, or physical-device test is claimed.
