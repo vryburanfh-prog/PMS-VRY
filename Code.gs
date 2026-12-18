@@ -1910,7 +1910,8 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
   });
 }
 
-function apiQuickUpdateGanttActivityLocked_(activityId, updates) {  const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
+  const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   if (!existing || isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Active Task not found: ' + activityId);
   const input = updates && typeof updates === 'object' ? updates : {};
   const pid = String(existing.Project_ID || '').trim();
@@ -1979,6 +1980,7 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {  const existi
     failureFlags.rollupCompleted = true;
     
       writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
+    return { success: true, activity: res.updated, rollSummary: rollSummary };
   } catch (quickUpdateError) {
     try {
       writeAuditLog_(ctx, 'GANTT_UPDATE_PARTIAL_FAILURE', 'WBS_Schedule', activityId,
@@ -1996,7 +1998,6 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {  const existi
     }
     throw quickUpdateError;
   }
-  return { success: true, activity: res.updated, rollSummary: rollSummary };
 }
 
 // ============================================================================
