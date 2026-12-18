@@ -346,3 +346,13 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 ### Remaining
 - Project Register updates `Progress_Method` through `apiUpdateProject`, a separate direct-write path that is not yet serialized or followed by roll-up. Inspect and resolve this path without breaking manual-weight staging.
 - Complete remaining schedule/progress mutation audit and dependency-free deterministic regression coverage before WBS-LEAF-03 closure.
+
+
+## WBS-LEAF-03 — Project weighting-method path reconciled (2026-12-18)
+
+- `apiUpdateProject` is now serialized with the shared WBS execution mutation lock. When `Progress_Method` actually changes, the endpoint recalculates the Project under that lock before success is returned.
+- A failed method-change roll-up restores the prior method and records `ROLLBACK_PROGRESS_METHOD_CHANGE` in existing `Audit_Logs`. The same compensating recovery now protects `apiRecalculateWeightedProgress`.
+- Commits: `56ffee2100110274034d444710441ebc0d7dda3e`, `3dfc2da7bb50da0df85af3f519e208db3a4691c8`.
+- `Code.gs` syntax and targeted source assertions passed. No runtime/live Sheet test; compensating writes are not transaction guarantees. Other Project Register fields may already have persisted if a method-change roll-up fails.
+
+**Next:** finish the mutation-entry-point audit and deterministic source-level regression coverage. WBS-LEAF-04 remains blocked until WBS-LEAF-03 backend closure.
