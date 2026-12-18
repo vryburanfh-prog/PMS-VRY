@@ -644,3 +644,44 @@ test('weighted-method rollback failure audit includes original and compensation 
   assert.equal(args[5].Original_Rollup_Error, 'Roll-up failed');
   assert.equal(args[5].Rollback_Audit_Error, 'Rollback audit failed');
 });
+
+
+test('WBS archive and restore audit partial persistence and preserve roll-up errors', () => {
+  const archive = extractFunction(code, 'apiSetWbsRecordArchivedLocked_');
+  assert.match(archive, /auditWbsMutationPartialFailure_/);
+  assert.match(archive, /WBS_ARCHIVE_ROLLUP_FAILED/);
+  assert.match(archive, /catch \(auditError\) \{[\s\S]*?Preserve the original roll-up failure/);
+  assert.match(archive, /EXECUTION_MODE_TRANSITION_AUDIT/);
+});
+
+test('WBS delete partial failure and roll-up audit cannot mask original errors', () => {
+  const remove = extractFunction(code, 'apiDeleteWbsRecordLocked_');
+  assert.match(remove, /DELETE_RECORD/);
+  assert.match(remove, /DELETE_AUDIT/);
+  assert.match(remove, /auditWbsMutationPartialFailure_/);
+  assert.match(remove, /catch \(auditError\) \{[\s\S]*?Preserve the original roll-up failure/);
+  assert.match(remove, /throw rollupError/);
+});
+
+test('WBS mutation partial-failure helper records persistence stages and preserves original errors', () => {
+  let args;
+  const audit = sourceFunction(code, 'auditWbsMutationPartialFailure_', {
+    writeAuditLog_: (...values) => { args = values; }
+  });
+  audit({}, 'ARCHIVE', 'activity', 'TSK-1', 'PRJ-1', 'PROJECT_ROLLUP', {
+    recordWriteCompleted: true, primaryAuditCompleted: true, rollupCompleted: false, transitionAuditCompleted: false
+  }, { Activity_ID: 'TSK-1' }, { Is_Archived: 'TRUE' }, new Error('Project roll-up failed'));
+  assert.equal(args[1], 'WBS_MUTATION_PARTIAL_FAILURE');
+  assert.equal(args[5].Persistence_Stage, 'PROJECT_ROLLUP');
+  assert.equal(args[5].Record_Write_Completed, true);
+  assert.equal(args[5].Rollup_Completed, false);
+  assert.equal(args[5].Error, 'Project roll-up failed');
+});
+
+test('WBS mutation failure audit cannot mask the original archive/delete error', () => {
+  const audit = sourceFunction(code, 'auditWbsMutationPartialFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit unavailable'); }
+  });
+  assert.doesNotThrow(() => audit({}, 'DELETE', 'activity', 'TSK-1', 'PRJ-1', 'DELETE_AUDIT', {},
+    { Activity_ID: 'TSK-1' }, { deleted: true }, new Error('Delete audit failed')));
+});
