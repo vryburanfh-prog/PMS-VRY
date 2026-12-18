@@ -838,3 +838,11 @@ Schedule Risk now applies the existing project-scope filter, updates overdue/due
 **Behavior preserved:** Active-project filter semantics, source order, overdue/due-soon counts, timing labels, escaped row values, CSS classes, total count, and empty-state output. No API/server/data/permission/schedule-rule changes.
 
 **Validation:** Deterministic old-versus-new output and counter parity passed 18 cases across empty, mixed, and 500-item datasets, including active-project filtering off/on and multiple selected project IDs. Static assertions passed. This is source-level validation only; browser/runtime/live Sheets checks remain reserved for final acceptance.
+
+### WP-UX04 / WP-UX06 source review — portfolio scale and bounded rendering (2026-12-18)
+
+Static review confirmed the Portfolio charts intentionally compare the first eight projects in filtered order, with accessible summaries stating the displayed count and total matching count. The Portfolio table still renders every filtered project. The Portfolio and Project Register table regions are labelled and keyboard-focusable, with captions and scoped column headers; Project Register and workload tables are placed in horizontal-overflow containers.
+
+Cross-Module Work retains its existing first-150-row rendering cap while counting all matching records and preserving source order. No pagination, truncation, or chart-scope change was introduced because this review did not provide measured evidence to justify changing established behavior.
+
+These are static source observations only, not browser viewport, keyboard, assistive-technology, chart-rendering, or performance benchmark results.
