@@ -6115,7 +6115,11 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
     function reportTable_(rows) {
       if (!rows || !rows.length) return '<p class="muted">No records available for this section.</p>';
-      const keys = Array.from(new Set(rows.flatMap(r => Object.keys(r).filter(k => !k.startsWith('_')))));
+      const keySet = new Set();
+      rows.forEach(row => Object.keys(row).forEach(key => {
+        if (!key.startsWith('_')) keySet.add(key);
+      }));
+      const keys = Array.from(keySet);
       return `<table><thead><tr>${keys.map(k=>`<th>${escapeHtmlSafe_(k.replace(/_/g,' '))}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${keys.map(k=>`<td>${escapeHtmlSafe_(r[k] instanceof Object ? JSON.stringify(r[k]) : (r[k] ?? '—'))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     }
     function openProjectOverviewReportBuilder_() {
