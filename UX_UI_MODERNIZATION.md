@@ -469,3 +469,9 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Superseding the immediately preceding chart-only unavailable-value presentation: the dashboard chart, accessible chart summary, Portfolio Snapshot, and Project Register now consistently use the same zero-fallback convention. Numeric zero remains zero; blank, null, and non-numeric values are displayed/calculated as zero to match the current API behavior.
 - No server-side calculations, data schema, stored records, filters, or permissions were changed. This preserves the existing API contract while eliminating conflicting visual interpretations. A future business-rule decision could separately determine whether missing progress should be treated as unknown rather than zero; that would require coordinated backend/KPI/table changes and is not included here.
 - Static syntax and source consistency checks are recorded for this correction. Browser chart rendering and live Apps Script/Sheets behavior remain reserved for the final verification stage.
+
+
+### WP-UX04 continuation — portfolio filter option output hardening (2026-12-18)
+
+- Escaped Project Manager and Client filter option values and labels with the existing `escapeHtmlSafe_()` helper before inserting them into the dashboard select controls. These values originate from project records and were previously interpolated directly into HTML.
+- Preserved filter option values, selected-filter restoration, filter behavior, and backend/API behavior. This is a client-side output-encoding correction; no permissions or data were changed.
