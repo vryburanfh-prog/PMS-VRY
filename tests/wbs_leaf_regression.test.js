@@ -1204,3 +1204,41 @@ test('Project Progress print report labels current WBS progress and identifies d
   assert.match(html, /Progress Log history/);
   assert.match(html, /historical evidence/);
 });
+
+
+test('Task-bearing Activity save rejects direct progress/status/date/remarks changes but permits omitted legacy fields', () => {
+  const guard = sourceFunction(code, 'assertActivityExecutionModeAllowsProgressEdit_');
+  const existing = {
+    Planned_Progress: 50, Actual_Progress: 40, Status: 'In Progress',
+    Actual_Start_Date: '2026-01-01', Actual_Finish_Date: '', Remarks: 'Task-derived'
+  };
+  const state = { mode: 'TASK_BEARING' };
+  assert.equal(guard({ Task_Name: 'Rename only' }, existing, state), true);
+  assert.equal(guard({ Actual_Progress: '40.00', Status: 'In Progress' }, existing, state), true);
+  assert.throws(() => guard({ Actual_Progress: 55 }, existing, state), /calculated\/read-only/);
+  assert.throws(() => guard({ Status: 'Completed' }, existing, state), /calculated\/read-only/);
+  assert.throws(() => guard({ Actual_Start_Date: '2026-02-01' }, existing, state), /calculated\/read-only/);
+  assert.equal(guard({ Actual_Progress: 55 }, existing, { mode: 'LEAF_ACTIVITY' }), true);
+});
+
+test('Activity save applies the server execution-mode guard before merging legacy payloads', () => {
+  const save = extractFunction(code, 'apiSaveSubWbsLocked_');
+  assert.match(save, /const submittedPayload = Object\.assign\(\{\}, payload\)/);
+  assert.match(save, /getActivityExecutionState_\(payload\.Project_ID, existing\.Sub_WBS_ID\)/);
+  assert.match(save, /assertActivityExecutionModeAllowsProgressEdit_\(submittedPayload, existing, executionState\)/);
+});
+
+test('Activity editor exposes leaf progress controls and makes Task-bearing Activity values read-only', () => {
+  for (const id of ['swbs-planned','swbs-actual','swbs-status','swbs-actual-start','swbs-actual-finish','swbs-remarks']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /setSubWbsExecutionModeUi_\(activeTasks\.length > 0, activeTasks\.length\)/);
+  assert.match(html, /if \(!taskBearing\) Object\.assign\(payload/);
+  assert.match(html, /Calculated from ' \+ Number\(taskCount/);
+});
+
+test('WBS task editor capability checks use the API permission property names', () => {
+  assert.match(html, /res\.canCreateActivities/);
+  assert.match(html, /data\.canEditActivities/);
+  assert.doesNotMatch(html, /res\.canCreateTasks|data\.canEditTasks/);
+});
