@@ -262,3 +262,19 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Static verification: the primary stylesheet now uses the solid focus color in both focus-visible declarations; the reduced-motion query and light/dark theme selectors remain present. This is source-level verification only; actual contrast against rendered components and focus visibility still require browser/keyboard testing in both themes.
 - Implementation commit: `d2ca2908b3f85f89caeee5c03c48f2793649ccf9`.
 - WP-UX01 remains **In Progress**. No browser, visual regression, keyboard, Apps Script runtime, live Sheets/identity, or physical mobile test was performed.
+
+
+### WP-UX01 user acceptance disposition — 2026-12-18
+
+- User explicitly stated: **“Browser rendering, actual keyboard navigation, and mobile-device acceptance have not been performed. approved on my end”** (the message began with “WP-UX01”).
+- Recorded as **User-Accepted — Verification Limitations Accepted; Closure Review Pending**.
+- The user accepts the stated omissions: browser rendering, actual keyboard navigation, and physical mobile-device acceptance were not performed. This is acceptance of the known verification limitations, not evidence that those tests passed.
+- No browser, keyboard, or physical-device test was run as part of recording this disposition. No Apps Script runtime, live Google Sheets/identity, or production operation was performed.
+- WP-UX01 is not automatically marked Done. Closure review must still confirm the remaining applicable Definition of Done criteria and document any residual risks. If all other criteria are satisfied, the accepted verification omissions may be listed as explicit residual limitations rather than represented as passed tests.
+- Branch controls remain unchanged: use only `pms-modernization/workspace-actions-and-compact-forms`; do not merge to `main`; preserve zero-cost and no-production-operation policies.
+
+## Current hand-off — 2026-12-18
+
+- WP-UX01: **User-Accepted — Verification Limitations Accepted; Closure Review Pending**.
+- WP-UX03: **User-Accepted (scope presented); technical verification limitations remain open**. Do not conflate WP-UX03 acceptance with WP-UX01 disposition.
+- Next action: perform a source/documentation-based WP-UX01 DoD closure review. Record each criterion as evidenced, not applicable, accepted limitation, or still outstanding. Do not claim browser/keyboard/mobile tests passed.
