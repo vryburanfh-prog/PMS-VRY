@@ -854,3 +854,10 @@ These are static source observations only, not browser viewport, keyboard, assis
 - Static verification confirmed all identified dynamic text sinks in these two renderers use the established encoder. Encoder behavior was checked for ampersand, angle brackets, quotes, apostrophes, null, and ordinary text. This is a source-level output-encoding correction; browser rendering, Apps Script runtime, and live Sheets verification remain reserved for final acceptance.
 
 - Follow-up static review also encoded the Executive Dashboard's active-project/portfolio scope label, closing the remaining API-backed text interpolation in that report tab.
+
+
+### WP-UX04 / WP-UX05 continuation — Project Overview count and workspace-scope output hardening (2026-12-18)
+
+- Reviewed the Project Overview KPI and generic workspace-scope output after the Weekly Reports / Executive Dashboard encoding pass. Pending/total deliverable counts and open risk/issue counts were directly interpolated into HTML; these are now normalized to numeric values (existing missing-value fallback of zero) and HTML-encoded before rendering. The generic workspace scope now encodes the tab label, Project_ID, and Project_Name.
+- Preserved KPI meanings, zero fallback, existing progress calculations, hierarchy filters, labels, and workspace behavior. No server/API, data, permission, or business-rule changes.
+- Static source assertions confirmed the targeted KPI and scope values are normalized/encoded. This is source-level validation only; browser rendering, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
