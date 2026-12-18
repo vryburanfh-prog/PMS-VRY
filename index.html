@@ -1503,17 +1503,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
 
     let RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR = '';
-    function applyResponsibleEmployeeDatalist_() {
+    function applyResponsibleEmployeeDatalist_(targetInput) {
       const listId = 'registered-employee-options';
-      document.querySelectorAll('input[type="text"]').forEach(input => {
+      const inputs = targetInput ? [targetInput] : document.querySelectorAll('input[type="text"]');
+      inputs.forEach(input => {
         const meta = ((input.id || '') + ' ' + (input.placeholder || '') + ' ' + (input.name || '')).toLowerCase();
         if (/responsible|owner|lead|project manager|risk owner|requesting person|approving person|employee name|submitted by|personnel|person in charge/.test(meta)) input.setAttribute('list', listId);
       });
     }
-    function loadResponsibleEmployeeOptions_() {
+    function loadResponsibleEmployeeOptions_(targetInput) {
       const pid = String(APP_STATE.selectedProjectId || '').trim();
       if (!pid) return;
-      if (RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR === pid) { applyResponsibleEmployeeDatalist_(); return; }
+      if (RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR === pid) { applyResponsibleEmployeeDatalist_(targetInput); return; }
       RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR = pid;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const employees = (res && res.employees) || [];
@@ -1530,7 +1531,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const input = e.target;
       if (!input || input.tagName !== 'INPUT' || input.type !== 'text') return;
       const meta = ((input.id || '') + ' ' + (input.placeholder || '') + ' ' + (input.name || '')).toLowerCase();
-      if (/responsible|owner|lead|project manager|risk owner|requesting person|approving person|employee name|submitted by|personnel|person in charge/.test(meta)) loadResponsibleEmployeeOptions_();
+      if (/responsible|owner|lead|project manager|risk owner|requesting person|approving person|employee name|submitted by|personnel|person in charge/.test(meta)) loadResponsibleEmployeeOptions_(input);
     });
 
 
