@@ -812,3 +812,48 @@ test('Project archive and restore guard both row-write and primary-audit partial
   assert.match(body, /throw projectAuditError/);
   assert.ok(body.indexOf('throw projectAuditError') < body.indexOf('return { success: true, project: result.updated }'));
 });
+
+
+test('Progress Log partial-failure audit preserves the original error and records stage state', () => {
+  const helper = sourceFunction(code, 'auditProgressLogMutationPartialFailure_', {
+    writeAuditLog_: (...args) => { throw new Error('secondary audit unavailable'); }
+  });
+  assert.doesNotThrow(() => helper(
+    {}, 'PROGRESS_LOG_SAVE_PARTIAL_FAILURE', 'LOG-1', 'PROGRESS_LOG_PRIMARY_AUDIT',
+    true, true, false, { Log_ID: 'LOG-1', Approval_Status: 'Submitted' },
+    { Log_ID: 'LOG-1', Approval_Status: 'Submitted', Notes: 'new note' },
+    { Log_ID: 'LOG-1', Approval_Status: 'Submitted', _rowIndex: 4 }, true,
+    new Error('primary audit failed')
+  ));
+  const entries = [];
+  const recordingHelper = sourceFunction(code, 'auditProgressLogMutationPartialFailure_', {
+    writeAuditLog_: (...args) => entries.push(args)
+  });
+  recordingHelper(
+    {}, 'PROGRESS_LOG_REVIEW_PARTIAL_FAILURE', 'LOG-2', 'PROGRESS_LOG_REVIEW_WRITE',
+    true, false, false, { Log_ID: 'LOG-2', Approval_Status: 'Submitted' },
+    { Log_ID: 'LOG-2', Approval_Status: 'Approved' },
+    { Log_ID: 'LOG-2', Approval_Status: 'Approved', _rowIndex: 8 }, true,
+    new Error('review write uncertain')
+  );
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0][1], 'PROGRESS_LOG_REVIEW_PARTIAL_FAILURE');
+  assert.equal(entries[0][5].Persistence_Stage, 'PROGRESS_LOG_REVIEW_WRITE');
+  assert.equal(entries[0][5].Record_Write_Completed, false);
+  assert.equal(entries[0][5].Persisted_Record.Approval_Status, 'Approved');
+  assert.equal(entries[0][5].Original_Error, 'review write uncertain');
+});
+
+test('Progress Log save and review guard record/audit stages before returning success or applying', () => {
+  const save = extractFunction(code, 'apiSaveProgressLogLocked_');
+  const review = extractFunction(code, 'apiReviewProgressLogLocked_');
+  assert.match(save, /PROGRESS_LOG_RECORD_WRITE/);
+  assert.match(save, /PROGRESS_LOG_PRIMARY_AUDIT/);
+  assert.match(save, /PROGRESS_LOG_SAVE_PARTIAL_FAILURE/);
+  assert.match(save, /findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId\)/);
+  assert.match(review, /PROGRESS_LOG_REVIEW_WRITE/);
+  assert.match(review, /PROGRESS_LOG_REVIEW_PRIMARY_AUDIT/);
+  assert.match(review, /PROGRESS_LOG_REVIEW_PARTIAL_FAILURE/);
+  assert.ok(review.indexOf('primaryAuditCompleted = true;') < review.indexOf('applyApprovedProgressLogToExecutionTarget_'));
+  assert.match(review, /throw reviewError/);
+});
