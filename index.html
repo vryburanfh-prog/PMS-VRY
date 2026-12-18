@@ -3098,7 +3098,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const reason = prompt(archiveFlag ? 'Reason for archiving ' + projectId + ':' : 'Reason for restoring ' + projectId + ':', '');
       if (reason === null) return;
       PMS_SERVER_RUN
-        .withSuccessHandler(() => refreshAll())
+        .withSuccessHandler(res => {
+          const project = res && res.project;
+          const archived = project && String(project.Is_Archived || '').toUpperCase() === 'TRUE';
+          if (!res || res.success !== true || !project || String(project.Project_ID || '') !== String(projectId) || archived !== Boolean(archiveFlag)) {
+            alert((res && res.error) || 'The server did not return a matching project archive/restore confirmation. Refresh the register and inspect the project before retrying.');
+            return;
+          }
+          refreshAll();
+        })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiArchiveProject(projectId, archiveFlag, reason);
     }
@@ -4680,7 +4688,10 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res.success) return;
+          if (!res || res.success !== true || !Array.isArray(res.assignments) || !Array.isArray(res.resourceRollup)) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return complete team workload data. Reopen this module or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.workloadState = {
             projectId: res.projectId,
             assignments: res.assignments || [],
@@ -5017,7 +5028,11 @@ button, input, select, textarea { min-height: 2.25rem; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Assignment';
-          if (res && res.success === false) return alert(res.error || 'Unable to save workload assignment.');
+          if (!res || res.success !== true || !res.assignment || !String(res.assignment.Assignment_ID || '').trim() ||
+              (payload.Assignment_ID && String(res.assignment.Assignment_ID) !== String(payload.Assignment_ID))) {
+            alert((res && res.error) || 'The server did not return a verified workload assignment confirmation. Refresh the list and inspect the record before retrying.');
+            return;
+          }
           openTeamWorkloadModule();
           refreshAll();
         })
@@ -5032,7 +5047,11 @@ button, input, select, textarea { min-height: 2.25rem; }
     function deleteWorkloadAssignment(assignmentId) {
       if (!confirm('Delete workload assignment ' + assignmentId + '? This will be recorded in Audit_Logs.')) return;
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
+          if (!res || res.success !== true) {
+            alert((res && res.error) || 'The server did not confirm deletion of the workload assignment. Refresh the list and inspect the record before retrying.');
+            return;
+          }
           openTeamWorkloadModule();
           refreshAll();
         })
@@ -7669,7 +7688,10 @@ button, input, select, textarea { min-height: 2.25rem; }
       const lookahead = (APP_STATE.scheduleRiskState && APP_STATE.scheduleRiskState.lookaheadDays) || 7;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (!res || res.success !== true || !Array.isArray(res.items) || !res.counts) {
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return complete cross-module work data. Reopen the panel or inspect access before retrying.</div>';
+            return;
+          }
           APP_STATE.crossWorkState.data = res;
           renderCrossWorkContent_();
         })
