@@ -90,13 +90,18 @@ test('Activity execution mode ignores archived Tasks and counts active Tasks onl
 });
 
 test('Activity execution mode rejects missing, archived and cross-project Activity targets', () => {
+  let activity = null;
   const fn = sourceFunction(code, 'getActivityExecutionState_', {
     DB_CONFIG: { TABS: { SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
-    findRecordRowById_: () => null,
+    findRecordRowById_: () => activity,
     getTableRecords_: () => [],
     isTruthySheetFlag_: value => String(value).toUpperCase() === 'TRUE'
   });
   assert.equal(fn('PRJ-1', 'MISSING'), null);
+  activity = { Project_ID: 'PRJ-1', Is_Archived: 'TRUE' };
+  assert.equal(fn('PRJ-1', 'ACT-1'), null);
+  activity = { Project_ID: 'PRJ-2', Is_Archived: 'FALSE' };
+  assert.equal(fn('PRJ-1', 'ACT-1'), null);
 });
 
 test('parent status preserves existing completion and empty-parent semantics', () => {
