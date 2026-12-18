@@ -451,3 +451,11 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Corrected the planned-versus-actual progress chart so null, undefined, blank, and non-numeric progress values remain unavailable (null) in Chart.js datasets instead of being coerced to a misleading zero-percent bar. Explicit numeric zero remains a genuine zero.
 - Updated the chart's accessible text summary to describe unavailable planned/actual values as unavailable, without appending a misleading percent sign. The chart still compares the first eight projects in filtered order and retains the existing 0–100 axis.
 - This is a presentation/data-interpretation correction only; no stored values, server calculations, filters, API contracts, or schema were changed. Browser chart rendering remains unverified and is reserved for the final acceptance stage.
+
+
+### WP-UX04 correction — align all progress displays with the API contract (2026-12-18)
+
+- A follow-up review of `apiGetPortfolioData()` found that the existing backend deliberately applies `parseFloat(progress) || 0` when calculating portfolio average progress and ahead/behind counts. The portfolio table and Project Register also historically render missing progress as `0%`.
+- Superseding the immediately preceding chart-only unavailable-value presentation: the dashboard chart, accessible chart summary, Portfolio Snapshot, and Project Register now consistently use the same zero-fallback convention. Numeric zero remains zero; blank, null, and non-numeric values are displayed/calculated as zero to match the current API behavior.
+- No server-side calculations, data schema, stored records, filters, or permissions were changed. This preserves the existing API contract while eliminating conflicting visual interpretations. A future business-rule decision could separately determine whether missing progress should be treated as unknown rather than zero; that would require coordinated backend/KPI/table changes and is not included here.
+- Static syntax and source consistency checks are recorded for this correction. Browser chart rendering and live Apps Script/Sheets behavior remain reserved for the final verification stage.
