@@ -3767,6 +3767,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       });
 
       const btn = document.getElementById('btn-save-reg');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
@@ -4194,6 +4195,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const applyToSchedule = Boolean(document.getElementById('p8-log-apply')?.checked);
 
       const btn = document.getElementById('btn-save-p8-log');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
@@ -4407,6 +4409,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       };
 
       const btn = document.getElementById('btn-save-p8-wk');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
@@ -4900,6 +4903,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       };
 
       const btn = document.getElementById('btn-save-wl');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
@@ -5449,6 +5453,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       };
 
       const btn = document.getElementById('btn-save-proc');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
@@ -5519,6 +5524,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       };
 
       const btn = document.getElementById('btn-save-fin');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
