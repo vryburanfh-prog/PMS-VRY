@@ -198,3 +198,32 @@ Continue WBS-LEAF-03 by implementing one authoritative server-side Activity exec
 **Next action:** inspect and implement safe guarded Activity reparenting in `apiSaveSubWbs`; do not begin WBS-LEAF-04 UI until WBS-LEAF-03 backend and source-level regression coverage are complete.
 
 **Repository checkpoint:** development branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `6f19cd1c25d4a0f02b5e69539eaee74696771a82`; `main` remains protected and untouched. The current branch was verified as the only development branch (branch search pagination complete).
+
+## WBS-LEAF-03 implementation increment — guarded Activity reparenting (2026-12-18)
+
+**Source commit:** `9a077aa3015667f489c34d0de70ce6d38fa8040d`  
+**Changed source:** `Code.gs` (blob `9c3bb8c19c0d651c324ca262bdc049b3965cf310`)
+
+- Wrapped `apiSaveSubWbs(payload)` in the shared WBS execution mutation lock; the implementation now runs through `apiSaveSubWbsLocked_`.
+- Saving an Activity requires its target Module to exist in the same Project and be active. Existing Activity IDs and the existing save API/payload shape are preserved.
+- On same-Project Activity reparent, all child Task records referencing that Activity (including archived historical Tasks) are checked for consistent Project/old-Module references, then their `Main_WBS_ID` is synchronized to the new Module. Task IDs, Activity IDs, Task history and dependencies remain unchanged.
+- Activity and child Task reference changes are audited using existing Audit_Logs. The Activity reparent uses `REPARENT_SUB_WBS`; each child Task reference uses `REPARENT_TASK_WITH_ACTIVITY`.
+- A best-effort compensation restores child Task Module references if the Task batch is incomplete or the Activity save fails. Compensation failures are separately audited. This is not an Apps Script/Sheets transaction and no atomicity guarantee is claimed.
+- For `Manually Approved WBS Weights`, a preflight simulates the post-reparent active hierarchy and rejects invalid or non-100% allocations; no automatic reweighting or normalization is performed. Other existing progress methods retain their weighting basis.
+- Activity create/update/reparent now triggers Project roll-up recalculation. A roll-up failure after persistence is audited and surfaced rather than reported as success.
+- No sheet headers, schema, IDs, role policy, Task workflows, or UI were changed.
+
+### Verification
+- Full `Code.gs` compiled with JavaScript `new Function(source)`: passed.
+- Static assertions passed for lock wrapper, active target Module, child Task consistency checks and reference synchronization, manual-weight preflight, audit, roll-up and schema neutrality.
+- Deterministic isolated helper checks against the committed source passed for: non-manual weighting bypass; manual zero-weight reparent with valid sibling totals; and rejection of a nonzero reparent that would break old-Module allocation totals.
+- No Apps Script runtime, live Sheets, identity/role, browser, concurrency, or deployment test was performed. No live data was changed.
+
+### WBS-LEAF-03 remaining
+- Protect permanent deletion against Progress_Updates/dependency references and active or archived children/history.
+- Complete recalculation/audit coverage for Module save, Task save and remaining progress/log mutation paths; inspect Progress Log review/application for authorization, leaf-mode, idempotency and out-of-order snapshot rules.
+- Add broader zero-cost source-level regression coverage before WBS-LEAF-03 closure.
+
+**Next action:** inspect permanent WBS deletion and Progress Log approval/application paths, then implement the next guarded backend increment. Do not begin WBS-LEAF-04 UI before WBS-LEAF-03 backend and source-level regression coverage are complete.
+
+**Repository checkpoint:** development branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `9a077aa3015667f489c34d0de70ce6d38fa8040d`; `main` remains untouched.
