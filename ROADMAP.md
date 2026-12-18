@@ -1,7 +1,7 @@
 # PMS-VRY WBS / Scheduling Roadmap — Activity-Level Execution
 
-**Status:** WBS-LEAF-01 through WBS-LEAF-03 complete at source level; WBS-LEAF-04 targeted UI alignment in progress; WBS-LEAF-05 regression/reconciliation in progress  
-**Date:** 2026-12-18  
+**Status:** WBS-LEAF-01 through WBS-LEAF-04 complete at source level; WBS-LEAF-05 regression/reconciliation in progress  
+**Date:** 2026-12-19  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
@@ -20,14 +20,14 @@ This is a WBS/Scheduling functional-correctness workstream. It is not a seventh 
 The full source map and gap matrix are recorded in [WBS_LEAF_SOURCE_AUDIT.md](WBS_LEAF_SOURCE_AUDIT.md) (audit commit `aff5de03955a350c44c8eb347479af51f021f5f2`). This replaces the preliminary observations below.
 
 - Internal mapping: Project = `Projects`; Module = `Main_WBS`; Activity = `Sub_WBS`; Task = `Activities_Schedule` records keyed by `Activity_ID`.
-- The backend roll-up engine already preserves stored Activity progress when the Activity has no active Tasks and includes that Activity in the Module roll-up. This is partial source-level support, not a complete user workflow.
-- The Activity editor does not expose planned/actual progress, status, or actual dates. Daily Progress Log can save an Activity-scoped log without a Task, but only applies progress when a Task `Activity_ID` is selected. Gantt displays Activity progress but quick edit is Task-only.
+- The backend roll-up engine preserves stored Activity progress when the Activity has no active Tasks and includes that Activity in the Module roll-up. The editor, Progress Log and Gantt user paths are now aligned at source level; live Apps Script behavior remains unverified.
+- The initial gap was missing Activity editor progress controls, incomplete Activity-only Progress Log handling, and Task-only Gantt quick edit. The Activity editor, leaf-only Progress Log selection/review behavior, and leaf Activity Gantt quick edit have since been implemented at source level; Task-bearing Activities remain Task-derived/read-only.
 - Adding the first Task recalculates the Activity from its Tasks and can overwrite prior leaf progress without a defined transition. Last-Task archive/restore/delete and Activity/Module archive/reparent/delete paths do not consistently recalculate.
 - The roll-up engine has weighting/status edge cases: Cancelled Tasks are excluded from parent status but included in weighted progress; Closed/Completed handling differs; empty Module behavior can preserve stale progress in standard methods; client-side quantity/duration weighting can differ from backend fallback behavior.
 - Archiving an Activity with active Tasks creates inconsistent orphan handling across standard/manual weighting and the WBS tree/Gantt.
 - Static API/UI mismatch: the WBS API returns `canCreateActivities` / `canEditActivities`, while the UI reads `canCreateTasks` / `canEditTasks`.
 - Existing direct Module→Task assignment is supported as a compatibility path and is retained under `WBS_LEAF_EXECUTION_CONTRACT.md`.
-- No test/spec/fixture files or repository-local automated test harness were found. Browser, Apps Script runtime, and live Sheets behavior remain untested.
+- A zero-dependency Node built-in regression harness and free GitHub Actions workflow now cover the source contract. Latest verified run: 50336781410, exact checkout `8be37668e487654d1a584f59009c5c932c324e2e`, 78 passed / 0 failed / 0 skipped. Browser, Apps Script runtime, and live Sheets behavior remain untested.
 
 **Audit boundary:** source inspection only; no application source or database schema was changed. No runtime/browser/Sheets result is claimed.
 
@@ -64,11 +64,11 @@ The binding rules are documented in [WBS_LEAF_EXECUTION_CONTRACT.md](WBS_LEAF_EX
 | WBS-LEAF-01 | Complete source and contract audit | Source map and gap matrix completed; findings recorded in `WBS_LEAF_SOURCE_AUDIT.md`. | **Done — source audit** |
 | WBS-LEAF-02 | Define execution-mode contract | Binding execution-mode, log, transition, archive, weighting, authorization, audit and UI/API contract recorded in `WBS_LEAF_EXECUTION_CONTRACT.md`. | **Done — contract baseline** |
 | WBS-LEAF-03 | Backend persistence and roll-up | Execution-mode transitions, Activity-leaf progress/log application, archive/reparent integrity, mutation locking, recalculation and partial-failure audit coverage implemented and source-audited. | **Done — source-level implementation and consumer audit** |
-| WBS-LEAF-04 | Targeted UX/UI adjustment | Align Activity editor, Daily Progress Log, Gantt and progress report presentation with the execution-mode contract. | **In Progress — targeted alignment only** |
-| WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **In Progress — 67 passed; coverage expansion remains** |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | Align Activity editor, Daily Progress Log, Gantt and progress report presentation with the execution-mode contract. | **Done — source-level alignment** |
+| WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **In Progress — 78 passed; coverage expansion remains** |
 | WBS-LEAF-06 | Documentation and closure | Final evidence, residual risk, handoff and user-led acceptance record. | Not started |
 
-Work sequentially. WBS-LEAF-01 through WBS-LEAF-03 are complete at source level. WBS-LEAF-04 is now authorized to implement only the targeted execution-mode UI/report behavior; WBS-LEAF-05 continues regression and reconciliation coverage in parallel.
+Work sequentially. WBS-LEAF-01 through WBS-LEAF-04 are complete at source level. WBS-LEAF-05 continues regression and reconciliation coverage; WBS-LEAF-06 follows for documentation and closure.
 
 ## 6. Required source audit coverage
 
@@ -583,3 +583,18 @@ Added three bounded failure-audit controls. (1) A failed initial `Progress_Metho
 - WBS-LEAF-04 Gantt source alignment is implemented; WBS-LEAF-05 regression verification remains in progress. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07.
 
 **Next concrete action:** run and inspect the dependency-free regression workflow, then add targeted server/API regression coverage for Activity-only Progress Log lifecycle and verify remaining WBS progress consumers/reconciliation cases. Keep all changes on the approved branch.
+
+
+## 2026-12-19 — Gantt leaf Activity quick edit, permission alignment and Progress Log regression
+
+- Gantt hierarchy mapping was confirmed from current source: Module rows are `MAIN`, Activity rows are `SUB`, and Task rows are `TSK`. Existing Task quick edit remains routed to `apiQuickUpdateGanttActivity(Activity_ID, updates)`.
+- Leaf Activity Gantt quick edit is now available from an explicit row-label action (so it does not depend on the Activity having a visible timeline bar) and its progress bar. It is offered only when the loaded active Task set is empty. A Task-bearing Activity displays “Progress from Tasks” and remains read-only.
+- Leaf Activity edits submit only Planned_Progress and Actual_Progress to `apiUpdateLeafActivityProgress(Project_ID, Sub_WBS_ID, updates)`. Task-only baseline/forecast date and critical controls are hidden for this mode, while the submit button remains visible. Task quick-edit fields and endpoint are unchanged.
+- The Gantt read model now exposes additive `canEditLeafActivity`, derived from the privileged role and `WBS_Structure.edit` permission used by the server endpoint. The leaf Activity affordance uses this property rather than assuming `WBS_Schedule.edit` alone is sufficient. This avoids advertising an action to a user who can edit Tasks but lacks WBS Structure edit authority. Server-side authorization remains decisive.
+- The existing leaf Activity endpoint performs the final check under the shared mutation lock; if a Task is added after Gantt data is loaded, the endpoint rejects the stale leaf-mode edit. No new server endpoint, ID, sheet column, API signature, permission ceiling, weighting rule or Task workflow was introduced.
+- Added regression coverage for Gantt Activity row leaf/task-bearing gating, label action, endpoint routing, active-Task recheck, hidden Task-only controls, visible submit action, server lock/mode guard, and WBS Structure permission gating. Added Progress Log lifecycle assertions confirming Activity-only logs are leaf-only at submission and application, task-bearing historical logs are not applied, Activity quantity remains evidence only, and direct Module Task parent mismatches are rejected.
+- GitHub Actions run **50336781410** succeeded on exact checkout SHA `8be37668e487654d1a584f59009c5c932c324e2e`: **78 passed, 0 failed, 0 skipped**, Node 20. Earlier intermediate CI runs exposed test-assertion escaping/syntax issues; those assertions were corrected. The final run includes the corrected tests and all Gantt source changes.
+- WBS-LEAF-04 is now **Done — source-level targeted alignment**. WBS-LEAF-05 remains In Progress for broader regression/reconciliation. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07.
+- Browser/keyboard/mobile acceptance, Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid service, destructive test and production mutation were not performed. User-reserved operational acceptance remains Not Tested.
+
+**Next concrete action:** continue WBS-LEAF-05 by checking the remaining Progress Log application and cross-module reconciliation scenarios against the execution contract, then close WBS-LEAF-06 documentation only after source-level evidence is complete. Keep all work on the approved branch.
