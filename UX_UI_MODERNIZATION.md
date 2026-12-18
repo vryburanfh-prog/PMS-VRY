@@ -244,3 +244,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Future authorized browser/keyboard acceptance should cover: responsive widths (desktop/tablet/mobile); all nine shared Add/Edit forms; Project Register and User Add/Edit; all independent dialogs; internal scrolling and close controls; initial focus, Tab/Shift+Tab containment, Escape, focus restoration, and stacked-dialog order; visible focus indicators; reduced-motion and dark-theme presentation.
 - Keep this pass read-only. Do not submit records or invoke database import/export, Start Fresh, or other live administrative actions. Destructive testing must not use production data.
 - Browser, keyboard, Apps Script runtime, live Sheets/identity, and physical mobile tests have not been evidenced. WP-UX03 remains User-Accepted (scope presented), not Done.
+
+
+### WP-UX01 kickoff and CSS baseline — 2026-12-18
+
+- Audited the primary global stylesheet in `index.html` before editing.
+- Baseline: 167 parsed CSS rule blocks; two competing `:root` token blocks; repeated foundational selectors across global and responsive scopes. Existing light/dark theme and reduced-motion behavior are present. Responsive queries include 767px, 640px, and 420px widths.
+- Consolidated the two root token blocks into one canonical token set. Preserved the effective cascade values for ink, muted text, borders, canvas, and radius; retained declared surface, panel, accent, and brand tokens to avoid removing potential compatibility hooks.
+- Commit: `3ee73f4a45147cd0e1e675e411c80726aa15e523`.
+- Static verification confirms one primary `:root` block remains and every referenced custom property has a definition. No visual/browser/runtime validation was performed.
+- WP-UX01 remains **In Progress**. The next safe consolidation target is the repeated header/navigation rule family, followed by panels and form controls. Work incrementally and preserve the cascade at each responsive breakpoint.
