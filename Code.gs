@@ -1416,20 +1416,30 @@ function apiSaveMainWbs(payload) {
  * Module saves intentionally do not trigger immediate roll-up while manual sibling
  * weights may be staged through the single-record editor.
  */
-function auditMainWbsSavePartialFailure_(ctx, moduleId, projectId, stage, flags, error, previousRecord, attemptedRecord) {
+function auditMainWbsSavePartialFailure_(ctx, moduleId, projectId, stage, flags, error, previousRecord, attemptedRecord, persistedRecord, persistedReadSucceeded) {
   try {
-    writeAuditLog_(ctx, 'MAIN_WBS_SAVE_PARTIAL_FAILURE', 'WBS_Schedule', moduleId, previousRecord || null, {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
+    writeAuditLog_(ctx, 'MAIN_WBS_SAVE_PARTIAL_FAILURE', 'WBS_Schedule', moduleId, clean(previousRecord), {
       Main_WBS_ID: moduleId,
       Project_ID: projectId,
       Persistence_Stage: stage,
       Module_Save_Attempted: Boolean(flags && flags.moduleSaveAttempted),
       Module_Save_Completed: Boolean(flags && flags.moduleSaveCompleted),
       Save_Audit_Completed: Boolean(flags && flags.saveAuditCompleted),
-      Attempted_Record: attemptedRecord || null,
+      Project_Rollup_Started: Boolean(flags && flags.projectRollupStarted),
+      Project_Rollup_Completed: Boolean(flags && flags.projectRollupCompleted),
+      Persisted_Module_Readable: Boolean(persistedReadSucceeded),
+      Persisted_Module: clean(persistedRecord),
+      Attempted_Record: clean(attemptedRecord),
       Error: String(error && error.message || error || 'Unknown error')
-    }, 'Module save may be partially persisted; inspect the Module record before retrying');
+    }, 'Module save or Project roll-up may be partially persisted; inspect the Module and Project roll-up before retrying');
   } catch (auditError) {
-    // Preserve the original Module persistence/audit failure.
+    // Preserve the original Module persistence/audit/roll-up failure.
   }
 }
 
@@ -1512,7 +1522,34 @@ function apiSaveMainWbsLocked_(payload) {
     throw saveError;
   }
 
-  return { success: true, mainWbs: record };
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', record.Project_ID);
+  const progressMethod = String(project && project.Progress_Method || 'Approved Activity Weights').trim();
+  let rollSummary = null;
+
+  // Manual sibling weights are deliberately staged through individual Module edits.
+  // Do not recalculate until the user explicitly runs the Project weighting recalculation.
+  if (progressMethod !== 'Manually Approved WBS Weights') {
+    failureFlags.projectRollupStarted = true;
+    persistenceStage = 'PROJECT_ROLLUP';
+    try {
+      rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+      failureFlags.projectRollupCompleted = true;
+    } catch (rollupError) {
+      let persistedModule = null;
+      let persistedReadSucceeded = false;
+      try {
+        persistedModule = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID);
+        persistedReadSucceeded = Boolean(persistedModule);
+      } catch (readError) {
+        // Preserve the roll-up error; the persisted Module outcome may be unknown.
+      }
+      auditMainWbsSavePartialFailure_(ctx, record.Main_WBS_ID, record.Project_ID, persistenceStage,
+        failureFlags, rollupError, existing, record, persistedModule, persistedReadSucceeded);
+      throw rollupError;
+    }
+  }
+
+  return { success: true, mainWbs: record, rollSummary: rollSummary };
 }
 
 /**
