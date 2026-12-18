@@ -467,6 +467,13 @@ function deriveWbsRollupStatus_(children, currentStatus) {
   return currentStatus || 'Not Started';
 }
 
+function deriveEmptyWbsParentStatus_(currentStatus) {
+  const current = String(currentStatus || '').trim();
+  return ['On Hold', 'Cancelled', 'Closed'].some(status => status.toLowerCase() === current.toLowerCase())
+    ? current
+    : 'Not Started';
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
@@ -575,7 +582,9 @@ function recalculateProjectProgressEngine_(projectId) {
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
       main.Actual_Progress = Number(earned.toFixed(2));
       main.Planned_Progress = Number(planned.toFixed(2));
-      main.Status = deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status);
+      main.Status = childSubs.length + directActs.length
+        ? deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status)
+        : deriveEmptyWbsParentStatus_(main.Status);
       mainUpdates.push({ id: main.Main_WBS_ID, updates: { Actual_Progress: main.Actual_Progress, Planned_Progress: main.Planned_Progress, Status: main.Status } });
     });
     batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
@@ -590,7 +599,7 @@ function recalculateProjectProgressEngine_(projectId) {
     });
     return { projectId: pid, method: method, overallPlanned: Number(overallPlanned.toFixed(2)),
       overallActual: Number(overallProgress.toFixed(2)), overallEarnedWeight: Number(overallEarned.toFixed(2)),
-      mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0 };
+      mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0, orphanTaskCount: orphanTaskIds.length, orphanTaskIds: orphanTaskIds };
   }
 
   // Keep the existing Progress_Method weight basis unchanged for all other methods.
@@ -689,6 +698,15 @@ function recalculateProjectProgressEngine_(projectId) {
         id: main.Main_WBS_ID,
         updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual, Status: (main.Status = deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status)) }
       });
+    } else {
+      const emptyStatus = deriveEmptyWbsParentStatus_(main.Status);
+      main.Planned_Progress = 0;
+      main.Actual_Progress = 0;
+      main.Status = emptyStatus;
+      mainUpdates.push({
+        id: main.Main_WBS_ID,
+        updates: { Planned_Progress: 0, Actual_Progress: 0, Status: emptyStatus }
+      });
     }
   });
   batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
@@ -711,7 +729,9 @@ function recalculateProjectProgressEngine_(projectId) {
     overallActual: finalActual,
     mainUpdated: mainUpdates.length,
     subUpdated: subUpdates.length,
-    subSubUpdated: 0
+    subSubUpdated: 0,
+    orphanTaskCount: orphanTaskIds.length,
+    orphanTaskIds: orphanTaskIds
   };
 }
 
