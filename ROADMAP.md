@@ -425,3 +425,12 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - Source commits: `9bffc445c000f4b53dea0f16d2ed7b9b0df7fc8a` (initial Gantt failure audit) and `10245111af7bd05cd1aa1c1a45d67d462e4149e9` (scope/return correction). Regression commit: `6cc698ca30355c99fd8bc3ffadaca326312531d1`.
 - GitHub Actions run `50315425503` passed on source commit `10245111af7bd05cd1aa1c1a45d67d462e4149e9` (20 tests; full run inspected). Run `50315459498` passed on test commit `6cc698ca30355c99fd8bc3ffadaca326312531d1`: **21 passed, 0 failed, 0 skipped**, Node 20; 80.68 ms. Job logs inspected.
 - Remaining: inspect baseline capture partial insert/audit failure and the full remaining public mutation inventory. Keep manual-weight staged Module save limitation explicit. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 blocked; WP-UX01–WP-UX06 frozen. No merge/deployment/live Sheets mutation/paid service/runtime verification.
+
+## 2026-12-18 — Baseline and remaining schedule mutation failure audit
+
+- Added BASELINE_CREATE_PARTIAL_FAILURE handling for the immutable Project Baseline insert/audit sequence. The failure audit includes baseline ID/revision and stage flags; the original error is preserved and retry requires checking whether the ID/revision already exists.
+- Added MAIN_WBS_SAVE_PARTIAL_FAILURE for Module row save followed by audit failure. Module saves remain serialized and intentionally do not recalculate after each individual save while manual sibling weights may be staged.
+- Hardened leaf Activity and Activity(Sub-WBS) roll-up failure handling so a secondary audit-write error cannot mask the original roll-up error.
+- Regression suite expanded to 27 tests. GitHub Actions run 50316898729 completed successfully: 27 passed, 0 failed, 0 skipped (Node 20; checkout SHA 89dbf52259efab3abaa02623ffae130229cba4ec). Prior baseline helper harness defect was corrected and the successful run's checkout/logs were inspected.
+- Baseline snapshots are immutable capture records; no baseline restore endpoint exists in the current public API inventory.
+- Continue the finite backend audit on Activity reparent batch/audit compensation, Sub-WBS partial persistence, weighted-method rollback/audit failures, and archive/delete roll-up exception auditing. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 blocked; UX packages frozen. No runtime/live Sheets/deployment/merge/paid-service operations.
