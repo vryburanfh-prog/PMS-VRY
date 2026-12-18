@@ -510,19 +510,20 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
         <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-800 mb-3">Projects Snapshot (Click Open to enter project workspace)</h3>
-          <div class="overflow-x-auto">
+          <div id="portfolio-table-scroll" class="overflow-x-auto rounded-md" role="region" aria-label="Portfolio projects table" tabindex="0">
             <table class="w-full text-left border-collapse text-xs">
+              <caption class="sr-only">Portfolio project snapshot with progress, status, health, and workspace access.</caption>
               <thead>
                 <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                  <th class="py-2 px-3">ID</th>
-                  <th class="py-2 px-3">Project Name</th>
-                  <th class="py-2 px-3">Client</th>
-                  <th class="py-2 px-3">PM</th>
-                  <th class="py-2 px-3">Planned %</th>
-                  <th class="py-2 px-3">Actual %</th>
-                  <th class="py-2 px-3">Status</th>
-                  <th class="py-2 px-3">Health</th>
-                  <th class="py-2 px-3 text-right">Workspace</th>
+                  <th scope="col" class="py-2 px-3">ID</th>
+                  <th scope="col" class="py-2 px-3">Project Name</th>
+                  <th scope="col" class="py-2 px-3">Client</th>
+                  <th scope="col" class="py-2 px-3">PM</th>
+                  <th scope="col" class="py-2 px-3">Planned %</th>
+                  <th scope="col" class="py-2 px-3">Actual %</th>
+                  <th scope="col" class="py-2 px-3">Status</th>
+                  <th scope="col" class="py-2 px-3">Health</th>
+                  <th scope="col" class="py-2 px-3 text-right">Workspace</th>
                 </tr>
               </thead>
               <tbody id="portfolio-table-body" class="divide-y divide-slate-100"></tbody>
@@ -676,18 +677,19 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           </form>
         </div>
 
-        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 overflow-x-auto">
+        <div id="register-table-scroll" class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 overflow-x-auto" role="region" aria-label="Project register table" tabindex="0">
           <table class="w-full text-left border-collapse text-xs">
+            <caption class="sr-only">Project register with project details, progress, and archive or edit actions.</caption>
             <thead>
               <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <th class="py-2 px-3">Project ID</th>
-                <th class="py-2 px-3">Name</th>
-                <th class="py-2 px-3">Client</th>
-                <th class="py-2 px-3">Location</th>
-                <th class="py-2 px-3">Status</th>
-                <th class="py-2 px-3">Health</th>
-                <th class="py-2 px-3">Progress</th>
-                <th class="py-2 px-3 text-right">Actions</th>
+                <th scope="col" class="py-2 px-3">Project ID</th>
+                <th scope="col" class="py-2 px-3">Name</th>
+                <th scope="col" class="py-2 px-3">Client</th>
+                <th scope="col" class="py-2 px-3">Location</th>
+                <th scope="col" class="py-2 px-3">Status</th>
+                <th scope="col" class="py-2 px-3">Health</th>
+                <th scope="col" class="py-2 px-3">Progress</th>
+                <th scope="col" class="py-2 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody id="register-table-body" class="divide-y divide-slate-100"></tbody>
@@ -2874,14 +2876,14 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       }
       tbody.innerHTML = projects.map(p => `
         <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.Project_ID)}</td>
-          <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Project_Name)}</td>
-          <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
-          <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
-          <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
-          <td class="py-2 px-3 font-semibold">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}%</td>
-          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
-          <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
+          <td class="py-2 px-3 font-mono whitespace-nowrap">${escapeHtmlSafe_(p.Project_ID)}</td>
+          <td class="py-2 px-3 font-semibold text-slate-900 max-w-[240px] break-words">${escapeHtmlSafe_(p.Project_Name)}</td>
+          <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Client || '-')}</td>
+          <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
+          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
+          <td class="py-2 px-3 font-semibold whitespace-nowrap">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}%</td>
+          <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
+          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
           <td class="py-2 px-3 text-right">
             <button onclick="selectProjectWorkspace(${safeJsArg_(p.Project_ID)})" class="text-indigo-600 hover:underline font-semibold">Open</button>
           </td>
@@ -2899,13 +2901,13 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
         const archived = String(p.Is_Archived).toUpperCase() === 'TRUE';
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.Project_ID)}</td>
-            <td class="py-2 px-3 font-semibold">${escapeHtmlSafe_(p.Project_Name)}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}% / ${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
+            <td class="py-2 px-3 font-mono whitespace-nowrap">${escapeHtmlSafe_(p.Project_ID)}</td>
+            <td class="py-2 px-3 font-semibold max-w-[240px] break-words">${escapeHtmlSafe_(p.Project_Name)}</td>
+            <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Client || '-')}</td>
+            <td class="py-2 px-3 max-w-[200px] break-words">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}% / ${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
             <td class="py-2 px-3 text-right space-x-2">
               <button onclick='startEditProject(${escapeHtmlSafe_(JSON.stringify(p))})' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
