@@ -366,3 +366,8 @@ Next: inspect and extend the deterministic regression artifact as needed, then e
 - No deployment, live Sheets mutation, account/role change, merge, paid service, or production operation.
 
 **Next action:** retrieve and inspect workflow run `50311978906`; then continue deterministic test coverage for execution-mode transitions, archive/restore/reparent compensation and roll-up behavior. Keep WBS-LEAF-03 and WBS-LEAF-05 open; WBS-LEAF-04 remains blocked.
+
+
+## 2026-12-18 — GitHub Actions result
+
+- Run `50311978906` completed successfully. Node 20 executed `node --test tests/wbs_leaf_regression.test.js`: **12 passed, 0 failed, 0 skipped**; test duration 74.47 ms. The job checkout SHA was `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8`, and the logs were inspected. This is source-level Node regression evidence, not Apps Script runtime or live Sheets evidence.
