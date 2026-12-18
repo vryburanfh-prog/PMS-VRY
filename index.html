@@ -610,11 +610,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
             <div>
               <label for="p-contract-val" class="block font-semibold text-slate-600 mb-1">Contract Value</label>
-              <input type="number" step="0.01" id="p-contract-val" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="number" step="0.01" min="0" id="p-contract-val" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
             </div>
             <div>
               <label for="p-budget" class="block font-semibold text-slate-600 mb-1">Approved Budget</label>
-              <input type="number" step="0.01" id="p-budget" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="number" step="0.01" min="0" id="p-budget" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
             </div>
             <div>
               <label for="p-c-start" class="block font-semibold text-slate-600 mb-1">Contract Start Date</label>
@@ -1746,7 +1746,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <input type="hidden" id="mwbs-id">
               <input type="text" id="mwbs-name" aria-label="Module name (required)" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="mwbs-lead" aria-label="Responsible team lead" placeholder="Responsible Team Lead" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="mwbs-weight" aria-label="Module weight" placeholder="Weight (e.g. 25)" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" min="0" id="mwbs-weight" aria-label="Module weight" placeholder="Weight (e.g. 25)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="mwbs-b-start" aria-label="Baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="mwbs-b-end" aria-label="Baseline finish date" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
               <select id="mwbs-status" aria-label="Module status" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1774,7 +1774,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               </select>
               <input type="text" id="swbs-name" aria-label="Activity name (required)" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="swbs-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="swbs-weight" aria-label="Activity weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" min="0" id="swbs-weight" aria-label="Activity weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="swbs-b-start" aria-label="Activity baseline start date" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="swbs-b-end" aria-label="Activity baseline finish date" class="border rounded px-2.5 py-1.5 bg-white">
               <select id="swbs-dep-type" aria-label="Activity dependency type" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1806,8 +1806,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               </select>
               <input type="text" id="act-name" aria-label="Task name (required)" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="act-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="act-weight" aria-label="Task weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="act-target-qty" aria-label="Task target quantity" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" min="0" id="act-weight" aria-label="Task weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" min="0" id="act-target-qty" aria-label="Task target quantity" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="text" id="act-uom" aria-label="Task unit of measure" placeholder="Unit (e.g. km, m3)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-b-start" aria-label="Task baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-b-end" aria-label="Task baseline finish date" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
@@ -3948,7 +3948,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
                 <div>
                   <label for="p8-log-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity Accomplished</label>
-                  <input type="number" step="0.01" id="p8-log-qty" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" id="p8-log-qty" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label for="p8-log-pct" class="block text-[11px] font-semibold text-slate-600 mb-1">Reported Progress (%) *</label>
