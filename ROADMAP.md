@@ -399,3 +399,11 @@ The test file parses, and 22 targeted source assertions plus isolated leaf/task-
 - Commits: `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af` (Code.gs); `7a3e1d085ac7fb87942d2da78757d21d412938dd` (regression test).
 - GitHub Actions run `50313284976`: **17 passed, 0 failed, 0 skipped**; Node 20, 93.04 ms. Full TAP output inspected.
 - WBS-LEAF-03/05 remain open; continue authorization and failure-recovery audit. WBS-LEAF-04 remains blocked.
+
+
+2026-12-18 — Project archive hierarchy guard
+
+- Project archive/restore now runs under the shared WBS mutation lock. Archive is rejected while any child Module, Activity or Task is active; no cascade occurs. Existing Project permission and archive/restore audit actions are preserved. Restore remains available.
+- Commits: `20cc9ea566875c2a0e0ac1593cfa4d85703a077e` (source), `9a4c875f5fb6436bac06fec2551d62a9df59172b` (test), `56b07c0033277ee0c8d5b61978e83f0786362e21` (source comment).
+- GitHub Actions run `50314128988`: **18 passed, 0 failed, 0 skipped**; Node 20; 74.25 ms. TAP output inspected.
+- Next source audit: Task save plus predecessor-dependency synchronization partial failure. Keep WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked.
