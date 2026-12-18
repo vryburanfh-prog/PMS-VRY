@@ -262,3 +262,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Preserved the unique header bottom border and desktop right-aligned action grouping. Removed superseded earlier global title, project-selector, and sidebar declarations; responsive/mobile overrides remain unchanged.
 - Commit: `978e3ec895d5fac0cfdb0258efa27879ddd39a2e`.
 - Static check: exactly one global base rule remains for `body > header` and `body > header > div:last-child`. No browser/visual regression test was run.
+
+
+### WP-UX01 continuation — panel/card and form-control CSS audit (2026-12-18)
+
+- Reviewed shared panel/card styles, view-specific panels, KPI cards, workspace sub-panels, overflow containers, and dark-theme overrides. Kept the overlapping panel rules intact because their specificity, visual values, and theme scope are not equivalent; a broad consolidation could change the cascade.
+- Removed two superseded global form-control declarations from `index.html`: the earlier `input, select, textarea` block and earlier `textarea` minimum-height rule. Their declarations were fully covered by later global rules. Kept button/control minimum height, canonical 38px input/select/textarea sizing and padding, 88px textarea sizing, button states, and focus-visible treatment.
+- Implementation commit: `e331b32bada4bff503b35a048bf23082aec95919`.
+- Static stylesheet check: 159 parsed rule blocks remain (from 161); one canonical global `input, select, textarea` rule remains. No responsive, theme, reduced-motion, HTML, or JavaScript rules were changed.
+- WP-UX01 remains **In Progress**. Browser/visual and runtime acceptance have not been performed. Next audit: tables, data display, and responsive overflow.
