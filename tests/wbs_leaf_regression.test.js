@@ -1509,3 +1509,103 @@ test('Project roll-up reconciles multiple Modules and excludes cross-Module orph
   assert.equal(result.orphanTaskCount, 1);
   assert.equal(Array.from(result.orphanTaskIds).join(','), 'TSK-3');
 });
+
+
+test('WBS archive and restore enforce active-child and parent restoration order before persistence', () => {
+  const run = ({ type, archive, existing, rows }) => {
+    const writes = [];
+    const globals = {
+      DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
+      assertPrivilegedWbsRole_: () => ({ role: 'Administrator' }),
+      findRecordRowById_: (table, idCol, id) => {
+        if (table === 'Main_WBS') return rows.modules.find(x => x.Main_WBS_ID === id) || null;
+        if (table === 'Sub_WBS') return rows.activities.find(x => x.Sub_WBS_ID === id) || null;
+        if (table === 'Activities') return rows.tasks.find(x => x.Activity_ID === id) || null;
+        return null;
+      },
+      assertRecordProjectOwnership_: (record) => { if (!record) throw new Error('Missing parent'); },
+      isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+      getTableRecords_: table => table === 'Sub_WBS' ? rows.activities : rows.tasks,
+      getActivityExecutionState_: () => ({ mode: 'TASKS', activeTaskCount: 1 }),
+      updateRecordById_: (table, idCol, id, patch) => {
+        const row = table === 'Activities' ? rows.tasks.find(x => x.Activity_ID === id) : (table === 'Sub_WBS' ? rows.activities.find(x => x.Sub_WBS_ID === id) : rows.modules.find(x => x.Main_WBS_ID === id));
+        writes.push({ table, id, patch });
+        const previous = Object.assign({}, row);
+        Object.assign(row, patch);
+        return { previous, updated: row };
+      },
+      writeAuditLog_: () => {},
+      recalculateProjectProgressEngine_: () => ({}),
+      auditActivityExecutionModeTransition_: () => {},
+      withWbsExecutionMutationLock_: fn => fn()
+    };
+    const fn = sourceFunction(code, 'apiSetWbsRecordArchivedLocked_', globals);
+    const result = fn(type, existing.Main_WBS_ID || existing.Sub_WBS_ID || existing.Activity_ID, 'PRJ-1', archive, 'test');
+    return { result, writes };
+  };
+  const activeTask = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' };
+  const activeActivity = { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE' };
+  const activeModule = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' };
+  const archivedModule = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'TRUE' };
+  const baseRows = () => ({ modules: [activeModule], activities: [activeActivity], tasks: [activeTask] });
+
+  assert.throws(() => run({ type: 'main', archive: true, existing: activeModule, rows: baseRows() }), /Cannot archive this Module/);
+  assert.throws(() => run({ type: 'sub', archive: true, existing: activeActivity, rows: baseRows() }), /Cannot archive this Activity/);
+
+  const restoreActivity = Object.assign({}, activeActivity, { Is_Archived: 'TRUE' });
+  assert.throws(() => run({ type: 'sub', archive: false, existing: restoreActivity, rows: { modules: [archivedModule], activities: [restoreActivity], tasks: [] } }), /Restore the parent Module/);
+
+  const restoreTask = Object.assign({}, activeTask, { Is_Archived: 'TRUE' });
+  const archivedActivity = Object.assign({}, activeActivity, { Is_Archived: 'TRUE' });
+  assert.throws(() => run({ type: 'activity', archive: false, existing: restoreTask, rows: { modules: [activeModule], activities: [archivedActivity], tasks: [restoreTask] } }), /Restore the Task parent Activity/);
+});
+
+test('Task archive and restore recalculate the Project and audit the Activity execution-mode transition', () => {
+  const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' };
+  const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' };
+  const activity = { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE' };
+  const rows = { modules: [module], activities: [activity], tasks: [task] };
+  let rollups = 0;
+  let transitions = 0;
+  const globals = {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
+    assertPrivilegedWbsRole_: () => ({ role: 'Administrator' }),
+    findRecordRowById_: (table, idCol, id) => table === 'Activities' ? rows.tasks.find(x => x.Activity_ID === id) :
+      (table === 'Main_WBS' ? rows.modules.find(x => x.Main_WBS_ID === id) : rows.activities.find(x => x.Sub_WBS_ID === id)),
+    assertRecordProjectOwnership_: record => { if (!record) throw new Error('Missing record'); },
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    getTableRecords_: table => table === 'Sub_WBS' ? rows.activities : rows.tasks,
+    getActivityExecutionState_: () => ({ mode: 'TASKS', activeTaskCount: task.Is_Archived === 'TRUE' ? 0 : 1 }),
+    updateRecordById_: (table, idCol, id, patch) => {
+      const previous = Object.assign({}, rows.tasks[0]);
+      Object.assign(rows.tasks[0], patch);
+      return { previous, updated: rows.tasks[0] };
+    },
+    writeAuditLog_: () => {},
+    recalculateProjectProgressEngine_: () => { rollups++; return {}; },
+    auditActivityExecutionModeTransition_: () => { transitions++; },
+    withWbsExecutionMutationLock_: fn => fn()
+  };
+  const archive = sourceFunction(code, 'apiSetWbsRecordArchivedLocked_', globals);
+  archive('activity', 'TSK-1', 'PRJ-1', true, 'archive');
+  assert.equal(rows.tasks[0].Is_Archived, 'TRUE');
+  assert.equal(rollups, 1);
+  assert.equal(transitions, 1);
+  archive('activity', 'TSK-1', 'PRJ-1', false, 'restore');
+  assert.equal(rows.tasks[0].Is_Archived, 'FALSE');
+  assert.equal(rollups, 2);
+  assert.equal(transitions, 2);
+});
+
+test('WBS status roll-up preserves On Hold, Cancelled and Closed for empty parents and excludes Cancelled children', () => {
+  const derive = sourceFunction(database, 'deriveWbsRollupStatus_');
+  const deriveEmpty = sourceFunction(database, 'deriveEmptyWbsParentStatus_');
+  assert.equal(derive([], 'On Hold'), 'On Hold');
+  assert.equal(deriveEmpty('Cancelled'), 'Cancelled');
+  assert.equal(deriveEmpty('Closed'), 'Closed');
+  assert.equal(deriveEmpty('Completed'), 'Not Started');
+  assert.equal(derive([{ Status: 'Cancelled' }], 'On Hold'), 'On Hold');
+  assert.equal(derive([{ Status: 'Completed' }, { Status: 'Closed' }], 'Not Started'), 'Completed');
+  assert.equal(derive([{ Status: 'On Hold' }, { Status: 'Not Started' }], 'Not Started'), 'On Hold');
+  assert.equal(derive([{ Status: 'On Hold' }, { Status: 'In Progress' }], 'On Hold'), 'In Progress');
+});
