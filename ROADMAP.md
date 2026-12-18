@@ -441,3 +441,11 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - If the Activity save throws, the implementation rereads the persisted Activity parent before compensating. It avoids speculative Task rollback when the Activity is already moved or its persisted state cannot be read.
 - Regression suite: 32 passed, 0 failed, 0 skipped. GitHub Actions run 50318144486, Node 20, checkout SHA 7c0bb70925b09633c1e9d155e012478afed24bf0.
 - Compensation is not transactional; unresolved state requires controlled reconciliation. Continue with Sub-WBS create/update failure, weighted-method rollback/audit failure and archive/delete roll-up failure paths.
+
+## 2026-12-18 — Weighted rollback and archive/delete failure hardening
+
+- Weighted Progress_Method rollback now records rollback and rollback-audit failures without masking the original roll-up error. Distinct user-facing errors identify whether the prior method was restored.
+- WBS archive/restore now records staged partial failures across record persistence, primary audit, Project roll-up and execution-mode transition audit.
+- WBS deletion now records delete/audit partial failures and preserves the original roll-up error if the secondary failure audit also fails.
+- Regression suite: **38 passed, 0 failed, 0 skipped**, Node 20; Actions run 50318628455, checkout SHA 05e40f555604be76858b953d7228a3af6064e142.
+- Next: Sub-WBS create/update partial persistence, initial Progress_Method uncertain-write behavior, final recalculation audit failure and Project archive/restore failure paths. Backend and regression packages remain in progress.
