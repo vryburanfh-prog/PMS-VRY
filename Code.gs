@@ -988,7 +988,7 @@ function apiSaveMainWbs(payload) {
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
-  const mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', 'MWBS', 3);
+  const mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', 'MOD', 3);
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
   if (!mainWbsCode) throw new Error('Module Code is required.');
   if ((getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).some(function (x) {
@@ -1060,7 +1060,7 @@ function apiSaveSubWbs(payload) {
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
-  const subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', 'SWBS', 3);
+  const subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', 'ACT', 3);
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
   if (!subWbsCode) throw new Error('Activity Code is required.');
   if ((getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(function (x) {
@@ -1201,7 +1201,7 @@ function apiSaveActivity(payload) {
 
   const actId = isUpdate
     ? String(payload.Activity_ID).trim()
-    : generateNextId_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACT', 4);
+    : generateNextId_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'TSK', 4);
 
   const record = {
     Activity_ID: actId,
