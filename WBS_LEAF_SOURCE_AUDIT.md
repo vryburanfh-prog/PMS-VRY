@@ -380,3 +380,12 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - Four regression tests added for archive/restore/delete failure-stage behavior. Actions run 50318628455 passed **38/38**, 0 failed, 0 skipped, Node 20; checkout SHA 05e40f555604be76858b953d7228a3af6064e142 verified in job logs.
 - Together with Activity reparent compensation, these changes add reconciliation visibility but do not provide transactions or guarantee rollback across Google Sheets writes.
 - Remaining source review: Sub-WBS create/update persistence/audit failure, initial Progress_Method update uncertain outcome, final recalculation audit failure, and Project archive/restore partial failures. No live Sheets fault injection, schema change, deployment or merge.
+
+
+## 2026-12-18 — Activity create/update partial-failure source audit
+
+- `apiSaveSubWbsLocked_` non-reparent create/update previously called `updateRecordById_` or `insertRecord_` and then `writeAuditLog_` directly. An exception after a possible row persistence had no Activity-specific stage audit.
+- Added `auditSubWbsSavePartialFailure_`; operation `CREATE` or `UPDATE`, `Sub_WBS_ID`, Project ID, `Persistence_Stage`, save-attempted/completed flags, save-audit-completed flag, attempted record and original error are recorded under `SUB_WBS_SAVE_PARTIAL_FAILURE` in existing `Audit_Logs`. Audit failure is swallowed only to preserve the original save/audit error.
+- The guarded block is limited to the non-reparent branch. The existing Activity reparent child-Task compensation path and the separate Project roll-up failure handler remain intact. No schema/header/API/ID/business-rule changes.
+- Regression tests cover stage payload, best-effort audit failure, and wiring in create/update paths. Actions run `50319766019`: 40/40 passed, 0 failed, 0 skipped, Node 20.
+- Limitation: no transaction or automatic rollback. A write exception may have an uncertain persisted outcome; inspect Activity ID and row before retrying.
