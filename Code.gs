@@ -1758,6 +1758,12 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
  * Triggers the weighted progress roll-up engine for a project and logs it.
  */
 function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod);
+  });
+}
+
+function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
