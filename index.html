@@ -3732,20 +3732,36 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const todayStr = new Date().toISOString().slice(0, 10);
 
       const total = records.length;
-      const closedCount = records.filter(r => ['Completed', 'Approved', 'Issued', 'Resolved', 'Closed'].includes(String(r[schema.statusField] || '').trim())).length;
-      const openCount = total - closedCount;
-
+      let closedCount = 0;
       let alertCount = 0;
-      if (st.key === 'Risks') {
-        alertCount = records.filter(r => String(r.Current_Status) !== 'Closed' && (String(r.Risk_Rating).includes('Critical') || String(r.Risk_Rating).includes('High'))).length;
-      } else if (st.key === 'Permits') {
-        alertCount = records.filter(r => r.Expiration_Date && String(r.Expiration_Date) < todayStr).length;
-      } else if (st.key === 'Milestones') {
-        alertCount = records.filter(r => String(r.Milestone_Status) !== 'Completed' && r.Forecast_Date && String(r.Forecast_Date) < todayStr).length;
-      } else if (st.key === 'Issues' || st.key === 'Approvals') {
-        const dueCol = st.key === 'Issues' ? 'Due_Date' : 'Required_Approval_Date';
-        alertCount = records.filter(r => !['Resolved', 'Closed', 'Approved'].includes(String(r[schema.statusField])) && r[dueCol] && String(r[dueCol]) < todayStr).length;
-      }
+      const riskMatrixCounts = st.key === 'Risks' ? {} : null;
+      const dueCol = st.key === 'Issues' ? 'Due_Date' : 'Required_Approval_Date';
+      const closedStatuses = ['Completed', 'Approved', 'Issued', 'Resolved', 'Closed'];
+      const overdueExcludedStatuses = ['Resolved', 'Closed', 'Approved'];
+      const parseRiskScore = val => {
+        const match = String(val || '').match(/^([1-5])/);
+        return match ? parseInt(match[1], 10) : 3;
+      };
+
+      records.forEach(r => {
+        if (closedStatuses.includes(String(r[schema.statusField] || '').trim())) closedCount++;
+
+        if (st.key === 'Risks') {
+          if (String(r.Current_Status) !== 'Closed') {
+            const rating = String(r.Risk_Rating);
+            if (rating.includes('Critical') || rating.includes('High')) alertCount++;
+            const key = parseRiskScore(r.Probability) + '-' + parseRiskScore(r.Impact_Level);
+            riskMatrixCounts[key] = (riskMatrixCounts[key] || 0) + 1;
+          }
+        } else if (st.key === 'Permits') {
+          if (r.Expiration_Date && String(r.Expiration_Date) < todayStr) alertCount++;
+        } else if (st.key === 'Milestones') {
+          if (String(r.Milestone_Status) !== 'Completed' && r.Forecast_Date && String(r.Forecast_Date) < todayStr) alertCount++;
+        } else if (st.key === 'Issues' || st.key === 'Approvals') {
+          if (!overdueExcludedStatuses.includes(String(r[schema.statusField])) && r[dueCol] && String(r[dueCol]) < todayStr) alertCount++;
+        }
+      });
+      const openCount = total - closedCount;
 
       const alertLabel = st.key === 'Risks' ? 'High / Critical Risks'
         : st.key === 'Permits' ? 'Expired Permits'
@@ -3766,18 +3782,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const matrixBox = document.getElementById('risk-matrix-box');
         if (!matrixBox) return;
 
-        const parseScore = (val) => {
-          const m = String(val || '').match(/^([1-5])/);
-          return m ? parseInt(m[1], 10) : 3;
-        };
-
-        const counts = {};
-        records.filter(r => String(r.Current_Status) !== 'Closed').forEach(r => {
-          const p = parseScore(r.Probability);
-          const i = parseScore(r.Impact_Level);
-          const key = `${p}-${i}`;
-          counts[key] = (counts[key] || 0) + 1;
-        });
+        const counts = riskMatrixCounts || {};
 
         let gridRows = '';
         for (let p = 5; p >= 1; p--) {
