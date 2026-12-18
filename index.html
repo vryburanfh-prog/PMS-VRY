@@ -1507,17 +1507,25 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         ? 'Bars show the actual completion percentage recorded for each selected Module, Activity or Task.'
         : 'Blue bars show the assigned project-weight contribution. Red line shows earned weighted progress (assigned weight × actual progress).';
       if (canvas && window.Chart) {
-        if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
         const datasets = actualMode
           ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => Number(x.progress) || 0), backgroundColor: 'rgba(79,70,229,0.82)' }]
           : [
               { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight) || 0), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
               { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => Number(x.earned) || 0), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
             ];
-        APP_STATE.projectOverviewWbsChart = new Chart(canvas, {
-          data: { labels: rows.map(x => x.id), datasets: datasets },
-          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + Number(c.raw || 0).toFixed(2) + '%' } } } }
-        });
+        const options = { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + Number(c.raw || 0).toFixed(2) + '%' } } } };
+        const existingChart = APP_STATE.projectOverviewWbsChart;
+        if (existingChart && existingChart.canvas === canvas) {
+          // Reuse the existing Chart.js instance for filter/toggle changes instead of
+          // tearing down and rebuilding its canvas observers and event handlers.
+          existingChart.data.labels = rows.map(x => x.id);
+          existingChart.data.datasets = datasets;
+          existingChart.options = options;
+          existingChart.update();
+        } else {
+          if (existingChart) existingChart.destroy();
+          APP_STATE.projectOverviewWbsChart = new Chart(canvas, { data: { labels: rows.map(x => x.id), datasets: datasets }, options: options });
+        }
       }
     }
 
