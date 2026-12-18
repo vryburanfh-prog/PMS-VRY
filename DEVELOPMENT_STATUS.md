@@ -1151,3 +1151,45 @@ Begin WBS-LEAF-03 — Backend Persistence & Roll-up. Re-read `WBS_LEAF_EXECUTION
 - No deployment, live Google Sheets mutation, account/role changes or destructive tests.
 - Preserve IDs, sheet headers/schema, existing records, API contracts, permissions, audit history, approved weighting semantics and existing Task workflows.
 - Do not reopen WP-UX01 through WP-UX06.
+
+---
+
+## Current authoritative hand-off — WBS-LEAF-03 roll-up integrity increment (2026-12-18)
+
+### Repository state
+- Repository: https://github.com/vryburanfh-prog/PMS-VRY
+- Only development branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Source commits in this increment: `0cea0531983fc628c762267c3fb0810dcebb566b`, `f19c57e62b2bac584f44fde2afa07c91d1f5745e`.
+- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Latest HEAD at start of documentation update: `f19c57e62b2bac584f44fde2afa07c91d1f5745e`; latest branch comparison at that point: 339 ahead / 0 behind.
+
+### WBS-LEAF-03 work completed
+- `Database.gs` now classifies active Task records once against active Module and Activity parents.
+- A blank `Sub_WBS_ID` is the only deliberate direct Module→Task compatibility path. Invalid, missing, archived or cross-Module Activity references are identified as orphan Tasks and excluded from normal roll-up.
+- Activity records whose parent Module is missing or archived are excluded from the active roll-up population.
+- When an Activity has no valid active Tasks, its existing progress/status remain authoritative as a leaf; no empty Task set overwrites it.
+- Empty Modules resolve to 0% planned and actual in both manual and standard weighting paths. Explicit On Hold/Cancelled/Closed statuses are preserved; otherwise status is Not Started.
+- Projects with no active Modules resolve to 0% planned/actual rather than retaining stale values.
+- Roll-up summaries now include orphan Task IDs/count for reconciliation.
+- Existing configured weighting bases/fallbacks, manual allocation validation, Task quantity calculations, IDs and sheet headers are preserved. No schema change.
+
+### Verification and limitations
+- Static checks: no legacy orphan-as-direct filters remain; both weighting paths use validated Task groups; empty Module and Project zero-result paths are present; delimiter-balance check passed.
+- No automated application test harness was found. No JavaScript runtime/parser, Apps Script runtime, browser, mobile device, live Google Sheets, identity/role or destructive test was run.
+- Browser acceptance, actual Apps Script runtime verification and live Google Sheets/identity checks remain **Not Tested** and reserved for the user's final stage.
+- No merge, deployment, `main` modification, paid service, live data mutation or account/role change.
+
+### Authoritative WBS work-package status
+| ID | Work package | Status |
+|---|---|---|
+| WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
+| WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
+| WBS-LEAF-03 | Backend persistence and roll-up | **In Progress — roll-up integrity increment committed** |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | Not started |
+| WBS-LEAF-06 | Documentation and closure | Not started |
+
+WP-UX01 through WP-UX06 remain Done for source-level scope, closed and frozen. WBS-LEAF-04 is not WP-UX07.
+
+### Mandatory next action
+Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution-mode helper and integrate it into guarded Task create/archive/restore paths. Preserve the Activity snapshot when the first Task is added and preserve the last Task-derived snapshot when the last active Task is archived/removed. Then implement Activity-leaf direct progress and Activity-only Progress Log application, review, idempotency and out-of-order protection. Continue with parent-child archive/restore/delete/reparent integrity and all recalculation triggers. Inspect exact source functions and callers before each edit. Do not begin WBS-LEAF-04 UI work until backend behavior and source-level regression coverage are in place.
