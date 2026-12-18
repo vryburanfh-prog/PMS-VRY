@@ -1363,3 +1363,31 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 **Next action:** inspect the Module save and Progress Log apply paths in full; do not add a per-record manual-weight recalculation that rejects valid staged reallocations. Do not begin WBS-LEAF-04 UI until backend behavior and source-level regression coverage are complete.
 
 **Repository checkpoint:** source commit `262d1ce5901840b7b741ce6e896daba139774140`; `main` remains protected and untouched.
+
+
+## WBS-LEAF-03 implementation increment — audit non-applied approved Progress Logs (2026-12-18)
+
+**Source commit:** `864331f0959c0bf7733fa7858231e1e668ec9eaa`  
+**Changed source:** `Code.gs` (blob `e05c0ca165ce58f9e62ec6daac397face55cb519`)
+
+- The approval endpoint already separated review from submission and only invokes schedule application after server-side `Progress.approve` authorization. The application helper returns explicit non-application outcomes for stale snapshots, duplicate Log_ID application, inactive/missing targets, invalid parent chains, and Activity-only logs whose Activity has become Task-bearing.
+- Added a durable `SKIP_PROGRESS_LOG_APPLICATION` audit entry whenever an approved log was explicitly requested for application but the helper reports that it was not applied. The audit retains the log's reviewed snapshot and records the result reason, target type/ID where known, stale indicator, and latest applied date where applicable.
+- The approved log remains historical evidence; this change does not force application, rewrite the target, change the Progress_Updates schema, or alter the API response shape. Successful application and existing `APPLY_PROGRESS_LOG` idempotency/order records are unchanged.
+
+### Verification
+- Full modified `Code.gs` parsed with JavaScript `new Function(source)`: **PASS**.
+- Six targeted source assertions passed: unique skip-audit path, reason capture, target capture, stale/latest-date capture, conditional execution only for non-applied outcomes, and unchanged review response shape.
+- Source inspection confirmed the UI's Save call remains separate from the explicit `apiReviewProgressLog` action; the save endpoint's `applyToSchedule` argument is not used to mutate execution records. No live data was changed.
+- No Apps Script runtime, live Sheets, browser, concurrency, or identity/role test was performed.
+
+### Module save finding / deferred decision
+- `apiSaveMainWbs` still has no shared mutation lock or roll-up trigger. Its `WBS_Weight` is a roll-up input under the manually approved weighting method.
+- A per-record recalculation/strict 100% validation is not safe to add without a defined batch reallocation workflow: a legitimate redistribution of sibling Module weights can pass through an intermediate state whose total is not 100%. Do not auto-normalize, reject an intermediate step, or introduce a new API/UI workflow without first tracing the current weight-edit experience and approval semantics.
+- Next step is to inspect the existing project weight configuration, every Module weight editor/caller, and the exact roll-up engine implementation before choosing a safe locked/batched mutation contract.
+
+### WBS-LEAF-03 remaining
+- Resolve Module save locking/recalculation with a safe manual-weight editing contract.
+- Audit the remaining schedule/progress mutation endpoints and verify approval/application authorization, leaf-mode behavior, idempotency, and stale snapshot handling with deterministic source-level checks.
+- Add broader zero-cost regression coverage before WBS-LEAF-03 closure. Do not begin WBS-LEAF-04 UI until backend behavior and source-level coverage are complete.
+
+**Repository checkpoint:** source commit `864331f0959c0bf7733fa7858231e1e668ec9eaa`; `main` remains untouched.
