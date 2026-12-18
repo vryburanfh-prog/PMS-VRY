@@ -685,3 +685,37 @@ test('WBS mutation failure audit cannot mask the original archive/delete error',
   assert.doesNotThrow(() => audit({}, 'DELETE', 'activity', 'TSK-1', 'PRJ-1', 'DELETE_AUDIT', {},
     { Activity_ID: 'TSK-1' }, { deleted: true }, new Error('Delete audit failed')));
 });
+
+
+test('Activity create/update partial persistence is stage-audited without masking the original error', () => {
+  let args;
+  const audit = sourceFunction(code, 'auditSubWbsSavePartialFailure_', {
+    writeAuditLog_: (...values) => { args = values; }
+  });
+  audit({ email: 'pm@example.test' }, 'CREATE', {
+    Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1'
+  }, 'ACTIVITY_AUDIT', {
+    saveAttempted: true, saveCompleted: true, saveAuditCompleted: false
+  }, null, new Error('Creation audit unavailable'));
+  assert.equal(args[1], 'SUB_WBS_SAVE_PARTIAL_FAILURE');
+  assert.equal(args[5].Persistence_Stage, 'ACTIVITY_AUDIT');
+  assert.equal(args[5].Save_Completed, true);
+  assert.equal(args[5].Save_Audit_Completed, false);
+  assert.equal(args[5].Error, 'Creation audit unavailable');
+
+  const bestEffort = sourceFunction(code, 'auditSubWbsSavePartialFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit sheet unavailable'); }
+  });
+  assert.doesNotThrow(() => bestEffort({}, 'UPDATE', { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1' },
+    'ACTIVITY_AUDIT', { saveAttempted: true, saveCompleted: true }, { Sub_WBS_ID: 'ACT-1' },
+    new Error('Original update audit failure')));
+});
+
+test('Activity non-reparent create/update paths audit row-write and primary-audit failures', () => {
+  const save = extractFunction(code, 'apiSaveSubWbsLocked_');
+  assert.match(save, /const saveAction = isUpdate \? 'UPDATE' : 'CREATE'/);
+  assert.match(save, /saveStage = isUpdate \? 'ACTIVITY_UPDATE' : 'ACTIVITY_INSERT'/);
+  assert.match(save, /auditSubWbsSavePartialFailure_\(ctx, saveAction, record, saveStage, saveFlags, existing, saveError\)/);
+  assert.match(save, /throw saveError/);
+  assert.match(save, /saveFlags\.saveCompleted = true;[\s\S]*?saveStage = 'ACTIVITY_AUDIT'/);
+});
