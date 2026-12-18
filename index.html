@@ -1722,13 +1722,16 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       // Only Escape and Tab affect the modal/navigation keyboard behavior.
       if (ev.key !== 'Escape' && ev.key !== 'Tab') return;
       const openModals = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)'))
-        .filter(el => el.getClientRects().length);
-      openModals.sort((a, b) => {
-        const zA = Number.parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
-        const zB = Number.parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
-        return zA - zB;
-      });
-      const topModal = openModals[openModals.length - 1];
+        .filter(el => el.getClientRects().length)
+        .map((el, order) => ({
+          element: el,
+          zIndex: Number.parseInt(window.getComputedStyle(el).zIndex, 10) || 0,
+          order
+        }));
+      // Read computed styles once per visible modal, not repeatedly inside the
+      // O(n log n) sort comparator. Preserve DOM order for equal z-index values.
+      openModals.sort((a, b) => a.zIndex - b.zIndex || a.order - b.order);
+      const topModal = openModals.length ? openModals[openModals.length - 1].element : null;
       const formId = Object.keys(PROJECT_FORM_MODAL_MAP_).find(key =>
         document.getElementById(PROJECT_FORM_MODAL_MAP_[key]) === topModal
       );
