@@ -1120,7 +1120,7 @@ Created `WBS_LEAF_EXECUTION_CONTRACT.md`. Key decisions:
 - Parent archive is blocked while active children remain. Reparenting validates the full parent chain and preserves IDs/history.
 - Existing configured weighting methods/fallbacks and current Cancelled/Closed meanings are retained. Empty Modules/Projects resolve to 0% rather than stale values or false completion.
 - All relevant tree/progress mutations recalculate under a server-side mutation guard; existing role ceilings, project scope and audit controls remain authoritative.
-- No new database headers/columns are required by this contract baseline.
+- No new database headers/columns are required by this contract baseline. Current `Sub_WBS` Activity records have no `Target_Quantity` / `Actual_Quantity` fields; leaf Activity progress is percentage-based, Activity-log quantity remains evidence only, and existing Task quantity calculations remain unchanged.
 
 See `WBS_LEAF_EXECUTION_CONTRACT.md` for detailed scope identifiers, approval/application rules, transition behavior, archive/reparent/delete controls, recalculation triggers and acceptance criteria.
 
