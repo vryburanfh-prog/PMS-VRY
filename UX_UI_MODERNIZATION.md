@@ -115,7 +115,7 @@ This status snapshot supersedes earlier sequencing notes and historical “next 
 | WP-UX03 — Standardized modal and form architecture | **Done — source-level scope; user-approved** | Browser rendering, actual keyboard execution, mobile-device acceptance, and Apps Script runtime remain deferred to final user acceptance. |
 | WP-UX04 — Dashboard, tables and data visualization | **Done — source-level scope** | Final browser rendering, responsive overflow, chart rendering, and assistive-technology acceptance remain deferred to final user acceptance. |
 | WP-UX05 — Notifications, validation and accessibility | **Done — source-level scope** | Browser, Apps Script runtime, live data, email, trigger, printing, and role workflows remain for final acceptance; known Users & Permissions defects remain open. |
-| WP-UX06 — Frontend performance and maintainability | **In Progress** | Complete a bounded performance/maintainability audit and regression review; do not add optimizations without a demonstrated issue. |
+| WP-UX06 — Frontend performance and maintainability | **Done — source-level scope** | Actual browser profiling, Lighthouse/network measurements, and live Apps Script performance remain deferred to final acceptance; no measured performance claim is made. |
 
 **Next closure sequence:** WP-UX02 → WP-UX03 → WP-UX04 → WP-UX06 → programme scope freeze → final user-led browser, Apps Script runtime, and live Google Sheets acceptance.
 
@@ -958,3 +958,24 @@ No application source, form payload, validation rule, API, server behavior, data
 **Implementation commit:** `9d2f7cdeeb0b9ca9b2fcff9205ce8056f3bcdbfe`. No server/API, database, permission, financial, schedule, progress-calculation, or business-rule change.
 
 **Next work package:** WP-UX06 bounded performance and maintainability closure review, followed by programme scope freeze and final user-led operational acceptance.
+
+
+### WP-UX06 bounded source-level closure review — 2026-12-18
+
+**Decision: Done — source-level optimization and maintainability scope complete.** This closes the approved source-level work package. It does not claim measured browser performance, Lighthouse scores, network waterfall improvements, or live Apps Script performance.
+
+**Closure review:**
+- Reconciled the 22 previously documented optimization/review increments across employee suggestions, Project Overview and Portfolio chart lifecycle, hierarchy/report/Gantt indexes, modal keyboard handling, KPI aggregation, Controls Registry, Workload, Admin Users, Record Details, PMO Alerts, report columns, bounded Cross-Module Work, and operational table/Schedule Risk rendering.
+- Reviewed the current source after the WP-UX04 chart accessibility update. The existing one-pass/indexed render paths and bounded 150-row Cross-Module Work behavior remain in place. Existing order, filter, duplicate-first-match, fallback, and calculation semantics remain documented in the prior deterministic parity entries.
+- No further optimization was justified by the bounded source review. Event delegation, broad rendering rewrites, splitting Apps Script HTML partials, and dependency changes remain out of scope without measured evidence.
+- Current source inventory: 3 external script references, 8 event-listener registrations, 1 interval, 4 timeouts, 136 `innerHTML` assignments, 652 document selector calls, and 255 function declarations. The 3 external scripts, 8 listeners, 1 interval, and 4 timeouts match the recorded baseline; the selector/function counts are static source indicators only. These counts are not performance measurements.
+- The single recurring refresh interval remains visibility-aware and refreshes session context plus Project Overview only when the page is visible and Project Overview is the selected tab.
+- No new dependencies, paid services, hosting, or external services were introduced.
+
+**Verification:** Existing deterministic old-versus-new parity evidence for the 22 increments remains recorded in the preceding WP-UX06 entries. This bounded closure pass rechecked current-source markers and the recurring refresh/dependency/listener inventory; it did not rerun every historical fixture suite because no repository test harness or fixture files are present. No browser profiler, Lighthouse, network waterfall, Apps Script runtime benchmark, or live Sheets performance test was run.
+
+**Residual limitations:** actual browser performance, real Chart.js/Gantt rendering, device responsiveness, Apps Script runtime, and live Google Sheets behavior remain reserved for final acceptance. No performance improvement percentage or runtime speed claim is made.
+
+No further source change was warranted by this audit. Existing APIs, server code, data, permissions, calculations, dependencies, and business rules remain unchanged.
+
+**Decision:** WP-UX06 is **Done — source-level scope**. All six approved work packages are now source-level complete. Proceed to programme scope freeze and prepare the final user-led operational acceptance checklist; new enhancements belong in a future backlog.
