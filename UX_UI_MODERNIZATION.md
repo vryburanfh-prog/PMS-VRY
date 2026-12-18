@@ -313,3 +313,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - The accepted limitations are specifically: browser rendering, actual keyboard navigation, and physical mobile-device acceptance were not performed. This is acceptance of those known omissions, not evidence of successful test execution.
 - No new browser, keyboard, or mobile-device test was performed to record this approval. Existing source-level CSS findings remain source-level evidence only.
 - WP-UX01 must not be labelled Done solely on this approval. Complete a DoD closure review against the remaining requirements and retain the limitations as explicit residual risks. Do not report the unperformed tests as passed.
+
+
+### WP-UX01 Definition of Done closure review — 2026-12-18
+
+- **Inventory and incremental consolidation:** evidenced for the primary stylesheet. Root tokens, header/navigation, form controls, and table/data-display rules received targeted consolidation. Panel/card and theme/responsive rules were retained where scopes, specificity, or effective values differ.
+- **Documented token set:** partially satisfied. The current canonical root block contains nine tokens, five consumed in the primary stylesheet and four retained as unused extension points. It does not yet define a complete documented token scale for spacing, shadows, typography, and breakpoints. Repeated literal spacing/font/radius values and distinct shadow declarations remain; breakpoints currently present are 767px, 640px, and 420px.
+- **Theme/reduced-motion preservation:** source inspection confirms relevant light/dark selectors and reduced-motion support remain. This does not establish rendered runtime behavior.
+- **Duplicate/conflict acceptance:** targeted consolidated areas have source-level evidence; distinct panel, theme, and breakpoint rules were not flattened where their cascade roles differ. No full CSS parser/linter or runtime visual test is available in the recorded evidence.
+- **User disposition:** browser rendering, actual keyboard navigation, and physical mobile-device acceptance have not been performed; the user accepted these as verification limitations. This acceptance is not a test pass.
+- **Closure decision:** **WP-UX01 remains In Progress — User-Accepted Verification Limitations; DoD Closure Pending.** The documented token-system criterion remains incomplete. Continue by inventorying and defining spacing, typography, shadow, and breakpoint tokens from existing effective values, then migrate repeated declarations incrementally without changing rendered values.
