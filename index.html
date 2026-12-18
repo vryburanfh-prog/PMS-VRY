@@ -5625,19 +5625,37 @@ button, input, select, textarea { min-height: 2.25rem; }
       } else {
         // Professional, field-aware layout shared by all non-Issue View Details modals.
         const keys = Object.keys(data).filter(k => !hiddenKeys.has(k));
-        const used = new Set();
-        const addGroup = (heading, matcher, wideMatcher) => {
-          const groupKeys = keys.filter(k => !used.has(k) && matcher.test(k));
-          groupKeys.forEach(k => used.add(k));
-          if (groupKeys.length) content += section(heading, groupKeys, groupKeys.filter(k => wideMatcher.test(k)));
-        };
-        addGroup('Record Overview', /(^|_)(ID|Code|Name|Title|Subject|Category|Type|Status|Priority|Project_ID|Main_WBS_ID|Sub_WBS_ID)(_|$)/i, /Subject|Name|Title/i);
-        addGroup('Scope & Description', /(Description|Scope|Specification|Requirement|Deliverable|Milestone|Objective|Justification|Purpose|Impact|Accomplishment)/i, /(Description|Scope|Specification|Requirement|Deliverable|Objective|Justification|Purpose|Impact|Accomplishment)/i);
-        addGroup('Schedule & Ownership', /(Date|Due|Start|End|Schedule|Duration|Responsible|Owner|Lead|Assigned|Employee|Team|Department|Vendor|Supplier|Contractor|Location)/i, /(Responsible|Owner|Lead|Assigned|Team|Department|Location)/i);
-        addGroup('Progress & Commercial Details', /(Progress|Percent|Quantity|Unit|Rate|Amount|Cost|Budget|Actual|Committed|Variance|Currency|Payment|Invoice|PO_|Reference|Burn)/i, /(Description|Reference)/i);
-        addGroup('Actions, Risks & Remarks', /(Action|Response|Mitigation|Contingency|Risk|Issue|Concern|Decision|Approval|Comment|Remark|Note|Next_Step|Resolution|Dependency|Constraint)/i, /(Action|Mitigation|Contingency|Comment|Remark|Note|Next_Step|Resolution|Constraint)/i);
-        const remaining = keys.filter(k => !used.has(k));
-        if (remaining.length) content += section('Additional Information', remaining, remaining.filter(k => /Description|Remarks|Comments|Action|Notes|Scope|Details|Address/i.test(k)));
+        // Assign each field to its first matching group in one pass. The ordered
+        // definitions preserve the former addGroup priority and source-key order.
+        const groupDefinitions = [
+          {heading:'Record Overview', matcher:/(^|_)(ID|Code|Name|Title|Subject|Category|Type|Status|Priority|Project_ID|Main_WBS_ID|Sub_WBS_ID)(_|$)/i, wideMatcher:/Subject|Name|Title/i},
+          {heading:'Scope & Description', matcher:/(Description|Scope|Specification|Requirement|Deliverable|Milestone|Objective|Justification|Purpose|Impact|Accomplishment)/i, wideMatcher:/(Description|Scope|Specification|Requirement|Deliverable|Objective|Justification|Purpose|Impact|Accomplishment)/i},
+          {heading:'Schedule & Ownership', matcher:/(Date|Due|Start|End|Schedule|Duration|Responsible|Owner|Lead|Assigned|Employee|Team|Department|Vendor|Supplier|Contractor|Location)/i, wideMatcher:/(Responsible|Owner|Lead|Assigned|Team|Department|Location)/i},
+          {heading:'Progress & Commercial Details', matcher:/(Progress|Percent|Quantity|Unit|Rate|Amount|Cost|Budget|Actual|Committed|Variance|Currency|Payment|Invoice|PO_|Reference|Burn)/i, wideMatcher:/(Description|Reference)/i},
+          {heading:'Actions, Risks & Remarks', matcher:/(Action|Response|Mitigation|Contingency|Risk|Issue|Concern|Decision|Approval|Comment|Remark|Note|Next_Step|Resolution|Dependency|Constraint)/i, wideMatcher:/(Action|Mitigation|Contingency|Comment|Remark|Note|Next_Step|Resolution|Constraint)/i}
+        ];
+        const groupBuckets = groupDefinitions.map(() => ({keys:[], wide:[]}));
+        const remaining = [];
+        const remainingWide = [];
+        keys.forEach(key => {
+          let assigned = false;
+          for (let i = 0; i < groupDefinitions.length; i++) {
+            const definition = groupDefinitions[i];
+            if (!definition.matcher.test(key)) continue;
+            groupBuckets[i].keys.push(key);
+            if (definition.wideMatcher.test(key)) groupBuckets[i].wide.push(key);
+            assigned = true;
+            break;
+          }
+          if (!assigned) {
+            remaining.push(key);
+            if (/Description|Remarks|Comments|Action|Notes|Scope|Details|Address/i.test(key)) remainingWide.push(key);
+          }
+        });
+        groupBuckets.forEach((bucket, index) => {
+          if (bucket.keys.length) content += section(groupDefinitions[index].heading, bucket.keys, bucket.wide);
+        });
+        if (remaining.length) content += section('Additional Information', remaining, remainingWide);
       }
       document.getElementById('record-details-content').innerHTML = content || '<p class="text-sm text-slate-500">No details available.</p>';
       openAuxiliaryModal_(modal);
