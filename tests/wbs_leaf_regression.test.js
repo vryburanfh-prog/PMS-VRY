@@ -971,3 +971,32 @@ test('Progress Log application audits target-write, roll-up, and final-audit fai
   assert.match(apply, /throw err/);
   assert.match(apply, /throw applicationAuditError/);
 });
+
+
+test('Progress Log skipped-application audit failure is recorded without masking the original error', () => {
+  const helper = sourceFunction(code, 'auditProgressLogSkippedApplicationAuditFailure_', {
+    writeAuditLog_: () => { throw new Error('secondary audit unavailable'); }
+  });
+  assert.doesNotThrow(() => helper({}, 'PRJ-4', 'LOG-4',
+    { reason: 'older_than_latest_applied_log', stale: true, latestAppliedLogDate: '2026-12-18' },
+    new Error('skip audit failed')));
+  const entries = [];
+  const recording = sourceFunction(code, 'auditProgressLogSkippedApplicationAuditFailure_', {
+    writeAuditLog_: (...args) => entries.push(args)
+  });
+  recording({}, 'PRJ-5', 'LOG-5',
+    { reason: 'activity_is_task_bearing_historical_log_only', targetType: 'ACTIVITY_LEAF', targetId: 'ACT-5' },
+    new Error('primary skip audit failed'));
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0][1], 'PROGRESS_LOG_SKIP_AUDIT_FAILED');
+  assert.equal(entries[0][5].Application_Reason, 'activity_is_task_bearing_historical_log_only');
+  assert.equal(entries[0][5].Target_ID, 'ACT-5');
+  assert.equal(entries[0][5].Application_Applied, false);
+});
+
+test('Progress Log review preserves the original skipped-application audit error', () => {
+  const review = extractFunction(code, 'apiReviewProgressLogLocked_');
+  assert.match(review, /SKIP_PROGRESS_LOG_APPLICATION/);
+  assert.match(review, /auditProgressLogSkippedApplicationAuditFailure_/);
+  assert.match(review, /throw skipAuditError/);
+});
