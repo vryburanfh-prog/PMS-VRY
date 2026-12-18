@@ -3339,19 +3339,22 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
     targetRecord = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', taskId);
     if (!targetRecord || String(targetRecord.Project_ID || '').trim() !== pid || isTruthySheetFlag_(targetRecord.Is_Archived)) return { applied: false, reason: 'task_not_active' };
     const mainId = String(targetRecord.Main_WBS_ID || '').trim();
+    const logMainId = String(log.Main_WBS_ID || '').trim();
+    if (!logMainId || logMainId !== mainId) return { applied: false, reason: 'task_parent_module_mismatch' };
     const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
     if (!main || String(main.Project_ID || '').trim() !== pid || isTruthySheetFlag_(main.Is_Archived)) return { applied: false, reason: 'task_parent_module_not_active' };
     const actualSubId = String(targetRecord.Sub_WBS_ID || '').trim();
     if (actualSubId) {
       const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', actualSubId);
       if (!sub || String(sub.Project_ID || '').trim() !== pid || isTruthySheetFlag_(sub.Is_Archived) ||
-          String(sub.Parent_Main_WBS_ID || '').trim() !== mainId || (subId && subId !== actualSubId)) return { applied: false, reason: 'task_parent_activity_not_active' };
+          String(sub.Parent_Main_WBS_ID || '').trim() !== mainId || subId !== actualSubId) return { applied: false, reason: 'task_parent_activity_not_active' };
     } else if (subId) return { applied: false, reason: 'direct_module_task_activity_mismatch' };
     targetType = 'TASK'; targetId = taskId; targetTable = DB_CONFIG.TABS.ACTIVITIES; targetIdColumn = 'Activity_ID';
   } else if (subId) {
     targetRecord = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId);
     if (!targetRecord || String(targetRecord.Project_ID || '').trim() !== pid || isTruthySheetFlag_(targetRecord.Is_Archived)) return { applied: false, reason: 'activity_not_active' };
     const mainId = String(targetRecord.Parent_Main_WBS_ID || '').trim();
+    if (String(log.Main_WBS_ID || '').trim() !== mainId) return { applied: false, reason: 'activity_parent_module_mismatch' };
     const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
     if (!main || String(main.Project_ID || '').trim() !== pid || isTruthySheetFlag_(main.Is_Archived)) return { applied: false, reason: 'activity_parent_module_not_active' };
     const executionState = getActivityExecutionState_(pid, subId);
