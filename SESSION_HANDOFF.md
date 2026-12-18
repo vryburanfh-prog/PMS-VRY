@@ -380,3 +380,11 @@ Next: inspect and extend the deterministic regression artifact as needed, then e
 - Reparent compensation is not fault-injected; it is verified through source assertions only. No Apps Script runtime, Sheets, browser, identity/role, concurrency or deployment testing.
 - Open item: single Module saves do not trigger roll-up by design because manual weights are edited one record at a time and intermediate sibling totals may be invalid. Shared lock is present; no normalization. A batch weight editor/contract is a future design decision, not an unapproved scope addition.
 - Keep WBS-LEAF-03/05 open and WBS-LEAF-04 blocked. Continue audit of all remaining schedule/progress mutation entry points and weighted roll-up edge cases.
+
+
+2026-12-18 — Progress Log application failure audit checkpoint
+
+- Found and fixed a failure-audit gap in `apiReviewProgressLogLocked_`: if application threw before the lower-level roll-up failure audit (notably invalid Log_Date validation), the review decision was recorded but the application failure was not separately visible. The handler now writes `PROGRESS_LOG_APPLICATION_FAILED` to existing Audit_Logs with requested/applied flags and original error, then rethrows. Audit persistence failure does not replace the original error. Approval is still retained as evidence; this is not a transaction.
+- Source commit `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af`; test commit `7a3e1d085ac7fb87942d2da78757d21d412938dd`.
+- GitHub Actions run `50313284976` succeeded: **17/17 passed**, 0 failed, 0 skipped; Node 20; 93.04 ms. Logs and steps inspected.
+- Continue reviewing direct schedule/progress writers, permission boundaries and partial-failure recovery. Keep WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. No Apps Script runtime, live Sheets, browser, concurrency or deployment tests.
