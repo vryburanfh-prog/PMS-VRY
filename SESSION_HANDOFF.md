@@ -371,3 +371,12 @@ Next: inspect and extend the deterministic regression artifact as needed, then e
 ## 2026-12-18 — GitHub Actions result
 
 - Run `50311978906` completed successfully. Node 20 executed `node --test tests/wbs_leaf_regression.test.js`: **12 passed, 0 failed, 0 skipped**; test duration 74.47 ms. The job checkout SHA was `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8`, and the logs were inspected. This is source-level Node regression evidence, not Apps Script runtime or live Sheets evidence.
+
+
+2026-12-18 — WBS transition/reparent regression checkpoint
+
+- Added five additional deterministic checks, expanding the suite from 12 to 16 cases. The suite now source-checks Task archive/restore transition audit and Activity reparent child-reference synchronization/compensation; it executes the actual roll-up function in an isolated harness and verifies Task-bearing→leaf snapshot retention under both automatic and manually approved weighting; it also locks in the current no-roll-up-on-single-Module-save behavior while manual sibling weights are staged.
+- GitHub Actions run `50312778982`: **success**, 16 passed / 0 failed / 0 skipped. Node 20 test duration 54.06 ms; complete TAP output inspected. Checkout commit `0a1311495b61d21c79858bf17d36082f0b010033`.
+- Reparent compensation is not fault-injected; it is verified through source assertions only. No Apps Script runtime, Sheets, browser, identity/role, concurrency or deployment testing.
+- Open item: single Module saves do not trigger roll-up by design because manual weights are edited one record at a time and intermediate sibling totals may be invalid. Shared lock is present; no normalization. A batch weight editor/contract is a future design decision, not an unapproved scope addition.
+- Keep WBS-LEAF-03/05 open and WBS-LEAF-04 blocked. Continue audit of all remaining schedule/progress mutation entry points and weighted roll-up edge cases.
