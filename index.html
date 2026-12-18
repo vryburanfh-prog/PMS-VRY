@@ -5501,29 +5501,59 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (rec) openRecordDetailsModal(`Financial Line Item — ${finId}`, rec);
     }
 
-    function resolveRecordReferenceName_(key, value) {
-      const id = String(value == null ? '' : value).trim();
-      if (!id || id === '—') return '';
+    function buildRecordReferenceLookup_() {
       const wbs = APP_STATE.wbsData || {};
       const overview = APP_STATE.projectOverviewData || {};
-      const main = [...(wbs.mainWbs || []), ...(overview.mainWbs || [])];
-      const sub = [...(wbs.subWbs || []), ...(overview.subWbs || [])];
-      const acts = [...(wbs.activities || []), ...(overview.activities || [])];
-      const projects = APP_STATE.allProjects || [];
       const workloads = (APP_STATE.workloadState && (APP_STATE.workloadState.assignments || APP_STATE.workloadState.records)) || [];
-      const directory = APP_STATE.referenceNameDirectory || {};
-      const lookups = {
-        Project_ID: directory.project && directory.project[id] || projects.find(x => String(x.Project_ID || x.id) === id)?.Project_Name,
-        Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
-        Related_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
-        Parent_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
-        Sub_WBS_ID: directory.subWbs && directory.subWbs[id] || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.Task_Name || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.name,
-        Related_Sub_WBS_ID: directory.subWbs && directory.subWbs[id] || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.Task_Name || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.name,
-        Activity_ID: directory.activities && directory.activities[id] || acts.find(x => String(x.Activity_ID || x.id) === id)?.Activity_Name || acts.find(x => String(x.Activity_ID || x.id) === id)?.name,
-        Employee_ID: directory.employees && directory.employees[id] || workloads.find(x => String(x.Employee_ID) === id)?.Employee_Name,
-        Assignment_ID: workloads.find(x => String(x.Assignment_ID) === id)?.Employee_Name
+      const firstById = (rows, idOf, valueOf) => {
+        const map = new Map();
+        rows.forEach(row => {
+          const id = String(idOf(row) || '');
+          if (id && !map.has(id)) map.set(id, valueOf(row));
+        });
+        return map;
       };
-      return lookups[key] || '';
+      const mainRows = [...(wbs.mainWbs || []), ...(overview.mainWbs || [])];
+      const subRows = [...(wbs.subWbs || []), ...(overview.subWbs || [])];
+      const activityRows = [...(wbs.activities || []), ...(overview.activities || [])];
+      return {
+        project: firstById(APP_STATE.allProjects || [], x => x.Project_ID || x.id, x => x.Project_Name),
+        mainWbs: firstById(mainRows, x => x.Main_WBS_ID || x.id, x => x.Module_Name || x.name),
+        subWbs: firstById(subRows, x => x.Sub_WBS_ID || x.id, x => x.Task_Name || x.name),
+        activities: firstById(activityRows, x => x.Activity_ID || x.id, x => x.Activity_Name || x.name),
+        employees: firstById(workloads, x => x.Employee_ID, x => x.Employee_Name),
+        assignments: firstById(workloads, x => x.Assignment_ID, x => x.Employee_Name),
+        directory: APP_STATE.referenceNameDirectory || {}
+      };
+    }
+
+    function resolveRecordReferenceName_(key, value, lookup) {
+      const id = String(value == null ? '' : value).trim();
+      if (!id || id === '—') return '';
+      const directory = lookup.directory || {};
+      const directoryValue = {
+        Project_ID: directory.project && directory.project[id],
+        Main_WBS_ID: directory.mainWbs && directory.mainWbs[id],
+        Related_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id],
+        Parent_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id],
+        Sub_WBS_ID: directory.subWbs && directory.subWbs[id],
+        Related_Sub_WBS_ID: directory.subWbs && directory.subWbs[id],
+        Activity_ID: directory.activities && directory.activities[id],
+        Employee_ID: directory.employees && directory.employees[id]
+      }[key];
+      if (directoryValue) return directoryValue;
+      const mapKey = {
+        Project_ID: 'project',
+        Main_WBS_ID: 'mainWbs',
+        Related_Main_WBS_ID: 'mainWbs',
+        Parent_Main_WBS_ID: 'mainWbs',
+        Sub_WBS_ID: 'subWbs',
+        Related_Sub_WBS_ID: 'subWbs',
+        Activity_ID: 'activities',
+        Employee_ID: 'employees',
+        Assignment_ID: 'assignments'
+      }[key];
+      return mapKey && lookup[mapKey] ? lookup[mapKey].get(id) || '' : '';
     }
 
     function openRecordDetailsModal(title, record) {
@@ -5545,6 +5575,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('record-details-title').textContent = title || 'Record Details';
 
       const data = record || {};
+      // Build the reference maps once for this modal render, rather than
+      // concatenating collections and rescanning them for every reference field.
+      const referenceLookup = buildRecordReferenceLookup_();
       const hiddenKeys = new Set(['rowIndex', 'row_index', '_row', 'created_at', 'updated_at']);
       const labelFor = key => ({
         Issue_ID:'Issue ID', Issue_Subject:'Issue Subject', Issue_Description:'Issue Description',
@@ -5568,7 +5601,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const field = (key, opts={}) => {
         if (!(key in data) || hiddenKeys.has(key)) return '';
         const value = formatValue(data[key]);
-        const referenceName = /(^|_)(Project_ID|Main_WBS_ID|Sub_WBS_ID|Activity_ID|Employee_ID|Assignment_ID)$/.test(key) ? resolveRecordReferenceName_(key, data[key]) : '';
+        const referenceName = /(^|_)(Project_ID|Main_WBS_ID|Sub_WBS_ID|Activity_ID|Employee_ID|Assignment_ID)$/.test(key) ? resolveRecordReferenceName_(key, data[key], referenceLookup) : '';
         return `<div class="${opts.wide ? 'sm:col-span-2' : ''} rounded-xl border border-slate-200 bg-white p-3.5 min-w-0"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">${escapeHtmlSafe_(labelFor(key))}</div><div class="text-sm leading-6 text-slate-800 whitespace-pre-wrap break-words">${escapeHtmlSafe_(value)}</div>${referenceName ? `<div class="mt-1 text-xs text-indigo-700 font-medium">${escapeHtmlSafe_(referenceName)}</div>` : ''}</div>`;
       };
       const section = (heading, keys, wideKeys=[]) => {
