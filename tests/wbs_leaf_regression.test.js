@@ -719,3 +719,35 @@ test('Activity non-reparent create/update paths audit row-write and primary-audi
   assert.match(save, /throw saveError/);
   assert.match(save, /saveFlags\.saveCompleted = true;[\s\S]*?saveStage = 'ACTIVITY_AUDIT'/);
 });
+
+
+test('Progress_Method write failure audit classifies reread state and never masks original error', () => {
+  let args;
+  const audit = sourceFunction(code, 'auditProgressMethodWriteFailure_', {
+    writeAuditLog_: (...values) => { args = values; }
+  });
+  audit({}, 'PRJ-1', 'Old Method', 'New Method', 'New Method', true, new Error('Write timed out'));
+  assert.equal(args[1], 'PROGRESS_METHOD_CHANGE_WRITE_FAILED');
+  assert.equal(args[5].Write_Outcome, 'REQUESTED_METHOD_PERSISTED');
+  assert.equal(args[5].Persistence_Stage, 'PROJECT_METHOD_WRITE_OUTCOME_READ');
+  assert.equal(args[5].Original_Error, 'Write timed out');
+
+  audit({}, 'PRJ-1', 'Old Method', 'New Method', 'Old Method', true, new Error('Write rejected'));
+  assert.equal(args[5].Write_Outcome, 'PREVIOUS_METHOD_REMAINS');
+
+  audit({}, 'PRJ-1', 'Old Method', 'New Method', null, false, new Error('Read unavailable'));
+  assert.equal(args[5].Write_Outcome, 'UNKNOWN');
+  assert.equal(args[5].Persistence_Stage, 'PROJECT_METHOD_WRITE_OUTCOME_UNKNOWN');
+  const bestEffort = sourceFunction(code, 'auditProgressMethodWriteFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit unavailable'); }
+  });
+  assert.doesNotThrow(() => bestEffort({}, 'PRJ-1', 'Old', 'New', null, false, new Error('Original write failure')));
+});
+
+test('Progress_Method update failure rereads persisted state, audits outcome, and stops before roll-up', () => {
+  const body = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
+  assert.match(body, /catch \(methodWriteError\)[\s\S]*?findRecordRowById_\(DB_CONFIG\.TABS\.PROJECTS, 'Project_ID', pid\)/);
+  assert.match(body, /auditProgressMethodWriteFailure_\(ctx, pid, previousMethod, requestedMethod,[\s\S]*?throw methodWriteError/);
+  assert.ok(body.indexOf('throw methodWriteError') < body.indexOf('summary = recalculateProjectProgressEngine_(pid)'));
+  assert.match(extractFunction(code, 'auditProgressMethodWriteFailure_'), /Weighted roll-up was not started/);
+});
