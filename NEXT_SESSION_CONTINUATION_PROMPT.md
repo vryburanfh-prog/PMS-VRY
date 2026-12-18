@@ -599,3 +599,18 @@ These are best-effort audit breadcrumbs, not transactions or guaranteed rollback
 - No live Apps Script runtime, browser acceptance, Google Sheets integration, account/role test, deployment, merge, main change, paid service or production data mutation was performed. User-reserved final acceptance remains Not Tested.
 
 **Next concrete action:** inspect Gantt row construction and quick-edit callers for Activity rows. If leaf Activity quick edit can be added without ambiguous IDs or breaking the existing Task API, extend it under the same mutation lock and enforce leaf-only progress edits server-side; keep Task quick-edit behavior unchanged. Then expand Activity-leaf Progress Log/API regression cases and reconcile Gantt/report source behavior. Keep all work on the approved branch.
+
+
+## 2026-12-19 — WBS-LEAF-04 Gantt leaf Activity quick-edit alignment
+
+- Re-read all seven required programme, handoff, UX and execution-contract documents before source work. Verified the only approved development branch, its current HEAD, full branch-list pagination and comparison with `main`.
+- Gantt source audit confirmed the chart renders Module rows (`MAIN`), Activity rows (`SUB`) and Task rows (`TSK`). Task rows use `apiQuickUpdateGanttActivity(Activity_ID, updates)`; Activity rows had no quick-edit action. These record types use different IDs/tables, so reusing the Task endpoint would be unsafe.
+- Added leaf-only Activity quick edit to the existing Gantt panel. The row builder classifies Activity rows from the already-loaded active Task collection: zero active Tasks enables quick edit; one or more active Tasks remain calculated/read-only. The client rechecks this condition before opening the editor.
+- Leaf Activity quick edit submits only Planned_Progress and Actual_Progress through the existing `apiUpdateLeafActivityProgress(Project_ID, Sub_WBS_ID, updates)` endpoint. That endpoint already acquires the shared WBS mutation lock, revalidates execution mode, enforces privileged WBS edit permission and active parent Module, validates the 0–100 values, audits the change and recalculates Project roll-up. The server remains authoritative if a Task is added after chart load.
+- Task quick edit retains its existing fields, `apiQuickUpdateGanttActivity(Activity_ID, updates)` call, and date/critical/progress payload. Task-bearing Activity rows disclose that progress is calculated from Tasks. Task-only date and critical controls are hidden for leaf Activity edits; no unsupported schedule fields are submitted.
+- Added three dependency-free regression tests for Activity-row leaf/task-bearing gating, leaf endpoint routing plus client recheck, and hiding Task-only controls. No server code, database schema, API signature, IDs, permissions, weighting rules or Task workflow changed.
+- Automated test result is pending this commit's GitHub Actions run; do not report a pass until the exact checkout SHA and TAP result are verified.
+- No browser/keyboard/mobile acceptance, Apps Script runtime, live Sheets, account/role check, deployment, merge, paid service, destructive test or production mutation was performed. Those operational checks remain reserved for final user acceptance.
+- WBS-LEAF-04 Gantt source alignment is implemented; WBS-LEAF-05 regression verification remains in progress. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07.
+
+**Next concrete action:** run and inspect the dependency-free regression workflow, then add targeted server/API regression coverage for Activity-only Progress Log lifecycle and verify remaining WBS progress consumers/reconciliation cases. Keep all changes on the approved branch.
