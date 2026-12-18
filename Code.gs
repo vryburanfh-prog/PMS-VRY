@@ -1549,7 +1549,7 @@ function apiSaveMainWbsLocked_(payload) {
     }
   }
 
-  return { success: true, mainWbs: record, rollSummary: rollSummary };
+  return { success: true, mainWbs: record };
 }
 
 /**
