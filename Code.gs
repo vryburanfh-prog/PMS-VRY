@@ -1532,6 +1532,24 @@ function auditActivityReparentPartialFailure_(ctx, activityId, projectId, stage,
   } catch (auditError) { /* Preserve the original reparent failure. */ }
 }
 
+function auditSubWbsSavePartialFailure_(ctx, action, record, stage, flags, previousRecord, originalError) {
+  try {
+    writeAuditLog_(ctx, 'SUB_WBS_SAVE_PARTIAL_FAILURE', 'WBS_Structure',
+      record && record.Sub_WBS_ID, previousRecord || null, {
+        Action: action,
+        Record_Type: 'Activity',
+        Sub_WBS_ID: record && record.Sub_WBS_ID || '',
+        Project_ID: record && record.Project_ID || '',
+        Persistence_Stage: stage,
+        Save_Attempted: Boolean(flags && flags.saveAttempted),
+        Save_Completed: Boolean(flags && flags.saveCompleted),
+        Save_Audit_Completed: Boolean(flags && flags.saveAuditCompleted),
+        Attempted_Record: record || null,
+        Error: String(originalError && originalError.message || originalError || 'Unknown error')
+      }, 'Activity create/update may be partially persisted; inspect the Activity row and audit history before retrying.');
+  } catch (auditError) { /* Preserve the original Activity save failure. */ }
+}
+
 function apiSaveSubWbsLocked_(payload) {
   if (!payload || typeof payload !== 'object') throw new Error('Activity payload is required.');
   const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
@@ -1655,12 +1673,28 @@ function apiSaveSubWbsLocked_(payload) {
       auditActivityReparentPartialFailure_(ctx, subWbsId, payload.Project_ID, stage, flags, activitySaveError, compensation, persistedParentId);
       throw activitySaveError;
     }
-  } else if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, res.previous, res.updated, 'Updated Sub WBS');
   } else {
-    insertRecord_(DB_CONFIG.TABS.SUB_WBS, record);
-    writeAuditLog_(ctx, 'CREATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, null, record, 'Created Sub WBS');
+    const saveAction = isUpdate ? 'UPDATE' : 'CREATE';
+    const saveFlags = { saveAttempted: false, saveCompleted: false, saveAuditCompleted: false };
+    let saveStage = isUpdate ? 'ACTIVITY_UPDATE' : 'ACTIVITY_INSERT';
+    try {
+      saveFlags.saveAttempted = true;
+      if (isUpdate) {
+        const res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
+        saveFlags.saveCompleted = true;
+        saveStage = 'ACTIVITY_AUDIT';
+        writeAuditLog_(ctx, 'UPDATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, res.previous, res.updated, 'Updated Sub WBS');
+      } else {
+        insertRecord_(DB_CONFIG.TABS.SUB_WBS, record);
+        saveFlags.saveCompleted = true;
+        saveStage = 'ACTIVITY_AUDIT';
+        writeAuditLog_(ctx, 'CREATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, null, record, 'Created Sub WBS');
+      }
+      saveFlags.saveAuditCompleted = true;
+    } catch (saveError) {
+      auditSubWbsSavePartialFailure_(ctx, saveAction, record, saveStage, saveFlags, existing, saveError);
+      throw saveError;
+    }
   }
   let rollSummary;
   try {
