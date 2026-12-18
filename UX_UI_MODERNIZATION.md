@@ -491,3 +491,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Added explicit feedback when the Add User API returns without a successful confirmation (`success` false/missing), instead of leaving the Administrator without a result message. The form is not reset and the user list is not reloaded on an unconfirmed result; the message advises checking the list before retrying to avoid blind duplicate attempts.
 - This does not resolve or claim to resolve the previously reported Users & Permissions persistence/confirmation defects. Those remain a separate final-stage live Apps Script/Google Sheets verification item.
 - Static source checks only; browser behavior, server response variations, and actual duplicate-submit behavior remain unverified until final acceptance.
+
+
+### WP-UX05 continuation — operational form duplicate-submission guards (2026-12-18)
+
+- Added an in-flight submission guard to the shared Controls Registry save handler and the Daily Progress Log, Weekly Report, Team Workload, Procurement, and Financial Item save handlers.
+- Each handler now returns when its own Save button is already disabled, preventing repeat Enter-key/programmatic form submissions from initiating another client request while the first request is pending.
+- Existing payload construction, API method/arguments, server-side validation, success/failure callbacks, button reset behavior, and business rules remain unchanged.
+- This is a client-side duplicate-submit safeguard only; it is not a substitute for server-side idempotency and does not guarantee transaction-level exactly-once behavior.
+- Static syntax and source checks only. Actual keyboard interaction, browser validation, and Apps Script request behavior remain reserved for final acceptance.
