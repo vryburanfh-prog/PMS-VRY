@@ -1997,6 +1997,20 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
   });
 }
 
+function auditProgressMethodRollbackFailure_(ctx, projectId, previousMethod, requestedMethod, stage, originalError, rollbackError, rollbackAuditError) {
+  try {
+    writeAuditLog_(ctx, 'PROGRESS_METHOD_CHANGE_ROLLBACK_FAILED', 'Projects', projectId, {
+      Progress_Method: requestedMethod
+    }, {
+      Previous_Progress_Method: previousMethod,
+      Persistence_Stage: stage,
+      Rollback_Error: String(rollbackError && rollbackError.message || rollbackError || ''),
+      Rollback_Audit_Error: String(rollbackAuditError && rollbackAuditError.message || rollbackAuditError || ''),
+      Original_Rollup_Error: String(originalError && originalError.message || originalError || '')
+    }, 'Progress method rollback or its audit failed; inspect the persisted Project method and roll-up state before retrying.');
+  } catch (auditError) { /* Preserve the original roll-up failure. */ }
+}
+
 function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -2019,13 +2033,36 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
     summary = recalculateProjectProgressEngine_(pid);
   } catch (error) {
     if (methodChanged) {
-      const rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-        Progress_Method: projectBefore.Progress_Method,
-        Updated_At: getNowTimestamp_()
-      });
-      writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', pid,
-        null, rollback.updated,
-        'Weighted recalculation failed; restored the previous method. Cause: ' + String(error && error.message || error));
+      let rollbackError = null;
+      let rollbackAuditError = null;
+      let rollback = null;
+      try {
+        rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+          Progress_Method: projectBefore.Progress_Method,
+          Updated_At: getNowTimestamp_()
+        });
+      } catch (failure) {
+        rollbackError = failure;
+      }
+      if (!rollbackError) {
+        try {
+          writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', pid,
+            null, rollback && rollback.updated,
+            'Weighted recalculation failed; restored the previous method. Cause: ' + String(error && error.message || error));
+        } catch (failure) {
+          rollbackAuditError = failure;
+        }
+      }
+      if (rollbackError || rollbackAuditError) {
+        auditProgressMethodRollbackFailure_(ctx, pid, previousMethod, requestedMethod,
+          rollbackError ? 'METHOD_ROLLBACK' : 'ROLLBACK_AUDIT', error, rollbackError, rollbackAuditError);
+      }
+      if (rollbackError) {
+        throw new Error('Weighted recalculation failed and restoring the previous Progress_Method also failed. Inspect Project ' + pid + ' before retrying. Rollback error: ' + String(rollbackError && rollbackError.message || rollbackError) + '. Original roll-up error: ' + String(error && error.message || error));
+      }
+      if (rollbackAuditError) {
+        throw new Error('The previous Progress_Method was restored, but its rollback audit failed. Inspect Project ' + pid + ' audit history. Original roll-up error: ' + String(error && error.message || error));
+      }
       throw new Error('Progress weighting method was not changed because its roll-up failed. The previous method was restored. ' + String(error && error.message || error));
     }
     throw error;
