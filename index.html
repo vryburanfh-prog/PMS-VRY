@@ -986,6 +986,12 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       }
     }
 
+    // Keep the mobile drawer's hidden/ARIA state deterministic when crossing
+    // the desktop breakpoint and then returning to a narrow viewport.
+    window.addEventListener('resize', function() {
+      if (window.innerWidth > 767) setMobileSidebarOpen_(false);
+    });
+
     function getPageKeyForProjectTab_(tabName) {
       const map = { 'Project Overview':'Project_Overview', 'WBS and Schedule':'WBS_Schedule', 'Gantt Chart':'Gantt_Chart', 'Project Progress':'Project_Progress', 'Milestones':'Milestones', 'Deliverables':'Deliverables', 'Permits':'Permits', 'Risks':'Risks', 'Issues':'Issues', 'Repository':'Repository', 'Weekly Reports':'Weekly_Reports', 'Team Workload':'Team_Workload', 'Approvals':'Approvals', 'Procurement and Logistics':'Procurement_Logistics', 'Procurement & Logistics':'Procurement_Logistics', 'Financial Monitoring':'Financial_Monitoring' };
       return map[tabName] || '';
@@ -997,8 +1003,6 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       const users = document.getElementById('nav-users');
       if (register) register.classList.toggle('hidden', access.Project_Register !== true);
       if (users) users.classList.toggle('hidden', access.Users_Permissions !== true);
-      if (access.Users_Permissions !== true && document.getElementById('view-users') && !document.getElementById('view-users').classList.contains('hidden')) switchView('portfolio');
-      if (access.Project_Register !== true && document.getElementById('view-register') && !document.getElementById('view-register').classList.contains('hidden')) switchView('portfolio');
       const headerAdd = document.getElementById('btn-header-add-user');
       if (headerAdd) headerAdd.classList.add('hidden');
       const pmoTools = document.getElementById('phase13-header-actions');
@@ -1007,6 +1011,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       if (pmoVisibility) pmoVisibility.classList.toggle('hidden', !canManageProject_());
       const scheduleButton = document.getElementById('pmo-digest-schedule-button');
       if (scheduleButton) scheduleButton.classList.toggle('hidden', !Boolean(APP_STATE.ctx && APP_STATE.ctx.isAdmin));
+
       let visibleIndex = 0;
       document.querySelectorAll('.proj-tab').forEach(btn => {
         const label = btn.dataset.navLabel || btn.textContent.replace(/^\s*\d+\.\s*/, '').trim();
@@ -1014,8 +1019,41 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
         const pageKey = getPageKeyForProjectTab_(label);
         const allowed = pageKey ? access[pageKey] === true : false;
         btn.classList.toggle('hidden', !allowed);
+        if (!allowed) btn.removeAttribute('aria-current');
         if (allowed) btn.textContent = (++visibleIndex) + '. ' + label;
       });
+
+      // Reconcile the visible page with the latest authorization context.
+      // Hiding a navigation item alone must not leave its former view displayed.
+      const visibleView = ['portfolio', 'register', 'project', 'users'].find(name => {
+        const el = document.getElementById('view-' + name);
+        return el && !el.classList.contains('hidden');
+      });
+      const viewAllowed = {
+        portfolio: access.Portfolio === true,
+        register: access.Project_Register === true,
+        project: access.Project_Overview === true &&
+          Boolean(APP_STATE.selectedProjectId) &&
+          (APP_STATE.allProjects || []).some(p => String(p.Project_ID) === String(APP_STATE.selectedProjectId)),
+        users: access.Users_Permissions === true
+      };
+
+      if (visibleView && !viewAllowed[visibleView]) {
+        const fallback = ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
+        if (fallback) switchView(fallback);
+        else {
+          ['portfolio', 'register', 'project', 'users'].forEach(name => {
+            document.getElementById('view-' + name)?.classList.add('hidden');
+            document.getElementById('nav-' + name)?.removeAttribute('aria-current');
+          });
+        }
+      } else if (visibleView === 'project') {
+        const selectedPageKey = getPageKeyForProjectTab_(APP_STATE.selectedProjectTab || '');
+        if (!selectedPageKey || access[selectedPageKey] !== true) {
+          APP_STATE.selectedProjectTab = 'Project Overview';
+          selectProjectTab('Project Overview');
+        }
+      }
     }
 
     function switchView(viewName) {
