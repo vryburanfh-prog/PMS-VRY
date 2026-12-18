@@ -254,3 +254,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Commit: `3ee73f4a45147cd0e1e675e411c80726aa15e523`.
 - Static verification confirms one primary `:root` block remains and every referenced custom property has a definition. No visual/browser/runtime validation was performed.
 - WP-UX01 remains **In Progress**. The next safe consolidation target is the repeated header/navigation rule family, followed by panels and form controls. Work incrementally and preserve the cascade at each responsive breakpoint.
+
+
+### WP-UX01 continuation — header/navigation rule consolidation (2026-12-18)
+
+- Consolidated duplicated global header and header-action selectors after confirming the later rules supplied the effective values.
+- Preserved the unique header bottom border and desktop right-aligned action grouping. Removed superseded earlier global title, project-selector, and sidebar declarations; responsive/mobile overrides remain unchanged.
+- Commit: `978e3ec895d5fac0cfdb0258efa27879ddd39a2e`.
+- Static check: exactly one global base rule remains for `body > header` and `body > header > div:last-child`. No browser/visual regression test was run.
