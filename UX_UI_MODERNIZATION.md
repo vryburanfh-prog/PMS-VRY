@@ -618,3 +618,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Project archive/restore now validates explicit success, matching returned Project_ID, and the returned Is_Archived state against the requested operation before refreshing the portfolio.
 - Cross-module work panel now requires explicit success, an items array, and counts object before replacing its cached data; malformed responses now display an actionable in-panel error.
 - No API, payload, permission, stored data, audit behavior, or business rule changed. No automatic retry was introduced. Static source checks only; browser, Apps Script runtime, and live Sheets checks remain deferred.
+
+
+### WP-UX05 continuation — client presentation loading, publishing, and output safety (2026-12-18)
+
+- Presentation scope/history loading now requires explicit success and arrays for Main WBS, Sub WBS, and published decks. Missing or malformed responses display an in-panel error rather than leaving “Loading history…” indefinitely. Transport-error text is HTML-escaped.
+- WBS selection checkbox values and labels are now HTML-escaped before template insertion.
+- Published presentation history now escapes title, scope, and created-at values; share links are rendered only for HTTPS URLs and use `rel="noopener noreferrer"`. Invalid/missing links display “Link unavailable” instead of creating an unsafe or broken anchor.
+- Client presentation publishing now requires explicit success, a deck object, a non-empty deck ID, a slides array, and an HTTPS share URL before announcing/rendering publication. Slide titles and takeaways are escaped before HTML insertion.
+- Existing Apps Script generation API, data scope, permissions, and presentation business rules remain unchanged. This confirms the server-side publication response only; it does not establish successful external sharing or recipient access.
+- Static source checks only. No live AI provider call, presentation creation, browser rendering, or Apps Script runtime test was performed.
