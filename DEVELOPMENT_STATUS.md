@@ -344,3 +344,14 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - WP-UX01: **Done — source-level implementation complete; user-accepted browser/keyboard/mobile verification limitations remain explicit residual risks**.
 - WP-UX02: **In Progress — navigation state, accessible mobile toggle, and stale-workspace clearing fix implemented; runtime acceptance pending**.
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; keep one branch, preserve `main`, and maintain zero-cost/no-production constraints.
+
+
+### WP-UX02 continuation — page identity and browser title context (2026-12-18)
+
+- Audited the page-level headings for Portfolio Dashboard, Project Register, Project Workspace, and Users & Permissions. The Users view lacked a page-level `h1`; its first visible heading was nested inside the User Management panel.
+- Added a consistent page-level `h1` and short description for Users & Permissions, retaining the existing User Management panel heading and all form IDs/handlers.
+- Browser document title now follows the selected top-level view. In the project workspace it updates to `[Project Name] — [Module] | PMS-VRY` when the user selects a project module.
+- Project context is already clearly represented in the workspace header (project ID/category, project name, client, PM, location, status and health), with the selected module in the workspace heading and sidebar. A separate breadcrumb was not added because it would duplicate the same hierarchy without a demonstrated navigation benefit.
+- Static verification: inline JavaScript parses after temporary substitution of the Apps Script template expression; Users page has a page-level H1; top-level and project document-title updates are present; active-page markers, mobile toggle accessibility and cleared-project fallback remain present.
+- No routing, permissions, server calls, project data, or hierarchy behavior was changed. Browser/runtime/device acceptance remains outstanding.
+- WP-UX02 remains **In Progress**. Next: inspect mobile drawer close behavior, focus order and Escape handling against the existing shared keyboard handlers; do not introduce a modal focus trap unless the drawer is intentionally converted to a modal dialog.
