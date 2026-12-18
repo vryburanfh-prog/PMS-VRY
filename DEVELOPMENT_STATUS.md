@@ -16,12 +16,12 @@
 ## Current session
 
 - Session date: 2026-12-18.
-- Session scope: Complete the bounded WP-UX04 dashboard, table, and visualization source-level closure review; add accessible Project Overview chart descriptions.
+- Session scope: Complete the bounded WP-UX06 performance/maintainability closure review and establish the source-level programme scope freeze.
 - Mandatory pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
 - Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
-- Starting HEAD for this WP-UX04 segment: `92e8e90cafc8ee8debecb1c99958a8dd183aa599`.
-- Implementation commit: `9d2f7cdeeb0b9ca9b2fcff9205ce8056f3bcdbfe` — accessible Project Overview chart names and text summaries.
-- WP-UX04 static verification: **12/12** targeted assertions passed. No JavaScript parser/linter, browser, Chart.js runtime, keyboard, assistive-technology, Apps Script runtime, or live Sheets test was performed.
+- WP-UX06 source reviewed: `index.html` blob `f585b77dd7c0427f2f0703bb0ac506d04d0db9d4`.
+- Bounded source inventory: 3 external script references, 8 event-listener registrations, 1 visibility-aware interval, 4 timeouts, 136 `innerHTML` assignments, 652 document selector calls, and 255 function declarations. These are static source indicators, not performance measurements.
+- No additional WP-UX06 source change was justified. Existing 22 optimization/review increments and their deterministic parity records were reconciled; historical fixtures were not rerun because no repository test harness/fixture files are present.
 - No deployment, merge, paid service, live spreadsheet operation, or production change.
 
 ## Work completed this session
@@ -65,11 +65,26 @@
 
 ## Next actions — authoritative
 
-1. **WP-UX06 closure review (next):** reread both tracking documents, verify branch/HEAD, and perform the bounded performance/maintainability and regression audit. Review existing optimizations for behavior parity and avoid speculative additional changes.
-2. Freeze the six-work-package programme scope when source-level Definition of Done is met; move unrelated enhancements to a future backlog.
-3. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
+1. **Programme scope freeze:** all six approved work packages are Done for source-level scope. Do not add more UX/UI improvements or reopen completed packages unless a concrete critical/high-severity defect is found. Record unrelated ideas in a future backlog, not this programme.
+2. **Prepare for final user-led acceptance:** use the consolidated checklist below. The user has reserved browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks for this final stage. Do not perform production deployment or destructive/live data actions.
+3. After the user completes final acceptance, record actual results, failures, evidence, residual risks, and explicit disposition. Do not mark an unperformed test as passed.
 
-WP-UX01, WP-UX02, WP-UX03, WP-UX04, and WP-UX05 are Done for source-level scope. WP-UX06 is the only remaining work package. Do not reopen completed packages for cosmetic refinement absent a concrete material defect. Do not create additional work packages or ask for interim live testing.
+### Final user-led acceptance checklist
+
+- [ ] Desktop/tablet/mobile rendering, responsive dialogs/forms, table overflow, long names/IDs, chart layout.
+- [ ] Keyboard-only navigation, Tab/Shift+Tab containment, Escape close, focus entry/return, visible focus; screen-reader/assistive-technology behavior where available.
+- [ ] Light/dark theme and reduced-motion behavior.
+- [ ] All 13 forms and 15 independent dialog surfaces, including nested overlays and generated Controls Registry controls.
+- [ ] Portfolio/Project Register KPIs, filters, charts, empty states, first-eight chart explanation, and full table results.
+- [ ] Project Overview charts and text summaries, Module → Activity → Task hierarchy, progress/weighting, parent status/progress propagation.
+- [ ] Google identity, session refresh, role recognition, project assignments, and server-side permissions.
+- [ ] Users & Permissions CRUD, deactivate/reactivate, password reset visibility, and audit confirmation. Re-test the previously reported Add User persistence/verification mismatch, edit/delete/deactivate confirmation mismatch, stale ACTIVE UI status, and reset-password control for Google-only accounts.
+- [ ] Google Sheets persistence and consistency, including safe backup/restore only on a disposable test copy; do not use production data for destructive tests.
+- [ ] Scheduling, dependencies, Gantt, baselines, financial/EVM, procurement, reporting, exports, audit trail, rollback/restore/reconciliation.
+- [ ] Email delivery, trigger operation, report printing, client presentation generation and sharing.
+- [ ] Record each item as Pass, Fail, Not Tested, or Not Applicable with evidence and follow-up owner/action.
+
+**Final acceptance is not authorization for production deployment, paid services, destructive operations, or live database changes. Obtain separate explicit authorization before any such action.**
 
 ## Session closure template
 
@@ -894,7 +909,7 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 | WP-UX03 | **In Progress — user-approved scope** | Complete source-level closure evidence and document deferred technical verification as limitations, not test passes. |
 | WP-UX04 | **Done — source-level scope** | Final browser, responsive table, Chart.js, and assistive-technology acceptance remains reserved for final verification. |
 | WP-UX05 | **Done — source-level scope** | Preserve final acceptance limitations and known Users & Permissions defects. |
-| WP-UX06 | **In Progress** | Bounded performance/maintainability and regression review; no speculative optimization. |
+| WP-UX06 | **Done — source-level scope** | Actual browser profiling and Apps Script performance remain unverified and are not claimed. |
 
 ### Final acceptance boundary
 The user will perform browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks only at the final stage. Until then, these remain unperformed/unverified. Final acceptance must include responsive and keyboard behavior, themes/reduced motion, forms/dialogs/tables/charts, Google identity and role recognition, Users & Permissions CRUD/deactivation/reset-password behavior, persistence, Module → Activity → Task relationships and parent propagation, scheduling/Gantt, financial/procurement/reporting, audit/restore/reconciliation, email/triggers, printing, and presentation generation/sharing. Previously reported Users & Permissions defects remain open; UX source work must not be represented as fixing them.
@@ -934,3 +949,19 @@ Reread both tracking documents, verify branch/HEAD, then perform the WP-UX02 bou
 - Static verification passed **12/12** targeted assertions. No JavaScript parser/linter or runtime/browser test was performed.
 - Implementation commit: `9d2f7cdeeb0b9ca9b2fcff9205ce8056f3bcdbfe`; UX plan closure entry: `8db546522273c06ec9a9a9f7b77fe4ce485ecd57`.
 - Next: WP-UX06 bounded performance/maintainability and regression review, then scope freeze and final user-led operational acceptance.
+
+
+### WP-UX06 closure and programme scope freeze — 2026-12-18
+
+- **WP-UX06: Done — source-level optimization and maintainability scope complete.** No further optimization was justified by the bounded source review.
+- Reconciled 22 documented optimization/review increments and their historical deterministic old-versus-new parity evidence. Current source spot checks confirmed indexed/bounded render paths and the visibility-aware refresh loop remain present.
+- Current static inventory: 3 external script references, 8 event-listener registrations, 1 interval, 4 timeouts, 136 `innerHTML` assignments, 652 document selector calls, and 255 function declarations. These are source counts only, not runtime measurements. No new dependency or recurring timer was introduced.
+- Existing parity suites were not rerun in this pass because the repository has no test harness or fixture files. No browser profiler, Lighthouse, network waterfall, Apps Script runtime benchmark, or live Sheets performance test was performed.
+- UX plan closure entry committed as `ea10e693f7ed6acf8a926f9c7a1282255add2898`.
+- **Programme decision: all six approved work packages are Done for source-level scope. Scope is now frozen.** Future enhancements belong in a separate backlog and are not part of this modernization programme.
+- The only remaining programme stage is the user's final operational acceptance. Browser rendering, keyboard/screen-reader, mobile-device, actual Apps Script runtime, live Google Sheets/identity, and operational integration checks remain unperformed/unverified. The final checklist above is the authoritative record.
+- No production deployment, live database mutation, paid service, merge to `main`, or destructive test was performed or authorized.
+
+### Final continuation instruction
+
+Before any further step, reread this file and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, and determine whether the user is asking to begin final acceptance or to record a specific result. Do not resume cosmetic or speculative development after scope freeze. If the user is not ready for final acceptance, preserve the frozen source baseline and wait for the user's acceptance results.
