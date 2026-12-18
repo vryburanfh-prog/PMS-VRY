@@ -787,3 +787,8 @@ Validation: deterministic old-versus-new parity passed across 108 cases (nine re
 ### WP-UX06 continuation — Team Workload KPI aggregation (2026-12-18)
 
 Consolidated Workload view over-allocation counting and average active utilization into a single traversal of the resource-rollup collection. The existing truthy over-allocation predicate, numeric conversion/zero fallback, all-resource denominator, one-decimal rounding, and empty-list display remain unchanged. Five deterministic fixture cases passed, including empty and mixed-type data. No server/API, data, permission, or allocation-rule changes. Browser/runtime/live Sheets acceptance remains deferred.
+
+
+### WP-UX06 continuation — bounded Cross-Module Work rendering (2026-12-18)
+
+The Cross-Module Work panel previously materialized all matching records in a filtered array and then sliced the first 150 for display. The renderer now counts all matches while retaining only the first 150 rows in source order, avoiding an additional full-size intermediate array for large result sets. Active-project, module, risk-state, and search predicates, predicate semantics/order, empty state, 150-row display cap, row content/actions, and visible ordering are unchanged. Deterministic old-versus-new fixture parity covered filter combinations and 0/1/150/151/400 matches with identical counts and row identities/order. No API, server, data, permissions, or business rules changed. Browser/runtime/live Sheets checks remain deferred to final acceptance.
