@@ -625,3 +625,18 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Project Module Report export now requires explicit success, a project object with an ID, and a records array before generating the printable report. An incomplete response closes the reserved report window and displays a clear inspection/retry message rather than dereferencing missing project data or generating a misleading empty report.
 - Valid report generation, status aggregation, print layout, permission checks, and Apps Script API contract are unchanged.
 - Static source verification only; browser popup/print behavior and Apps Script runtime remain deferred.
+
+
+## WP-UX05 closure — source-level scope complete (2026-12-18)
+
+**Status: Done for source-level implementation and static review.**
+
+The work package now covers global announcements; user and operational form feedback; duplicate-submit prevention; native required/numeric/date constraint review; explicit async save/delete/review/archive/restore confirmations; request-state recovery; dashboard/workspace loaders; CSV and project-module report exports; financial/governance operations; workload and cross-module views; and client presentation loading, publishing, and dynamic output encoding.
+
+No server API contracts, stored data, permissions, or business rules were changed as part of the UX response-handling work. No live service calls or data changes were made.
+
+**Deferred final acceptance:** browser rendering and keyboard/screen-reader behavior; Apps Script runtime; Google Sheets persistence; email delivery; trigger operation; report printing; client presentation generation/sharing; and all real-user/role workflows. These remain unverified and are reserved for the user's final coordinated verification stage. Previously reported Users & Permissions defects remain open for that stage; WP-UX05 closure does not imply they are fixed.
+
+## WP-UX06 start — Frontend Performance and Maintainability (2026-12-18)
+
+**Status: In Progress.** Begin with a source-only baseline audit of index.html: asset loading strategy, large inline script organization, repeated DOM queries and render work, event-listener lifecycle, avoidable layout/reflow patterns, and maintainability hotspots. Do not introduce bundlers, paid services, new hosting, deployment changes, or broad rewrites. Preserve the single active branch and existing API/business behavior. Record static findings before making narrowly scoped optimizations.
