@@ -2122,6 +2122,17 @@ function auditProgressMethodWriteFailure_(ctx, projectId, previousMethod, reques
   } catch (auditError) { /* Preserve the original Project method write error. */ }
 }
 
+function auditWeightedRecalculationAuditFailure_(ctx, projectId, summary, originalError) {
+  try {
+    writeAuditLog_(ctx, 'WEIGHTED_RECALCULATION_AUDIT_FAILED', 'WBS_Schedule', projectId, null, {
+      Persistence_Stage: 'PROJECT_ROLLUP_COMPLETED_PRIMARY_AUDIT_FAILED',
+      Rollup_Completed: true,
+      Summary: summary || null,
+      Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'Weighted Project roll-up completed but its primary audit failed; inspect persisted Project roll-up and audit history before retrying.');
+  } catch (auditError) { /* Preserve the original recalculation audit error. */ }
+}
+
 function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -2195,7 +2206,12 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
     }
     throw error;
   }
-  writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
+  try {
+    writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
+  } catch (recalculationAuditError) {
+    auditWeightedRecalculationAuditFailure_(ctx, pid, summary, recalculationAuditError);
+    throw recalculationAuditError;
+  }
 
   return { success: true, summary: summary };
 }
