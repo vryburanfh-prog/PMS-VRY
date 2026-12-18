@@ -375,3 +375,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - The drawer remains non-modal navigation. Tab is intentionally not trapped, and open dialog Escape/Tab handling retains priority. No modal semantics or focus trap were introduced.
 - Static verification: inline JavaScript parses after temporary Apps Script template substitution; source checks confirm initial focus movement, Escape close, focus restoration, selection close, and no Tab trap. Actual browser focus order and keyboard operation remain untested.
 - WP-UX02 remains **In Progress** pending final source audit and runtime acceptance where available.
+
+
+
+### WP-UX02 final source audit — permission state and responsive drawer (2026-12-18)
+
+- Reconciled visible navigation state after role/permission context refresh: unauthorized project tabs lose stale `aria-current`; a visible view that is no longer authorized is replaced by an accessible fallback, or hidden when no permitted fallback exists. If access to the current project module is removed but Project Overview remains authorized, the workspace returns to Project Overview.
+- Added a desktop-breakpoint resize reset for the mobile drawer so a drawer opened on a narrow viewport does not reappear unexpectedly after resizing back from desktop. Existing non-modal navigation behavior is retained: no focus trap or dialog role was added.
+- Static source checks: drawer reset listener present; unauthorized active markers cleared; visible-view authorization reconciliation present; project-tab fallback present; JavaScript brace counts balanced. These are source checks, not browser or runtime acceptance.
+- No routing, server/API contract, authorization grants, data schema, Apps Script service calls, live Sheets, or production state changed. Existing server-side authorization gates were retained.
+- WP-UX02 remains **In Progress**. Remaining acceptance includes browser rendering, actual keyboard/focus behavior, role-change runtime behavior, responsive viewport testing, and applicable Apps Script integration verification; no such test is represented as passed by this source audit.
