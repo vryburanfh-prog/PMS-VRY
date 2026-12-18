@@ -751,3 +751,29 @@ test('Progress_Method update failure rereads persisted state, audits outcome, an
   assert.ok(body.indexOf('throw methodWriteError') < body.indexOf('summary = recalculateProjectProgressEngine_(pid)'));
   assert.match(extractFunction(code, 'auditProgressMethodWriteFailure_'), /Weighted roll-up was not started/);
 });
+
+
+test('weighted recalculation final audit failure records completed roll-up without masking audit error', () => {
+  let args;
+  const audit = sourceFunction(code, 'auditWeightedRecalculationAuditFailure_', {
+    writeAuditLog_: (...values) => { args = values; }
+  });
+  const summary = { actualProgress: 42 };
+  audit({}, 'PRJ-1', summary, new Error('Primary recalculation audit failed'));
+  assert.equal(args[1], 'WEIGHTED_RECALCULATION_AUDIT_FAILED');
+  assert.equal(args[5].Persistence_Stage, 'PROJECT_ROLLUP_COMPLETED_PRIMARY_AUDIT_FAILED');
+  assert.equal(args[5].Rollup_Completed, true);
+  assert.deepEqual(args[5].Summary, summary);
+  assert.equal(args[5].Error, 'Primary recalculation audit failed');
+  const bestEffort = sourceFunction(code, 'auditWeightedRecalculationAuditFailure_', {
+    writeAuditLog_: () => { throw new Error('Secondary audit failed'); }
+  });
+  assert.doesNotThrow(() => bestEffort({}, 'PRJ-1', summary, new Error('Original audit failure')));
+});
+
+test('weighted recalculation only returns success after primary audit and audits its failure', () => {
+  const body = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
+  assert.match(body, /try \{\s*writeAuditLog_\(ctx, 'RECALCULATE_PROGRESS'/);
+  assert.match(body, /catch \(recalculationAuditError\)[\s\S]*?auditWeightedRecalculationAuditFailure_\(ctx, pid, summary, recalculationAuditError\)[\s\S]*?throw recalculationAuditError/);
+  assert.ok(body.indexOf('throw recalculationAuditError') < body.indexOf('return { success: true, summary: summary }'));
+});
