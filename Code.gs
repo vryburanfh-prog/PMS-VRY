@@ -1519,6 +1519,29 @@ function apiSaveMainWbsLocked_(payload) {
  * Updates progress on an Activity (Sub_WBS) only while it is the executable leaf.
  * Task-bearing Activities remain derived from their active Tasks.
  */
+function auditLeafActivityProgressPartialFailure_(ctx, projectId, activityId, stage, previousRecord, attemptedPatch, persistedRecord, persistedReadSucceeded, rollupCompleted, originalError) {
+  try {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
+    writeAuditLog_(ctx, 'LEAF_ACTIVITY_PROGRESS_PARTIAL_FAILURE', 'WBS_Schedule', activityId,
+      clean(previousRecord), {
+        Project_ID: projectId,
+        Persistence_Stage: stage,
+        Attempted_Update: clean(attemptedPatch),
+        Persisted_Activity: clean(persistedRecord),
+        Persisted_State_Readable: Boolean(persistedReadSucceeded),
+        Project_Rollup_Completed: Boolean(rollupCompleted),
+        Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+      }, 'Leaf Activity progress update did not complete cleanly; inspect the Activity and Project roll-up before retrying.');
+  } catch (auditError) {
+    // Preserve the original Activity progress failure.
+  }
+}
+
 function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
   return withWbsExecutionMutationLock_(function () {
     if (!projectId || !subWbsId) throw new Error('Project_ID and Sub_WBS_ID are required.');
@@ -1573,9 +1596,33 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
 
     patch.Updated_By = ctx.email;
     patch.Updated_Date = getNowTimestamp_();
-    const result = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid, patch);
-    writeAuditLog_(ctx, 'UPDATE_LEAF_ACTIVITY_PROGRESS', 'WBS_Schedule', sid,
-      result.previous, result.updated, 'Updated executable leaf Activity progress');
+    const activityBefore = Object.assign({}, activity);
+    delete activityBefore._rowIndex;
+    let result = null;
+    try {
+      result = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid, patch);
+    } catch (activityWriteError) {
+      let persistedActivity = null;
+      let persistedReadSucceeded = false;
+      try {
+        persistedActivity = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid);
+        persistedReadSucceeded = Boolean(persistedActivity);
+      } catch (readError) {
+        // Persisted Activity state remains unknown; do not retry or compensate speculatively.
+      }
+      auditLeafActivityProgressPartialFailure_(ctx, pid, sid, 'ACTIVITY_PROGRESS_WRITE',
+        activityBefore, patch, persistedActivity, persistedReadSucceeded, false, activityWriteError);
+      throw activityWriteError;
+    }
+
+    try {
+      writeAuditLog_(ctx, 'UPDATE_LEAF_ACTIVITY_PROGRESS', 'WBS_Schedule', sid,
+        result.previous, result.updated, 'Updated executable leaf Activity progress');
+    } catch (activityAuditError) {
+      auditLeafActivityProgressPartialFailure_(ctx, pid, sid, 'ACTIVITY_PROGRESS_PRIMARY_AUDIT',
+        result.previous, patch, result.updated, true, false, activityAuditError);
+      throw activityAuditError;
+    }
 
     let rollupSummary;
     try {
