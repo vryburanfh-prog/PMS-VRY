@@ -557,3 +557,59 @@ test('Activity roll-up audit failure does not mask the original roll-up error', 
   assert.match(save, /catch \(rollupError\) \{\s*try \{\s*writeAuditLog_\(ctx, 'SUB_WBS_ROLLUP_FAILED'/);
   assert.match(save, /catch \(auditError\) \{[\s\S]*?throw rollupError;/);
 });
+
+
+test('Activity reparent compensates child Task references when pre-Activity audit fails', () => {
+  const save = extractFunction(code, 'apiSaveSubWbsLocked_');
+  const taskAudit = save.indexOf("stage = 'CHILD_TASK_AUDIT'");
+  const activityUpdate = save.indexOf("stage = 'ACTIVITY_UPDATE'");
+  assert.ok(taskAudit >= 0 && activityUpdate > taskAudit);
+  assert.match(save, /catch \(reparentError\)[\s\S]*?compensateActivityReparentTaskReferences_/);
+  assert.match(save, /throw reparentError/);
+});
+
+test('Activity reparent checks persisted Activity parent before compensating an uncertain save', () => {
+  const save = extractFunction(code, 'apiSaveSubWbsLocked_');
+  assert.match(save, /findRecordRowById_\(DB_CONFIG\.TABS\.SUB_WBS, 'Sub_WBS_ID', subWbsId\)/);
+  assert.match(save, /parentReadSucceeded && persistedParentId !== newParentId/);
+  assert.match(save, /else if \(!parentReadSucceeded\)[\s\S]*?were not changed again/);
+  assert.match(save, /ACTIVITY_REPARENT_PARTIAL_FAILURE/);
+});
+
+test('Activity reparent compensation verifies the restored child Task count', () => {
+  let auditArgs;
+  const compensate = sourceFunction(code, 'compensateActivityReparentTaskReferences_', {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities' } },
+    batchUpdateRecordsById_: () => 1,
+    writeAuditLog_: (...args) => { auditArgs = args; }
+  });
+  const result = compensate({}, 'ACT-1', 'PRJ-1', [
+    { Activity_ID: 'TSK-1' }, { Activity_ID: 'TSK-2' }
+  ], 'MOD-OLD', 'CHILD_TASK_AUDIT', new Error('Task audit failed'));
+  assert.equal(result.attempted, true);
+  assert.equal(result.completed, false);
+  assert.equal(result.expectedCount, 2);
+  assert.equal(result.changedCount, 1);
+  assert.equal(auditArgs[1], 'ACTIVITY_REPARENT_COMPENSATION_FAILED');
+});
+
+test('Activity reparent compensation success is explicitly counted', () => {
+  const compensate = sourceFunction(code, 'compensateActivityReparentTaskReferences_', {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities' } },
+    batchUpdateRecordsById_: () => 2,
+    writeAuditLog_: () => { throw new Error('Should not write compensation failure audit'); }
+  });
+  const result = compensate({}, 'ACT-1', 'PRJ-1', [
+    { Activity_ID: 'TSK-1' }, { Activity_ID: 'TSK-2' }
+  ], 'MOD-OLD', 'CHILD_TASK_AUDIT', new Error('Task audit failed'));
+  assert.equal(result.attempted, true);
+  assert.equal(result.completed, true);
+  assert.equal(result.changedCount, 2);
+});
+
+test('Activity reparent failure audit cannot mask the original error', () => {
+  const audit = sourceFunction(code, 'auditActivityReparentPartialFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit sheet unavailable'); }
+  });
+  assert.doesNotThrow(() => audit({}, 'ACT-1', 'PRJ-1', 'ACTIVITY_UPDATE', {}, new Error('Original update failure'), {}, 'MOD-OLD'));
+});
