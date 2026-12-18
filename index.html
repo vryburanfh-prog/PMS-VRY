@@ -2923,7 +2923,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
         const clickAttr = APP_STATE.ganttData.canEdit && r.type === 'TSK'
           ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
-          : (APP_STATE.ganttData.canEdit && r.type === 'SUB' && r.canQuickEdit
+          : (APP_STATE.ganttData.canEditLeafActivity && r.type === 'SUB' && r.canQuickEdit
             ? `onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
             : '');
 
@@ -2932,7 +2932,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div class="w-72 flex-shrink-0 px-3 py-1.5 border-r border-slate-200 truncate ${indent}" title="${escapeHtmlSafe_(r.id)}: ${escapeHtmlSafe_(r.label)}">
               <span class="font-mono text-[10px] text-slate-400 mr-1">${escapeHtmlSafe_(r.id)}</span>${escapeHtmlSafe_(r.label)}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
-              ${r.type === 'SUB' && APP_STATE.ganttData.canEdit ? (r.canQuickEdit
+              ${r.type === 'SUB' && APP_STATE.ganttData.canEditLeafActivity ? (r.canQuickEdit
                 ? `<button type="button" onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="ml-2 text-[10px] font-semibold text-indigo-700 underline">Edit progress</button>`
                 : '<span class="ml-2 text-[10px] text-slate-500">Progress from Tasks</span>') : ''}
             </div>
@@ -2942,7 +2942,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${r.bStart} → ${r.bEnd}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
-                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)${r.type === 'SUB' && !r.canQuickEdit ? ' — Progress calculated from Tasks' : (r.type === 'SUB' && r.canQuickEdit && APP_STATE.ganttData.canEdit ? ' — Click to edit leaf Activity progress' : '')}"
+                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)${r.type === 'SUB' && !r.canQuickEdit ? ' — Progress calculated from Tasks' : (r.type === 'SUB' && r.canQuickEdit && APP_STATE.ganttData.canEditLeafActivity ? ' — Click to edit leaf Activity progress' : '')}"
                   class="absolute top-4 h-3.5 ${barColor} rounded-sm shadow-sm flex items-center overflow-hidden"
                   style="left:${foreSpan.left}px; width:${foreSpan.width}px;">
                   <div class="h-full bg-black/20" style="width:${Math.min(100, r.actualPct)}%;"></div>
