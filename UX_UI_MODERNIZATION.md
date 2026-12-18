@@ -846,3 +846,9 @@ Static review confirmed the Portfolio charts intentionally compare the first eig
 Cross-Module Work retains its existing first-150-row rendering cap while counting all matching records and preserving source order. No pagination, truncation, or chart-scope change was introduced because this review did not provide measured evidence to justify changing established behavior.
 
 These are static source observations only, not browser viewport, keyboard, assistive-technology, chart-rendering, or performance benchmark results.
+
+### WP-UX05 / WP-UX06 continuation — Weekly Reports and Executive Dashboard output encoding (2026-12-18)
+
+- Source review found several API-backed text fields interpolated directly into HTML in the Weekly Reports cards and Executive Dashboard audit/portfolio tables. Added the existing HTML text encoder to Weekly Report form value attributes, report titles/periods/progress/content/lead/remarks, audit timestamp/actor/action/entity/summary, and executive portfolio project ID/name/status/latest-progress/over-allocation cells.
+- Preserved field selection, fallback labels, numeric formatting/calculations, row ordering, permission-gated actions, and existing layout. No API/server/data/permission/business-rule changes.
+- Static verification confirmed all identified dynamic text sinks in these two renderers use the established encoder. Encoder behavior was checked for ampersand, angle brackets, quotes, apostrophes, null, and ordinary text. This is a source-level output-encoding correction; browser rendering, Apps Script runtime, and live Sheets verification remain reserved for final acceptance.
