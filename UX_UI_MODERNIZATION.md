@@ -282,3 +282,15 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Static CSS inventory: 156 parsed rule blocks remain (from 159 before this edit); one canonical global table base and one table-header rule remain. Responsive table sizing and dark-theme overrides remain intact.
 - No markup, JavaScript, data logic, breakpoint, or theme behavior was intentionally changed. Browser/visual/runtime acceptance remains outstanding.
 - WP-UX01 remains **In Progress**. Next review: responsive breakpoint overlap and theme/reduced-motion consistency, with no broad rewrite absent verified cascade equivalence.
+
+
+### WP-UX01 continuation — responsive breakpoint, theme, and motion audit (2026-12-18)
+
+- Re-inspected the primary `index.html` stylesheet after the table/data-display cleanup. The primary stylesheet retains responsive scopes at 767px, 640px, and 420px, plus a reduced-motion preference query.
+- The 767px rules serve distinct layout concerns: app-shell/sidebar/header/table behavior and workspace action-toolbar behavior. The 640px rule is specific to the floating PMO tools panel. The 420px rules provide compact header, KPI, and main-content refinements. These scopes were not merged merely to reduce rule count.
+- An early max-767px fallback contains sidebar width/max-width and main padding declarations that are superseded for the current application shell by later responsive rules. It was retained because it can still function as a generic fallback for alternate markup; removing it without browser evidence would not be a justified improvement.
+- Reviewed light/dark theme layering. Repeated dark body/header/sidebar selectors have different importance, specificity, or effective background values; they are not all equivalent duplicates. Dedicated dark overrides remain for form controls, placeholders, tables, KPI cards, workspace sub-panels, and navigation.
+- Reduced-motion support remains present and globally overrides smooth scrolling and transition/animation durations. Focus-visible outlines remain defined. No contradictory reduced-motion rule was identified in the inspected primary stylesheet.
+- No source code was changed in this pass. This is an intentional audit outcome: no safe, user-visible improvement was substantiated by static cascade inspection.
+- Verification is limited to source inspection. No CSS parser/linter, browser rendering, visual regression, keyboard test, Apps Script runtime, or physical mobile-device test was performed.
+- WP-UX01 remains **In Progress**. Next review: inspect theme-token consumption and focus/contrast-sensitive selectors for concrete issues, preserving the existing light/dark and reduced-motion behavior. Do not flatten theme overrides solely to reduce selector count.
