@@ -1975,22 +1975,34 @@ function apiSaveActivity(payload) {
   });
 }
 
-function auditActivitySavePartialFailure_(ctx, activityId, projectId, stage, flags, error, previousRecord, attemptedRecord) {
+function auditActivitySavePartialFailure_(ctx, activityId, projectId, stage, flags, error, previousRecord, attemptedRecord, persistedActivity, activityReadSucceeded, dependencySnapshot, dependencyReadSucceeded) {
   // A Sheets write sequence is not transactional. Preserve a reconciliation breadcrumb
   // when the Task row, dependency synchronization, or roll-up fails partway through.
   try {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
     writeAuditLog_(ctx, 'ACTIVITY_SAVE_PARTIAL_FAILURE', 'WBS_Schedule', activityId,
       previousRecord || null, {
         Activity_ID: activityId,
         Project_ID: projectId,
         Persistence_Stage: stage,
         Activity_Save_Attempted: Boolean(flags && flags.activitySaveAttempted),
+        Activity_Save_Completed: Boolean(flags && flags.activitySaveCompleted),
+        Activity_Primary_Audit_Completed: Boolean(flags && flags.activityPrimaryAuditCompleted),
         Dependency_Sync_Started: Boolean(flags && flags.dependencySyncStarted),
         Dependency_Sync_Completed: Boolean(flags && flags.dependencySyncCompleted),
         Rollup_Completed: Boolean(flags && flags.rollupCompleted),
+        Persisted_Activity_Readable: Boolean(activityReadSucceeded),
+        Persisted_Activity: clean(persistedActivity),
+        Related_Dependencies_Readable: Boolean(dependencyReadSucceeded),
+        Related_Dependencies: (dependencySnapshot || []).map(clean),
         Attempted_Record: attemptedRecord || null,
         Error: String(error && error.message || error || 'Unknown error')
-      }, 'Partial Task save/dependency/roll-up failure; inspect related records before retrying');
+      }, 'Partial Task save/dependency/roll-up failure; inspect Task and dependency records before retrying');
   } catch (auditError) {
     // Never mask the original persistence error with a secondary audit failure.
   }
@@ -2107,6 +2119,8 @@ function apiSaveActivityLocked_(payload) {
 
   const failureFlags = {
     activitySaveAttempted: false,
+    activitySaveCompleted: false,
+    activityPrimaryAuditCompleted: false,
     dependencySyncStarted: false,
     dependencySyncCompleted: false,
     rollupCompleted: false
@@ -2116,11 +2130,17 @@ function apiSaveActivityLocked_(payload) {
     if (isUpdate) {
       failureFlags.activitySaveAttempted = true;
       const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
+      failureFlags.activitySaveCompleted = true;
+      persistenceStage = 'ACTIVITY_PRIMARY_AUDIT';
       writeAuditLog_(ctx, 'UPDATE_ACTIVITY', 'WBS_Schedule', actId, res.previous, res.updated, 'Updated schedule activity');
+      failureFlags.activityPrimaryAuditCompleted = true;
     } else {
       failureFlags.activitySaveAttempted = true;
       insertRecord_(DB_CONFIG.TABS.ACTIVITIES, record);
+      failureFlags.activitySaveCompleted = true;
+      persistenceStage = 'ACTIVITY_PRIMARY_AUDIT';
       writeAuditLog_(ctx, 'CREATE_ACTIVITY', 'WBS_Schedule', actId, null, record, 'Created schedule activity');
+      failureFlags.activityPrimaryAuditCompleted = true;
     }
   
     // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
@@ -2164,8 +2184,28 @@ function apiSaveActivityLocked_(payload) {
     });
     return { success: true, activity: record, rollSummary: rollSummary };
   } catch (saveError) {
+    let persistedActivity = null;
+    let activityReadSucceeded = false;
+    let dependencySnapshot = [];
+    let dependencyReadSucceeded = false;
+    try {
+      persistedActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId);
+      activityReadSucceeded = Boolean(persistedActivity);
+    } catch (readError) {
+      // Preserve unknown Task row state; never retry or compensate speculatively.
+    }
+    try {
+      dependencySnapshot = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (dependency) {
+        return String(dependency.Project_ID || '').trim() === record.Project_ID &&
+          String(dependency.Successor_ID || '').trim() === actId;
+      });
+      dependencyReadSucceeded = true;
+    } catch (readError) {
+      // Preserve unknown dependency state for controlled reconciliation.
+    }
     auditActivitySavePartialFailure_(ctx, actId, record.Project_ID, persistenceStage,
-      failureFlags, saveError, isUpdate ? existing : null, record);
+      failureFlags, saveError, isUpdate ? existing : null, record,
+      persistedActivity, activityReadSucceeded, dependencySnapshot, dependencyReadSucceeded);
     throw saveError;
   }
 }
