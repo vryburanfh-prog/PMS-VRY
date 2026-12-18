@@ -2107,6 +2107,21 @@ function auditProgressMethodRollbackFailure_(ctx, projectId, previousMethod, req
   } catch (auditError) { /* Preserve the original roll-up failure. */ }
 }
 
+function auditProgressMethodWriteFailure_(ctx, projectId, previousMethod, requestedMethod, persistedMethod, readSucceeded, originalError) {
+  try {
+    writeAuditLog_(ctx, 'PROGRESS_METHOD_CHANGE_WRITE_FAILED', 'Projects', projectId, {
+      Progress_Method: previousMethod
+    }, {
+      Requested_Progress_Method: requestedMethod,
+      Persisted_Progress_Method: persistedMethod,
+      Persistence_Stage: readSucceeded ? 'PROJECT_METHOD_WRITE_OUTCOME_READ' : 'PROJECT_METHOD_WRITE_OUTCOME_UNKNOWN',
+      Persisted_State_Readable: Boolean(readSucceeded),
+      Write_Outcome: !readSucceeded ? 'UNKNOWN' : (persistedMethod === requestedMethod ? 'REQUESTED_METHOD_PERSISTED' : (persistedMethod === previousMethod ? 'PREVIOUS_METHOD_REMAINS' : 'OTHER_METHOD_PERSISTED')),
+      Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'Progress_Method update threw; inspect the persisted Project method before retrying. Weighted roll-up was not started.');
+  } catch (auditError) { /* Preserve the original Project method write error. */ }
+}
+
 function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -2118,10 +2133,27 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const requestedMethod = newProgressMethod ? String(newProgressMethod).trim() : previousMethod;
   const methodChanged = requestedMethod !== previousMethod;
   if (methodChanged) {
-    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-      Progress_Method: requestedMethod,
-      Updated_At: getNowTimestamp_()
-    });
+    try {
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+        Progress_Method: requestedMethod,
+        Updated_At: getNowTimestamp_()
+      });
+    } catch (methodWriteError) {
+      let persistedMethod = null;
+      let persistedStateReadable = false;
+      try {
+        const persistedProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+        if (persistedProject) {
+          persistedMethod = String(persistedProject.Progress_Method || 'Approved Activity Weights').trim();
+          persistedStateReadable = true;
+        }
+      } catch (readError) {
+        // A failed reread leaves the write outcome unknown; do not guess or roll back.
+      }
+      auditProgressMethodWriteFailure_(ctx, pid, previousMethod, requestedMethod,
+        persistedMethod, persistedStateReadable, methodWriteError);
+      throw methodWriteError;
+    }
   }
 
   let summary;
