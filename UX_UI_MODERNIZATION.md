@@ -709,3 +709,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved the Escape/Tab early return, visible-overlay filtering, equal-z-index DOM ordering, mobile navigation behavior, topmost-dialog selection, and focus containment logic. No modal behavior, API, authorization, data, or business rule changed.
 - Static assertions passed for one style read per modal snapshot, a comparator with no computed-style reads, top-modal extraction, and the Escape/Tab guard. This reduces repeated style reads but is not a browser performance benchmark.
 - Final browser keyboard acceptance, nested-dialog stacking, screen-reader behavior, Apps Script runtime, and live Sheets checks remain deferred.
+
+
+### WP-UX06 continuation — Project Overview report hierarchy indexing (2026-12-18)
+
+- Reviewed the optional WBS section of Project Overview report generation. For every Module it previously filtered the full Activity/Sub-WBS array to find child Activities, then filtered the full Task/Activity array for each Activity and again for direct Module Tasks. This repeated hierarchy scans as report size grew.
+- Added one-pass indexes for Activities by parent Module, Tasks by parent Activity, and direct Module Tasks. Report row generation now reads the corresponding ordered buckets while traversing Modules.
+- Preserved the existing hierarchy labels, row field values, source-array order within each parent, direct-Task classification, string-based identifier matching, and behavior for records not reachable from the displayed Module hierarchy. No report fields, print layout, APIs, server code, stored data, permissions, or business rules changed.
+- Static assertions passed. A deterministic Node fixture compared the previous filtering algorithm with the indexed algorithm across multiple Modules, multiple Activities, nested Tasks, direct Module Tasks, and orphaned records; row membership and order were identical.
+- No browser report-print test or Apps Script runtime/live Sheets test was performed. Final acceptance should verify report output and printing with actual project data.
