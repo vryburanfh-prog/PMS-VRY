@@ -910,8 +910,67 @@ function assertPrivilegedWbsRole_(projectId, action) {
   return assertPermission_('WBS_Structure', action || 'edit', projectId);
 }
 
+function withWbsExecutionMutationLock_(callback) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(30000);
+  try {
+    return callback();
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
+/**
+ * Returns the authoritative execution mode for one Activity (Sub_WBS) using
+ * non-archived Task records. The Activity's own progress remains the leaf
+ * snapshot when no active Tasks exist.
+ */
+function getActivityExecutionState_(projectId, subWbsId) {
+  const pid = String(projectId || '').trim();
+  const sid = String(subWbsId || '').trim();
+  if (!pid || !sid) return null;
+  const activity = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid);
+  if (!activity || String(activity.Project_ID || '').trim() !== pid || isTruthySheetFlag_(activity.Is_Archived)) return null;
+  const activeTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (task) {
+    return String(task.Project_ID || '').trim() === pid &&
+      String(task.Sub_WBS_ID || '').trim() === sid &&
+      !isTruthySheetFlag_(task.Is_Archived);
+  });
+  const snapshot = {
+    Sub_WBS_ID: sid,
+    Parent_Main_WBS_ID: String(activity.Parent_Main_WBS_ID || '').trim(),
+    Planned_Progress: Number(activity.Planned_Progress) || 0,
+    Actual_Progress: Number(activity.Actual_Progress) || 0,
+    Status: String(activity.Status || '').trim(),
+    Actual_Start_Date: String(activity.Actual_Start_Date || '').trim(),
+    Actual_Finish_Date: String(activity.Actual_Finish_Date || '').trim()
+  };
+  return {
+    projectId: pid,
+    subWbsId: sid,
+    mode: activeTasks.length ? 'TASK_BEARING' : 'LEAF_ACTIVITY',
+    activeTaskCount: activeTasks.length,
+    activeTaskIds: activeTasks.map(function (task) { return String(task.Activity_ID || '').trim(); }),
+    activitySnapshot: snapshot
+  };
+}
+
+function auditActivityExecutionModeTransition_(ctx, subWbsId, beforeState, afterState, reason) {
+  if (!beforeState || !afterState || beforeState.mode === afterState.mode) return false;
+  writeAuditLog_(ctx, 'WBS_EXECUTION_MODE_TRANSITION', 'WBS_Schedule', subWbsId,
+    beforeState, afterState, reason || 'Activity execution mode changed');
+  return true;
+}
+
 /** Archive or restore a Main WBS, Sub WBS, or Activity. */
 function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, reason) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archiveFlag, reason);
+  });
+}
+
+function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archiveFlag, reason) {
   const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
   const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
   const type = String(recordType || '').toLowerCase();
@@ -919,10 +978,75 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   const cfg = types[type];
   const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
   assertRecordProjectOwnership_(existing, projectId, type + ' record');
-  const flag = archiveFlag ? 'TRUE' : 'FALSE';
-  const result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: flag });
-  writeAuditLog_(ctx, archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId, result.previous, result.updated, reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
-  return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
+  const pid = String(projectId).trim();
+  const isArchived = isTruthySheetFlag_(existing.Is_Archived);
+  const shouldArchive = Boolean(archiveFlag);
+  if (isArchived === shouldArchive) {
+    return { success: true, recordType: type, recordId: String(recordId), isArchived: shouldArchive, unchanged: true };
+  }
+
+  const beforeExecutionState = type === 'activity' && String(existing.Sub_WBS_ID || '').trim()
+    ? getActivityExecutionState_(pid, existing.Sub_WBS_ID)
+    : null;
+
+  if (shouldArchive) {
+    if (type === 'main') {
+      const activeSubs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(function (r) {
+        return String(r.Project_ID || '').trim() === pid &&
+          String(r.Parent_Main_WBS_ID || '').trim() === String(recordId).trim() &&
+          !isTruthySheetFlag_(r.Is_Archived);
+      });
+      const activeTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (r) {
+        return String(r.Project_ID || '').trim() === pid &&
+          String(r.Main_WBS_ID || '').trim() === String(recordId).trim() &&
+          !isTruthySheetFlag_(r.Is_Archived);
+      });
+      if (activeSubs.length || activeTasks.length) {
+        throw new Error('Cannot archive this Module while active Activities or Tasks remain. Archive its children first.');
+      }
+    } else if (type === 'sub') {
+      const activeTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (r) {
+        return String(r.Project_ID || '').trim() === pid &&
+          String(r.Sub_WBS_ID || '').trim() === String(recordId).trim() &&
+          !isTruthySheetFlag_(r.Is_Archived);
+      });
+      if (activeTasks.length) throw new Error('Cannot archive this Activity while active Tasks remain. Archive its Tasks first.');
+    }
+  } else {
+    if (type === 'sub') {
+      const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', existing.Parent_Main_WBS_ID);
+      assertRecordProjectOwnership_(parentMain, pid, 'Parent Module');
+      if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before restoring this Activity.');
+    } else if (type === 'activity') {
+      const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', existing.Main_WBS_ID);
+      assertRecordProjectOwnership_(parentMain, pid, 'Task parent Module');
+      if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before restoring this Task.');
+      const parentSubId = String(existing.Sub_WBS_ID || '').trim();
+      if (parentSubId) {
+        const parentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', parentSubId);
+        assertRecordProjectOwnership_(parentSub, pid, 'Task parent Activity');
+        if (isTruthySheetFlag_(parentSub.Is_Archived) ||
+            String(parentSub.Parent_Main_WBS_ID || '').trim() !== String(existing.Main_WBS_ID || '').trim()) {
+          throw new Error('Restore the Task parent Activity and verify its Module relationship before restoring this Task.');
+        }
+      }
+    }
+  }
+
+  const result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: shouldArchive ? 'TRUE' : 'FALSE' });
+  writeAuditLog_(ctx, shouldArchive ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId,
+    result.previous, result.updated, reason || (shouldArchive ? 'Archived WBS record' : 'Restored WBS record'));
+
+  let rollSummary = null;
+  if (type === 'main' || type === 'sub' || type === 'activity') {
+    rollSummary = recalculateProjectProgressEngine_(pid);
+  }
+  if (type === 'activity' && String(existing.Sub_WBS_ID || '').trim()) {
+    const afterExecutionState = getActivityExecutionState_(pid, existing.Sub_WBS_ID);
+    auditActivityExecutionModeTransition_(ctx, existing.Sub_WBS_ID, beforeExecutionState, afterExecutionState,
+      shouldArchive ? 'Task archived; Activity returned to leaf mode when no active Tasks remain' : 'Task restored; Activity returned to Task-bearing mode');
+  }
+  return { success: true, recordType: type, recordId: String(recordId), isArchived: shouldArchive, rollSummary: rollSummary };
 }
 
 /** Permanently delete a WBS record only when no dependent records remain. */
@@ -1152,12 +1276,33 @@ function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
 }
 
 function apiSaveActivity(payload) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveActivityLocked_(payload);
+  });
+}
+
+function apiSaveActivityLocked_(payload) {
   const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
   const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
+  if (isUpdate && String(existing.Project_ID || '').trim() !== String(payload.Project_ID || '').trim()) {
+    throw new Error('Cross-Project Task migration is not supported.');
+  }
+  if (isUpdate && isTruthySheetFlag_(existing.Is_Archived)) {
+    throw new Error('Archived Tasks must be restored before they can be edited.');
+  }
+
+  const affectedExecutionSubIds = Array.from(new Set([
+    isUpdate ? String(existing.Sub_WBS_ID || '').trim() : '',
+    String(payload.Sub_WBS_ID || '').trim()
+  ].filter(Boolean)));
+  const beforeExecutionStates = {};
+  affectedExecutionSubIds.forEach(function (subId) {
+    beforeExecutionStates[subId] = getActivityExecutionState_(payload.Project_ID, subId);
+  });
 
   if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
     throw new Error('Project ID and Activity Name are required.');
@@ -1178,6 +1323,17 @@ function apiSaveActivity(payload) {
   // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
   // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
   if (!payload.Main_WBS_ID) throw new Error('Select a Module for this Task.');
+  const activeParentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
+  assertRecordProjectOwnership_(activeParentMain, payload.Project_ID, 'Task parent Module');
+  if (isTruthySheetFlag_(activeParentMain.Is_Archived)) throw new Error('Tasks cannot be created or moved under an archived Module.');
+  if (payload.Sub_WBS_ID) {
+    const activeParentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+    assertRecordProjectOwnership_(activeParentSub, payload.Project_ID, 'Task parent Activity');
+    if (isTruthySheetFlag_(activeParentSub.Is_Archived) ||
+        String(activeParentSub.Parent_Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID).trim()) {
+      throw new Error('Tasks must reference an active Activity under the selected Module.');
+    }
+  }
   const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
     return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
   });
@@ -1271,6 +1427,11 @@ function apiSaveActivity(payload) {
   }
 
   const rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+  affectedExecutionSubIds.forEach(function (subId) {
+    const afterState = getActivityExecutionState_(record.Project_ID, subId);
+    auditActivityExecutionModeTransition_(ctx, subId, beforeExecutionStates[subId], afterState,
+      'Task create/update/reparent changed the Activity execution mode');
+  });
   return { success: true, activity: record, rollSummary: rollSummary };
 }
 
