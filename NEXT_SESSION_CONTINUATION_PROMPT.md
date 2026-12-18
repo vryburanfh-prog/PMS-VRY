@@ -428,3 +428,25 @@ Next bounded source action:
 6. Update the same tracking files and source audit. Keep WBS-LEAF-03/05 In Progress until the backend audit and regression DoD is complete; WBS-LEAF-04 remains blocked.
 
 Before proceeding, re-read all seven required records, verify branch pagination/HEAD/date/main comparison, and inspect current source. Do not create branches, merge, deploy, mutate live Sheets, change identities/roles, add paid services, or reopen WP-UX01–WP-UX06. Browser acceptance, Apps Script runtime, live Sheets and identity checks remain reserved for the user's final stage.
+
+## Latest checkpoint — Activity reparent compensation (2026-12-18)
+
+Current branch: pms-modernization/workspace-actions-and-compact-forms
+Source commit: 2c6b86c0f0bfc359ef3fbf2c8ea519bef8853c55
+Tested commit: 7c0bb70925b09633c1e9d155e012478afed24bf0
+Actions run 50318144486: 32/32 passed, 0 failed, 0 skipped, Node 20.
+
+Implementation:
+- apiSaveSubWbsLocked_ now guards Task-reference batch writes and per-Task audit writes during Activity reparent.
+- Best-effort compensation restores child Task Main_WBS_ID to the old Module and verifies changed-row count.
+- Uncertain Activity update failure rereads persisted Activity parent. Compensate only if still old; do not speculate if unreadable.
+- Added ACTIVITY_REPARENT_PARTIAL_FAILURE and ACTIVITY_REPARENT_COMPENSATION_FAILED audit helpers; original errors remain primary.
+
+Next bounded tasks:
+1. Audit Sub-WBS create/update insert/update followed by audit failure; add stage-aware best-effort audit while preserving original errors.
+2. Audit apiRecalculateWeightedProgressLocked_ rollback update and rollback-audit failures; do not mask original roll-up failure.
+3. Review WBS archive/delete roll-up and audit failure handling; preserve original errors and reconciliation visibility.
+4. Add regression tests and run existing free Actions workflow; inspect exact checkout SHA and TAP summary.
+5. Update the same tracking documents and verify branch/HEAD/date/main comparison/branch pagination.
+
+No merge, deployment, live Sheets mutation, identity changes, paid services, new branch, or WP-UX01–WP-UX06 reopening. User's final browser acceptance, Apps Script runtime and live Sheets/identity verification remain pending.
