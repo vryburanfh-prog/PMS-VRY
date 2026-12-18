@@ -334,3 +334,25 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - No business logic, DOM structure, API contract, data schema, routing, theme state, or breakpoint value was intentionally changed in this WP-UX01 token pass.
 - User acceptance disposition remains: browser rendering, actual keyboard navigation, and physical mobile-device acceptance were not performed and are accepted as limitations. This is not a claim that those tests passed.
 - **WP-UX01 status: Done — source-level implementation complete; user-accepted verification limitations retained as residual risk.** The Done decision closes the documented source-level work package scope and static checks; it does not represent runtime/browser/device test completion.
+
+
+### WP-UX02 source audit and first implementation — 2026-12-18
+
+**Baseline findings**
+- Portfolio navigation and permission-filtered project-module navigation are separate sidebar groups. Project identity is shown in the header selector, sidebar project title, and workspace header; the current module appears in the workspace heading. No explicit breadcrumb trail exists.
+- Top-level and project-tab active states were CSS-only and did not expose `aria-current` to assistive technology.
+- The mobile sidebar toggle had no accessible name, `aria-controls`, or `aria-expanded` state, and navigation selection did not explicitly close the drawer.
+- Clearing the selected project could hide the project navigation group while leaving the prior project workspace visible.
+
+**Implemented**
+- Added accessible name, `aria-controls`, and dynamic `aria-expanded` state to the mobile menu toggle.
+- Labeled portfolio and project-workspace navigation landmarks.
+- Exposed active top-level view and project tab through `aria-current="page"` and clear stale markers on selection changes.
+- Close the mobile drawer after a navigation selection.
+- When project selection is cleared, return to an accessible non-project view when available rather than leaving stale project content on screen. Existing access checks and server/API contracts remain intact.
+
+**Verification and limitations**
+- Full inline JavaScript parsed successfully after replacing the Apps Script template expression in a temporary parse-only copy; the committed template itself was not altered for this check.
+- Static source checks confirm the mobile toggle labels/state, navigation landmark labels, active-page markers, and project-clear fallback.
+- No browser, actual keyboard, responsive-device, Apps Script runtime, live Sheets, or account/role test was performed. These remain separate acceptance activities; no test pass is implied.
+- WP-UX02 remains **In Progress**. Continue with a navigation-context audit across all views, including page headings and project identity, then review mobile drawer focus/keyboard behavior without changing routing or authorization boundaries.
