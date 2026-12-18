@@ -608,3 +608,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Scoped CSV export now requires an explicit successful response with a string CSV payload before starting a download. An unsuccessful, empty, or malformed response displays an error and does not create a misleading empty download.
 - Existing API calls, payloads, permissions, business logic, and valid-response rendering were preserved. Transport failure handlers remain unchanged.
 - Static source checks only; no browser, Apps Script runtime, or live Sheets verification was performed.
+
+
+### WP-UX05 continuation — workload, project archive, and cross-module confirmations (2026-12-18)
+
+- Team Workload loader now requires explicit success and complete assignment/resource-rollup arrays before replacing the current state. An unsuccessful or malformed response displays an in-view error rather than leaving a permanent loading panel.
+- Team Workload save now requires explicit success and a returned assignment ID; updates additionally require the returned ID to match the edited assignment. This follows the current `apiSaveTeamWorkloadAssignment` contract, which returns `{ success: true, assignment: record }`.
+- Team Workload deletion now requires explicit success before refreshing the view; the API returns only `{ success: true }`, so no unsupported record-ID assertion was added.
+- Project archive/restore now validates explicit success, matching returned Project_ID, and the returned Is_Archived state against the requested operation before refreshing the portfolio.
+- Cross-module work panel now requires explicit success, an items array, and counts object before replacing its cached data; malformed responses now display an actionable in-panel error.
+- No API, payload, permission, stored data, audit behavior, or business rule changed. No automatic retry was introduced. Static source checks only; browser, Apps Script runtime, and live Sheets checks remain deferred.
