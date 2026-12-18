@@ -201,3 +201,79 @@ test('Progress Log submission is evidence-only and protects reviewed logs from t
   assert.match(review, /assertPermission_\('Progress', 'approve'/);
   assert.match(review, /applyApprovedProgressLogToExecutionTarget_/);
 });
+
+
+test('last active Task archive preserves the Activity leaf snapshot and audits the mode transition', () => {
+  const archive = extractFunction(code, 'apiSetWbsRecordArchivedLocked_');
+  assert.match(archive, /const beforeExecutionState = type === 'activity'/);
+  assert.match(archive, /activeTasks\.length\) throw new Error\('Cannot archive this Activity while active Tasks remain/);
+  assert.match(archive, /recalculateProjectProgressEngine_\(pid\)/);
+  assert.match(archive, /const afterExecutionState = getActivityExecutionState_/);
+  assert.match(archive, /auditActivityExecutionModeTransition_\(ctx, existing\.Sub_WBS_ID, beforeExecutionState, afterExecutionState/);
+  assert.match(archive, /Task archived; Activity returned to leaf mode when no active Tasks remain/);
+  assert.match(archive, /Task restored; Activity returned to Task-bearing mode/);
+});
+
+test('Activity reparent synchronizes child Task Module references with compensating recovery', () => {
+  const save = extractFunction(code, 'apiSaveSubWbsLocked_');
+  assert.match(save, /assertRecordProjectOwnership_\(parentMain, payload\.Project_ID/);
+  assert.match(save, /const isReparent = Boolean\(isUpdate && oldParentId !== newParentId\)/);
+  assert.match(save, /child Task has an inconsistent Project or Module reference/);
+  assert.match(save, /assertManualWbsWeightsAfterActivityReparent_/);
+  assert.match(save, /batchUpdateRecordsById_\(DB_CONFIG\.TABS\.ACTIVITIES/);
+  assert.match(save, /ACTIVITY_REPARENT_COMPENSATION_FAILED/);
+  assert.match(save, /REPARENT_TASK_WITH_ACTIVITY/);
+  assert.match(save, /REPARENT_SUB_WBS/);
+  assert.match(save, /recalculateProjectProgressEngine_\(record\.Project_ID\)/);
+});
+
+test('weighted roll-up calculates Task-bearing Activity and retains its last calculated leaf snapshot after final Task archive', () => {
+  const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+    findRecordRowById_: (tab, idCol, id) => tab === 'Projects' ? project : null,
+    getTableRecords_: tab => tables[tab] || [],
+    isActiveDependencyRecord_: () => true,
+    deriveWbsRollupStatus_: (items, previous) => items.every(item => item.Status === 'Completed') ? 'Completed' : 'In Progress',
+    deriveEmptyWbsParentStatus_: previous => ['On Hold', 'Cancelled', 'Closed'].includes(previous) ? previous : 'Not Started',
+    batchUpdateRecordsById_: (tab, idCol, updates) => {
+      (tables[tab] || []).forEach(row => {
+        const update = updates.find(item => String(item.id) === String(row[idCol]));
+        if (update) Object.assign(row, update.updates);
+      });
+    },
+    updateRecordById_: (tab, idCol, id, patch) => {
+      const row = (tables[tab] || []).find(item => String(item[idCol]) === String(id));
+      if (!row) throw new Error('Missing test row ' + id);
+      Object.assign(row, patch);
+      return { updated: row };
+    },
+    getNowTimestamp_: () => '2026-12-18T00:00:00Z'
+  });
+  const project = { Project_ID: 'PRJ-1', Progress_Method: 'Approved Activity Weights' };
+  const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE', WBS_Weight: 100, Status: 'In Progress' };
+  const activity = {
+    Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-1',
+    Is_Archived: 'FALSE', WBS_Weight: 100, Planned_Progress: 12, Actual_Progress: 8,
+    Status: 'Not Started', Actual_Start_Date: '2026-01-03', Actual_Finish_Date: ''
+  };
+  const task = {
+    Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1',
+    Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 70, Actual_Progress: 55,
+    Status: 'In Progress'
+  };
+  const tables = { Projects: [project], Main_WBS: [module], Sub_WBS: [activity], Activities: [task], Dependencies: [] };
+
+  rollup('PRJ-1');
+  assert.equal(activity.Planned_Progress, 70);
+  assert.equal(activity.Actual_Progress, 55);
+  assert.equal(activity.Status, 'In Progress');
+
+  task.Is_Archived = 'TRUE';
+  rollup('PRJ-1');
+  assert.equal(activity.Planned_Progress, 70);
+  assert.equal(activity.Actual_Progress, 55);
+  assert.equal(activity.Status, 'In Progress');
+  assert.equal(activity.Actual_Start_Date, '2026-01-03');
+  assert.equal(activity.Actual_Finish_Date, '');
+  assert.equal(module.Actual_Progress, 55);
+});
