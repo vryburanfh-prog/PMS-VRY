@@ -437,3 +437,10 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Improved long-value handling: project names, client names, manager names, and locations can wrap within bounded cell widths; project IDs, status/health values, and progress figures remain compact and readable without splitting key identifiers or percentages.
 - Preserved the existing table columns, sorting/filter behavior, action handlers, archive/edit logic, data values, and HTML escaping. No server/API or data changes were made.
 - Static source checks only; actual horizontal keyboard scrolling, narrow viewport rendering, screen-reader announcement, and light/dark contrast remain for the final coordinated browser acceptance stage. WP-UX04 remains **In Progress**.
+
+
+### WP-UX04 continuation — dashboard dark-theme contrast (2026-12-18)
+
+- Audited the dashboard and register theme rules after adding KPI/chart summaries and table regions. Added explicit dark-theme surfaces for portfolio and register panels, readable chart/register headings and chart summary text, and lighter semantic KPI value colors for dark backgrounds.
+- Preserved light-theme styling, KPI values, chart rendering, filters, table behavior, and all data/business logic. Theme selection and persistence behavior were not changed.
+- Static CSS/source review only. Actual light/dark visual contrast and theme-toggle behavior remain part of the final coordinated browser acceptance stage. WP-UX04 remains **In Progress** pending remaining source audit and verification.
