@@ -7909,15 +7909,20 @@ button, input, select, textarea { min-height: 2.25rem; }
       const activePid = APP_STATE.selectedProjectId || '';
       const allItems = res.items || [];
 
-      const filtered = allItems.filter(it => {
-        if (st.onlyActiveProject && activePid && it.projectId !== activePid) return false;
-        if (st.moduleFilter !== 'ALL' && it.module !== st.moduleFilter) return false;
-        if (st.riskFilter !== 'ALL' && it.riskState !== st.riskFilter) return false;
+      // Keep only the rows that can be rendered while still counting every match.
+      // This avoids allocating a second full-size array for large cross-work results.
+      const visibleItems = [];
+      let matchedCount = 0;
+      allItems.forEach(it => {
+        if (st.onlyActiveProject && activePid && it.projectId !== activePid) return;
+        if (st.moduleFilter !== 'ALL' && it.module !== st.moduleFilter) return;
+        if (st.riskFilter !== 'ALL' && it.riskState !== st.riskFilter) return;
         if (st.searchQuery) {
           const hay = (it.title + ' ' + it.projectId + ' ' + it.owner + ' ' + it.status + ' ' + it.module).toLowerCase();
-          if (hay.indexOf(st.searchQuery) === -1) return false;
+          if (hay.indexOf(st.searchQuery) === -1) return;
         }
-        return true;
+        matchedCount++;
+        if (visibleItems.length < 150) visibleItems.push(it);
       });
 
       const counts = res.counts || {};
@@ -7991,9 +7996,9 @@ button, input, select, textarea { min-height: 2.25rem; }
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              ${!filtered.length
+              ${!matchedCount
                 ? `<tr><td colspan="8" class="py-5 text-center text-slate-400">No items match the active filters.</td></tr>`
-                : filtered.slice(0, 150).map(it => {
+                : visibleItems.map(it => {
                     const badgeClass = it.riskState === 'OVERDUE'
                       ? 'bg-rose-100 text-rose-800'
                       : it.riskState === 'DUE_SOON'
