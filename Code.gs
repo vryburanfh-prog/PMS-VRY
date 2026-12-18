@@ -1179,6 +1179,28 @@ function apiSaveMainWbs(payload) {
   });
 }
 
+/**
+ * Records a reconciliation breadcrumb if a Module save persists but its audit fails.
+ * Module saves intentionally do not trigger immediate roll-up while manual sibling
+ * weights may be staged through the single-record editor.
+ */
+function auditMainWbsSavePartialFailure_(ctx, moduleId, projectId, stage, flags, error, previousRecord, attemptedRecord) {
+  try {
+    writeAuditLog_(ctx, 'MAIN_WBS_SAVE_PARTIAL_FAILURE', 'WBS_Schedule', moduleId, previousRecord || null, {
+      Main_WBS_ID: moduleId,
+      Project_ID: projectId,
+      Persistence_Stage: stage,
+      Module_Save_Attempted: Boolean(flags && flags.moduleSaveAttempted),
+      Module_Save_Completed: Boolean(flags && flags.moduleSaveCompleted),
+      Save_Audit_Completed: Boolean(flags && flags.saveAuditCompleted),
+      Attempted_Record: attemptedRecord || null,
+      Error: String(error && error.message || error || 'Unknown error')
+    }, 'Module save may be partially persisted; inspect the Module record before retrying');
+  } catch (auditError) {
+    // Preserve the original Module persistence/audit failure.
+  }
+}
+
 function apiSaveMainWbsLocked_(payload) {
   const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
   const isUpdate = Boolean(existing);
@@ -1235,12 +1257,27 @@ function apiSaveMainWbsLocked_(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, res.previous, res.updated, 'Updated Main WBS');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.MAIN_WBS, record);
-    writeAuditLog_(ctx, 'CREATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, null, record, 'Created Main WBS');
+  const failureFlags = { moduleSaveAttempted: false, moduleSaveCompleted: false, saveAuditCompleted: false };
+  let persistenceStage = isUpdate ? 'MODULE_UPDATE' : 'MODULE_INSERT';
+  try {
+    if (isUpdate) {
+      failureFlags.moduleSaveAttempted = true;
+      const res = updateRecordById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID, record);
+      failureFlags.moduleSaveCompleted = true;
+      persistenceStage = 'MODULE_AUDIT';
+      writeAuditLog_(ctx, 'UPDATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, res.previous, res.updated, 'Updated Main WBS');
+    } else {
+      failureFlags.moduleSaveAttempted = true;
+      insertRecord_(DB_CONFIG.TABS.MAIN_WBS, record);
+      failureFlags.moduleSaveCompleted = true;
+      persistenceStage = 'MODULE_AUDIT';
+      writeAuditLog_(ctx, 'CREATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, null, record, 'Created Main WBS');
+    }
+    failureFlags.saveAuditCompleted = true;
+  } catch (saveError) {
+    auditMainWbsSavePartialFailure_(ctx, record.Main_WBS_ID, record.Project_ID, persistenceStage,
+      failureFlags, saveError, existing, record);
+    throw saveError;
   }
 
   return { success: true, mainWbs: record };
@@ -1516,8 +1553,12 @@ function apiSaveSubWbsLocked_(payload) {
   try {
     rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
   } catch (rollupError) {
-    writeAuditLog_(ctx, 'SUB_WBS_ROLLUP_FAILED', 'WBS_Schedule', record.Sub_WBS_ID,
-      existing || null, record, 'Activity was saved but Project roll-up failed: ' + rollupError.message);
+    try {
+      writeAuditLog_(ctx, 'SUB_WBS_ROLLUP_FAILED', 'WBS_Schedule', record.Sub_WBS_ID,
+        existing || null, record, 'Activity was saved but Project roll-up failed: ' + String(rollupError && rollupError.message || rollupError));
+    } catch (auditError) {
+      // Preserve the original roll-up failure if the secondary audit write also fails.
+    }
     throw rollupError;
   }
   return { success: true, subWbs: record, rollSummary: rollSummary, reparentedTaskCount: isReparent ? childTasks.length : 0 };
