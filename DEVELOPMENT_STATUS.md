@@ -681,3 +681,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - The table renderer currently replaces the table body for a changed filtered result. This is intentional: the visible row set and row-level Open actions change with the filter, and no stable keyed-row reconciliation layer exists. Introducing one solely to avoid the table-body replacement would add state/focus/event-handler complexity without a demonstrated benefit at the current scale.
 - Confirmed that project identifiers, names, client/manager values, status/health labels, and row action arguments continue through the existing HTML/JavaScript escaping helpers. Empty results retain the explicit “No matching projects found” row. The current filtered order remains the source for the first-eight-project progress chart.
 - No table DOM rewrite was made. Keep this as a measured design decision rather than introducing speculative virtualization or row-diffing. Browser responsiveness, keyboard focus after filtering, horizontal overflow, and larger-portfolio performance remain final-acceptance checks.
+
+
+### WP-UX06 continuation — modal keyboard event hot-path optimization (2026-12-18)
+
+- Reviewed the shared document-level modal keydown handler. It previously queried visible modal overlays, measured their z-index values, sorted them, and allocated the auxiliary-modal ID Set for every key press, including ordinary typing and navigation keys.
+- Added an early return for keys other than Escape and Tab before any modal DOM query or computed-style work. Hoisted the auxiliary-modal ID Set to one shared constant rather than recreating it for each relevant key event.
+- Preserved Escape handling for mobile navigation and open dialogs, topmost-modal ordering, Tab/Shift+Tab focus containment, and the existing auxiliary-dialog list. No modal structure, focus rules, authorization, APIs, or business behavior changed.
+- Static source assertions passed: the key guard precedes modal queries; the Set is declared once; Escape and Tab paths remain present. No browser, keyboard, screen-reader, Apps Script runtime, or live Sheets verification was performed.
+- Final acceptance should verify Escape and Tab behavior across nested dialogs, mobile drawer interaction, and keyboard navigation in the deployed web app.
