@@ -249,3 +249,29 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 **Next action:** inspect permanent WBS deletion and Progress Log approval/application paths, then implement the next guarded backend increment. Do not begin WBS-LEAF-04 UI before WBS-LEAF-03 backend and source-level regression coverage are complete.
 
 **Repository checkpoint:** development branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `9a077aa3015667f489c34d0de70ce6d38fa8040d`; `main` remains untouched.
+
+## WBS-LEAF-03 implementation increment — permanent-delete history guards (2026-12-18)
+
+**Source commit:** `9bf71b225e39d0da035de2fee3c9b41d3c28d2b5`  
+**Changed source:** `Code.gs` (blob `f4c4d297db074b38de0ece47e84cf93bb0418fc8`)
+
+- Wrapped `apiDeleteWbsRecord` in the shared WBS execution mutation lock and moved its implementation to `apiDeleteWbsRecordLocked_`.
+- Module permanent deletion is blocked while any Activity, Task, or Progress Log references the Module.
+- Activity permanent deletion is blocked while any child Task or Progress Log references the Activity.
+- Task permanent deletion is blocked while any Progress Log or schedule dependency references the Task. Dependency references are checked regardless of active/inactive state so historical dependency records are not orphaned.
+- Existing archive workflows remain the safe retention path. Successful permanent deletion now triggers Project roll-up recalculation; roll-up failure is recorded in existing Audit_Logs and surfaced to the caller.
+- No schema/header, ID, role policy, UI, or live data changes were made.
+
+### Verification
+- Full `Code.gs` compiled with JavaScript `new Function(source)`: passed.
+- Static assertions passed for lock wrapper, all three Progress Log reference guards, dependency-history guard, recalculation and failure audit.
+- No Apps Script runtime, live Sheets, identity/role, browser, concurrency, or deployment test was performed. No live data was changed.
+
+### WBS-LEAF-03 remaining
+- Complete Module save/weight mutation behavior without breaking the manual-weight workflow; inspect all remaining Task save and Gantt quick-update recalculation/locking paths.
+- Add focused source-level tests for Progress Log application authorization, leaf-mode transition, idempotency and stale cumulative snapshots; current source paths were inspected and existing review/apply separation is retained.
+- Add broader zero-cost source-level regression coverage before WBS-LEAF-03 closure.
+
+**Next action:** audit the remaining progress/schedule mutation entry points and the Module save path; preserve the manual allocation rule that sibling weights must total exactly 100% and must never be auto-normalized.
+
+**Repository checkpoint:** development branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `9bf71b225e39d0da035de2fee3c9b41d3c28d2b5`; `main` remains untouched.
