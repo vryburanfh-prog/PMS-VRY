@@ -43,6 +43,7 @@ The binding rules are documented in [WBS_LEAF_EXECUTION_CONTRACT.md](WBS_LEAF_EX
 - Activity-only Progress Logs apply only after approval and only while the Activity remains a leaf; repeated application is idempotent and stale snapshots cannot overwrite newer applied progress.
 - Parent archive is blocked while active children remain; reparenting must maintain a valid parent chain and preserve IDs/history.
 - Existing weighting methods/fallbacks and current Cancelled/Closed status meanings are retained. Empty Modules/Projects resolve to 0% rather than stale values or false completion.
+- The current Activity/Sub WBS record has no quantity fields. Activity-leaf progress is percentage-based; Activity-log quantity remains evidence only. Quantity-based Task calculations remain unchanged, while Activity-level weighting uses the existing WBS-weight fallback.
 - All progress/tree mutations trigger roll-up under a server-side mutation guard; existing role ceilings, project scope and audit controls remain authoritative.
 
 ## 4. Target business rules
