@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -1164,4 +1165,42 @@ test('Task save failure audit distinguishes roll-up from execution-mode transiti
   const fn = extractFunction(code, 'apiSaveActivityLocked_');
   assert.match(fn, /persistenceStage = 'EXECUTION_MODE_TRANSITION_AUDIT'/);
   assert.match(fn, /executionModeTransitionAuditCompleted = true/);
+});
+
+
+test('Project Progress report exposes current WBS roll-up separately from historical Progress Log records', () => {
+  const report = sourceFunction(code, 'apiGetProjectModuleReportData', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates', MILESTONES: 'Milestones' } },
+    assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.test' }),
+    findRecordRowById_: () => ({
+      Project_ID: 'PRJ-1', Project_Name: 'Test Project',
+      Overall_Planned_Progress: 62.5, Overall_Actual_Progress: 48.25,
+      Progress_Method: 'Duration-Based Weighting'
+    }),
+    getTableRecords_: tab => tab === 'Progress_Updates'
+      ? [{ Log_ID: 'LOG-1', Project_ID: 'PRJ-1', Reported_Progress_Pct: 30, Approval_Status: 'Submitted' }]
+      : [],
+    normalizeRoleName_: role => role,
+    Utilities: { formatDate: () => '2026-12-18 12:00' }
+  });
+
+  const result = report('PRJ-1', 'Project Progress');
+  assert.equal(result.currentProgress.actual, 48.25);
+  assert.equal(result.currentProgress.planned, 62.5);
+  assert.equal(result.currentProgress.method, 'Duration-Based Weighting');
+  assert.equal(result.currentProgress.source, 'Project WBS roll-up');
+  assert.equal(result.records.length, 1);
+  assert.equal(result.records[0].Reported_Progress_Pct, 30);
+  assert.equal(result.records[0].Approval_Status, 'Submitted');
+
+  const milestones = report('PRJ-1', 'Milestones');
+  assert.equal(milestones.currentProgress, null);
+});
+
+test('Project Progress print report labels current WBS progress and identifies detailed rows as log history', () => {
+  assert.match(html, /Current Project WBS Progress/);
+  assert.match(html, /res\.currentProgress\.actual/);
+  assert.match(html, /res\.currentProgress\.planned/);
+  assert.match(html, /Progress Log history/);
+  assert.match(html, /historical evidence/);
 });
