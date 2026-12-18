@@ -111,7 +111,7 @@ This status snapshot supersedes earlier sequencing notes and historical “next 
 | Work package | Current status | Closure focus |
 |---|---|---|
 | WP-UX01 — Design system and CSS consolidation | **Done — source-level scope** | User-accepted browser, keyboard, and physical mobile verification limitations remain explicit residual risks for final acceptance. |
-| WP-UX02 — Navigation and workspace redesign | **In Progress** | Complete the bounded source-level navigation/access-state closure review; preserve existing authorization boundaries. |
+| WP-UX02 — Navigation and workspace redesign | **Done — source-level scope** | Final browser, keyboard, responsive viewport, and Apps Script role-change verification remains reserved for the user's final acceptance stage. |
 | WP-UX03 — Standardized modal and form architecture | **In Progress — user-approved scope** | Source inventory and consistency audit substantially completed; retain the user's acceptance of deferred browser/runtime checks as limitations, not test passes. |
 | WP-UX04 — Dashboard, tables and data visualization | **In Progress** | Complete dashboard data consistency, chart edge-case, table usability, and source regression review. |
 | WP-UX05 — Notifications, validation and accessibility | **Done — source-level scope** | Browser, Apps Script runtime, live data, email, trigger, printing, and role workflows remain for final acceptance; known Users & Permissions defects remain open. |
@@ -884,3 +884,24 @@ These are static source observations only, not browser viewport, keyboard, assis
 - Reviewed the Project Overview KPI and generic workspace-scope output after the Weekly Reports / Executive Dashboard encoding pass. Pending/total deliverable counts and open risk/issue counts were directly interpolated into HTML; these are now normalized to numeric values (existing missing-value fallback of zero) and HTML-encoded before rendering. The generic workspace scope now encodes the tab label, Project_ID, and Project_Name.
 - Preserved KPI meanings, zero fallback, existing progress calculations, hierarchy filters, labels, and workspace behavior. No server/API, data, permission, or business-rule changes.
 - Static source assertions confirmed the targeted KPI and scope values are normalized/encoded. This is source-level validation only; browser rendering, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
+
+
+### WP-UX02 source-level closure review — 2026-12-18
+
+**Decision: Done — source-level implementation and review complete.** This closes the approved source-level work package; it does not claim browser, keyboard, mobile-device, or live Apps Script runtime acceptance.
+
+Review covered the active `index.html`, `Security.gs`, and relevant `Code.gs` authorization context:
+- Mobile navigation toggle exposes and updates its accessible name and `aria-expanded` state; opening moves focus into the drawer; closing by selection, Escape, or responsive reset restores/normalizes state.
+- The desktop breakpoint resets the mobile drawer state so returning to a narrow viewport does not expose a stale open drawer.
+- Portfolio, Project Register, Users & Permissions, and project-module navigation visibility are derived from explicit `pageAccess` values. Unauthorized project tabs are hidden and lose `aria-current`.
+- Current workspace and selected project tab are reconciled against the latest access context; project selection is checked against the assigned-project collection.
+- Server-side `getRolePageAccess_()` provides the Project Overview page for known system roles, consistent with the workspace-entry guard. Server-side page access and project assignment checks remain in place; no client-side permission grant or server authorization change was made.
+- Session-context refresh reapplies role navigation; role/assignment changes trigger portfolio refresh and project-scope reconciliation.
+
+**Static verification:** 12/12 targeted source assertions passed across the mobile drawer, ARIA/focus state, Escape handling, responsive reset, role-aware navigation, selected-view/tab reconciliation, assigned-project validation, and server-side page/assignment guards. Source references reviewed: `index.html` blob `1aa1cc5c418b512d98012a2dfeba50f84d19bd74`, `Security.gs` blob `579f970c63a27a39c3f1b880cf6d37a079d4ac60`, and `Code.gs` blob `f0ad7016d1ee5e6187ba498ef7f5db1e50746a77`.
+
+**Limitations retained:** no JavaScript parser/linter, browser rendering, actual keyboard execution, physical mobile-device test, live Google identity/role-change test, Apps Script runtime, or live Sheets verification was performed. These are reserved for the final coordinated acceptance stage. Static assertions are not runtime tests.
+
+No application source code changed in this closure review. No API, routing contract, permission rule, project assignment, data, or business logic changed.
+
+**Next work package:** WP-UX03 final source-level closure review, then WP-UX04 and WP-UX06. Keep the programme scope frozen to the six approved work packages.
