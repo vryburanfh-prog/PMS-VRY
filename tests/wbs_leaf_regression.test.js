@@ -464,7 +464,10 @@ test('baseline capture audits an insert failure and preserves the original error
     getNowTimestamp_: () => '2026-12-18T00:00:00Z',
     isActiveDependencyRecord_: () => true,
     insertRecord_: () => { throw new Error('Baseline insert failed'); },
-    writeAuditLog_: (...args) => audits.push(args)
+    writeAuditLog_: (...args) => audits.push(args),
+    auditProjectBaselinePartialFailure_: sourceFunction(code, 'auditProjectBaselinePartialFailure_', {
+      writeAuditLog_: (...args) => audits.push(args)
+    })
   });
   const audits = [];
   assert.throws(() => handler('PRJ-1', 'Approved Baseline', ''), /Baseline insert failed/);
@@ -493,7 +496,12 @@ test('baseline capture audits an audit-write failure after the baseline row is i
     writeAuditLog_: (...args) => {
       audits.push(args);
       if (args[1] === 'CREATE_BASELINE') throw new Error('Creation audit unavailable');
-    }
+    },
+    auditProjectBaselinePartialFailure_: sourceFunction(code, 'auditProjectBaselinePartialFailure_', {
+      writeAuditLog_: (...args) => {
+        audits.push(args);
+      }
+    })
   });
   assert.throws(() => handler('PRJ-1', 'Approved Baseline', ''), /Creation audit unavailable/);
   assert.equal(inserted.length, 1);
@@ -513,4 +521,11 @@ test('baseline partial-failure audit cannot mask the original failure', () => {
   assert.doesNotThrow(() => audit({}, 'BL-001', 'PRJ-1', 'BASELINE_AUDIT', {
     baselineInsertAttempted: true, baselineInsertCompleted: true, baselineAuditCompleted: false
   }, new Error('Creation audit unavailable'), { Revision_Number: 1 }));
+});
+
+
+test('leaf Activity progress preserves the original roll-up error if failure auditing also fails', () => {
+  const handler = extractFunction(code, 'apiUpdateLeafActivityProgress');
+  assert.match(handler, /catch \(err\) \{\s*try \{\s*writeAuditLog_\(ctx, 'LEAF_ACTIVITY_PROGRESS_ROLLUP_FAILED'/);
+  assert.match(handler, /catch \(auditError\) \{[\s\S]*?throw err;/);
 });
