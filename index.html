@@ -1407,34 +1407,60 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         if (method === 'Duration-Based Weighting') return Math.max(0, Number(item.baselineDuration ?? item.Baseline_Duration) || 0);
         return Math.max(0, Number(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight)) || 0);
       };
+
+      // Build hierarchy indexes once; avoid rescanning all Activities for every Module/Activity row.
+      const subsByParent = new Map();
+      const activitiesBySub = new Map();
+      const directActivitiesByMain = new Map();
+      const mainPeerBasisTotals = new Map();
+      const activityBasisTotalsBySub = new Map();
+      const addToTotal = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
+      subs.forEach(sub => {
+        const parentId = String(sub.parentId);
+        if (!subsByParent.has(parentId)) subsByParent.set(parentId, []);
+        subsByParent.get(parentId).push(sub);
+        addToTotal(mainPeerBasisTotals, parentId, basis(sub, false));
+      });
+      activities.forEach(activity => {
+        const subId = String(activity.subWbsId || '').trim();
+        if (subId) {
+          if (!activitiesBySub.has(subId)) activitiesBySub.set(subId, []);
+          activitiesBySub.get(subId).push(activity);
+          addToTotal(activityBasisTotalsBySub, subId, basis(activity, true));
+          return;
+        }
+        const linkedSub = subById.get(subId);
+        const mainId = String(activity.mainWbsId || (linkedSub && linkedSub.parentId) || '');
+        if (!directActivitiesByMain.has(mainId)) directActivitiesByMain.set(mainId, []);
+        directActivitiesByMain.get(mainId).push(activity);
+        addToTotal(mainPeerBasisTotals, mainId, basis(activity, true));
+      });
+
       const mainPeerShare = (item, mainId, isActivity) => {
-        const peers = subs.filter(x => String(x.parentId) === String(mainId)).concat(activities.filter(x => {
-          const linkedSub = subById.get(String(x.subWbsId || ''));
-          return !String(x.subWbsId || '').trim() && String(x.mainWbsId || (linkedSub && linkedSub.parentId) || '') === String(mainId);
-        }));
-        const total = peers.reduce((sum, peer) => sum + basis(peer, Boolean(peer.activityId || peer.id && peer.mainWbsId)), 0);
+        const total = mainPeerBasisTotals.get(String(mainId)) || 0;
         return total > 0 ? basis(item, isActivity) / total : 0;
       };
-      const effectiveActivityWeight = a => {
-        const sub = subById.get(String(a.subWbsId || ''));
-        const mainId = String(a.mainWbsId || (sub && sub.parentId) || '');
-        const m = byId.get(mainId);
-        if (!m) return Number(a.weight) || 0;
-        const mainWeight = effectiveMainWeight(m);
-        if (method === 'Manually Approved WBS Weights') return mainWeight * (sub ? Number(sub.weight || 0) / 100 : 1) * (Number(a.weight || 0) / 100);
+      const effectiveMainWeight = (() => {
+        const mainBasisTotal = main.reduce((sum, item) => sum + basis(item, false), 0);
+        return item => method === 'Manually Approved WBS Weights'
+          ? (Number(item.weight) || 0)
+          : (mainBasisTotal > 0 ? basis(item, false) / mainBasisTotal * 100 : 0);
+      })();
+      const effectiveActivityWeight = activity => {
+        const sub = subById.get(String(activity.subWbsId || ''));
+        const mainId = String(activity.mainWbsId || (sub && sub.parentId) || '');
+        const parent = byId.get(mainId);
+        if (!parent) return Number(activity.weight) || 0;
+        const mainWeight = effectiveMainWeight(parent);
+        if (method === 'Manually Approved WBS Weights') return mainWeight * (sub ? Number(sub.weight || 0) / 100 : 1) * (Number(activity.weight || 0) / 100);
         if (sub) {
           const subShare = mainPeerShare(sub, mainId, false);
-          const siblings = activities.filter(x => String(x.subWbsId || '') === String(sub.id));
-          const activityShare = siblings.reduce((sum, x) => sum + basis(x, true), 0);
-          return mainWeight * subShare * (activityShare > 0 ? basis(a, true) / activityShare : 0);
+          const activityBasisTotal = activityBasisTotalsBySub.get(String(sub.id)) || 0;
+          return mainWeight * subShare * (activityBasisTotal > 0 ? basis(activity, true) / activityBasisTotal : 0);
         }
-        return mainWeight * mainPeerShare(a, mainId, true);
+        return mainWeight * mainPeerShare(activity, mainId, true);
       };
       const earned = (weight, progress) => Number(weight || 0) * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
-      const mainBasisTotal = main.reduce((sum, item) => sum + basis(item, false), 0);
-      const effectiveMainWeight = item => method === 'Manually Approved WBS Weights'
-        ? (Number(item.weight) || 0)
-        : (mainBasisTotal > 0 ? basis(item, false) / mainBasisTotal * 100 : 0);
 
       if (selected === 'ALL_MAIN') {
         return main.map(x => { const w = effectiveMainWeight(x); return { id: x.id, name: x.name || x.id, level: 'Module', weight: w, earned: earned(w, x.progress), progress: Number(x.progress) || 0, status: x.status || '' }; });
@@ -1443,7 +1469,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const id = selected.slice(5);
         const m = byId.get(id);
         if (!m) return [];
-        const childSubs = subs.filter(x => String(x.parentId) === id);
+        const childSubs = subsByParent.get(id) || [];
         const rows = [];
         const mainWeight = effectiveMainWeight(m);
         childSubs.forEach(sub => {
@@ -1452,14 +1478,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         });
         // Level 2 direct Tasks are peers of Activity under the selected Module.
         // Tasks linked to a Activity are Level 3 and appear only when that Activity is selected.
-        activities.filter(a => {
-          const linkedSubId = String(a.subWbsId || '').trim();
-          const linkedSub = linkedSubId ? subById.get(linkedSubId) : null;
-          const activityMainId = String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '').trim();
-          return activityMainId === id && !linkedSubId;
-        }).forEach(a => {
-          const effectiveWeight = effectiveActivityWeight(a);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Task', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' });
+        (directActivitiesByMain.get(id) || []).forEach(activity => {
+          const effectiveWeight = effectiveActivityWeight(activity);
+          rows.push({ id: activity.id, name: activity.name || activity.id, level: 'Level 2 Task', weight: effectiveWeight, earned: earned(effectiveWeight, activity.progress), progress: Number(activity.progress) || 0, status: activity.status || '' });
         });
         return rows;
       }
@@ -1467,9 +1488,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const id = selected.slice(4);
         const sub = subById.get(id);
         if (!sub) return [];
-        return activities.filter(a => String(a.subWbsId) === id).map(a => {
-          const effectiveWeight = effectiveActivityWeight(a);
-          return { id: a.id, name: a.name || a.id, level: 'Level 3 Task', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' };
+        return (activitiesBySub.get(id) || []).map(activity => {
+          const effectiveWeight = effectiveActivityWeight(activity);
+          return { id: activity.id, name: activity.name || activity.id, level: 'Level 3 Task', weight: effectiveWeight, earned: earned(effectiveWeight, activity.progress), progress: Number(activity.progress) || 0, status: activity.status || '' };
         });
       }
       return [];
