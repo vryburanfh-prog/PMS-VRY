@@ -8184,14 +8184,17 @@ function openClientDeckModal() {
 
   PMS_SERVER_RUN
     .withSuccessHandler(res => {
-      if (!res || !res.success) return;
+      if (!res || res.success !== true || !Array.isArray(res.mainWbs) || !Array.isArray(res.subWbs) || !Array.isArray(res.decks)) {
+        document.getElementById('deck-history-list').innerHTML = '<div class="text-rose-600">The server did not return complete presentation scope and history data. Reopen this panel or inspect access before retrying.</div>';
+        return;
+      }
       DECK_SCOPE_CACHE_ = res;
       renderDeckWbsCheckboxes_();
       renderDeckHistoryList_();
     })
     .withFailureHandler(err => {
       document.getElementById('deck-history-list').innerHTML =
-        `<div class="text-rose-600">Failed to load scope options: ${err && err.message ? err.message : err}</div>`;
+        `<div class="text-rose-600">Failed to load scope options: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
     })
     .apiGetPresentationScopeOptions(pid);
 }
@@ -8222,8 +8225,8 @@ function renderDeckWbsCheckboxes_() {
   }
   box.innerHTML = items.map(it => `
     <label class="inline-flex items-center gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200 cursor-pointer truncate">
-      <input type="checkbox" class="deck-wbs-chk" value="${it.id}">
-      <span class="truncate">${it.label}</span>
+      <input type="checkbox" class="deck-wbs-chk" value="${escapeHtmlSafe_(it.id)}">
+      <span class="truncate">${escapeHtmlSafe_(it.label)}</span>
     </label>
   `).join('');
 }
@@ -8236,16 +8239,19 @@ function renderDeckHistoryList_() {
     el.innerHTML = '<div class="text-slate-400">No client presentations published for this project yet.</div>';
     return;
   }
-  el.innerHTML = decks.map(d => `
-    <div class="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-slate-50">
-      <div class="min-w-0">
-        <span class="font-semibold text-slate-900">${d.deckTitle || d.deckId}</span>
-        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">${d.focusScope}</span>
-        <span class="text-slate-400 ml-1">${d.createdAt || ''}</span>
+  el.innerHTML = decks.map(d => {
+    const safeUrl = /^https:\/\//i.test(String(d.shareUrl || '')) ? escapeHtmlSafe_(d.shareUrl) : '';
+    return `
+      <div class="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-slate-50">
+        <div class="min-w-0">
+          <span class="font-semibold text-slate-900">${escapeHtmlSafe_(d.deckTitle || d.deckId || 'Untitled presentation')}</span>
+          <span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">${escapeHtmlSafe_(d.focusScope || '')}</span>
+          <span class="text-slate-400 ml-1">${escapeHtmlSafe_(d.createdAt || '')}</span>
+        </div>
+        ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-semibold shrink-0">Open ↗</a>` : '<span class="text-slate-400 text-[10px]">Link unavailable</span>'}
       </div>
-      <a href="${d.shareUrl}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-semibold shrink-0">Open ↗</a>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function submitGenerateClientDeck() {
@@ -8279,8 +8285,9 @@ function submitGenerateClientDeck() {
     .withSuccessHandler(res => {
       btn.disabled = false;
       btn.textContent = '✨ Generate & Publish Presentation';
-      if (!res || !res.success) {
-        alert('Failed to generate deck: ' + ((res && res.error) || 'Unknown error'));
+      if (!res || res.success !== true || !res.deck || !String(res.deckId || '').trim() ||
+          !Array.isArray(res.deck.slides) || !/^https:\/\//i.test(String(res.shareUrl || ''))) {
+        alert('Failed to generate deck: ' + ((res && res.error) || 'The server did not return a complete published-presentation confirmation. Inspect the published-deck history before retrying.'));
         return;
       }
 
@@ -8294,8 +8301,8 @@ function submitGenerateClientDeck() {
       document.getElementById('deck-res-slides-preview').innerHTML = slides.map((s, i) => `
         <div class="p-2 rounded bg-white border border-emerald-200">
           <span class="font-bold text-indigo-700">Slide ${i + 1}:</span>
-          <span class="font-semibold text-slate-900">${s.title || ''}</span>
-          ${s.headlineTakeaway ? `<div class="text-[11px] text-slate-500 mt-0.5">${s.headlineTakeaway}</div>` : ''}
+          <span class="font-semibold text-slate-900">${escapeHtmlSafe_(s && s.title || '')}</span>
+          ${s && s.headlineTakeaway ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlSafe_(s.headlineTakeaway)}</div>` : ''}
         </div>
       `).join('');
 
