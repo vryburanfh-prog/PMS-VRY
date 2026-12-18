@@ -183,3 +183,21 @@ test('invalid nonblank Activity references are treated as orphans, not direct Mo
   assert.match(database, /invalid, archived, or mismatched Activity reference/);
   assert.match(database, /orphanTaskIds\.push/);
 });
+
+
+test('Progress Log submission is evidence-only and protects reviewed logs from team-member edits', () => {
+  const save = extractFunction(code, 'apiSaveProgressLogLocked_');
+  const review = extractFunction(code, 'apiReviewProgressLogLocked_');
+
+  assert.match(save, /if \(isTeamMember && isUpdate\)/);
+  assert.match(save, /ownerEmail\.toLowerCase\(\) !== String\(ctx\.email\)\.toLowerCase\(\)/);
+  assert.match(save, /Reviewed Daily Progress Logs cannot be edited by Project Team Members/);
+  assert.match(save, /const statusVal = isTeamMember \? \(existing \? String\(existing\.Approval_Status \|\| 'Submitted'\) : 'Submitted'\)/);
+  assert.match(save, /Submission is evidence only/);
+  assert.match(save, /rollupSummary: null/);
+  assert.doesNotMatch(save, /applyApprovedProgressLogToExecutionTarget_/);
+  assert.doesNotMatch(save, /recalculateProjectProgressEngine_/);
+
+  assert.match(review, /assertPermission_\('Progress', 'approve'/);
+  assert.match(review, /applyApprovedProgressLogToExecutionTarget_/);
+});
