@@ -1813,7 +1813,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <input type="date" id="act-b-start" aria-label="Task baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-b-end" aria-label="Task baseline finish date" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-f-end" aria-label="Task forecast finish date" title="Forecast Finish" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="text" id="act-pred" aria-label="Predecessor task ID" placeholder="Predecessor ID (e.g. ACT-0001)" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="act-pred" aria-label="Predecessor task ID" placeholder="Predecessor ID (e.g. TSK-0001)" class="border rounded px-2.5 py-1.5 bg-white">
               <select id="act-dep-type" aria-label="Task dependency type" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="FS">FS</option>
                 <option value="SS">SS</option>
@@ -2667,7 +2667,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               : mainPeerShare(sub, parent, false);
             assigned = projectMainWeight(parent) * subShare;
           }
-        } else if (r.type === 'ACT') {
+        } else if (r.type === 'TSK') {
           const a = activities.find(x => String(x.Activity_ID) === String(r.id));
           const sub = a && subById.get(String(a.Sub_WBS_ID || ''));
           const parent = a && mainById.get(String(a.Main_WBS_ID || (sub || {}).Parent_Main_WBS_ID || ''));
@@ -2765,7 +2765,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
 
-        const clickAttr = r.type === 'ACT' && APP_STATE.ganttData.canEdit ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"` : '';
+        const clickAttr = r.type === 'TSK' && APP_STATE.ganttData.canEdit ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"` : '';
 
         return `
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
@@ -2809,7 +2809,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const actDeps = (dependencies || []).filter(d => String(d.Successor_ID) === String(a.Activity_ID));
       const depText = actDeps.map(d => `${d.Predecessor_ID} ${d.Dependency_Type}${d.Lag_Or_Lead_Days ? (d.Lag_Or_Lead_Days > 0 ? '+' + d.Lag_Or_Lead_Days : d.Lag_Or_Lead_Days) : ''}`).join(', ');
       return {
-        type: 'ACT',
+        type: 'TSK',
         id: a.Activity_ID,
         label: a.Activity_Name,
         bStart: bl.start,
