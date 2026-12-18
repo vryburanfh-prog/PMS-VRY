@@ -2807,15 +2807,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       return new Intl.NumberFormat('en-US', Object.assign({ maximumFractionDigits: 1 }, options || {})).format(numeric);
     }
 
-    function portfolioChartPercent_(value) {
-      if (value === null || value === undefined || value === '') return null;
-      const numeric = Number(value);
-      return Number.isFinite(numeric) ? numeric : null;
+    // Match apiGetPortfolioData's existing progress convention: blank or invalid values count as zero.
+    function portfolioProgressValue_(value) {
+      const numeric = parseFloat(value);
+      return Number.isFinite(numeric) ? numeric : 0;
     }
 
     function portfolioChartPercentLabel_(value) {
-      const numeric = portfolioChartPercent_(value);
-      return numeric === null ? 'unavailable' : `${formatPortfolioKpiValue_(numeric)}%`;
+      return `${formatPortfolioKpiValue_(portfolioProgressValue_(value))}%`;
     }
 
     function renderKPIs(k) {
@@ -2893,8 +2892,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         data: {
           labels: topProj.map(p => p.Project_ID),
           datasets: [
-            { label: 'Planned %', data: topProj.map(p => portfolioChartPercent_(p.Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
-            { label: 'Actual %', data: topProj.map(p => portfolioChartPercent_(p.Overall_Actual_Progress)), backgroundColor: '#10b981' }
+            { label: 'Planned %', data: topProj.map(p => portfolioProgressValue_(p.Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
+            { label: 'Actual %', data: topProj.map(p => portfolioProgressValue_(p.Overall_Actual_Progress)), backgroundColor: '#10b981' }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
@@ -2913,8 +2912,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           <td class="py-2 px-3 font-semibold text-slate-900 max-w-[240px] break-words">${escapeHtmlSafe_(p.Project_Name)}</td>
           <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Client || '-')}</td>
           <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
-          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
-          <td class="py-2 px-3 font-semibold whitespace-nowrap">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}%</td>
+          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Planned_Progress))}%</td>
+          <td class="py-2 px-3 font-semibold whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Actual_Progress))}%</td>
           <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
           <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
           <td class="py-2 px-3 text-right">
