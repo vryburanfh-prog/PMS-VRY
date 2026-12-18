@@ -391,3 +391,11 @@ The test file parses, and 22 targeted source assertions plus isolated leaf/task-
 - Regression suite now contains 16 tests. GitHub Actions run `50312778982` passed: **16 passed, 0 failed, 0 skipped** (Node 20; 54.06 ms test duration). It includes automatic/manual Task-bearing→leaf snapshot retention, archive/restore transition audit, Activity reparent consistency/compensation source checks, and Module staged-weight behavior.
 - Clarification of the Module-save item: `apiSaveMainWbs` is protected by the shared mutation lock, but intentionally does not recalculate after each individual save. The current editor is single-record; manually approved sibling weights can require staged redistribution. Per-save recalculation would reject intermediate totals and no automatic normalization is allowed. Keep this as a documented contract limitation until a batch-edit workflow is designed; do not change silently.
 - WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked pending backend closure.
+
+
+2026-12-18 — Progress Log application-failure audit
+
+- Closed a source-audit gap: exceptions during an approved Progress Log's schedule application now produce `PROGRESS_LOG_APPLICATION_FAILED` in existing Audit_Logs, including the requested/applied flags and original error. The original error is rethrown; audit-write failure does not mask it. Approval remains a review decision and the log remains evidence; no transaction guarantee is claimed.
+- Commits: `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af` (Code.gs); `7a3e1d085ac7fb87942d2da78757d21d412938dd` (regression test).
+- GitHub Actions run `50313284976`: **17 passed, 0 failed, 0 skipped**; Node 20, 93.04 ms. Full TAP output inspected.
+- WBS-LEAF-03/05 remain open; continue authorization and failure-recovery audit. WBS-LEAF-04 remains blocked.
