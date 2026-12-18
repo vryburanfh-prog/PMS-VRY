@@ -375,3 +375,39 @@ test('Project archive is serialized and blocked until every child WBS record is 
   assert.equal(tables.Projects[0].Is_Archived, 'FALSE');
   assert.equal(audits.at(-1)[1], 'RESTORE_PROJECT');
 });
+
+
+test('Task save records partial-persistence stage and preserves the original failure', () => {
+  const save = extractFunction(code, 'apiSaveActivityLocked_');
+  assert.match(save, /let persistenceStage = 'ACTIVITY_PERSISTENCE'/);
+  assert.match(save, /persistenceStage = 'DEPENDENCY_SYNCHRONIZATION'/);
+  assert.match(save, /persistenceStage = 'PROJECT_ROLLUP'/);
+  assert.match(save, /auditActivitySavePartialFailure_\(ctx, actId, record\.Project_ID, persistenceStage/);
+  assert.match(save, /throw saveError/);
+  assert.match(save, /failureFlags\.dependencySyncCompleted = true/);
+
+  const audits = [];
+  const audit = sourceFunction(code, 'auditActivitySavePartialFailure_', {
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+  const error = new Error('Dependency insert failed');
+  audit({ email: 'pm@example.test' }, 'TSK-1', 'PRJ-1', 'DEPENDENCY_SYNCHRONIZATION', {
+    activitySaveAttempted: true, dependencySyncStarted: true,
+    dependencySyncCompleted: false, rollupCompleted: false
+  }, error, null, { Activity_ID: 'TSK-1' });
+
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0][1], 'ACTIVITY_SAVE_PARTIAL_FAILURE');
+  assert.equal(audits[0][5].Persistence_Stage, 'DEPENDENCY_SYNCHRONIZATION');
+  assert.equal(audits[0][5].Activity_Save_Attempted, true);
+  assert.equal(audits[0][5].Dependency_Sync_Started, true);
+  assert.equal(audits[0][5].Dependency_Sync_Completed, false);
+  assert.equal(audits[0][5].Error, 'Dependency insert failed');
+});
+
+test('partial Task save audit failure never masks the original persistence error', () => {
+  const audit = sourceFunction(code, 'auditActivitySavePartialFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit sheet unavailable'); }
+  });
+  assert.doesNotThrow(() => audit({}, 'TSK-1', 'PRJ-1', 'PROJECT_ROLLUP', {}, new Error('Roll-up failed'), null, {}));
+});
