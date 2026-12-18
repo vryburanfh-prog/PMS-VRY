@@ -872,6 +872,21 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
   });
 }
 
+function auditProjectArchivePartialFailure_(ctx, projectId, action, requestedArchived, stage, recordWriteCompleted, persistedArchived, persistedStateReadable, originalError) {
+  try {
+    writeAuditLog_(ctx, 'PROJECT_ARCHIVE_PARTIAL_FAILURE', 'Projects', projectId, null, {
+      Action: action,
+      Requested_Is_Archived: Boolean(requestedArchived),
+      Persisted_Is_Archived: persistedArchived,
+      Persisted_State_Readable: Boolean(persistedStateReadable),
+      Persistence_Stage: stage,
+      Record_Write_Completed: Boolean(recordWriteCompleted),
+      Write_Outcome: !persistedStateReadable ? 'UNKNOWN' : (Boolean(persistedArchived) === Boolean(requestedArchived) ? 'REQUESTED_STATE_PERSISTED' : 'REQUESTED_STATE_NOT_PERSISTED'),
+      Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'Project archive/restore may be partially persisted; inspect Project state and audit history before retrying.');
+  } catch (auditError) { /* Preserve the original Project archive/restore error. */ }
+}
+
 /** Project-level archive participates in the WBS lock and never cascades to child records. */
 function apiArchiveProjectLocked_(projectId, archiveFlag, reason) {
   if (!projectId) throw new Error('Project_ID is required.');
@@ -897,21 +912,46 @@ function apiArchiveProjectLocked_(projectId, archiveFlag, reason) {
     }
   }
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-    Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
-    Project_Status: archiveFlag ? 'Archived' : 'Active',
-    Updated_At: getNowTimestamp_()
-  });
+  const action = archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT';
+  let result;
+  try {
+    result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+      Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
+      Project_Status: archiveFlag ? 'Archived' : 'Active',
+      Updated_At: getNowTimestamp_()
+    });
+  } catch (projectWriteError) {
+    let persistedArchived = null;
+    let persistedStateReadable = false;
+    try {
+      const persistedProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+      if (persistedProject) {
+        persistedArchived = isTruthySheetFlag_(persistedProject.Is_Archived);
+        persistedStateReadable = true;
+      }
+    } catch (readError) {
+      // Keep the write outcome unknown; never guess or compensate speculatively.
+    }
+    auditProjectArchivePartialFailure_(ctx, pid, action, archiveFlag, 'PROJECT_WRITE_OUTCOME_READ',
+      false, persistedArchived, persistedStateReadable, projectWriteError);
+    throw projectWriteError;
+  }
 
-  writeAuditLog_(
-    ctx,
-    archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT',
-    'Projects',
-    pid,
-    result.previous,
-    result.updated,
-    reason || (archiveFlag ? 'Archived project' : 'Restored project')
-  );
+  try {
+    writeAuditLog_(
+      ctx,
+      action,
+      'Projects',
+      pid,
+      result.previous,
+      result.updated,
+      reason || (archiveFlag ? 'Archived project' : 'Restored project')
+    );
+  } catch (projectAuditError) {
+    auditProjectArchivePartialFailure_(ctx, pid, action, archiveFlag, 'PROJECT_PRIMARY_AUDIT',
+      true, isTruthySheetFlag_(result.updated && result.updated.Is_Archived), true, projectAuditError);
+    throw projectAuditError;
+  }
 
   return { success: true, project: result.updated };
 }
