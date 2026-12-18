@@ -411,3 +411,43 @@ test('partial Task save audit failure never masks the original persistence error
   });
   assert.doesNotThrow(() => audit({}, 'TSK-1', 'PRJ-1', 'PROJECT_ROLLUP', {}, new Error('Roll-up failed'), null, {}));
 });
+
+
+test('Gantt quick-update failure is audited after Task persistence and preserves the roll-up error', () => {
+  const task = {
+    Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1',
+    Sub_WBS_ID: '', Is_Archived: 'FALSE', Baseline_Start_Date: '2026-01-01',
+    Baseline_Finish_Date: '2026-01-10', Forecast_Start_Date: '2026-01-01',
+    Forecast_Finish_Date: '2026-01-10', Actual_Start_Date: '', Actual_Finish_Date: ''
+  };
+  const writes = [];
+  const audits = [];
+  const handler = sourceFunction(code, 'apiQuickUpdateGanttActivityLocked_', {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS' } },
+    findRecordRowById_: (tab, key, id) => tab === 'Activities' ? task :
+      (tab === 'Main_WBS' ? { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } : null),
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    assertPermission_: () => ({ email: 'pm@example.test' }),
+    assertRecordProjectOwnership_: () => true,
+    calculateDurationDays_: () => 9,
+    calculateScheduleVarianceDays_: () => 0,
+    updateRecordById_: (tab, key, id, patch) => {
+      const previous = Object.assign({}, task);
+      Object.assign(task, patch);
+      writes.push({ previous, updated: Object.assign({}, task) });
+      return writes.at(-1);
+    },
+    recalculateProjectProgressEngine_: () => { throw new Error('Manual weights total 95%, expected 100%.'); },
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+
+  assert.throws(() => handler('TSK-1', { Actual_Progress: 45 }), /Manual weights total 95%/);
+  assert.equal(writes.length, 1);
+  const failure = audits.find(entry => entry[1] === 'GANTT_UPDATE_PARTIAL_FAILURE');
+  assert.ok(failure);
+  assert.equal(failure[5].Persistence_Stage, 'PROJECT_ROLLUP');
+  assert.equal(failure[5].Task_Save_Attempted, true);
+  assert.equal(failure[5].Rollup_Completed, false);
+  assert.equal(failure[5].Error, 'Manual weights total 95%, expected 100%.');
+  assert.equal(task.Actual_Progress, 45);
+});
