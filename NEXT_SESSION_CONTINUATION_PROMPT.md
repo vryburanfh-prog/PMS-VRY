@@ -470,3 +470,12 @@ Next bounded source audit:
 Add deterministic tests, run existing Actions workflow, inspect exact checkout SHA and TAP summary. Update the same five tracking records and source audit.
 
 Before work, re-read all seven records and verify branch pagination, HEAD/date, main comparison. Keep branch pms-modernization/workspace-actions-and-compact-forms only. No merge, deploy, live Sheets mutation, identity/role changes, paid services, or WP-UX reopening. Browser/Apps Script runtime/live Sheets acceptance remains for the user's final stage.
+
+
+## Latest checkpoint — Activity create/update partial-failure audit (2026-12-18)
+
+Source `2949b3115acc097dbfff5c9ef20cddde53cdbd95`; regression `3b1f892f821ed991e34262fb94430bfdaf9f68fc`; Actions run `50319766019` passed **40/40**, 0 failed, 0 skipped, Node 20, exact checkout SHA confirmed.
+
+The non-reparent Activity create/update path now records `SUB_WBS_SAVE_PARTIAL_FAILURE` with operation, IDs, stage flags, attempted record and original error. The best-effort audit cannot mask the original exception. This is not rollback or transactionality; inspect Activity ID/row before retrying uncertain writes. Reparent path, roll-up, API contracts and schema are unchanged.
+
+**Next bounded work:** inspect initial Project `Progress_Method` write uncertainty (including an update that throws after a possible persistence); reread and audit persisted state without speculative rollback. Then cover successful weighted roll-up followed by final audit failure, followed by Project archive/restore partial persistence. Re-read all seven required documents, verify branch pagination/HEAD/date/main comparison, and inspect exact source before editing. Keep one branch and zero-cost; no merge/deployment/live Sheets/identity changes/paid services. UX packages remain frozen; WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. User's browser/Apps Script runtime/live Sheets/identity checks remain final-stage Not Tested items.
