@@ -821,3 +821,12 @@ The Resource Rollup table now evaluates its existing search predicate and render
 **Behavior preserved:** Exact search haystack and escaped employee-name search semantics, trim/lowercase behavior, source order, row fields/markup, allocation numeric fallback, three capacity badge branches, and empty-state message. No API/server/data/permission/allocation-rule changes.
 
 **Validation:** Deterministic old-versus-new HTML parity passed 15 fixtures across empty, mixed, and 420-row datasets and five search terms, including escaped names, missing fields, no-match searches, and mixed allocation values. Static source assertions passed. This is not browser profiling, Apps Script runtime, or live Google Sheets verification; those remain reserved for final acceptance.
+
+
+### WP-UX06 continuation — operational table rendering allocation reductions (2026-12-18)
+
+Daily Progress Log and Controls Registry renderers now apply their existing filters and build matching row strings in one ordered collection traversal, rather than first materializing a filtered record array and then mapping it into a second row-string array.
+
+**Behavior preserved:** Daily Log search/status semantics, scope labels, status badges, permission-gated actions, row markup and empty state; Controls Registry schema-specific search-field ordering and value conversion, status trimming/case comparison, columns, badges, links, permission-gated actions and schema-specific empty states. No API/server/data/permission/business-rule changes.
+
+**Validation:** Daily Log filter/order parity passed 75 fixtures across empty, mixed and 420-record datasets. Controls Registry filter/order parity passed 100 fixtures across five registry types, four status filters and five search terms. Static assertions passed. These are source-level checks, not browser/runtime/live Sheets acceptance.
