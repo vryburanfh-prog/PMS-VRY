@@ -490,3 +490,20 @@ Completed: non-reparent Activity create/update now uses `auditSubWbsSavePartialF
 Boundary: no rollback/transaction/idempotent retry claim. If insert/update throws, inspect the Activity ID and persisted row before retrying because the write outcome may be uncertain.
 
 Next: inspect initial Project Progress_Method write uncertainty; audit successful weighted recalculation followed by final audit failure; then add Project archive/restore partial-persistence auditing. Add deterministic tests and inspect the existing free Actions run logs. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; WP-UX01–WP-UX06 frozen. Browser, Apps Script runtime, live Sheets and identity/role acceptance remain Not Tested and reserved for the user's final stage. No merge/deploy/live data/paid services/branch changes.
+
+
+# Latest handoff — Project method/recalculation/archive failure audit (2026-12-18)
+
+- Branch: `pms-modernization/workspace-actions-and-compact-forms`
+- Source commits: `7330e17a72985fa197ef2fd615dd997918152cd0`, `fee9320acedb239e19db54b129b4c138fec58e8f`, `26eb29eaee2faa4439f6af4a902bde0b98e7d7eb`
+- Final regression commit: `dd29a476e792e8e46810f0a8331e82099facefdc`
+- Actions run `50321044293`: **46 passed, 0 failed, 0 skipped**, Node 20; checkout SHA and TAP summary inspected.
+
+Completed:
+1. Failed initial Project Progress_Method update rereads persisted Project state where possible and writes `PROGRESS_METHOD_CHANGE_WRITE_FAILED`; classifications are requested persisted / previous remains / other / unknown. Does not start roll-up or speculate with rollback; original error is rethrown.
+2. Weighted roll-up success followed by primary audit failure writes best-effort `WEIGHTED_RECALCULATION_AUDIT_FAILED`; original audit exception is rethrown and no success response is returned.
+3. Project archive/restore row-write uncertainty and primary audit failure write `PROJECT_ARCHIVE_PARTIAL_FAILURE` with requested/persisted state and stage.
+
+Boundary: audit breadcrumbs are best-effort over separate Sheets writes, not a transaction. If reread fails, state is unknown; inspect Project row and audit history before retrying. No schema/API/ID/business-rule changes, cascade, or speculative rollback.
+
+Next: re-read all seven tracking/contract files; inspect complete Project/Progress mutation inventory and remaining uncovered partial-write paths. Preserve WBS-LEAF-03/05 In Progress and WBS-LEAF-04 blocked until source audit/regression closure. UX packages frozen. Browser, Apps Script runtime, live Sheets and identity/role acceptance remain final-stage Not Tested items. No merge/deploy/live mutation/paid service/branch changes.
