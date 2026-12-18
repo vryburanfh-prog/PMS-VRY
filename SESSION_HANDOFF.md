@@ -388,3 +388,11 @@ Next: inspect and extend the deterministic regression artifact as needed, then e
 - Source commit `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af`; test commit `7a3e1d085ac7fb87942d2da78757d21d412938dd`.
 - GitHub Actions run `50313284976` succeeded: **17/17 passed**, 0 failed, 0 skipped; Node 20; 93.04 ms. Logs and steps inspected.
 - Continue reviewing direct schedule/progress writers, permission boundaries and partial-failure recovery. Keep WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. No Apps Script runtime, live Sheets, browser, concurrency or deployment tests.
+
+
+2026-12-18 — Project archive guard checkpoint
+
+- Corrected Project archive behavior: `apiArchiveProject` now participates in the shared WBS mutation lock and delegates to `apiArchiveProjectLocked_`. Archiving a Project is blocked while any child Module, Activity or Task remains active. No child cascade or mutation; Project restore remains available. Existing Project edit permission and archive/restore audit records remain.
+- Regression coverage verifies lock wrapper, active-child rejection with no write, archive after all children are archived, and restore. GitHub Actions run `50314128988`: **18/18 passed**, 0 failed, 0 skipped; Node 20, 74.25 ms; full TAP output inspected.
+- Commits: `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`, `9a4c875f5fb6436bac06fec2551d62a9df59172b`, `56b07c0033277ee0c8d5b61978e83f0786362e21`.
+- Next: inspect partial failure behavior when `apiSaveActivityLocked_` saves a Task then synchronizes predecessor Dependency rows. Keep WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. No live runtime/Sheets/browser/identity tests.
