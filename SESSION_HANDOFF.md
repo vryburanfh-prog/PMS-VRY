@@ -461,3 +461,18 @@ Completed:
 Important: Apps Script Sheets writes are not transactional. Compensation is best-effort; reconcile the Activity Parent_Main_WBS_ID and every child Task Main_WBS_ID if compensation is incomplete or parent state is unreadable. Earlier test-only CI attempts exposed stale assertions and a literal escaped newline; corrected before final green run.
 
 Next: inspect Sub-WBS create/update persistence and audit partial failures, then weighted-method rollback/audit failures, then archive/delete roll-up failure auditing. Maintain one branch, zero-cost, no live Sheets/runtime/browser acceptance, no deployment/merge.
+
+# Latest handoff — WBS mutation failure audit (2026-12-18)
+
+Branch: pms-modernization/workspace-actions-and-compact-forms
+Latest tested commit: 05e40f555604be76858b953d7228a3af6064e142
+
+Completed in this continuation:
+- Activity reparent: guarded child Task batch updates and per-Task audits; best-effort compensation with count verification; reread Activity parent after uncertain Activity update; no speculative rollback when unreadable. Actions run 50318144486 passed 32/32.
+- Weighted Progress_Method: rollback update and rollback audit errors are caught separately; original roll-up failure remains visible; PROGRESS_METHOD_CHANGE_ROLLBACK_FAILED audit added. Actions run 50318459164 passed 34/34.
+- WBS archive/restore/delete: stage flags and WBS_MUTATION_PARTIAL_FAILURE audit; archive roll-up failure and delete roll-up failure audits are best-effort and preserve original errors.
+- Latest Actions run 50318628455 passed **38/38**, 0 failed, 0 skipped, Node 20. Job log confirms checkout SHA 05e40f555604be76858b953d7228a3af6064e142.
+
+Boundaries: all compensation/audit is best-effort across separate Sheets operations, not transactional. Reconcile persisted records and Project roll-up after any partial-failure event. No live Apps Script/Sheets/browser fault injection was performed.
+
+Next: inspect Sub-WBS create/update row-write then audit failures; initial Progress_Method write uncertain outcome; successful roll-up followed by final audit failure; Project archive/restore partial failures. Keep one branch, zero-cost, no deployment/merge/live data mutation. UX packages frozen; final user acceptance reserved.
