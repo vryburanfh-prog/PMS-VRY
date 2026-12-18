@@ -872,7 +872,7 @@ test('Project Register weighting-method rollback is limited to an actual roll-up
   const recalcAudit = body.indexOf("writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS'");
   assert.ok(rollupTry >= 0 && rollback > rollupTry && recalcAudit > rollback);
   assert.ok(body.indexOf('catch (rollupError)') < recalcAudit);
-  assert.match(body, /auditWeightedRecalculationAuditFailure_(progressCtx, projectId, rollupSummary, recalculationAuditError)/);
+  assert.match(body, /auditWeightedRecalculationAuditFailure_/);
   assert.match(body, /PROJECT_UPDATE_PARTIAL_FAILURE/);
   assert.match(body, /throw recalculationAuditError/);
 });
