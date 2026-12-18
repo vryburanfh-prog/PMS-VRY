@@ -1022,6 +1022,21 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   });
 }
 
+function auditWbsMutationPartialFailure_(ctx, action, recordType, recordId, projectId, stage, flags, previousRecord, attemptedState, originalError) {
+  try {
+    writeAuditLog_(ctx, 'WBS_MUTATION_PARTIAL_FAILURE', 'WBS_Structure', recordId, previousRecord || null, {
+      Action: action, Record_Type: recordType, Record_ID: recordId, Project_ID: projectId,
+      Persistence_Stage: stage,
+      Record_Write_Completed: Boolean(flags && flags.recordWriteCompleted),
+      Primary_Audit_Completed: Boolean(flags && flags.primaryAuditCompleted),
+      Rollup_Completed: Boolean(flags && flags.rollupCompleted),
+      Transition_Audit_Completed: Boolean(flags && flags.transitionAuditCompleted),
+      Attempted_State: attemptedState || null,
+      Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'WBS archive/delete operation may be partially persisted; inspect record, Project roll-up and audit history before retrying.');
+  } catch (auditError) { /* Preserve the original mutation failure. */ }
+}
+
 function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archiveFlag, reason) {
   const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
   const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
@@ -1085,18 +1100,48 @@ function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archive
     }
   }
 
-  const result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: shouldArchive ? 'TRUE' : 'FALSE' });
-  writeAuditLog_(ctx, shouldArchive ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId,
-    result.previous, result.updated, reason || (shouldArchive ? 'Archived WBS record' : 'Restored WBS record'));
+  const mutationFlags = { recordWriteCompleted: false, primaryAuditCompleted: false, rollupCompleted: false, transitionAuditCompleted: false };
+  let mutationStage = 'ARCHIVE_RECORD_WRITE';
+  let result;
+  try {
+    result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: shouldArchive ? 'TRUE' : 'FALSE' });
+    mutationFlags.recordWriteCompleted = true;
+    mutationStage = 'ARCHIVE_AUDIT';
+    writeAuditLog_(ctx, shouldArchive ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId,
+      result.previous, result.updated, reason || (shouldArchive ? 'Archived WBS record' : 'Restored WBS record'));
+    mutationFlags.primaryAuditCompleted = true;
+  } catch (mutationError) {
+    auditWbsMutationPartialFailure_(ctx, shouldArchive ? 'ARCHIVE' : 'RESTORE', type, recordId, pid,
+      mutationStage, mutationFlags, existing, { Is_Archived: shouldArchive ? 'TRUE' : 'FALSE' }, mutationError);
+    throw mutationError;
+  }
 
   let rollSummary = null;
-  if (type === 'main' || type === 'sub' || type === 'activity') {
-    rollSummary = recalculateProjectProgressEngine_(pid);
+  try {
+    if (type === 'main' || type === 'sub' || type === 'activity') {
+      rollSummary = recalculateProjectProgressEngine_(pid);
+    }
+    mutationFlags.rollupCompleted = true;
+  } catch (rollupError) {
+    try {
+      writeAuditLog_(ctx, 'WBS_ARCHIVE_ROLLUP_FAILED', 'WBS_Structure', recordId, result.previous, result.updated,
+        'WBS archive/restore was persisted but Project roll-up failed: ' + String(rollupError && rollupError.message || rollupError));
+    } catch (auditError) { /* Preserve the original roll-up failure. */ }
+    auditWbsMutationPartialFailure_(ctx, shouldArchive ? 'ARCHIVE' : 'RESTORE', type, recordId, pid,
+      'PROJECT_ROLLUP', mutationFlags, existing, result.updated, rollupError);
+    throw rollupError;
   }
   if (type === 'activity' && String(existing.Sub_WBS_ID || '').trim()) {
-    const afterExecutionState = getActivityExecutionState_(pid, existing.Sub_WBS_ID);
-    auditActivityExecutionModeTransition_(ctx, existing.Sub_WBS_ID, beforeExecutionState, afterExecutionState,
-      shouldArchive ? 'Task archived; Activity returned to leaf mode when no active Tasks remain' : 'Task restored; Activity returned to Task-bearing mode');
+    try {
+      const afterExecutionState = getActivityExecutionState_(pid, existing.Sub_WBS_ID);
+      auditActivityExecutionModeTransition_(ctx, existing.Sub_WBS_ID, beforeExecutionState, afterExecutionState,
+        shouldArchive ? 'Task archived; Activity returned to leaf mode when no active Tasks remain' : 'Task restored; Activity returned to Task-bearing mode');
+      mutationFlags.transitionAuditCompleted = true;
+    } catch (transitionError) {
+      auditWbsMutationPartialFailure_(ctx, shouldArchive ? 'ARCHIVE' : 'RESTORE', type, recordId, pid,
+        'EXECUTION_MODE_TRANSITION_AUDIT', mutationFlags, existing, result.updated, transitionError);
+      throw transitionError;
+    }
   }
   return { success: true, recordType: type, recordId: String(recordId), isArchived: shouldArchive, rollSummary: rollSummary };
 }
@@ -1145,14 +1190,31 @@ function apiDeleteWbsRecordLocked_(recordType, recordId, projectId, reason) {
       throw new Error('Cannot permanently delete this Task while Progress Log or schedule dependency history references it. Archive it instead.');
     }
   }
-  const previous = deleteRecordById_(cfg[0], cfg[1], recordId);
-  writeAuditLog_(ctx, 'DELETE_WBS_RECORD', 'WBS_Structure', recordId, previous, null, reason || 'Deleted WBS record');
+  const deleteFlags = { recordWriteCompleted: false, primaryAuditCompleted: false, rollupCompleted: false, transitionAuditCompleted: false };
+  let deleteStage = 'DELETE_RECORD';
+  let previous;
+  try {
+    previous = deleteRecordById_(cfg[0], cfg[1], recordId);
+    deleteFlags.recordWriteCompleted = true;
+    deleteStage = 'DELETE_AUDIT';
+    writeAuditLog_(ctx, 'DELETE_WBS_RECORD', 'WBS_Structure', recordId, previous, null, reason || 'Deleted WBS record');
+    deleteFlags.primaryAuditCompleted = true;
+  } catch (deleteError) {
+    auditWbsMutationPartialFailure_(ctx, 'DELETE', type, recordId, pid, deleteStage, deleteFlags,
+      existing, { deleted: true }, deleteError);
+    throw deleteError;
+  }
   let rollSummary = null;
   try {
     rollSummary = recalculateProjectProgressEngine_(pid);
+    deleteFlags.rollupCompleted = true;
   } catch (rollupError) {
-    writeAuditLog_(ctx, 'DELETE_WBS_ROLLUP_FAILED', 'WBS_Structure', recordId, previous, null,
-      'WBS record was deleted but Project roll-up failed: ' + rollupError.message);
+    try {
+      writeAuditLog_(ctx, 'DELETE_WBS_ROLLUP_FAILED', 'WBS_Structure', recordId, previous, null,
+        'WBS record was deleted but Project roll-up failed: ' + String(rollupError && rollupError.message || rollupError));
+    } catch (auditError) { /* Preserve the original roll-up failure. */ }
+    auditWbsMutationPartialFailure_(ctx, 'DELETE', type, recordId, pid, 'PROJECT_ROLLUP', deleteFlags,
+      existing, { deleted: true }, rollupError);
     throw rollupError;
   }
   return { success: true, recordType: type, recordId: String(recordId), rollSummary: rollSummary };
