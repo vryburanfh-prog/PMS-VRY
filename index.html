@@ -969,11 +969,21 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
       if (!sidebar) return;
-      setMobileSidebarOpen_(sidebar.classList.contains('hidden'));
+      const opening = sidebar.classList.contains('hidden');
+      setMobileSidebarOpen_(opening);
+      if (opening && window.innerWidth <= 767) {
+        const firstVisibleItem = Array.from(sidebar.querySelectorAll('button'))
+          .find(button => button.getClientRects().length && !button.disabled);
+        if (firstVisibleItem) firstVisibleItem.focus();
+      }
     }
 
     function closeMobileSidebar_() {
-      if (window.innerWidth <= 767) setMobileSidebarOpen_(false);
+      const sidebar = document.getElementById('sidebar');
+      if (window.innerWidth <= 767 && sidebar && !sidebar.classList.contains('hidden')) {
+        setMobileSidebarOpen_(false);
+        document.getElementById('mobile-nav-toggle')?.focus();
+      }
     }
 
     function getPageKeyForProjectTab_(tabName) {
@@ -1595,6 +1605,14 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       );
       const auxiliaryModalIds = new Set(['user-edit-modal', 'record-details-modal', 'exec-dashboard-modal', 'database-transfer-modal', 'overview-report-builder', 'governance-admin-modal', 'pmo-alerts-modal', 'schedule-risk-modal', 'pmo-digest-modal', 'digest-schedule-modal', 'pmo-escalations-modal', 'snapshots-templates-modal', 'cross-work-modal', 'cutover-readiness-modal', 'client-deck-modal']);
       const isAuxiliaryModal = topModal && auxiliaryModalIds.has(topModal.id);
+      const mobileSidebar = document.getElementById('sidebar');
+      const mobileNavigationOpen = window.innerWidth <= 767 && mobileSidebar && !mobileSidebar.classList.contains('hidden');
+      if (ev.key === 'Escape' && mobileNavigationOpen && !topModal) {
+        ev.preventDefault();
+        setMobileSidebarOpen_(false);
+        document.getElementById('mobile-nav-toggle')?.focus();
+        return;
+      }
       if (!formId && !isAuxiliaryModal) return;
       if (ev.key === 'Escape') {
         ev.preventDefault();
