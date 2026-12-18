@@ -6822,14 +6822,33 @@ ${!displayedAlertCount
       if (!res || !body) return;
 
       const activePid = APP_STATE.selectedProjectId || '';
-      const filtered = [];
+      const rows = [];
+      let matchCount = 0;
       let overdueFiltered = 0;
       let dueSoonFiltered = 0;
-      (res.items || []).forEach(item => {
-        if (st.onlyActiveProject && activePid && item.projectId !== activePid) return;
-        filtered.push(item);
-        if (item.riskLevel === 'OVERDUE') overdueFiltered++;
-        else if (item.riskLevel === 'DUE_SOON') dueSoonFiltered++;
+      (res.items || []).forEach(it => {
+        if (st.onlyActiveProject && activePid && it.projectId !== activePid) return;
+        matchCount++;
+        if (it.riskLevel === 'OVERDUE') overdueFiltered++;
+        else if (it.riskLevel === 'DUE_SOON') dueSoonFiltered++;
+
+        const badge = it.riskLevel === 'OVERDUE'
+          ? 'bg-rose-100 text-rose-800'
+          : 'bg-amber-100 text-amber-800';
+        const timingText = it.riskLevel === 'OVERDUE'
+          ? `${Math.abs(it.daysDelta)}d overdue`
+          : (it.daysDelta === 0 ? 'Due today' : `In ${it.daysDelta}d`);
+        rows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge}">${escapeHtmlSafe_(it.riskLevel)}</span></td>
+            <td class="py-2 px-3 font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(it.projectId)}</td>
+            <td class="py-2 px-3 font-medium">${escapeHtmlSafe_(it.source)}</td>
+            <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(it.title)}</td>
+            <td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap">${escapeHtmlSafe_(it.dueDate)}</td>
+            <td class="py-2 px-3 font-semibold ${it.riskLevel === 'OVERDUE' ? 'text-rose-700' : 'text-amber-700'} whitespace-nowrap">${escapeHtmlSafe_(timingText)}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(it.status)}</td>
+          </tr>
+        `);
       });
 
       body.innerHTML = `
@@ -6865,7 +6884,7 @@ ${!displayedAlertCount
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Total Flagged</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${filtered.length}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${matchCount}</div>
           </div>
         </div>
 
@@ -6883,27 +6902,9 @@ ${!displayedAlertCount
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              ${!filtered.length
+              ${!matchCount
                 ? `<tr><td colspan="7" class="py-5 text-center text-slate-400">No overdue or upcoming deadline risks found.</td></tr>`
-                : filtered.map(it => {
-                    const badge = it.riskLevel === 'OVERDUE'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-amber-100 text-amber-800';
-                    const timingText = it.riskLevel === 'OVERDUE'
-                      ? `${Math.abs(it.daysDelta)}d overdue`
-                      : (it.daysDelta === 0 ? 'Due today' : `In ${it.daysDelta}d`);
-                    return `
-                      <tr class="hover:bg-slate-50">
-                        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge}">${escapeHtmlSafe_(it.riskLevel)}</span></td>
-                        <td class="py-2 px-3 font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(it.projectId)}</td>
-                        <td class="py-2 px-3 font-medium">${escapeHtmlSafe_(it.source)}</td>
-                        <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(it.title)}</td>
-                        <td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap">${escapeHtmlSafe_(it.dueDate)}</td>
-                        <td class="py-2 px-3 font-semibold ${it.riskLevel === 'OVERDUE' ? 'text-rose-700' : 'text-amber-700'} whitespace-nowrap">${escapeHtmlSafe_(timingText)}</td>
-                        <td class="py-2 px-3">${escapeHtmlSafe_(it.status)}</td>
-                      </tr>
-                    `;
-                  }).join('')}
+                : rows.join('')}
             </tbody>
           </table>
         </div>
