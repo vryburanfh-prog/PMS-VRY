@@ -230,3 +230,25 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Static verification: primary stylesheet is now 156 parsed rule blocks (from 159 before this edit). One canonical global table base rule and one canonical table-header rule remain; the two responsive table minimum-width rules remain in their respective media scopes. Dark-theme overrides remain present.
 - No HTML, JavaScript, table markup, data logic, responsive breakpoints, or theme logic was changed. No browser rendering, visual regression, keyboard, Apps Script runtime, or live-data test was performed.
 - WP-UX01 remains **In Progress**. Next: review remaining breakpoint duplication and theme/reduced-motion consistency; only consolidate when media scope and cascade equivalence are proven.
+
+
+### WP-UX01 continuation — responsive breakpoint, theme, and motion audit (2026-12-18)
+
+- Re-fetched the active branch and primary stylesheet before the audit. Starting HEAD: `64b17819b40bbe5b15ced62549c7394b78a729fc`; `main` remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Reviewed all primary stylesheet media-query scopes at 767px, 640px, and 420px, plus the reduced-motion query. The breakpoints serve different purposes: 767px changes the app shell/sidebar/table layout, 640px constrains the PMO tools panel, and 420px applies compact header/KPI/main-content refinements. They are not interchangeable and were not merged.
+- Identified an early max-767px rule whose sidebar width and main padding are superseded by later, more specific responsive declarations. The remaining max-width constraint is effectively non-limiting for the later mobile drawer width. No removal was made because the earlier rule also acts as a generic fallback for any future/nonstandard main/sidebar markup, and there is no browser evidence to justify changing that fallback.
+- The two max-767px blocks later in the stylesheet affect distinct component families (global app shell and workspace action toolbar). The two max-420px blocks likewise apply different scopes (header/KPI and final main-content/KPI refinements); combining them would require moving rules across intervening declarations without demonstrated benefit.
+- Theme review: light and dark theme overrides are layered across base utilities and component-specific selectors. Repeated dark body/header/sidebar declarations differ in importance, specificity, or effective background values; they were deliberately retained. Form controls, tables, KPI cards, workspace panels, and navigation have dedicated dark-theme overrides.
+- Motion/accessibility review: the global reduced-motion query disables smooth scrolling and reduces animation/transition durations; focus-visible styling remains present. No conflicting reduced-motion override was found in the inspected primary stylesheet.
+- Audit outcome: no CSS or application code changed. This is a deliberate no-change result because no safe, user-visible improvement was substantiated by source-only cascade inspection.
+- Verification limitation: source inspection only; no CSS parser/linter, browser rendering, visual regression, keyboard execution, or mobile-device test was run. The responsive and theme behavior therefore remains unverified at runtime.
+- WP-UX01 remains **In Progress**. Next: continue a source inventory of theme token usage and focus/contrast-sensitive overrides, then perform only targeted, provably safe cleanup. Browser acceptance remains a separate requirement.
+
+## Current hand-off — 2026-12-18
+
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Latest documentation update is being committed on this branch only; no new branch, PR, merge, deployment, paid service, or live spreadsheet operation is authorized or performed.
+- WP-UX03: **User-Approved; technical verification limitations remain open**. Do not mark Done based solely on user sign-off.
+- WP-UX01: **In Progress**. Completed CSS work includes root token consolidation, header/navigation base cleanup, form-control cleanup, and table/data-display cleanup. Panel/card rules and breakpoint/theme rules were audited but retained where their scopes/cascade differ.
+- Outstanding verification: browser visual/keyboard checks, Apps Script runtime, live Sheets/identity, and physical mobile tests remain unperformed.
+- Next action: inspect theme token consumption and focus/contrast treatment for demonstrable defects; update both modernization documents after the next substantive finding. Preserve Module → Activity → Task terminology, IDs, schemas, API contracts, and all existing zero-cost/no-production constraints.
