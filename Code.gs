@@ -872,6 +872,7 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
   });
 }
 
+/** Project-level archive participates in the WBS lock and never cascades to child records. */
 function apiArchiveProjectLocked_(projectId, archiveFlag, reason) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
