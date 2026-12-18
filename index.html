@@ -6080,8 +6080,37 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.remove(); openPrintDocument_('Project Report — '+(p.Project_Name||p.Project_ID),body);
     }
     function exportHierarchicalWbsTree_() {
-      const w=APP_STATE.wbsData||{}, project=APP_STATE.allProjects.find(x=>String(x.Project_ID)===String(APP_STATE.selectedProjectId))||{}; let rows=[];
-      (w.mainWbs||[]).forEach(m=>{rows.push({'Level':'Module','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':m.Actual_Progress,'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Duration (days)':m.Baseline_Duration,'Status':m.Status});(w.activities||[]).filter(a=>String(a.Main_WBS_ID)===String(m.Main_WBS_ID)&&!a.Sub_WBS_ID).forEach(a=>rows.push({'Level':'Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));(w.subWbs||[]).filter(s=>String(s.Parent_Main_WBS_ID)===String(m.Main_WBS_ID)).forEach(s=>{rows.push({'Level':'  Activity','ID':s.Sub_WBS_ID,'Name':s.Task_Name,'Responsible':s.Responsible_Person,'Weight':s.WBS_Weight,'Progress':s.Actual_Progress,'Baseline Start':s.Baseline_Start_Date,'Baseline Finish':s.Baseline_Finish_Date,'Duration (days)':s.Baseline_Duration,'Status':s.Status});(w.activities||[]).filter(a=>String(a.Sub_WBS_ID)===String(s.Sub_WBS_ID)).forEach(a=>rows.push({'Level':'    Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));});});
+      const w = APP_STATE.wbsData || {};
+      const project = APP_STATE.allProjects.find(x => String(x.Project_ID) === String(APP_STATE.selectedProjectId)) || {};
+      const rows = [];
+      const activitiesBySub = new Map();
+      const directTasksByMain = new Map();
+      const subWbsByMain = new Map();
+
+      (w.activities || []).forEach(activity => {
+        const subKey = String(activity.Sub_WBS_ID);
+        if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []);
+        activitiesBySub.get(subKey).push(activity);
+        if (!activity.Sub_WBS_ID) {
+          const mainKey = String(activity.Main_WBS_ID);
+          if (!directTasksByMain.has(mainKey)) directTasksByMain.set(mainKey, []);
+          directTasksByMain.get(mainKey).push(activity);
+        }
+      });
+      (w.subWbs || []).forEach(sub => {
+        const mainKey = String(sub.Parent_Main_WBS_ID);
+        if (!subWbsByMain.has(mainKey)) subWbsByMain.set(mainKey, []);
+        subWbsByMain.get(mainKey).push(sub);
+      });
+
+      (w.mainWbs || []).forEach(m => {
+        rows.push({'Level':'Module','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':m.Actual_Progress,'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Duration (days)':m.Baseline_Duration,'Status':m.Status});
+        (directTasksByMain.get(String(m.Main_WBS_ID)) || []).forEach(a => rows.push({'Level':'Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));
+        (subWbsByMain.get(String(m.Main_WBS_ID)) || []).forEach(sub => {
+          rows.push({'Level':'  Activity','ID':sub.Sub_WBS_ID,'Name':sub.Task_Name,'Responsible':sub.Responsible_Person,'Weight':sub.WBS_Weight,'Progress':sub.Actual_Progress,'Baseline Start':sub.Baseline_Start_Date,'Baseline Finish':sub.Baseline_Finish_Date,'Duration (days)':sub.Baseline_Duration,'Status':sub.Status});
+          (activitiesBySub.get(String(sub.Sub_WBS_ID)) || []).forEach(a => rows.push({'Level':'    Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));
+        });
+      });
       openPrintDocument_('Module / Activity / Task Hierarchy',reportHeader_('Module / Activity / Task Hierarchy',project)+'<p class="muted">Hierarchy: Module → Activity → Task, with Tasks also allowed directly under Module.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function exportCurrentModuleReport_() {
