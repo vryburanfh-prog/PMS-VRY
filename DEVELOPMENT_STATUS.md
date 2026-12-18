@@ -315,3 +315,32 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - WP-UX01: **Done — source-level implementation complete; user-accepted browser/keyboard/mobile verification limitations remain explicit residual risks**.
 - WP-UX03: **User-Approved; technical verification limitations remain open**.
 - Next work package: WP-UX02 — Navigation and Workspace Redesign. Start with a source audit of current navigation state, active project/workspace context, page titles/breadcrumbs, and mobile navigation. Preserve Module → Activity → Task terminology and existing routing/authorization behavior. No new branch, merge, deployment, paid service, or live-data operation.
+
+
+## WP-UX02 — Navigation and workspace redesign (started 2026-12-18)
+
+### Source audit baseline
+
+- Primary navigation is a portfolio-level sidebar with Portfolio Dashboard, Project Register, and Users & Permissions; project navigation is a second, permission-filtered list under the selected project.
+- The active project is shown in the header selector and sidebar title. Project workspace identity is also repeated in the workspace header (project ID/category, name, client, PM, location, status, health); the selected module is shown as the workspace heading. This provides useful context but is not a breadcrumb trail.
+- Top-level active state was previously conveyed only through CSS classes. Project-tab active state was also class-only; neither navigation family exposed `aria-current` to assistive technology.
+- The mobile menu control was an icon-only button without an accessible name, `aria-controls`, or `aria-expanded` state. Selecting a navigation destination did not explicitly close the mobile drawer.
+- Defect found: clearing the active-project selector hid project navigation but could leave the previous project workspace visible. This could present stale workspace content after the selection was cleared.
+- Existing permission checks in `switchView`, `selectProjectWorkspace`, `selectProjectTab`, and `applyRoleNavigation_` are preserved; no authorization logic was weakened.
+
+### WP-UX02 implementation — navigation state and mobile menu
+
+- Added an accessible name, `aria-controls="sidebar"`, and `aria-expanded` state to the mobile navigation toggle. The label changes between Open and Close navigation menu as the drawer state changes.
+- Added accessible labels to the portfolio and project-workspace navigation landmarks.
+- Added `aria-current="page"` to the active top-level view and active project tab, clearing stale current-page markers when selection changes.
+- Mobile navigation now closes after selecting a top-level view or project tab.
+- Clearing the active project now returns the user to an accessible non-project view when one is available, instead of leaving the previous project workspace displayed. Existing permission gates remain in place.
+- Static verification: the inline Apps Script template was normalized only in a temporary parse copy and the complete inline JavaScript parsed successfully; navigation state hooks and labels are present; the active branch source was re-fetched after commit.
+- Runtime/browser/mobile navigation acceptance has not been performed. No live Sheets, account, production, deployment, paid service, PR, or merge operation was used.
+- WP-UX02 remains **In Progress**. Next: review navigation context and hierarchy labels across views, then inspect mobile drawer behavior and focus/keyboard access without changing routing or authorization contracts.
+
+## Current hand-off — 2026-12-18
+
+- WP-UX01: **Done — source-level implementation complete; user-accepted browser/keyboard/mobile verification limitations remain explicit residual risks**.
+- WP-UX02: **In Progress — navigation state, accessible mobile toggle, and stale-workspace clearing fix implemented; runtime acceptance pending**.
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`; keep one branch, preserve `main`, and maintain zero-cost/no-production constraints.
