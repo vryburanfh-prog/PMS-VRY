@@ -247,7 +247,7 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 ## Current hand-off — 2026-12-18
 
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`.
-- Latest documentation update is being committed on this branch only; no new branch, PR, merge, deployment, paid service, or live spreadsheet operation is authorized or performed.
+- Latest documentation updates were committed on this branch only; no new branch, PR, merge, deployment, paid service, or live spreadsheet operation was performed.
 - WP-UX03: **User-Approved; technical verification limitations remain open**. Do not mark Done based solely on user sign-off.
 - WP-UX01: **In Progress**. Completed CSS work includes root token consolidation, header/navigation base cleanup, form-control cleanup, and table/data-display cleanup. Panel/card rules and breakpoint/theme rules were audited but retained where their scopes/cascade differ.
 - Outstanding verification: browser visual/keyboard checks, Apps Script runtime, live Sheets/identity, and physical mobile tests remain unperformed.
