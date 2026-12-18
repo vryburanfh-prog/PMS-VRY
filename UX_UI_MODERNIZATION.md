@@ -235,3 +235,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Close controls are present and expose accessible names through visible Close text or explicit aria-labels. Shared auxiliary-modal focus/keyboard behavior remains applicable.
 - No code change was made in this audit because no additional defect was substantiated. This is static source inspection, not browser, keyboard, Apps Script runtime, live database, or mobile-device testing.
 - WP-UX03 remains User-Accepted (scope presented), but not Done. Technical acceptance evidence and any test limitations still require disposition.
+
+
+### WP-UX03 verification inventory and browser acceptance checklist (2026-12-18)
+
+- The active branch currently contains seven tracked files and no test/spec files, package manifest, lint configuration, or GitHub Actions workflow. The latest combined commit status returned no CI status entries.
+- Additional source inventory found 13 form IDs and 13 independently rendered modal templates. A simple literal-ID scan found only the expected generated Controls Registry template token repeated; runtime DOM uniqueness still requires browser verification.
+- Future authorized browser/keyboard acceptance should cover: responsive widths (desktop/tablet/mobile); all nine shared Add/Edit forms; Project Register and User Add/Edit; all independent dialogs; internal scrolling and close controls; initial focus, Tab/Shift+Tab containment, Escape, focus restoration, and stacked-dialog order; visible focus indicators; reduced-motion and dark-theme presentation.
+- Keep this pass read-only. Do not submit records or invoke database import/export, Start Fresh, or other live administrative actions. Destructive testing must not use production data.
+- Browser, keyboard, Apps Script runtime, live Sheets/identity, and physical mobile tests have not been evidenced. WP-UX03 remains User-Accepted (scope presented), not Done.
