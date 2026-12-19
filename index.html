@@ -654,7 +654,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 <option value="MANUAL_WBS_WEIGHT">Manually Approved WBS Percentages</option>
                 <option value="LEGACY_COMPATIBILITY">Legacy Compatibility (preserve historical calculation)</option>
               </select>
-              <p class="mt-1 text-[11px] text-slate-500">This controls how child work is weighted. It is separate from how each Activity or Task earns physical progress.</p>
+              <p class="mt-1 text-[11px] text-slate-500">This controls how child work is weighted. Technical weights are normalized among siblings; each active group needs at least one positive weight. Manual percentages must total 100% per parent. This is separate from how each Activity or Task earns physical progress.</p>
             </div>
 
             <div class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
