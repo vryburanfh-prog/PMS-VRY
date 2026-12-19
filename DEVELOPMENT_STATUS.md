@@ -3232,3 +3232,12 @@ No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps 
 - No live Sheets/Drive, Apps Script runtime, browser, identity/role or production acceptance is implied. No live mutation, deployment, merge or paid service occurred.
 - WP-SI03 — Scheduling & Gantt Standardization: **IN PROGRESS**. Kickoff source map and questions are in WP-SI03_SCHEDULING_GANTT_AUDIT.md. Initial phase is source discovery and rule mapping; no application source changes authorized yet.
 - WP-SI04 remains Not Started / blocked pending WP-SI03 formal exit. Continue on the same approved branch.
+
+
+## WP-SI03 source-discovery checkpoint — 2026-12-19
+
+- WP-SI02 CLOSED; WP-SI03 IN PROGRESS.
+- Created WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md.
+- SI03-A initial mapping covers WBS schedule APIs, Gantt, baseline capture, Task date save/quick edit, duration/variance helpers, Schedule Risk, Project Overview, Portfolio, WBS hierarchy export and Client Presentation.
+- Source-observed gaps SI03-G01–G14 include forecast default/payload mismatch, missing Forecast_Start_Date controls, duration and variance semantics, working-day calendar limitations, decimal dependency lag validation mismatch, Gantt tick timezone formatting, duration override validation and consumer timezone divergence.
+- No WP-SI03 application source changes. Continue source-to-consumer audit before implementation. WP-SI04 remains blocked.
