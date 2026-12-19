@@ -2828,3 +2828,32 @@ Proceed with **SI-D12** next, following Section 4, step 7 of the approved recove
 ### Boundaries
 No live Google Sheets inspection/import/restore, Apps Script runtime, browser, identity/role, or production acceptance occurred. No schema/header migration, historical rewrite, deployment, merge, paid service, live role grant or destructive test occurred. `main` remains unchanged.
 
+## SI-D12 source-level closeout — 2026-12-19
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `1ef361da985df730261fc56306f2a4fccaea7fbf`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison at checkpoint:** 1,289 ahead / 0 behind. Remote branch inventory remains `main` and the approved branch only; no open PR.
+
+### SI-D12 outcome
+SI-D12 is **Source-level implementation complete**. `computePhase19CurrentMetrics_(pid)` now uses the selected project's authorized Executive Dashboard row for project snapshots even when budget and actual are both zero. Portfolio totals are used only when `pid` is blank (explicit portfolio scope). A nonblank Project_ID that cannot be resolved now fails explicitly; snapshot capture stops before creating or appending to the snapshot sheet.
+
+Dedicated evidence: `WP-SI01_SI-D12_SNAPSHOT_SCOPE.md`.
+
+### Regression evidence
+- Project Progress Integrity: 16 passed, 0 failed (run 50478090121).
+- Composite Permission: 16 passed, 0 failed (run 50478130534).
+- Database Schema 49/49; WBS Leaf 95/95; WBS Consumer Parity 103/103; Dependency and Archive Recovery 9/9; Weekly Report Contract 5/5; Database Import Preflight and Recovery 9/9.
+- Combined across eight workflows: **302 passed, 0 failed**.
+
+### Current WP-SI01 disposition
+Source-level complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D07, SI-D09, SI-D10, SI-D11, SI-D12 and SI-D13. SI-D14 remains closed as a source permission-key mismatch.
+
+**1 finding remains — SI-D08 (Medium):** PMO snapshot committed total. SI-D01's canonical financial mapping dependency is resolved, but the Executive Dashboard/portfolio summary still does not provide a permission-gated committed-cost total. Distinguish unavailable from zero; do not derive committed values from Procurement without an approved business rule. WP-SI01 remains In Progress.
+
+### Next action
+Proceed with **SI-D08**: inspect the canonical Financial mapping/adapter, Executive Dashboard finance aggregation and PMO snapshot consumer; add committed totals only from the approved Financial source, keep source-module permissions and unavailable-vs-zero semantics, and add project/portfolio/permission regression coverage. Then run the consolidated source-level regression before WP-SI01 exit and the user-reserved acceptance stage.
+
+No live Sheets, Apps Script runtime/browser/identity acceptance, migration, historical rewrite, role grant, import/restore, deployment, merge, paid service or destructive test occurred. `main` remains unchanged.
+
