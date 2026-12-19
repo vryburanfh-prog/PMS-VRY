@@ -565,7 +565,12 @@ function runPhase10CrudRoundTrip(kind) {
   const contract = procurement ? procurementContract(headers) : financialContract(headers);
   const rows = [];
   const audits = [];
-  let sequence = 0;
+  let sequence = 0, lockHeld = false;
+  const lock = {
+    hasLock: () => lockHeld,
+    waitLock: () => { lockHeld = true; },
+    releaseLock: () => { lockHeld = false; }
+  };
   const getContract = () => contract;
   const getRows = () => rows.map((row, index) => Object.assign({}, row, { _rowIndex: index + 2 }));
   const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: getContract });
@@ -575,16 +580,47 @@ function runPhase10CrudRoundTrip(kind) {
     normalizePhase10Record_: normalize
   });
   const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: getContract });
+  const deleteRow = rowNumber => rows.splice(rowNumber - 2, 1);
+  const fakeSheet = {
+    getLastColumn: () => headers.length,
+    deleteRow,
+    insertRowBefore: rowNumber => rows.splice(rowNumber - 2, 0, {}),
+    getRange: (rowNumber, column, rowCount, columnCount) => ({
+      getValues: () => [headers.map(header => (rows[rowNumber - 2] || {})[header] ?? '')],
+      getFormulas: () => [headers.map(() => '')],
+      setValues: values => {
+        const row = rows[rowNumber - 2] || {};
+        headers.forEach((header, index) => { row[header] = values[0][index]; });
+        rows[rowNumber - 2] = row;
+      },
+      setFormula: () => {}
+    })
+  };
   const update = (tab, idColumn, id, patch) => {
+    assert.equal(lockHeld, true, 'mutation lock must remain held during update');
     const row = rows.find(item => String(item[idColumn]) === String(id));
     assert.ok(row, 'update must locate the physical row by its resolved identity column');
     Object.assign(row, patch);
   };
-  const insert = (tab, physical) => rows.push(Object.assign({}, physical));
-  const deleteRow = rowNumber => rows.splice(rowNumber - 2, 1);
+  const insert = (tab, physical) => {
+    assert.equal(lockHeld, true, 'mutation lock must remain held during insert');
+    rows.push(Object.assign({}, physical));
+  };
+  const getSpreadsheet = () => ({ getSheetByName: () => fakeSheet });
+  const withLock = loadFunction('withPhase10MutationLock_', { LockService: { getScriptLock: () => lock } });
+  const deleteByIdentity = loadFunction('deletePhase10RowByIdentity_', {
+    getTableRecords_: getRows, getMasterSpreadsheet_: getSpreadsheet, invalidateTableCache_: () => {}
+  });
+  const restoreDeleted = loadFunction('restorePhase10DeletedRow_', {
+    getMasterSpreadsheet_: getSpreadsheet, invalidateTableCache_: () => {}
+  });
   const globals = {
     getPhase10StorageContract_: getContract,
     resolvePhase10TabName_: () => contract.tab,
+    withPhase10MutationLock_: withLock,
+    deletePhase10RowByIdentity_: deleteByIdentity,
+    restorePhase10DeletedRow_: restoreDeleted,
+    invalidateTableCache_: () => {},
     findPhase10RecordRowById_: find,
     buildPhase10PhysicalRecord_: build,
     assertPermission_: (module, action, projectId) => ({ module, action, projectId }),
@@ -595,8 +631,11 @@ function runPhase10CrudRoundTrip(kind) {
     updateRecordById_: update,
     insertRecord_: insert,
     getTableRecords_: getRows,
-    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({ deleteRow }) }),
-    writeAuditLog_: (ctx, action) => audits.push(action)
+    getMasterSpreadsheet_: getSpreadsheet,
+    writeAuditLog_: (ctx, action) => {
+      assert.equal(lockHeld, true, 'mutation lock must remain held during audit');
+      audits.push(action);
+    }
   };
   const save = loadFunction(procurement ? 'apiSaveProcurementItem' : 'apiSaveFinancialItem', globals);
   const remove = loadFunction(procurement ? 'apiDeleteProcurementItem' : 'apiDeleteFinancialItem', globals);
@@ -612,6 +651,7 @@ function runPhase10CrudRoundTrip(kind) {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].Project_ID, 'PRJ-1');
   assert.equal(audits.length, 1);
+  assert.equal(lockHeld, false, 'mutation lock must be released after create');
 
   const updatePayload = Object.assign({}, firstPayload, procurement
     ? { Procurement_ID: id, Quantity: 12, Total_Cost: 24, Delivery_Status: 'In Transit' }
@@ -621,10 +661,12 @@ function runPhase10CrudRoundTrip(kind) {
   assert.equal(rows.length, 1);
   assert.equal(rows[0][procurement ? 'Quantity' : 'Budget_Amount'], procurement ? 12 : 120);
   assert.equal(audits.length, 2);
+  assert.equal(lockHeld, false, 'mutation lock must be released after update');
 
   assert.equal(remove('PRJ-1', id).success, true);
   assert.equal(rows.length, 0);
   assert.equal(audits.length, 3);
+  assert.equal(lockHeld, false, 'mutation lock must be released after delete');
 }
 
 test('Procurement API create-update-delete round trip works against isolated canonical-schema mocks', () => {
