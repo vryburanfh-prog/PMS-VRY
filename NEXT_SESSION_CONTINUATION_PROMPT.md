@@ -1758,3 +1758,32 @@ Perform a source/sample-workbook field, header and relationship audit; classify 
 ### Boundaries
 No live Sheets, Apps Script runtime/browser/identity acceptance, migration, historical rewrite, deployment, merge, paid service or destructive test. Do not treat source/CI evidence as operational acceptance.
 
+## Superseding continuation checkpoint — WP-SI02 started (2026-12-19)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create another branch, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live accounts/roles, or run destructive tests.
+
+### Programme position
+- WP-SI01: **Complete at source level**. Consolidated Source Regression #2 passed 223/223 (run 50480503649; tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`).
+- WP-SI02 — WBS & Database Structural Integrity: **In Progress**; audit/classification only.
+- WP-SI03–WP-SI06: Not Started.
+- Fixed six-package sequence remains WP-SI01 → WP-SI02 → WP-SI03 → WP-SI04 → WP-SI05 → WP-SI06. No WP-SI07.
+
+### Mandatory before the next development step
+1. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`, WP-SI01 exit audit, database schema audit, source contract reconciliation, source tab crosswalk and mutation/recovery crosswalk.
+3. Verify all remote branch pages, current branch HEAD/date, main HEAD, comparison and open PRs.
+4. Inspect current source and tests before any code or schema proposal.
+
+### WP-SI02 baseline and first findings
+- Current source manifest: schema v2, 28 tabs / 421 ordered headers; `DB_CONFIG.TABS`: 25 required core tabs plus three optional/lazy-created application-owned tabs in the manifest.
+- User sample workbook located in Library: `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx`; 29 visible tabs / 424 nonblank headers / 514 non-empty data rows. All 25 core tabs are present; Escalations and Client_Presentations are present; optional PMO_Snapshots is absent; Roles and Import_Export_History are workbook-only/uncertain.
+- Per-tab header counts align across the 27 shared tabs. Exact ordered header-name comparison remains pending.
+- `Task.Sub_Sub_WBS_ID` has no literal application/test reference outside the manifest; classify as Uncertain pending dynamic/legacy/external review, not as approved Unused.
+- `Projects.WBS_Hierarchy_Depth`, generic WBS parent metadata, Activity predecessor fields, Task dependency mirrors, User assignment aliases and Weekly Report historical aliases need field-by-field reconciliation.
+- Detailed evidence: `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
+
+### Next action
+Complete exact ordered-header comparison and begin the 421-field inventory with Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines. For every field record physical position, type/format, requiredness, blank/default behavior, owner, writers, readers, validation, calculation, UI/report/export consumers, classification and compatibility/history implications. Audit relationships and orphan rules. Preserve all headers/data/IDs. Do not generate a template, migrate/backfill, rename/delete/reorder fields, or mutate a workbook. Any schema proposal requires separate evidence and explicit user approval.
+
+### Boundaries
+No live Sheets, Apps Script runtime/browser/identity acceptance, schema/header migration, historical rewrite, deployment, merge, paid service or destructive test. Do not treat static source/CI evidence as operational acceptance.
