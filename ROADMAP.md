@@ -951,3 +951,14 @@ Current schema manifest is version 2, **28 tabs / 421 ordered headers**. The ear
 ## CI evidence correction — schema version 2 (2026-12-19)
 
 Database Schema Regression run #23 (ID `50433255326`) at `827be5896d39b92aa4c08652f5eb68e24ca6b7f0` already tested the current schema version 2 / 28-tab / 421-header manifest and passed **8/8**. Current manifest, test and workflow blob SHAs match that tested commit exactly. Prior wording that current-version CI was pending is superseded; no new run was triggered for documentation-only changes. The consolidated WP-SI01 register is `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+
+
+## Latest WP-SI01 checkpoint — 2026-12-19
+
+- Current work package: **WP-SI01 In Progress**; WP-SI02–WP-SI06 remain Not Started. Six-package scope remains fixed.
+- Current branch: `pms-modernization/workspace-actions-and-compact-forms`; latest verified commit `0913831e19f62a93dd478cf8883476bd192704c4`; main comparison **847 ahead / 0 behind**. Paginated branch discovery found only main and the approved branch.
+- Current schema manifest: version 2, 28 tabs / 421 headers. Schema CI run #23 (ID `50433255326`) passed 8/8 on tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`; current manifest/test/workflow blobs match exactly. Prior statements that version 2 CI was pending are superseded.
+- Consolidated register: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+- WP-SI01 remains blocked from closure by the critical Phase 10 Procurement/Financial persistence/identity mismatch and high-priority Project progress second-writer, Alert Thresholds permission and Weekly Report payload/read defects, plus unresolved lifecycle/recovery decisions.
+- Progress Log approval/application/roll-up and Gantt/baseline/dependency source maps are documented. No source/schema changes, live data operation or new CI run occurred in the latest documentation-only continuation.
+- Next: complete all-consumer reader/writer/permission and report/export/snapshot trace; finalize calculation/data-flow and mutation/recovery maps; resolve or disposition all SI-D/SI-U items; then record explicit WP-SI01 exit. Do not start WP-SI02 before formal closure.
