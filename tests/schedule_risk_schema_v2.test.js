@@ -103,7 +103,7 @@ test('Schedule Risk suppresses completed actual finish/approval events but retai
 test('Schedule Risk fails visibly for invalid populated dates and unavailable required source tabs', () => {
   const invalid = makeScheduleRisk({
     Projects: [{ Project_ID: 'P1' }],
-    Activity: [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Forecast_Finish_Date: 'not-a-date', Status: 'In Progress' }],
+    Activity: [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Task_Name: 'Invalid date', Baseline_Finish_Date: 'not-a-date', Status: 'In Progress' }],
     Task: [], Milestones: [], Deliverables: [], Permits: []
   });
   assert.throws(() => invalid('P1'), /invalid populated date.*Activity\.Forecast_Finish_Date/i);
