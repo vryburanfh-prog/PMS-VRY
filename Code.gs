@@ -664,8 +664,13 @@ function apiGetPortfolioData(filters) {
   let totalBudget = 0;
   let totalActualSpend = 0;
   financials.filter(f => visibleIds.has(String(f.Project_ID).trim())).forEach(f => {
-    totalBudget += parseFloat(f.Approved_Budget) || 0;
-    totalActualSpend += parseFloat(f.Actual_Expenditure) || 0;
+    // Canonical-first with legacy physical fallback; zero is a valid stored value.
+    const budgetValue = f.Budget_Amount !== undefined && f.Budget_Amount !== null && f.Budget_Amount !== ''
+      ? f.Budget_Amount : f.Approved_Budget;
+    const actualValue = f.Actual_Spend !== undefined && f.Actual_Spend !== null && f.Actual_Spend !== ''
+      ? f.Actual_Spend : f.Actual_Expenditure;
+    totalBudget += parseFloat(budgetValue) || 0;
+    totalActualSpend += parseFloat(actualValue) || 0;
   });
 
   // Unique filter option lists from accessible projects
@@ -4552,8 +4557,11 @@ function safePhase12Rows_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
     if (!ss || !ss.getSheetByName(sheetName)) return [];
+    const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
+      : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
+    const contract = kind ? getPhase10StorageContract_(kind) : null;
     return getTableRecords_(sheetName).map(r => {
-      const copy = Object.assign({}, r);
+      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
@@ -4709,8 +4717,11 @@ function safePhase14Rows_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
     if (!ss || !ss.getSheetByName(sheetName)) return [];
+    const kind = sheetName === resolvePhase14TabName_('procurement') ? 'procurement'
+      : (sheetName === resolvePhase14TabName_('financials') ? 'financials' : '');
+    const contract = kind ? getPhase10StorageContract_(kind) : null;
     return getTableRecords_(sheetName).map(r => {
-      const copy = Object.assign({}, r);
+      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
@@ -7038,7 +7049,11 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   var reportCtx = assertPermission_(spec[0], 'view', pid);
   var project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project) throw new Error('Project not found.');
-  var rows = getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; });
+  var phase10Kind = (key === 'Procurement and Logistics' || key === 'Procurement & Logistics') ? 'procurement'
+    : (key === 'Financial Monitoring' ? 'financials' : '');
+  var phase10Contract = phase10Kind ? getPhase10StorageContract_(phase10Kind) : null;
+  var rows = getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; })
+    .map(function(r) { return phase10Kind ? normalizePhase10Record_(phase10Kind, r, phase10Contract) : r; });
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
       var owner = String(r.Submitted_By_Email || '').trim().toLowerCase();
