@@ -1167,3 +1167,8 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 Continue WP-SI01 only. Static inventory covered 79 Code.gs `api*` entry points and accounted for direct module guards, current-user context, page access, Administrator/transfer-admin custom guards and locked WBS wrapper delegation. No additional endpoint was identified as lacking an auth/authorization mechanism in this pass. Public published client deck token lookup is an intentional bearer-link exception (32-hex token + PUBLISHED status).
 
 SI-D13's expanded composite surface now includes Project Reference Names (employee ID/name lookup), Project Overview, Portfolio KPI aggregation, Client Presentation scope/generation, Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work. Review Section 7 of `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` for the proposed permission matrix. No new defect ID; total remains 13. Runtime/role tests remain user-reserved.
+
+
+## SI-D14 — Task permission key mismatch
+
+New High finding: Code.gs calls `assertPermission_('Task', ...)` and reads `ctx.permissions['Task']`, but Security.gs SYSTEM_MODULES contains `Schedule_Activities` and no `Task`. Non-Administrator Task create/edit is denied; Task editor UI capability flags are false for all roles. Proposed alias Task → Schedule_Activities requires policy confirmation. Add all-six-role API/UI regression tests before code change. Defect count 14 (1 Critical, 7 High, 5 Medium, 1 Low). No implementation authorized.
