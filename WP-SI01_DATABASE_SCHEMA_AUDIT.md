@@ -206,3 +206,10 @@ By contrast:
 - The workbook Schedule_Dependencies.Dependency_Type validation values match the WBS Activity and Task dependency dropdown options.
 
 **Decision required before correction:** determine whether `Archived` remains a valid Project_Status enum value (and should be represented in the UI) or whether archive state should be represented solely by `Is_Archived` with a separate display treatment. Do not silently remove the workbook value or change archive behavior in this audit.
+
+
+## 13. Exact-head source-contract regression verification
+
+Database Schema Regression run #19, run ID `50432857138`, commit `27110a767e24b336f7c9e40af9d5bf1881aba5ba`: **7 passed / 0 failed**. The additional test now compares all 25 `DB_CONFIG.TABS` names against the schema and verifies that the three Phase 18/19/22 ancillary header arrays and the two authentication header arrays match the manifest exactly. The workflow now also triggers when `Code.gs` or `Security.gs` changes.
+
+This remains static Node.js test evidence. It does not exercise Apps Script services, create a Google Sheet, or validate live database behavior.
