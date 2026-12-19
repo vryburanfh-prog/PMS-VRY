@@ -146,11 +146,7 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) 
   const activeRows = sheetRows.filter(function (a) {
     const matches = (userId && String(a.User_ID || '').trim() === userId) ||
       (email && String(a.User_Email || '').trim().toLowerCase() === email);
-    const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== ''
-      ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(a.Assignment_Status).trim().toLowerCase())
-      : true;
-    const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-    const active = statusActive && flagActive;
+    const active = isProjectAssignmentActive_(a);
     return matches && active;
   });
   const activeByProject = {};
@@ -8455,9 +8451,7 @@ function apiGetUsersList() {
   const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
   const assignedByUser = {};
   assignmentRows.forEach(function (a) {
-    const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive','revoked','removed','false','0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
-    const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-    if (!statusActive || !flagActive || !a.Project_ID) return;
+    if (!isProjectAssignmentActive_(a) || !a.Project_ID) return;
     const key = String(a.User_ID || '').trim();
     if (!key) return;
     if (!assignedByUser[key]) assignedByUser[key] = [];
