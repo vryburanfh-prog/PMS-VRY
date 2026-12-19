@@ -357,7 +357,7 @@ test('Module saves recalculate non-manual Projects but preserve staged manual we
   const save = extractFunction(code, 'apiSaveMainWbs');
   const body = extractFunction(code, 'apiSaveMainWbsLocked_');
   assert.match(save, /withWbsExecutionMutationLock_/);
-  assert.match(body, /progressMethod !== 'Manually Approved WBS Weights'/);
+  assert.match(body, /if \(!manualWeighting\)/);
   assert.match(body, /recalculateProjectProgressEngine_\(record\.Project_ID\)/);
   assert.match(body, /projectRollupStarted/);
   assert.match(body, /projectRollupCompleted/);
@@ -900,7 +900,7 @@ test('weighted recalculation only returns success after primary audit and audits
   const body = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
   assert.match(body, /try \{\s*writeAuditLog_\(ctx, 'RECALCULATE_PROGRESS'/);
   assert.match(body, /catch \(recalculationAuditError\)[\s\S]*?auditWeightedRecalculationAuditFailure_\(ctx, pid, summary, recalculationAuditError\)[\s\S]*?throw recalculationAuditError/);
-  assert.ok(body.indexOf('throw recalculationAuditError') < body.indexOf('return { success: true, summary: summary }'));
+  assert.ok(body.indexOf('throw recalculationAuditError') < body.indexOf('return { success: true, summary: summary, baselineCapture: baselineCapture }'));
 });
 
 
