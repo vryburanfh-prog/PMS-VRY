@@ -1960,7 +1960,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     // Team Member ownership restrictions are enforced again by the save API.
     function canEditScheduleActivity_(activity) {
       const data = APP_STATE && APP_STATE.wbsData;
-      if (!data || !data.canEditActivities) return false;
+      if (!data || !data.canEditActivities || (activity && activity.Dependency_Conflict)) return false;
       return true;
     }
 
@@ -2099,19 +2099,25 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const tbody = document.getElementById('deps-tbody');
       if (!tbody) return;
       const deps = APP_STATE.wbsData.dependencies || [];
-      if (!deps.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-center text-slate-400">No schedule dependencies recorded yet.</td></tr>';
-        return;
+      const integrity = APP_STATE.wbsData.dependencyIntegrity || { issueCount: 0, diagnostics: [] };
+      let html = '';
+      if (integrity.issueCount) {
+        html += `<tr><td colspan="5" class="p-3"><div class="rounded border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">Dependency reconciliation required — ${Number(integrity.issueCount)} finding(s)</div><p class="mt-1 text-[11px]">Schedule_Dependencies is authoritative. Legacy Task predecessor mirrors are compatibility fields only. No conflicting relation was selected or repaired.</p><ul class="mt-2 space-y-1">${(integrity.diagnostics || []).map(item => `<li class="text-[11px]"><span class="font-semibold">${escapeHtmlSafe_(item.code || 'REVIEW')}</span> · ${escapeHtmlSafe_(item.taskId || item.successorId || item.dependencyId || '-')} · ${escapeHtmlSafe_(item.reason || ('Legacy: ' + (item.legacyPredecessorId || '-') + '; normalized: ' + (item.normalizedPredecessorId || '-')))}</li>`).join('')}</ul></div></td></tr>`;
       }
-      tbody.innerHTML = deps.map(d => `
-        <tr>
-          <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Dependency_ID)}</td>
-          <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Predecessor_ID)}</td>
-          <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Successor_ID)}</td>
-          <td class="py-1.5 px-3 font-semibold">${escapeHtmlSafe_(d.Dependency_Type)}</td>
-          <td class="py-1.5 px-3">${d.Lag_Or_Lead_Days || 0}</td>
-        </tr>
-      `).join('');
+      if (!deps.length) {
+        html += '<tr><td colspan="5" class="py-3 text-center text-slate-400">No active schedule dependencies recorded.</td></tr>';
+      } else {
+        html += deps.map(d => `
+          <tr>
+            <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Dependency_ID)}</td>
+            <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Predecessor_ID)}</td>
+            <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Successor_ID)}</td>
+            <td class="py-1.5 px-3 font-semibold">${escapeHtmlSafe_(d.Dependency_Type)}</td>
+            <td class="py-1.5 px-3">${d.Lag_Or_Lead_Days || 0}</td>
+          </tr>
+        `).join('');
+      }
+      tbody.innerHTML = html;
     }
 
     function setWbsFormValue_(id, value) {
@@ -2192,6 +2198,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!APP_STATE.wbsData || !APP_STATE.wbsData.canEditTasks) return;
       const item = APP_STATE.wbsData.activities.find(x => String(x.Activity_ID) === String(id));
       if (!item) return alert('The selected Task could not be found. Refresh and try again.');
+      if (item.Dependency_Conflict) {
+        return alert('This Task has an unresolved Schedule_Dependencies conflict: ' +
+          (item.Dependency_Integrity_Reason || item.Dependency_Integrity_Status || 'Review the dependency reconciliation warning before editing.'));
+      }
       setWbsFormValue_('act-id', item.Activity_ID);
       setWbsFormValue_('act-main-wbs', item.Main_WBS_ID);
       onActivityMainWbsChange(item.Main_WBS_ID || '');
@@ -2349,9 +2359,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Baseline_Start_Date: document.getElementById('act-b-start').value,
         Baseline_Finish_Date: document.getElementById('act-b-end').value,
         Forecast_Finish_Date: document.getElementById('act-f-end').value,
-        Predecessor_ID: document.getElementById('act-pred').value,
-        Dependency_Type: document.getElementById('act-dep-type').value,
-        Lag_Or_Lead_Days: document.getElementById('act-lag').value,
+        Dependency_Relation: {
+          Predecessor_ID: document.getElementById('act-pred').value,
+          Dependency_Type: document.getElementById('act-dep-type').value,
+          Lag_Or_Lead_Days: document.getElementById('act-lag').value
+        },
         Status: document.getElementById('act-status').value,
         Is_Critical: document.getElementById('act-critical').checked
       };
