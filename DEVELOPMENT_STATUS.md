@@ -3196,3 +3196,8 @@ The earlier mock failures were corrected; both previously failing workflows now 
 ## WP-SI02 exit-gate audit recorded — 2026-12-19
 
 Added `WP-SI02_EXIT_GATE_AUDIT.md`. D01–D16 source implementation and the final WP-SI01 / Project Progress & Client Presentation / WP-SI02 source-mock CI gates are complete. WP-SI02 remains In Progress, not closed. Residuals: external/manual workbook consumer usage remains Unknown; D10 does not provide a full 28-tab restore; SI02-F20 remains deferred and unchanged. No live Sheets, restore, runtime/browser/identity acceptance, deployment, merge or paid service occurred. Next: separately design and seek approval for the restore-scope gap and SI02-F20; do not implement either in the current approval boundary.
+
+
+## WP-SI02 follow-up proposals drafted — 2026-12-19
+
+Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md`. D17 proposes a separately designed 28-tab application-owned restore; D18 proposes rejection of unsupported scoped CSV keys and explicit read-availability errors. Both are draft-only and not approved for implementation. WP-SI02 remains In Progress; external/manual workbook consumers remain Unknown. No application source, schema, data or workflow changes were made for these proposals.
