@@ -162,7 +162,7 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
 test('UI discloses exact table coverage, sensitive replacement and uncertain recovery', () => {
   assert.match(html, /Exact table coverage:/);
   assert.match(html, /credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs/);
-  assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);
+  assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
   assert.match(html, /Partial-failure audit:/);
 });
 
@@ -296,7 +296,7 @@ test('full restore includes all three lazy application tabs and preserves workbo
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Import_Export_History' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
-  assert.deepEqual(result.plan.map(x => x.tab).filter(x => ['Escalations','PMO_Snapshots','Client_Presentations'].includes(x)).sort(),
+  assert.deepEqual(Array.from(result.plan.map(x => x.tab).filter(x => ['Escalations','PMO_Snapshots','Client_Presentations'].includes(x)).sort()),
     ['Client_Presentations','Escalations','PMO_Snapshots']);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.ok(result.report.destinationExtraTabs.includes('Import_Export_History'));
