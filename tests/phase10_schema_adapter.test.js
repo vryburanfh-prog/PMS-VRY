@@ -912,4 +912,6 @@ test('downstream Phase 10 consumer readers serialize snapshots with the mutation
   }
   const portfolio = extractFunction(code, 'apiGetPortfolioData');
   assert.match(portfolio, /phase10PortfolioRows[\s\S]*?withPhase10MutationLock_/);
+  const moduleReport = extractFunction(code, 'apiGetProjectModuleReportData');
+  assert.match(moduleReport, /phase10Kind[\s\S]*?withPhase10MutationLock_/);
 });
