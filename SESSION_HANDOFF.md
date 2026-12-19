@@ -1171,3 +1171,9 @@ This section supersedes the immediately preceding 873-ahead checkpoint. Fresh ve
 - Added SI-D13 (High): composite Project/PMO endpoints read one or more source modules without consistently enforcing those modules' view permissions. Confirmed in Executive Dashboard (Team_Workload), Alert Thresholds (Workload/Financial/Procurement), Schedule Risk (WBS Tasks/Milestones/Deliverables/Permits), Cross-Module Work (same source families), and Project Overview (WBS/Deliverables/Risks/Issues/Milestones/Weekly Reports). Project Module Reports do enforce module view.
 - Actual live role assignments and denied module flags are not inspected; do not claim a live account is affected. Required: permission matrix and negative authorization tests.
 - Defect count: 13 — 1 Critical, 6 High, 5 Medium, 1 Low. No app/schema change. WP-SI01 remains In Progress.
+
+## Superseding repository checkpoint — 2026-12-19 06:19 UTC
+
+This checkpoint supersedes earlier same-day branch counts and defect totals. Verified branch HEAD is `bb8e331c57f718878936125cd396bb0cb31d4d07` (2026-12-19T06:19:36Z); main baseline remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison is **897 ahead / 0 behind**. Branch inventory remains only `main` and the approved `pms-modernization/workspace-actions-and-compact-forms` branch. Comparison from prior verified HEAD `5657087256414efafcd72f4e8955ef6dcbd5004a` shows documentation-only changes; no application source or schema files changed in these continuation commits.
+
+Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress. WP-SI02–WP-SI06 remain Not Started. No new CI, Apps Script runtime, browser, live Sheets, identity/role, import/reset, deployment, merge or production mutation was performed.
