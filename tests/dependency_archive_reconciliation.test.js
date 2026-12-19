@@ -65,14 +65,14 @@ test('Schedule_Dependencies is authoritative and conflicts are reported without 
   const result = project(projectId, tasks, dependencies);
   assert.equal(result.relationBySuccessor['T-B'].Predecessor_ID, 'T-A');
   assert.equal(result.statusBySuccessor['T-B'], 'TASK_MIRROR_MISMATCH');
-  assert.equal(result.conflictBySuccessor['T-B'], true);
+  assert.equal(result.conflictBySuccessor['T-B'], false);
   assert.equal(result.statusBySuccessor['T-C'], 'MULTIPLE_ACTIVE_RELATIONS');
   assert.equal(result.conflictBySuccessor['T-C'], true);
   assert.equal(result.statusBySuccessor['T-D'], 'LEGACY_MIRROR_ONLY');
-  assert.equal(result.conflictBySuccessor['T-D'], true);
+  assert.equal(result.conflictBySuccessor['T-D'], false);
   assert.equal(result.statusBySuccessor['T-E'], 'INVALID_ACTIVE_RELATION');
   assert.equal(result.conflictBySuccessor['T-E'], true);
-  assert.equal(result.conflictCount, 4);
+  assert.equal(result.conflictCount, 2);
   assert.equal(JSON.stringify(tasks), beforeTasks);
   assert.equal(JSON.stringify(dependencies), beforeDeps);
 });
@@ -86,6 +86,9 @@ test('Task dependency payload blocks ambiguous rows and preserves legacy-only mi
   const preserved = normalize({}, legacyOnly, []);
   assert.equal(preserved.predecessorId, 'T-LEGACY');
   assert.equal(preserved.shouldSync, false);
+  const explicitLegacyResolution = normalize({ Dependency_Relation: { Predecessor_ID: 'T-A', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 } }, legacyOnly, []);
+  assert.equal(explicitLegacyResolution.predecessorId, 'T-A');
+  assert.equal(explicitLegacyResolution.shouldSync, true);
   const canonical = normalize({ Dependency_Relation: { Predecessor_ID: 'T-A', Dependency_Type: 'SS', Lag_Or_Lead_Days: '-2' } }, null, []);
   assert.equal(canonical.predecessorId, 'T-A');
   assert.equal(canonical.dependencyType, 'SS');
