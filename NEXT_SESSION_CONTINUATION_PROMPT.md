@@ -1962,3 +1962,14 @@ Preserve these boundaries:
 
 Continue only on `pms-modernization/workspace-actions-and-compact-forms`, free tools only. No live Sheets, identity/roles, browser acceptance, email, trigger execution, backup/import/restore/Start Fresh, deployment, merge, paid services or destructive tests.
 
+## WP-SI02 continuation — final CI rerun passed (2026-12-19)
+
+Read `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`.
+
+Final source/mock CI status:
+- WP-SI01 Consolidated Regression run 50490145974: success.
+- Project Progress / Client Presentation Security Regression run 50490146021: success.
+- WP-SI02 Source Integrity Regression run 50489830696: success.
+
+The next concrete action is to close the residual evidence/documentation gates: external/manual workbook consumer review (mark unknowns explicitly where no workbook evidence exists), D10 restore-scope gap (25-table importer is not a 28-tab restore), and deferred SI02-F20. Do not implement SI02-F20 or expand the 28-tab restore scope without separate approval. Preserve no-live-data/no-deployment/no-merge/free-tool boundaries.
+
