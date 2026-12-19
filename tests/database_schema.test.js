@@ -186,3 +186,30 @@ test('template generator creates a new spreadsheet from schema without reading a
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Escalations');
 });
+
+
+test('WBS roll-up, Overview and Gantt share the same effective progress and parent-chain helpers', () => {
+  const engineStart = databaseSource.indexOf('function recalculateProjectProgressEngine_');
+  const engineEnd = databaseSource.indexOf('\nfunction ', engineStart + 10);
+  const engine = databaseSource.slice(engineStart, engineEnd);
+  const projectionStart = databaseSource.indexOf('function buildProjectWbsProgressProjection_');
+  const projectionEnd = databaseSource.indexOf('\nfunction ', projectionStart + 10);
+  const projection = databaseSource.slice(projectionStart, projectionEnd);
+  const overviewStart = codeSource.indexOf('function apiGetProjectOverviewData');
+  const overviewEnd = codeSource.indexOf('\nfunction ', overviewStart + 10);
+  const overview = codeSource.slice(overviewStart, overviewEnd);
+  const ganttStart = codeSource.indexOf('function apiGetGanttAndBaselines');
+  const ganttEnd = codeSource.indexOf('\nfunction ', ganttStart + 10);
+  const gantt = codeSource.slice(ganttStart, ganttEnd);
+
+  assert.match(engine, /validateTaskParentChain_/);
+  assert.match(engine, /getEffectiveTaskActualProgress_/);
+  assert.match(engine, /getEffectiveProgressWeightBasis_/);
+  assert.match(projection, /validateTaskParentChain_/);
+  assert.match(projection, /getEffectiveTaskActualProgress_/);
+  assert.match(overview, /buildProjectWbsProgressProjection_/);
+  assert.match(overview, /orphanTaskCount/);
+  assert.match(gantt, /buildProjectWbsProgressProjection_/);
+  assert.match(gantt, /progressIntegrity/);
+  assert.match(gantt, /Is_Orphan/);
+});
