@@ -303,3 +303,29 @@ The field-level recommendation is consolidated in `WP-SI03_PROGRESS_SCHEMA_API_P
 | SI03-G35 | The initial seven-field proposal described LOE as eligible from baseline start/finish dates, which could be interpreted as simple elapsed-duration earning. The approved standard requires time-phased baseline earning and explicitly warns against a uniform elapsed-days/total-days shortcut where the baseline spread is not uniform. | Design inconsistency resolved: retain `LEVEL_OF_EFFORT` as a reserved value but disable it in the first implementation increment until a time-phased earning profile, status-date contract, calendar rules and regression coverage exist. |
 
 The seven-field proposal remains a recommendation requiring explicit approval before schema or application behavior changes. The approved overall Project Controls standard does not itself authorize automatic migration of existing Project/Activity/Task rows. No schema or progress behavior change has been made.
+
+## 17. Proposed field writer, UI and migration trace (2026-12-19)
+
+| Proposed field | Current writer/UI state | Required implementation path |
+|---|---|---|
+| Project `Rollup_Weight_Basis` | `apiCreateProject()` writes legacy `Progress_Method` only. `apiUpdateProjectLocked_()` allowlists `Progress_Method` but not the proposed roll-up basis. | Add validated create/update handling, role/permission guard, audited change, recalculation rollback and default only for new Projects. |
+| Activity `Progress_Measurement_Method` | `apiSaveSubWbsLocked_()` writes progress/date/weight fields but no explicit measurement method. Activity form has no method selector. | Persist only for leaf Activities; reject or ignore conflicting direct method/progress changes when active Tasks exist. Add server validation and UI selector. |
+| Activity `Target_Quantity`, `Actual_Quantity`, `Unit_Of_Measure` | Activity schema and save record do not currently contain these fields. | Add quantity fields to leaf Activity only, with method-specific validation and approved quantity updates through the Progress Log application path. |
+| Task `Progress_Measurement_Method` | Task save writes existing quantity/UOM and progress fields but no explicit measurement method. Task form exposes target quantity and UOM, not method. | Add method to Task save/read/UI; validate QUANTITY, MANUAL_PERCENT and MILESTONE_BINARY; keep LOE disabled. |
+| Progress_Updates `Evidence_Reference` | Progress Log save record currently writes Notes, quantities, percentage, target IDs, Log_Date and approval fields; no structured evidence reference. Form has no evidence-reference input. | Add optional evidence reference to submission/edit/read/export and preserve it through review/application and audit. |
+
+### Cross-cutting source observations
+
+- `apiSaveSubWbsLocked_()` merges existing fields into the submitted payload on update but reconstructs the persisted Activity record from an explicit field list. New fields must be explicitly included in that record or they will not be written on create/update.
+- `apiSaveActivityLocked_()` similarly reconstructs the Task record. Existing Task quantity fields are persisted, but the proposed method field is not.
+- `apiSaveProgressLogLocked_()` currently coerces missing/invalid quantity and percentage to zero and clamps percentage to 0–100. The target method-specific validator must reject invalid input before persistence and must preserve the existing evidence-only submission / separately approved application boundary.
+- Activity-leaf quantity is currently retained only as Progress Log evidence; the approved target requires applying accepted quantity to Activity quantity fields once they exist.
+- The Project Register update allowlist, Project creation defaults, Task/Activity forms, Progress Log form, baseline snapshot, schema migration arrays and import/restore mapper all require coordinated updates.
+- The existing `runPMSecurityMigration_()` is the current additive header migration path and creates a Drive backup before mutation. Do not execute it here.
+- The existing `Progress_Method` selector in the Gantt is a legacy roll-up control. It must not be relabeled as the new execution measurement method; the UI needs separate controls and explanatory labels.
+
+| ID | Finding | Status |
+|---|---|---|
+| SI03-G36 | The proposed seven fields are not yet wired through their current Project, Activity, Task and Progress_Updates writer/UI paths; some fields have no current schema column. | Confirmed source/API/UI gap map. Coordinated implementation is required; no partial field-only change is safe. |
+
+No source/schema change or live migration was performed.
