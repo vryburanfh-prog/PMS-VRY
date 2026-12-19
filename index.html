@@ -5356,7 +5356,10 @@ button, input, select, textarea { min-height: 2.25rem; }
             mainWbs: res.mainWbs || [],
             summary: res.summary || {},
             permissions: res.permissions || { procurement: {}, financials: {} },
-            schemaCompatibility: res.schemaCompatibility || { procurement: { canWrite: true }, financials: { canWrite: true } }
+            schemaCompatibility: res.schemaCompatibility || {
+              procurement: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] },
+              financials: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] }
+            }
           };
           renderProcurementAndFinancialsView();
         })
@@ -5429,7 +5432,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const st = APP_STATE.procFinState;
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
-      const compatibility = st.schemaCompatibility?.procurement || { canWrite: true, unsupportedFields: [] };
+      const compatibility = st.schemaCompatibility?.procurement || { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] };
       const canWrite = (st.permissions.procurement.create || st.permissions.procurement.edit) && compatibility.canWrite !== false;
       const schemaWarning = (st.permissions.procurement.create || st.permissions.procurement.edit) && compatibility.canWrite === false
         ? '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900">This database uses a legacy Procurement schema. Create/edit is disabled to prevent data loss. Unsupported fields: ' + escapeHtmlSafe_((compatibility.unsupportedFields || []).join(', ')) + '. Existing records remain available for viewing and deletion.</div>'
@@ -5559,7 +5562,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const st = APP_STATE.procFinState;
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
-      const compatibility = st.schemaCompatibility?.financials || { canWrite: true, unsupportedFields: [] };
+      const compatibility = st.schemaCompatibility?.financials || { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] };
       const canWrite = (st.permissions.financials.create || st.permissions.financials.edit) && compatibility.canWrite !== false;
       const schemaWarning = (st.permissions.financials.create || st.permissions.financials.edit) && compatibility.canWrite === false
         ? '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900">This database uses a legacy Financial schema. Create/edit is disabled to prevent data loss. Unsupported fields: ' + escapeHtmlSafe_((compatibility.unsupportedFields || []).join(', ')) + '. Existing records remain available for viewing and deletion.</div>'
