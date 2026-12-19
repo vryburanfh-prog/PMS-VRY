@@ -4497,9 +4497,10 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     throw new Error('Employee Name is required for a workload assignment.');
   }
 
-  const allocPct = payload.Workload_Allocation_Pct !== '' && payload.Workload_Allocation_Pct !== undefined && payload.Workload_Allocation_Pct !== null
-    ? Number(payload.Workload_Allocation_Pct)
-    : 0;
+  const allocSource = payload.Workload_Allocation_Pct !== undefined
+    ? payload.Workload_Allocation_Pct
+    : (existing ? existing.Workload_Allocation_Pct : 0);
+  const allocPct = allocSource !== '' && allocSource !== null ? Number(allocSource) : 0;
 
   const assignmentId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', 'WASG', 4);
 
@@ -4512,12 +4513,12 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     Main_Scope_Of_Responsibility: String(payload.Main_Scope_Of_Responsibility || '').trim(),
     Supporting_Scope: String(payload.Supporting_Scope || '').trim(),
     Assigned_Project_ID: pid,
-    Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
-    Sub_WBS_ID: String(payload.Sub_WBS_ID || '').trim(),
-    Assignment_Start_Date: String(payload.Assignment_Start_Date || '').trim(),
-    Assignment_End_Date: String(payload.Assignment_End_Date || '').trim(),
+    Main_WBS_ID: String(payload.Main_WBS_ID !== undefined ? payload.Main_WBS_ID : (existing ? existing.Main_WBS_ID : '') || '').trim(),
+    Sub_WBS_ID: String(payload.Sub_WBS_ID !== undefined ? payload.Sub_WBS_ID : (existing ? existing.Sub_WBS_ID : '') || '').trim(),
+    Assignment_Start_Date: String(payload.Assignment_Start_Date !== undefined ? payload.Assignment_Start_Date : (existing ? existing.Assignment_Start_Date : '') || '').trim(),
+    Assignment_End_Date: String(payload.Assignment_End_Date !== undefined ? payload.Assignment_End_Date : (existing ? existing.Assignment_End_Date : '') || '').trim(),
     Workload_Allocation_Pct: allocPct,
-    Assignment_Status: String(payload.Assignment_Status || 'Active').trim(),
+    Assignment_Status: String(payload.Assignment_Status !== undefined ? payload.Assignment_Status : (existing ? existing.Assignment_Status : 'Active')).trim(),
     Project_Manager_Remarks: String(payload.Project_Manager_Remarks || '').trim()
   };
 
