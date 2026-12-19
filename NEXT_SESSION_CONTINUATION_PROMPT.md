@@ -1122,3 +1122,11 @@ Quantity-Based Accomplishment derives Task progress from quantities for server r
 ### Additional hierarchy conformance finding
 
 Gantt can render or attach Tasks with invalid/mismatched Activity references that the server roll-up explicitly excludes as orphans. It does not consistently validate Task.Main_WBS_ID against Activity.Parent_Main_WBS_ID and can treat a nonblank invalid Sub_WBS_ID as a direct Task. SI-D11 is recorded; continue static source audit and do not change behavior before a correction plan.
+
+## Latest continuation checkpoint — 2026-12-19 06:14 UTC
+
+- Latest verified commit: `6a4bc5a2e7b80012486ebce3b0fde2563bc6094f`.
+- Approved branch comparison: **873 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Paginated branch discovery returned only `main` and the approved branch.
+- Consolidated defect register now contains **SI-D01–SI-D11**: one Critical, five High, four Medium and one Low source-level findings. SI-D10 covers Quantity-Based Task display/weight divergence; SI-D11 covers Gantt rendering/weighting of orphan or mismatched Task parent references that the server roll-up excludes.
+- Consolidated audit: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+- WP-SI01 remains In Progress and not ready to close. No source/schema change, CI run, live Sheets/runtime operation, import/reset, deployment, merge or production mutation in this documentation-only continuation.
