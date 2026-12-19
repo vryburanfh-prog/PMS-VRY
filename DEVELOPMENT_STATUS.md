@@ -2234,3 +2234,7 @@ A fresh parse/count of current `DatabaseSchema.gs` confirms schema version 2 con
 - Portfolio, Project Overview, Gantt, Executive Dashboard and Project Progress report consumers read these Project fields as current progress.
 - Classified as a high-priority source-of-truth breach. Need a bounded decision on read-only calculated outputs versus an explicitly governed override. No code changed.
 - Weekly Report progress percentages are historical report snapshots, not the current Project progress source.
+
+## Progress-method naming normalization — 2026-12-19
+
+The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
