@@ -2947,3 +2947,16 @@ Complete exact ordered-header comparison and begin the 421-field contract invent
 - Detailed evidence remains in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. No application source code, schema or sample data was changed.
 
 **Next:** continue field-level contracts for the WBS core tables and relationship edge cases.
+
+## WP-SI02 WBS core field-contract checkpoint — 2026-12-19
+
+Initial source-backed field-contract inventories now cover **7 of 28 manifest tabs / 149 of 421 fields**:
+- `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md`: Projects + Module, 54 fields.
+- `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md`: Activity + Task, 62 fields.
+- `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md`: Schedule_Dependencies + Progress_Updates + Project_Baselines, 33 fields.
+
+Confirmed findings: Task Is_Archived is omitted by current Task create and blank is treated active; Task.Actual_Duration is present in the schema/sample but not written/read by current Task/Gantt paths identified; Task.Sub_Sub_WBS_ID remains in historical Audit_Logs JSON; WBS_Hierarchy_Depth has inconsistent legacy/fixed-depth semantics; Schedule_Dependencies is canonical with Task compatibility mirrors; Progress_Updates is evidence until approval/application; Project_Baselines snapshots include archived WBS rows and active dependencies only.
+
+WP-SI02 remains In Progress. No application source/test or schema changed. No live Sheets, migration, deployment, merge, paid service or destructive test.
+
+**Next:** remaining 21 tabs / 272 fields, starting with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions.
