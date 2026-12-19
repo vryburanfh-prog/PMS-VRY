@@ -4339,16 +4339,16 @@ function apiSaveProcurementItem(projectId, payload) {
   return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
+  payload = payload || {};
+  const rawId = String(payload.Procurement_ID || '').trim();
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
 
   const contract = getPhase10StorageContract_('procurement');
-  const rawId = String(payload.Procurement_ID || '').trim();
   const procTab = contract.tab;
   const existing = rawId ? findPhase10RecordRowById_('procurement', rawId) : null;
   if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId);
-  const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
-
-  const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
+  if (existing) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
 
   const itemName = String(payload.Item_Description || '').trim();
   if (!itemName) throw new Error('Item Description is required.');
@@ -4471,16 +4471,16 @@ function apiSaveFinancialItem(projectId, payload) {
   return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
+  payload = payload || {};
+  const rawId = String(payload.Financial_ID || '').trim();
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
 
   const contract = getPhase10StorageContract_('financials');
-  const rawId = String(payload.Financial_ID || '').trim();
   const finTab = contract.tab;
   const existing = rawId ? findPhase10RecordRowById_('financials', rawId) : null;
   if (rawId && !existing) throw new Error('Financial item not found: ' + rawId);
-  const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
-
-  const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
+  if (existing) assertRecordProjectOwnership_(existing, pid, 'Financial item');
 
   const category = String(payload.Cost_Category || '').trim();
   if (!category) throw new Error('Cost Category is required.');
