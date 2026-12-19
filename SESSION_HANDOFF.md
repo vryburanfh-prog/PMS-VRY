@@ -1065,3 +1065,6 @@ No app source, schema, live sheet or data was changed. No Apps Script runtime or
 ### Additional security finding
 
 The latest Security.gs / Code.gs pass found a source-level permission-consumer inconsistency: Executive Dashboard honors effective Procurement_Logistics and Financial_Monitoring view permissions, but Alert Thresholds reads both datasets without checking those module view flags. PMO Digest and snapshot metrics consume that alert output. Treat this as a high-priority authorization gap; no runtime permission rows or live behavior were tested.
+
+
+**Permission alias check completed:** Security.gs explicitly maps Phase 10 short names (`Procurement`, `Financials`) and display aliases to the canonical module keys. The save/read/export name differences therefore resolve correctly. The outstanding authorization gap is limited to Alert Thresholds failing to enforce module view flags, unlike Executive Dashboard.
