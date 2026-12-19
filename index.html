@@ -1317,7 +1317,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       body.innerHTML = `
         <div class="space-y-5 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-stretch">
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Actual Progress</div><div class="text-2xl leading-none font-bold tabular-nums text-indigo-700">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}%</div><div class="text-[11px] leading-4 text-slate-500">Planned output: ${Number(p.Overall_Planned_Progress || 0).toFixed(1)}%</div></div>
+            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Actual Progress</div><div class="text-2xl leading-none font-bold tabular-nums text-indigo-700">${formatProjectProgress_(p.Overall_Actual_Progress)}</div><div class="text-[11px] leading-4 text-slate-500">Planned output: ${formatProjectProgress_(p.Overall_Planned_Progress)}</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-emerald-800">Overall Earned Weighted Progress</div><div id="overview-earned-weight" class="text-2xl leading-none font-bold tabular-nums text-emerald-700">—</div><div class="text-[11px] leading-4 text-emerald-700/80">Earned project weight</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Pending Deliverables</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.deliverables.pending || 0))}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Number(data.deliverables.total || 0))} total · ${escapeHtmlSafe_(Object.entries(data.deliverables.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No pending status')}</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Risks</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.risks.open || 0))}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.risks.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open risks')}</div></div>
@@ -1348,7 +1348,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <section class="min-w-0 xl:col-span-4 h-[520px] flex flex-col items-center p-5 rounded-xl border border-slate-200 bg-white shadow-sm">
               <div class="w-full text-center"><h3 class="font-bold uppercase tracking-wide text-slate-800">Actual Project Completion</h3><p class="mt-1 text-[11px] text-slate-500">Measured against the full 100% project output</p></div>
               <div class="relative w-full flex-1 min-h-0"><canvas id="project-overall-progress-chart" role="img" aria-label="Doughnut chart showing actual project completion compared with remaining work" aria-describedby="project-overall-progress-chart-summary"></canvas></div>
-              <div id="project-overall-progress-chart-summary" class="w-full pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs"><span class="text-slate-500">Actual output</span><strong class="text-indigo-700 tabular-nums">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}% / 100.0%</strong></div>
+              <div id="project-overall-progress-chart-summary" class="w-full pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs"><span class="text-slate-500">Actual output</span><strong class="text-indigo-700 tabular-nums">${formatProjectProgress_(p.Overall_Actual_Progress)} / 100.0%</strong></div>
             </section>
           </div>
           <div class="p-4 border rounded-lg bg-white">
@@ -1385,11 +1385,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       if (APP_STATE.projectOverviewOverallChart) APP_STATE.projectOverviewOverallChart.destroy();
       if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
-      const actual = Math.max(0, Math.min(100, Number(p.Overall_Actual_Progress) || 0));
+      const actualValue = portfolioProgressValue_(p.Overall_Actual_Progress);
+      const actual = actualValue === null ? null : Math.max(0, Math.min(100, actualValue));
       const overallCanvas = document.getElementById('project-overall-progress-chart');
       if (overallCanvas && window.Chart) APP_STATE.projectOverviewOverallChart = new Chart(overallCanvas, {
         type: 'doughnut',
-        data: { labels: ['Actual output', 'Remaining to 100%'], datasets: [{ data: [actual, 100 - actual], backgroundColor: ['#4f46e5', '#e8edf4'], borderWidth: 0, hoverOffset: 3 }] },
+        data: { labels: ['Actual output', 'Remaining to 100%'], datasets: [{ data: [actual, actual === null ? null : 100 - actual], backgroundColor: ['#4f46e5', '#e8edf4'], borderWidth: 0, hoverOffset: 3 }] },
         options: { maintainAspectRatio: false, responsive: true, cutout: '76%', layout: { padding: 8 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 18 } }, tooltip: { callbacks: { label: c => c.label + ': ' + Number(c.raw || 0).toFixed(1) + '%' } } } }
       });
       const method = String(p.Progress_Method || 'Approved Activity Weights');
@@ -3118,6 +3119,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       return numeric === null ? 'N/A' : formatPortfolioKpiValue_(numeric) + '%';
     }
 
+    function formatProjectProgress_(value) {
+      const numeric = portfolioProgressValue_(value);
+      return numeric === null ? 'N/A' : numeric.toFixed(1) + '%';
+    }
+
     function portfolioChartPercentLabel_(value) {
       return portfolioProgressLabel_(value);
     }
@@ -4257,8 +4263,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         if (status === 'Submitted') pendingLogs++;
         else if (status === 'Approved') approvedLogs++;
       });
-      const projPlanned = st.project ? st.project.Overall_Planned_Progress : 0;
-      const projActual = st.project ? st.project.Overall_Actual_Progress : 0;
+      const projPlanned = st.project ? st.project.Overall_Planned_Progress : null;
+      const projActual = st.project ? st.project.Overall_Actual_Progress : null;
 
       container.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -4266,7 +4272,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Planned / Actual</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${projPlanned}% <span class="text-xs font-normal text-slate-400">/</span> <span class="text-indigo-700">${projActual}%</span></div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${formatProjectProgress_(projPlanned)} <span class="text-xs font-normal text-slate-400">/</span> <span class="text-indigo-700">${formatProjectProgress_(projActual)}</span></div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Daily Progress Logs</div>
@@ -4733,11 +4739,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
                 <div>
                   <label for="p8-wk-planned" class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Planned %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${escapeHtmlSafe_(proj.Overall_Planned_Progress === null || proj.Overall_Planned_Progress === undefined ? '' : proj.Overall_Planned_Progress)}" placeholder="Enter if WBS progress is unavailable" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label for="p8-wk-actual" class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${escapeHtmlSafe_(proj.Overall_Actual_Progress === null || proj.Overall_Actual_Progress === undefined ? '' : proj.Overall_Actual_Progress)}" placeholder="Enter if WBS progress is unavailable" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
                   <label for="p8-wk-acc" class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
@@ -5025,7 +5031,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         <body>
           <h1>${proj.Project_ID || ''} — ${proj.Project_Name || ''}</h1>
           <div style="font-size:12px;color:#475569;margin-bottom:18px;">
-            Client: ${proj.Client || '-'} | PM: ${proj.Project_Manager || '-'} | Planned: ${proj.Overall_Planned_Progress || 0}% | Actual: ${proj.Overall_Actual_Progress || 0}%
+            Client: ${proj.Client || '-'} | PM: ${proj.Project_Manager || '-'} | Planned: ${formatProjectProgress_(proj.Effective_Overall_Planned_Progress)} | Actual: ${formatProjectProgress_(proj.Effective_Overall_Actual_Progress)}
           </div>
           ${bodyHtml}
           <script>window.onload = function() { window.print(); };<\/script>
@@ -6560,7 +6566,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(!d.project){alert('Project Overview data is not loaded yet.');return;}
       const include=k=>document.getElementById('ov-inc-'+k)?.checked; const type=document.getElementById('ov-report-type').value;
       let body=reportHeader_(type==='executive'?'Executive Project Summary':type==='detailed'?'Detailed Project Controls Report':'Comprehensive Project Report',p);
-      if(include('kpis')) body+=`<h2>1. Project Performance Summary</h2><div class="kpis"><div class="kpi">Actual progress<strong>${Number(p.Overall_Actual_Progress||0).toFixed(1)}%</strong></div><div class="kpi">Planned progress<strong>${Number(p.Overall_Planned_Progress||0).toFixed(1)}%</strong></div><div class="kpi">Open risks<strong>${d.risks?.open||0}</strong></div><div class="kpi">Open issues<strong>${d.issues?.open||0}</strong></div></div><p><b>Project Status:</b> ${escapeHtmlSafe_(p.Project_Status||'—')} · <b>Health:</b> ${escapeHtmlSafe_(p.Project_Health||'—')}</p>`;
+      if(include('kpis')) body+=`<h2>1. Project Performance Summary</h2><div class="kpis"><div class="kpi">Actual progress<strong>${formatProjectProgress_(p.Overall_Actual_Progress)}</strong></div><div class="kpi">Planned progress<strong>${formatProjectProgress_(p.Overall_Planned_Progress)}</strong></div><div class="kpi">Open risks<strong>${d.risks?.open||0}</strong></div><div class="kpi">Open issues<strong>${d.issues?.open||0}</strong></div></div><p><b>Project Status:</b> ${escapeHtmlSafe_(p.Project_Status||'—')} · <b>Health:</b> ${escapeHtmlSafe_(p.Project_Health||'—')}</p>`;
       if(include('graphs')) { const canvases=['project-main-wbs-chart','project-overall-progress-chart']; const imgs=canvases.map(id=>{const c=document.getElementById(id);try{return c?`<div class="chart"><img src="${c.toDataURL('image/png')}"/></div>`:''}catch(e){return ''}}).join(''); body+='<h2>2. Progress Graphs</h2>'+imgs; }
       if(include('wbs')) {
         const rows=[];
