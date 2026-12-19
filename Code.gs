@@ -1180,20 +1180,36 @@ function apiArchiveProjectLocked_(projectId, archiveFlag, reason) {
  */
 function buildScheduleDependencyProjection_(projectId, activities, dependencies) {
   const pid = String(projectId || '').trim();
-  const tasks = (activities || []).filter(function (task) {
+  const tasks = (activities || []).filter(function(task) {
     return String(task.Project_ID || '').trim() === pid && !isTruthySheetFlag_(task.Is_Archived);
   });
   const taskById = Object.create(null);
-  tasks.forEach(function (task) { taskById[String(task.Activity_ID || '').trim()] = task; });
+  tasks.forEach(function(task) {
+    const id = String(task.Activity_ID || '').trim();
+    if (id) taskById[id] = task;
+  });
+
   const bySuccessor = Object.create(null);
+  const graph = Object.create(null);
   const diagnostics = [];
-  (dependencies || []).filter(function (dependency) {
-    return String(dependency.Project_ID || '').trim() === pid && isActiveDependencyRecord_(dependency);
-  }).forEach(function (dependency) {
+  (dependencies || []).filter(isActiveDependencyRecord_).forEach(function(dependency) {
+    const dependencyProjectId = String(dependency.Project_ID || '').trim();
     const predecessorId = String(dependency.Predecessor_ID || '').trim();
     const successorId = String(dependency.Successor_ID || '').trim();
-    if (!successorId || !taskById[successorId]) {
-      diagnostics.push({ code: 'MISSING_OR_ARCHIVED_SUCCESSOR', successorId: successorId, predecessorId: predecessorId, dependencyId: String(dependency.Dependency_ID || '') });
+    const dependencyId = String(dependency.Dependency_ID || '');
+    const predecessorInProject = Boolean(taskById[predecessorId]);
+    const successorInProject = Boolean(taskById[successorId]);
+
+    if (dependencyProjectId !== pid) {
+      if (predecessorInProject || successorInProject) {
+        diagnostics.push({ code: 'DEPENDENCY_PROJECT_MISMATCH', dependencyId: dependencyId,
+          dependencyProjectId: dependencyProjectId, predecessorId: predecessorId, successorId: successorId });
+      }
+      return;
+    }
+    if (!successorId || !successorInProject) {
+      diagnostics.push({ code: 'MISSING_OR_ARCHIVED_SUCCESSOR', successorId: successorId,
+        predecessorId: predecessorId, dependencyId: dependencyId });
       return;
     }
     if (!bySuccessor[successorId]) bySuccessor[successorId] = [];
@@ -1204,50 +1220,102 @@ function buildScheduleDependencyProjection_(projectId, activities, dependencies)
   const statusBySuccessor = Object.create(null);
   const reasonBySuccessor = Object.create(null);
   const conflictBySuccessor = Object.create(null);
-  tasks.forEach(function (task) {
+  const validEdges = [];
+
+  tasks.forEach(function(task) {
     const taskId = String(task.Activity_ID || '').trim();
     const legacyPredecessorId = String(task.Predecessor_ID || '').trim();
+    const legacyTypeRaw = String(task.Dependency_Type || '').trim().toUpperCase();
+    const legacyType = legacyTypeRaw || 'FS';
+    const legacyLagRaw = task.Lag_Or_Lead_Days;
+    const legacyLag = legacyLagRaw === '' || legacyLagRaw == null ? 0 : Number(legacyLagRaw);
     const edges = bySuccessor[taskId] || [];
-    let status = 'OK';
-    let reason = '';
-    let conflict = false;
+    let status = 'OK', reason = '', conflict = false;
+
     if (edges.length > 1) {
-      status = 'MULTIPLE_ACTIVE_RELATIONS';
-      reason = 'More than one active Schedule_Dependencies row targets this Task. No relation was selected.';
+      const predecessorIds = edges.map(function(edge) { return String(edge.Predecessor_ID || '').trim(); });
+      const allSamePredecessor = predecessorIds.every(function(id) { return id === predecessorIds[0]; });
+      status = allSamePredecessor ? 'DUPLICATE_ACTIVE_EDGE' : 'MULTIPLE_ACTIVE_RELATIONS';
+      reason = allSamePredecessor
+        ? 'Duplicate active Schedule_Dependencies rows target this Task. No duplicate was selected or repaired.'
+        : 'More than one active predecessor relation targets this Task. The single-predecessor Task form cannot represent this state.';
       conflict = true;
       diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
-        dependencyIds: edges.map(function (edge) { return String(edge.Dependency_ID || ''); }) });
+        predecessorIds: predecessorIds, dependencyIds: edges.map(function(edge) { return String(edge.Dependency_ID || ''); }) });
     } else if (edges.length === 1) {
       const edge = edges[0];
       const predecessorId = String(edge.Predecessor_ID || '').trim();
       const predecessor = taskById[predecessorId];
       const type = String(edge.Dependency_Type || 'FS').trim().toUpperCase();
-      if (!predecessor || predecessorId === taskId || !['FS', 'SS', 'FF', 'SF'].includes(type)) {
-        status = 'INVALID_ACTIVE_RELATION';
-        reason = !predecessor ? 'The active predecessor is missing, archived, or outside this Project.'
-          : (predecessorId === taskId ? 'A Task cannot depend on itself.' : 'The active dependency type is unsupported.');
-        conflict = true;
+      const lagRaw = edge.Lag_Or_Lead_Days;
+      const lag = lagRaw === '' || lagRaw == null ? 0 : Number(lagRaw);
+      let invalidReason = '';
+      if (!predecessor) invalidReason = 'The active predecessor is missing, archived, or outside this Project.';
+      else if (predecessorId === taskId) invalidReason = 'A Task cannot depend on itself.';
+      else if (!['FS', 'SS', 'FF', 'SF'].includes(type)) invalidReason = 'The active dependency type is unsupported.';
+      else if (!Number.isFinite(lag) || !Number.isInteger(lag)) invalidReason = 'Lag_Or_Lead_Days must be a finite whole number.';
+      if (invalidReason) {
+        status = 'INVALID_ACTIVE_RELATION'; reason = invalidReason; conflict = true;
         diagnostics.push({ code: status, taskId: taskId, predecessorId: predecessorId,
           dependencyId: String(edge.Dependency_ID || ''), reason: reason });
       } else {
         relationBySuccessor[taskId] = edge;
-        if (legacyPredecessorId && legacyPredecessorId !== predecessorId) {
+        validEdges.push({ predecessorId: predecessorId, successorId: taskId });
+        if (legacyPredecessorId !== predecessorId || legacyType !== type ||
+            !Number.isFinite(legacyLag) || legacyLag !== lag) {
           status = 'TASK_MIRROR_MISMATCH';
-          reason = 'Schedule_Dependencies is authoritative; the legacy Task predecessor mirror differs.';
+          reason = 'Schedule_Dependencies is authoritative; one or more legacy Task predecessor fields differ.';
+          conflict = true;
           diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
-            normalizedPredecessorId: predecessorId, dependencyId: String(edge.Dependency_ID || '') });
+            normalizedPredecessorId: predecessorId, legacyDependencyType: legacyTypeRaw,
+            normalizedDependencyType: type, legacyLagOrLeadDays: legacyLagRaw,
+            normalizedLagOrLeadDays: lag, dependencyId: String(edge.Dependency_ID || '') });
         }
       }
-    } else if (legacyPredecessorId) {
-      status = 'LEGACY_MIRROR_ONLY';
-      reason = 'Task.Predecessor_ID is populated but no active Schedule_Dependencies relation exists. Reconcile before editing this Task dependency.';
-      conflict = true;
-      diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId });
+    } else {
+      const mirrorHasData = Boolean(legacyPredecessorId) || legacyType !== 'FS' ||
+        (Number.isFinite(legacyLag) && legacyLag !== 0);
+      if (mirrorHasData) {
+        status = 'LEGACY_MIRROR_ONLY';
+        reason = 'Task predecessor fields are populated but no active Schedule_Dependencies relation exists. Reconcile before editing this Task dependency.';
+        conflict = true;
+        diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
+          legacyDependencyType: legacyTypeRaw, legacyLagOrLeadDays: legacyLagRaw });
+      }
     }
     statusBySuccessor[taskId] = status;
     reasonBySuccessor[taskId] = reason;
     conflictBySuccessor[taskId] = conflict;
   });
+
+  validEdges.forEach(function(edge) {
+    if (!graph[edge.predecessorId]) graph[edge.predecessorId] = [];
+    graph[edge.predecessorId].push(edge.successorId);
+  });
+  const visiting = Object.create(null), visited = Object.create(null), stack = [], cycleIds = Object.create(null);
+  function visit(node) {
+    if (visiting[node]) {
+      const startIndex = stack.indexOf(node);
+      (startIndex >= 0 ? stack.slice(startIndex) : [node]).forEach(function(id) { cycleIds[id] = true; });
+      cycleIds[node] = true;
+      return;
+    }
+    if (visited[node]) return;
+    visiting[node] = true; stack.push(node);
+    (graph[node] || []).forEach(visit);
+    stack.pop(); visiting[node] = false; visited[node] = true;
+  }
+  Object.keys(graph).forEach(visit);
+  const cycleTaskIds = Object.keys(cycleIds);
+  if (cycleTaskIds.length) {
+    cycleTaskIds.forEach(function(taskId) {
+      statusBySuccessor[taskId] = 'CYCLE_DETECTED';
+      reasonBySuccessor[taskId] = 'Active Schedule_Dependencies edges form a directed cycle involving this Task.';
+      conflictBySuccessor[taskId] = true;
+    });
+    diagnostics.push({ code: 'CYCLE_DETECTED', taskIds: cycleTaskIds });
+  }
+
   return {
     relationBySuccessor: relationBySuccessor,
     statusBySuccessor: statusBySuccessor,
@@ -1255,13 +1323,12 @@ function buildScheduleDependencyProjection_(projectId, activities, dependencies)
     conflictBySuccessor: conflictBySuccessor,
     diagnostics: diagnostics,
     issueCount: diagnostics.length,
-    conflictCount: Object.keys(conflictBySuccessor).filter(function (id) { return conflictBySuccessor[id]; }).length
+    conflictCount: Object.keys(conflictBySuccessor).filter(function(id) { return conflictBySuccessor[id]; }).length,
+    cycleTaskIds: cycleTaskIds,
+    readOnly: true
   };
 }
 
-/**
- * Fetches Main WBS, Sub WBS, Activities, and Schedule Dependencies for a project.
- */
 function apiGetProjectWbsAndSchedule(projectId) {
   const ctx = assertPermission_('WBS_Schedule', 'view', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -1278,9 +1345,9 @@ function apiGetProjectWbsAndSchedule(projectId) {
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
-    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
-  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, dependencies);
+  const allDependencyRows = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
+  const dependencies = allDependencyRows.filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r));
+  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, allDependencyRows);
   const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
   const orphanReasonById = Object.create(null);
@@ -2628,9 +2695,9 @@ function apiGetProjectWbsAndSchedule(projectId) {
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
-    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
-  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, dependencies);
+  const allDependencyRows = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
+  const dependencies = allDependencyRows.filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r));
+  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, allDependencyRows);
   const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
   const orphanReasonById = Object.create(null);
@@ -4023,6 +4090,12 @@ function apiGetGanttAndBaselines(projectId) {
     subWbs: effectiveSubWbs,
     activities: effectiveActivities,
     progressIntegrity: progressIntegrity,
+    dependencyIntegrity: {
+      issueCount: dependencyProjection.issueCount,
+      conflictCount: dependencyProjection.conflictCount,
+      diagnostics: dependencyProjection.diagnostics,
+      readOnly: true
+    },
     orphanTaskCount: orphanTasks.length,
     orphanTaskIds: progressProjection.orphanTaskIds,
     orphanTasks: orphanTasks,
