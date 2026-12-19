@@ -8708,6 +8708,18 @@ function buildDatabaseImportPreflight_(source, target) {
     });
   }
   function blank(value) { return value === '' || value === null || value === undefined; }
+  function validIsoDate(value) {
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+    var date = new Date(text + 'T00:00:00Z');
+    return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+  }
+  function validPct(value) {
+    if (blank(value)) return true;
+    var n = Number(value);
+    return Number.isFinite(n) && n >= 0 && n <= 100;
+  }
   function blankRow(row) { return (row || []).every(blank); }
   function rowObjects(headers, rows) {
     return (rows || []).map(function(row, index) {
@@ -8805,12 +8817,61 @@ function buildDatabaseImportPreflight_(source, target) {
     (recordsByTab[DB_CONFIG.TABS.TEAM_WORKLOAD] || []).forEach(function(row) {
       var pid = String(row.Assigned_Project_ID || '').trim();
       if (pid && !projectById[pid]) addIssue('UNKNOWN_PROJECT_REFERENCE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Assigned_Project_ID', 'Assigned project does not exist in imported Projects.', pid);
+      var allocation = Number(row.Workload_Allocation_Pct);
+      if (!Number.isFinite(allocation) || !Number.isInteger(allocation) || allocation < 0 || allocation > 100) {
+        addIssue('INVALID_WORKLOAD_ALLOCATION', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Workload_Allocation_Pct', 'Workload allocation must be a whole number from 0 to 100.', row.Workload_Allocation_Pct);
+      }
+      var workloadStatus = String(row.Assignment_Status || 'Active').trim();
+      if (['Active', 'Planned', 'On Hold', 'Completed'].indexOf(workloadStatus) === -1) {
+        addIssue('INVALID_WORKLOAD_STATUS', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Assignment_Status', 'Unsupported workload assignment status.', workloadStatus);
+      }
+      var startDate = String(row.Assignment_Start_Date || '').trim(), endDate = String(row.Assignment_End_Date || '').trim();
+      if (!validIsoDate(startDate)) addIssue('INVALID_WORKLOAD_START_DATE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Assignment_Start_Date', 'Start date must be a valid YYYY-MM-DD calendar date.', startDate);
+      if (!validIsoDate(endDate)) addIssue('INVALID_WORKLOAD_END_DATE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Assignment_End_Date', 'End date must be a valid YYYY-MM-DD calendar date.', endDate);
+      if (startDate && endDate && endDate < startDate) addIssue('WORKLOAD_DATE_ORDER', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Assignment_Start_Date/Assignment_End_Date', 'End date cannot precede start date.');
+      var mainId = String(row.Main_WBS_ID || '').trim(), subId = String(row.Sub_WBS_ID || '').trim();
+      if (subId && !mainId) addIssue('WORKLOAD_ACTIVITY_WITHOUT_MODULE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Sub_WBS_ID', 'Workload Activity requires a parent Module.', subId);
+      if (mainId) {
+        var main = moduleById[mainId];
+        if (!main || String(main.Project_ID || '').trim() !== pid || String(main.Is_Archived || '').trim().toUpperCase() === 'TRUE') {
+          addIssue('INVALID_WORKLOAD_MODULE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Main_WBS_ID', 'Workload Module must be active and belong to the assigned Project.', mainId);
+        }
+      }
+      if (subId) {
+        var sub = activityById[subId];
+        if (!sub || String(sub.Project_ID || '').trim() !== pid || String(sub.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+            String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
+          addIssue('INVALID_WORKLOAD_ACTIVITY', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Sub_WBS_ID', 'Workload Activity must be active and belong to the selected Module and Project.', subId);
+        }
+      }
     });
     (recordsByTab[DB_CONFIG.TABS.PROJECT_ASSIGNMENTS] || []).forEach(function(row) {
       var userId = String(row.User_ID || '').trim(), email = String(row.User_Email || '').trim().toLowerCase();
       if (!userId && !email) addIssue('MISSING_ASSIGNMENT_USER', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_ID', 'Project assignment must identify a user by ID or email.');
       else if (userId && !userById[userId]) addIssue('UNKNOWN_USER_REFERENCE', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_ID', 'Assignment User_ID does not exist in imported Users.', userId);
       else if (!userId && email && !userEmails[email]) addIssue('UNKNOWN_USER_REFERENCE', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_Email', 'Assignment email does not exist in imported Users.', email);
+      if (userId && email && userById[userId] && String(userById[userId].Email || '').trim().toLowerCase() !== email) {
+        addIssue('ASSIGNMENT_USER_ID_EMAIL_CONFLICT', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_ID/User_Email', 'User_ID and User_Email identify different Users.', userId + ' / ' + email);
+      }
+      var rolePrimary = String(row.Assigned_Role || '').trim(), roleMirror = String(row.Project_Role || '').trim();
+      if (rolePrimary && roleMirror && rolePrimary.toLowerCase() !== roleMirror.toLowerCase()) {
+        addIssue('ASSIGNMENT_ROLE_MIRROR_CONFLICT', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'Assigned_Role/Project_Role', 'Canonical and compatibility role values conflict.', rolePrimary + ' / ' + roleMirror);
+      }
+      var assignedAt = String(row.Assigned_At || '').trim(), assignmentDate = String(row.Assignment_Date || '').trim();
+      if (assignedAt && assignmentDate && assignedAt !== assignmentDate) {
+        addIssue('ASSIGNMENT_DATE_MIRROR_CONFLICT', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'Assigned_At/Assignment_Date', 'Canonical and compatibility assignment dates conflict.', assignedAt + ' / ' + assignmentDate);
+      }
+      var assignmentStatus = String(row.Assignment_Status || '').trim().toLowerCase();
+      var activeFlag = String(row.Is_Active == null ? '' : row.Is_Active).trim().toUpperCase();
+      if (assignmentStatus && !['active', 'inactive', 'suspended', 'revoked', 'completed'].includes(assignmentStatus)) {
+        addIssue('INVALID_ASSIGNMENT_STATUS', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'Assignment_Status', 'Unsupported assignment status.', assignmentStatus);
+      }
+      if (assignmentStatus === 'active' && ['FALSE', '0', 'NO'].includes(activeFlag)) {
+        addIssue('ASSIGNMENT_STATUS_FLAG_CONFLICT', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'Assignment_Status/Is_Active', 'Active assignment status conflicts with inactive compatibility flag.');
+      }
+      if (assignmentStatus && assignmentStatus !== 'active' && ['TRUE', '1', 'YES'].includes(activeFlag)) {
+        addIssue('ASSIGNMENT_STATUS_FLAG_CONFLICT', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'Assignment_Status/Is_Active', 'Non-active assignment status conflicts with active compatibility flag.');
+      }
     });
     [DB_CONFIG.TABS.AUTH_CREDENTIALS, DB_CONFIG.TABS.AUTH_SESSIONS].forEach(function(tabName) {
       (recordsByTab[tabName] || []).forEach(function(row) {
@@ -8838,6 +8899,9 @@ function buildDatabaseImportPreflight_(source, target) {
         var pid = String(row.Project_ID || '').trim();
         var mainId = String(row.Main_WBS_ID || row.Related_Main_WBS_ID || '').trim();
         var subId = String(row.Sub_WBS_ID || row.Related_Sub_WBS_ID || '').trim();
+        if (subId && !mainId) {
+          addIssue('ACTIVITY_REFERENCE_WITHOUT_MODULE', tabName, row._importRow, 'Sub_WBS_ID/Related_Sub_WBS_ID', 'An Activity reference requires its parent Module reference.', subId);
+        }
         if (mainId) {
           var main = moduleById[mainId];
           if (!main || (pid && String(main.Project_ID || '').trim() !== pid)) {
@@ -8884,9 +8948,30 @@ function buildDatabaseImportPreflight_(source, target) {
     (recordsByTab[DB_CONFIG.TABS.PROGRESS_UPDATES] || []).forEach(function(row) {
       var pid = String(row.Project_ID || '').trim(), mainId = String(row.Main_WBS_ID || '').trim();
       var subId = String(row.Sub_WBS_ID || '').trim(), taskId = String(row.Activity_ID || '').trim();
-      if (mainId && (!moduleById[mainId] || String(moduleById[mainId].Project_ID || '').trim() !== pid)) addIssue('INVALID_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress log Module must exist in the same Project.', mainId);
-      if (subId && (!activityById[subId] || String(activityById[subId].Project_ID || '').trim() !== pid || (mainId && String(activityById[subId].Parent_Main_WBS_ID || '').trim() !== mainId))) addIssue('INVALID_PROGRESS_ACTIVITY', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID', 'Progress log Activity must exist in the same Project and match the Module when supplied.', subId);
-      if (taskId && (!taskById[taskId] || String(taskById[taskId].Project_ID || '').trim() !== pid)) addIssue('INVALID_PROGRESS_TASK', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Activity_ID', 'Progress log Task must exist in the same Project.', taskId);
+      if (!mainId) addIssue('MISSING_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress target must identify a Module.');
+      if (mainId && (!moduleById[mainId] || String(moduleById[mainId].Project_ID || '').trim() !== pid || String(moduleById[mainId].Is_Archived || '').trim().toUpperCase() === 'TRUE')) addIssue('INVALID_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress log Module must be active and exist in the same Project.', mainId);
+      if (subId && (!activityById[subId] || String(activityById[subId].Project_ID || '').trim() !== pid ||
+          String(activityById[subId].Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+          String(activityById[subId].Parent_Main_WBS_ID || '').trim() !== mainId)) {
+        addIssue('INVALID_PROGRESS_ACTIVITY', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID', 'Progress log Activity must be active, exist in the same Project and match the Module.', subId);
+      }
+      if (taskId && (!taskById[taskId] || String(taskById[taskId].Project_ID || '').trim() !== pid ||
+          String(taskById[taskId].Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+          String(taskById[taskId].Main_WBS_ID || '').trim() !== mainId)) {
+        addIssue('INVALID_PROGRESS_TASK', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Activity_ID', 'Progress log Task must be active, exist in the same Project and match the Module.', taskId);
+      }
+      if (!subId && !taskId) addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Progress target must be an Activity leaf or a Task.');
+      if (subId && taskId && taskById[taskId] && String(taskById[taskId].Sub_WBS_ID || '').trim() !== subId) {
+        addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Task must belong to the selected Activity.');
+      }
+      if (!subId && taskId && taskById[taskId] && String(taskById[taskId].Sub_WBS_ID || '').trim()) {
+        addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Direct Module Task must not reference an Activity.');
+      }
+      if (!validPct(row.Reported_Progress_Pct)) addIssue('INVALID_PROGRESS_PERCENTAGE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Reported_Progress_Pct', 'Reported progress must be between 0 and 100.', row.Reported_Progress_Pct);
+      if (!blank(row.Quantity_Accomplished) && (!Number.isFinite(Number(row.Quantity_Accomplished)) || Number(row.Quantity_Accomplished) < 0)) {
+        addIssue('INVALID_PROGRESS_QUANTITY', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Quantity_Accomplished', 'Accomplished quantity must be a nonnegative number.', row.Quantity_Accomplished);
+      }
+      if (!validIsoDate(row.Log_Date)) addIssue('INVALID_PROGRESS_LOG_DATE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Log_Date', 'Log date must be a valid YYYY-MM-DD calendar date.', row.Log_Date);
     });
     tasks.forEach(function(row) {
       var legacy = String(row.Predecessor_ID || '').trim();
