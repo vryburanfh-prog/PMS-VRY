@@ -255,3 +255,9 @@ Only `Project_ID` and `Remarks` are shared exactly. The Phase 10 API/UI expects 
 The Users record builders and response objects also include `Role_ID` and `Department_Or_Team`, while the workbook Users headers contain `Role_Name` and `Department`. These appear to be compatibility aliases/fallbacks, but their intended persistence and retirement policy must be verified. The Task header `Sub_Sub_WBS_ID` and Weekly_Reports header `Management_Support_Required` had no direct references in the reviewed source scan; treat them as compatibility/unused-field candidates, not confirmed deletions.
 
 **Resolution required:** establish one canonical procurement and financial record contract, then explicitly map/retain legacy fields for all consumers and imports. Do not add columns, rename fields, delete legacy data, or migrate the live database until a complete reader/writer/UI/report/import impact matrix and separate schema-change approval are recorded.
+
+## Latest schema regression checkpoint — 2026-12-19
+
+Database Schema Regression run #22, ID `50433078140`, exact tested commit `2d4d92fb5070ca3217d03b5798e76c454a605862`: **7 passed / 0 failed**. This run includes the 28-tab / 421-header manifest, DB_CONFIG and source-header parity checks, optional-tab behavior, and the template-readiness safety flag. The PMO Tools template endpoint is gated while the field-contract conflicts remain open.
+
+WBS Leaf Regression run #107 remains separately failed at the Task authorization test (92 passed / 1 failed); do not treat the database schema workflow as a substitute for WBS regression evidence.
