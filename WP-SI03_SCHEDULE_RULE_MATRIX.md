@@ -97,3 +97,13 @@ No application source code has been changed under WP-SI03 at this checkpoint.
 | SI03-G13 | Project Overview, Portfolio and WBS print/export expose different schedule-date subsets and fallback semantics. | Audit in progress |
 
 These findings are source-observed only. No live spreadsheet values or browser behavior were tested; no code change has been made.
+## 9. Executive and presentation consumers
+
+- Project Overview returns Project Contract_Start_Date, Contract_Completion_Date and Forecast_Completion_Date. Its date-sensitive weekly-period logic uses an explicit Asia/Manila timezone.
+- Portfolio late-milestone logic compares Milestones.Forecast_Date to a date string formatted using Session.getScriptTimeZone(). Schedule Risk uses local Date construction for today/cutoff and its configured lookahead window.
+- Client Presentation fact packet includes project contract start/finish and forecast finish; Module WBS summary includes Baseline_Finish_Date; WBS scope passes raw Module/Activity/Task rows; Permitting maps Submission_Date, Expected_Approval_Date, Actual_Approval_Date and Expiration_Date; milestone/deliverable scopes pass raw records. Presentation.html itself renders generated slide content and does not calculate schedule dates.
+- No shared date normalization/precedence helper is used across Project Overview, Portfolio, Schedule Risk, Gantt and Client Presentation. Distinguish raw field pass-through from derived calculations.
+
+| ID | Finding | Status |
+|---|---|---|
+| SI03-G14 | Project Overview uses Asia/Manila, Portfolio uses Session.getScriptTimeZone(), and Schedule Risk uses local Date construction for date-sensitive logic. | Confirmed source divergence; impact to verify |
