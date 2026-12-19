@@ -1910,3 +1910,9 @@ Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, mapping 20 provisional f
 
 **Next:** draft a separate evidence-backed remediation decision package and request approval before any source/schema implementation.
 
+## WP-SI02 decision package checkpoint — 2026-12-19
+
+Created `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md`, containing 16 proposed decisions (D01–D16), recommended implementation order and source-only test plan.
+
+The package is draft-only. No code/schema change has been made. Do not implement D01–D16 until the user explicitly approves the package or a defined subset. Keep WP-SI02 In Progress until remaining external/manual consumer uncertainty and decision approval are resolved.
+
