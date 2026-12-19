@@ -1490,3 +1490,9 @@ Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, mapping 20 provisional f
 
 **Next:** prepare the separate remediation decision package for review. Do not implement code/schema changes until the package's decisions are explicitly approved.
 
+## WP-SI02 remediation decision package drafted — 2026-12-19
+
+Created `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md` (D01–D16). It proposes decisions for Schedule Risk field mappings, fail-closed aggregate readers, Project Controls/Team_Workload server validation, Progress-to-WBS permissions, Weekly Report parity, Digest dispatch/trigger, ancillary recovery, import/restore/Start Fresh, audit redaction, Procurement status semantics, assignment field precedence, Activity predecessor compatibility, Client Presentation generation audit and HTML output encoding.
+
+**Status:** Draft for explicit approval only. No source/schema remediation has been implemented. Existing SI01 approvals do not automatically approve WP-SI02 decisions.
+
