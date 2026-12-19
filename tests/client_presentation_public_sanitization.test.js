@@ -21,6 +21,9 @@ function functionSource(source, name, nextName) {
 function loadPublicDeckFunctions(rows) {
   const sandbox = {
     CLIENT_DECKS_SHEET_: 'Client_Presentations',
+    CLIENT_DECKS_HEADERS_: ['Deck_ID', 'Project_ID', 'Deck_Title', 'Focus_Scope', 'Selected_WBS_JSON', 'Audience_Tone', 'Custom_Prompt', 'Deck_JSON', 'Share_Token', 'Created_By', 'Created_At', 'Updated_At', 'Status'],
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => ({ getLastColumn: () => 13, getLastRow: () => 1, getRange: () => ({ getValues: () => [[]] }) }) }) },
+    assertAncillarySheetHeaders_: () => true,
     readSheetObjectsSafe_: () => rows
   };
   vm.createContext(sandbox);
