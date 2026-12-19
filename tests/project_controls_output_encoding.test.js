@@ -44,6 +44,9 @@ test('Project Controls WBS option lists escape both option values and labels', (
 });
 
 test('Team Workload assignment and rollup renderers escape all database-derived text', () => {
+  const workloadView = extractFunction(html, 'renderTeamWorkloadView');
+  assert.match(workloadView, /escapeHtmlSafe_\(s\.id\)/);
+  assert.match(workloadView, /escapeHtmlSafe_\(s\.name\)/);
   const projectRows = extractFunction(html, 'renderProjectWorkloadTable');
   const rollup = extractFunction(html, 'renderResourceRollupTable');
   for (const token of [
