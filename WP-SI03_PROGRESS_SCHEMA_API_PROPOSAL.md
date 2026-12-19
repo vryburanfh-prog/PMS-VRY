@@ -1,6 +1,6 @@
 # WP-SI03 — Proposed Minimal Progress Measurement Schema & API Contract
 
-**Status:** Technical proposal for schema/API approval; no application source or schema change made  
+**Status:** Recommended seven-field technical proposal; explicit field/migration approval required before implementation; no application schema change made  
 **Date:** 2026-12-19  
 **Parent standard:** `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`  
 **Source baseline:** `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`
@@ -87,9 +87,10 @@ Existing `Notes` remains available for narrative context. `Log_Date` remains the
 ### LEVEL_OF_EFFORT
 
 - Task or leaf Activity only; only genuine time-phased support/management work qualifies.
-- Calculation requires an explicit status date and approved baseline start/finish dates.
-- LOE is displayed separately from discrete work and must not mask discrete schedule slippage.
-- If no valid baseline dates/status date exist, result is unavailable, not a guessed percentage.
+- The method value is reserved but **disabled in the first implementation increment**.
+- Baseline start/finish dates and elapsed-days/total-days arithmetic alone are not sufficient to earn LOE progress. Enable only after an approved time-phased earning profile, status-date contract, calendar rules and regression coverage exist.
+- LOE must be displayed separately from discrete work and must not mask discrete schedule slippage.
+- Until that later capability is implemented, attempts to select or save `LEVEL_OF_EFFORT` must fail closed with a clear unavailable-method message.
 - LOE is not selected automatically by `Duration-Based Weighting`.
 
 ## 4. Roll-up weight basis
