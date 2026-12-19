@@ -1339,3 +1339,13 @@ CI: Database Import Preflight and Recovery #5 9/9. Existing seven regression sui
 
 **Remaining WP-SI01 findings:** SI-D08 and SI-D12 (both Medium). **Next approved sequence item:** SI-D12, Section 4 step 7. SI-D08 remains open; its SI-D01 dependency is resolved but the committed-cost source/aggregation is not implemented. WP-SI01 remains In Progress. Live Sheets/runtime/browser acceptance remains reserved for the user.
 
+## SI-D12 complete — 2026-12-19
+
+SI-D12 is **Source-level implementation complete**. See `WP-SI01_SI-D12_SNAPSHOT_SCOPE.md`.
+
+Project snapshots now use the selected project's own authorized Executive Dashboard row even when its budget and actual are both zero. Portfolio summary values are used only for explicit portfolio scope (blank Project_ID). A missing selected project row throws an explicit error, and snapshot capture stops before sheet creation/append. No schema or historical snapshot changes occurred.
+
+Regression: Project Progress Integrity 16/16; Composite Permission 16/16; Database Schema 49/49; WBS Leaf 95/95; WBS Consumer Parity 103/103; Dependency and Archive Recovery 9/9; Weekly Report Contract 5/5; Database Import Preflight and Recovery 9/9. **302 passed, 0 failed** across eight workflows.
+
+**One finding remains:** SI-D08 (Medium), committed-cost aggregation for PMO snapshots. SI-D01's mapping dependency is resolved; the committed-cost source/permission-gated Executive/portfolio aggregation remains outstanding. **Next: SI-D08**, then consolidated source-level regression. WP-SI01 remains In Progress; live acceptance remains reserved for the user.
+
