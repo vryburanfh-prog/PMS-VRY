@@ -188,3 +188,40 @@ Continue SI03-A/SI03-B by tracing the full date/duration writer surface, date/ti
 |---|---|---|---|
 | SI03-G16 | Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. | Confirm whether forecast should remain distinct/blank until explicitly estimated; trace Project form defaults and update behavior. | Confirmed source behavior; semantics open |
 | SI03-G17 | Project Overview and Client Presentation project fact packet omit schema-defined Project Actual_Start_Date and Actual_Completion_Date. | Determine whether these dates are intentionally excluded or are reporting omissions. | Confirmed response projection gap |
+
+## 8.13 Approved progress measurement and EVM source trace — 2026-12-19
+
+The programme owner approved the integrated Project Controls Framework. Binding target policy: `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`; current legacy mapping/source evidence: `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`.
+
+New source-observed findings:
+
+| ID | Finding | Status / next action |
+|---|---|---|
+| SI03-G18 | Project-level `Progress_Method` combines measurement and roll-up weighting concepts. | Confirmed architecture coupling. Separate target measurement method from roll-up weight basis; preserve legacy values through adapter. |
+| SI03-G19 | Quantity mode derives Task progress from quantity only when target and actual are both positive; otherwise stored `Actual_Progress` is used. Quantity also supplies Task weight basis, while Module/Activity lack quantity fields and fall back to WBS weight/minimum-one. | Confirmed mixed-method and hierarchy asymmetry. Define strict no-silent-fallback rules and Activity-leaf handling. |
+| SI03-G20 | Progress Log submission coerces missing/invalid quantity and percentage to zero and clamps percentages. Approved application writes percentage and only writes Task quantity when positive; Activity-leaf quantity remains evidence-only. | Confirmed input/application contract. Align validation and target-specific measurement rules without breaking approval/idempotency/audit controls. |
+| SI03-G21 | Project baseline snapshot captures Module, Activity, Task and dependencies, but not a frozen Project-level measurement/weight policy or a separate time-phased financial performance baseline. | Confirmed snapshot scope. Determine minimum baseline metadata required for consistent performance measurement. |
+| SI03-G22 | Financial_Monitoring exposes budget, actual expenditure, commitments, remaining/forecast cost and variance, but schema has no transaction/status-date field or WBS linkage for time-phased PV/EV/AC. | Confirmed schema limitation. Current financial monitoring is not a complete EVM data model. |
+| SI03-G23 | Measurement/weight mode is selected globally through Project `Progress_Method`; no per-execution-leaf measurement method is present in Project/Module/Activity/Task schema. | Confirmed configuration granularity gap. Define minimal per-leaf method compatibility and migration approach. |
+| SI03-G24 | Planned progress is stored in WBS `Planned_Progress`; no time-phased baseline curve/status-date planned-value calculation was established in the inspected roll-up engine. | Source audit finding. Define planned progress/status-date source before claiming PV or SPI. |
+| SI03-G25 | No explicit LOE classification or time-phased LOE earning rule was found. | Confirmed missing classification. LOE must remain a controlled future capability; duration weighting is not LOE. |
+| SI03-G26 | Weighted Task children can provide relative weights, but there is no explicit milestone earning-rule/evidence contract. Project Milestones are a separate register and must not be treated as execution children by assumption. | Confirmed design gap. Define when child Tasks can represent weighted steps and how credit/evidence is approved. |
+| SI03-G27 | Project Overview and Gantt use the shared effective Task progress projection; Progress Log selection/application and other reports expose or persist different raw/derived values. | Confirmed consumer-boundary risk. Complete cross-consumer parity trace before refactoring. |
+
+### Source evidence summary
+
+- `Database.gs`: `normalizeProgressMethod_`, `assertValidProgressMethod_`, `buildProjectWbsProgressProjection_`, `getEffectiveTaskActualProgress_`, `getEffectiveProgressWeightBasis_`, `recalculateProjectProgressEngine_`.
+- `Code.gs`: Project create/update and method-change roll-up; Project Overview; Gantt and baseline capture; Progress_Updates submission/review/application; Financial_Monitoring storage contract and executive dashboard aggregation; 28-tab import/restore numeric validation.
+- `DatabaseSchema.gs`: Projects, Module, Activity, Task, Progress_Updates, Project_Baselines and Financial_Monitoring ordered headers.
+- `index.html`: Project Register method selector, Gantt weighting selector, WBS Task quantity fields and Progress Log interface.
+
+No application source or schema change was made by this source trace. No live financial, progress or spreadsheet records were inspected or modified.
+
+### Next actions
+
+1. Complete all remaining report/portfolio/PMO snapshot and export consumer parity for progress and cost.
+2. Define the smallest measurement-method and baseline-policy data contract that preserves existing Project `Progress_Method` values.
+3. Resolve whether Activity leaf quantity measurement requires a minimal Activity schema extension or Task creation, using the approved Activity-as-leaf contract.
+4. Define weighted milestone representation and LOE separation without overloading Project Milestones.
+5. Define phased EVM enablement only after time-phased budget/value and actual-cost source availability are proven.
+6. Add deterministic regression cases before changing source behavior.
