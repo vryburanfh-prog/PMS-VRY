@@ -3912,14 +3912,8 @@ function buildPhase10PhysicalRecord_(kind, canonicalRecord, existingRecord) {
     throw new Error('The existing ' + contract.tab + ' header layout cannot safely store these Phase 10 fields: ' +
       unsupported.join(', ') + '. No row was changed. A separately approved schema change or a confirmed semantic mapping is required.');
   }
-  if (existingRecord) {
-    contract.headers.forEach(header => {
-      if (physical[header] === undefined && existingRecord[header] !== undefined) {
-        // Preserve legacy-only physical fields during canonical API updates.
-        physical[header] = existingRecord[header];
-      }
-    });
-  }
+  // Omit untouched legacy-only headers from the update object. The generic
+  // update helper leaves omitted columns unchanged, including formulas and dates.
   return { contract: contract, physicalRecord: physical };
 }
 
