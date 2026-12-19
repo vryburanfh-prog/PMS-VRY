@@ -3856,6 +3856,60 @@ function getPhase10WriteCompatibility_(kind) {
   };
 }
 
+/**
+ * Read-only, project-scoped report of identity and approved-alias discrepancies.
+ * Does not select a winning value, mutate rows, or expose other projects' records.
+ */
+function buildPhase10SchemaDiagnostics_(kind, physicalRecords, projectId, suppliedContract) {
+  const contract = suppliedContract || getPhase10StorageContract_(kind);
+  const pid = String(projectId || '').trim();
+  const scoped = (physicalRecords || []).filter(row => String(row.Project_ID || '').trim() === pid);
+  const aliasConflicts = [];
+  const identityConflicts = [];
+  const identityGroups = {};
+
+  scoped.forEach(row => {
+    const normalized = normalizePhase10Record_(kind, row, contract);
+    const identityValues = contract.identityHeaders
+      .map(header => ({ header: header, value: String(row[header] || '').trim() }))
+      .filter(item => item.value);
+    const id = identityValues.length ? identityValues[0].value : '';
+    if (normalized._phase10AliasConflicts && normalized._phase10AliasConflicts.length) {
+      aliasConflicts.push({
+        recordId: id || '(missing identity)',
+        row: row._rowIndex || null,
+        fields: normalized._phase10AliasConflicts.map(item => item.canonical + ' / ' + item.legacy)
+      });
+    }
+    if (identityValues.length > 1 && identityValues.some(item => item.value !== identityValues[0].value)) {
+      identityConflicts.push({
+        recordId: id || '(conflicting identity)',
+        row: row._rowIndex || null,
+        values: identityValues
+      });
+    }
+    if (id) {
+      if (!identityGroups[id]) identityGroups[id] = [];
+      identityGroups[id].push(row._rowIndex || null);
+    }
+  });
+
+  const duplicateIdentities = Object.keys(identityGroups)
+    .filter(id => identityGroups[id].length > 1)
+    .map(id => ({ recordId: id, rows: identityGroups[id] }));
+
+  return {
+    projectId: pid,
+    aliasConflictCount: aliasConflicts.length,
+    identityConflictCount: identityConflicts.length,
+    duplicateIdentityCount: duplicateIdentities.length,
+    aliasConflicts: aliasConflicts.slice(0, 50),
+    identityConflicts: identityConflicts.slice(0, 50),
+    duplicateIdentities: duplicateIdentities.slice(0, 50),
+    truncated: aliasConflicts.length > 50 || identityConflicts.length > 50 || duplicateIdentities.length > 50
+  };
+}
+
 function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
   const record = Object.assign({}, physicalRecord || {});
   const contract = suppliedContract || getPhase10StorageContract_(kind);
@@ -4065,6 +4119,10 @@ function apiGetProcurementFinancialData(projectId) {
     schemaCompatibility: {
       procurement: getPhase10WriteCompatibility_('procurement'),
       financials: getPhase10WriteCompatibility_('financials')
+    },
+    schemaDiagnostics: {
+      procurement: buildPhase10SchemaDiagnostics_('procurement', getTableRecords_(procTab), pid),
+      financials: buildPhase10SchemaDiagnostics_('financials', getTableRecords_(finTab), pid)
     },
     permissions: {
       procurement: {
