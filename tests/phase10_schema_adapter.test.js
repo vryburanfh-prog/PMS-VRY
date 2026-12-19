@@ -499,9 +499,13 @@ test('reconciliation export rows are project scoped metadata and omit all cell v
   assert.equal(rows.every(row => row.projectId === 'PRJ-1'), true);
 });
 
-test('reconciliation CSV cell escaping and API permission scope are explicit', () => {
-  const cell = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+test('reconciliation CSV cell escaping, formula safety and API permission scope are explicit', () => {
+  const cell = loadFunction('phase10CsvCell_', {});
   assert.equal(cell('field, with "quotes"'), '"field, with ""quotes"""');
+  assert.equal(cell('=HYPERLINK("https://example.invalid","open")'), "\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\"");
+  assert.equal(cell(' +SUM(A1:A2)'), "\"' +SUM(A1:A2)\"");
+  assert.equal(cell('-1'), "\"'-1\"");
+  assert.equal(cell('@cmd'), "\"'@cmd\"");
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   assert.match(code, /function phase10CsvCell_\(value\)/);
   const api = extractFunction(code, 'apiExportPhase10ReconciliationReport');
