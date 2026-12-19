@@ -148,3 +148,24 @@ The target business policy is approved. The following are technical implementati
 7. Create dependency-free tests for legacy parity, quantity, manual percentage, binary milestone, weight validation, baseline revision, empty/orphan records, status date, reporting parity and import/restore compatibility.
 
 **No application source or schema has been changed by this proposal.** The next work is to validate this contract against the exact save, schema migration, import/restore and test harness implementations, then produce the final field-by-field implementation plan.
+
+## 11. Exact schema-v2 migration and restore strategy
+
+The source review confirms that current schema validation and the 28-tab restore preflight require exact ordered headers. The current schema manifest is version 2. The existing `runPMSecurityMigration_()` helper appends missing columns and creates a Drive backup before mutation; it must not be executed in this source-only workstream.
+
+The first implementation must therefore include:
+1. A deliberate schema version increment and updated ordered header manifest.
+2. All new fields appended to the end of each affected tab's header list, preserving every existing column position.
+3. Matching additive-field entries in the migration routine, with explicit migration reporting and no data rewrite of old values.
+4. A source-version adapter in restore preflight: recognize the exact approved schema-v2 header set, map each row by header name, append blank values only for fields introduced in the new version, then run all current validations against the mapped record.
+5. Strict current destination schema validation; do not weaken exact-header checks or silently ignore unknown source columns.
+6. A clear preview report listing source schema version, mapped tabs/columns, defaulted blank fields, and any excluded/blocked data.
+7. Dependency-free fixtures for schema-v2-to-current mapping, current-to-current restore, malformed headers, unknown columns, row-width mismatch, formulas, and relationship validation.
+
+The version adapter must not infer measurement methods, progress weights, target quantities, evidence, budgeted values or labor hours for historical rows. Blank new fields mean legacy compatibility mode. Historical records must retain their existing progress semantics.
+
+### Progress update date semantics
+
+Use existing `Progress_Updates.Log_Date` as the accomplishment status/as-of date, after confirming its input and validation path uses a calendar date. Do not add a duplicate `Status_Date` field unless source testing demonstrates that `Log_Date` is actually used for a different business meaning. Keep submission/audit timestamp distinct. Existing `Notes` may hold narrative evidence; an optional `Evidence_Reference` can hold a document ID or URL. Add `Measurement_Method_Used` as an immutable method snapshot for submitted/approved historical logs.
+
+This is a proposed technical contract. No application schema or source has been changed.
