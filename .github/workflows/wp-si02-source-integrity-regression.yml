@@ -12,6 +12,7 @@ on:
       - "tests/schedule_risk_schema_v2.test.js"
       - "tests/aggregate_source_availability.test.js"
       - "tests/progress_wbs_permission.test.js"
+      - "tests/project_controls_server_validation.test.js"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/wp-si02-source-integrity-regression.yml"
   workflow_dispatch:
@@ -38,6 +39,7 @@ jobs:
             tests/schedule_risk_schema_v2.test.js \
             tests/aggregate_source_availability.test.js \
             tests/progress_wbs_permission.test.js \
+            tests/project_controls_server_validation.test.js \
             tests/composite_permissions.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/wbs_consumer_parity.test.js \
