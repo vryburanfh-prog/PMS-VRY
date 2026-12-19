@@ -245,3 +245,12 @@ SI-D13 coverage is expanded beyond the initial examples:
 - Purpose-specific endpoints such as WBS Schedule, Gantt, Progress, Team Workload and Project Module Reports do apply their own primary-module permission. Supporting reference labels included in a form/report need a deliberate minimum-data policy; do not automatically treat every lookup label as unrestricted data.
 
 This expands the SI-D13 review surface and the permission matrix required before implementation. It does not establish which live roles lack these permissions.
+
+
+## Task permission module-key mismatch — SI-D14 (2026-12-19)
+
+| ID | Severity | Finding | Confirmed source evidence / impact | Required disposition |
+|---|---|---|---|---|
+| SI-D14 | **High** | Task API/UI asks for a permission key absent from the central permission catalogue | `Security.gs` defines `SYSTEM_MODULES` with `Schedule_Activities` but no `Task`. `getEffectiveRolePermissions_()` builds `ctx.permissions` only for those 22 configured modules. `Code.gs` `assertScheduleActivityPermission_()` calls `assertPermission_('Task', action, projectId)`; for every non-Administrator role this resolves no permission object and denies Task create/edit, even though the role ceiling grants create/edit on `Schedule_Activities` for Project Team Members and full access for privileged project roles. `apiGetProjectWbsAndSchedule()` also derives `canCreateActivities` and `canEditActivities` from `ctx.permissions['Task']`, so both flags are false for all roles, including Administrator (which bypasses assertPermission but still has no Task key). The UI hides the schedule-activity editor panel when `canCreateActivities` is false and disables Task edit affordances when `canEditActivities` is false. | Confirm whether `Task` is a legacy alias for `Schedule_Activities`. If so, normalize the alias centrally in permission resolution and use the canonical key for UI capability flags; do not add a new Role_Permissions module or schema row unless separately justified. Add role-matrix tests for all six system roles, server create/edit, UI capability flags and denial for unauthorized roles. |
+
+**Updated source-level severity counts:** 1 Critical, 7 High, 5 Medium, 1 Low (14 findings total).
