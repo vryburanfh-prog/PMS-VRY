@@ -281,3 +281,186 @@ test('portfolio financial totals prefer canonical values and preserve valid zero
   assert.match(code, /const budgetValue = f\.Budget_Amount !== undefined && f\.Budget_Amount !== null && f\.Budget_Amount !== ''[\s\S]*?f\.Approved_Budget/);
   assert.match(code, /const actualValue = f\.Actual_Spend !== undefined && f\.Actual_Spend !== null && f\.Actual_Spend !== ''[\s\S]*?f\.Actual_Expenditure/);
 });
+
+
+function procurementContract(headers) {
+  return {
+    kind: 'procurement', tab: 'Procurement_Logistics', headers,
+    identityHeaders: headers.filter(h => h === 'Procurement_ID'),
+    preferredIdentityHeader: 'Procurement_ID',
+    aliases: {
+      PO_Or_Reference: ['Purchase_Order_Number'],
+      Vendor_Or_Carrier: ['Supplier_Or_Vendor']
+    }
+  };
+}
+
+test('canonical-only Financial schema round-trips canonical identity and valid zero values', () => {
+  const contract = financialContract([
+    'Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
+    'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks'
+  ]);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
+  const canonical = {
+    Financial_ID: 'FIN-C1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
+    Budget_Amount: 0, Committed_Amount: 0, Actual_Spend: 0,
+    Financial_Status: 'On Track', Remarks: 'Zero baseline'
+  };
+  const physical = build('financials', canonical, null).physicalRecord;
+  const roundTrip = normalize('financials', physical, contract);
+  assert.equal(roundTrip.Financial_ID, 'FIN-C1');
+  assert.equal(roundTrip.Budget_Amount, 0);
+  assert.equal(roundTrip.Committed_Amount, 0);
+  assert.equal(roundTrip.Actual_Spend, 0);
+});
+
+test('legacy-only Financial schema round-trips approved aliases and preserves unmapped legacy fields', () => {
+  const contract = financialContract([
+    'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
+    'Committed_Cost', 'Actual_Expenditure', 'Payment_Status', 'Payment_Milestone', 'Remaining_Budget'
+  ]);
+  const existing = {
+    Financial_Record_ID: 'FIN-L1', Project_ID: 'PRJ-1', Budget_Category: 'Old',
+    Approved_Budget: 10, Committed_Cost: 2, Actual_Expenditure: 1,
+    Payment_Status: 'Partially Paid', Payment_Milestone: 'Advance', Remaining_Budget: 7
+  };
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
+  const patch = build('financials', {
+    Financial_ID: 'FIN-L1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
+    Budget_Amount: 100, Committed_Amount: 20, Actual_Spend: 10,
+    Financial_Status: '', Remarks: ''
+  }, existing).physicalRecord;
+  const persisted = Object.assign({}, existing, patch);
+  const roundTrip = normalize('financials', persisted, contract);
+  assert.equal(roundTrip.Financial_ID, 'FIN-L1');
+  assert.equal(roundTrip.Budget_Amount, 100);
+  assert.equal(roundTrip.Committed_Amount, 20);
+  assert.equal(roundTrip.Actual_Spend, 10);
+  assert.equal(roundTrip.Payment_Status, 'Partially Paid');
+  assert.equal(roundTrip.Payment_Milestone, 'Advance');
+  assert.equal(roundTrip.Remaining_Budget, 7);
+  assert.equal(persisted.Financial_Record_ID, 'FIN-L1');
+});
+
+test('canonical-only Procurement schema round-trips explicit delivery status', () => {
+  const contract = procurementContract([
+    'Procurement_ID', 'Project_ID', 'PO_Or_Reference', 'Item_Description',
+    'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost',
+    'Expected_Delivery_Date', 'Delivery_Status', 'Remarks'
+  ]);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
+  const canonical = {
+    Procurement_ID: 'PRC-C1', Project_ID: 'PRJ-1', PO_Or_Reference: 'PO-1',
+    Item_Description: 'Cable', Vendor_Or_Carrier: 'Supplier A',
+    Quantity: 0, Unit_Cost: 0, Total_Cost: 0,
+    Expected_Delivery_Date: '', Delivery_Status: 'Pending', Remarks: ''
+  };
+  const physical = build('procurement', canonical, null).physicalRecord;
+  const roundTrip = normalize('procurement', physical, contract);
+  assert.equal(roundTrip.Procurement_ID, 'PRC-C1');
+  assert.equal(roundTrip.Quantity, 0);
+  assert.equal(roundTrip.Delivery_Status, 'Pending');
+});
+
+test('legacy-only Procurement schema preserves staged quantities and logistics status without false mapping', () => {
+  const contract = procurementContract([
+    'Procurement_ID', 'Project_ID', 'Purchase_Order_Number', 'Item_Description',
+    'Supplier_Or_Vendor', 'Required_Quantity', 'Ordered_Quantity',
+    'Delivered_Quantity', 'Outstanding_Quantity', 'Manufacturing_Status',
+    'Logistics_Status', 'Expected_Delivery_Date', 'Remarks'
+  ]);
+  const existing = {
+    Procurement_ID: 'PRC-L1', Project_ID: 'PRJ-1',
+    Purchase_Order_Number: 'PO-OLD', Item_Description: 'Cable',
+    Supplier_Or_Vendor: 'Supplier A', Required_Quantity: 100,
+    Ordered_Quantity: 80, Delivered_Quantity: 20, Outstanding_Quantity: 60,
+    Manufacturing_Status: 'Complete', Logistics_Status: 'Delayed',
+    Expected_Delivery_Date: '2026-12-30', Remarks: 'Keep stage values'
+  };
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
+  const patch = build('procurement', {
+    Procurement_ID: 'PRC-L1', Project_ID: 'PRJ-1',
+    PO_Or_Reference: 'PO-UPDATED', Item_Description: 'Cable',
+    Vendor_Or_Carrier: 'Supplier B', Quantity: '', Unit_Cost: '',
+    Total_Cost: '', Delivery_Status: '', Remarks: 'Updated note'
+  }, existing).physicalRecord;
+  const persisted = Object.assign({}, existing, patch);
+  const roundTrip = normalize('procurement', persisted, contract);
+  assert.equal(roundTrip.PO_Or_Reference, 'PO-UPDATED');
+  assert.equal(roundTrip.Vendor_Or_Carrier, 'Supplier B');
+  assert.equal(roundTrip.Required_Quantity, 100);
+  assert.equal(roundTrip.Ordered_Quantity, 80);
+  assert.equal(roundTrip.Delivered_Quantity, 20);
+  assert.equal(roundTrip.Outstanding_Quantity, 60);
+  assert.equal(roundTrip.Logistics_Status, 'Delayed');
+  assert.equal(roundTrip.Delivery_Status, undefined);
+  assert.throws(() => build('procurement', {
+    Procurement_ID: 'PRC-L1', Project_ID: 'PRJ-1', Quantity: 100,
+    Unit_Cost: 2, Total_Cost: 200, Delivery_Status: 'Pending'
+  }, existing), /cannot safely store.*Quantity.*Unit_Cost.*Total_Cost.*Delivery_Status/);
+});
+
+test('mixed Procurement schema mirrors only approved PO and vendor aliases', () => {
+  const contract = procurementContract([
+    'Procurement_ID', 'Project_ID', 'PO_Or_Reference', 'Purchase_Order_Number',
+    'Vendor_Or_Carrier', 'Supplier_Or_Vendor', 'Item_Description'
+  ]);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const result = build('procurement', {
+    Procurement_ID: 'PRC-M1', Project_ID: 'PRJ-1',
+    PO_Or_Reference: 'PO-2', Vendor_Or_Carrier: 'Carrier B',
+    Item_Description: 'Vessel charter'
+  }, null).physicalRecord;
+  assert.equal(result.PO_Or_Reference, 'PO-2');
+  assert.equal(result.Purchase_Order_Number, 'PO-2');
+  assert.equal(result.Vendor_Or_Carrier, 'Carrier B');
+  assert.equal(result.Supplier_Or_Vendor, 'Carrier B');
+});
+
+test('duplicate Procurement identities fail closed and remain project scoped in diagnostics', () => {
+  const contract = procurementContract(['Procurement_ID', 'Project_ID', 'Logistics_Status']);
+  const find = loadFunction('findPhase10RecordRowById_', {
+    getPhase10StorageContract_: () => contract,
+    getTableRecords_: () => [
+      { _rowIndex: 2, Procurement_ID: 'PRC-1', Project_ID: 'PRJ-1' },
+      { _rowIndex: 8, Procurement_ID: 'PRC-1', Project_ID: 'PRJ-2' }
+    ],
+    normalizePhase10Record_: (_kind, row) => row
+  });
+  assert.throws(() => find('procurement', 'PRC-1'), /Duplicate Phase 10 identity/);
+  const diagnostics = loadFunction('buildPhase10SchemaDiagnostics_', {
+    normalizePhase10Record_: (_kind, row) => row
+  });
+  const result = diagnostics('procurement', [
+    { _rowIndex: 2, Procurement_ID: 'PRC-1', Project_ID: 'PRJ-1' },
+    { _rowIndex: 8, Procurement_ID: 'PRC-1', Project_ID: 'PRJ-2' }
+  ], 'PRJ-1', contract);
+  assert.equal(result.duplicateIdentityCount, 0);
+});
+
+test('procurement status summary distinguishes unknown delivery status from delayed logistics', () => {
+  const summarize = loadFunction('summarizePhase10ProcurementStatus_', {});
+  const result = summarize([
+    { Delivery_Status: 'Delivered', Logistics_Status: 'Delayed' },
+    { Delivery_Status: 'In Transit', Logistics_Status: 'On Schedule' },
+    { Logistics_Status: 'Delayed' },
+    { Delivery_Status: '' }
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    openShipmentsCount: 1,
+    unclassifiedDeliveryStatusCount: 2,
+    delayedLogisticsCount: 2
+  });
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  assert.match(code, /category: 'Logistics Delay'/);
+  assert.doesNotMatch(code, /Delivery_Status \|\| pr\.Status \|\| 'Pending'/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /Delivery Status/);
+  assert.match(html, /Logistics Status/);
+  assert.match(html, /Not recorded/);
+  assert.match(html, /unclassifiedDeliveryStatusCount/);
+});
