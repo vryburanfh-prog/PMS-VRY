@@ -9251,7 +9251,7 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       mutationStarted: mutationStarted, uncertain: mutationStarted,
       error: String(error && error.message || error || 'Unknown import failure'),
       recoveryInstruction: mutationStarted
-        ? 'DO NOT RETRY. Destination may be partially imported. Verify completed/attempted tabs and use the identified full backup through an authorized recovery procedure.'
+        ? 'DO NOT RETRY. Destination may be partially restored. Verify completed/attempted tabs and use the identified full backup through an authorized recovery procedure.'
         : 'No destination table mutation began. The backup, if created, is retained for inspection.'
     };
     try {
