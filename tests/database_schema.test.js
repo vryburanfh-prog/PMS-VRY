@@ -7,6 +7,9 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 
 function loadSchema(globals) {
   const sandbox = Object.assign({}, globals || {});
@@ -46,6 +49,36 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
   assert.equal(schema.tabs.find(tab => tab.name === 'Escalations').required, false);
   schema.tabs[0].headers.push('MUTATION');
   assert.equal(sandbox.getPMSDatabaseSchema_().tabs[0].headers.includes('MUTATION'), false);
+});
+
+
+test('manifest matches DB_CONFIG names and source-owned ancillary/auth header arrays', () => {
+  const sandbox = loadSchema();
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const configMatch = databaseSource.match(/const DB_CONFIG = \{\s*TABS:\s*\{([\s\S]*?)\n  \}\n\};/);
+  assert.ok(configMatch, 'DB_CONFIG.TABS block should be present');
+  const configuredTabs = Array.from(configMatch[1].matchAll(/:\s*'([^']+)'/g), match => match[1]);
+  assert.equal(configuredTabs.length, 25);
+  configuredTabs.forEach(name => assert.ok(schema.tabs.some(tab => tab.name === name), 'Missing configured tab: ' + name));
+
+  const extractHeaders = (sourceText, name) => {
+    const match = sourceText.match(new RegExp('(?:const|var)\\s+' + name + '\\s*=\\s*\\[([\\s\\S]*?)\\];'));
+    assert.ok(match, 'Missing source header array: ' + name);
+    return Array.from(match[1].matchAll(/'([^']+)'/g), item => item[1]);
+  };
+  [
+    [codeSource, 'PHASE18_HEADERS_', 'Escalations'],
+    [codeSource, 'PHASE19_HEADERS_', 'PMO_Snapshots'],
+    [codeSource, 'CLIENT_DECKS_HEADERS_', 'Client_Presentations'],
+    [securitySource, 'AUTH_CREDENTIAL_HEADERS_', 'Auth_Credentials'],
+    [securitySource, 'AUTH_SESSION_HEADERS_', 'Auth_Sessions']
+  ].forEach(([sourceText, arrayName, tabName]) => {
+    assert.deepEqual(
+      Array.from(schema.tabs.find(tab => tab.name === tabName).headers),
+      extractHeaders(sourceText, arrayName),
+      'Schema headers must match ' + arrayName
+    );
+  });
 });
 
 test('validator accepts all configured headers and reports unconfigured tabs without failing', () => {
