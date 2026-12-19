@@ -3223,3 +3223,12 @@ No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps 
 - Bounded source inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` covered all six core application source/UI files. Spreadsheet I/O is in Apps Script server files; HTML delegates through server APIs; no application I/O path for the two workbook-only tabs was found.
 - D17/D18 are approved and implemented at source/mock level (28 application tabs / 421 ordered fields; strict four-key CSV contract). Historical statements that D10/F20 remain open are superseded.
 - WP-SI02 awaits formal exit-gate decision. No live Sheets/Drive, runtime/browser/identity acceptance, deployment or merge occurred. WP-SI03 has not started.
+
+
+## 2026-12-19 — WP-SI02 closure / WP-SI03 kickoff
+
+- WP-SI02: **CLOSED** by explicit programme-owner approval at the documented source/mock acceptance level.
+- Closure evidence: 28/28 schema-v2 tabs / 421/421 fields, sample workbook header parity across 27 shared tabs / 408 headers, relationship and consumer audits, D17/D18 implementation, source/mock CI evidence, user-confirmed no known external/manual consumers and bounded repository consumer scan.
+- No live Sheets/Drive, Apps Script runtime, browser, identity/role or production acceptance is implied. No live mutation, deployment, merge or paid service occurred.
+- WP-SI03 — Scheduling & Gantt Standardization: **IN PROGRESS**. Kickoff source map and questions are in WP-SI03_SCHEDULING_GANTT_AUDIT.md. Initial phase is source discovery and rule mapping; no application source changes authorized yet.
+- WP-SI04 remains Not Started / blocked pending WP-SI03 formal exit. Continue on the same approved branch.
