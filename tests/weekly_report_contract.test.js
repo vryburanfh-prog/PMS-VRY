@@ -104,6 +104,7 @@ test('Weekly Report save accepts legacy request aliases but writes canonical fie
   });
   const result = save('PRJ-1', {
     Reporting_Week: '2026-W51',
+    Reporting_Period: '2026-12-14 to 2026-12-20',
     Ongoing_Tasks: 'Legacy ongoing input',
     Pending_Tasks: 'Legacy pending input',
     Management_Support_Needed: 'Legacy support input',
@@ -124,6 +125,38 @@ test('Weekly Report save accepts legacy request aliases but writes canonical fie
     assert.equal(Object.prototype.hasOwnProperty.call(saved, alias), false, alias + ' must not be written');
   }
   assert.equal(updated, false);
+});
+
+
+test('Weekly Report API requires both period fields and finite 0–100 progress snapshots', () => {
+  let writes = 0;
+  const save = loadFunction(code, 'apiSaveWeeklyReport', {
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', PROJECTS: 'Projects' } },
+    findRecordRowById_: table => table === 'Projects'
+      ? { Project_ID: 'PRJ-1', Project_Manager: 'PM', Overall_Planned_Progress: 25, Overall_Actual_Progress: 20 }
+      : null,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    generateNextId_: () => 'WKR-0002',
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z',
+    insertRecord_: () => { writes++; },
+    writeAuditLog_: () => {}
+  });
+  const base = { Reporting_Week: 'W51', Reporting_Period: '2026-12-14 to 2026-12-20' };
+  assert.throws(() => save('PRJ-1', { Reporting_Week: 'W51' }), /Both Reporting Week and Reporting Period are required/);
+  for (const value of [NaN, Infinity, -0.1, 100.1, 'not-a-number']) {
+    assert.throws(() => save('PRJ-1', Object.assign({}, base, { Overall_Planned_Progress: value })), /finite number between 0 and 100/);
+    assert.throws(() => save('PRJ-1', Object.assign({}, base, { Overall_Actual_Progress: value })), /finite number between 0 and 100/);
+  }
+  assert.equal(writes, 0);
+  const valid = save('PRJ-1', Object.assign({}, base, { Overall_Planned_Progress: 0, Overall_Actual_Progress: 100 }));
+  assert.equal(valid.success, true);
+  assert.equal(writes, 1);
+});
+
+test('Weekly Reports module export applies the canonical-first dual-read adapter', () => {
+  const exportBody = extractFunction(code, 'apiGetProjectModuleReportData');
+  assert.match(exportBody, /if \(key === 'Weekly Reports'\) rows = rows\.map\(normalizeWeeklyReportRecord_\)/);
 });
 
 test('Weekly Report reads and Project Overview apply the canonical dual-read adapter', () => {
