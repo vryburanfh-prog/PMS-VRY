@@ -107,3 +107,13 @@ These findings are source-observed only. No live spreadsheet values or browser b
 | ID | Finding | Status |
 |---|---|---|
 | SI03-G14 | Project Overview uses Asia/Manila, Portfolio uses Session.getScriptTimeZone(), and Schedule Risk uses local Date construction for date-sensitive logic. | Confirmed source divergence; impact to verify |
+## 10. Import/restore validation parity
+
+- The shared 28-tab preflight validates schedule date fields as strict YYYY-MM-DD calendar dates (or valid Date objects) for Projects, Module, Activity, Task, Project_Baselines, Milestones, Deliverables and Permits.
+- Numeric preflight requires finite values for Module/Activity/Task duration fields and Task/Schedule_Dependencies lag values. The inspected generic rules do not reject negative duration values or require integer lag. Percentage fields have separate 0–100 checks.
+- WBS schedule date pairs are checked field-by-field but the inspected preflight does not enforce baseline/actual start-before-or-equal-to-finish. Team_Workload assignment date pairs do have an explicit order check.
+- Import/restore accepts finite decimal dependency lag, while dependency projection requires an integer. This confirms the same mismatch across Task save, import/restore and read projection.
+
+| ID | Finding | Status |
+|---|---|---|
+| SI03-G15 | Import/restore validates WBS dates individually and durations for finiteness but not WBS date-pair order or nonnegative duration; decimal dependency lag is accepted by preflight but rejected by projection. | Confirmed source-level validation parity gap |
