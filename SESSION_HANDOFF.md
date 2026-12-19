@@ -1495,3 +1495,30 @@ Proceed with SI-D10 and SI-D11 together, as specified by the approved recovery-p
 
 ### Boundaries
 No live Sheets or Apps Script runtime/browser acceptance; no production role grants, migration, deployment, merge, paid service or destructive test. `Client_Presentation_Export` is denied by default for all roles until explicit grants are approved. `main` is restored to its pre-session SHA; continue only on the approved branch.
+
+## Latest handoff — SI-D10 / SI-D11 source-level closeout (2026-12-19 09:43 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `046d98cc73e4ef2af821834fb6b838e360d4543f`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**WP-SI01:** In Progress
+
+### Completed source-level findings
+- SI-D01, SI-D02, SI-D03, SI-D09 and SI-D13 remain source-level complete.
+- SI-D10: Overview/Gantt consume the shared effective Task progress and assigned-weight projection. Quantity/duration basis and zero-basis fallback are consistent with the engine. No derived values are written to Task rows.
+- SI-D11: Overview/Gantt use the canonical parent-chain validator. Orphans are listed separately and excluded from valid progress totals; no automatic repair or reparenting. Valid direct Module→Task remains supported.
+- Immutable baseline JSON continues to capture raw source arrays, not derived projection fields.
+
+### Passing CI evidence
+- WBS Leaf #184: 95 passed, 0 failed.
+- WBS Consumer Parity #2: 102 passed, 0 failed.
+- Project Progress Integrity #27: 11 passed, 0 failed.
+- Database Schema #105: 48 passed, 0 failed.
+- Composite Permission #22: 15 passed, 0 failed.
+
+### Next concrete action
+Proceed with SI-D04 — Weekly Report canonical/legacy field mapping across submit, API normalization, historical read, edit, display, print and export. Follow the approved decision plan and inspect all affected consumers before editing. Do not skip ahead to SI-D05–SI-D08 or SI-D12.
+
+### Boundaries
+No live Sheets or Apps Script runtime/browser acceptance, schema migration, production role grant, deployment, merge, paid service or destructive test occurred. Continue only on the same approved branch.
