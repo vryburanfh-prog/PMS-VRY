@@ -3376,56 +3376,171 @@ function computeRiskRatingLabel_(probVal, impactVal) {
   return { score: score, label: score + ' - ' + band };
 }
 
+function getProjectControlFieldContract_(cfg) {
+  const fields = (typeof PMS_DATABASE_SCHEMA_HEADERS_ !== 'undefined' && PMS_DATABASE_SCHEMA_HEADERS_[cfg.tab])
+    ? PMS_DATABASE_SCHEMA_HEADERS_[cfg.tab]
+    : null;
+  if (!Array.isArray(fields) || !fields.length) {
+    throw new Error('Project Controls field contract is unavailable for ' + cfg.tab + '. Save was rejected.');
+  }
+  return fields.slice();
+}
+
+
+function validateProjectControlRecord_(registryKey, record) {
+  const requiredByRegistry = {
+    Milestones: ['Milestone_Name'],
+    Deliverables: ['Deliverable_Description'],
+    Permits: ['Permit_Name', 'Government_Agency'],
+    Risks: ['Risk_Description', 'Probability', 'Impact_Level'],
+    Issues: ['Issue_Subject'],
+    Repository: ['Repository_Name', 'Repository_URL'],
+    Approvals: ['Approval_Description']
+  };
+  (requiredByRegistry[registryKey] || []).forEach(function (field) {
+    if (!String(record[field] == null ? '' : record[field]).trim()) {
+      throw new Error(field.replace(/_/g, ' ') + ' is required.');
+    }
+  });
+
+  const enumFields = {
+    Milestone_Status: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'],
+    Approval_Status: ['Not Submitted', 'Under Internal Review', 'Submitted to Client', 'Approved', 'Approved with Comments', 'Rejected',
+      'Pending Submission', 'Submitted', 'Under Review', 'Approved with Conditions'],
+    General_Status: ['Not Started', 'In Progress', 'Submitted', 'Approved', 'Delayed', 'Closed'],
+    Permit_Status: ['Not Started', 'Preparing Docs', 'Submitted', 'Under Review', 'Approved', 'Issued', 'Expired', 'Rejected'],
+    Current_Status: ['Open', 'Mitigating', 'Monitoring', 'Escalated', 'Closed'],
+    Issue_Status: ['Open', 'In Progress', 'Escalated', 'Resolved', 'Closed'],
+    Priority: ['Low', 'Medium', 'High', 'Critical'],
+    Cloud_Storage_Provider: ['Google Drive', 'SharePoint', 'OneDrive', 'Dropbox', 'Box', 'Other'],
+    Access_Classification: ['Internal Team', 'Client Shared', 'Confidential / Restricted', 'Public / Reference'],
+    Approval_Category: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other']
+  };
+  Object.keys(enumFields).forEach(function (field) {
+    const value = String(record[field] == null ? '' : record[field]).trim();
+    if (value && enumFields[field].indexOf(value) === -1) {
+      throw new Error('Unsupported ' + field.replace(/_/g, ' ') + ' value: ' + value);
+    }
+  });
+
+  ['Probability', 'Impact_Level'].forEach(function (field) {
+    const value = String(record[field] == null ? '' : record[field]).trim();
+    if (value) {
+      const score = parseInt(value, 10);
+      if (!Number.isFinite(score) || score < 1 || score > 5) {
+        throw new Error(field.replace(/_/g, ' ') + ' must be a supported value from 1 to 5.');
+      }
+    }
+  });
+
+  const dateFields = [
+    'Baseline_Date', 'Forecast_Date', 'Actual_Date',
+    'Internal_Submission_Date', 'Client_Submission_Date', 'Actual_Submission_Date',
+    'Submission_Date', 'Expected_Approval_Date', 'Actual_Approval_Date',
+    'Validity_Start_Date', 'Expiration_Date', 'Target_Resolution_Date',
+    'Due_Date', 'Resolution_Date', 'Required_Approval_Date'
+  ];
+  dateFields.forEach(function (field) {
+    const value = String(record[field] == null ? '' : record[field]).trim();
+    if (!value) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      throw new Error(field.replace(/_/g, ' ') + ' must use a valid YYYY-MM-DD date.');
+    }
+    const parsed = new Date(value + 'T00:00:00Z');
+    if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+      throw new Error(field.replace(/_/g, ' ') + ' is not a valid calendar date.');
+    }
+  });
+
+  if (registryKey === 'Repository') {
+    const url = String(record.Repository_URL || '').trim();
+    if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:[/?#][^\s]*)?$/i.test(url)) {
+      throw new Error('Repository URL must be a valid HTTP or HTTPS URL.');
+    }
+  }
+}
+
+
+function assertProjectControlWbsScope_(projectId, cfg, record, existing) {
+  const mainField = cfg.wbsMainCol;
+  const subField = cfg.wbsSubCol;
+  if (!mainField) return;
+  const mainId = String(record[mainField] || '').trim();
+  const subId = subField ? String(record[subField] || '').trim() : '';
+  const oldMainId = existing ? String(existing[mainField] || '').trim() : '';
+  const oldSubId = existing && subField ? String(existing[subField] || '').trim() : '';
+  if (mainId === oldMainId && subId === oldSubId) return;
+  if (subId && !mainId) throw new Error('An Activity reference requires its parent Module reference.');
+
+  let main = null;
+  if (mainId) {
+    main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+    if (!main || String(main.Project_ID || '').trim() !== projectId ||
+        String(main.Is_Archived || '').trim().toUpperCase() === 'TRUE') {
+      throw new Error('The selected Module must be active and belong to the same Project.');
+    }
+  }
+  if (subId) {
+    const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId);
+    if (!sub || String(sub.Project_ID || '').trim() !== projectId ||
+        String(sub.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+        String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
+      throw new Error('The selected Activity must be active and belong to the selected Module and Project.');
+    }
+  }
+}
+
+
 /**
  * Creates or updates a record in any Phase 7 Project Controls registry tab.
  */
-
 function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
+  payload = payload || {};
+  if (typeof payload !== 'object' || Array.isArray(payload)) throw new Error('A record payload is required.');
 
   const pid = String(projectId).trim();
+  const allowedFields = getProjectControlFieldContract_(cfg);
+  const unknownFields = Object.keys(payload).filter(function (field) {
+    return field !== '_rowIndex' && allowedFields.indexOf(field) === -1;
+  });
+  if (unknownFields.length) throw new Error('Unsupported fields for ' + registryKey + ': ' + unknownFields.join(', '));
+
   const rawId = String(payload[cfg.idCol] || '').trim();
   const existing = rawId ? findRecordRowById_(cfg.tab, cfg.idCol, rawId) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, registryKey + ' record');
 
   const ctx = assertPermission_(cfg.module, isUpdate ? 'edit' : 'create', pid);
+  const recordId = isUpdate ? rawId : generateNextId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad);
 
-  const recordId = isUpdate
-    ? rawId
-    : generateNextId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad);
-
-  const cleanRecord = Object.assign({}, payload);
-  delete cleanRecord._rowIndex;
+  const cleanRecord = Object.assign({}, existing || {});
+  Object.keys(payload).forEach(function (field) {
+    if (field !== '_rowIndex' && field !== cfg.idCol && field !== 'Project_ID') {
+      cleanRecord[field] = payload[field];
+    }
+  });
   cleanRecord[cfg.idCol] = recordId;
   cleanRecord.Project_ID = pid;
 
-  // Automatic Risk Matrix score calculation
+  validateProjectControlRecord_(registryKey, cleanRecord);
+  assertProjectControlWbsScope_(pid, cfg, cleanRecord, existing);
+
   if (registryKey === 'Risks') {
     const ratingInfo = computeRiskRatingLabel_(cleanRecord.Probability, cleanRecord.Impact_Level);
     cleanRecord.Risk_Rating = ratingInfo.label;
-  }
-
-  // Basic Repository URL validation
-  if (registryKey === 'Repository' && cleanRecord.Repository_URL) {
-    const url = String(cleanRecord.Repository_URL).trim();
-    if (!/^https?:\/\//i.test(url)) {
-      cleanRecord.Repository_URL = 'https://' + url;
-    }
   }
 
   if (isUpdate) {
     const res = updateRecordById_(cfg.tab, cfg.idCol, recordId, cleanRecord);
     writeAuditLog_(ctx, 'UPDATE_' + cfg.module.toUpperCase(), cfg.module, recordId, res.previous, res.updated, 'Updated ' + registryKey + ' record');
     return { success: true, record: res.updated };
-  } else {
-    insertRecord_(cfg.tab, cleanRecord);
-    writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
-    return { success: true, record: cleanRecord };
   }
-}
+  insertRecord_(cfg.tab, cleanRecord);
+  writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
+  return { success: true, record: cleanRecord };
 
 /**
  * Deletes a record from a Phase 7 Project Controls registry (requires Can_Delete permission)
