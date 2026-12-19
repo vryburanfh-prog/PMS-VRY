@@ -201,7 +201,8 @@ test('Project create/update/recalculation and read APIs use canonical method nor
   assert.match(update, /normalizeProgressMethod_\(previousMethodRaw\)/);
   assert.match(recalc, /normalizeProgressMethod_\(previousMethodRaw\)/);
   assert.match(overview, /Progress_Method: normalizeProgressMethod_\(project\.Progress_Method\)/);
-  assert.match(gantt, /Progress_Method: normalizeProgressMethod_\(project\.Progress_Method\)/);
+  assert.match(gantt, /const progressMethod = normalizeProgressMethod_\(project\.Progress_Method\)/);
+  assert.match(gantt, /Progress_Method: progressMethod/);
   assert.match(report, /method: normalizeProgressMethod_\(project\.Progress_Method\)/);
   assert.match(engine, /const method = normalizeProgressMethod_\(project\.Progress_Method\)/);
 });
