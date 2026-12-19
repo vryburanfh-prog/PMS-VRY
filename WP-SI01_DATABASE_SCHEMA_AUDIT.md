@@ -261,3 +261,18 @@ The Users record builders and response objects also include `Role_ID` and `Depar
 Database Schema Regression run #22, ID `50433078140`, exact tested commit `2d4d92fb5070ca3217d03b5798e76c454a605862`: **7 passed / 0 failed**. This run includes the 28-tab / 421-header manifest, DB_CONFIG and source-header parity checks, optional-tab behavior, and the template-readiness safety flag. The PMO Tools template endpoint is gated while the field-contract conflicts remain open.
 
 WBS Leaf Regression run #107 remains separately failed at the Task authorization test (92 passed / 1 failed); do not treat the database schema workflow as a substitute for WBS regression evidence.
+
+
+## 15. Persistence impact confirmed from generic database helpers
+
+The Phase 10 incompatibility has a concrete persistence consequence when the physical sheet uses the uploaded workbook headers:
+
+- `insertRecord_()` builds a new row by iterating the physical header row and taking only matching properties from the record object. API properties with no matching header are silently omitted.
+- `generateNextId_()` does not verify that its requested ID column exists; when all rows lack that property it can keep generating the same next ID.
+- `findRecordRowById_()` and `updateRecordById_()` explicitly throw when the requested ID column is absent.
+
+For `Financial_Monitoring`, the workbook has `Financial_Record_ID`, while Phase 10 create/update/delete uses `Financial_ID`. If the live sheet has the workbook header layout, a new API call can return a generated Financial_ID even though `insertRecord_()` does not persist it; subsequent lookup/update/delete by `Financial_ID` then fails because that column is absent. Repeated creates may also generate the same next ID because the missing ID is never persisted. This is a high-severity source-level incompatibility candidate, conditional on the actual live sheet using the workbook headers.
+
+For `Procurement_Logistics`, `Procurement_ID` is shared and can persist, but the API's WBS link, PO reference, vendor/carrier, quantity, cost and delivery-status fields are absent from the workbook header list. On that layout, those fields are dropped during insert/update; Phase 10 list rendering and procurement totals then read missing values. Older portfolio summaries still use workbook-style `Logistics_Status`.
+
+No live sheet was inspected or changed, so the actual production impact remains Not Tested / Pending User Acceptance. The PMO Tools template endpoint remains gated to prevent creation of another workbook-shaped schema that is incompatible with the Phase 10 APIs.
