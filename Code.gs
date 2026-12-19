@@ -3468,6 +3468,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
   const pid = String(projectId).trim();
 
   const progCtx = assertPermission_('Progress', 'view', pid);
+  // WBS lookup rows are a separate source domain; Progress.view alone does not grant WBS visibility.
+  assertCompositeSourcePermissions_(progCtx, ['WBS_Schedule']);
   const canViewWeekly = Boolean(progCtx.permissions['Weekly_Reports'] && progCtx.permissions['Weekly_Reports'].view);
 
   const isTeamMember = normalizeRoleName_(progCtx.role) === 'Project Team Member';
@@ -4070,20 +4072,26 @@ function apiSaveWeeklyReport(projectId, payload) {
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Weekly report Main WBS');
   const reportingWeek = String(payload.Reporting_Week || '').trim();
   const reportingPeriod = String(payload.Reporting_Period || '').trim();
-  if (!reportingWeek && !reportingPeriod) {
-    throw new Error('Reporting Week or Reporting Period is required.');
+  if (!reportingWeek || !reportingPeriod) {
+    throw new Error('Both Reporting Week and Reporting Period are required.');
   }
 
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  const defaultPlanned = proj ? (Number(proj.Overall_Planned_Progress) || 0) : 0;
-  const defaultActual = proj ? (Number(proj.Overall_Actual_Progress) || 0) : 0;
+  const defaultPlanned = proj ? Number(proj.Overall_Planned_Progress || 0) : 0;
+  const defaultActual = proj ? Number(proj.Overall_Actual_Progress || 0) : 0;
 
-  const plannedPct = payload.Overall_Planned_Progress !== '' && payload.Overall_Planned_Progress !== undefined
-    ? Number(payload.Overall_Planned_Progress) || 0
+  const plannedPct = payload.Overall_Planned_Progress !== '' && payload.Overall_Planned_Progress !== undefined && payload.Overall_Planned_Progress !== null
+    ? Number(payload.Overall_Planned_Progress)
     : defaultPlanned;
-  const actualPct = payload.Overall_Actual_Progress !== '' && payload.Overall_Actual_Progress !== undefined
-    ? Number(payload.Overall_Actual_Progress) || 0
+  const actualPct = payload.Overall_Actual_Progress !== '' && payload.Overall_Actual_Progress !== undefined && payload.Overall_Actual_Progress !== null
+    ? Number(payload.Overall_Actual_Progress)
     : defaultActual;
+  if (!Number.isFinite(plannedPct) || plannedPct < 0 || plannedPct > 100) {
+    throw new Error('Overall Planned Progress must be a finite number between 0 and 100.');
+  }
+  if (!Number.isFinite(actualPct) || actualPct < 0 || actualPct > 100) {
+    throw new Error('Overall Actual Progress must be a finite number between 0 and 100.');
+  }
 
   const reportId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', 'WKR', 4);
 
@@ -8638,6 +8646,7 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
       return owner ? owner === String(reportCtx.email || '').trim().toLowerCase() : legacy;
     });
   }
+  if (key === 'Weekly Reports') rows = rows.map(normalizeWeeklyReportRecord_);
   rows = rows.map(function(r) { var o = {}; Object.keys(r).forEach(function(k) { if (k !== '_rowIndex') o[k] = r[k]; }); return o; });
   const currentProgress = key === 'Project Progress' ? {
     planned: Number(project.Overall_Planned_Progress) || 0,
