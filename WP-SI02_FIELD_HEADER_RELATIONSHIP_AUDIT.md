@@ -292,3 +292,25 @@ Regression evidence: `tests/client_presentation_public_sanitization.test.js` and
 
 Continue the cross-consumer trace with import/export/backup/restore and JSON snapshot paths, then weekly report/report-builder/export and digest/snapshot readers. Reconcile each physical field with every writer/reader and preserve unknown external/manual uses as Uncertain. No schema/API/source remediation is authorized by this audit.
 
+## 15. Import / export / backup / restore cross-consumer audit — 2026-12-19
+
+Detailed source evidence is in `WP-SI02_IMPORT_EXPORT_BACKUP_RESTORE_AUDIT.md`.
+
+### Confirmed
+
+- Import covers only the 25 configured core tabs; the three optional ancillary tabs and workbook-only Roles / Import_Export_History are excluded and left untouched.
+- Preflight is read-only and checks exact ordered headers, duplicate primary IDs, formulas, selected FK/parent references, dependency cycles and selected Progress_Updates references.
+- It is not a complete field-contract validator. Requiredness, enums, numeric/date rules, assignment pair precedence, Risk defaults, workload bounds, full Progress_Updates target tuple and Phase 10 identity/alias diagnostics are not comprehensively enforced.
+- Import creates a full backup before sequential table writes and journals each table. Post-mutation failures return an uncertain state and DO NOT RETRY instruction; there is no automatic restore and the operation is non-atomic.
+- Backup copy is full-spreadsheet but does not take the script lock. The import route is not a complete restore for optional ancillary/workbook-only tabs.
+- Start Fresh clears a fixed 19-tab list, preserving user/auth/permission/settings/audit tables but leaving optional ancillary and workbook-only tabs untouched. It has no per-table journal or partial-failure recovery path; mid-clear failure can leave partial state without a structured uncertain response or partial-failure audit.
+- Scoped CSV export has formula-cell escaping. Phase 10 reconciliation export contains metadata only. `safePhase12Rows_` converts read errors into empty arrays; unknown export keys fall through to Projects export.
+
+### Regression evidence
+
+On source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: WP-SI01 Consolidated Source Regression #11 / run `50484237314` passed 223/223; Composite Permission Regression #63 / run `50484237325` passed 16/16. These are source/mock tests only.
+
+### Next action
+
+Continue the remaining report/Weekly Report, PMO Digest/Snapshot and JSON snapshot consumers, then complete the relationship matrix and remediation decision package. No import, restore, Start Fresh, backup, live Sheet or production operation was performed.
+
