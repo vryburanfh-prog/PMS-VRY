@@ -645,6 +645,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
+              <p id="p-method-note" class="mt-1 text-[11px] text-amber-700" aria-live="polite"></p>
             </div>
 
             <div class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
@@ -3290,7 +3291,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
-      document.getElementById('p-method').value = p.Progress_Method || 'Approved Activity Weights';
+      const methodSelect = document.getElementById('p-method');
+      const storedMethod = p.Progress_Method || 'Approved Activity Weights';
+      methodSelect.value = storedMethod;
+      const methodNote = document.getElementById('p-method-note');
+      if (methodNote) methodNote.textContent = methodSelect.value ? '' : 'The stored method is not in the approved list. Leave unchanged to preserve it, or choose an approved method to replace it.';
       document.getElementById('p-status').value = p.Project_Status || 'Planning';
       document.getElementById('p-health').value = p.Project_Health || 'On Track';
       document.getElementById('p-priority').value = p.Priority || 'Medium';
@@ -3301,6 +3306,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function resetProjectForm() {
       document.getElementById('project-form').reset();
+      const methodNote = document.getElementById('p-method-note');
+      if (methodNote) methodNote.textContent = '';
       document.getElementById('editing-project-id').value = '';
       document.getElementById('p-id').disabled = false;
       document.getElementById('project-form-title').textContent = '+ Register New Project';
@@ -3342,13 +3349,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Actual_Start_Date: document.getElementById('p-a-start').value,
         Forecast_Completion_Date: document.getElementById('p-f-end').value,
         Actual_Completion_Date: document.getElementById('p-a-end').value,
-        Progress_Method: document.getElementById('p-method').value,
         Project_Status: document.getElementById('p-status').value,
         Project_Health: document.getElementById('p-health').value,
         Priority: document.getElementById('p-priority').value,
         Project_Description: document.getElementById('p-desc').value,
         Remarks: document.getElementById('p-remarks').value
       };
+      const selectedProgressMethod = document.getElementById('p-method').value;
+      if (selectedProgressMethod) payload.Progress_Method = selectedProgressMethod;
 
       const btn = document.getElementById('btn-save-project');
       btn.disabled = true;
