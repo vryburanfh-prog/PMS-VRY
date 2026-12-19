@@ -7356,10 +7356,28 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
   var ctx = assertPermission_('Projects', 'edit', targetPid || null);
   assertPhase19PortfolioSnapshotScope_(targetPid, ctx);
 
-  // Validate every source-module permission before creating or mutating the snapshot sheet.
+  // Validate source metrics and the exact ancillary schema before any snapshot write.
   var metrics = computePhase19CurrentMetrics_(targetPid);
   var sheet = ensurePhase19Sheet_();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
+  assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, resolvePhase19TabName_());
+
+  var requestKey = String(p.Idempotency_Key || '').trim();
+  var snapshotId = '';
+  if (requestKey) {
+    var safeKey = requestKey.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
+    if (!safeKey) throw new Error('Idempotency_Key must contain at least one letter or number.');
+    snapshotId = 'SNP-REQ-' + safeKey;
+    var existingSnapshot = readPhase19RowsSafe_().find(function (row) {
+      return String(row.Snapshot_ID || '').trim() === snapshotId;
+    });
+    if (existingSnapshot) {
+      if (String(existingSnapshot.Project_ID || '').trim() !== (targetPid || 'PORTFOLIO')) {
+        throw new Error('IDEMPOTENCY_CONFLICT: This snapshot request key was already used for a different Project scope.');
+      }
+      return apiGetSnapshotsAndTemplatesData(activeProjectId);
+    }
+  }
 
   var now = new Date();
   var tz = Session.getScriptTimeZone() || 'UTC';
@@ -7367,7 +7385,7 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
   var label = String(p.Label || '').trim() || ('Snapshot ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'));
 
   var record = {
-    Snapshot_ID: 'SNP-' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss') + '-' + Math.floor(100 + Math.random() * 900),
+    Snapshot_ID: snapshotId || ('SNP-' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
     Project_ID: targetPid || 'PORTFOLIO',
     Label: label,
     Captured_By: actor,
@@ -7386,9 +7404,10 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
     var key = String(h).trim();
     return record[key] !== undefined ? record[key] : '';
   });
-  sheet.appendRow(rowValues);
-
-  if (typeof writeAuditLog_ === 'function') {
+  var rowIndex = -1;
+  try {
+    sheet.appendRow(rowValues);
+    rowIndex = sheet.getLastRow();
     writeAuditLog_(
       ctx,
       'CAPTURE_SNAPSHOT',
@@ -7398,9 +7417,28 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
       record,
       'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')'
     );
+  } catch (writeError) {
+    var rollbackCompleted = false;
+    try {
+      if (rowIndex > 0 && rowIndex <= sheet.getLastRow()) {
+        var idColumn = headers.indexOf('Snapshot_ID') + 1;
+        if (idColumn > 0 && String(sheet.getRange(rowIndex, idColumn).getValue() || '').trim() === record.Snapshot_ID) {
+          sheet.deleteRow(rowIndex);
+        }
+      }
+      rollbackCompleted = true;
+    } catch (rollbackError) {}
+    throw new Error((rollbackCompleted ? 'WRITE_ROLLED_BACK' : 'UNKNOWN_DO_NOT_RETRY') +
+      ': Snapshot save/audit did not complete cleanly. Snapshot ' + record.Snapshot_ID +
+      '. Inspect the sheet and audit history before retrying. ' + String(writeError && writeError.message || writeError));
   }
 
-  return apiGetSnapshotsAndTemplatesData(activeProjectId);
+  try {
+    return apiGetSnapshotsAndTemplatesData(activeProjectId);
+  } catch (refreshError) {
+    throw new Error('SAVED_AUDITED_REFRESH_FAILED: Snapshot ' + record.Snapshot_ID +
+      ' was saved and audited, but the refreshed list could not be loaded. Do not retry. ' + String(refreshError && refreshError.message || refreshError));
+  }
 }
 
 // ============================================================================
