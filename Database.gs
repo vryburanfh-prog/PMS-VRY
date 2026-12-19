@@ -532,49 +532,29 @@ function getEffectiveTaskActualProgress_(task, method) {
 
 function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities) {
   const method = normalizeProgressMethod_(project && project.Progress_Method);
-  const mains = mainWbsList || [];
-  const subsInput = subWbsList || [];
-  const tasksInput = activities || [];
-  const mainById = Object.create(null);
-  const subById = Object.create(null);
-  mains.forEach(function (main) { mainById[String(main.Main_WBS_ID || '').trim()] = main; });
-  const subs = subsInput.filter(function (sub) {
-    const parentId = String(sub.Parent_Main_WBS_ID || '').trim();
-    return Boolean(mainById[parentId]);
+  const validation = validateTaskParentChain_(
+    String(project && project.Project_ID || '').trim(),
+    mainWbsList || [],
+    subWbsList || [],
+    activities || []
+  );
+  const mains = validation.activeMainRows;
+  const subs = validation.activeSubRows;
+  const tasksInput = (activities || []).filter(function (task) {
+    return String(task.Project_ID || '').trim() === String(project && project.Project_ID || '').trim() &&
+      String(task.Is_Archived || '').toUpperCase() !== 'TRUE';
   });
-  subs.forEach(function (sub) { subById[String(sub.Sub_WBS_ID || '').trim()] = sub; });
-
-  const tasksBySubId = Object.create(null);
-  const directTasksByMainId = Object.create(null);
-  const orphanTasks = [];
-  const validTasks = [];
-  tasksInput.forEach(function (task) {
-    const mainId = String(task.Main_WBS_ID || '').trim();
-    const subId = String(task.Sub_WBS_ID || '').trim();
-    if (!mainById[mainId]) {
-      orphanTasks.push({ activityId: String(task.Activity_ID || ''), mainWbsId: mainId, subWbsId: subId, reason: 'Missing, archived, or invalid Module parent' });
-      return;
-    }
-    if (!subId) {
-      if (!directTasksByMainId[mainId]) directTasksByMainId[mainId] = [];
-      directTasksByMainId[mainId].push(task);
-      validTasks.push(task);
-      return;
-    }
-    const sub = subById[subId];
-    if (!sub) {
-      orphanTasks.push({ activityId: String(task.Activity_ID || ''), mainWbsId: mainId, subWbsId: subId, reason: 'Missing, archived, or invalid Activity parent' });
-      return;
-    }
-    if (String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
-      orphanTasks.push({ activityId: String(task.Activity_ID || ''), mainWbsId: mainId, subWbsId: subId, reason: 'Activity parent belongs to a different Module' });
-      return;
-    }
-    if (!tasksBySubId[subId]) tasksBySubId[subId] = [];
-    tasksBySubId[subId].push(task);
-    validTasks.push(task);
+  const tasksBySubId = validation.tasksBySubId;
+  const directTasksByMainId = validation.directTasksByMainId;
+  const orphanTasks = validation.orphanTasks.map(function (task) {
+    return {
+      activityId: String(task.Activity_ID || ''),
+      mainWbsId: String(task.Main_WBS_ID || ''),
+      subWbsId: String(task.Sub_WBS_ID || ''),
+      reason: task.Orphan_Reason || 'INVALID_PARENT_CHAIN'
+    };
   });
-
+  const validTasks = validation.validTasks;
   const mainWeightById = Object.create(null);
   const subWeightById = Object.create(null);
   const activityWeightById = Object.create(null);
