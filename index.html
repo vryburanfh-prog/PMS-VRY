@@ -2198,7 +2198,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const method = String(document.getElementById('swbs-measurement-method')?.value || '').trim();
       const actualProgress = document.getElementById('swbs-actual');
       const actualQuantity = document.getElementById('swbs-actual-qty');
-      if (actualProgress) actualProgress.disabled = Boolean(method);
+      const note = document.getElementById('swbs-execution-note');
+      const taskBearing = Boolean(note && !note.classList.contains('hidden'));
+      if (actualProgress) actualProgress.disabled = taskBearing || Boolean(method);
       if (actualQuantity) actualQuantity.readOnly = true;
     }
 
