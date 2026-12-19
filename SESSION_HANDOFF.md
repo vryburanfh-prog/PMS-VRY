@@ -1652,3 +1652,29 @@ Proceed with SI-D12, exactly as Section 4, step 7 of the approved recovery plan.
 ### Boundaries
 No live Sheet import/restore, Apps Script runtime/browser/identity acceptance, schema migration, production role grant, deployment, merge, paid service or destructive test. `main` is unchanged.
 
+## Latest handoff — SI-D12 source-level complete (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `1ef361da985df730261fc56306f2a4fccaea7fbf`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Comparison:** 1,289 ahead / 0 behind. Two remote branches only; no open PR.  
+**WP-SI01:** In Progress.
+
+### Completed
+- SI-D12: project snapshot financial values no longer fall back to portfolio totals when project budget/actual are zero.
+- Missing project rows are distinguished from valid zero-value project rows and block snapshot capture before sheet creation.
+- Dedicated evidence: `WP-SI01_SI-D12_SNAPSHOT_SCOPE.md`.
+
+### CI
+Project Progress Integrity 16/16; Composite Permission 16/16; Database Schema 49/49; WBS Leaf 95/95; WBS Consumer Parity 103/103; Dependency and Archive Recovery 9/9; Weekly Report Contract 5/5; Database Import Preflight and Recovery 9/9. **Total 302/302**.
+
+### Remaining
+Only SI-D08 remains open (Medium). SI-D01's dependency is resolved, but committed-cost aggregation is not implemented. Keep committed cost distinct from Procurement and distinguish unavailable from zero.
+
+### Next action
+Proceed with SI-D08: inspect canonical Financial adapter/mapping, Executive Dashboard project/portfolio aggregation and snapshot consumers; implement permission-gated committed totals from the approved Financial source and regression-test project/portfolio parity plus unavailable/zero semantics. Then run the consolidated source regression. No new work package or branch.
+
+### Boundaries
+No live Sheets/runtime/browser/identity acceptance, historical migration, physical schema change, import/restore, deployment, merge, paid service or destructive test. `main` remains unchanged.
+
