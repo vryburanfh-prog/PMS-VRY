@@ -2937,3 +2937,13 @@ Complete exact ordered-header comparison and begin the 421-field contract invent
 - No application source or test file changed; no live Sheet, template, migration, deployment, merge or paid service used.
 
 **Next:** field-contract inventory for Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines.
+
+## WP-SI02 WBS core follow-up — 2026-12-19
+
+- Reconciled `Projects.WBS_Hierarchy_Depth` as Compatibility / Uncertain: project creation clamps to 1–3, Module/Activity saves perform threshold checks, while the retained `apiSaveProjectWbsDepth` endpoint always reports fixed depth 2 and the active dashboard is fixed two-tier.
+- Identified `Task.Actual_Duration` as Historical/Compatibility/Uncertain: it exists in the Task schema and is populated in one sample row, but the current Task save builder does not write it and current Task/Gantt consumers use date fields.
+- Confirmed `Task.Sub_Sub_WBS_ID` appears in historical Audit_Logs before/after JSON snapshots; it is not an Unused/deletion candidate.
+- Corrected `WBS_LEAF_EXECUTION_CONTRACT.md` to map Task to the physical `Task` sheet rather than the former `Activities_Schedule` label.
+- Detailed evidence remains in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. No application source code, schema or sample data was changed.
+
+**Next:** continue field-level contracts for the WBS core tables and relationship edge cases.
