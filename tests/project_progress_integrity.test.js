@@ -357,6 +357,11 @@ function loadExecutiveDashboardFixture(options = {}) {
   const dashboard = loadFunction(code, 'apiGetExecutiveDashboardData', {
     assertPermission_: () => ctx,
     assertCompositeSourcePermissions_: () => {},
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task' } },
+    getTableRecords_: () => [],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: false, reason: 'NO_ACTIVE_MODULES', rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     resolvePhase11TabName_: kind => names[kind],
     safePhase11Records_: name => { reads.push(name); return data[name] || []; },
     getPhase10StorageContract_: () => ({ headers: options.financialHeaders || ['Financial_ID', 'Project_ID', 'Committed_Amount'] }),
