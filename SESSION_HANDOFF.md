@@ -1744,3 +1744,13 @@ Perform exact ordered-header comparison and complete the field-contract inventor
 
 ### Boundaries
 No live Sheets, Apps Script runtime/browser/identity acceptance, schema/header mutation, historical rewrite, template generation, migration/backfill, import/Start Fresh, deployment, merge, paid service or destructive test. Preserve all IDs, headers, rows, history and compatibility paths. WP-SI03–WP-SI06 remain Not Started.
+
+## WP-SI02 continuation — exact sample header match and type findings (2026-12-19)
+
+- Exact ordered-header comparison completed for the supplied workbook: 27 shared tabs / 408 headers / **zero mismatches**.
+- `PMO_Snapshots` is absent but optional in the current manifest; `Roles` and `Import_Export_History` are workbook-only/externally uncertain.
+- Sample type/format anomalies: `Projects.WBS_Hierarchy_Depth` has two date-typed/date-formatted populated cells and one numeric cell despite numeric source semantics; `System_Settings.Setting_Value` contains text and boolean types; `Deliverables.Revision_Number` mixes text/numeric but UI declares text.
+- Historical compatibility correction: `Task.Sub_Sub_WBS_ID` has no current literal app/test consumer outside the manifest, but it is retained in sample `Audit_Logs` before/after JSON snapshots. It must remain Historical + Compatibility / Uncertain, not Unused.
+- Detailed evidence: `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
+
+**Next:** complete the field contract inventory for Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines; trace every field to current writers/readers/validation/calculation/UI consumers. No schema changes or live operations.
