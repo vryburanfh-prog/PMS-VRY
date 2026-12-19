@@ -30,7 +30,7 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: 'DatabaseSchema.gs' }));
 });
 
-test('schema defines exactly the 27 configured tabs and preserves WBS physical names', () => {
+test('schema defines 27 application-owned tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   assert.equal(schema.version, 1);
