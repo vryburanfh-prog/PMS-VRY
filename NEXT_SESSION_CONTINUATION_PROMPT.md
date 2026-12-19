@@ -1515,3 +1515,37 @@ Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actio
 
 ### Next concrete action
 Continue SI-D04 Weekly Report canonical/legacy field mapping, following the approved plan. Review the current source before editing; update tests and tracking documents as the work progresses. Do not jump to SI-D05–SI-D08 or SI-D12.
+
+## Latest continuation checkpoint — SI-D10/SI-D11 source completion (2026-12-19 10:05 UTC)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create/switch branches, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live user accounts/roles, or run destructive tests.
+
+### Mandatory before next work
+1. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, and the SI-D01/SI-D02/SI-D09/SI-D10/SI-D11 evidence files.
+3. Verify the complete remote branch list, current development HEAD/date, `main` HEAD and branch comparison; the checkpoint below may be stale after documentation commits.
+4. Inspect the approved SI-D05–SI-D08 decisions and current source/tests before editing.
+
+### Current programme position
+- WP-SI01: In Progress.
+- SI-D01, SI-D02, SI-D03, SI-D09, SI-D10, SI-D11 and SI-D13: Source-level implementation complete; live/runtime acceptance remains pending and excluded.
+- SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: Not Started.
+
+### Latest source/test checkpoint
+- Source/test HEAD: `632bcc3279d958509ab231624c82843405c7410f`.
+- `main` checkpoint: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison before the documentation update: 1,167 ahead / 0 behind.
+- WBS Consumer Parity #6: 103/103.
+- Project Progress Integrity #28: 12/12.
+- Database Schema #106: 49/49.
+- Composite Permission #25: 16/16.
+
+### Important implemented boundaries
+- Project overall progress is WBS-derived and read-only in Project Register; direct API overrides fail closed.
+- `Approved Activity Weights` is canonical; `Approved Task Weights` is a legacy alias. Existing stored labels are preserved until migration.
+- Effective Task progress/weight and parent-chain classification are shared by the roll-up engine, Project Overview and Gantt.
+- Invalid parent Tasks are excluded from valid progress and exposed in diagnostic state. No automatic re-parenting or data repair occurs.
+- Composite endpoints require source-module view permissions; Client Presentation requires `Client_Presentation_Export` plus selected source-module grants and remains default-deny for all roles.
+
+### Next concrete action
+Continue with SI-D05, SI-D06, SI-D07 and SI-D08 together, following the approved recovery-plan sequence. SI-D04 and SI-D12 remain the final sequence. Re-read the complete updated tracking documents before starting.
