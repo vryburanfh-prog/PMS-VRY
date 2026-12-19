@@ -89,13 +89,19 @@ test('Weekly Report save accepts legacy request aliases but writes canonical fie
   let saved = null, updated = false;
   const save = loadFunction(code, 'apiSaveWeeklyReport', {
     normalizeWeeklyReportRecord_: normalize,
-    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', PROJECTS: 'Projects' } },
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
     findRecordRowById_: (table, idColumn, id) => {
       if (table === 'Projects') return { Project_ID: 'PRJ-1', Project_Manager: 'PM' };
       return null;
     },
     assertRecordProjectOwnership_: () => true,
+    getTableRecords_: () => [],
+    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTasks: [] }),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    getTableRecords_: () => [],
+    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTasks: [] }),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     generateNextId_: () => 'WKR-0001',
     getNowTimestamp_: () => '2026-12-19T00:00:00Z',
     insertRecord_: (table, record) => { saved = Object.assign({}, record); },
