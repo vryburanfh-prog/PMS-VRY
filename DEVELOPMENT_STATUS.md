@@ -2216,3 +2216,11 @@ A fresh parse/count of current `DatabaseSchema.gs` confirms schema version 2 con
 - Confirmed standard roll-up methods use quantity/duration/WBS weights with minimum fallback weight 1; manual mode enforces 100% immediate-child allocations without auto-normalization. Project planned/actual values are authoritative output; Executive Dashboard reads Project.Overall_Actual_Progress, not the latest log.
 - Recorded partial-failure recovery boundaries: stage-specific audit breadcrumbs exist, but no multi-sheet transaction/automatic rollback. If final APPLY_PROGRESS_LOG audit fails after target and roll-up writes, reconcile before retry.
 - Regression test source contains deterministic coverage for these contracts; no test was run in this continuation.
+
+
+### Gantt / baseline / dependency trace — 2026-12-19
+
+- Confirmed Gantt reads active Module/Activity/Task records, active Schedule_Dependencies and Project_Baselines; saved baselines are used for baseline date comparison only, not a separate progress calculation.
+- Confirmed baseline capture is revisioned, approval-permission gated and appends an eight-field Snapshot_JSON record. Archived WBS rows are captured in the snapshot but excluded from current Gantt display.
+- Confirmed Task predecessor fields and Schedule_Dependencies are duplicate persisted representations. Normal Task save synchronizes the dependency row and preserves removed links as inactive history; Gantt dependency display/table/export reads Schedule_Dependencies.
+- Task write, dependency sync, roll-up and audit are multiple writes under a lock, with partial-failure breadcrumbs but no cross-sheet transaction. Reconciliation procedure remains to be documented.
