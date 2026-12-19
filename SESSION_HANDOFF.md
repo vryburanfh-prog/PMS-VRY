@@ -2040,3 +2040,10 @@ WP-SI03 is In Progress; findings G01–G36 are in `WP-SI03_SCHEDULING_GANTT_AUDI
 G36 confirms coordinated changes are required across Project create/update, Activity/Task save, Progress Log save/review/application, forms, schema manifest/migration, baseline capture, 28-tab restore mapping, and every progress consumer. No progress-measurement or schema change has been made. The older `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded.
 
 Next: obtain explicit approval for the seven proposed fields and compatibility rules, then implement in a coordinated, test-first increment. Keep same branch, zero-cost, no live Sheets/Drive/runtime/browser/identity/deployment/merge/trigger/email/destructive actions. WP-SI04 remains blocked.
+
+## Remote branch discovery and repository checkpoint — 2026-12-19/20
+
+- Remote branch discovery was paginated to completion: page 1 returned `main` and `pms-modernization/workspace-actions-and-compact-forms`; page 2 returned no further branches. No additional development branch exists in the repository listing.
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7` — protected baseline; do not modify or merge without explicit authorization.
+- Active development branch: `pms-modernization/workspace-actions-and-compact-forms`; latest verified HEAD: `5e7b263319a129ca592683be64fe5c8d56cdf887`; commit date: `2026-12-19T16:07:27Z`; purpose: sole continuing branch for completed UX/WBS source-level work and the active WP-SI03 Scheduling, Gantt & Integrated Project Controls programme.
+- Branch comparison: active branch is 1,693 commits ahead and 0 behind `main`; no merge performed.
