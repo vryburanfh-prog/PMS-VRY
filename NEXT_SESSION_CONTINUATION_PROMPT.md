@@ -1052,3 +1052,16 @@ Next action: finish WP-SI01 permission/module-name parity and trace remaining PM
 ### Additional high-priority security finding — 2026-12-19
 
 Alert Thresholds does not enforce the effective Procurement_Logistics and Financial_Monitoring view permissions that Executive Dashboard enforces. Unified PMO Digest and PMO snapshot metrics consume the alert output. Continue the source audit and define permission-safe output behavior before implementing any correction; no live permission rows or runtime behavior have been tested.
+
+
+## Latest authoritative continuation — 2026-12-19
+
+Continue the six-package **Milestone: Structural Integrity & Project Controls**. WP-SI01 is In Progress; WP-SI02–WP-SI06 remain Not Started. Do not follow older UX/WBS historical prompts as current work instructions.
+
+Repository is `vryburanfh-prog/PMS-VRY`; use only `pms-modernization/workspace-actions-and-compact-forms`; main remains protected. Reverify current HEAD, main comparison and paginated branch list before further edits. Zero-cost only. No deployment, merge, production/live Sheet mutation, import/reset, destructive test, account/role change or paid service. Browser acceptance, Apps Script runtime and live Sheets remain for user's final stage.
+
+Current manifest is schema version 2: **28 tabs / 421 headers**. Old 27/408 counts are historical. The 8-pass schema CI result was for the earlier 27-tab version; do not claim it validates current version 2. Template readiness remains false.
+
+Critical WP-SI01 blocker: Phase 10 Procurement/Financial API builders do not match the legacy sample-workbook headers. Generic header serialization drops unmatched fields. Financial_ID is incompatible with Financial_Record_ID; only Project_ID and Remarks overlap. Procurement retains only five overlapping fields. Portfolio reads legacy financial/logistics fields while Executive Dashboard/Alert Thresholds read newer absent fields. Digest/snapshot consumers inherit the conflict. See WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md and WP-SI01_DATABASE_SCHEMA_AUDIT.md.
+
+Next tasks: finish downstream report/export/snapshot consumer trace and Progress Logs, approvals/apply-to-execution, WBS/Gantt and progress roll-up calculation map; complete source-of-truth, reader/writer, mutation/recovery and uncertainty matrices; then document formal WP-SI01 exit decision. Do not start WP-SI02 until WP-SI01 is formally closed and required policy/schema decisions are recorded.
