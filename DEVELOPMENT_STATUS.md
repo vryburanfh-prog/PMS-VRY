@@ -1811,3 +1811,10 @@ Begin documentation and closure preparation. Reconcile the execution contract, s
 - WP-UX01–WP-UX06 — Done and frozen. No WP-UX07.
 
 **Next bounded action:** complete WBS-LEAF-06 documentation reconciliation and produce the final operational acceptance checklist, without deploying, merging, mutating live Sheets or requesting interim user verification. Keep all repository work on `pms-modernization/workspace-actions-and-compact-forms`.
+
+
+## WBS-LEAF-06 artifact — Final operational acceptance checklist
+
+Created `WBS_LEAF_FINAL_ACCEPTANCE_CHECKLIST.md` on the approved branch. It organizes the final user-led checks for browser/responsive behavior, keyboard interaction, WBS leaf-versus-Task execution mode, Daily Progress Logs, Gantt, weighting/reporting, role/project scope and archive/restore boundaries. It explicitly prohibits permanent deletion and unsafe live-data rollback tests, distinguishes source-level test evidence from operational acceptance, and leaves all live/runtime/browser outcomes Not Tested until the user's final stage.
+
+The checklist is prepared, not executed. It does not authorize production deployment, merge, production data mutation or account/role changes.
