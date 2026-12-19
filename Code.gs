@@ -2446,6 +2446,13 @@ function apiGetGanttAndBaselines(projectId) {
       Activity_Name: String(item.Activity_Name || ''),
       Main_WBS_ID: String(item.Main_WBS_ID || ''),
       Sub_WBS_ID: String(item.Sub_WBS_ID || ''),
+      Actual_Progress: Number(item.Actual_Progress) || 0,
+      Effective_Actual_Progress: getEffectiveTaskActualProgress_(item, progressMethod),
+      Baseline_Start_Date: item.Baseline_Start_Date || '',
+      Baseline_Finish_Date: item.Baseline_Finish_Date || '',
+      Forecast_Start_Date: item.Forecast_Start_Date || '',
+      Forecast_Finish_Date: item.Forecast_Finish_Date || '',
+      Status: item.Status || '',
       Orphan_Reason: String(item.Orphan_Reason || '')
     };
   });
