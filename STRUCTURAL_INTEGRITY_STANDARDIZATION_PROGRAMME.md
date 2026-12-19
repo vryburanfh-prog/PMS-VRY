@@ -259,3 +259,16 @@ WBS Leaf Regression run #107 remains separately failed at the Task authorization
 Static record-builder comparison has now confirmed exact manifest-key parity for Module, Activity, Task, Progress_Updates, Project_Baselines, and Team_Workload. It also identified a further Weekly_Reports mismatch: the API/UI uses `Management_Support_Needed`, while the workbook-derived header is `Management_Support_Required`. The Users create builder also supplies `Department_Or_Team` and `Role_ID`, which are absent from the workbook-derived Users headers. Procurement and Financial Monitoring conflicts remain as previously recorded.
 
 Detailed field counts, exact absent keys, conditional persistence effects, and next audit steps are recorded in [WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md](WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md). This is source-level evidence only. No record builder, schema header, live database, or production behavior was changed. Template creation remains gated; WP-SI01 remains In Progress and WP-SI02 remains Not Started.
+
+
+## WP-SI01 UI/API/header reconciliation checkpoint — 2026-12-19
+
+A deeper static comparison of the actual Project Controls UI schemas, server registry configuration, and manifest corrected the prior audit's incomplete count: there are **seven** generic registries (Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Approvals). Every UI form field and every configured table display key in those seven registries exists in its matching manifest; each server registry points to the expected physical tab and ID column. No field/header change is indicated by this comparison.
+
+Additional exact parity: `apiCreateProject()` builds 27 Project fields matching the 27 Projects headers, and its initial Project_Assignments record contains 12 keys matching 12 headers.
+
+Users create/update objects include `Department_Or_Team` and `Role_ID` compatibility aliases not persisted by the 10-column Users schema; canonical persisted values are `Department` and `Role_Name`. Bootstrap responses expose both aliases as compatibility fields.
+
+**New confirmed Weekly Reports UI/API defect:** the UI submits and reads `Ongoing_Tasks` and `Pending_Tasks`, while `apiSaveWeeklyReport()` reads/persists `Ongoing_Activities` and `Pending_Activities`. Those server fields therefore receive empty values from the current UI payload. In addition, UI/API `Management_Support_Needed` is absent from the workbook-derived header (`Management_Support_Required`); the API duplicates the value into persisted `Management_Attention_Required`, but the UI currently reads the non-persisted name without that fallback. These findings and the full seven-registry parity matrix are in `WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md`.
+
+No application source, manifest header, live spreadsheet or record was changed. No schema migration, template generation, import/export, deployment, or destructive operation occurred. Database Schema Regression remains 8/8 on its last verified test SHA; this documentation-only checkpoint was not represented as a new test run. WBS Leaf Regression #107 remains 92/93 with the Task authorization failure. WP-SI01 remains In Progress; WP-SI02 remains Not Started.
