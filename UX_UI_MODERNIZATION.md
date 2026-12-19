@@ -979,3 +979,9 @@ No application source, form payload, validation rule, API, server behavior, data
 No further source change was warranted by this audit. Existing APIs, server code, data, permissions, calculations, dependencies, and business rules remain unchanged.
 
 **Decision:** WP-UX06 is **Done — source-level scope**. All six approved work packages are now source-level complete. Proceed to programme scope freeze and prepare the final user-led operational acceptance checklist; new enhancements belong in a future backlog.
+
+## Project Register progress ownership / progress-method UI update — 2026-12-19
+
+The Project Register form no longer exposes editable Overall Planned Progress or Overall Actual Progress inputs. It now explains that overall progress is calculated from the approved WBS. Project Register save payloads omit those fields; the server rejects direct create/update overrides.
+
+Progress weighting options now display the canonical `Approved Activity Weights` label. The legacy `Approved Task Weights` alias is normalized by the API without rewriting stored historical values. Unknown stored methods remain unselected with an explanatory note and are preserved unless the user explicitly chooses an approved method. This UI work remains on the same approved modernization branch and does not create a new UX work package.
