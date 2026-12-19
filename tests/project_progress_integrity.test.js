@@ -239,3 +239,12 @@ test('Blank Project Register method selection preserves an unknown historical va
   assert.equal(patch.Progress_Method, undefined);
   assert.equal(rollupCalls, 0);
 });
+
+
+test('Gantt read API uses the shared WBS projection and returns orphan diagnostics', () => {
+  const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
+  assert.match(gantt, /buildProjectWbsProgressProjection_\(project, mainWbs, subWbs, activities\)/);
+  assert.match(gantt, /Effective_Actual_Progress/);
+  assert.match(gantt, /Is_Orphan: Boolean\(orphan\)/);
+  assert.match(gantt, /progressIntegrity/);
+});
