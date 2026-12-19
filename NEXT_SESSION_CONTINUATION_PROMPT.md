@@ -1809,3 +1809,14 @@ Preserve these additional findings:
 - `WBS_LEAF_EXECUTION_CONTRACT.md` now correctly maps Task to the physical `Task` sheet.
 
 Next: continue WBS core field-level contracts. Keep all headers and data unchanged.
+
+## WP-SI02 latest field-inventory checkpoint — 2026-12-19
+
+Initial source-backed field-contract inventories cover 7/28 manifest tabs and 149/421 fields:
+- `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md` — Projects, Module (54).
+- `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md` — Activity, Task (62).
+- `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md` — Schedule_Dependencies, Progress_Updates, Project_Baselines (33).
+
+Re-read these three inventory documents and `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` before continuing. Keep the known findings: Task Is_Archived blank currently means active; Task Actual_Duration and Sub_Sub_WBS_ID are Historical/Compatibility/Uncertain; WBS_Hierarchy_Depth semantics conflict with fixed-depth behavior; Schedule_Dependencies is canonical; Progress_Updates is evidence-only until approved application; Baseline snapshots retain archived WBS records and active dependencies.
+
+**Next:** inventory the remaining 21 manifest tabs / 272 fields, beginning with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions. Continue on the same branch. No schema/header changes, migration, live operations or deployment.
