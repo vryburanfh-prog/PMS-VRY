@@ -1040,3 +1040,23 @@ Static inspection of current Code.gs and Security.gs confirms Users, Auth_Creden
 New mutation-path risk recorded: user create/update/deactivate/delete and password reset span Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs in multiple sequential writes. Script locks serialize selected operations but do not make these cross-tab sequences atomic; no complete compensating rollback path was found for the user create/update/delete sequences. These are source-level partial-state risks, not confirmation of live failures. The detailed flow and boundaries are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
 
 No app source, schema, live sheet or data was changed. No Apps Script runtime or live integration test was run. WP-SI01 remains In Progress; WP-SI02 remains Not Started. Existing historical Users acceptance cases remain open for final user-led verification.
+
+
+## Structural Integrity & Project Controls — session handoff (2026-12-19)
+
+**Current work package:** WP-SI01 — System Architecture & Source-of-Truth Audit (In Progress). Six-package scope remains frozen. WP-SI02 is not started.
+
+**Repository control:** `vryburanfh-prog/PMS-VRY`, branch `pms-modernization/workspace-actions-and-compact-forms`. At the start of this continuation, HEAD was `a3c2e936bb7963df99181669660796f534cae8eb`; `main` was `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison 792 ahead / 0 behind. Branch pagination confirmed only main plus the approved branch.
+
+**Latest audit findings:**
+- Weekly Report Ongoing/Pending UI keys are not normalized to API keys; raw list/edit/print readers also use the UI keys rather than persisted canonical fields. Management-support is persisted through `Management_Attention_Required` and Project Overview reads it, but Weekly Reports UI reads the dropped alias.
+- Phase 10 Procurement/Financial APIs and executive/alert consumers use the newer contract; Portfolio KPI code still reads workbook-era logistics and financial fields.
+- Project restore always sets status Active; prior status is not retained. Archive requires child Module/Activity/Task records already archived.
+- Assignment sync preserves history by deactivating removed rows and adding new rows when a previous assignment is inactive. User deactivation does not itself deactivate assignments.
+- Import covers 25 configured tabs, skips absent tabs, checks exact header order on matches, then clears/rewrites sequentially without compensating rollback. Start Fresh clears 19 operational tabs and excludes three ancillary app-owned tabs.
+
+**Files updated:** `WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md`, `WP-SI01_DATABASE_SCHEMA_AUDIT.md`, `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md`, `DEVELOPMENT_STATUS.md`, and this handoff / continuation record.
+
+**Not performed:** no source-code/schema changes, live Sheets, import, Start Fresh, template generation, deployment, merge, paid tools, browser acceptance or Apps Script runtime test. No new CI result.
+
+**Next:** continue WP-SI01 permission/module-name parity and trace the remaining financial/procurement readers and snapshots; complete calculation/data-flow and mutation/recovery maps; then record WP-SI01 exit decision. Do not begin WP-SI02 early.
