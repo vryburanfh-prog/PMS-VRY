@@ -1324,3 +1324,18 @@ CI at source/test checkpoint `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`: 289 pas
 
 3 findings remain: SI-D07, SI-D08 and SI-D12 (all Medium). **Next: SI-D07 only.** SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress. No live Sheet changes, migrations, deployment, merge, paid services or runtime acceptance.
 
+## SI-D07 complete — 2026-12-19
+
+SI-D07 is **Source-level implementation complete**. See `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+- Preflight covers all 25 configured core tables; checks exact ordered schema-v2 headers, missing tabs, duplicate/blank headers and IDs, formulas, unclassified source tabs, WBS/User/project/dependency/progress references and dependency cycles.
+- Preview is read-only; import repeats preflight under a script lock before creating a full backup.
+- Import is sequential and explicitly non-atomic. Per-table progress and partial failure return the exact backup, completed/attempted tables and persistence stage; blind retry is prohibited.
+- Three optional ancillary tables and two workbook-only tabs are excluded and preserved.
+- Corrected over-escaped Google Sheets ID parsing in both preview and import APIs.
+- UI now identifies when the partial-failure Audit_Logs event could not be written.
+
+CI: Database Import Preflight and Recovery #5 9/9. Existing seven regression suites passed at the import source correction: 289/289 combined. Affected UI regressions also passed after the status-message refinement.
+
+**Remaining WP-SI01 findings:** SI-D08 and SI-D12 (both Medium). **Next approved sequence item:** SI-D12, Section 4 step 7. SI-D08 remains open; its SI-D01 dependency is resolved but the committed-cost source/aggregation is not implemented. WP-SI01 remains In Progress. Live Sheets/runtime/browser acceptance remains reserved for the user.
+
