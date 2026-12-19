@@ -2381,6 +2381,29 @@ function apiGetGanttAndBaselines(projectId) {
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
+  const progressMethod = normalizeProgressMethod_(project.Progress_Method);
+  const effectiveMainWbs = taskValidation.activeMainRows.map(function(item) {
+    return Object.assign({}, item, { Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod) });
+  });
+  const effectiveSubWbs = taskValidation.activeSubRows.map(function(item) {
+    return Object.assign({}, item, { Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod) });
+  });
+  const effectiveActivities = taskValidation.validTasks.map(function(item) {
+    return Object.assign({}, item, {
+      Effective_Actual_Progress: getEffectiveTaskActualProgress_(item, progressMethod),
+      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, true, progressMethod)
+    });
+  });
+  const orphanTasks = taskValidation.orphanTasks.map(function(item) {
+    return {
+      Activity_ID: String(item.Activity_ID || ''),
+      Activity_Name: String(item.Activity_Name || ''),
+      Main_WBS_ID: String(item.Main_WBS_ID || ''),
+      Sub_WBS_ID: String(item.Sub_WBS_ID || ''),
+      Orphan_Reason: String(item.Orphan_Reason || '')
+    };
+  });
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
@@ -2391,10 +2414,13 @@ function apiGetGanttAndBaselines(projectId) {
 
   return {
     success: true,
-    project: Object.assign({}, project, { Progress_Method: normalizeProgressMethod_(project.Progress_Method) }),
-    mainWbs: mainWbs,
-    subWbs: subWbs,
-    activities: activities,
+    project: Object.assign({}, project, { Progress_Method: progressMethod }),
+    mainWbs: effectiveMainWbs,
+    subWbs: effectiveSubWbs,
+    activities: effectiveActivities,
+    orphanTaskCount: orphanTasks.length,
+    orphanTaskIds: taskValidation.orphanTaskIds,
+    orphanTasks: orphanTasks,
     dependencies: dependencies,
     baselines: baselines,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
