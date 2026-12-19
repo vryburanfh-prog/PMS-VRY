@@ -1,0 +1,49 @@
+name: WP-SI01 Consolidated Source Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "Code.gs"
+      - "Database.gs"
+      - "DatabaseSchema.gs"
+      - "index.html"
+      - "tests/database_schema.test.js"
+      - "tests/composite_permissions.test.js"
+      - "tests/wbs_leaf_regression.test.js"
+      - "tests/wbs_consumer_parity.test.js"
+      - "tests/project_progress_integrity.test.js"
+      - "tests/weekly_report_contract.test.js"
+      - "tests/dependency_archive_reconciliation.test.js"
+      - "tests/database_import_preflight.test.js"
+      - ".github/workflows/wp-si01-consolidated-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wp-si01-consolidated-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run all WP-SI01 source regression suites
+        run: |
+          node --test \
+            tests/database_schema.test.js \
+            tests/composite_permissions.test.js \
+            tests/wbs_leaf_regression.test.js \
+            tests/wbs_consumer_parity.test.js \
+            tests/project_progress_integrity.test.js \
+            tests/weekly_report_contract.test.js \
+            tests/dependency_archive_reconciliation.test.js \
+            tests/database_import_preflight.test.js
