@@ -357,3 +357,35 @@ Classify this as a **critical structural data-integrity blocker** for any claim 
 6. a separately approved schema/data migration and rollback/recovery plan, if needed.
 
 No source behavior, header, live Sheet, or production data was changed. The finding is based on static source and manifest comparison only.
+
+
+## Progress Logs → approval → execution application → WBS roll-up data-flow trace — 2026-12-19
+
+### Authoritative path and state separation
+
+1. **Evidence submission:** `apiSaveProgressLog()` writes a cumulative snapshot to `Progress_Updates` with `Approval_Status` and `Submitted_By_Email`. Submission itself returns `rollupSummary: null` and does not update a Task, Activity, Module or Project roll-up. The optional apply argument is not used by the save path. This preserves the rule that a submitted log is evidence, not accomplishment applied to execution.
+2. **Review decision:** `apiReviewProgressLog()` requires `Progress.approve`, validates Approved/Rejected, and updates `Approval_Status` / `Approved_By`. Approval is persisted and audited before any optional application. A review without apply leaves the execution records unchanged.
+3. **Controlled application:** only an Approved log with `applyToSchedule=true` enters `applyApprovedProgressLogToExecutionTarget_()`. It validates the date, target identity, project ownership, active state and exact Module/Activity/Task parent references. A Task target receives Actual_Progress, Status and Actual_Quantity; a leaf Activity target receives Actual_Progress and Status but retains quantity as log evidence.
+4. **Leaf execution contract:** Activity-only logs are allowed only while the Activity has no active Tasks. If active Tasks exist, an Activity-only log remains historical evidence. A Task may be directly under Module or nested under Activity, but the parent references must match exactly.
+5. **Duplicate/order protection:** successful applications are recorded in Audit_Logs as `APPLY_PROGRESS_LOG`; the guard rejects an already-applied Log_ID and rejects a cumulative snapshot older than the latest applied log date for that target. The audit table is therefore also the durable idempotency/order source.
+6. **Authoritative roll-up:** after target update, `recalculateProjectProgressEngine_()` recalculates the WBS and Project records. Executive Dashboard reads `Projects.Overall_Actual_Progress`, not the latest Progress Log snapshot. Progress Logs are counted as history separately.
+
+### Calculation contract in Database.gs
+
+- Active, non-archived Modules, Activities and Tasks are loaded for the Project. Blank Task `Sub_WBS_ID` means a deliberate direct Module Task. A nonblank invalid, archived or mismatched Activity reference is treated as an orphan and returned in the roll-up result; it is not silently reinterpreted as a direct Task.
+- For the standard methods, child Task progress is rolled to Activity using the configured method basis: Quantity-Based uses Target_Quantity when positive; Duration-Based uses Baseline_Duration when positive; otherwise the existing Activity_Weight/WBS_Weight is used, with a minimum fallback weight of 1. Progress is clamped to 0–100; Completed with a zero progress value is treated as 100.
+- Activity leaf values with no active Tasks remain their execution snapshot. Task-bearing Activities derive Planned_Progress, Actual_Progress and Status from active Tasks.
+- Module roll-up combines child Activities and direct Module Tasks; Project roll-up combines active Modules. Status derives from active child statuses; cancelled children are excluded; empty parents preserve On Hold/Cancelled/Closed where applicable, otherwise become Not Started.
+- Manually Approved WBS Weights uses strict immediate-child percentages: Module weights total 100%; each Module's direct Tasks plus child Activities total 100%; Tasks under each Activity total 100%. It rejects invalid/out-of-range or incomplete manual allocations and does not normalize weights automatically.
+- Project planned and actual progress are written to `Projects.Overall_Planned_Progress` and `Projects.Overall_Actual_Progress`. The same engine is invoked after WBS mutations and Progress Log application.
+
+### Mutation/recovery observations
+
+- Progress Log save/review/application and WBS changes are protected by a script lock at the operation entry points. This serializes script operations but does not make the multi-sheet sequence transactional.
+- Application writes the execution target, then recalculates the multi-level roll-up, then writes the `APPLY_PROGRESS_LOG` audit marker. Each stage has a partial-failure audit path. If target write or roll-up fails, the API throws and the corresponding audit records the uncertain stage; it does not claim a completed application or automatically roll back a target update that already succeeded.
+- If the final `APPLY_PROGRESS_LOG` audit write fails after target and roll-up have succeeded, the partial-failure audit records the completed stages. Since duplicate/order protection reads successful `APPLY_PROGRESS_LOG` events, this uncertain case requires inspection of the target, roll-up and partial-failure audit before retry. This is an operational reconciliation case, not evidence of an observed live failure.
+- Approval remains Approved if the subsequent optional application fails; the separate review decision is not rolled back. The failure is audited and returned to the caller.
+
+### Regression coverage found in source
+
+The current WBS regression suite includes source/extracted-function tests for evidence-only submission, approval gating, leaf-only Activity logs, exact parent references, duplicate/stale guards, quantity treatment, strict manual allocations, weighted method results, leaf snapshot retention after final Task archive, and executive progress reading the Project WBS roll-up. This is source-level deterministic test coverage, not Apps Script runtime or live Sheets evidence. No test was run in this continuation.
