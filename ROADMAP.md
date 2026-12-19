@@ -1009,3 +1009,8 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 ## SI-D13 authorization coverage expansion — 2026-12-19
 
 The 79-entry API guard inventory was reviewed, including custom auth/page/admin/transfer guards and WBS locked-wrapper delegation. No additional endpoint was found with no authorization mechanism. SI-D13's composite surface now includes Project Reference Names, Project Overview, Portfolio KPI aggregation, Client Presentation options/generation, Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work. A proposed endpoint matrix in `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` separates source details, aggregate-only KPIs, reference labels and external disclosure. No new defect ID/count; runtime/role verification remains pending.
+
+
+## SI-D14 — Task permission alias mismatch (2026-12-19)
+
+Added High finding: Task API/UI paths request `Task`, absent from Security.gs SYSTEM_MODULES and effective permission materialization; the catalogue defines `Schedule_Activities`. Non-Administrator Task create/edit is denied and UI capability flags remain false for all roles. Proposed mapping is Task → Schedule_Activities, subject to policy confirmation and all-role authorization/UI regression tests. No code/schema changes. Defect total: 14 (1 Critical, 7 High, 5 Medium, 1 Low).
