@@ -1913,3 +1913,11 @@ Preserve:
 
 **Next concrete action:** complete remaining report/export and JSON snapshot consumers, then produce the full relationship matrix and consolidated evidence-backed remediation decision package. Do not implement source/schema changes during audit.
 
+## WP-SI02 relationship matrix checkpoint — 2026-12-19
+
+Read `WP-SI02_RELATIONSHIP_MATRIX.md` before continuing. It is the first-pass relationship map for all 28 manifest tabs / 421 fields.
+
+Preserve the approved rules: Project→Module→Activity→Task with direct Module→Task allowed; Schedule_Dependencies is canonical for Task dependencies; Progress_Updates has three exact target combinations; Project_Assignments is current user/project membership; employee/person names are not automatically User FKs; Project Controls/Team_Workload optional WBS references remain unvalidated by generic save; Procurement/Financial aliases remain no-guessing; baseline/client deck/audit/snapshot JSON or polymorphic fields are historical embedded references; PORTFOLIO is explicit scope, not a Project FK; workbook-only Roles and Import_Export_History remain uncertain.
+
+**Next concrete action:** complete the remaining field-level writer/reader trace and external/manual consumer review across every tab, reconcile against import/export/backup/restore/report/digest/snapshot paths, then prepare a consolidated evidence-backed remediation decision package. No code/schema remediation until approved.
+
