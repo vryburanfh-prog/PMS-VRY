@@ -12,8 +12,9 @@
  *   expectations remain subject to WP-SI01 source/consumer audit.
  * - This file is used to create new blank templates and perform read-only
  *   diagnostics. It does not reconcile or mutate an existing database.
- * - The four workbook-only tabs (Escalations, Client_Presentations, Roles,
- *   Import_Export_History) are deliberately excluded pending source ownership
+ * - The two additional application-owned tabs (Escalations and Client_Presentations)
+ *   are included because source code contains their sheet creation/read paths.
+ *   Roles and Import_Export_History remain excluded pending source ownership
  *   and compatibility verification.
  */
 
@@ -21,6 +22,8 @@ const PMS_DATABASE_SCHEMA_VERSION_ = 1;
 const PMS_DATABASE_SCHEMA_SOURCE_ = 'CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx';
 
 const PMS_DATABASE_SCHEMA_HEADERS_ = {
+    "Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At"],
+    "Client_Presentations": ["Deck_ID","Project_ID","Deck_Title","Focus_Scope","Selected_WBS_JSON","Audience_Tone","Custom_Prompt","Deck_JSON","Share_Token","Created_By","Created_At","Updated_At","Status"],
     "Users": ["User_ID","Email","Full_Name","Position","Department","Role_Name","Is_Active","Created_At","Updated_At","Assigned_Project_IDs"],
     "Auth_Credentials": ["Credential_ID","User_ID","Username","Password_Salt","Password_Hash","Is_Active","Failed_Attempts","Locked_Until","Created_At","Updated_At"],
     "Auth_Sessions": ["Session_ID","Token_Hash","User_ID","Username","Identity_Email","Auth_Method","Created_At","Expires_At","Revoked_At"],
