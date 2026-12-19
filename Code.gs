@@ -3871,6 +3871,10 @@ function apiGetGanttAndBaselines(projectId) {
       Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
     });
   });
+  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
+    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, dependencies);
+
   const effectiveActivities = progressProjection.activities.map(function(item) {
     const id = String(item.Activity_ID || '').trim();
     const orphan = orphanById[id] || null;
@@ -3901,10 +3905,6 @@ function apiGetGanttAndBaselines(projectId) {
     };
   });
   const progressIntegrity = { orphanTaskCount: orphanTasks.length, orphanTasks: orphanTasks };
-
-  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
-    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
-  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, dependencies);
 
   const baselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
     .filter(r => String(r.Project_ID).trim() === pid)
