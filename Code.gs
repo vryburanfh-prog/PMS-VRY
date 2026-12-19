@@ -498,7 +498,7 @@ function apiGetProjectOverviewData(projectId) {
   const activeNarrativeMainWbs = mainWbs.filter(function (w) {
     return (Number(w.Actual_Progress) || 0) < 100;
   });
-  const progressMethod = String(project.Progress_Method || 'Approved Activity Weights').trim();
+  const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const mainBasis = function (w) {
     if (progressMethod === 'Quantity-Based Accomplishment') return Math.max(0, Number(w.Target_Quantity) || 0);
     if (progressMethod === 'Duration-Based Weighting') return Math.max(0, Number(w.Baseline_Duration) || 0);
@@ -511,7 +511,7 @@ function apiGetProjectOverviewData(projectId) {
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
   return {
     success: true,
-    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: Number(project.Overall_Planned_Progress) || 0, Overall_Actual_Progress: Number(project.Overall_Actual_Progress) || 0, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
+    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: normalizeProgressMethod_(project.Progress_Method), Overall_Planned_Progress: Number(project.Overall_Planned_Progress) || 0, Overall_Actual_Progress: Number(project.Overall_Actual_Progress) || 0, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
     mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: Number(w.WBS_Weight) || 0, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
     subWbs: getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }).map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: Number(w.WBS_Weight) || 0, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
     activities: getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }).map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: Number(a.Activity_Weight) || 0, targetQuantity: Number(a.Target_Quantity) || 0, baselineDuration: Number(a.Baseline_Duration) || 0, progress: Number(a.Actual_Progress) || 0, status: a.Status || '' }; }),
@@ -756,8 +756,29 @@ function apiGetProjectRegisterData(filters) {
     if (!ctx.isAdmin && (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1)) return false;
     if (!includeArchived && isTruthySheetFlag_(p.Is_Archived)) return false;
     return true;
+  }).map(function(p) {
+    return Object.assign({}, p, { Progress_Method: normalizeProgressMethod_(p.Progress_Method) });
   });
   return { success: true, projects: projects, includeArchived: includeArchived };
+}
+
+/**
+ * Project-level planned/actual progress is a derived WBS output, not a Project
+ * Register input. Validate any supplied value, then reject the direct write.
+ */
+function assertNoProjectProgressOverrides_(payload, operationLabel) {
+  const source = payload || {};
+  ['Overall_Planned_Progress', 'Overall_Actual_Progress'].forEach(function(field) {
+    if (!Object.prototype.hasOwnProperty.call(source, field)) return;
+    const raw = source[field];
+    if (raw !== '' && raw !== null && raw !== undefined) {
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 0 || value > 100) {
+        throw new Error(field + ' must be a numeric value between 0 and 100.');
+      }
+    }
+    throw new Error(field + ' is derived from the WBS and is read-only during ' + String(operationLabel || 'Project Register operations') + '.');
+  });
 }
 
 /** Enforces immutable project ownership before a record can be updated. */
@@ -797,6 +818,7 @@ function auditProjectCreatePartialFailure_(ctx, projectId, stage, projectRecord,
 function apiCreateProject(payload) {
   const ctx = assertPermission_('Projects', 'create', null);
   payload = payload || {};
+  assertNoProjectProgressOverrides_(payload, 'Project creation');
 
   const projectName = String(payload.Project_Name || '').trim();
   const client = String(payload.Client || '').trim();
@@ -833,7 +855,7 @@ function apiCreateProject(payload) {
     Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
     Forecast_Completion_Date: String(payload.Forecast_Completion_Date || payload.Contract_Completion_Date || '').trim(),
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
-    Progress_Method: String(payload.Progress_Method || 'Approved Activity Weights').trim(),
+    Progress_Method: normalizeProgressMethod_(payload.Progress_Method),
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
     Overall_Planned_Progress: Number(payload.Overall_Planned_Progress) || 0,
     Overall_Actual_Progress: Number(payload.Overall_Actual_Progress) || 0,
@@ -927,13 +949,14 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   updates = updates || {};
   if (!projectId) throw new Error('Project_ID is required.');
+  assertNoProjectProgressOverrides_(updates, 'Project Register updates');
 
   const allowedFields = [
     'Project_Name', 'Client', 'Project_Description', 'Project_Category', 'Project_Manager',
     'Project_Team', 'Project_Location', 'Contract_Value', 'Approved_Budget', 'Currency',
     'Contract_Start_Date', 'Contract_Completion_Date', 'Actual_Start_Date',
     'Forecast_Completion_Date', 'Actual_Completion_Date', 'Progress_Method',
-    'Overall_Planned_Progress', 'Overall_Actual_Progress', 'Project_Status',
+    'Project_Status',
     'Project_Health', 'Priority', 'Remarks'
   ];
   const cleanUpdates = {};
@@ -944,11 +967,17 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
 
   const projectBefore = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
   if (!projectBefore) throw new Error('Project not found: ' + projectId);
-  const previousMethod = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
-  const requestedMethod = Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')
+  const previousMethodRaw = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
+  const requestedMethodRaw = Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')
     ? String(cleanUpdates.Progress_Method || 'Approved Activity Weights').trim()
-    : previousMethod;
+    : previousMethodRaw;
+  const previousMethod = normalizeProgressMethod_(previousMethodRaw);
+  const requestedMethod = normalizeProgressMethod_(requestedMethodRaw);
   const methodChanged = requestedMethod !== previousMethod;
+  if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')) {
+    if (methodChanged) cleanUpdates.Progress_Method = requestedMethod;
+    else delete cleanUpdates.Progress_Method; // Preserve the persisted historical label; do not trigger a no-op recalculation.
+  }
 
   // Enforce the additional WBS permission before persisting any Project Register fields.
   const progressCtx = methodChanged
@@ -2342,7 +2371,7 @@ function apiGetGanttAndBaselines(projectId) {
 
   return {
     success: true,
-    project: project,
+    project: Object.assign({}, project, { Progress_Method: normalizeProgressMethod_(project.Progress_Method) }),
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
@@ -2502,8 +2531,10 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const pid = String(projectId).trim();
   const projectBefore = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!projectBefore) throw new Error('Project not found: ' + pid);
-  const previousMethod = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
-  const requestedMethod = newProgressMethod ? String(newProgressMethod).trim() : previousMethod;
+  const previousMethodRaw = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
+  const requestedMethodRaw = newProgressMethod ? String(newProgressMethod).trim() : previousMethodRaw;
+  const previousMethod = normalizeProgressMethod_(previousMethodRaw);
+  const requestedMethod = normalizeProgressMethod_(requestedMethodRaw);
   const methodChanged = requestedMethod !== previousMethod;
   if (methodChanged) {
     try {
@@ -7541,7 +7572,7 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   const currentProgress = key === 'Project Progress' ? {
     planned: Number(project.Overall_Planned_Progress) || 0,
     actual: Number(project.Overall_Actual_Progress) || 0,
-    method: String(project.Progress_Method || 'Approved Activity Weights').trim(),
+    method: normalizeProgressMethod_(project.Progress_Method),
     source: 'Project WBS roll-up'
   } : null;
 
