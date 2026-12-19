@@ -4471,7 +4471,7 @@ function validateTeamWorkloadAssignment_(record) {
   const end = String(record.Assignment_End_Date || '').trim();
   [ ['Assignment_Start_Date', start], ['Assignment_End_Date', end] ].forEach(function (pair) {
     if (!pair[1]) return;
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(pair[1])) throw new Error(pair[0] + ' must use a valid YYYY-MM-DD date.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(pair[1])) throw new Error(pair[0] + ' must use a valid YYYY-MM-DD date.');
     const parsed = new Date(pair[1] + 'T00:00:00Z');
     if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== pair[1]) {
       throw new Error(pair[0] + ' is not a valid calendar date.');
