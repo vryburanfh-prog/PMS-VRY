@@ -4045,6 +4045,36 @@ function resolvePhase10PermCtx_(action, pid, preferredKeys) {
 }
 
 /**
+ * Summarize procurement statuses without conflating delivery and logistics states.
+ * Missing Delivery_Status is unclassified, not implicitly Pending.
+ */
+function summarizePhase10ProcurementStatus_(records) {
+  const closedDeliveryStates = ['delivered', 'received', 'completed', 'closed', 'cancelled'];
+  let openShipmentsCount = 0;
+  let unclassifiedDeliveryStatusCount = 0;
+  let delayedLogisticsCount = 0;
+
+  (records || []).forEach(record => {
+    const deliveryStatus = String(record.Delivery_Status || '').trim().toLowerCase();
+    if (!deliveryStatus) {
+      unclassifiedDeliveryStatusCount++;
+    } else if (!closedDeliveryStates.includes(deliveryStatus)) {
+      openShipmentsCount++;
+    }
+
+    if (String(record.Logistics_Status || '').toLowerCase().includes('delay')) {
+      delayedLogisticsCount++;
+    }
+  });
+
+  return {
+    openShipmentsCount: openShipmentsCount,
+    unclassifiedDeliveryStatusCount: unclassifiedDeliveryStatusCount,
+    delayedLogisticsCount: delayedLogisticsCount
+  };
+}
+
+/**
  * Fetches project-scoped Procurement & Logistics records and Financial Monitoring
  * records, plus variance and budget burn summaries.
  */
@@ -4098,10 +4128,7 @@ function apiGetProcurementFinancialData(projectId) {
     return sum + (qty * unit);
   }, 0);
 
-  const openShipmentsCount = procurementItems.filter(p => {
-    const st = String(p.Delivery_Status || p.Status || '').trim().toLowerCase();
-    return !['delivered', 'received', 'completed', 'closed', 'cancelled'].includes(st);
-  }).length;
+  const procurementStatusSummary = summarizePhase10ProcurementStatus_(procurementItems);
 
   const totalVariance = Number((totalBudget - totalActual).toFixed(2));
   const overallBurnPct = totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0;
@@ -4118,7 +4145,9 @@ function apiGetProcurementFinancialData(projectId) {
     mainWbs: mainWbs,
     summary: {
       procurementCount: procurementItems.length,
-      openShipmentsCount: openShipmentsCount,
+      openShipmentsCount: procurementStatusSummary.openShipmentsCount,
+      unclassifiedDeliveryStatusCount: procurementStatusSummary.unclassifiedDeliveryStatusCount,
+      delayedLogisticsCount: procurementStatusSummary.delayedLogisticsCount,
       totalProcurementValue: Number(totalProcurementValue.toFixed(2)),
       totalBudget: Number(totalBudget.toFixed(2)),
       totalCommitted: Number(totalCommitted.toFixed(2)),
@@ -4841,19 +4870,33 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
-  // 3. Open procurement / shipment items check
+  // 3. Delivery and logistics checks remain distinct; unknown delivery state is not "Pending".
   procurementRows.forEach(pr => {
     const prPid = String(pr.Project_ID || '').trim();
-    const st = String(pr.Delivery_Status || pr.Status || 'Pending').trim();
-    const isClosed = ['delivered', 'received', 'completed', 'closed', 'cancelled'].includes(st.toLowerCase());
-    if (!isClosed) {
-      const desc = (pr.Procurement_ID ? pr.Procurement_ID + ': ' : '') + (pr.Item_Description || pr.PO_Or_Reference || 'Procurement Item');
+    const desc = (pr.Procurement_ID ? pr.Procurement_ID + ': ' : '') + (pr.Item_Description || pr.PO_Or_Reference || 'Procurement Item');
+    const deliveryStatus = String(pr.Delivery_Status || '').trim();
+    const normalizedDeliveryStatus = deliveryStatus.toLowerCase();
+    const isClosedDelivery = ['delivered', 'received', 'completed', 'closed', 'cancelled'].includes(normalizedDeliveryStatus);
+
+    if (deliveryStatus && !isClosedDelivery) {
       alerts.push({
         severity: 'LOW',
         category: 'Open Procurement',
         projectId: prPid,
         isFocus: Boolean(pid && prPid === pid),
-        title: desc + ' [' + st + ']',
+        title: desc + ' [' + deliveryStatus + ']',
+        detail: 'Project ' + prPid + (pr.Expected_Delivery_Date ? ' | ETA: ' + pr.Expected_Delivery_Date : '') + (pr.Vendor_Or_Carrier ? ' | Vendor: ' + pr.Vendor_Or_Carrier : '')
+      });
+    }
+
+    const logisticsStatus = String(pr.Logistics_Status || '').trim();
+    if (logisticsStatus.toLowerCase().includes('delay')) {
+      alerts.push({
+        severity: 'LOW',
+        category: 'Logistics Delay',
+        projectId: prPid,
+        isFocus: Boolean(pid && prPid === pid),
+        title: desc + ' [Logistics: ' + logisticsStatus + ']',
         detail: 'Project ' + prPid + (pr.Expected_Delivery_Date ? ' | ETA: ' + pr.Expected_Delivery_Date : '') + (pr.Vendor_Or_Carrier ? ' | Vendor: ' + pr.Vendor_Or_Carrier : '')
       });
     }
