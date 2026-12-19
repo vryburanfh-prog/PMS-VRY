@@ -767,3 +767,64 @@ The checklist is prepared, not executed. It does not authorize production deploy
 - Repository controls at closeout: active branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD before this documentation closeout `02f27c7bc318963ea13596b19d7d0dacd42661e0`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison before closeout **663 ahead / 0 behind**. The latest 11 commits since the WBS-LEAF-05 test SHA were documentation/checklist changes only. Keep the same single branch; protect `main`.
 
 **Next stage:** no further planned source work packages remain. Wait for the user's final-stage operational acceptance results. When results are provided, record Pass/Fail/Blocked/Not Tested with evidence, triage only confirmed defects, and obtain separate explicit authorization before any release, deployment, live-data operation or merge.
+
+
+---
+
+# Latest session handoff — Structural Integrity Programme approved and documented
+
+**Session date:** 2026-12-19  
+**Session scope:** Programme charter, roadmap and continuation baseline prepared; no WP-SI01 audit work performed.  
+**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
+**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Verified starting HEAD:** `f53fc723aaf8702c9c2ce2f968850fc0ac1f045f` (2026-12-19T01:41:15Z)  
+**Main baseline:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Comparison before documentation update:** 668 ahead / 0 behind.  
+**Available branches:** `main` and `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## User-approved decisions
+
+- Strict structural hardening; no feature additions.
+- Complete Google Sheets/source schema audit first.
+- Schema changes only when supported by evidence and after separate explicit user approval.
+- Preserve one existing development branch and all zero-cost / no-production-operation constraints.
+
+## Documents established
+
+- `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md` — binding programme charter, exclusions, six fixed WPs, field classification, architecture principles, acceptance criteria and schema approval gate.
+- `ROADMAP.md` — updated with the approved programme sequence and package gates; existing WBS roadmap retained as historical workstream context.
+- `SESSION_HANDOFF.md` — this current handoff.
+- `NEXT_SESSION_CONTINUATION_PROMPT.md` — updated with mandatory preflight and WP-SI01 first action.
+- `DEVELOPMENT_STATUS.md` — current programme checkpoint and repository controls.
+
+## Fixed work-package status
+
+| ID | Work package | Status |
+|---|---|---|
+| WP-SI01 | System Architecture & Source-of-Truth Audit | **Next — Not Started** |
+| WP-SI02 | WBS & Database Structural Integrity | Not Started |
+| WP-SI03 | Scheduling & Gantt Standardization | Not Started |
+| WP-SI04 | Progress Measurement & Calculation Governance | Not Started |
+| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started |
+| WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started |
+
+No additional work package is authorized.
+
+## Prior baseline carried forward
+
+- WBS-LEAF-01 through WBS-LEAF-06: complete at documented/source-level scope. Final recorded regression evidence: 93 passed, 0 failed, 0 skipped; Actions run 50425550417; exact tested checkout SHA `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`.
+- WP-UX01 through WP-UX06: done at source-level scope and frozen. No WP-UX07.
+- Browser/responsive/keyboard/assistive technology, actual Apps Script runtime, live Sheets persistence, identity/roles and end-to-end acceptance remain **Not Tested / Pending User Acceptance**.
+- Historical status/count differences remain historical; WP-SI01 must reconcile the authoritative current record rather than silently rewrite history.
+
+## Work performed in this session
+
+- Read the current branch's roadmap, development status, UX/UI modernization plan, session handoff, continuation prompt, WBS source audit and WBS execution contract.
+- Verified the active branch exists and is the only development branch besides `main`.
+- Verified branch HEAD and commit date through GitHub; compared the branch with `main`.
+- Prepared programme documentation only. No application source, test, database schema, live sheet, production data, account/role setting, or workflow was changed.
+- No automated tests were run; documentation-only work is not application verification.
+
+## Next concrete action
+
+Begin WP-SI01 in the next session. First reread the complete current `DEVELOPMENT_STATUS.md`, `UX_UI_MODERNIZATION.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, `NEXT_SESSION_CONTINUATION_PROMPT.md` and programme charter; verify branch, latest HEAD/date, full branch list and main comparison. Then map source-of-truth ownership, readers/writers, APIs, calculation functions, mutation paths and reporting consumers. Record evidence and status conflicts. Do not modify schema or application source during the audit.
