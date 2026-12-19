@@ -4888,7 +4888,9 @@ function apiGetProcurementFinancialData(projectId) {
       delayedLogisticsCount: procurementStatusSummary.delayedLogisticsCount,
       totalProcurementValue: Number(totalProcurementValue.toFixed(2)),
       totalBudget: Number(totalBudget.toFixed(2)),
-      totalCommitted: committedSummary.total,\n      committedAvailable: committedSummary.available,\n      committedUnavailableReason: committedSummary.reason,
+      totalCommitted: committedSummary.total,
+      committedAvailable: committedSummary.available,
+      committedUnavailableReason: committedSummary.reason,
       totalActual: Number(totalActual.toFixed(2)),
       totalVariance: totalVariance,
       overallBurnPct: overallBurnPct
