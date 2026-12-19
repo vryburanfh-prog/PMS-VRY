@@ -544,8 +544,8 @@ function apiGetPortfolioData(filters) {
   const workload = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD);
   const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
   const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
-  const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT) : [];
-  const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL) : [];
+  const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT).map(r => normalizePhase10Record_('procurement', r)) : [];
+  const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL).map(r => normalizePhase10Record_('financials', r)) : [];
 
   // Filter projects by user access scope first
   let visibleProjects = allProjects.filter(p => {
@@ -3790,12 +3790,137 @@ function resolvePhase10TabName_(kind) {
   return tabs.FINANCIALS || tabs.FINANCIAL_MONITORING || 'Financial_Monitoring';
 }
 
+/**
+ * Resolve the physical identity and approved legacy aliases for Phase 10 storage.
+ * This is a header-only inspection; it never creates or changes columns.
+ */
+function getPhase10StorageContract_(kind) {
+  const tab = resolvePhase10TabName_(kind);
+  const sheet = getMasterSpreadsheet_().getSheetByName(tab);
+  if (!sheet) throw new Error('Database table not found: ' + tab);
+  const lastCol = sheet.getLastColumn();
+  const headers = lastCol > 0
+    ? sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim())
+    : [];
+  const identityHeaders = kind === 'financials'
+    ? ['Financial_ID', 'Financial_Record_ID']
+    : ['Procurement_ID'];
+  const availableIds = identityHeaders.filter(name => headers.indexOf(name) >= 0);
+  if (!availableIds.length) throw new Error('Phase 10 schema contract error: no supported identity column in ' + tab + '.');
+  return {
+    kind: kind,
+    tab: tab,
+    headers: headers,
+    identityHeaders: availableIds,
+    preferredIdentityHeader: availableIds[0],
+    aliases: kind === 'financials' ? {
+      Financial_ID: ['Financial_Record_ID'],
+      Cost_Category: ['Budget_Category'],
+      Budget_Amount: ['Approved_Budget'],
+      Committed_Amount: ['Committed_Cost'],
+      Actual_Spend: ['Actual_Expenditure']
+    } : {
+      PO_Or_Reference: ['Purchase_Order_Number'],
+      Vendor_Or_Carrier: ['Supplier_Or_Vendor']
+    }
+  };
+}
+
+/** Add canonical read aliases without removing or rewriting physical legacy fields. */
+function normalizePhase10Record_(kind, physicalRecord) {
+  const record = Object.assign({}, physicalRecord || {});
+  const contract = getPhase10StorageContract_(kind);
+  const conflicts = [];
+  Object.keys(contract.aliases).forEach(canonical => {
+    const aliases = contract.aliases[canonical];
+    aliases.forEach(alias => {
+      const canonicalValue = record[canonical];
+      const legacyValue = record[alias];
+      const canonicalHasValue = canonicalValue !== undefined && canonicalValue !== null && canonicalValue !== '';
+      const legacyHasValue = legacyValue !== undefined && legacyValue !== null && legacyValue !== '';
+      if (canonicalHasValue && legacyHasValue && String(canonicalValue) !== String(legacyValue)) {
+        conflicts.push({ canonical: canonical, legacy: alias });
+      } else if (!canonicalHasValue && legacyHasValue) {
+        record[canonical] = legacyValue;
+      }
+    });
+  });
+  if (conflicts.length) record._phase10AliasConflicts = conflicts;
+  return record;
+}
+
+/** Locate a Phase 10 row using either supported identity header; reject ambiguity. */
+function findPhase10RecordRowById_(kind, recordId) {
+  const contract = getPhase10StorageContract_(kind);
+  const records = getTableRecords_(contract.tab);
+  const matches = records.filter(record => contract.identityHeaders.some(header =>
+    String(record[header] || '').trim() === String(recordId || '').trim()
+  ));
+  if (matches.length > 1) throw new Error('Duplicate Phase 10 identity "' + recordId + '" in ' + contract.tab + '; no record was changed.');
+  if (!matches.length) return null;
+  const physical = matches[0];
+  const populatedIds = contract.identityHeaders
+    .map(header => ({ header: header, value: String(physical[header] || '').trim() }))
+    .filter(item => item.value);
+  if (populatedIds.length > 1 && populatedIds.some(item => item.value !== populatedIds[0].value)) {
+    throw new Error('Conflicting canonical and legacy identity values in ' + contract.tab + ' row ' + physical._rowIndex + '; reconcile before mutation.');
+  }
+  const normalized = normalizePhase10Record_(kind, physical);
+  normalized._phase10PhysicalIdColumn = populatedIds.length ? populatedIds[0].header : contract.preferredIdentityHeader;
+  normalized._phase10PhysicalId = populatedIds.length ? populatedIds[0].value : String(recordId || '').trim();
+  return normalized;
+}
+
+/**
+ * Map canonical API fields to the exact available physical headers.
+ * Unsupported nonblank values fail closed; legacy-only columns are preserved
+ * by omitting them from the update object rather than writing blanks.
+ */
+function buildPhase10PhysicalRecord_(kind, canonicalRecord, existingRecord) {
+  const contract = getPhase10StorageContract_(kind);
+  if (existingRecord && existingRecord._phase10AliasConflicts && existingRecord._phase10AliasConflicts.length) {
+    throw new Error('Conflicting canonical/legacy Phase 10 fields must be reconciled before saving: ' +
+      existingRecord._phase10AliasConflicts.map(item => item.canonical + '/' + item.legacy).join(', '));
+  }
+  const physical = {};
+  const unsupported = [];
+  Object.keys(canonicalRecord || {}).forEach(field => {
+    if (field.charAt(0) === '_') return;
+    const value = canonicalRecord[field];
+    if (contract.headers.indexOf(field) >= 0) {
+      physical[field] = value;
+      return;
+    }
+    const alias = (contract.aliases[field] || []).find(name => contract.headers.indexOf(name) >= 0);
+    if (alias) {
+      physical[alias] = value;
+      return;
+    }
+    if (value !== undefined && value !== null && value !== '') unsupported.push(field);
+  });
+  if (unsupported.length) {
+    throw new Error('The existing ' + contract.tab + ' header layout cannot safely store these Phase 10 fields: ' +
+      unsupported.join(', ') + '. No row was changed. A separately approved schema change or a confirmed semantic mapping is required.');
+  }
+  if (existingRecord) {
+    contract.headers.forEach(header => {
+      if (physical[header] === undefined && existingRecord[header] !== undefined) {
+        // Preserve legacy-only physical fields during canonical API updates.
+        physical[header] = existingRecord[header];
+      }
+    });
+  }
+  return { contract: contract, physicalRecord: physical };
+}
+
 function safeGetRecordsBySheetName_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
     if (!ss || !ss.getSheetByName(sheetName)) return [];
+    const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
+      : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
     return getTableRecords_(sheetName).map(r => {
-      const copy = Object.assign({}, r);
+      const copy = kind ? normalizePhase10Record_(kind, r) : Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
@@ -3935,9 +4060,10 @@ function apiSaveProcurementItem(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
+  const contract = getPhase10StorageContract_('procurement');
   const rawId = String(payload.Procurement_ID || '').trim();
-  const procTab = resolvePhase10TabName_('procurement');
-  const existing = rawId ? findRecordRowById_(procTab, 'Procurement_ID', rawId) : null;
+  const procTab = contract.tab;
+  const existing = rawId ? findPhase10RecordRowById_('procurement', rawId) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
 
@@ -3952,7 +4078,7 @@ function apiSaveProcurementItem(projectId, payload) {
     ? Math.max(0, Number(payload.Total_Cost) || 0)
     : Number((qty * unitCost).toFixed(2));
 
-  const procId = isUpdate ? rawId : generateNextId_(procTab, 'Procurement_ID', 'PRC', 4);
+  const procId = isUpdate ? rawId : generateNextId_(procTab, contract.preferredIdentityHeader, 'PRC', 4);
 
   const record = {
     Procurement_ID: procId,
@@ -3973,10 +4099,12 @@ function apiSaveProcurementItem(projectId, payload) {
   if (existing) {
     prevClean = Object.assign({}, existing);
     delete prevClean._rowIndex;
-    updateRecordById_(procTab, 'Procurement_ID', procId, record);
+    const physical = buildPhase10PhysicalRecord_('procurement', record, existing);
+    updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
     writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
   } else {
-    insertRecord_(procTab, record);
+    const physical = buildPhase10PhysicalRecord_('procurement', record, null);
+    insertRecord_(procTab, physical.physicalRecord);
     writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
   }
 
@@ -3992,7 +4120,7 @@ function apiDeleteProcurementItem(projectId, procurementId) {
   const ctx = assertPermission_('Procurement', 'delete', pid);
 
   const procTab = resolvePhase10TabName_('procurement');
-  const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
+  const existing = findPhase10RecordRowById_('procurement', procurementId);
   if (!existing) throw new Error('Procurement item not found: ' + procurementId);
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Procurement item does not belong to the active project.');
@@ -4015,9 +4143,10 @@ function apiSaveFinancialItem(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
+  const contract = getPhase10StorageContract_('financials');
   const rawId = String(payload.Financial_ID || '').trim();
-  const finTab = resolvePhase10TabName_('financials');
-  const existing = rawId ? findRecordRowById_(finTab, 'Financial_ID', rawId) : null;
+  const finTab = contract.tab;
+  const existing = rawId ? findPhase10RecordRowById_('financials', rawId) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
 
@@ -4029,7 +4158,7 @@ function apiSaveFinancialItem(projectId, payload) {
   const budget = Math.max(0, Number(payload.Budget_Amount) || 0);
   const committed = Math.max(0, Number(payload.Committed_Amount) || 0);
   const actual = Math.max(0, Number(payload.Actual_Spend) || 0);
-  const finId = isUpdate ? rawId : generateNextId_(finTab, 'Financial_ID', 'FIN', 4);
+  const finId = isUpdate ? rawId : generateNextId_(finTab, contract.preferredIdentityHeader, 'FIN', 4);
 
   const record = {
     Financial_ID: finId,
@@ -4048,10 +4177,12 @@ function apiSaveFinancialItem(projectId, payload) {
   if (existing) {
     prevClean = Object.assign({}, existing);
     delete prevClean._rowIndex;
-    updateRecordById_(finTab, 'Financial_ID', finId, record);
+    const physical = buildPhase10PhysicalRecord_('financials', record, existing);
+    updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
     writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
   } else {
-    insertRecord_(finTab, record);
+    const physical = buildPhase10PhysicalRecord_('financials', record, null);
+    insertRecord_(finTab, physical.physicalRecord);
     writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
   }
 
@@ -4067,7 +4198,7 @@ function apiDeleteFinancialItem(projectId, financialId) {
   const ctx = assertPermission_('Financials', 'delete', pid);
 
   const finTab = resolvePhase10TabName_('financials');
-  const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
+  const existing = findPhase10RecordRowById_('financials', financialId);
   if (!existing) throw new Error('Financial item not found: ' + financialId);
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Financial item does not belong to the active project.');
@@ -4102,8 +4233,10 @@ function safePhase11Records_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
     if (!ss || !ss.getSheetByName(sheetName)) return [];
+    const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
+      : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
     return getTableRecords_(sheetName).map(r => {
-      const copy = Object.assign({}, r);
+      const copy = kind ? normalizePhase10Record_(kind, r) : Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
