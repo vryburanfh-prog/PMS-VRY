@@ -2245,3 +2245,31 @@ The Project Register select's first option submits `Approved Task Weights`, whil
 The Database Schema Regression run #23 (ID `50433255326`) at tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0` already tested schema version 2 (28 tabs / 421 headers) and reported **8 passed / 0 failed**. A fresh blob-SHA comparison confirms current `DatabaseSchema.gs`, `tests/database_schema.test.js`, and the schema workflow are identical to that tested checkout. The prior notes claiming this CI predates version 2 are superseded. This is valid regression evidence for current schema/test/workflow files, though no new CI run was triggered by the latest documentation-only commits.
 
 A consolidated source-of-truth, reader/writer, calculation flow, mutation/recovery, defect and uncertainty register has been created: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`. It consolidates SI-D01 through SI-D09 and SI-U01 through SI-U12. WP-SI01 remains In Progress and is not ready to close.
+
+
+## Latest authoritative session checkpoint — 2026-12-19
+
+This checkpoint supersedes older current-session branch counts and next-action text earlier in the status log. Historical entries remain historical evidence.
+
+- **Programme:** Milestone — Structural Integrity & Project Controls.
+- **Fixed package scope:** WP-SI01 through WP-SI06 only. WP-SI01 is **In Progress**; WP-SI02–WP-SI06 are **Not Started**. WP-SI01 is not ready to close; do not start WP-SI02.
+- **Repository:** `vryburanfh-prog/PMS-VRY`.
+- **Only approved branch:** `pms-modernization/workspace-actions-and-compact-forms`. Full branch pagination returned only `main` and the approved branch; page two was empty.
+- **Latest verified commit:** `0913831e19f62a93dd478cf8883476bd192704c4`, 2026-12-19T06:10:36Z.
+- **Main baseline:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Latest comparison: **847 ahead / 0 behind**. No merge or main change.
+- **Schema:** version 2, 28 tabs / 421 headers. Database Schema Regression run #23 (ID `50433255326`), tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, **8 passed / 0 failed**. Current DatabaseSchema.gs, tests/database_schema.test.js and schema workflow blobs are identical to that tested checkout. Earlier claims that this CI predates version 2 are superseded.
+- **Consolidated audit:** `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` contains source-of-truth, reader/writer, calculation flow, mutation/recovery, SI-D01–SI-D09 defect register and SI-U01–SI-U12 uncertainty register.
+- **Critical/high blockers:** Phase 10 Procurement/Financial field/ID mismatch; Project Register second writer for derived progress; Alert Thresholds missing module view checks; Weekly Report payload/read mismatch. Medium recovery/lifecycle items include dual Task/dependency persistence, Project restore status reset, and sequential import without compensating rollback.
+- **Additional trace completed:** Progress Log evidence → approval → explicit application → WBS/Project roll-up; Gantt/baseline/dependency flow; Project Register direct progress override; Progress_Method label alias.
+- **No application source or schema changed in this continuation.** Documentation only. No new CI run on latest docs-only HEAD, no runtime, live Sheets, import/reset, deployment, merge or production mutation.
+- **Separate WBS test evidence:** WBS Leaf Regression run #107 remains 92 passed / 1 failed at the Task authorization test; do not conflate with schema CI.
+
+### Next concrete WP-SI01 actions
+
+1. Finish remaining all-consumer review for Portfolio, Executive Dashboard, Alert Thresholds, PMO Digest, PMO Snapshots, module reports and CSV/export; confirm exact permission scopes and field mapping.
+2. Complete the reader/writer and calculation map for WBS, Progress Logs, approvals/apply, Gantt, baselines, dependencies and archive/restore.
+3. Define safe reconciliation procedures for Project progress override, Task/dependency dual writes, multi-tab import, and multi-sheet partial failures; no production operation.
+4. Record canonical mapping/policy decisions required for SI-D01–SI-D09 and disposition uncertainty items.
+5. Record formal WP-SI01 exit decision and blockers. WP-SI02 must remain Not Started until that exit decision is documented and any required user approvals are captured.
+
+Browser acceptance, Apps Script runtime, live Sheets, Google identity/roles and end-to-end operational checks remain reserved for the user's final stage.
