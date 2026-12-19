@@ -1538,6 +1538,11 @@ function apiSaveMainWbsLocked_(payload) {
     Module_Description: String(payload.Module_Description || '').trim(),
     Responsible_Team_Lead: String(payload.Responsible_Team_Lead || '').trim(),
     WBS_Weight: Number(payload.WBS_Weight) || 0,
+    Progress_Measurement_Method: activityMeasurementMethod,
+    Target_Quantity: payload.Target_Quantity === '' || payload.Target_Quantity === undefined ? '' : Number(payload.Target_Quantity),
+    Actual_Quantity: payload.Actual_Quantity === '' || payload.Actual_Quantity === undefined ? '' : Number(payload.Actual_Quantity),
+    Unit_Of_Measure: String(payload.Unit_Of_Measure || '').trim(),
+    Progress_Measurement_Method: taskMeasurementMethod,
     Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
     Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
     Baseline_Duration: baseDur,
@@ -1903,6 +1908,21 @@ function apiSaveSubWbsLocked_(payload) {
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
+  const activityMeasurementMethod = String(payload.Progress_Measurement_Method || '').trim().toUpperCase();
+  if (executionState && executionState.mode === 'TASK_BEARING') {
+    ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'].forEach(function(field) {
+      if (!Object.prototype.hasOwnProperty.call(submittedPayload, field)) return;
+      if (String(submittedPayload[field] == null ? '' : submittedPayload[field]).trim() !== String(existing[field] == null ? '' : existing[field]).trim()) {
+        throw new Error('This Activity has active Tasks. Its execution measurement fields are read-only; configure measurement on the Tasks instead.');
+      }
+    });
+  } else {
+    const activityMeasurement = validateProgressMeasurement_(Object.assign({}, payload, {
+      Progress_Measurement_Method: activityMeasurementMethod
+    }), 'ACTIVITY', { requireEvidence: true, evidenceReference: payload.Evidence_Reference, notes: payload.Remarks });
+    if (!activityMeasurement.valid) throw new Error(activityMeasurement.message);
+  }
+
   const subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', 'ACT', 3);
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
   if (!subWbsCode) throw new Error('Activity Code is required.');
@@ -2263,6 +2283,17 @@ function apiSaveActivityLocked_(payload) {
   const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
     ? Number(payload.Baseline_Duration)
     : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
+
+  const taskMeasurementMethod = String(payload.Progress_Measurement_Method || '').trim().toUpperCase();
+  const taskMeasurement = validateProgressMeasurement_(Object.assign({}, payload, {
+    Progress_Measurement_Method: taskMeasurementMethod
+  }), 'TASK', {
+    requireEvidence: true,
+    evidenceReference: payload.Evidence_Reference,
+    notes: payload.Remarks,
+    evidenceApproved: taskMeasurementMethod === 'MILESTONE_BINARY' && Number(payload.Actual_Progress) === 100 && isUpdate && hasApprovedProgressEvidenceForTask_(existing)
+  });
+  if (!taskMeasurement.valid) throw new Error(taskMeasurement.message);
 
   const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
   const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
