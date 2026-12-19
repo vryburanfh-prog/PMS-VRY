@@ -1060,3 +1060,8 @@ No app source, schema, live sheet or data was changed. No Apps Script runtime or
 **Not performed:** no source-code/schema changes, live Sheets, import, Start Fresh, template generation, deployment, merge, paid tools, browser acceptance or Apps Script runtime test. No new CI result.
 
 **Next:** continue WP-SI01 permission/module-name parity and trace the remaining financial/procurement readers and snapshots; complete calculation/data-flow and mutation/recovery maps; then record WP-SI01 exit decision. Do not begin WP-SI02 early.
+
+
+### Additional security finding
+
+The latest Security.gs / Code.gs pass found a source-level permission-consumer inconsistency: Executive Dashboard honors effective Procurement_Logistics and Financial_Monitoring view permissions, but Alert Thresholds reads both datasets without checking those module view flags. PMO Digest and snapshot metrics consume that alert output. Treat this as a high-priority authorization gap; no runtime permission rows or live behavior were tested.
