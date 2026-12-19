@@ -1928,3 +1928,14 @@ WP-SI02 CI passed at `832a2a4b9d10326e5004cf96bde1a377434b133b`. Existing Projec
 
 **Residual:** D10 remains partial (25-table import is not full 28-tab restore); external/manual consumer review remains open; SI02-F20 is deferred because it was not included in approved D01–D16. No live operations, email, trigger execution, deployment, merge or paid service.
 
+## WP-SI02 CI rerun checkpoint — 2026-12-19
+
+Final source/mock CI reruns succeeded:
+- WP-SI01 Consolidated Regression — run `50490145974`.
+- Project Progress and Client Presentation Security Regression — run `50490146021`.
+- WP-SI02 Source Integrity Regression — run `50489830696`.
+
+All three jobs completed successfully, including the test steps. The previous harness-only failures are closed.
+
+Remaining WP-SI02 work is not another generic CI rerun: reconcile external/manual workbook consumer uncertainty, document D10's 25-table importer versus 28-tab full restore gap, and keep SI02-F20 deferred unless separately approved. No live or production acceptance is implied.
+
