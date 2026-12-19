@@ -113,3 +113,9 @@ test('generation sanitizes the deck before persistence and return', () => {
 test('public Presentation.html has no presenter-notes control or renderer', () => {
   assert.doesNotMatch(presentation, /speakerNotes|presenterNotes|Presenter notes|notes-toggle|slide-notes/);
 });
+
+test('presentation scope options do not label blank-status legacy rows as published', () => {
+  const scopeOptions = functionSource(code, 'apiGetPresentationScopeOptions', 'apiGenerateClientPresentation');
+  assert.match(scopeOptions, /String\\(d\\.Status \\|\\| ''\\)\\.trim\\(\\)\\.toUpperCase\\(\\) === 'PUBLISHED'/);
+  assert.doesNotMatch(scopeOptions, /Status \\|\\| 'PUBLISHED'/);
+});
