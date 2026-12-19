@@ -83,9 +83,9 @@ Keep `Progress_Updates` submission evidence-only and preserve the existing separ
 Proposed additive fields, subject to the smallest-field review:
 - `Evidence_Reference` — optional document/reference identifier or URL; `Notes` remains the narrative explanation.
 - `Measurement_Method_Used` — immutable snapshot of the method used when the update was submitted.
-- `Status_Date` — explicit as-of date for the reported accomplishment. Existing `Log_Date` remains the submission/log date and must not be silently reinterpreted.
+- Existing `Log_Date` is the proposed accomplishment status/as-of date, subject to confirmation in the save/validation path; do not add a duplicate date field unless source testing proves it has a different business meaning.
 
-Validation must be method-specific. Quantity updates require valid positive target, non-negative actual quantity and UOM. Manual updates require a finite 0–100 assessment, reason/evidence and approval. Binary milestone credit is only 0 or 100 after evidence/approval. Invalid/missing values must be rejected, not coerced to zero or silently clamped.
+Validation must be method-specific. Quantity updates require valid positive target, non-negative actual quantity and UOM. Manual updates require a finite 0–100 assessment, reason/evidence and approval. Binary milestone credit is only 0 or 100 after evidence/approval. Invalid/missing values must be rejected, not coerced to zero or silently clamped. Preserve `Log_Date` as the accomplishment status/as-of date and keep submission/audit timestamp separate.
 
 No submitted log may mutate schedule progress before approval. An approved log may only update its matching execution leaf under the existing project ownership, authorization, transition, audit and mutation-lock controls.
 
