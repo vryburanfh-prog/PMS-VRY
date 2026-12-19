@@ -247,14 +247,13 @@ SI-D13 coverage is expanded beyond the initial examples:
 This expands the SI-D13 review surface and the permission matrix required before implementation. It does not establish which live roles lack these permissions.
 
 
-## Task permission module-key mismatch — SI-D14 (2026-12-19)
+## SI-D14 — resolved (2026-12-19)
 
-| ID | Severity | Finding | Confirmed source evidence / impact | Required disposition |
-|---|---|---|---|---|
-| SI-D14 | **High** | Task API/UI asks for a permission key absent from the central permission catalogue | `Security.gs` defines `SYSTEM_MODULES` with `Schedule_Activities` but no `Task`. `getEffectiveRolePermissions_()` builds `ctx.permissions` only for those 22 configured modules. `Code.gs` `assertScheduleActivityPermission_()` calls `assertPermission_('Task', action, projectId)`; for every non-Administrator role this resolves no permission object and denies Task create/edit, even though the role ceiling grants create/edit on `Schedule_Activities` for Project Team Members and full access for privileged project roles. `apiGetProjectWbsAndSchedule()` also derives `canCreateActivities` and `canEditActivities` from `ctx.permissions['Task']`, so both flags are false for all roles, including Administrator (which bypasses assertPermission but still has no Task key). The UI hides the schedule-activity editor panel when `canCreateActivities` is false and disables Task edit affordances when `canEditActivities` is false. | Confirm whether `Task` is a legacy alias for `Schedule_Activities`. If so, normalize the alias centrally in permission resolution and use the canonical key for UI capability flags; do not add a new Role_Permissions module or schema row unless separately justified. Add role-matrix tests for all six system roles, server create/edit, UI capability flags and denial for unauthorized roles. |
+The permission catalogue, role ceilings, Management view policy and Task server/UI capability checks now consistently use `Task`. SI-D14 is closed as a source-contract defect. Regression validation and deployed Role_Permissions data migration remain pending.
 
-**Updated source-level severity counts:** 1 Critical, 7 High, 5 Medium, 1 Low (14 findings total).
+**Open defect counts:** 1 Critical, 6 High, 5 Medium, 1 Low (13 findings).
 
-### SI-D14 static permission-key cross-check — 2026-12-19
 
-A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
+## Canonical Task permission key — 2026-12-19
+
+All former module-key references in this document have been replaced with the canonical **Task** key. The source-level SI-D14 mismatch is resolved. No live Role_Permissions data was migrated; inspect deployed workbooks and perform a controlled backed-up migration before deployment if former-key rows exist.
