@@ -151,3 +151,60 @@ The API builder also derives `Activities_Completed`, `Planned_Activities`, `Majo
 3. Trace Project Status archive/restore and UI filtering/display semantics.
 4. Complete Procurement/Financial legacy and Phase 10 consumer reconciliation, then define compatibility mapping and schema-change proposal.
 5. Review import and Start Fresh coverage and failure recovery. No migration, header edits, or template unblocking until the WP-SI01 exit decision and separate approval boundary are documented.
+
+
+## Core governance, dependency and ancillary-table contract audit
+
+### Role permissions and audit records
+
+- `Security.gs:seedDefaultPermissions_()` writes `Permission_ID`, `Role_Name`, `Module_Name`, and the seven `Can_*` permission flags. All ten fields are present in the `Role_Permissions` manifest.
+- `Security.gs:writeAuditLog_()` writes `Audit_ID`, `Timestamp`, `User_Email`, `User_Name`, `Action`, `Module_Name`, `Record_ID`, `Previous_Value`, `Updated_Value`, and `Reason_For_Change`. All ten fields are present in the `Audit_Logs` manifest.
+- The Phase 12 Role & Access Admin reader resolves its `roles` source to `DB_CONFIG.TABS.ROLE_PERMISSIONS` (physical `Role_Permissions`), not a separate `Roles` tab. The workbook-only `Roles` tab still has no confirmed application reader/writer in the reviewed Code.gs/Security.gs paths.
+
+### Project assignments
+
+- `apiCreateProject()` creates the initial 12-field Project_Assignments row; all 12 keys match the manifest.
+- `syncUserProjectAssignments_()` creates and updates assignment records using the manifest's `Assignment_ID`, `User_ID`, `User_Email`, `Project_ID`, `Project_Role`, `Assigned_Role`, `Assignment_Status`, `Is_Active`, `Assigned_By`, `Assigned_At`, `Assignment_Date`, and `Last_Updated` fields.
+- User-to-project assignment state is therefore stored in `Project_Assignments`; the Users `Assigned_Project_IDs` manifest field is not the primary writer path in the reviewed assignment synchronization flow. The bootstrap/user-list APIs synthesize assigned project IDs from active assignment rows.
+
+### Schedule dependencies
+
+The WBS Task save path creates dependency records with all 12 manifest fields: `Dependency_ID`, `Project_ID`, `Predecessor_ID`, `Successor_ID`, `Dependency_Type`, `Lag_Or_Lead_Days`, `Is_Active`, `Created_By`, `Created_At`, `Updated_By`, `Updated_At`, and `Remarks`. The save path also reads the dependency rows for failure-state reconciliation. This is source-level key parity; dependency uniqueness, referential integrity, and actual multi-write recovery remain separate audit concerns.
+
+### Ancillary application-owned tables
+
+| Physical tab | Source contract | Manifest parity | Observed path |
+|---|---|---|---|
+| `Escalations` | `PHASE18_HEADERS_` (11 fields) | Exact ordered match | Lazy create, safe read, append/update by header map, audit |
+| `PMO_Snapshots` | `PHASE19_HEADERS_` (13 fields) | Exact ordered match | Lazy create, append snapshot row by header map, audit |
+| `Client_Presentations` | `CLIENT_DECKS_HEADERS_` (13 fields) | Exact ordered match | Lazy create, append published deck snapshot, read by share token/status |
+
+The three ancillary source-owned tabs are correctly represented in the 28-tab manifest. They remain outside `DB_CONFIG.TABS`, and therefore outside the current generic configured-tab import scope. Their exclusion from import and Start Fresh is a known policy/safety boundary, not evidence that they are unused.
+
+### System settings and workbook-only tabs
+
+- The reviewed app code reads `System_Settings` through the bootstrap path to expose the explicitly approved `enable_financial_module` setting. No general application write API for arbitrary System_Settings rows was found in the reviewed Code.gs/Security.gs source.
+- No direct application reference to the workbook-only `Import_Export_History` tab was found in the reviewed Code.gs/Security.gs source. Do not infer that it can be deleted from the workbook; it may contain user-maintained or historical records outside current application code.
+- The workbook-only `Roles` tab is not the role-permission source in current Phase 12 code; current role access rows are read from `Role_Permissions`. Retain `Roles` until workbook ownership and historical data are separately resolved.
+
+## Updated audit disposition
+
+The following source-to-manifest areas now have positive static evidence:
+- Project create and initial assignment record builders;
+- Module, Activity and Task record builders;
+- Progress Log, Baseline, Team Workload and the seven Project Controls registry UI fields/display keys;
+- Role_Permissions and Audit_Logs writers;
+- Schedule_Dependencies creation;
+- Escalations, PMO_Snapshots and Client_Presentations ordered source-header parity.
+
+Open or incomplete contract areas remain:
+- Weekly Reports UI/API payload naming and the management-support column mismatch;
+- Users response aliases and all auth/session/user CRUD paths;
+- Phase 10 Procurement and Financial API/UI versus legacy workbook/portfolio consumer conflicts;
+- Project_Status Archived enum consistency;
+- complete Project_Assignments update/deactivation/reconciliation and import paths;
+- System_Settings semantics and workbook-only tab ownership;
+- ancillary import/Start Fresh policy and multi-sheet import failure recovery;
+- full field metadata (types, requiredness, defaults, enum, formulas, formats, protection and relationships).
+
+No source code, schema header, live spreadsheet or data was changed in this audit. WP-SI01 remains In Progress.
