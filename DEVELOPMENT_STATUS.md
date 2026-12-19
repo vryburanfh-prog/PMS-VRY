@@ -2889,3 +2889,41 @@ The static 28-tab reader/writer/consumer crosswalk and Progress Log/User Admin m
 
 Live Sheets, Apps Script runtime, browser, identity/role, operational restore and production acceptance remain Pending User Acceptance, not passed by inference.
 
+## WP-SI02 kickoff and first structural audit checkpoint — 2026-12-19
+
+**WP-SI01:** Complete at source level. **WP-SI02:** In Progress — audit/classification only.
+
+### Repository control baseline
+- Repository: `vryburanfh-prog/PMS-VRY`.
+- Approved branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Session starting HEAD: `29fa2cefa6392848b85ebd0a1e298f02276f8889` (2026-12-19T11:17:26Z).
+- Pre-status documentation HEAD: `e9a75ab17e06091e7116acf5441b77d4db644a93` (2026-12-19T11:30:07Z).
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison before this status update: 1,344 ahead / 0 behind.
+- Full remote branch inventory: `main` and the approved development branch only; second page empty.
+- Open PRs: none.
+- WP-SI01 Consolidated Source Regression #2 / run 50480503649: completed successfully; 223 passed / 0 failed (tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`).
+
+### Work performed
+1. Re-read the complete current `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, plus the current roadmap, handoff, continuation prompt, programme charter, WP-SI01 exit audit, schema audit, source-contract reconciliation, source-tab crosswalk, mutation/recovery crosswalk and approved decision plan.
+2. Located the user's prior-uploaded `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx` in Library and inspected workbook structure without reproducing row values.
+3. Inspected `DatabaseSchema.gs`, `DB_CONFIG.TABS`, `Database.gs`, `Code.gs`, `Security.gs`, `index.html`, `Presentation.html` and ten current regression test files.
+4. Created `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` (commit `96ec38243d2cd1be3e974d2b810ab33da7c3a59e`) as the first field/header/relationship baseline.
+5. Updated the programme charter, roadmap, session handoff and continuation prompt to record WP-SI02 kickoff and the next bounded action. Documentation commits: `07d25ef0fd0688a3fe172d5b3c7858fcd2d9c04f`, `cff551baa1bc0869bc910660706d7573ac66512d`, `69b9d2242359039d188d0d78f84ecba2fce3e701`, `e9a75ab17e06091e7116acf5441b77d4db644a93`.
+
+### Confirmed baseline observations
+- Code manifest schema v2: 28 tabs / 421 ordered headers; `DB_CONFIG.TABS`: 25 required core tabs plus three optional/lazy-created application-owned tabs (`Escalations`, `PMO_Snapshots`, `Client_Presentations`).
+- User sample workbook: 29 visible tabs / 424 nonblank headers / 514 non-empty data rows. All 25 configured core tabs are present; Escalations and Client_Presentations are present; PMO_Snapshots is absent; Roles and Import_Export_History are workbook-only/externally uncertain.
+- The shared 27 tabs have matching per-tab header counts. Exact ordered header-name comparison remains pending; counts alone do not prove label/order parity.
+- `PMS_DATABASE_SCHEMA_TEMPLATE_READY_` remains false. No template generation or PMO Tools transfer action was invoked.
+- Static literal field-name scan across 15 current app/test files found `Task.Sub_Sub_WBS_ID` has no literal reference outside the schema manifest. It remains Uncertain pending dynamic, legacy, historical and external consumer review.
+- `Projects.WBS_Hierarchy_Depth`, generic WBS parent metadata, Activity predecessor fields, Task dependency mirrors, User assignment aliases and Weekly Report historical aliases require explicit field-level classification.
+
+### Scope and safety
+- No application source or test file changed.
+- No headers, rows, formulas, validations, IDs, history or sample workbook values were changed.
+- No live Sheets access, Apps Script runtime, browser, identity/role test, template generation, migration/backfill, import, Start Fresh, deployment, merge, paid service or destructive test.
+- WP-SI03–WP-SI06 remain Not Started. Fixed six-package sequence unchanged.
+
+### Next concrete action
+Complete exact ordered-header comparison and begin the 421-field contract inventory with `Projects`, `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates` and `Project_Baselines`. For every field record position, type/format, requiredness, blank/default behavior, authoritative owner, writers, readers, validation, calculation role, UI/report/export consumers, classification and compatibility/history implications. Then extend to all remaining tabs and cross-table relationships. Keep ambiguous fields Uncertain. No schema proposal is implemented without separate explicit approval.
