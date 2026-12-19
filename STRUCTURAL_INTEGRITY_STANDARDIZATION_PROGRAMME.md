@@ -514,3 +514,14 @@ The WBS core audit has identified two additional Task-field compatibility candid
 - The WBS execution contract's internal mapping has been corrected to identify the physical Task sheet as `Task` (not the former `Activities_Schedule` label).
 
 Detailed source evidence is in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. No field was removed, renamed or rewritten; no application source code changed.
+
+## WP-SI02 WBS core inventory checkpoint — 2026-12-19
+
+Initial source-backed field-contract inventories are now documented for 7 of 28 manifest tabs / 149 of 421 fields:
+- `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md`: Projects + Module (54 fields).
+- `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md`: Activity + Task (62 fields).
+- `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md`: Schedule_Dependencies + Progress_Updates + Project_Baselines (33 fields).
+
+Important confirmed semantics include: direct Module→Task with blank Sub_WBS_ID is valid; invalid nonblank Activity references are orphans; Task Is_Archived blank is treated active; Schedule_Dependencies is the authoritative Task predecessor table and blank Is_Active is legacy-active; Progress_Updates is evidence until approved application; Project_Baselines preserves archived WBS rows and active dependency snapshots. Task.Actual_Duration and Task.Sub_Sub_WBS_ID remain Historical/Compatibility/Uncertain; WBS_Hierarchy_Depth remains a legacy/compatibility field pending decision.
+
+This is an initial source-backed inventory, not final WP-SI02 closure. Next, classify the remaining 21 tabs / 272 fields, beginning with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions. No schema/source code change or live data operation occurred.
