@@ -9147,6 +9147,54 @@ function buildDatabaseImportPreflight_(source, target) {
         if (!sub || !sameProject(row, sub) || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) addIssue('INVALID_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Task Activity must exist in the same Project and belong to the Task Module.', subId);
       }
     });
+    // Explicit roll-up bases must have comparable, non-negative sibling weights.
+    (projects || []).forEach(function(project) {
+      var basis = getProjectRollupWeightBasis_(project);
+      if (basis !== PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && basis !== PMS_PROGRESS_ROLLUP_BASES_.MANUAL) return;
+      var pid = String(project.Project_ID || '').trim();
+      var projectModules = modules.filter(function(row) { return String(row.Project_ID || '').trim() === pid && String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+      var validateGroup = function(items, field, label, manual) {
+        if (!items.length) return;
+        var total = 0;
+        items.forEach(function(row) {
+          var raw = row[field], value = raw === '' || raw == null ? NaN : Number(raw);
+          if (!Number.isFinite(value) || value < 0 || (manual && value > 100)) {
+            addIssue('INVALID_ROLLUP_WEIGHT', label, row._importRow, field,
+              manual ? 'Manual sibling allocation must be numeric from 0 to 100%.' : 'Technical WBS weight must be a finite, non-negative number.', raw);
+          } else total += value;
+        });
+        if (manual && Math.abs(total - 100) > 0.01) {
+          addIssue('MANUAL_ROLLUP_WEIGHT_TOTAL', label, 0, field, label + ' manual sibling weights must total exactly 100%.', total);
+        } else if (!manual && total <= 0) {
+          addIssue('ZERO_TECHNICAL_WEIGHT_DENOMINATOR', label, 0, field, label + ' requires at least one positive sibling weight.', total);
+        }
+      };
+      validateGroup(projectModules, 'WBS_Weight', 'Project ' + pid + ' Modules', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+      projectModules.forEach(function(main) {
+        var mid = String(main.Main_WBS_ID || '').trim();
+        var childActivities = activities.filter(function(row) {
+          return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '').trim() === mid && String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
+        });
+        var directTasks = tasks.filter(function(row) {
+          return String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === mid &&
+            !String(row.Sub_WBS_ID || '').trim() && String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
+        });
+        var peers = childActivities.map(function(row) { return { row: row, field: 'WBS_Weight' }; })
+          .concat(directTasks.map(function(row) { return { row: row, field: 'Activity_Weight' }; }));
+        validateGroup(peers.map(function(item) {
+          var copy = Object.assign({}, item.row); copy._weightField = item.field; return copy;
+        }), '_weightField', 'Module ' + mid + ' child WBS/Tasks', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+        childActivities.forEach(function(activity) {
+          var sid = String(activity.Sub_WBS_ID || '').trim();
+          var childTasks = tasks.filter(function(row) {
+            return String(row.Project_ID || '').trim() === pid && String(row.Sub_WBS_ID || '').trim() === sid &&
+              String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
+          });
+          validateGroup(childTasks, 'Activity_Weight', 'Activity ' + sid + ' Tasks', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+        });
+      });
+    });
+
     // Validate all date/numeric fields for which the schema has an unambiguous
     // machine-checkable representation. Blank optional values remain valid.
     var dateFieldsByTab = {
