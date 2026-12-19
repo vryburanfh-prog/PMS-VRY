@@ -1933,3 +1933,23 @@ The user requested that WP-SI01 inspect the existing PMO Tools Database Import/E
 - Repository state immediately before this status checkpoint: branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD `fb255fdd2607fd1f348be02ffceedcc07addae78` (2026-12-19T02:04:39Z); `main` `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; 678 ahead / 0 behind; branch list `main` plus the approved development branch only. This status checkpoint is the final documentation commit for this audit segment.
 - No application source or tests changed; no tests were run. No Apps Script runtime, browser, live Sheets, identity/role, or end-to-end verification was performed. All such checks remain Not Tested / Pending User Acceptance.
 - Next action: continue WP-SI01 by building the complete source-to-sheet/header inventory and reader/writer/API map across all 25 configured tabs, then trace WBS, schedule, progress, Progress Logs, reporting and exports. Preserve the schema approval gate and do not start WP-SI02 until WP-SI01 exit evidence is complete.
+
+
+## WP-SI01 correction and initial schema implementation checkpoint — 2026-12-19
+
+**Source correction:** the current approved branch already maps the WBS tables in `DB_CONFIG.TABS` as `MAIN_WBS: Module`, `SUB_WBS: Activity`, and `ACTIVITIES: Task`. The earlier comparison used a stale source snapshot. The uploaded workbook contains all 25 configured tabs; the prior report of three missing configured tabs was incorrect. The workbook has four additional, currently unconfigured tabs: `Escalations`, `Client_Presentations`, `Roles`, and `Import_Export_History`. They remain excluded from the generated schema pending source ownership/compatibility audit.
+
+**Initial implementation authorized by the user after this source correction:**
+- Added `DatabaseSchema.gs` with a provisional ordered header manifest for the 25 configured tabs, transcribed from `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx`.
+- Added `getPMSDatabaseSchema_()`, returning a defensive schema copy.
+- Added `validatePMSDatabaseSchema_(spreadsheet)`, a read-only structural comparison that reports missing tabs, extra tabs, ordered-header mismatches, duplicate headers and blank headers. It performs no mutations.
+- Updated `apiCreateDatabaseTemplateCopy()` to create a new blank spreadsheet from the code-defined manifest rather than copying headers from the active database.
+- The generator creates only a new spreadsheet and does not read/copy/clear active database records. Existing database tabs, data, schema, import behavior, export backup behavior and Start Fresh behavior were not changed.
+- Header manifest version 1 is a **provisional structural baseline**, not a complete field contract. Field types, requiredness, defaults, validation rules, formulas, and business semantics remain under WP-SI01 audit.
+- Four workbook-only tabs remain unconfigured and are not generated. Their disposition is pending evidence; do not delete or rename them.
+
+**Commits:** `9366819abb5cad4083f9cb2bb6f0561784792ba2` (new schema file); `905a21123a2f1fd3abbc38191feb1ecb0d75d0d6` (template API integration).
+
+**Verification limits:** source was fetched from the approved branch and reviewed statically. No Apps Script runtime, browser, live Sheets, template creation, import/export, Start Fresh, deployment, or production mutation was executed. No automated test was run for this new implementation yet. Treat runtime behavior as Not Tested / Pending User Acceptance.
+
+**Next:** add automated tests for the pure schema/report logic and inspect every configured tab's actual readers/writers/record builders; reconcile all workbook headers with code consumers and migration arrays. Only then decide whether to expose the read-only validator in PMO Tools and whether import preflight should be upgraded. Do not add the four extra tabs to the schema without evidence and explicit scope decision.
