@@ -1,0 +1,77 @@
+# WP-SI02 — Defect-to-Field-to-Consumer Register and Proposed Decisions
+
+**Status:** Provisional source-evidence register; no remediation approved or implemented by this document.  
+**Work package:** WP-SI02 — WBS & Database Structural Integrity  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Inventory coverage:** 28/28 schema-v2 tabs / 421/421 fields.  
+**Relationship matrix:** `WP-SI02_RELATIONSHIP_MATRIX.md`.
+
+Priority is provisional and based on source-level impact. It is not a claim that the issue has occurred in live data. Where a business rule is not established, the proposed decision is explicitly deferred rather than guessed.
+
+## 1. Confirmed source findings and proposed decisions
+
+| ID | Priority | Affected fields / tables | Current consumer / source | Confirmed finding | Proposed decision / next step |
+|---|---|---|---|---|---|
+| SI02-F01 | High | Activity baseline/forecast/actual finish dates; Task baseline/forecast/actual finish dates; Milestone Baseline_Date/Forecast_Date/Actual_Date/Milestone_Status; Deliverable Internal/Client/Actual_Submission_Date and General_Status/Approval_Status; Permit Expected/Actual_Approval_Date/Expiration_Date/Permit_Status | `apiGetScheduleRiskData`, Unified Digest, Snapshot metrics | Schedule Risk looks for non-manifest date/status names; it reads Activity (Sub_WBS) but not Task. It can miss populated deadlines and return false zero risk counts. | Define approved date/status mapping per source table, including forecast-vs-baseline precedence, both deliverable submission dates and permit expiry vs approval deadlines. Decide whether Task is a first-class risk source. Add table-specific tests. |
+| SI02-F02 | High | Projects, Team_Workload, Progress_Updates, Weekly_Reports, Financial_Monitoring, Procurement_Logistics, Milestones, Deliverables, Permits, Escalations, PMO_Snapshots, Audit_Logs | `safePhase11Records_`, `safePhase14Rows_`, `safePhase15Rows_`, `safePhase12Rows_`, `readPhase18RowsSafe_`, `readPhase19RowsSafe_` | Multiple aggregate readers catch source/schema errors and return empty arrays; callers can return success with zero alerts/risks/escalations/snapshots or empty exports. | Distinguish valid empty datasets from unavailable source data. Add explicit availability/error metadata or fail closed; test both empty and read-failure cases. |
+| SI02-F03 | High | Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Approvals: Project_ID, Main_WBS_ID, Sub_WBS_ID, Related_Main_WBS_ID, Related_Sub_WBS_ID and all payload fields | `apiSaveProjectControlRecord` / `CONTROLS_REGISTRY_CONFIG` | Generic save does not enforce configured WBS references, full server-side requiredness/enums/date/numeric rules or a server-owned field allowlist. It copies caller fields outside the browser form schema. | Define per-registry allowed fields, server-owned metadata and WBS reference optionality/pairing/archive semantics. Implement only after explicit decision and direct-API tests. |
+| SI02-F04 | High | Project Controls record values; Team_Workload Employee_Name, Position, Department_Or_Team, scope, dates, status; Repository_URL | `index.html` registry and workload table renderers | Database values are interpolated into HTML without consistent text encoding; Repository_URL is placed in href without a sink-level protocol allowlist. Static untrusted-data sink finding; no exploit demonstrated. | Escape all data at HTML sinks; validate URL protocols and context before creating links. Add rendering tests with hostile strings and unsafe schemes. |
+| SI02-F05 | Medium | Team_Workload Main_WBS_ID/Sub_WBS_ID, Workload_Allocation_Pct, Assignment_Start_Date/End_Date, Assignment_Status, Employee_ID | `apiSaveTeamWorkloadAssignment`, workload aggregate/digest | WBS parent chain is not validated; allocation lacks finite/integer/upper bound and date-order/status enum checks. Employee_ID is not Users.User_ID. | Define allocation units/ranges, date rules, statuses, and whether employee identity should remain a separate domain. Validate optional WBS links if the business contract requires them. |
+| SI02-F06 | High / policy confirmation | Progress_Updates plus Module/Activity/Task lookup rows | `apiGetProgressAndWeeklyReports` | Endpoint checks Progress.view and Weekly_Reports.view but reads and returns WBS lookup rows without explicit WBS_Schedule.view. | Confirm whether Progress.view intentionally grants WBS lookup visibility. Otherwise add WBS_Schedule.view before reading those rows. Add a permission regression. |
+| SI02-F07 | Medium | Weekly_Reports canonical and legacy narrative fields | `apiGetProjectModuleReportData` → `exportCurrentModuleReport_` | Generic Weekly Reports module export returns raw physical rows; primary reader and Project Overview use `normalizeWeeklyReportRecord_`. Historical alias-only values therefore have different projections across consumers. | Apply the canonical-first dual-read adapter to the module export while preserving raw physical values only if an explicit raw export is required. Test parity. |
+| SI02-F08 | Medium | Weekly_Reports Overall_Planned_Progress, Overall_Actual_Progress, Reporting_Week, Reporting_Period | `apiSaveWeeklyReport` / UI form | UI constrains percentages to 0–100 and requires both period inputs; server does not enforce finite 0–100 and requires only one of the two period fields. Save/update/delete persist before audit with no compensation. | Decide whether both period fields are mandatory. Enforce finite 0–100 server-side; define audit-failure recovery and deletion retention. Keep weekly values as historical snapshots, not Project progress writers. |
+| SI02-F09 | High | PMO Digest text derived from Financial_Monitoring, Procurement_Logistics, Team_Workload, Progress, Weekly_Reports, WBS and control tables | `apiBuildUnifiedPmoDigest`, `apiDispatchPmoDigestEmail` | Builder propagates source permission denials, but direct dispatch accepts arbitrary caller-supplied digestBody and checks only privileged role + Projects.view. Email is sent before audit. | Bind dispatch to a server-generated digest payload or verify a server-signed/derived digest and recheck all source permissions; define recipients and dispatch idempotency. Audit result must distinguish sent-but-audit-failed. |
+| SI02-F10 | Medium | System_Settings / Script Properties; trigger schedule hour, recipients, project scope; Audit_Logs | `apiSaveDigestTriggerConfig`, `runScheduledPmoDigestTrigger_` | Config is persisted and old triggers deleted before replacement trigger creation; partial failure can leave enabled config without trigger. Valid hour 0 normalizes to 8. Scheduled send bypasses SEND_PMO_DIGEST audit event. | Define atomic trigger reconfiguration/recovery, correct zero-hour handling, recipient validation and audit for scheduled dispatch. |
+| SI02-F11 | Medium | PMO_Snapshots and Escalations headers, IDs, metrics, Notes, audit rows | `ensurePhase19Sheet_`, `readPhase19RowsSafe_`, `apiCapturePmoSnapshot`, Phase 18 helpers | Existing header order is not validated; read errors return empty arrays; append/update can precede audit failure with no compensation. Snapshot capture has no idempotency key. | Add ordered-header reconciliation/strict validation, distinguish unavailable reads, and define append/audit recovery and duplicate capture behavior. Preserve current snapshot scope and own-row audit ID controls. |
+| SI02-F12 | High | All 25 configured core import tables / 421 field contracts; optional Escalations, PMO_Snapshots, Client_Presentations; workbook-only Roles, Import_Export_History | `buildDatabaseImportPreflight_`, `apiImportDatabaseFromGoogleSheet` | Preflight checks ordered headers, IDs, formulas and selected relationships but not all field semantics, Progress_Updates target tuples, assignment pair conflicts, Project Controls/workload constraints or Phase 10 identity diagnostics. Import excludes 3 optional and 2 workbook-only tabs. | Define full field-level import validation and whether backup restore must cover 25 core tables or all 28 application tabs plus workbook-only data. Do not treat 25-tab import as a full spreadsheet restore. |
+| SI02-F13 | High | 19 Start Fresh reset tables; excluded optional ancillary and workbook-only tabs; Audit_Logs | `apiStartFreshDatabase` | Start Fresh clears a fixed 19-tab allowlist, leaves optional ancillary records untouched, and has no per-table journal/catch/compensation. Mid-clear failure can leave partial state without a structured uncertain response or partial-failure audit. | Define exact Start Fresh scope for optional ancillary tabs; design preflight/journal/uncertain recovery and tests before any future use. Never execute during this audit. |
+| SI02-F14 | Medium | Audit_Logs Previous_Value/Updated_Value JSON; all audited records | `writeAuditLog_` and callers | Writer serializes caller-supplied records without a general sensitive-field redaction layer. | Define a field-aware audit redaction policy, preserve evidence needed for recovery, and test secrets/credentials/tokens are excluded. Do not expose historical audit values during audit. |
+| SI02-F15 | Medium | Procurement_Logistics Manufacturing_Status, Logistics_Status, canonical Delivery_Status | `apiGetAlertThresholdsData` | Open procurement check reads Delivery_Status; physical schema keeps Manufacturing_Status and Logistics_Status distinct and has no approved alias to Delivery_Status. Logistics-delay check remains separate. | Define a semantically valid open-procurement indicator or keep unavailable; do not map either legacy status field to Delivery_Status by guess. |
+| SI02-F16 | Medium / compatibility | Project_Assignments Project_Role/Assigned_Role, Assigned_At/Assignment_Date, Assignment_Status/Is_Active; Users.Assigned_Project_IDs | user assignment writers/readers, access context, import | Paired fields are mirrored but canonical precedence/conflict rules are not fully declared; legacy list remains fallback. | Define canonical field per pair, conflict behavior and blank semantics. Keep Users.Assigned_Project_IDs as compatibility until every fallback/external reader is known. |
+| SI02-F17 | Medium | Client_Presentations Deck_ID, Share_Token, Status, Deck_JSON | generation/public read, lazy sheet helper | Public payload sanitizer and explicit PUBLISHED gate are verified; remaining issues are existing-header reconciliation, missing generation Audit_Logs event and timestamp-only Deck_ID uniqueness. | Preserve current sanitizer/status controls. Add header validation, generation audit and uniqueness strategy after approval. |
+| SI02-F18 | Medium / Uncertain | Activity.Predecessor_Activity, Dependency_Type, Lag_Or_Lead; Task predecessor mirrors; Schedule_Dependencies canonical rows | Gantt, WBS editor, dependency projection, import/export | Task relation authority is Schedule_Dependencies; Activity predecessor fields remain a separate unresolved relationship. | Decide whether Activity predecessor is a distinct relation, compatibility field or stale field; do not merge with Task dependencies or delete without external-use evidence. |
+| SI02-F19 | Medium / compatibility | Task.Is_Archived, Task.Actual_Duration, Task.Sub_Sub_WBS_ID; Module/Activity Parent_WBS_ID | WBS parent validation, historical Audit_Logs, baseline/export | Blank Task.Is_Archived is treated active; Actual_Duration and Sub_Sub_WBS_ID have uncertain current consumers; Parent_WBS_ID is blank/mirror metadata. | Preserve blank/history semantics until a backed-up migration and external/manual consumer review is approved. |
+| SI02-F20 | Medium | `safePhase12Rows_` / `apiExportScopedDatasetCsv` datasetKey | scoped CSV export | Unknown dataset keys fall through to Projects export; safe read errors can return a successful empty export. | Reject unsupported dataset keys and surface read failures separately from zero records. |
+
+## 2. Controls verified as present — do not regress
+
+- WBS shared parent-chain validator accepts valid direct Module→Task links and rejects invalid nonblank Activity references as orphans.
+- Schedule_Dependencies is canonical for Task dependencies; source tests cover cycles, duplicate/multiple edges and Task compatibility mirrors.
+- Project-level overall progress is WBS-derived and read-only in Project Register; direct API overrides are rejected.
+- `Approved Activity Weights` is canonical; `Approved Task Weights` is a read alias; historical raw labels are preserved.
+- SI-D01 Procurement/Financial adapters preserve physical identity, approved aliases and fail-closed behavior.
+- Weekly Report primary reader/Project Overview use canonical-first aliases; writer writes canonical fields only.
+- Client Presentation sanitizer strips rawMetrics/speaker/presenter notes at generation and public-read boundaries; explicit PUBLISHED state is required.
+- PMO Snapshot portfolio/blank scope is limited to global viewers; Snapshot/Escalation audit entries use own row IDs.
+- Import preflight is read-only, creates a full backup before sequential replacement and journals table-level progress; post-mutation failures return an uncertain DO NOT RETRY state.
+- CSV exports formula-escape cells; Phase 10 reconciliation export contains metadata only.
+
+## 3. Superseded preliminary findings — not current defects
+
+The following earlier preliminary statements were corrected by fresh source/test inspection and must not be repeated:
+- Public Client Presentation does **not** currently return rawMetrics or speaker/presenter notes after sanitizer; current Presentation.html has no notes UI.
+- Blank Client Presentation Status is **not** treated as PUBLISHED; explicit PUBLISHED is required.
+- PMO Snapshot portfolio/blank rows are **not** returned unconditionally; global-viewer filtering is enforced.
+- Snapshot and Escalation audit records use Snapshot_ID / Escalation_ID, not Project_ID.
+
+## 4. Proposed decision package contents
+
+Before any remediation, present the following for explicit review:
+1. Approved schedule-risk field mapping by table and date/status precedence.
+2. Source-reader error contract: empty vs unavailable.
+3. Project Controls/Team_Workload server field allowlists, WBS relationship semantics and validation ranges.
+4. Progress-to-WBS lookup permission policy.
+5. Weekly Report export and validation contract.
+6. Digest dispatch/trigger authorization, recipient, audit and recovery contract.
+7. Snapshot/Escalation header and partial-failure recovery contract.
+8. Import/restore and Start Fresh tab scope, field validation and recovery contract.
+9. Audit redaction policy.
+10. Procurement status semantics and assignment paired-field precedence.
+11. Activity predecessor / legacy WBS compatibility policy.
+12. Client Presentation generation audit/header/ID policy.
+
+## 5. Validation boundary
+
+This register is based on repository source, source regression tests, schema-v2 manifest and the supplied sample workbook. It does not establish live-row validity, live user roles, browser/runtime behavior or external/manual workbook usage. No code, schema, header, data, permission, trigger, email, backup, import, restore, snapshot, presentation, deployment, merge, paid service or destructive test was performed.
+
+**Disposition:** First-pass field inventory and relationship matrix complete. Cross-consumer audit has identified the above decision candidates. WP-SI02 remains In Progress pending remaining consumer confirmation and explicit approval of the remediation decision package.
