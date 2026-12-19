@@ -572,7 +572,11 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
         const subId = String(peer.item.Sub_WBS_ID || '').trim();
         subWeightById[subId] = assigned;
         const childTasks = tasksBySubId[subId] || [];
-        if (!childTasks.length) subProgressById[subId] = getEffectiveActivityActualProgress_(peer.item, method);
+        if (!childTasks.length) {
+          const activityProgress = getEffectiveExecutionProgress_(peer.item, 'ACTIVITY', method);
+          if (!activityProgress.valid) throw new Error('Activity ' + subId + ' progress is unavailable: ' + activityProgress.reason);
+          subProgressById[subId] = activityProgress.progress;
+        }
         const taskTotal = childTasks.reduce(function (sum, task) {
           return sum + (useManualWeights
             ? Math.max(0, Number(task.Activity_Weight) || 0)
@@ -637,13 +641,17 @@ function hasApprovedProgressEvidenceForTask_(task) {
   });
 }
 
-function getEffectiveActivityActualProgress_(activity, legacyProgressMethod) {
-  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function(task) {
-    return String(task.Sub_WBS_ID || '').trim() === String(activity && activity.Sub_WBS_ID || '').trim() &&
-      String(task.Project_ID || '').trim() === String(activity && activity.Project_ID || '').trim() &&
-      !isTruthySheetFlag_(task.Is_Archived);
-  });
-  if (tasks.length) return Math.max(0, Math.min(100, Number(activity && activity.Actual_Progress) || 0));
+function getEffectiveActivityActualProgress_(activity, legacyProgressMethod, hasActiveTasks) {
+  let taskBearing = hasActiveTasks;
+  if (taskBearing === undefined) {
+    const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function(task) {
+      return String(task.Sub_WBS_ID || '').trim() === String(activity && activity.Sub_WBS_ID || '').trim() &&
+        String(task.Project_ID || '').trim() === String(activity && activity.Project_ID || '').trim() &&
+        !isTruthySheetFlag_(task.Is_Archived);
+    });
+    taskBearing = tasks.length > 0;
+  }
+  if (taskBearing) return Math.max(0, Math.min(100, Number(activity && activity.Actual_Progress) || 0));
   const result = getEffectiveExecutionProgress_(activity, 'ACTIVITY', legacyProgressMethod);
   if (!result.valid) throw new Error('Activity ' + String(activity && activity.Sub_WBS_ID || '') + ' progress is unavailable: ' + result.reason);
   return result.progress;
@@ -847,7 +855,7 @@ function recalculateProjectProgressEngine_(projectId) {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
       const directActs = (directTasksByMainId[mid] || []);
-      const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method) / 100, 0)
+      const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method, Boolean((tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []).length)) / 100, 0)
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Actual_Progress) / 100, 0);
       const planned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
