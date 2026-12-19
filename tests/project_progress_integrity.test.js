@@ -383,6 +383,7 @@ test('Financial committed aggregation uses canonical or approved legacy Financia
 
 test('Executive project rows and portfolio summary expose committed amounts from Financial_Monitoring only', () => {
   const fixture = loadExecutiveDashboardFixture({
+    financialHeaders: ['Financial_Record_ID', 'Project_ID', 'Committed_Cost'],
     financialRows: [
       { Project_ID: 'PRJ-1', Budget_Amount: 100, Committed_Amount: 25, Actual_Spend: 10 },
       { Project_ID: 'PRJ-2', Budget_Amount: 200, Committed_Amount: 40, Actual_Spend: 20 }
@@ -444,6 +445,7 @@ test('PMO snapshot preserves unavailable committed values and reports them as un
   ], null, []);
   assert.match(report, /Portfolio Committed: Unavailable/);
   assert.match(html, /Current Committed/);
+  assert.match(html, /const committedDisplay = sum\.totalCommitted === null/);
   assert.match(html, /s\.Total_Committed === null/);
 });
 
