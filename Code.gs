@@ -8186,6 +8186,23 @@ function apiGetPresentationScopeOptions(projectId) {
   const subWbs = readSheetObjectsSafe_('Activity').filter(r => String(r.Project_ID) === pid);
   const permits = readSheetObjectsSafe_('Permits').filter(r => String(r.Project_ID) === pid);
   const milestones = readSheetObjectsSafe_('Milestones').filter(r => String(r.Project_ID) === pid);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const progressMethod = normalizeProgressMethod_(project.Progress_Method);
+  const effectiveSubWbs = subWbs.map(function(row) {
+    const id = String(row.Sub_WBS_ID || '').trim();
+    return Object.assign({}, row, {
+      Effective_Actual_Progress: progressProjection.subProgressById[id] === undefined
+        ? (Number(row.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id]),
+      Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
+    });
+  });
+  const effectiveActivities = activities.map(function(row) {
+    const id = String(row.Activity_ID || '').trim();
+    return Object.assign({}, row, {
+      Effective_Actual_Progress: getEffectiveTaskActualProgress_(row, progressMethod),
+      Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0)
+    });
+  });
   const deliverables = readSheetObjectsSafe_('Deliverables').filter(r => String(r.Project_ID) === pid);
   const risks = readSheetObjectsSafe_('Risks').filter(r => String(r.Project_ID) === pid);
 
@@ -8294,6 +8311,8 @@ function apiGenerateClientPresentation(config) {
       health: project.Project_Health,
       plannedProgressPct: Number(project.Overall_Planned_Progress) || 0,
       actualProgressPct: Number(project.Overall_Actual_Progress) || 0,
+      Progress_Method: normalizeProgressMethod_(project.Progress_Method),
+      Rollup_Weight_Basis: getProjectRollupWeightBasis_(project),
       contractStart: project.Contract_Start_Date || '',
       contractFinish: project.Contract_Completion_Date || '',
       forecastFinish: project.Forecast_Completion_Date || ''
@@ -8326,8 +8345,8 @@ function apiGenerateClientPresentation(config) {
     factPacket.openIssues = issues.filter(i => !['Resolved', 'Closed'].includes(String(i.Issue_Status))).slice(0, 6);
   } else if (focusScope === 'WBS') {
     factPacket.selectedMainWbs = mainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
-    factPacket.selectedSubWbs = subWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
-    factPacket.activities = activities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 30);
+    factPacket.selectedSubWbs = effectiveSubWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
+    factPacket.activities = effectiveActivities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 30);
     factPacket.deliverables = deliverables.filter(d => matchesWbs(d.Main_WBS_ID, d.Sub_WBS_ID));
     factPacket.milestones = milestones.filter(m => matchesWbs(m.Main_WBS_ID, m.Sub_WBS_ID));
     factPacket.risks = risks.filter(r => matchesWbs(r.Related_Main_WBS_ID, r.Related_Sub_WBS_ID));
@@ -8351,8 +8370,8 @@ function apiGenerateClientPresentation(config) {
   } else {
     if (customModules.includes('WBS')) {
       factPacket.selectedMainWbs = mainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
-      factPacket.selectedSubWbs = subWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
-      factPacket.activities = activities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 25);
+      factPacket.selectedSubWbs = effectiveSubWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
+      factPacket.activities = effectiveActivities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 25);
     }
     if (customModules.includes('PERMITS')) factPacket.permits = permits;
     if (customModules.includes('MILESTONES')) factPacket.milestones = milestones;
