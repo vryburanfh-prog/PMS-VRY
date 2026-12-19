@@ -3725,26 +3725,36 @@ function apiGetProgressAndWeeklyReports(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
+  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!proj) throw new Error('Project not found: ' + pid);
+  const progressMethod = normalizeProgressMethod_(proj.Progress_Method);
   const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
+    .map(s => ({
+      id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name,
+      measurementMethod: s.Progress_Measurement_Method || '', targetQty: Number(s.Target_Quantity) || 0,
+      actualQty: Number(s.Actual_Quantity) || 0, uom: s.Unit_Of_Measure || '',
+      actualPct: getEffectiveExecutionProgress_(s, 'ACTIVITY', progressMethod).progress
+    }));
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 && Number(a.Actual_Progress || 0) < 100)
-    .map(a => ({
-      id: a.Activity_ID,
-      name: a.Activity_Name,
-      mainWbsId: a.Main_WBS_ID,
-      subWbsId: a.Sub_WBS_ID,
-      targetQty: Number(a.Target_Quantity) || 0,
-      actualQty: Number(a.Actual_Quantity) || 0,
-      uom: a.Unit_Of_Measure || '',
-      actualPct: Number(a.Actual_Progress) || 0,
-      status: a.Status || 'Not Started'
-    }));
-
-  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    .map(a => {
+      const effectiveProgress = getEffectiveTaskActualProgress_(a, progressMethod);
+      return {
+        id: a.Activity_ID,
+        name: a.Activity_Name,
+        mainWbsId: a.Main_WBS_ID,
+        subWbsId: a.Sub_WBS_ID,
+        targetQty: Number(a.Target_Quantity) || 0,
+        actualQty: Number(a.Actual_Quantity) || 0,
+        uom: a.Unit_Of_Measure || '',
+        measurementMethod: a.Progress_Measurement_Method || '',
+        actualPct: effectiveProgress,
+        status: a.Status || 'Not Started'
+      };
+    })
+    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.status).trim()) !== -1 && Number(a.actualPct) < 100);
 
   const progPerms = progCtx.permissions['Progress'] || {};
   const wkPerms = progCtx.permissions['Weekly_Reports'] || {};
@@ -3759,7 +3769,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
       Overall_Planned_Progress: Number(proj.Overall_Planned_Progress) || 0,
       Overall_Actual_Progress: Number(proj.Overall_Actual_Progress) || 0,
       Project_Status: proj.Project_Status,
-      Project_Health: proj.Project_Health
+      Project_Health: proj.Project_Health,
+      Progress_Method: progressMethod,
+      Rollup_Weight_Basis: getProjectRollupWeightBasis_(proj)
     } : null,
     logs: logs,
     weeklyReports: weeklyReports,
