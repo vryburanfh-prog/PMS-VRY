@@ -1172,3 +1172,7 @@ SI-D13's expanded composite surface now includes Project Reference Names (employ
 ## SI-D14 — Task permission key mismatch
 
 New High finding: Code.gs calls `assertPermission_('Task', ...)` and reads `ctx.permissions['Task']`, but Security.gs SYSTEM_MODULES contains `Schedule_Activities` and no `Task`. Non-Administrator Task create/edit is denied; Task editor UI capability flags are false for all roles. Proposed alias Task → Schedule_Activities requires policy confirmation. Add all-six-role API/UI regression tests before code change. Defect count 14 (1 Critical, 7 High, 5 Medium, 1 Low). No implementation authorized.
+
+### SI-D14 static permission-key cross-check — 2026-12-19
+
+A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
