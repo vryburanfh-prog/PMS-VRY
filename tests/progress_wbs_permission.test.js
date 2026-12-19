@@ -62,8 +62,9 @@ test('Progress and WBS lookup reads proceed when both source permissions are gra
     assertPermission_: () => ctx,
     assertCompositeSourcePermissions_: composite,
     normalizeRoleName_: role => role,
+    normalizeProgressMethod_: method => method || 'Approved Activity Weights',
     getTableRecords_: table => { reads.push(table); return []; },
-    findRecordRowById_: () => null
+    findRecordRowById_: () => ({ Project_ID: 'P1', Progress_Method: 'Approved Activity Weights', Rollup_Weight_Basis: 'LEGACY_COMPATIBILITY' })
   });
   const result = endpoint('P1');
   assert.equal(result.success, true);
