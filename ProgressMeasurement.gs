@@ -1,0 +1,119 @@
+/**
+ * WP-SI03 Progress Measurement — versioned, dependency-free domain helpers.
+ *
+ * These helpers are pure so the calculation and schema compatibility contracts
+ * can be regression-tested without Apps Script services or live spreadsheets.
+ */
+
+var PMS_PROGRESS_MEASUREMENT_METHODS_ = {
+  LEGACY: 'LEGACY_COMPATIBILITY',
+  QUANTITY: 'QUANTITY',
+  MANUAL: 'MANUAL_PERCENT',
+  MILESTONE: 'MILESTONE_BINARY',
+  LOE: 'LEVEL_OF_EFFORT'
+};
+
+var PMS_PROGRESS_ROLLUP_BASES_ = {
+  LEGACY: 'LEGACY_COMPATIBILITY',
+  TECHNICAL: 'TECHNICAL_WBS_WEIGHT',
+  MANUAL: 'MANUAL_WBS_WEIGHT'
+};
+
+var PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ = {
+  Projects: ['Rollup_Weight_Basis'],
+  Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
+  Task: ['Progress_Measurement_Method'],
+  Progress_Updates: ['Evidence_Reference']
+};
+
+function getProgressMeasurementMethod_(record) {
+  var value = String(record && record.Progress_Measurement_Method || '').trim().toUpperCase();
+  return value || PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY;
+}
+
+function validateProgressMeasurement_(record, entityType, options) {
+  var item = record || {};
+  var kind = String(entityType || '').trim().toUpperCase();
+  var method = getProgressMeasurementMethod_(item);
+  var opts = options || {};
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) return { valid: true, method: method, legacy: true };
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.LOE) {
+    return { valid: false, method: method, code: 'LOE_NOT_ENABLED', message: 'Level of Effort is reserved and is not enabled until a time-phased earning profile and calendar contract are implemented.' };
+  }
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE && kind !== 'TASK') {
+    return { valid: false, method: method, code: 'MILESTONE_TASK_ONLY', message: 'Binary milestone measurement is supported only for Task execution steps.' };
+  }
+  if (![PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY, PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL, PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE].includes(method)) {
+    return { valid: false, method: method, code: 'UNKNOWN_MEASUREMENT_METHOD', message: 'Select a supported progress measurement method.' };
+  }
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY) {
+    var target = item.Target_Quantity === '' || item.Target_Quantity == null ? NaN : Number(item.Target_Quantity);
+    var actual = item.Actual_Quantity === '' || item.Actual_Quantity == null ? NaN : Number(item.Actual_Quantity);
+    var unit = String(item.Unit_Of_Measure || '').trim();
+    if (!Number.isFinite(target) || target <= 0) return { valid: false, method: method, code: 'INVALID_QUANTITY_TARGET', message: 'Quantity measurement requires a finite target quantity greater than zero.' };
+    if (!Number.isFinite(actual) || actual < 0) return { valid: false, method: method, code: 'INVALID_ACTUAL_QUANTITY', message: 'Quantity measurement requires a finite, non-negative actual quantity.' };
+    if (!unit) return { valid: false, method: method, code: 'MISSING_UNIT_OF_MEASURE', message: 'Quantity measurement requires a unit of measure.' };
+    if (actual > target) return { valid: false, method: method, code: 'ACTUAL_EXCEEDS_TARGET', message: 'Actual quantity exceeds the approved target. Revise the approved target/scope before accepting this quantity.' };
+    return { valid: true, method: method, progress: Number(((actual / target) * 100).toFixed(2)), target: target, actual: actual, unit: unit };
+  }
+  var pct = item.Actual_Progress === '' || item.Actual_Progress == null ? NaN : Number(item.Actual_Progress);
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) return { valid: false, method: method, code: 'INVALID_PROGRESS_PERCENT', message: 'Approved progress must be a finite value from 0 to 100.' };
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE && pct !== 0 && pct !== 100) {
+    return { valid: false, method: method, code: 'MILESTONE_BINARY_ONLY', message: 'Binary milestone progress must be exactly 0% or 100%.' };
+  }
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE && pct === 100 && !opts.evidenceApproved) {
+    return { valid: false, method: method, code: 'MILESTONE_EVIDENCE_REQUIRED', message: 'A binary milestone earns 100% only after supporting evidence has been approved.' };
+  }
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL && opts.requireEvidence && !String(opts.evidenceReference || '').trim() && !String(opts.notes || '').trim()) {
+    return { valid: false, method: method, code: 'MANUAL_EVIDENCE_REQUIRED', message: 'Manual progress requires a reason and supporting evidence reference or notes.' };
+  }
+  return { valid: true, method: method, progress: pct };
+}
+
+function getEffectiveExecutionProgress_(record, entityType, legacyProgressMethod, options) {
+  var validation = validateProgressMeasurement_(record, entityType, options);
+  if (!validation.valid) return { available: false, valid: false, method: validation.method, reason: validation.message, code: validation.code };
+  if (validation.legacy) {
+    var raw = Math.max(0, Math.min(100, Number(record && record.Actual_Progress) || 0));
+    if (String(record && record.Status || '').trim() === 'Completed' && raw === 0) raw = 100;
+    if (String(entityType || '').toUpperCase() === 'TASK' && typeof getEffectiveTaskActualProgress_ === 'function') {
+      raw = getEffectiveTaskActualProgress_(Object.assign({}, record, { Progress_Measurement_Method: '' }), legacyProgressMethod);
+    }
+    return { available: true, valid: true, legacy: true, method: validation.method, progress: raw };
+  }
+  return { available: true, valid: true, legacy: false, method: validation.method, progress: validation.progress };
+}
+
+function getProjectRollupWeightBasis_(project) {
+  var value = String(project && project.Rollup_Weight_Basis || '').trim().toUpperCase();
+  return value || PMS_PROGRESS_ROLLUP_BASES_.LEGACY;
+}
+
+function getApprovedTechnicalWbsWeight_(record, isActivity) {
+  var raw = record && (isActivity ? record.Activity_Weight : record.WBS_Weight);
+  var value = raw === '' || raw == null ? NaN : Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : NaN;
+}
+
+/**
+ * Strict schema-v2 -> v3 row adapter. It accepts only the exact v2 header
+ * sequence (current v3 headers with the documented appended fields removed).
+ * It maps by header name and adds blanks only for new v3 fields.
+ */
+function mapSchemaV2RowsToV3_(tabName, sourceHeaders, sourceRows, currentHeaders) {
+  var additions = PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[String(tabName || '')];
+  if (!additions || !Array.isArray(sourceHeaders) || !Array.isArray(currentHeaders)) {
+    return { valid: false, code: 'UNSUPPORTED_SCHEMA_ADAPTER' };
+  }
+  var expectedV2 = currentHeaders.slice(0, currentHeaders.length - additions.length);
+  if (sourceHeaders.length !== expectedV2.length || sourceHeaders.some(function(header, index) { return header !== expectedV2[index]; })) {
+    return { valid: false, code: 'SCHEMA_V2_HEADER_MISMATCH' };
+  }
+  var mapped = (sourceRows || []).map(function(row) {
+    return currentHeaders.map(function(header) {
+      var index = sourceHeaders.indexOf(header);
+      return index < 0 ? '' : row[index];
+    });
+  });
+  return { valid: true, sourceVersion: 2, destinationVersion: 3, headers: currentHeaders.slice(), rows: mapped, addedFields: additions.slice() };
+}
