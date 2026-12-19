@@ -474,6 +474,19 @@ function deriveEmptyWbsParentStatus_(currentStatus) {
     : 'Not Started';
 }
 
+/**
+ * Canonical progress-method projection. "Approved Task Weights" is accepted
+ * as a historical alias for "Approved Activity Weights"; callers must not
+ * rewrite the persisted legacy value unless the user selects a genuinely
+ * different weighting method.
+ */
+function normalizeProgressMethod_(value) {
+  const raw = String(value || 'Approved Activity Weights').trim();
+  return raw.toLowerCase() === 'approved task weights'
+    ? 'Approved Activity Weights'
+    : raw;
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
@@ -482,7 +495,7 @@ function recalculateProjectProgressEngine_(projectId) {
   // Preserve the project's existing Progress_Method setting and behavior.
   // The roll-up hierarchy is two-tier: Main WBS -> Sub WBS -> Activities,
   // with direct activities also allowed under Main WBS.
-  const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
+  const method = normalizeProgressMethod_(project.Progress_Method);
 
   const mainWbsList = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID).trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
