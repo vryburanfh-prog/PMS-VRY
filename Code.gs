@@ -8771,7 +8771,7 @@ function buildDatabaseImportPreflight_(source, target) {
       severity: 'WARNING', code: code, tab: tab || '', message: message || '', count: Number(count) || 0
     });
   }
-  function blank(value) { return value === '' || value === null || value === undefined; }
+  function blank(value) { return value === null || value === undefined || (typeof value === 'string' && value.trim() === '') || value === ''; }
   function validIsoDate(value) {
     if (value instanceof Date) return !isNaN(value.getTime());
     var text = String(value == null ? '' : value).trim();
@@ -9036,13 +9036,7 @@ function buildDatabaseImportPreflight_(source, target) {
       Approval_Status: ['Pending Submission', 'Submitted', 'Under Review', 'Approved', 'Approved with Conditions', 'Rejected'],
       Priority: ['Low', 'Medium', 'High', 'Critical']
     };
-    var datesByTab = {};
-    datesByTab[DB_CONFIG.TABS.MILESTONES] = ['Baseline_Date', 'Forecast_Date', 'Actual_Date'];
-    datesByTab[DB_CONFIG.TABS.DELIVERABLES] = ['Internal_Submission_Date', 'Client_Submission_Date', 'Actual_Submission_Date'];
-    datesByTab[DB_CONFIG.TABS.PERMITS] = ['Submission_Date', 'Expected_Approval_Date', 'Actual_Approval_Date', 'Validity_Start_Date', 'Expiration_Date'];
-    datesByTab[DB_CONFIG.TABS.RISKS] = ['Target_Resolution_Date'];
-    datesByTab[DB_CONFIG.TABS.ISSUES] = ['Due_Date', 'Resolution_Date'];
-    datesByTab[DB_CONFIG.TABS.APPROVALS] = ['Submission_Date', 'Required_Approval_Date', 'Actual_Approval_Date'];
+    // Date validation is centralized in dateFieldsByTab above.
     Object.keys(requiredByTab).forEach(function(tabName) {
       (recordsByTab[tabName] || []).forEach(function(row) {
         (requiredByTab[tabName] || []).forEach(function(field) {
@@ -9052,9 +9046,6 @@ function buildDatabaseImportPreflight_(source, target) {
           var value = String(row[field] == null ? '' : row[field]).trim();
           var allowed = enumsByTab[tabName][field];
           if (value && allowed.indexOf(value) === -1) addIssue('INVALID_ENUM_VALUE', tabName, row._importRow, field, 'Field contains a value outside the supported UI/API enumeration.', value);
-        });
-        (datesByTab[tabName] || []).forEach(function(field) {
-          if (!validIsoDate(row[field])) addIssue('INVALID_DATE_VALUE', tabName, row._importRow, field, 'Date must be a valid calendar date.', row[field]);
         });
         if (tabName === DB_CONFIG.TABS.RISKS) {
           ['Probability', 'Impact_Level'].forEach(function(field) {
