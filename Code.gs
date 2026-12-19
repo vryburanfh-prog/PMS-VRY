@@ -3101,6 +3101,7 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
+    allActivities: allActivities,
     dependencies: dependencies
   };
 
@@ -3787,7 +3788,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
       actualPct: getEffectiveExecutionProgress_(s, 'ACTIVITY', progressMethod).progress
     }));
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  const allActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(a => {
       const effectiveProgress = getEffectiveTaskActualProgress_(a, progressMethod);
@@ -3803,8 +3804,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
         actualPct: effectiveProgress,
         status: a.Status || 'Not Started'
       };
-    })
-    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.status).trim()) !== -1 && Number(a.actualPct) < 100);
+    });
+  const activities = allActivities.filter(a =>
+    ['Not Started', 'In Progress'].indexOf(String(a.status).trim()) !== -1 && Number(a.actualPct) < 100);
 
   const progPerms = progCtx.permissions['Progress'] || {};
   const wkPerms = progCtx.permissions['Weekly_Reports'] || {};
