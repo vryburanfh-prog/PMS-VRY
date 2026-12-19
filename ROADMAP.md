@@ -1575,3 +1575,11 @@ Current physical schema constraints: Task has Target_Quantity, Actual_Quantity a
 The source-to-consumer trace now includes SI03-G28 and SI03-G29. Client Presentation generation reads raw Task `Actual_Progress` rather than the shared effective quantity-derived projection used by Project Overview/Gantt. The Progress Log data API filters candidate Tasks and displays raw `Actual_Progress`, so a quantity-derived-complete Task may remain selectable and display inconsistently. Both are confirmed source-level consumer parity gaps and must be included in regression coverage. See `WP-SI03_SCHEDULING_GANTT_AUDIT.md` and `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`.
 
 Current SI03 findings: G01–G29. No application source/schema behavior has changed. Continue the remaining PMO/Portfolio/financial and export trace, then finalize the minimum compatibility/schema proposal before source implementation.
+
+## WP-SI03 source-consumer checkpoint — 2026-12-19
+
+The approved Integrated Progress Measurement & Project Controls Standard is binding for WP-SI03. The source trace now covers the progress projection, Progress_Updates approval/application, Project Overview, Gantt, Portfolio KPI, Executive Dashboard, PMO_Snapshots, Project_Baselines, Weekly_Reports, Financial_Monitoring and the relevant database headers.
+
+New findings SI03-G28–G33 are recorded in `WP-SI03_SCHEDULING_GANTT_AUDIT.md` and `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`. Key conclusions: Portfolio average progress is an equal-weighted mean of project percentages; Executive Dashboard and PMO snapshots are operational aggregate views, not EVM; current schedule baselines do not freeze progress method/weight policy or a time-phased financial baseline; Weekly Reports are historical submitted snapshots; and Project Overview/Gantt combine stored parent values with derived Task progress.
+
+**Next gate:** produce the minimum additive measurement-method, roll-up-weight, status-date and baseline-policy data/API contract; map import/restore, permissions, audit and all consumer compatibility; then implement only after the design is internally reconciled. No WP-SI03 source/schema behavior has changed. WBS-LEAF-05 regression/reconciliation remains tracked separately and must not be mistaken for SI03 closure.
