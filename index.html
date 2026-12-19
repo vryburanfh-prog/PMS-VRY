@@ -2987,8 +2987,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     let GANTT_QUICK_EDIT_RETURN_FOCUS_ = null;
     let GANTT_QUICK_EDIT_RECORD_TYPE_ = 'TASK';
+    let GANTT_QUICK_EDIT_MEASURED_ = false;
     function prepareGanttQuickEditPanel_(recordType, title) {
       GANTT_QUICK_EDIT_RECORD_TYPE_ = recordType;
+      GANTT_QUICK_EDIT_MEASURED_ = false;
+      const actualInput = document.getElementById('ge-actual');
+      if (actualInput) actualInput.disabled = false;
       document.getElementById('ge-title').textContent = title;
       document.getElementById('ge-task-date-fields').classList.toggle('hidden', recordType === 'LEAF_ACTIVITY');
       document.getElementById('ge-task-critical-field').classList.toggle('hidden', recordType === 'LEAF_ACTIVITY');
@@ -3006,7 +3010,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('ge-b-end').value = act.Baseline_Finish_Date || '';
       document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || act.Baseline_Finish_Date || '';
       document.getElementById('ge-planned').value = act.Planned_Progress || 0;
-      document.getElementById('ge-actual').value = act.Actual_Progress || 0;
+      GANTT_QUICK_EDIT_MEASURED_ = Boolean(String(act.Progress_Measurement_Method || '').trim());
+      document.getElementById('ge-actual').value = act.Effective_Actual_Progress ?? act.Actual_Progress ?? 0;
+      document.getElementById('ge-actual').disabled = GANTT_QUICK_EDIT_MEASURED_;
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
 
       const panel = document.getElementById('gantt-edit-panel');
@@ -3029,7 +3035,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('ge-id').value = activity.Sub_WBS_ID;
       prepareGanttQuickEditPanel_('LEAF_ACTIVITY', `Quick Edit — Leaf Activity ${activity.Sub_WBS_ID}: ${activity.Task_Name}`);
       document.getElementById('ge-planned').value = activity.Planned_Progress || 0;
-      document.getElementById('ge-actual').value = activity.Actual_Progress || 0;
+      GANTT_QUICK_EDIT_MEASURED_ = Boolean(String(activity.Progress_Measurement_Method || '').trim());
+      document.getElementById('ge-actual').value = activity.Effective_Actual_Progress ?? activity.Actual_Progress ?? 0;
+      document.getElementById('ge-actual').disabled = GANTT_QUICK_EDIT_MEASURED_;
       document.getElementById('ge-critical').checked = false;
 
       const panel = document.getElementById('gantt-edit-panel');
@@ -3054,16 +3062,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const actId = document.getElementById('ge-id').value;
       const isLeafActivity = GANTT_QUICK_EDIT_RECORD_TYPE_ === 'LEAF_ACTIVITY';
       const updates = isLeafActivity ? {
-        Planned_Progress: document.getElementById('ge-planned').value,
-        Actual_Progress: document.getElementById('ge-actual').value
+        Planned_Progress: document.getElementById('ge-planned').value
       } : {
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
         Forecast_Finish_Date: document.getElementById('ge-f-end').value,
         Planned_Progress: document.getElementById('ge-planned').value,
-        Actual_Progress: document.getElementById('ge-actual').value,
         Is_Critical: document.getElementById('ge-critical').checked
       };
+      if (!GANTT_QUICK_EDIT_MEASURED_) updates.Actual_Progress = document.getElementById('ge-actual').value;
 
       const request = PMS_SERVER_RUN
         .withSuccessHandler(res => {
