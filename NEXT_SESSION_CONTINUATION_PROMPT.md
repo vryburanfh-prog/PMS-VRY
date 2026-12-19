@@ -1933,3 +1933,9 @@ Critical items to preserve:
 
 **Next concrete action:** prepare a consolidated defect-to-field-to-consumer register and evidence-backed decision package. Do not implement fixes until the complete audit and decisions are reviewed.
 
+## WP-SI02 consolidated defect register checkpoint — 2026-12-19
+
+Read `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md` before any implementation planning. It contains 20 provisional findings with affected fields, source consumers, priorities, evidence, test gaps and proposed decisions.
+
+Next action is to prepare a separate remediation decision package. Keep source/schema changes blocked until the user explicitly approves the package. Do not interpret the register's proposed responses as authorization.
+
