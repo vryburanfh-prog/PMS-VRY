@@ -313,3 +313,132 @@ test('Project snapshot calculator uses portfolio totals only for explicit portfo
   assert.match(calculator, /\} else \{/);
   assert.doesNotMatch(calculator, /budget === 0 && actual === 0/);
 });
+
+
+function loadExecutiveDashboardFixture(options = {}) {
+  const reads = [];
+  const ctx = {
+    isGlobalViewer: true,
+    isAdmin: false,
+    assignedProjectIds: [],
+    userEmail: 'viewer@example.test',
+    permissions: {
+      Financial_Monitoring: { view: options.canViewFinancial !== false },
+      Procurement_Logistics: { view: true }
+    }
+  };
+  const data = {
+    Projects: options.projects || [
+      { Project_ID: 'PRJ-1', Project_Name: 'Project One', Overall_Actual_Progress: 0 },
+      { Project_ID: 'PRJ-2', Project_Name: 'Project Two', Overall_Actual_Progress: 0 }
+    ],
+    Team_Workload: [],
+    Financial_Monitoring: options.financialRows || [],
+    Procurement_Logistics: options.procurementRows || [],
+    Progress_Logs: [],
+    Weekly_Reports: [],
+    Audit_Logs: []
+  };
+  const names = {
+    projects: 'Projects', workload: 'Team_Workload', financials: 'Financial_Monitoring',
+    procurement: 'Procurement_Logistics', progress: 'Progress_Logs', weekly: 'Weekly_Reports', audit: 'Audit_Logs'
+  };
+  const summarize = loadFunction(code, 'summarizePhase10CommittedAmounts_');
+  const dashboard = loadFunction(code, 'apiGetExecutiveDashboardData', {
+    assertPermission_: () => ctx,
+    assertCompositeSourcePermissions_: () => {},
+    resolvePhase11TabName_: kind => names[kind],
+    safePhase11Records_: name => { reads.push(name); return data[name] || []; },
+    getPhase10StorageContract_: () => ({ headers: options.financialHeaders || ['Financial_ID', 'Project_ID', 'Committed_Amount'] }),
+    summarizePhase10CommittedAmounts_: summarize,
+    buildExecutiveReportText_: () => 'report'
+  });
+  return { result: dashboard(options.projectId || ''), reads };
+}
+
+test('Financial committed aggregation uses canonical or approved legacy Financial headers only', () => {
+  const summarize = loadFunction(code, 'summarizePhase10CommittedAmounts_');
+  const canonical = summarize([{ Committed_Amount: 0 }, { Committed_Amount: 25.5 }], ['Financial_ID', 'Committed_Amount']);
+  assert.equal(canonical.available, true);
+  assert.equal(canonical.total, 25.5);
+
+  const legacy = summarize([{ Committed_Amount: 40 }], ['Financial_Record_ID', 'Committed_Cost']);
+  assert.equal(legacy.available, true);
+  assert.equal(legacy.total, 40);
+
+  const missing = summarize([{ Committed_Amount: 40 }], ['Financial_ID', 'Project_ID']);
+  assert.equal(missing.available, false);
+  assert.equal(missing.total, null);
+  assert.equal(missing.reason, 'FIELD_NOT_PRESENT');
+
+  const conflict = summarize([{ Committed_Amount: 40, _phase10AliasConflicts: [{ canonical: 'Committed_Amount', legacy: 'Committed_Cost' }] }], ['Committed_Amount', 'Committed_Cost']);
+  assert.equal(conflict.available, false);
+  assert.equal(conflict.total, null);
+  assert.equal(conflict.reason, 'ALIAS_CONFLICT');
+
+  const invalid = summarize([{ Committed_Amount: 'not-a-number' }], ['Committed_Amount']);
+  assert.equal(invalid.available, false);
+  assert.equal(invalid.reason, 'NON_NUMERIC_VALUE');
+});
+
+test('Executive project rows and portfolio summary expose committed amounts from Financial_Monitoring only', () => {
+  const fixture = loadExecutiveDashboardFixture({
+    financialRows: [
+      { Project_ID: 'PRJ-1', Budget_Amount: 100, Committed_Amount: 25, Actual_Spend: 10 },
+      { Project_ID: 'PRJ-2', Budget_Amount: 200, Committed_Amount: 40, Actual_Spend: 20 }
+    ],
+    procurementRows: [{ Project_ID: 'PRJ-1', Committed_Amount: 999999 }]
+  });
+  assert.equal(fixture.result.projectRows[0].Committed_Amount, 25);
+  assert.equal(fixture.result.projectRows[1].Committed_Amount, 40);
+  assert.equal(fixture.result.summary.portfolioCommitted, 65);
+  assert.equal(fixture.result.summary.committedAvailable, true);
+  assert.equal(fixture.result.moduleVisibility.committed, true);
+});
+
+test('Executive committed summary distinguishes missing headers and conflicting aliases from zero', () => {
+  const missing = loadExecutiveDashboardFixture({
+    financialHeaders: ['Financial_ID', 'Project_ID', 'Budget_Amount', 'Actual_Spend'],
+    financialRows: [{ Project_ID: 'PRJ-1', Budget_Amount: 100, Committed_Amount: 0, Actual_Spend: 10 }]
+  });
+  assert.equal(missing.result.projectRows[0].Committed_Amount, null);
+  assert.equal(missing.result.projectRows[0].Committed_Available, false);
+  assert.equal(missing.result.summary.portfolioCommitted, null);
+  assert.equal(missing.result.summary.committedAvailable, false);
+
+  const conflict = loadExecutiveDashboardFixture({
+    financialHeaders: ['Financial_ID', 'Project_ID', 'Committed_Amount', 'Committed_Cost'],
+    financialRows: [{ Project_ID: 'PRJ-1', Committed_Amount: 25, Committed_Cost: 30,
+      _phase10AliasConflicts: [{ canonical: 'Committed_Amount', legacy: 'Committed_Cost' }] }]
+  });
+  assert.equal(conflict.result.projectRows[0].Committed_Amount, null);
+  assert.equal(conflict.result.summary.portfolioCommitted, null);
+  assert.equal(conflict.result.summary.committedUnavailableReason, 'ALIAS_CONFLICT');
+});
+
+test('Executive committed values remain unavailable and Financial_Monitoring is not read without view permission', () => {
+  const fixture = loadExecutiveDashboardFixture({ canViewFinancial: false, financialRows: [{ Project_ID: 'PRJ-1', Committed_Amount: 99 }] });
+  assert.equal(fixture.result.projectRows[0].Committed_Amount, null);
+  assert.equal(fixture.result.summary.portfolioCommitted, null);
+  assert.equal(fixture.result.summary.committedUnavailableReason, 'PERMISSION_DENIED');
+  assert.equal(fixture.reads.includes('Financial_Monitoring'), false);
+});
+
+test('PMO snapshot preserves unavailable committed values and reports them as unavailable in templates', () => {
+  const compute = loadSnapshotMetrics({
+    projectRows: [{ Project_ID: 'PRJ-1', Budget_Amount: 100, Committed_Amount: null, Committed_Available: false, Actual_Spend: 50 }],
+    summary: { portfolioBudget: 100, portfolioCommitted: null, committedAvailable: false, portfolioActual: 50, portfolioVariance: 50 }
+  });
+  assert.equal(compute('PRJ-1').totalCommitted, null);
+  assert.equal(compute('').totalCommitted, null);
+
+  const template = loadFunction(html, 'buildPhase19TemplateText_');
+  const text = template('financial', { totalBudget: 100, totalCommitted: null, totalActual: 50, budgetVariance: 50 }, 'PRJ-1');
+  assert.match(text, /Committed Spend:\s+Unavailable/);
+  assert.match(html, /Current Committed/);
+  assert.match(html, /s\.Total_Committed === null/);
+});
+
+test('Core Apps Script source parses after Financial committed aggregation changes', () => {
+  assert.doesNotThrow(() => new vm.Script(code, { filename: 'Code.gs' }));
+});
