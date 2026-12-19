@@ -333,3 +333,7 @@ Gantt reads active WBS records, active Schedule_Dependencies and saved baseline 
 ## Project progress second-writer finding — 2026-12-19
 
 Project Register currently permits direct edits to Projects.Overall_Planned_Progress and Projects.Overall_Actual_Progress. The API writes these values without invoking the WBS engine unless Progress_Method changes and lacks server-side range validation. Multiple downstream consumers then treat these stored fields as current Project progress. This is a high-priority source-of-truth breach against the approved single WBS roll-up contract. Decide read-only presentation versus an explicitly governed override before correction; no change made.
+
+## Progress-method naming normalization — 2026-12-19
+
+The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
