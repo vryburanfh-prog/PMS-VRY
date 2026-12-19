@@ -148,7 +148,7 @@ test('Project pre-archive status is recovered only from the latest archive event
   const rows = [
     { Module_Name: 'Projects', Record_ID: 'PRJ-1', Action: 'ARCHIVE_PROJECT', Timestamp: '2026-01-01T00:00:00Z', Previous_Value: JSON.stringify({ Project_Status: 'On Hold' }), Updated_Value: '{}' },
     { Module_Name: 'Projects', Record_ID: 'PRJ-1', Action: 'RESTORE_PROJECT', Timestamp: '2026-01-02T00:00:00Z', Previous_Value: '{}', Updated_Value: '{}' },
-    { Module_Name: 'Projects', Record_ID: 'PRJ-2', Action: 'PROJECT_ARCHIVE_PARTIAL_FAILURE', Timestamp: '2026-01-03T00:00:00Z', Previous_Value: '', Updated_Value: JSON.stringify({ Action: 'ARCHIVE_PROJECT', Persisted_Is_Archived: true, Previous_Project_Status: 'Completed' }) }
+    { Module_Name: 'Projects', Record_ID: 'PRJ-2', Action: 'PROJECT_ARCHIVE_PARTIAL_FAILURE', Timestamp: '2026-01-03T00:00:00Z', Previous_Value: '', Updated_Value: JSON.stringify({ Action: 'ARCHIVE_PROJECT', Persisted_Is_Archived: true, Write_Outcome: 'REQUESTED_STATE_PERSISTED', Previous_Project_Status: 'Completed' }) }
   ];
   const getStatus = loadFunction(code, 'getProjectPreArchiveStatusFromAudit_', {
     DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
