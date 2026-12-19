@@ -1,0 +1,78 @@
+# WP-SI01 — SI-D01 Canonical Procurement & Financial Mapping
+
+**Status:** Approved mapping baseline for source-only compatibility work — 2026-12-19  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Evidence:** `DatabaseSchema.gs`, `Code.gs`, `WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md`, sample workbook header inventory.  
+**Scope:** Static source mapping and regression design. The sample workbook is not proof of the live workbook's current headers.
+
+## 1. Approved principles
+
+1. Preserve the existing physical headers and all historical identifiers.
+2. Expose one canonical Phase 10 API model, with a storage adapter that detects the physical header set and maps only semantically equivalent fields.
+3. Never treat a missing physical header as permission to silently drop a required value. Return a clear schema-contract error before mutation if a required canonical field cannot be persisted safely.
+4. Do not invent equivalence between operational quantities, costs, statuses or narrative fields. Unmapped values must be reported as unsupported for that physical schema variant, not coerced.
+5. Financial identity must round-trip using the physical ID column that exists: prefer canonical `Financial_ID` when present; otherwise use legacy `Financial_Record_ID`. Reads must normalize either to API `Financial_ID`, while retaining the original physical key and detecting duplicates. Do not create a second identity column automatically.
+6. Source-level adapters and tests may be implemented on the approved branch. Adding headers, backfilling, rewriting IDs, or migrating live rows remains separately gated.
+
+## 2. Procurement mapping
+
+| Canonical API field | Existing physical field | Classification | Approved behavior |
+|---|---|---|---|
+| `Procurement_ID` | `Procurement_ID` | Exact identity | Read/write directly. |
+| `Project_ID` | `Project_ID` | Exact identity | Read/write directly; retain project ownership checks. |
+| `Main_WBS_ID` | `Related_Main_WBS_ID` | Candidate equivalent | Map only after confirming source usage treats both as the same Module reference; until verified in all consumers, expose as compatibility read and do not overwrite a populated legacy value with blank. |
+| `PO_Or_Reference` | `Purchase_Order_Number` | Partial semantic equivalent | Read as legacy fallback; write only when canonical field absent and payload is explicit. Preserve original purchase-order number. |
+| `Vendor_Or_Carrier` | `Supplier_Or_Vendor` | Partial semantic equivalent | Read as legacy fallback; do not discard distinction between supplier and carrier in historical data. |
+| `Item_Description` | `Item_Description` | Exact | Read/write directly. |
+| `Expected_Delivery_Date` | `Expected_Delivery_Date` | Exact | Read/write directly. |
+| `Remarks` | `Remarks` | Exact | Read/write directly. |
+| `Quantity` | `Required_Quantity`, `Ordered_Quantity`, `Delivered_Quantity`, `Outstanding_Quantity` | **Not equivalent** | No single-field mapping. Keep all stage quantities distinct; no aggregation or default selection. |
+| `Unit_Cost`, `Total_Cost` | No equivalent field in current manifest | **Unmapped** | Do not silently drop or derive from unrelated fields. Require canonical headers or an explicitly approved additive migration before enabling these writes on a legacy-only sheet. |
+| `Delivery_Status` | `Manufacturing_Status`, `Logistics_Status` | **Not equivalent without rule** | Preserve both legacy states; do not map one status to another or collapse manufacturing and logistics status. |
+| `Item_Category`, `Related_Sub_WBS_ID`, `Actual_Delivery_Date` | No canonical Phase 10 field | Legacy-only | Preserve on update; adapter must not blank or remove fields not supplied by canonical API. |
+
+## 3. Financial mapping
+
+| Canonical API field | Existing physical field | Classification | Approved behavior |
+|---|---|---|---|
+| `Financial_ID` | `Financial_Record_ID` | Legacy identity alias | Normalize legacy ID to API `Financial_ID`; update/delete using the actual physical ID header; detect missing/duplicate IDs. |
+| `Project_ID` | `Project_ID` | Exact | Read/write directly. |
+| `Cost_Category` | `Budget_Category` | Candidate equivalent | Read as legacy fallback; preserve original field. |
+| `Budget_Amount` | `Approved_Budget` | Candidate equivalent | Read as legacy fallback; preserve numeric value and zero distinctly from missing. |
+| `Actual_Spend` | `Actual_Expenditure` | Candidate equivalent | Read as legacy fallback; preserve numeric value and zero distinctly from missing. |
+| `Committed_Amount` | `Committed_Cost` | Candidate equivalent | Read as legacy fallback; do not infer from procurement commitments. |
+| `Financial_Status` | `Payment_Status` | **Not equivalent** | Payment progress is not overall financial health; keep separate and do not map. |
+| `Main_WBS_ID`, `Line_Item_Description` | No equivalent field in current manifest | **Unmapped** | Do not substitute Payment_Milestone or another field without a confirmed business rule. |
+| No direct canonical field | `Remaining_Budget`, `Forecast_Cost`, `Cost_Variance`, `Payment_Milestone` | Legacy-only | Preserve on update; retain for legacy portfolio/report consumers. |
+
+## 4. Storage adapter requirements
+
+- Determine available headers once per operation and build an explicit physical-field map; do not depend on column positions.
+- For updates, merge the canonical payload with the existing physical record so legacy-only fields not represented by the API are preserved.
+- Select the physical identity column using the exact available header (`Financial_ID` first, else `Financial_Record_ID`). Never generate an ID against a nonexistent header.
+- Read paths return canonical aliases without deleting the physical legacy keys; consumers must use the canonical projection while reports/exports retain raw legacy fields where compatibility requires it.
+- Validate that all required fields for the requested operation have a safe physical destination before the first write. If not, fail closed with the missing canonical fields and detected schema variant.
+- Use no automatic header append, rename, reorder, ID backfill, or data migration.
+- Audit records should include the actual physical tab and physical identity value; canonical API response may additionally return the normalized ID.
+
+## 5. Required regression matrix
+
+| Physical schema variant | Expected behavior |
+|---|---|
+| Canonical-only Phase 10 headers | Canonical create/read/update/delete round-trip. |
+| Legacy workbook headers | Read aliases; preserve legacy-only columns; permit only operations whose required fields have approved physical destinations; fail closed for unmapped required values. |
+| Mixed canonical + legacy headers | Canonical field wins when populated; legacy is fallback only; conflicting populated values are surfaced as a reconciliation discrepancy, never silently overwritten. |
+| Financial legacy identity only | Create, read, update and delete use `Financial_Record_ID`; API normalizes to `Financial_ID`. |
+| Both financial identity headers | Detect conflicting IDs; do not guess which identity is authoritative. |
+| Missing or duplicate identity header/value | Fail closed; no create/update/delete. |
+| Duplicate canonical/legacy alias values | Report mismatch; do not silently choose a winner where both are populated and differ. |
+| Historical raw report/export | Preserve access to all physical legacy fields; no historical row rewrite. |
+
+## 6. Unresolved semantic decisions
+
+The mapping above deliberately leaves quantity aggregation, status equivalence, WBS reference equivalence, procurement unit/total cost representation, and financial status/description fields unmapped pending source-wide consumer confirmation. The approved rule is to preserve rather than guess. A later additive schema proposal may address these fields, but it must include a dry-run reconciliation report, backup/restore plan and separate explicit approval.
+
+## 7. Acceptance boundary
+
+This document authorizes source-only adapter implementation and automated tests on the approved development branch. It does not authorize a live spreadsheet read/write, header change, migration, deployment, merge, or production action.
