@@ -123,3 +123,13 @@ The matrix explicitly preserves direct Module→Task, canonical Task dependency 
 
 This is source-observed first-pass coverage only. External/manual workbook consumers and full writer/reader parity remain open.
 
+## 10. Portfolio / Schedule Risk consumer findings
+
+See `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
+- Project Overview and Portfolio use current schema-v2 status/date names and source permission gates.
+- Schedule Risk reads date/status names that do not match current Activity, Milestones, Deliverables and Permits contracts; it reads Activity but not Task. It can miss actual forecast/baseline dates and Task-level deadlines.
+- Alert Thresholds uses Delivery_Status for open procurement while current Procurement fields keep Manufacturing_Status and Logistics_Status distinct; do not infer equivalence.
+- Phase 11/14/15/18/19/12 safe readers swallow source/schema errors as empty arrays, allowing successful “zero alerts/risks/snapshots” responses on unavailable data.
+- No dedicated Schedule Risk field mapping, Task coverage or safe-reader error-state regression test exists.
+
