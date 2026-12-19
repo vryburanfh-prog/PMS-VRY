@@ -7657,7 +7657,7 @@ function apiGetPresentationScopeOptions(projectId) {
   const risks = readSheetObjectsSafe_('Risks').filter(r => String(r.Project_ID) === pid);
 
   const decks = readSheetObjectsSafe_(CLIENT_DECKS_SHEET_)
-    .filter(d => String(d.Project_ID) === pid && String(d.Status || 'PUBLISHED') !== 'ARCHIVED')
+    .filter(d => String(d.Project_ID) === pid && String(d.Status || '').trim().toUpperCase() === 'PUBLISHED')
     .reverse()
     .map(d => ({
       deckId: d.Deck_ID,
