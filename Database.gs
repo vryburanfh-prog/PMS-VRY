@@ -1,8 +1,6 @@
 const DB_CONFIG = {
   TABS: {
     USERS: 'Users',
-    ESCALATIONS: 'Escalations',
-    CLIENT_PRESENTATIONS: 'Client_Presentations',
     AUTH_CREDENTIALS: 'Auth_Credentials',
     AUTH_SESSIONS: 'Auth_Sessions',
     ROLE_PERMISSIONS: 'Role_Permissions',
