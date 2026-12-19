@@ -96,14 +96,13 @@ The following is a review matrix, not an approved permission policy. "Current gu
 Add negative tests per source module and endpoint, including downstream Digest, Escalations and Snapshot paths. Test project-assigned and global viewers, and assert that denied source modules leak neither records nor derived counts/alerts.
 
 
-## 8. Task permission key reconciliation — SI-D14 proposal
+## 8. Task permission key — resolved source contract
 
-| Current contract | Proposed canonical contract | Required tests |
-|---|---|---|
-| API save authorization and UI capability flags request `Task`, which is absent from `SYSTEM_MODULES`. The role policy defines `Schedule_Activities`. | Treat `Task` as a legacy alias of `Schedule_Activities` at a single server-side normalization boundary, or replace all consumers with `Schedule_Activities`. Prefer one canonical key and avoid adding a second permission module. | For Administrator, Project Director, Project Manager, Assistant Project Manager, Management and Project Team Member: verify effective capability flags; verify role ceilings (Management read-only; Team Member create/edit subject to ownership; privileged roles according to ceiling); verify server-side create/edit accepts only permitted actions; verify denied role/action combinations remain denied. Add a static assertion that every module string passed to assertPermission_ or read from ctx.permissions resolves to SYSTEM_MODULES or a documented alias. |
+The canonical permission module is now `Task` throughout Security.gs, Code.gs and the WBS regression fixture. SI-D14 is closed as a source key mismatch. The remaining deployment dependency is inspection and controlled migration of any deployed Role_Permissions rows still keyed under the former name; no live workbook was touched. Regression must cover all six roles and the UI capability flags.
 
-**Approval gate:** confirm that the existing `Schedule_Activities` permission is the intended authorization for Task records. This is a policy mapping decision; no code or Role_Permissions rows are changed by this audit.
 
-### SI-D14 static permission-key cross-check — 2026-12-19
+## Canonical Task permission key adopted — 2026-12-19
 
-A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
+The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
+
+Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
