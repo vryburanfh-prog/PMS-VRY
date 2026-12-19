@@ -1093,3 +1093,8 @@ Progress Log submission is evidence-only; approval is a separate permission-gate
 ### Gantt / baseline / dependency trace
 
 Gantt uses current WBS records and active Schedule_Dependencies. Saved baselines are immutable revisioned snapshots used for baseline date comparison only. Task predecessor fields and Schedule_Dependencies are both persisted; the Task save path synchronizes them, but partial multi-write failure can leave them divergent. Stage-aware audit captures the Task/dependency state; a controlled reconciliation procedure remains to be designed.
+
+
+### Additional progress source-of-truth finding
+
+Project Register Add/Edit exposes Overall Planned/Actual Progress as editable fields. The API persists these directly and only recalculates when Progress_Method changes; it has no server-side range validation. This allows Project progress to bypass the WBS roll-up even though all major consumers treat the Project fields as current progress. Treat as a high-priority source-of-truth breach; decide read-only calculated outputs versus a separately governed override before implementation.
