@@ -211,3 +211,28 @@ test('Project Register UI removes direct progress inputs and preserves unknown l
   assert.match(html, /The stored method is not in the approved list/);
   assert.match(html, /if \(selectedProgressMethod\) payload\.Progress_Method = selectedProgressMethod/);
 });
+
+
+test('Blank Project Register method selection preserves an unknown historical value', () => {
+  let patch = null, rollupCalls = 0;
+  const before = { Project_ID: 'PRJ-1', Project_Name: 'Before', Progress_Method: 'Legacy Custom Weighting' };
+  const update = loadFunction(code, 'apiUpdateProjectLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    assertPermission_: () => ({ role: 'Project Manager' }),
+    assertNoProjectProgressOverrides_: noOverrides,
+    normalizeProgressMethod_: normalize,
+    assertValidProgressMethod_: validate,
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z',
+    findRecordRowById_: () => before,
+    updateRecordById_: (tab, idColumn, id, updates) => {
+      patch = Object.assign({}, updates);
+      return { previous: before, updated: Object.assign({}, before, updates) };
+    },
+    recalculateProjectProgressEngine_: () => { rollupCalls++; return {}; },
+    writeAuditLog_: () => {}
+  });
+  const result = update('PRJ-1', { Project_Name: 'After', Progress_Method: '' }, 'preserve legacy');
+  assert.equal(result.success, true);
+  assert.equal(patch.Progress_Method, undefined);
+  assert.equal(rollupCalls, 0);
+});
