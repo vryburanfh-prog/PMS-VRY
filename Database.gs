@@ -501,6 +501,159 @@ function assertValidProgressMethod_(value) {
   return method;
 }
 
+/**
+ * Shared, non-mutating WBS progress projection.
+ * This is the calculation/classification contract used by the roll-up engine,
+ * Project Overview and Gantt. It never writes derived values to source rows.
+ */
+function getWbsProgressWeight_(item, isActivity, method) {
+  if (method === 'Quantity-Based Accomplishment') {
+    const quantity = parseFloat(item && item.Target_Quantity);
+    if (!isNaN(quantity) && quantity > 0) return quantity;
+  }
+  if (method === 'Duration-Based Weighting') {
+    const duration = parseFloat(item && item.Baseline_Duration);
+    if (!isNaN(duration) && duration > 0) return duration;
+  }
+  const raw = parseFloat(item && item[isActivity ? 'Activity_Weight' : 'WBS_Weight']);
+  return (!isNaN(raw) && raw > 0) ? raw : 1;
+}
+
+function getEffectiveTaskActualProgress_(task, method) {
+  let actual = Math.min(100, Math.max(0, parseFloat(task && task.Actual_Progress) || 0));
+  if (method === 'Quantity-Based Accomplishment') {
+    const target = parseFloat(task && task.Target_Quantity) || 0;
+    const achieved = parseFloat(task && task.Actual_Quantity) || 0;
+    if (target > 0 && achieved > 0) actual = Math.min(100, Number(((achieved / target) * 100).toFixed(2)));
+  }
+  if (String(task && task.Status || '').trim() === 'Completed' && actual === 0) actual = 100;
+  return actual;
+}
+
+function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities) {
+  const method = normalizeProgressMethod_(project && project.Progress_Method);
+  const mains = mainWbsList || [];
+  const subsInput = subWbsList || [];
+  const tasksInput = activities || [];
+  const mainById = Object.create(null);
+  const subById = Object.create(null);
+  mains.forEach(function (main) { mainById[String(main.Main_WBS_ID || '').trim()] = main; });
+  const subs = subsInput.filter(function (sub) {
+    const parentId = String(sub.Parent_Main_WBS_ID || '').trim();
+    return Boolean(mainById[parentId]);
+  });
+  subs.forEach(function (sub) { subById[String(sub.Sub_WBS_ID || '').trim()] = sub; });
+
+  const tasksBySubId = Object.create(null);
+  const directTasksByMainId = Object.create(null);
+  const orphanTasks = [];
+  const validTasks = [];
+  tasksInput.forEach(function (task) {
+    const mainId = String(task.Main_WBS_ID || '').trim();
+    const subId = String(task.Sub_WBS_ID || '').trim();
+    if (!mainById[mainId]) {
+      orphanTasks.push({ activityId: String(task.Activity_ID || ''), mainWbsId: mainId, subWbsId: subId, reason: 'Missing, archived, or invalid Module parent' });
+      return;
+    }
+    if (!subId) {
+      if (!directTasksByMainId[mainId]) directTasksByMainId[mainId] = [];
+      directTasksByMainId[mainId].push(task);
+      validTasks.push(task);
+      return;
+    }
+    const sub = subById[subId];
+    if (!sub) {
+      orphanTasks.push({ activityId: String(task.Activity_ID || ''), mainWbsId: mainId, subWbsId: subId, reason: 'Missing, archived, or invalid Activity parent' });
+      return;
+    }
+    if (String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
+      orphanTasks.push({ activityId: String(task.Activity_ID || ''), mainWbsId: mainId, subWbsId: subId, reason: 'Activity parent belongs to a different Module' });
+      return;
+    }
+    if (!tasksBySubId[subId]) tasksBySubId[subId] = [];
+    tasksBySubId[subId].push(task);
+    validTasks.push(task);
+  });
+
+  const mainWeightById = Object.create(null);
+  const subWeightById = Object.create(null);
+  const activityWeightById = Object.create(null);
+  const activityProgressById = Object.create(null);
+  const basisTotal = mains.reduce(function (sum, item) { return sum + getWbsProgressWeight_(item, false, method); }, 0);
+  mains.forEach(function (main) {
+    const mainId = String(main.Main_WBS_ID || '').trim();
+    const mainWeight = method === 'Manually Approved WBS Weights'
+      ? Math.max(0, Number(main.WBS_Weight) || 0)
+      : (basisTotal > 0 ? getWbsProgressWeight_(main, false, method) / basisTotal * 100 : 0);
+    mainWeightById[mainId] = mainWeight;
+
+    const childSubs = subs.filter(function (sub) { return String(sub.Parent_Main_WBS_ID || '').trim() === mainId; });
+    const directTasks = directTasksByMainId[mainId] || [];
+    const peers = childSubs.map(function (item) { return { item: item, isActivity: false }; })
+      .concat(directTasks.map(function (item) { return { item: item, isActivity: true }; }));
+    const peerTotal = peers.reduce(function (sum, peer) {
+      return sum + (method === 'Manually Approved WBS Weights'
+        ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
+        : getWbsProgressWeight_(peer.item, peer.isActivity, method));
+    }, 0);
+    peers.forEach(function (peer) {
+      const rawWeight = method === 'Manually Approved WBS Weights'
+        ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
+        : getWbsProgressWeight_(peer.item, peer.isActivity, method);
+      const share = method === 'Manually Approved WBS Weights'
+        ? rawWeight / 100
+        : (peerTotal > 0 ? rawWeight / peerTotal : 0);
+      const assigned = mainWeight * share;
+      if (!peer.isActivity) {
+        const subId = String(peer.item.Sub_WBS_ID || '').trim();
+        subWeightById[subId] = assigned;
+        const childTasks = tasksBySubId[subId] || [];
+        const taskTotal = childTasks.reduce(function (sum, task) {
+          return sum + (method === 'Manually Approved WBS Weights'
+            ? Math.max(0, Number(task.Activity_Weight) || 0)
+            : getWbsProgressWeight_(task, true, method));
+        }, 0);
+        childTasks.forEach(function (task) {
+          const taskId = String(task.Activity_ID || '').trim();
+          const taskWeight = method === 'Manually Approved WBS Weights'
+            ? Math.max(0, Number(task.Activity_Weight) || 0)
+            : getWbsProgressWeight_(task, true, method);
+          const taskShare = method === 'Manually Approved WBS Weights'
+            ? taskWeight / 100
+            : (taskTotal > 0 ? taskWeight / taskTotal : 0);
+          activityWeightById[taskId] = assigned * taskShare;
+          activityProgressById[taskId] = getEffectiveTaskActualProgress_(task, method);
+        });
+      } else {
+        const taskId = String(peer.item.Activity_ID || '').trim();
+        activityWeightById[taskId] = assigned;
+        activityProgressById[taskId] = getEffectiveTaskActualProgress_(peer.item, method);
+      }
+    });
+  });
+
+  orphanTasks.forEach(function (orphan) {
+    const task = tasksInput.find(function (item) { return String(item.Activity_ID || '') === orphan.activityId; });
+    if (task) activityProgressById[orphan.activityId] = getEffectiveTaskActualProgress_(task, method);
+    activityWeightById[orphan.activityId] = 0;
+  });
+  return {
+    method: method,
+    mainWbs: mains,
+    subWbs: subs,
+    activities: tasksInput,
+    validActivities: validTasks,
+    tasksBySubId: tasksBySubId,
+    directTasksByMainId: directTasksByMainId,
+    orphanTasks: orphanTasks,
+    orphanTaskIds: orphanTasks.map(function (item) { return item.activityId; }),
+    mainWeightById: mainWeightById,
+    subWeightById: subWeightById,
+    activityWeightById: activityWeightById,
+    activityProgressById: activityProgressById
+  };
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
