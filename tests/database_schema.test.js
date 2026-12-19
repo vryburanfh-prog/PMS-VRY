@@ -36,7 +36,7 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
 test('schema defines 28 application-owned tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
-  assert.equal(schema.version, 2);
+  assert.equal(schema.version, 3);
   assert.equal(sandbox.PMS_DATABASE_SCHEMA_TEMPLATE_READY_, false);
   assert.equal(schema.tabs.length, 28);
   assert.deepEqual(
@@ -44,7 +44,14 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
     ['Projects', 'Module', 'Activity']
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers[0], 'Activity_ID');
-  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 421);
+  assert.ok(schema.tabs.find(tab => tab.name === 'Projects').headers.includes('Rollup_Weight_Basis'));
+  assert.deepEqual(
+    schema.tabs.find(tab => tab.name === 'Activity').headers.slice(-4),
+    ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure']
+  );
+  assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers.at(-1), 'Progress_Measurement_Method');
+  assert.equal(schema.tabs.find(tab => tab.name === 'Progress_Updates').headers.at(-1), 'Evidence_Reference');
+  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 428);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').headers.length, 13);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').required, false);
   assert.equal(schema.tabs.find(tab => tab.name === 'Escalations').required, false);
@@ -181,7 +188,7 @@ test('template generator creates a new spreadsheet from schema without reading a
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
   assert.equal(result.tabCount, 28);
-  assert.equal(result.headerCount, 421);
+  assert.equal(result.headerCount, 428);
   assert.equal(sandboxSheets.length, 28);
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Escalations');
