@@ -51,6 +51,12 @@ function fixture(options = {}) {
   };
   const run = loadExport({
     assertPermission_: (module, action, pid) => { events.push('permission:' + module); return ctx; },
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task' } },
+    getTableRecords_: () => [],
+    isTruthySheetFlag_: () => false,
+    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTasks: [] }),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: false, reason: 'NO_ACTIVE_MODULES', rollupWeightBasis: 'LEGACY_COMPATIBILITY' }),
+    getProjectRollupWeightBasis_: () => 'LEGACY_COMPATIBILITY',
     resolvePhase10PermCtx_: (action, pid, keys) => { events.push('phase10-permission:' + keys[0]); return ctx; },
     isPhase12AdminCtx_: () => true,
     resolvePhase12TabName_: key => key,
