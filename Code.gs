@@ -1174,6 +1174,92 @@ function apiArchiveProjectLocked_(projectId, archiveFlag, reason) {
 }
 
 /**
+ * Read-only reconciliation projection for the authoritative Schedule_Dependencies
+ * relation and the legacy Task.Predecessor_ID compatibility mirror.
+ * Conflicts are reported; this helper never chooses, repairs, or writes a relation.
+ */
+function buildScheduleDependencyProjection_(projectId, activities, dependencies) {
+  const pid = String(projectId || '').trim();
+  const tasks = (activities || []).filter(function (task) {
+    return String(task.Project_ID || '').trim() === pid && !isTruthySheetFlag_(task.Is_Archived);
+  });
+  const taskById = Object.create(null);
+  tasks.forEach(function (task) { taskById[String(task.Activity_ID || '').trim()] = task; });
+  const bySuccessor = Object.create(null);
+  const diagnostics = [];
+  (dependencies || []).filter(function (dependency) {
+    return String(dependency.Project_ID || '').trim() === pid && isActiveDependencyRecord_(dependency);
+  }).forEach(function (dependency) {
+    const predecessorId = String(dependency.Predecessor_ID || '').trim();
+    const successorId = String(dependency.Successor_ID || '').trim();
+    if (!successorId || !taskById[successorId]) {
+      diagnostics.push({ code: 'MISSING_OR_ARCHIVED_SUCCESSOR', successorId: successorId, predecessorId: predecessorId, dependencyId: String(dependency.Dependency_ID || '') });
+      return;
+    }
+    if (!bySuccessor[successorId]) bySuccessor[successorId] = [];
+    bySuccessor[successorId].push(dependency);
+  });
+
+  const relationBySuccessor = Object.create(null);
+  const statusBySuccessor = Object.create(null);
+  const reasonBySuccessor = Object.create(null);
+  const conflictBySuccessor = Object.create(null);
+  tasks.forEach(function (task) {
+    const taskId = String(task.Activity_ID || '').trim();
+    const legacyPredecessorId = String(task.Predecessor_ID || '').trim();
+    const edges = bySuccessor[taskId] || [];
+    let status = 'OK';
+    let reason = '';
+    let conflict = false;
+    if (edges.length > 1) {
+      status = 'MULTIPLE_ACTIVE_RELATIONS';
+      reason = 'More than one active Schedule_Dependencies row targets this Task. No relation was selected.';
+      conflict = true;
+      diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
+        dependencyIds: edges.map(function (edge) { return String(edge.Dependency_ID || ''); }) });
+    } else if (edges.length === 1) {
+      const edge = edges[0];
+      const predecessorId = String(edge.Predecessor_ID || '').trim();
+      const predecessor = taskById[predecessorId];
+      const type = String(edge.Dependency_Type || 'FS').trim().toUpperCase();
+      if (!predecessor || predecessorId === taskId || !['FS', 'SS', 'FF', 'SF'].includes(type)) {
+        status = 'INVALID_ACTIVE_RELATION';
+        reason = !predecessor ? 'The active predecessor is missing, archived, or outside this Project.'
+          : (predecessorId === taskId ? 'A Task cannot depend on itself.' : 'The active dependency type is unsupported.');
+        conflict = true;
+        diagnostics.push({ code: status, taskId: taskId, predecessorId: predecessorId,
+          dependencyId: String(edge.Dependency_ID || ''), reason: reason });
+      } else {
+        relationBySuccessor[taskId] = edge;
+        if (legacyPredecessorId && legacyPredecessorId !== predecessorId) {
+          status = 'TASK_MIRROR_MISMATCH';
+          reason = 'Schedule_Dependencies is authoritative; the legacy Task predecessor mirror differs.';
+          diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
+            normalizedPredecessorId: predecessorId, dependencyId: String(edge.Dependency_ID || '') });
+        }
+      }
+    } else if (legacyPredecessorId) {
+      status = 'LEGACY_MIRROR_ONLY';
+      reason = 'Task.Predecessor_ID is populated but no active Schedule_Dependencies relation exists. Reconcile before editing this Task dependency.';
+      conflict = true;
+      diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId });
+    }
+    statusBySuccessor[taskId] = status;
+    reasonBySuccessor[taskId] = reason;
+    conflictBySuccessor[taskId] = conflict;
+  });
+  return {
+    relationBySuccessor: relationBySuccessor,
+    statusBySuccessor: statusBySuccessor,
+    reasonBySuccessor: reasonBySuccessor,
+    conflictBySuccessor: conflictBySuccessor,
+    diagnostics: diagnostics,
+    issueCount: diagnostics.length,
+    conflictCount: Object.keys(conflictBySuccessor).filter(function (id) { return conflictBySuccessor[id]; }).length
+  };
+}
+
+/**
  * Fetches Main WBS, Sub WBS, Activities, and Schedule Dependencies for a project.
  */
 function apiGetProjectWbsAndSchedule(projectId) {
