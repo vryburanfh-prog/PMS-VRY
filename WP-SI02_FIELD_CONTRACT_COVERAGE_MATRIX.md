@@ -133,3 +133,9 @@ See `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
 - Phase 11/14/15/18/19/12 safe readers swallow source/schema errors as empty arrays, allowing successful “zero alerts/risks/snapshots” responses on unavailable data.
 - No dedicated Schedule Risk field mapping, Task coverage or safe-reader error-state regression test exists.
 
+## 11. Consolidated defect register
+
+Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`. It maps 20 provisional findings to affected fields/tables, writer/reader consumers, priority, evidence, proposed decisions and test gaps. It distinguishes confirmed source defects from policy/compatibility uncertainties and records controls already verified plus superseded preliminary findings.
+
+This register is the starting point for the separate remediation decision package; it does not authorize code/schema changes.
+
