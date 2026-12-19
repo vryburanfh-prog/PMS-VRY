@@ -2349,3 +2349,11 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 - Expanded SI-D13 examples: Project Reference Names returns Team_Workload employee IDs/names with project-assignment check only; Project Overview reads WBS and multiple project modules under Projects.view; Portfolio uses several module datasets for KPIs with Portfolio.view (Finance/Procurement separately gated); Client Presentation options/generation read multiple modules under privileged role + Projects.view/edit without source-module gates.
 - Added a detailed proposed endpoint permission matrix to WP-SI01_DECISION_AND_RECOVERY_PLAN.md, distinguishing source detail, aggregate-only KPIs, supporting reference labels and external presentation disclosure.
 - This remains static analysis. No runtime/role test; no additional defect ID or severity count change. SI-D13 remains High; total remains 13 (1 Critical, 6 High, 5 Medium, 1 Low).
+
+
+## Task permission catalogue mismatch — 2026-12-19
+
+- Added SI-D14 (High): Task mutation and UI capability paths use `Task`, but Security.gs materializes permissions only for the 22 SYSTEM_MODULES, which include `Schedule_Activities` and exclude `Task`.
+- `assertScheduleActivityPermission_()` calls `assertPermission_('Task', ...)`; non-Administrators are denied because no Task permission object exists, even though `Schedule_Activities` role ceilings grant relevant actions. `apiGetProjectWbsAndSchedule()` returns false `canCreateActivities/canEditActivities` flags for all roles, causing the UI to hide/disable Task controls, including for Administrator.
+- Proposed legacy alias: Task → Schedule_Activities, subject to explicit policy confirmation. No code/schema change.
+- Defect register now **14 total — 1 Critical, 7 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress.
