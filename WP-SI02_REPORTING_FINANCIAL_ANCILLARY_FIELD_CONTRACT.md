@@ -229,3 +229,27 @@ These findings are documented for prioritization after WP-SI02 inventory complet
 - No live Sheet, runtime/browser, identity/role, public token, external AI generation, migration, deployment, merge or paid service was used.
 
 **Disposition:** Initial source-backed field contract is documented. WP-SI02 remains In Progress; high-priority Client Presentation exposure and PMO snapshot scope findings require a separate remediation decision after complete inventory and test design.
+
+## 11. Superseding source verification — Client Presentation and PMO Snapshot scope (2026-12-19)
+
+A fresh source and regression-test inspection supersedes several preliminary findings in Section 9:
+
+### Client Presentations
+
+- **Resolved at source level:** `sanitizeClientPresentationPayload_` recursively removes normalized `rawMetrics`, `speakerNotes` and `presenterNotes` keys. Generation sanitizes before persistence/return, and the public token endpoint sanitizes again when reading legacy stored decks.
+- **Resolved at source level:** public lookup requires an explicit `Status = PUBLISHED` (case-insensitive); blank, DRAFT, PENDING and ARCHIVED states are rejected.
+- **Resolved at source level:** current `Presentation.html` has no presenter-notes control or renderer.
+- Evidence: `tests/client_presentation_public_sanitization.test.js` covers recursive sanitization, blank/non-published rejection, legacy deck sanitization, generation sanitization and absence of a notes UI.
+- **Still open:** `ensureClientPresentationsSheet_` only writes headers when the sheet is absent; it does not validate an existing ordered header row before positional `appendRow`. `apiGenerateClientPresentation` does not write an Audit_Logs entry after append. Deck IDs are second-resolution timestamps, so concurrent same-second creation uniqueness should be evaluated. No deck was generated during this audit.
+
+### PMO Snapshots
+
+- **Resolved at source level:** `isPhase19SnapshotVisibleToContext_` returns PORTFOLIO/blank snapshots only to global viewers and project snapshots only when their Project_ID is in the caller's visible project set. Capture separately blocks portfolio-scope capture for non-global viewers.
+- **Resolved at source level:** snapshot and escalation audit entries use their own row IDs (`Snapshot_ID` / `Escalation_ID`), not Project_ID.
+- Evidence: `tests/pmo_snapshot_scope.test.js` covers assigned-project visibility, exclusion of portfolio snapshots for non-global viewers, global viewer behavior, capture guard and own-row audit IDs.
+- **Still open:** `ensurePhase19Sheet_` header creation/reconciliation behavior and snapshot append/audit partial-failure handling need a source-level cross-consumer check; the current capture path appends before writing Audit_Logs. No snapshot was captured.
+
+The earlier Section 9 bullets claiming rawMetrics/presenter notes are returned publicly, blank Status defaults to PUBLISHED, portfolio snapshots are returned unconditionally, and snapshot/escalation audit IDs use Project_ID are superseded and must not be repeated as current defects.
+
+No source code, data, schema or presentation/snapshot record was changed. No live Sheet, runtime, browser, token, import, restore or production operation was performed.
+
