@@ -182,3 +182,16 @@ The seven-field schema/API proposal requires explicit programme-owner approval b
 SI03-G36 maps each of the seven proposed fields to the current write and UI paths. The Project create/update API, Activity/Task save records, Progress_Updates save/read/export, WBS/Progress Log forms, baseline capture, schema migration and restore adapter all require coordinated changes. The Task writer already persists quantity/UOM but not a measurement method; the Activity writer does not currently persist quantity or method; Progress_Updates has no structured Evidence_Reference input. Invalid/missing Progress Log values are currently coerced/clamped and must become method-specific fail-closed validation in the target implementation.
 
 No partial schema addition is safe without all corresponding readers, writers, UI, migration, restore and regression updates. No application source/schema change is made by this audit increment.
+
+## 12. Approved implementation coverage — 2026-12-20
+
+- Schema v3 is implemented in the manifest and additive migration source: 28 application-owned tabs / 428 ordered fields.
+- Restore preflight recognizes exact schema-v2 and schema-v3 source manifests, maps v2 rows by field name with blank values for new fields, and blocks mixed versions. Current destination validation remains strict.
+- Project, Activity, Task and Progress_Updates writers/readers/forms are wired to the seven approved fields. Existing blank measurement fields retain legacy behavior.
+- Project policy changes require approval and capture a new baseline revision. WBS weight changes require approval; manual sibling weights are staged until explicit recalculation, which captures the revision. Baseline capture uncertainty is returned explicitly.
+- Technical weights are raw non-negative comparable WBS weights, normalized per sibling group with a positive denominator. Manual weights must total 100% at each parent allocation level.
+- Progress Log target selection uses all active Tasks for leaf detection; only eligible open Tasks are offered for new progress entries. Quantity, manual and binary inputs have method-specific UI/server validation.
+- Effective progress/weight projection is wired to Project Overview, WBS, Gantt, Progress Log target reads and Client Presentation. Weekly Reports remain historical submitted snapshots; PMO financial snapshots are not redefined as EVM.
+- LOE is disabled pending a time-phased earning profile/calendar. Full EVM remains unavailable until WBS-linked time-phased PV/EV/AC sources exist.
+
+See `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` and SI03-G37–G40 in the scheduling audit for the complete implementation and residual gates.
