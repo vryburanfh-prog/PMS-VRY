@@ -3205,7 +3205,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const topProj = projects.slice(0, 8);
       const progressSummary = document.getElementById('chart-progress-summary');
       if (progressSummary) progressSummary.textContent = topProj.length
-        ? `Showing ${topProj.length} of ${projects.length} matching projects in the current filtered order. ` + topProj.map(p => `${String(p.Project_ID || 'Unnamed project')}: planned ${portfolioChartPercentLabel_(p.Overall_Planned_Progress)}, actual ${portfolioChartPercentLabel_(p.Overall_Actual_Progress)}`).join('; ') + '.'
+        ? `Showing ${topProj.length} of ${projects.length} matching projects in the current filtered order. ` + topProj.map(p => `${String(p.Project_ID || 'Unnamed project')}: planned ${portfolioChartPercentLabel_(p.Effective_Overall_Planned_Progress)}, actual ${portfolioChartPercentLabel_(p.Effective_Overall_Actual_Progress)}`).join('; ') + '.'
         : 'No matching projects. The progress chart has no data to display.';
       const progressCanvas = document.getElementById('chart-progress');
       if (progressCanvas) progressCanvas.setAttribute('aria-label', topProj.length
