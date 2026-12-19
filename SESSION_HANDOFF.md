@@ -1188,3 +1188,10 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 - Reviewed 79 Code.gs `api*` entry points for direct guards, custom guards and locked-wrapper delegation. No additional unguarded endpoint was identified in this static pass. Public client deck token lookup is an intentional bearer-link exception requiring valid 32-hex token and PUBLISHED status.
 - Expanded SI-D13 to include Project Reference Names (employee IDs/names), Project Overview, Portfolio aggregate KPIs, Client Presentation scope options/generation, alongside Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work.
 - See Section 7 of `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` for proposed per-endpoint permission policy. Distinguish source detail, aggregate-only KPI values, supporting reference labels and external disclosure. Defect total remains 13.
+
+
+## Additional high-priority permission finding — SI-D14
+
+- Task save authorization and WBS UI capability flags use `Task`, but the permission catalogue contains `Schedule_Activities`, not `Task`. Non-Administrator Task create/edit is therefore denied by the missing permission object; UI Task editor flags are false for all roles.
+- Proposed mapping: legacy `Task` → `Schedule_Activities`; confirm before implementation. No code/schema change.
+- Register: 14 findings — 1 Critical, 7 High, 5 Medium, 1 Low. Regression must cover all six roles, ownership restrictions, server API and UI flags.
