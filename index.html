@@ -3108,12 +3108,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     // Match apiGetPortfolioData's existing progress convention: blank or invalid values count as zero.
     function portfolioProgressValue_(value) {
+      if (value === null || value === undefined || value === '') return null;
       const numeric = parseFloat(value);
-      return Number.isFinite(numeric) ? numeric : 0;
+      return Number.isFinite(numeric) ? numeric : null;
+    }
+
+    function portfolioProgressLabel_(value) {
+      const numeric = portfolioProgressValue_(value);
+      return numeric === null ? 'N/A' : formatPortfolioKpiValue_(numeric) + '%';
     }
 
     function portfolioChartPercentLabel_(value) {
-      return `${formatPortfolioKpiValue_(portfolioProgressValue_(value))}%`;
+      return portfolioProgressLabel_(value);
     }
 
     function renderKPIs(k) {
@@ -3205,8 +3211,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         data: {
           labels: topProj.map(p => p.Project_ID),
           datasets: [
-            { label: 'Planned %', data: topProj.map(p => portfolioProgressValue_(p.Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
-            { label: 'Actual %', data: topProj.map(p => portfolioProgressValue_(p.Overall_Actual_Progress)), backgroundColor: '#10b981' }
+            { label: 'Planned %', data: topProj.map(p => portfolioProgressValue_(p.Effective_Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
+            { label: 'Actual %', data: topProj.map(p => portfolioProgressValue_(p.Effective_Overall_Actual_Progress)), backgroundColor: '#10b981' }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
@@ -3225,8 +3231,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           <td class="py-2 px-3 font-semibold text-slate-900 max-w-[240px] break-words">${escapeHtmlSafe_(p.Project_Name)}</td>
           <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Client || '-')}</td>
           <td class="py-2 px-3 max-w-[180px] break-words">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
-          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Planned_Progress))}%</td>
-          <td class="py-2 px-3 font-semibold whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Actual_Progress))}%</td>
+          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressLabel_(p.Effective_Overall_Planned_Progress))}</td>
+          <td class="py-2 px-3 font-semibold whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressLabel_(p.Effective_Overall_Actual_Progress))}</td>
           <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
           <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
           <td class="py-2 px-3 text-right">
@@ -3252,7 +3258,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <td class="py-2 px-3 max-w-[200px] break-words">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
-            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Actual_Progress))}% / ${escapeHtmlSafe_(portfolioProgressValue_(p.Overall_Planned_Progress))}%</td>
+            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(portfolioProgressLabel_(p.Effective_Overall_Actual_Progress))} / ${escapeHtmlSafe_(portfolioProgressLabel_(p.Effective_Overall_Planned_Progress))}</td>
             <td class="py-2 px-3 text-right space-x-2">
               <button onclick='startEditProject(${escapeHtmlSafe_(JSON.stringify(p))})' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
