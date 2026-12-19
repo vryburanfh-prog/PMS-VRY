@@ -1427,3 +1427,12 @@ Coverage is now 20/28 tabs / 314/421 fields. New document: `WP-SI02_PROJECT_CONT
 Confirmed audit findings: generic Project Controls save does not enforce WBS reference, required-field, enum, date or numeric constraints server-side; Risk rating defaults invalid inputs to 3; Team_Workload save does not validate WBS parent chains and accepts >100 per-row allocation; registry/workload deletes are physical with Audit_Logs before-images. No remediation implemented.
 
 Remaining: 8 tabs / 107 fields — Weekly Reports, Procurement, Financial, System Settings, Audit Logs and ancillary app tabs. WP-SI02 remains In Progress.
+
+## WP-SI02 — complete first-pass field inventory checkpoint (2026-12-19)
+
+**Inventory coverage:** 28/28 schema-v2 manifest tabs; 421/421 fields. Six dedicated inventories are consolidated by `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`. The supplied sample workbook has 27 shared tabs / 408 headers with exact ordered-name parity and zero mismatches; optional PMO_Snapshots is absent and workbook-only Roles / Import_Export_History remain externally uncertain.
+
+The complete inventory confirms source-level gaps and compatibility concerns, including generic Project Controls API validation, Team_Workload WBS/percentage validation, assignment field precedence, Activity predecessor semantics, import/export parity, audit redaction/identity, Client Presentation public output, and PMO snapshot assignment scope. These are findings only; no remediation was silently implemented.
+
+**Next WP-SI02 action:** cross-consumer writer/reader trace for all 421 fields, including dynamic registry, import/export/backup/restore, JSON snapshots, report/export/client presentation, PMO digest/snapshot and manual/external consumers. Then complete relationship matrix and evidence-backed remediation decisions. WP-SI02 remains In Progress; no schema/header/API behavior change is authorized without separate explicit approval.
+
