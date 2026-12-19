@@ -77,9 +77,16 @@ function sheet(name, headers, rows = [], failClear = false, onMutation) {
 }
 
 function workbook(id, opts = {}) {
+  const v2Additions = {
+    Projects: ['Rollup_Weight_Basis'],
+    Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
+    Task: ['Progress_Measurement_Method'],
+    Progress_Updates: ['Evidence_Reference']
+  };
   const sheets = tabs.filter(n => n !== opts.omit).map(name => {
-    const h = schema.tabs.find(x => x.name === name).headers;
-    const first = h[0];
+    const currentHeaders = schema.tabs.find(x => x.name === name).headers;
+    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : [];
+    const h = additions.length ? currentHeaders.slice(0, currentHeaders.length - additions.length) : currentHeaders;
     const rows = opts.populated ? [[ 'OLD-' + name, ...h.slice(1).map(() => '') ]] : [];
     return sheet(name, h, rows, opts.failTab === name, opts.onMutation);
   });
@@ -111,6 +118,29 @@ test('read-only full-restore preflight covers all 28 application tabs / 428 head
   const missing = getPreflight(workbook('SOURCE-1234567890123456789012345', { omit: 'Projects' }), target);
   assert.equal(missing.report.canImport, false);
   assert.ok(missing.report.issues.some(x => x.code === 'MISSING_SOURCE_TAB'));
+});
+
+test('exact schema-v2 source maps additively to schema-v3 destination without inferring new policy values', () => {
+  const source = workbook('SOURCE-V2-123456789012345678901234', { schemaVersion: 2, populated: true });
+  const target = workbook('TARGET-V3-123456789012345678901234');
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, true);
+  assert.equal(result.report.sourceSchemaVersion, 2);
+  assert.equal(result.report.destinationSchemaVersion, 3);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V2_RESTORE_COMPATIBILITY'));
+  for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates']) {
+    const item = result.plan.find(x => x.tab === tab);
+    assert.equal(item.cols, schema.tabs.find(x => x.name === tab).headers.length);
+    assert.equal(item.sourceSchemaVersion, 2);
+    assert.equal(item.rows[0].length, item.cols);
+    const newFields = {
+      Projects: ['Rollup_Weight_Basis'],
+      Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
+      Task: ['Progress_Measurement_Method'],
+      Progress_Updates: ['Evidence_Reference']
+    }[tab];
+    newFields.forEach(field => assert.equal(item.rows[0][schema.tabs.find(x => x.name === tab).headers.indexOf(field)], ''));
+  }
 });
 
 test('import preflight rejects duplicate primary IDs and broken WBS references', () => {
