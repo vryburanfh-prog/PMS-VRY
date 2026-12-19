@@ -3276,3 +3276,10 @@ Current SI03 findings: G01–G29. No application source/schema behavior has chan
 - Application source/schema changes under WP-SI03: none.
 - Tests: no new SI03 tests run; existing WP-SI02/WBS-LEAF test results remain historical baseline evidence only.
 - Next: define additive measurement/weight/status-date/baseline data contract and test matrix before implementation.
+
+
+## WP-SI03 Gantt tick correction — 2026-12-19
+
+SI03-G11 has been corrected at source level in `index.html`: Gantt tick labels now format local year/month/day components rather than converting local midnight to a UTC ISO date. Added a deterministic positive-UTC-offset boundary regression. CI on exact tested checkout `0e8d4e61439572353d2df237f1b5224af45e4090`: WBS Leaf Regression run 50508489948 **96/96 passed**; WBS Consumer Parity run 50508490004 success; WP-SI01 Consolidated Source Regression run 50508489978 success. Browser and actual Apps Script runtime timezone acceptance remain Not Tested.
+
+The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared for review. No schema change or progress-method behavior change has been made. The next implementation gate is approval of the seven proposed additive fields and compatibility rules; full EVM remains separately phased because time-phased PV and WBS-linked dated actual-cost data are not present in the current schema.
