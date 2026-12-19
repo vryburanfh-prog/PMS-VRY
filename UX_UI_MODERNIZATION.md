@@ -985,3 +985,9 @@ No further source change was warranted by this audit. Existing APIs, server code
 The Project Register form no longer exposes editable Overall Planned Progress or Overall Actual Progress inputs. It now explains that overall progress is calculated from the approved WBS. Project Register save payloads omit those fields; the server rejects direct create/update overrides.
 
 Progress weighting options now display the canonical `Approved Activity Weights` label. The legacy `Approved Task Weights` alias is normalized by the API without rewriting stored historical values. Unknown stored methods remain unselected with an explanatory note and are preserved unless the user explicitly chooses an approved method. This UI work remains on the same approved modernization branch and does not create a new UX work package.
+
+## Structural Integrity — Project Overview and Gantt progress consumer alignment (2026-12-19)
+
+Project Overview and Gantt now consume server-derived effective Task progress and assigned project weights rather than calculating divergent client-side values. Quantity-based progress, weight basis and minimum-one fallback follow the authoritative WBS roll-up helpers. Derived values are response-only and do not rewrite persisted Task.Actual_Progress or WBS weights.
+
+Both surfaces use the canonical Task parent-chain validation contract. Invalid, archived, cross-project or mismatched parent references are surfaced in an integrity warning and excluded from valid progress weighting; no automatic repair or reparenting occurs. Valid direct Module→Task records remain supported. This source-level SI-D10/SI-D11 work remains on the existing modernization branch and is not a new UX work package.
