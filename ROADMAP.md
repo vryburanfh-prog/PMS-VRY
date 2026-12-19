@@ -1405,3 +1405,17 @@ Initial source-backed field contracts now cover 7/28 manifest tabs and 149/421 f
 Key contracts: direct Module→Task remains valid; invalid nonblank Activity links are orphans; Task Is_Archived blank is currently active; Schedule_Dependencies is authoritative with legacy Task mirrors; Progress_Updates is evidence-only until approval/application; Baselines capture archived WBS rows and active dependencies. Task.Actual_Duration and Sub_Sub_WBS_ID remain historical/compatibility uncertain; WBS_Hierarchy_Depth requires a decision.
 
 **Next:** inventory remaining 21 tabs / 272 fields, starting with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions. WP-SI02 remains In Progress; no schema changes.
+
+## WP-SI02 field inventory progress — 2026-12-19
+
+First-pass source-backed inventory now covers **12/28 tabs / 200/421 fields**:
+- Projects + Module (54)
+- Activity + Task (62)
+- Schedule_Dependencies + Progress_Updates + Project_Baselines (33)
+- Users + Project_Assignments + Auth_Credentials + Auth_Sessions + Role_Permissions (51)
+
+New inventory: `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md`.
+
+Important findings: normalized assignments are authoritative over legacy Users.Assigned_Project_IDs; assignment role/status/timestamp pairs still need canonical precedence; API aliases Role_ID and Department_Or_Team are not physical headers; credential/session verifier values are sensitive and were not reproduced; Role_Permissions is constrained by role ceilings and canonical Task key.
+
+Remaining: 16 tabs / 221 fields. Next: Project Controls, Weekly Reports, Team Workload, Procurement/Financial and ancillary tables. WP-SI02 remains In Progress; no source/schema/live data changes.
