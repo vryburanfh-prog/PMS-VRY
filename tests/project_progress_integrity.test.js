@@ -195,7 +195,9 @@ test('Project create/update/recalculation and read APIs use canonical method nor
   const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
   const report = extractFunction(code, 'apiGetProjectModuleReportData');
   const engine = extractFunction(database, 'recalculateProjectProgressEngine_');
-  assert.match(create, /Progress_Method: assertValidProgressMethod_\(payload\.Progress_Method\)/);
+  assert.match(create, /const requestedProgressMethod = assertValidProgressMethod_\(payload\.Progress_Method\)/);
+  assert.match(create, /assertPermission_\('WBS_Schedule', 'edit', null\)/);
+  assert.match(create, /Progress_Method: requestedProgressMethod/);
   assert.match(update, /normalizeProgressMethod_\(previousMethodRaw\)/);
   assert.match(recalc, /normalizeProgressMethod_\(previousMethodRaw\)/);
   assert.match(overview, /Progress_Method: normalizeProgressMethod_\(project\.Progress_Method\)/);
