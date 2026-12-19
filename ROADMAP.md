@@ -770,3 +770,14 @@ Google Sheets remains the configured store. Server APIs own validation, authoriz
 No package is complete without an evidence register, affected-source/consumer map, test record, limitations, residual risks and updated handoff. Static checks must not be called runtime tests. Any necessary schema change must be presented with field-level evidence, complete impact analysis and migration/rollback proposal, then paused for explicit user approval. No approval means no schema change.
 
 **Immediate next action:** begin WP-SI01 only after the mandatory continuation prompt preflight. Do not make source or database changes during the initial audit unless a separately approved correction is recorded.
+
+
+### WP-SI01 audit extension — code-defined schema and existing PMO Tools transfer
+
+User-requested investigation: inspect the existing Administrator PMO Tools Database Import/Export functions and determine how they should align with a possible dedicated `.gs` schema manifest/generator/validator. This remains an audit of existing capability and a proposal only; it does not authorize a new feature, live database change, or schema migration. Preliminary evidence and limitations:
+- `DB_CONFIG.TABS` names 25 tabs but does not define canonical headers or field metadata.
+- Current blank-template generation copies headers from existing physical tabs and skips missing tabs.
+- Current import checks exact header text/order only for tabs present on both sides, then backs up and replaces matched-tab contents; it does not validate full schema coverage or row-level integrity and has no explicit multi-tab compensation path.
+- Existing full database export is a whole-spreadsheet copy; existing Start Fresh is a separate destructive reset and remains excluded.
+
+Target alignment to evaluate after full field/API audit: a code-defined ordered schema manifest should drive blank-template generation and read-only validation; existing PMO Tools should be reused as the entry point; imports should have complete preflight/preview and explicit failure-recovery design. No implementation until WP-SI01/WP-SI02 evidence and separate approval gates are satisfied.
