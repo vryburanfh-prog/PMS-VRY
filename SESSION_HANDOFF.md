@@ -1164,3 +1164,10 @@ This section supersedes the immediately preceding 873-ahead checkpoint. Fresh ve
 - Latest audit: Executive Dashboard permission gates checked; Alert Thresholds missing Financial/Procurement module view checks; PMO snapshot inherits this and has SI-D08 committed-total omission plus SI-D12 zero-value fallback; reports enforce mapped module view/project scope; CSV exports use dataset export permissions and formula injection mitigation; Weekly Report aliases remain mismatched.
 - No app source/schema changes, no CI, runtime/browser, live Sheets, import/reset, deployment, merge or production mutation in this continuation.
 - Next: complete remaining consumer coverage, then write explicit reconciliation/policy decisions and WP-SI01 exit assessment. Maintain all user-reserved final acceptance checks as pending.
+
+
+## Additional permission audit checkpoint — 2026-12-19
+
+- Added SI-D13 (High): composite Project/PMO endpoints read one or more source modules without consistently enforcing those modules' view permissions. Confirmed in Executive Dashboard (Team_Workload), Alert Thresholds (Workload/Financial/Procurement), Schedule Risk (WBS Tasks/Milestones/Deliverables/Permits), Cross-Module Work (same source families), and Project Overview (WBS/Deliverables/Risks/Issues/Milestones/Weekly Reports). Project Module Reports do enforce module view.
+- Actual live role assignments and denied module flags are not inspected; do not claim a live account is affected. Required: permission matrix and negative authorization tests.
+- Defect count: 13 — 1 Critical, 6 High, 5 Medium, 1 Low. No app/schema change. WP-SI01 remains In Progress.
