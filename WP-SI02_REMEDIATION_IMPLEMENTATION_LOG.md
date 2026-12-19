@@ -18,7 +18,7 @@
 | D07 — Unified Digest dispatch | Implemented | Dispatch ignores caller-supplied digest text, rebuilds through the server-side permission-checked builder, validates recipients and classifies SENT / UNKNOWN / SENT_AUDIT_FAILED. |
 | D08 — Digest trigger configuration | Implemented | Hour 0 is preserved; replacement trigger is created and assigned a trigger UID before old triggers are deleted; stale triggers are ignored; config failure removes the replacement; scheduled dispatch writes an audit event and distinguishes uncertain send/audit outcomes. |
 | D09 — Snapshot/Escalation ancillary tables | Implemented | Exact ordered-header validation; Escalation write/audit compensation and Project ownership checks; Snapshot idempotency request key retained in the UI across uncertain retries; append/audit compensation and explicit no-retry outcomes. |
-| D10 — Import / backup / Start Fresh | Partially implemented | Import preflight adds Progress target-mode, WBS, Workload, Weekly Report, Project Controls, assignment-mirror and field-semantic validation. Start Fresh now validates ordered headers, backs up first, journals per-table progress, clears 19 core operational tabs plus any present Escalations / PMO_Snapshots / Client_Presentations, preserves identity/auth/permissions/settings/audit and workbook-only tabs, and reports partial/uncertain failures without blind retry. The existing 25-table import remains explicitly **not** a full 28-tab restore; no new automated 28-tab restore endpoint was added. |
+| D10 — Import / backup / Start Fresh | Implemented at source level; full restore completed under D17 | Import preflight retains known field-semantic validation. Start Fresh validates ordered headers, backs up first, journals per-table progress, clears 19 core operational tabs plus any present Escalations / PMO_Snapshots / Client_Presentations, preserves identity/auth/permissions/settings/audit and workbook-only tabs, and reports partial/uncertain failures without blind retry. The separate D17 restore endpoint now covers all 28 schema-v2 application-owned tabs / 421 ordered fields; workbook-only tabs remain preserved. |
 | D11 — Audit redaction | Implemented | Recursive field-aware redaction removes password/salt/hash/token/secret/credential/authorization/API-key/private-key material from Previous_Value and Updated_Value, including nested objects and JSON strings. |
 | D12 — Procurement status semantics | Implemented | Manufacturing_Status and Logistics_Status remain distinct; no Delivery_Status alias is inferred. Open Procurement count is unavailable when no canonical Delivery_Status exists; Unified Digest preserves “Unavailable” rather than converting it to zero. |
 | D13 — Assignment field precedence | Implemented | Assignment_Status is canonical for active membership; Is_Active is a legacy fallback only when canonical status is blank. Writers continue mirroring canonical/compatibility fields. Import preflight rejects conflicting User_ID/User_Email and paired-field values. |
@@ -73,3 +73,36 @@ The test harness updates were committed and the requested final workflows were t
 
 All setup, checkout, Node setup, test and post-job steps in the three runs succeeded. The two previously failing test harnesses now pass. This closes the outstanding source/mock CI rerun gate for this pass. It is not live Apps Script, browser, Google Sheets, identity or production acceptance.
 
+
+
+## WP-SI02 D17 / D18 source implementation — pass 01 (2026-12-19)
+
+The user explicitly approved both D17 and D18. Both are implemented on the existing branch without changing DatabaseSchema.gs, the 28-tab manifest or 421 ordered headers.
+
+### D17 — Full 28-tab application-owned restore
+- `buildDatabaseImportPreflight_` now derives the restore plan from all schema-v2 tabs, not only the 25 DB_CONFIG core tabs. Required coverage is 28 tabs / 421 ordered headers.
+- Escalations, PMO_Snapshots and Client_Presentations are included. A missing one on either source or destination blocks preflight; absence is never inferred to mean an empty table.
+- Roles, Import_Export_History and unrelated destination tabs remain outside the restore write plan and are preserved.
+- Preflight remains read-only and includes exact ordered-header, blank/duplicate header, duplicate primary ID, source formula, destination formula, known required-field, enum, numeric/date, Project/WBS/dependency/Progress target, workload, assignment mirror and Weekly Report checks.
+- The full spreadsheet backup is created and re-opened through Drive before any destination mutation. Each application tab receives start/completion audit events. Restore is sequential/non-atomic; failures include RST operation ID, backup reference, completed/attempted tab, stage and DO NOT RETRY recovery instruction.
+- Added `apiRestoreDatabaseFromGoogleSheet` and `apiPreviewDatabaseRestoreFromGoogleSheet`; former Import API names remain backward-compatible aliases. UI text and actions now clearly say full restore.
+
+### D18 — Strict scoped CSV dataset/read contract
+- Only exact `portfolio`, `workload`, `procurement`, and `financials` keys are accepted. Blank, padded, unknown and differently-cased values fail before reads.
+- Unknown keys never fall through to Projects. Valid zero-row datasets remain successful.
+- Source/schema/permission/read errors are surfaced rather than represented as successful empty exports. CSV serialization occurs before success audit. Audit failure after serialization returns `success:false`, `uncertain:true`, and no downloadable CSV payload.
+- Existing CSV escaping/formula-injection handling is unchanged.
+
+### Regression coverage and final source/mock checkpoint
+- `tests/database_import_preflight.test.js`: 14/14 passed, including all 28 failure boundaries, missing optional tab behavior, 28-tab success, 421 headers, backup re-open verification, and recovery metadata.
+- `tests/scoped_csv_contract.test.js`: included in WP-SI02 suite for exact keys, zero rows, read errors, permission denial, audit uncertainty and key-to-dataset mapping.
+- WP-SI02 Source Integrity Regression run 50493238453: success, 126/126.
+- Database Import Preflight and Recovery Regression run 50493238509: success, 14/14.
+- WP-SI01 Consolidated Source Regression run 50493238477: success, 230/230.
+- Project Progress / Client Presentation Security run 50493238441: success.
+- WBS Consumer Parity run 50493238408: success.
+- WBS Leaf run 50493238375: success.
+- Dependency and Archive Recovery run 50493238366: success.
+- Weekly Report Contract run 50493238473: success.
+
+Tested application source checkpoint: `606693af12dc5ecf1a526373c57b32ac4e19664d`. All checks are source/mock-only. No live Google Sheets/Drive operation, backup, import, restore, Start Fresh, Apps Script runtime/browser/identity acceptance, trigger, email, deployment or merge occurred. External/manual workbook consumers remain Unknown; WP-SI02 remains In Progress.
