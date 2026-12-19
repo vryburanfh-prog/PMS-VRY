@@ -1080,6 +1080,14 @@ function runPMSecurityMigration_() {
     ensureSheetAndHeaders(DB_CONFIG.TABS.PROGRESS_UPDATES, [
       'Submitted_By_Email'
     ], false);
+    // WP-SI03 schema-v3 additive progress measurement contract.
+    // These fields are appended; existing column order and values are preserved.
+    ensureSheetAndHeaders(DB_CONFIG.TABS.PROJECTS, ['Rollup_Weight_Basis'], false);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_WBS, [
+      'Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'
+    ], false);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, ['Progress_Measurement_Method'], false);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.PROGRESS_UPDATES, ['Evidence_Reference'], false);
     ensureSheetAndHeaders(DB_CONFIG.TABS.WEEKLY_REPORTS, [
       'Project_Status', 'Key_Accomplishments', 'Activities_Completed',
       'Planned_Activities', 'Major_Concerns', 'Risks_and_Issues',
