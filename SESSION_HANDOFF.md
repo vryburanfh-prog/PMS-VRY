@@ -1560,3 +1560,33 @@ This correction supersedes any immediately preceding checkpoint text that says t
 8. consolidated source-level regression
 
 The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **6 total — 0 Critical, 1 High, 5 Medium, 0 Low**. SI-D04 is High; SI-D05–SI-D08 and SI-D12 are Medium. Do not start SI-D05–SI-D08 until SI-D04 is completed. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## Latest handoff — SI-D04 complete; next SI-D05/SI-D06 (2026-12-19 09:50 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**WP-SI01:** In Progress
+
+### Completed source-level findings
+SI-D01, SI-D02, SI-D03, SI-D04, SI-D09, SI-D10, SI-D11 and SI-D13.
+
+SI-D04: canonical Weekly Report fields are now used by the save API and all UI consumers. Historical aliases are handled through one canonical-first adapter. Legacy columns and stored historical values remain unchanged. No physical schema migration occurred.
+
+### Passing CI evidence
+- Weekly Report Contract #5: 5 passed, 0 failed.
+- WBS Leaf #189: 95 passed, 0 failed.
+- WBS Consumer Parity #8: 102 passed, 0 failed.
+- Project Progress Integrity #33: 11 passed, 0 failed.
+- Database Schema #109: 48 passed, 0 failed.
+- Composite Permission #27: 15 passed, 0 failed.
+
+### Next concrete action
+Proceed with SI-D05 and SI-D06 together, exactly as the next slice in Section 4 of the approved recovery plan. Inspect the dependency relation write/read/recovery paths and Project archive/restore status history before editing. Do not start SI-D07/SI-D08/SI-D12 in this slice.
+
+### Current remaining findings
+SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12 (0 Critical, 0 High, 5 Medium, 0 Low). WP-SI01 remains In Progress.
+
+### Boundaries
+No live Sheets or Apps Script runtime/browser acceptance, schema migration, historical backfill, production role grant, deployment, merge, paid service or destructive test occurred. Continue only on the same approved branch.
