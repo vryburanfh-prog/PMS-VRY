@@ -8627,29 +8627,10 @@ function apiStartFreshDatabase(confirmationText) {
         PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
         if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
       });
-
-      writeAuditLog_(ctx, 'DATABASE_START_FRESH', 'Database', operationId, null,
-        { Operation_ID: operationId, Backup_ID: backup.getId(), Cleared_Tabs: cleared, Rows_Cleared: totalRows, Optional_Tabs_Missing: missingOptional },
-        'Started fresh: all present application-owned operational tables cleared; identity, authentication, permissions, settings, audit and workbook-only tabs preserved');
-      journal.status = 'COMPLETED';
-      journal.completedAt = new Date().toISOString();
-      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
-
-      return {
-        success: true,
-        operationId: operationId,
-        backupName: backup.getName(),
-        backupUrl: backup.getUrl(),
-        clearedTabs: cleared,
-        optionalTabsNotPresent: missingOptional,
-        rowsCleared: totalRows,
-        preserved: preservedTabs,
-        publicPresentationTokensRevoked: plan.some(function(item) { return item.name === 'Client_Presentations'; })
-      };
-    } catch (operationError) {
+    } catch (clearError) {
       journal.status = 'PARTIAL_UNKNOWN';
       journal.updatedAt = new Date().toISOString();
-      journal.error = String(operationError && operationError.message || operationError);
+      journal.error = String(clearError && clearError.message || clearError);
       journal.clearedTabs = cleared.slice();
       try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal)); } catch (journalError) {}
       try {
@@ -8661,7 +8642,43 @@ function apiStartFreshDatabase(confirmationText) {
         ' may have cleared only part of the database. Backup ' + backup.getId() +
         '. Cleared tabs: ' + cleared.map(function(item) { return item.tab; }).join(', ') +
         '. Inspect the operation journal and restore/reconcile before retrying. ' +
-        String(operationError && operationError.message || operationError));
+        String(clearError && clearError.message || clearError));
+    }
+
+    try {
+      writeAuditLog_(ctx, 'DATABASE_START_FRESH', 'Database', operationId, null,
+        { Operation_ID: operationId, Backup_ID: backup.getId(), Cleared_Tabs: cleared, Rows_Cleared: totalRows, Optional_Tabs_Missing: missingOptional },
+        'Started fresh: all present application-owned operational tables cleared; identity, authentication, permissions, settings, audit and workbook-only tabs preserved');
+    } catch (auditError) {
+      journal.status = 'COMPLETED_AUDIT_FAILED';
+      journal.updatedAt = new Date().toISOString();
+      journal.error = String(auditError && auditError.message || auditError);
+      journal.clearedTabs = cleared.slice();
+      try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal)); } catch (journalError) {}
+      throw new Error('START_FRESH_COMPLETED_AUDIT_FAILED_DO_NOT_RETRY: All planned operational tables were cleared and backup ' +
+        backup.getId() + ' exists, but the completion audit could not be confirmed. Inspect the journal and audit history; do not repeat Start Fresh.');
+    }
+
+    journal.status = 'COMPLETED';
+    journal.completedAt = new Date().toISOString();
+    try {
+      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    } catch (journalError) {
+      throw new Error('START_FRESH_COMPLETED_JOURNAL_FAILED_DO_NOT_RETRY: All planned operational tables were cleared and audited. Backup ' +
+        backup.getId() + ' exists, but the completion journal update failed. Inspect the audit record and operation journal; do not repeat Start Fresh.');
+    }
+
+    return {
+      success: true,
+      operationId: operationId,
+      backupName: backup.getName(),
+      backupUrl: backup.getUrl(),
+      clearedTabs: cleared,
+      optionalTabsNotPresent: missingOptional,
+      rowsCleared: totalRows,
+      preserved: preservedTabs,
+      publicPresentationTokensRevoked: plan.some(function(item) { return item.name === 'Client_Presentations'; })
+    };
     }
   } finally {
     lock.releaseLock();
