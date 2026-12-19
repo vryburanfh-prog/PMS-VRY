@@ -857,3 +857,16 @@ Browser rendering, keyboard/assistive technology, responsive/mobile device, actu
 Inspect the existing PMO Tools Database Import/Export implementation before proposing a dedicated `.gs` schema manifest/generator. Confirmed interim findings: `DB_CONFIG.TABS` defines 25 tab names but not canonical headers/field metadata; current blank-template export copies headers from existing physical tabs; import validates exact headers only for matching tabs, skips missing tabs, then backs up and replaces matched-tab data without explicit multi-tab rollback; full export is a Drive copy; Start Fresh is a separate destructive reset. See the current WP-SI01 interim evidence in `DEVELOPMENT_STATUS.md` and `SESSION_HANDOFF.md`.
 
 Continue source-only. Do not create `DatabaseSchema.gs`, change the template/import APIs, modify headers, run import/export/Start Fresh, or mutate a live sheet during this audit. Evaluate a code-defined ordered schema manifest as the future source of truth only after all 25 tabs, fields, writers/readers, compatibility and row-integrity rules are mapped. Reuse the existing PMO Tools entry rather than adding a parallel UI. Any eventual schema/migration change still requires a complete proposal and separate explicit approval.
+
+
+## WP-SI01 latest correction and implementation checkpoint
+
+The current approved branch already maps logical WBS constants to physical tabs: `MAIN_WBS = Module`, `SUB_WBS = Activity`, `ACTIVITIES = Task`. Do not repeat the stale mismatch claim. The uploaded 29-tab sample contains all 25 configured tabs plus four currently unconfigured tabs: `Escalations`, `Client_Presentations`, `Roles`, and `Import_Export_History`.
+
+Initial implementation commits:
+- `9366819abb5cad4083f9cb2bb6f0561784792ba2`: add `DatabaseSchema.gs` provisional ordered-header manifest and read-only validator.
+- `905a21123a2f1fd3abbc38191feb1ecb0d75d0d6`: change `apiCreateDatabaseTemplateCopy()` to generate a blank spreadsheet from the manifest.
+
+The manifest covers 25 configured tabs and is header-only/provisional. It does not establish types, requiredness, defaults, formulas or business semantics. No live sheet was changed and no Apps Script runtime/template/import/export test was performed.
+
+Next session: inspect the new file and API integration; add automated tests for schema report behavior; complete the 25-tab source consumer/reader/writer/API/header audit; investigate the four extra workbook tabs. Keep import and Start Fresh unchanged. Do not silently reconcile a live database or promote unverified fields into a final canonical contract.
