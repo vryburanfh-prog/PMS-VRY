@@ -4166,11 +4166,31 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
   if (auditState.alreadyApplied) return { applied: false, alreadyApplied: true, reason: 'log_already_applied' };
   if (auditState.latest && logDate < auditState.latest.logDate) return { applied: false, stale: true, reason: 'older_than_latest_applied_log', latestAppliedLogDate: auditState.latest.logDate };
 
-  const pctVal = Math.min(100, Math.max(0, Number(log.Reported_Progress_Pct) || 0));
-  const qtyDone = Number(log.Quantity_Accomplished) || 0;
+  let pctVal = Number(log.Reported_Progress_Pct);
+  const qtyDone = Number(log.Quantity_Accomplished);
+  const measurementMethod = getProgressMeasurementMethod_(targetRecord);
+  if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY) {
+    const quantityCheck = validateProgressMeasurement_(Object.assign({}, targetRecord, { Actual_Quantity: qtyDone }), targetType);
+    if (!quantityCheck.valid) throw new Error(quantityCheck.message);
+    pctVal = quantityCheck.progress;
+  } else if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL) {
+    const manualCheck = validateProgressMeasurement_(Object.assign({}, targetRecord, { Actual_Progress: pctVal }), targetType, {
+      requireEvidence: true, evidenceReference: log.Evidence_Reference, notes: log.Notes
+    });
+    if (!manualCheck.valid) throw new Error(manualCheck.message);
+  } else if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE) {
+    const milestoneCheck = validateProgressMeasurement_(Object.assign({}, targetRecord, { Actual_Progress: pctVal }), targetType, {
+      evidenceApproved: true
+    });
+    if (!milestoneCheck.valid || !String(log.Evidence_Reference || log.Notes || '').trim()) {
+      throw new Error(milestoneCheck.message || 'Binary milestone completion requires approved supporting evidence.');
+    }
+  } else if (measurementMethod !== PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) {
+    throw new Error('The selected progress measurement method cannot be applied.');
+  }
+  if (!Number.isFinite(pctVal) || pctVal < 0 || pctVal > 100) throw new Error('Approved progress must be a finite value from 0 to 100.');
   const patch = { Actual_Progress: pctVal, Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : targetRecord.Status) };
-  // Quantity is task execution data only. Activity-scope quantity remains log evidence.
-  if (targetType === 'TASK') patch.Actual_Quantity = qtyDone > 0 ? qtyDone : (Number(targetRecord.Actual_Quantity) || 0);
+  if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY) patch.Actual_Quantity = qtyDone;
   if (!targetRecord.Actual_Start_Date && pctVal > 0) patch.Actual_Start_Date = logDate;
   if (pctVal >= 100 && !targetRecord.Actual_Finish_Date) patch.Actual_Finish_Date = logDate;
 
