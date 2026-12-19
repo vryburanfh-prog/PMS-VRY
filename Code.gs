@@ -7420,13 +7420,20 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
   } catch (writeError) {
     var rollbackCompleted = false;
     try {
-      if (rowIndex > 0 && rowIndex <= sheet.getLastRow()) {
-        var idColumn = headers.indexOf('Snapshot_ID') + 1;
-        if (idColumn > 0 && String(sheet.getRange(rowIndex, idColumn).getValue() || '').trim() === record.Snapshot_ID) {
-          sheet.deleteRow(rowIndex);
+      var currentLastRow = sheet.getLastRow();
+      var idColumn = headers.indexOf('Snapshot_ID') + 1;
+      if (idColumn > 0 && currentLastRow >= 2) {
+        var currentIds = sheet.getRange(2, idColumn, currentLastRow - 1, 1).getValues();
+        for (var rollbackIndex = currentIds.length - 1; rollbackIndex >= 0; rollbackIndex--) {
+          if (String(currentIds[rollbackIndex][0] || '').trim() === record.Snapshot_ID) {
+            sheet.deleteRow(rollbackIndex + 2);
+          }
         }
       }
-      rollbackCompleted = true;
+      var remaining = idColumn > 0 && sheet.getLastRow() >= 2
+        ? sheet.getRange(2, idColumn, sheet.getLastRow() - 1, 1).getValues().some(function (row) { return String(row[0] || '').trim() === record.Snapshot_ID; })
+        : false;
+      rollbackCompleted = !remaining;
     } catch (rollbackError) {}
     throw new Error((rollbackCompleted ? 'WRITE_ROLLED_BACK' : 'UNKNOWN_DO_NOT_RETRY') +
       ': Snapshot save/audit did not complete cleanly. Snapshot ' + record.Snapshot_ID +
