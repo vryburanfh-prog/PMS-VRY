@@ -62,21 +62,21 @@ test('User admin mutation lock always releases after success and failure', () =>
 
 test('All Users Admin multi-tab mutation entry points acquire the shared script lock', () => {
   const wrappers = [
-    ['apiCreateUser', 'apiCreateUserLocked_'],
-    ['apiUpdateUser', 'apiUpdateUserLocked_'],
-    ['apiAdminResetPassword', 'apiAdminResetPasswordLocked_'],
-    ['apiAdminDeleteUser', 'apiAdminDeleteUserLocked_'],
-    ['apiToggleUserStatus', 'apiToggleUserStatusLocked_']
+    ['apiCreateUser', 'apiCreateUserLocked_', ['payload']],
+    ['apiUpdateUser', 'apiUpdateUserLocked_', ['USR-9', 'payload']],
+    ['apiAdminResetPassword', 'apiAdminResetPasswordLocked_', ['USR-9', 'new-password']],
+    ['apiAdminDeleteUser', 'apiAdminDeleteUserLocked_', ['USR-9', 'USR-9']],
+    ['apiToggleUserStatus', 'apiToggleUserStatusLocked_', ['USR-9', false, 'reason']]
   ];
-  for (const [wrapperName, lockedName] of wrappers) {
+  for (const [wrapperName, lockedName, expectedArgs] of wrappers) {
     let lockCount = 0, args = null;
     const wrapper = loadFunction(wrapperName, {
       withUserAdminMutationLock_: callback => { lockCount++; return callback(); },
       [lockedName]: (...values) => { args = values; return 'locked-result'; }
     });
-    assert.equal(wrapper('USR-9', 'payload'), 'locked-result');
+    assert.equal(wrapper(...expectedArgs), 'locked-result');
     assert.equal(lockCount, 1, wrapperName + ' must use shared lock');
-    assert.deepEqual(args, ['USR-9', 'payload']);
+    assert.deepEqual(args, expectedArgs);
   }
 });
 
