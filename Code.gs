@@ -9182,8 +9182,8 @@ function buildDatabaseImportPreflight_(source, target) {
         var peers = childActivities.map(function(row) { return { row: row, field: 'WBS_Weight' }; })
           .concat(directTasks.map(function(row) { return { row: row, field: 'Activity_Weight' }; }));
         validateGroup(peers.map(function(item) {
-          var copy = Object.assign({}, item.row); copy._weightField = item.field; return copy;
-        }), '_weightField', 'Module ' + mid + ' child WBS/Tasks', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+          return { Weight: item.row[item.field], _importRow: item.row._importRow };
+        }), 'Weight', 'Module ' + mid + ' child WBS/Tasks', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
         childActivities.forEach(function(activity) {
           var sid = String(activity.Sub_WBS_ID || '').trim();
           var childTasks = tasks.filter(function(row) {
