@@ -2647,6 +2647,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       `).join('');
     }
 
+    function formatGanttDateLabel_(date) {
+      if (!date || typeof date.getFullYear !== 'function' || typeof date.getMonth !== 'function' || typeof date.getDate !== 'function') return '';
+      const year = String(date.getFullYear()).padStart(4, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return year + '-' + month + '-' + day;
+    }
+
     function parseGanttDate(str) {
       if (!str) return null;
       const d = new Date(String(str).slice(0, 10) + 'T00:00:00');
@@ -2828,7 +2836,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       while (cursor <= maxDate) {
         const offsetDays = Math.round((cursor - minDate) / (1000 * 60 * 60 * 24));
         const leftPx = Math.round(offsetDays * pxPerDay);
-        const label = cursor.toISOString().slice(0, 10);
+        const label = formatGanttDateLabel_(cursor);
         ticks.push(`<div class="absolute top-0 bottom-0 border-l border-slate-200 text-[10px] text-slate-500 pl-1 pt-1 select-none" style="left:${leftPx}px;">${label}</div>`);
         cursor.setDate(cursor.getDate() + stepDays);
       }
