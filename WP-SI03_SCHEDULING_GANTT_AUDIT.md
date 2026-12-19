@@ -84,3 +84,55 @@ No application source changes are authorized merely by this kickoff. First produ
 **Entry:** WP-SI02 formally closed by the programme owner on 2026-12-19 at the documented source/mock acceptance level. Its 28-tab / 421-field inventory, relationship matrix, D17/D18 implementation and external-consumer confirmation are retained as predecessor evidence.
 
 **Exit:** Do not close WP-SI03 until all required mappings and semantics above are documented, concrete source/mock regressions pass, unresolved business assumptions are explicitly classified, and a formal exit decision is recorded. WP-SI04 remains blocked until then.
+## 8. SI03-A source inventory — first findings (2026-12-19)
+
+### 8.1 Duration and variance helpers
+
+- calculateDurationDays_ is defined in Database.gs and is called by Module save, Activity save, Task save and Gantt quick update with workingDaysOnly = false. In this mode it calculates inclusive calendar days: (finish - start) / 24h + 1. Missing, invalid, or reversed ranges return 0.
+- The same helper has an optional working-day mode that counts a supplied comma-separated workweek, defaulting to Monday–Friday. No holiday calendar or project-specific calendar input is present in the helper signature. No current schedule mutation call site found in the inspected Code.gs passes true for this mode.
+- calculateScheduleVarianceDays_ computes calendar-day difference between baseline finish and comparison finish, without inclusive adjustment. Missing/invalid dates return 0. Task save and Gantt quick update choose Actual_Finish_Date when populated, otherwise Forecast_Finish_Date.
+- Duration and variance therefore use different arithmetic conventions (inclusive duration, signed date-difference variance). Document and test this explicitly before any proposal to alter it.
+
+### 8.2 Task date persistence and UI defaults
+
+- Task save stores Forecast_Start_Date and Forecast_Finish_Date using payload Forecast value OR Baseline value. Therefore a blank forecast is currently replaced with the baseline value on save. This is source-observed behavior, not yet a business-approved rule.
+- The WBS Task editor exposes Forecast_Finish_Date but does not expose Forecast_Start_Date in the inspected form/payload. The Task record/API supports both.
+- Gantt Task quick edit pre-populates a blank Forecast_Finish_Date control with Baseline_Finish_Date, then submits the displayed value as Forecast_Finish_Date. This can convert a previously blank forecast into a stored baseline-equal forecast when the user saves an unrelated quick edit. Treat as a high-priority consumer/default mismatch for SI03 investigation; do not patch until its intended semantics are documented.
+- The server quick-update handler supports Forecast_Start_Date and actual date fields when supplied, but the inspected quick-edit form sends baseline start/finish, forecast finish, progress and critical flag only. The UI therefore exposes a narrower mutation surface than the server endpoint.
+
+### 8.3 Gantt row mapping
+
+- Task Gantt rows use baseline dates for the baseline bar and Actual → Forecast → Baseline precedence for the displayed current/forecast bar.
+- Module and Activity Gantt rows use Actual → Baseline precedence because their current schema does not define forecast date fields.
+- Baseline selection maps the selected snapshot's Module, Activity and Task baseline dates into the baseline bar lookup; current/forecast bars continue to use current records.
+- Task-bearing Activity rows and leaf Activity rows have distinct quick-edit behavior. Leaf Activity quick edit edits progress only; Task-bearing Activity is read-only and its progress comes from Tasks.
+- Gantt dependency labels are grouped by successor and display predecessor, relationship type and signed lag/lead. This is a visual label, not evidence that the Gantt computes CPM dates from dependency constraints.
+
+### 8.4 Schedule Risk date and status mapping
+
+| Record type | Current deadline events | Actual/suppression behavior |
+|---|---|---|
+| Activity | Baseline_Finish_Date | Suppressed when Actual_Finish_Date is populated or status is in the completed-status set. |
+| Task | Forecast_Finish_Date; Baseline_Finish_Date only as fallback when forecast is blank | Suppressed when Actual_Finish_Date is populated or status is in the completed-status set. |
+| Milestone | Forecast_Date; Baseline_Date fallback | Suppressed when Actual_Date is populated or status is in the completed-status set. |
+| Deliverable | Internal_Submission_Date and Client_Submission_Date | Uses General_Status, then Approval_Status; completed-status set suppresses events. |
+| Permit | Expected_Approval_Date and Expiration_Date | Actual approval suppresses expected approval; Approved/Issued suppress expected approval, but expiration remains visible unless status is Cancelled/Closed. |
+
+The completed-status set currently includes Completed, Complete, Done, Closed, Approved, Issued, Delivered, Resolved and Cancelled. This mapping is source-observed and must be compared with status enums and business meanings for each record type.
+
+### 8.5 Initial gap register
+
+| ID | Finding | Risk / next verification | Status |
+|---|---|---|---|
+| SI03-G01 | Task save defaults blank Forecast_Start_Date and Forecast_Finish_Date to baseline dates. | May erase the distinction between baseline and forecast; verify new/edit form intent and every writer. | Confirmed source behavior; semantics open |
+| SI03-G02 | Gantt quick-edit pre-fills blank Forecast_Finish_Date with baseline finish and submits it on save. | Unrelated quick edit may persist a forecast value that was previously blank. Add regression around payload/default behavior after rule decision. | Confirmed source/UI behavior |
+| SI03-G03 | Task WBS editor and Gantt quick-edit expose Forecast_Finish_Date but not Forecast_Start_Date, while API/schema support both. | Determine whether this is intentional product scope or incomplete UI control. | Confirmed surface mismatch |
+| SI03-G04 | Duration is inclusive calendar days; schedule variance is signed calendar-day difference. | Preserve as current rule until user/business semantics and consumer parity are reconciled. | Confirmed helper behavior |
+| SI03-G05 | Working-day mode defaults to Mon–Fri and has no holiday calendar; no current schedule mutation caller passes working-day mode. | Avoid claiming project calendar or holiday-aware duration. | Confirmed source behavior |
+| SI03-G06 | Schedule Risk and Gantt have different date fallback paths by record type. | Compare intended event precedence across overview, exports, risk, Gantt and baseline. | Audit in progress |
+| SI03-G07 | Gantt displays dependency relationship text but does not establish computed CPM scheduling. | Verify no UI label or report overstates calculated critical path; clarify Is_Critical semantics. | Audit in progress |
+| SI03-G08 | Schedule Risk uses JavaScript Date parsing then local-date normalization. | Test ISO date-only, timestamp, invalid and timezone boundary inputs against script timezone; do not rely on browser timezone assumptions. | Audit in progress |
+
+### 8.6 Current work status
+
+SI03-A has a first-pass inventory of the primary server APIs, duration/variance helpers, Gantt date mapping, quick-edit surfaces, baseline capture and Schedule Risk events. It is not yet a complete source-to-consumer matrix. Next continue SI03-A/SI03-B by tracing all date/duration writers and readers in the remaining reports, Project Overview, Client Presentation and exports; then document exact precedence and calendar assumptions. No application source changes have been made in WP-SI03.
