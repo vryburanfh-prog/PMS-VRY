@@ -392,3 +392,28 @@ Verified repository checkpoint: branch pms-modernization/workspace-actions-and-c
 - This remains partial SI-D01 remediation. The legacy physical schema is intentionally read-only for full Phase 10 create/edit until a separately approved additive schema plan or a complete, semantically safe mapping exists. Read-only discrepancy reporting, mixed-schema conflict review, and broader consumer parity remain open.
 
 Verified repository checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, HEAD e6f695b245a4b0844619bb2070859196e10fa209 (2026-12-19T06:42:03Z), main 0f1439266b090af71eee4bc06fc8c67f4da7bce7, 976 ahead / 0 behind. Full branch pagination returned only main and the approved branch. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+## Superseding source and transfer dispositions — 2026-12-19
+
+This section supersedes pre-SI-D07 statements in Sections 7 and 8 that described the old matched-tab-only import behavior. The earlier observations remain as historical discovery evidence.
+
+### Current import contract
+
+SI-D07 is source-level complete. The current importer validates the full 25-tab configured scope and does not silently skip missing required tabs. It checks ordered schema-v2 headers, duplicate/blank identifiers, formulas, unclassified source tabs and cross-table references; repeats preflight under ScriptLock; creates a full spreadsheet backup before the first mutation; and returns explicit uncertain-state information after a partial write. It excludes/preserves the three optional application-owned tabs and two workbook-only tabs. See `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+The import is sequential and non-atomic. No automatic rollback is claimed. The operator-directed recovery procedure uses the verified backup through the same preflight workflow only after explicit recovery authorization. The source-level regression injects failures at all 25 table boundaries and at audit stages.
+
+### Current Financial source contract
+
+SI-D01 and SI-D08 supersede the earlier Financial field-mismatch conclusions as unresolved defects. Canonical `Committed_Amount` reads from the approved legacy physical alias `Committed_Cost` when present. The shared Financial aggregation distinguishes a valid zero from a missing field, alias conflict, nonnumeric value or denied Financial_Monitoring permission. Executive/portfolio, Phase 10 Financial and PMO snapshot consumers use this contract. No physical header migration occurred.
+
+### Current snapshot scope
+
+SI-D12 is source-level complete: project snapshots remain project-scoped, portfolio totals are used only for explicit portfolio scope, and a missing project row blocks capture before snapshot sheet creation. SI-D08 adds the committed-cost value and unavailable/zero distinction.
+
+### Schema inventory and remaining uncertainty
+
+The 28 source-owned tabs / 421 ordered headers and two workbook-only tabs remain the static source/sample-workbook baseline. The reader/writer inventory in Section 3 identifies principal APIs for every source-owned tab, but explicitly is not yet a complete dynamic endpoint call graph. The final WP-SI01 exit audit must either complete that call graph or document the exact residual uncertainty and receive the required approval before closure.
+
+The sample workbook is not proof of the active bound spreadsheet. No live Sheets inspection, import, restore, Start Fresh, Apps Script runtime, browser or identity test was performed. No physical schema/header or historical data changes occurred.
+
