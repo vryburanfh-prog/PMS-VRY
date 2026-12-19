@@ -3130,3 +3130,11 @@ Created `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
 
 No source changes or live operations occurred. Next: create consolidated defect-to-field-to-consumer register and evidence-backed decision package before remediation.
 
+## WP-SI02 consolidated defect register — 2026-12-19
+
+Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, mapping 20 provisional findings to affected fields/tables, source writer/readers, priority, evidence, test gaps and proposed decisions. The register separates confirmed source defects from unresolved business/compatibility policy and lists controls already verified.
+
+### Next concrete action
+
+Prepare a separate evidence-backed remediation decision package. No application source/schema changes are authorized until the user explicitly approves the decisions. WP-SI02 remains In Progress; no live acceptance or data operation occurred.
+
