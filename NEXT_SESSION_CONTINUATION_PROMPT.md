@@ -1030,3 +1030,20 @@ Static inspection of current Code.gs and Security.gs confirms Users, Auth_Creden
 New mutation-path risk recorded: user create/update/deactivate/delete and password reset span Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs in multiple sequential writes. Script locks serialize selected operations but do not make these cross-tab sequences atomic; no complete compensating rollback path was found for the user create/update/delete sequences. These are source-level partial-state risks, not confirmation of live failures. The detailed flow and boundaries are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
 
 No app source, schema, live sheet or data was changed. No Apps Script runtime or live integration test was run. WP-SI01 remains In Progress; WP-SI02 remains Not Started. Existing historical Users acceptance cases remain open for final user-led verification.
+
+
+## Authoritative Structural Integrity continuation — 2026-12-19
+
+Continue **Milestone: Structural Integrity & Project Controls**, not the historical UX/WBS workstream prompts earlier in this file. The six approved packages remain fixed; WP-SI01 is In Progress and WP-SI02–WP-SI06 are Not Started.
+
+Before continuing, reread DEVELOPMENT_STATUS.md, UX_UI_MODERNIZATION.md, ROADMAP.md, SESSION_HANDOFF.md, this prompt, STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md, WP-SI01_DATABASE_SCHEMA_AUDIT.md and WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md. Reverify the single approved branch and current HEAD/main comparison with full branch pagination.
+
+Use only `pms-modernization/workspace-actions-and-compact-forms`; no parallel branch, merge, main change, deployment, paid tool, live Sheet mutation, import/reset, or destructive test. Keep browser acceptance, Apps Script runtime, live Sheets and identity/role checks pending for the user's final stage.
+
+Latest source-level audit additions:
+- Weekly Reports UI payload/read names `Ongoing_Tasks` and `Pending_Tasks` conflict with API/persisted `Ongoing_Activities` and `Pending_Activities`; raw read/list/edit/print paths do not normalize these fields. Management support is retained through `Management_Attention_Required` for Project Overview, but the Weekly Reports UI still reads the noncanonical `Management_Support_Needed`.
+- Phase 10 Procurement/Financial APIs, Executive Dashboard and Alert Thresholds use newer field names; Portfolio KPIs still read legacy workbook fields. Do not change headers or calculations before a canonical mapping decision.
+- Project restore unconditionally sets Project_Status to Active; prior status is not preserved. Archive requires child WBS records to be archived first.
+- Assignment synchronization, Import and Start Fresh coverage/recovery boundaries are documented in the WP-SI01 reconciliation files.
+
+Next action: finish WP-SI01 permission/module-name parity and trace remaining PMO snapshot/digest, alert, executive, portfolio and report/export consumers; complete the source-of-truth, calculation/data-flow and mutation/recovery maps; record explicit WP-SI01 exit decision before starting WP-SI02.
