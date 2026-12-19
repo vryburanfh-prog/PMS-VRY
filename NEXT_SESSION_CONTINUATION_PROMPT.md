@@ -1564,3 +1564,37 @@ This correction supersedes any immediately preceding checkpoint text that says t
 8. consolidated source-level regression
 
 The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **6 total — 0 Critical, 1 High, 5 Medium, 0 Low**. SI-D04 is High; SI-D05–SI-D08 and SI-D12 are Medium. Do not start SI-D05–SI-D08 until SI-D04 is completed. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## Latest continuation checkpoint — SI-D04 complete (2026-12-19 09:50 UTC)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. No new branch, main changes, merge, deployment, paid services, live Sheets inspection/mutation, production role/account changes, destructive tests or schema/data migration.
+
+### Mandatory before next work
+1. Re-read the complete `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, and dedicated SI-D01/SI-D02/SI-D04/SI-D09/SI-D10-SI-D11 evidence files.
+2. Re-verify complete remote branches, current development HEAD/date, `main` HEAD, branch comparison and open PRs. Documentation commits may advance HEAD beyond the source/test checkpoint.
+3. Inspect SI-D05 and SI-D06 decisions and current source/tests before editing: Schedule_Dependencies vs Task predecessor mirror/reconciliation; Project archive/restore prior-status capture and legacy records with no recoverable prior status.
+
+### Programme position
+- WP-SI01: In Progress.
+- Source-level complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D09, SI-D10, SI-D11 and SI-D13.
+- Remaining: SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12.
+
+### Latest source/test checkpoint
+- Source/test HEAD: `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`.
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison at docs verification: 1,193 ahead / 0 behind.
+- Remote branches: `main` and the approved branch only; no open PR.
+
+### Passing CI evidence
+- Weekly Report Contract #5: 5/5.
+- WBS Leaf #189: 95/95.
+- WBS Consumer Parity #8: 102/102.
+- Project Progress Integrity #33: 11/11.
+- Database Schema #109: 48/48.
+- Composite Permission #27: 15/15.
+
+### Next concrete action
+Proceed with SI-D05 and SI-D06 together, matching Section 4, step 5 of the approved recovery plan. Do not bundle SI-D07/SI-D08/SI-D12 into this slice. Keep SI-D08's dependency on the completed SI-D01 mapping explicit; do not invent committed-cost mappings without canonical finance evidence.
+
+### Important boundaries
+No live spreadsheet/runtime/browser acceptance, physical header change, historical backfill, migration, deployment, merge or paid service. Preserve audit/history and fail closed on uncertain cross-tab writes.
