@@ -12,9 +12,9 @@ const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'
 const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const uiSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-const sandbox = {};
+const sandbox = { getEffectiveProgressWeightBasis_: () => 123 };
 vm.createContext(sandbox);
-new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, getProjectRollupWeightBasis_, assertValidRollupWeightBasis_ };').runInContext(sandbox);
+new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, getProjectRollupWeightBasis_, assertValidRollupWeightBasis_, getProjectRollupWeight_ };').runInContext(sandbox);
 const api = sandbox.api;
 
 function headersFor(tab) {
@@ -86,6 +86,15 @@ test('manual percentage and binary milestone rules fail closed', () => {
   assert.equal(api.validateProgressMeasurement_({...milestone,Actual_Progress:100},'TASK').code,'MILESTONE_EVIDENCE_REQUIRED');
   assert.equal(api.validateProgressMeasurement_({...milestone,Actual_Progress:100},'TASK',{evidenceApproved:true}).valid,true);
   assert.equal(api.validateProgressMeasurement_({...milestone,Actual_Progress:100},'ACTIVITY').code,'MILESTONE_TASK_ONLY');
+});
+
+test('technical and manual roll-up weights use approved raw WBS allocations without legacy fallback', () => {
+  assert.equal(api.getProjectRollupWeight_({WBS_Weight:0},false,'TECHNICAL_WBS_WEIGHT','Approved Activity Weights'),0);
+  assert.equal(api.getProjectRollupWeight_({Activity_Weight:12.5},true,'TECHNICAL_WBS_WEIGHT','Approved Activity Weights'),12.5);
+  assert.equal(api.getProjectRollupWeight_({WBS_Weight:40},false,'MANUAL_WBS_WEIGHT','Approved Activity Weights'),40);
+  assert.throws(() => api.getProjectRollupWeight_({WBS_Weight:''},false,'TECHNICAL_WBS_WEIGHT','Approved Activity Weights'), /finite, non-negative/);
+  assert.throws(() => api.getProjectRollupWeight_({Activity_Weight:-1},true,'TECHNICAL_WBS_WEIGHT','Approved Activity Weights'), /finite, non-negative/);
+  assert.equal(api.getProjectRollupWeight_({WBS_Weight:8},false,'LEGACY_COMPATIBILITY','Approved Activity Weights'),123);
 });
 
 test('new-project roll-up basis defaults independently from legacy progress method', () => {
