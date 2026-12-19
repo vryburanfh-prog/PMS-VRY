@@ -1522,3 +1522,26 @@ Proceed with SI-D04 — Weekly Report canonical/legacy field mapping across subm
 
 ### Boundaries
 No live Sheets or Apps Script runtime/browser acceptance, schema migration, production role grant, deployment, merge, paid service or destructive test occurred. Continue only on the same approved branch.
+
+## Latest handoff — SI-D10/SI-D11 source complete (2026-12-19 10:05 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `632bcc3279d958509ab231624c82843405c7410f`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**WP-SI01:** In Progress
+
+### Completed source-level findings
+SI-D01, SI-D02, SI-D03, SI-D09, SI-D10, SI-D11 and SI-D13. SI-D10/SI-D11 now have shared effective progress/weight and parent-chain helpers used by the roll-up engine, Project Overview and Gantt. Raw Task progress is preserved; invalid parent rows remain unchanged and appear only in diagnostic state, with zero assigned/earned weight.
+
+### CI evidence
+- WBS Consumer Parity #6: 103 passed, 0 failed.
+- Project Progress Integrity #28: 12 passed, 0 failed.
+- Database Schema #106: 49 passed, 0 failed.
+- Composite Permission #25: 16 passed, 0 failed.
+
+### Next action
+Proceed with SI-D05, SI-D06, SI-D07 and SI-D08 together, as specified by the approved recovery-plan sequence. SI-D04 and SI-D12 are the final sequence. Read the updated tracking documents and inspect current source before editing.
+
+### Boundaries
+No live Sheets or Apps Script runtime/browser acceptance; no production role grants, migration, deployment, merge, paid service or destructive test. Continue only on the approved branch; `main` remains unchanged.
