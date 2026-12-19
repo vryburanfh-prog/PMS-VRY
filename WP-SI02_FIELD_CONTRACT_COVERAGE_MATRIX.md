@@ -91,3 +91,17 @@ The following source-level controls were verified and have regression coverage:
 
 The remaining Client Presentation risks are existing-header validation before positional append, missing generation Audit_Logs entry, and second-resolution Deck_ID collision risk. Snapshot header reconciliation and append/audit partial-failure behavior remain to be traced. See the superseding section in `WP-SI02_REPORTING_FINANCIAL_ANCILLARY_FIELD_CONTRACT.md`.
 
+## 7. Import / export / backup / restore audit — first pass (2026-12-19)
+
+See `WP-SI02_IMPORT_EXPORT_BACKUP_RESTORE_AUDIT.md`.
+
+Key source findings:
+- Import is 25 configured core tabs only; 3 optional ancillary and 2 workbook-only tabs are excluded.
+- Preflight validates exact ordered headers and selected relationships but is not a complete per-field validator. Progress_Updates target tuple, Project Controls/Team_Workload semantics, assignment pairs, field types/enums/ranges and Phase 10 identity conflicts are not fully checked.
+- Import is sequential/non-atomic; it backs up first, journals each table and returns a DO NOT RETRY uncertain state after mutation failure, but does not auto-restore.
+- Full spreadsheet backup is not matched by a full restore path; importer leaves optional ancillary and workbook-only tabs untouched.
+- Start Fresh clears 19 configured operational tabs but leaves optional ancillary tabs untouched and lacks per-table partial-failure journaling/recovery.
+- Scoped CSV export formula-escapes cells; Phase 10 reconciliation export is metadata-only. A helper can silently convert read errors into successful empty exports, and unknown dataset keys default to Projects.
+
+CI at source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: Consolidated Source Regression #11 223/223; Composite Permission #63 16/16. No live operation was performed.
+
