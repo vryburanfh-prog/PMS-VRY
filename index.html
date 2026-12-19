@@ -8120,6 +8120,7 @@ ${!displayedAlertCount
             return;
           }
           APP_STATE.snapshotPhase19Data = res;
+          phase19PendingRequestKey_ = '';
           renderSnapshotsAndTemplatesContent_(res);
         })
         .withFailureHandler(err => {
