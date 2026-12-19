@@ -127,3 +127,38 @@ These findings are source-observed only. No live spreadsheet values or browser b
 |---|---|---|
 | SI03-G16 | Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. | Confirmed source behavior; semantics open |
 | SI03-G17 | Project Overview and Client Presentation omit Project Actual_Start_Date and Actual_Completion_Date from their project-level projections. | Confirmed response projection gap |
+
+## 12. Approved integrated progress-measurement standard
+
+See `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md` for the binding target policy approved 2026-12-19.
+
+Key architectural distinction: **measurement method** (how a leaf earns progress) is separate from **roll-up weight basis** (how that earned progress contributes to its parent). Current `Progress_Method` conflates both. Existing semantics must be preserved through an explicit compatibility adapter; do not reinterpret stored values in place.
+
+| Target measurement | Intended use | Current source/schema position |
+|---|---|---|
+| Quantity-based | Preferred default for measurable repetitive work | Task has Target_Quantity / Actual_Quantity / Unit_Of_Measure; Activity and Module do not. |
+| Weighted milestone/step | Staged work with pre-approved, evidence-backed earning rules | Can potentially use explicit child Tasks as milestones where WBS semantics fit; no separate generic milestone-measurement contract exists. |
+| Manual assessed percentage | Non-quantifiable work with criteria, status date, reason, evidence and approval | Stored Actual_Progress and Progress_Updates support parts of this; approval and audit parity must be mapped. |
+| LOE | Genuine time-phased support/management work only; separately identified | Current Duration-Based Weighting is a roll-up basis, not an LOE measurement method. No explicit LOE classification established. |
+
+### 12.1 Current legacy Project Progress_Method mapping
+
+| Existing value | Observed current meaning | Target treatment |
+|---|---|---|
+| Approved Activity Weights | Uses existing WBS_Weight / Activity_Weight as roll-up basis; stored actual percentages supply accomplishment | Preserve as legacy roll-up basis; do not call it a measurement method. |
+| Quantity-Based Accomplishment | Derives effective Task actual progress from actual/target quantity when both are positive; quantity is also used as weight basis | Separate leaf measurement from parent roll-up basis; preserve current results until adapter and parity tests are ready. |
+| Duration-Based Weighting | Uses Baseline_Duration as roll-up weight basis | Preserve as legacy weight basis; not elapsed-time progress and not LOE classification. |
+| Manually Approved WBS Weights | Uses manually assigned sibling allocation percentages; Task stored Actual_Progress remains accomplishment input | Preserve as manual roll-up allocation; add separate evidence-controlled manual measurement where required. |
+
+### 12.2 Hierarchy constraints
+
+- Task-bearing Activity remains Task-derived; Activity with no active Tasks is the execution leaf.
+- Current direct Module→Task compatibility remains supported.
+- Parent progress must not double-count Activity direct progress and its Tasks.
+- Quantity fields are currently Task-only. Any Activity-leaf quantity capability requires an explicit schema/API decision.
+- Weighted milestone work should use child Tasks only where those records genuinely represent the staged execution scope. Do not overload the Project Milestones register.
+- LOE must be separated from discrete physical accomplishment in reporting; a time-based weighting basis is not sufficient to identify LOE.
+
+### 12.3 Next audit/implementation gate
+
+Complete source and consumer mapping for Project create/update, Task/Activity save, quantity projection, manual weight validation, Progress_Updates submission/review/application, parent roll-up, WBS/Gantt/Overview/Portfolio/report/export/Client Presentation, import/restore preflight and financial/EVM fields. Then document minimum schema/API requirements and regression tests. No source behavior change is authorized merely by a source observation; the target standard is approved, but implementation must preserve compatibility and follow the documented gate.
