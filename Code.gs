@@ -4639,6 +4639,29 @@ function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
 
 /** Locate a Phase 10 row using either supported identity header; reject ambiguity. */
 
+function summarizePhase10CommittedAmounts_(records, physicalHeaders) {
+  const headers = Array.isArray(physicalHeaders) ? physicalHeaders : [];
+  const rows = Array.isArray(records) ? records : [];
+  const fieldAvailable = headers.indexOf('Committed_Amount') >= 0 || headers.indexOf('Committed_Cost') >= 0;
+  if (!fieldAvailable) return { available: false, total: null, reason: 'FIELD_NOT_PRESENT' };
+
+  const hasAliasConflict = rows.some(record =>
+    (record._phase10AliasConflicts || []).some(conflict => conflict.canonical === 'Committed_Amount')
+  );
+  if (hasAliasConflict) return { available: false, total: null, reason: 'ALIAS_CONFLICT' };
+
+  const hasInvalidValue = rows.some(record => {
+    const value = record.Committed_Amount;
+    return value !== undefined && value !== null && value !== '' && !Number.isFinite(Number(value));
+  });
+  if (hasInvalidValue) return { available: false, total: null, reason: 'NON_NUMERIC_VALUE' };
+
+  const total = rows.reduce((sum, record) => sum + (Number(record.Committed_Amount) || 0), 0);
+  return { available: true, total: Number(total.toFixed(2)), reason: '' };
+}
+
+/** Single Financial_Monitoring aggregation for committed amounts; never reads Procurement. */
+
 function findPhase10RecordRowById_(kind, recordId) {
   const contract = getPhase10StorageContract_(kind);
   const records = getTableRecords_(contract.tab);
@@ -4808,24 +4831,25 @@ function apiGetProcurementFinancialData(projectId) {
     .filter(item => String(item.Project_ID || '').trim() === pid);
 
   let totalBudget = 0;
-  let totalCommitted = 0;
   let totalActual = 0;
+  const financialSchemaCompatibility = getPhase10WriteCompatibility_('financials');
+  const committedSummary = summarizePhase10CommittedAmounts_(financialItems, financialSchemaCompatibility.availableHeaders);
 
   const enrichedFinancials = financialItems.map(f => {
     const budget = Number(f.Budget_Amount) || 0;
-    const committed = Number(f.Committed_Amount) || 0;
+    const committed = committedSummary.available ? (Number(f.Committed_Amount) || 0) : null;
     const actual = Number(f.Actual_Spend) || 0;
     const variance = Number((budget - actual).toFixed(2));
     const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
 
     totalBudget += budget;
-    totalCommitted += committed;
     totalActual += actual;
 
     return Object.assign({}, f, {
       Budget_Amount: budget,
       Committed_Amount: committed,
       Actual_Spend: actual,
+      Committed_Available: committedSummary.available,
       Variance_Amount: variance,
       Burn_Pct: burnPct
     });
@@ -4840,7 +4864,6 @@ function apiGetProcurementFinancialData(projectId) {
   }, 0);
 
   const procurementSchemaCompatibility = getPhase10WriteCompatibility_('procurement');
-  const financialSchemaCompatibility = getPhase10WriteCompatibility_('financials');
   const procurementStatusSummary = summarizePhase10ProcurementStatus_(
     procurementItems, procurementSchemaCompatibility.availableHeaders
   );
@@ -4865,7 +4888,7 @@ function apiGetProcurementFinancialData(projectId) {
       delayedLogisticsCount: procurementStatusSummary.delayedLogisticsCount,
       totalProcurementValue: Number(totalProcurementValue.toFixed(2)),
       totalBudget: Number(totalBudget.toFixed(2)),
-      totalCommitted: Number(totalCommitted.toFixed(2)),
+      totalCommitted: committedSummary.total,\n      committedAvailable: committedSummary.available,\n      committedUnavailableReason: committedSummary.reason,
       totalActual: Number(totalActual.toFixed(2)),
       totalVariance: totalVariance,
       overallBurnPct: overallBurnPct
