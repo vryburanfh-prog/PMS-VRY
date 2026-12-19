@@ -2163,3 +2163,41 @@ No app source, schema, live sheet or data was changed. No Apps Script runtime or
 - Confirmed Alert Thresholds reads Procurement and Financial rows without equivalent module-level permission checks after privileged-role / project / Projects.view validation. Unified PMO Digest and snapshot metrics consume this alert output.
 - Classified as a high-priority source-level authorization consistency gap; no live permission rows were inspected and no code change was made.
 - Next action must include permission-safe alert/digest/snapshot contract design and regression scope before any correction.
+
+
+## Authoritative Structural Integrity status — 2026-12-19 (latest continuation)
+
+This section supersedes older UX/WBS next-action text earlier in this living log for the current milestone. The older sections remain historical records.
+
+- **Programme:** Milestone — Structural Integrity & Project Controls.
+- **Approved work packages:** WP-SI01 through WP-SI06 only; no WP-SI07.
+- **Current:** WP-SI01 — System Architecture & Source-of-Truth Audit — In Progress.
+- **Next:** WP-SI02 — WBS & Database Structural Integrity — Not Started. Do not start until WP-SI01 exit decision.
+- **WP-SI03–WP-SI06:** Not Started.
+- **Repository:** `vryburanfh-prog/PMS-VRY`.
+- **Only approved branch:** `pms-modernization/workspace-actions-and-compact-forms`. Full branch pagination returned `main` and this branch only; page two empty.
+- **Latest verified branch comparison:** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; branch 805 ahead / 0 behind. The preceding verified branch commit was `315c6dfeba9c4dc1b67ee0f31b82856ec85285b2`; the current audit documentation updates are being committed after that checkpoint. Reverify HEAD after documentation writes.
+- **Mandatory tracking documents reread:** DEVELOPMENT_STATUS, UX_UI_MODERNIZATION, ROADMAP, SESSION_HANDOFF, NEXT_SESSION_CONTINUATION_PROMPT, STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME, WP-SI01_DATABASE_SCHEMA_AUDIT, WP-SI01_SOURCE_CONTRACT_RECONCILIATION.
+
+### Current continuation work
+
+- Reconciled Phase 10 Procurement and Financial API record builders directly against the 27-tab ordered manifest and the generic header-driven serializer.
+- Confirmed the Procurement API's newer fields mostly do not match the legacy manifest; only Procurement_ID, Project_ID, Item_Description, Expected_Delivery_Date and Remarks overlap.
+- Confirmed Financial API's newer fields mostly do not match the legacy manifest; only Project_ID and Remarks overlap. Financial_ID does not match Financial_Record_ID and is not persisted under the current manifest.
+- Confirmed legacy Portfolio reads legacy budget/expenditure/logistics fields while Executive Dashboard and Alert Thresholds read newer fields absent from the manifest. Digest/snapshot consumers inherit these inconsistencies.
+- Confirmed PMO snapshot's committed total is not present in the Executive Dashboard project-row shape consumed by the snapshot calculator.
+- Classified as a critical source-level structural data-integrity blocker. Detailed matrix is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md and WP-SI01_DATABASE_SCHEMA_AUDIT.md.
+
+### Verification and controls
+
+- Static source/manifest comparison only; no runtime execution, test sheet, live Sheets, import, template generation, schema mutation, production data change or deployment.
+- No source code or schema changed. No CI run is claimed.
+- No merge, PR, second branch, paid service or main modification.
+- Browser acceptance, Apps Script runtime, live Sheets and identity/role checks remain reserved for the user's final acceptance stage.
+
+### Next concrete WP-SI01 actions
+
+1. Complete all remaining downstream Procurement/Financial readers, reports, exports, snapshots and UI calculations against the explicit field mismatch matrix.
+2. Trace Progress Logs / approval / apply-to-execution / WBS calculation / Gantt and project roll-up consumers into one authoritative calculation/data-flow map.
+3. Complete source-of-truth, reader/writer, mutation/recovery and uncertainty matrices; reconcile all outstanding high/critical findings.
+4. Record formal WP-SI01 exit decision and its blockers. Do not begin WP-SI02 until that exit record is complete and any required user policy/schema approvals are explicitly captured.
