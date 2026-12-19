@@ -355,3 +355,8 @@ Correction to the preceding section's provisional wording: the Database Schema R
 ## Consolidated audit register reference — 2026-12-19
 
 The consolidated source-of-truth, reader/writer, calculation/data-flow, mutation/recovery, defect and uncertainty register is `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`. This schema audit remains the detailed ordered-header and schema version evidence.
+
+
+## 22. Quantity-based roll-up versus Gantt / Overview display — 2026-12-19
+
+The server roll-up derives Task actual percentage from Actual_Quantity / Target_Quantity in Quantity-Based Accomplishment mode, but leaves the Task's stored Actual_Progress unchanged. Project Overview's `getOverviewWeightedRows_()` and Gantt's `buildActivityGanttRow()` both display the raw stored Task Actual_Progress, so Task-level visuals can disagree with the Activity/Module/Project roll-up. The Overview weighting helper also omits the server engine's minimum weight 1 fallback for zero/nonpositive quantity/duration and zero WBS/Activity weights. No current WBS regression test asserts UI/Gantt parity for this path. Treat as a high-priority calculation-consumer conformance defect; use one shared server-derived result or exact parity contract.
