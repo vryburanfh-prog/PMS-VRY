@@ -398,4 +398,10 @@ Static review enumerated 79 Code.gs `api*` endpoints and traced module guards, c
 
 ## SI-D14 — Task permission catalogue conformance (2026-12-19)
 
-Added High finding: Task save/UI paths use permission key `Task`, but Security.gs defines only `Schedule_Activities` for this capability. Non-Administrator server Task create/edit is denied and UI capability flags are false for every role. Proposed mapping Task → Schedule_Activities is subject to policy approval and all-role regression. Defect total: 14 (1 Critical, 7 High, 5 Medium, 1 Low). No source/schema change.
+Added High finding: Task save/UI paths use permission key `Task`, but Security.gs defines only `Task` for this capability. Non-Administrator server Task create/edit is denied and UI capability flags are false for every role. Proposed mapping Task → Task is subject to policy approval and all-role regression. Defect total: 14 (1 Critical, 7 High, 5 Medium, 1 Low). No source/schema change.
+
+## Canonical Task permission key adopted — 2026-12-19
+
+The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
+
+Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
