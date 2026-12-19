@@ -1098,3 +1098,7 @@ Gantt uses current WBS records and active Schedule_Dependencies. Saved baselines
 ### Additional progress source-of-truth finding
 
 Project Register Add/Edit exposes Overall Planned/Actual Progress as editable fields. The API persists these directly and only recalculates when Progress_Method changes; it has no server-side range validation. This allows Project progress to bypass the WBS roll-up even though all major consumers treat the Project fields as current progress. Treat as a high-priority source-of-truth breach; decide read-only calculated outputs versus a separately governed override before implementation.
+
+## Progress-method naming normalization — 2026-12-19
+
+The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
