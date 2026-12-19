@@ -1070,3 +1070,8 @@ Next tasks: finish downstream report/export/snapshot consumer trace and Progress
 ### Progress Log / calculation flow already traced
 
 Progress Log submission is evidence-only; review is permission-gated; application is separate and only for Approved logs; WBS/Project roll-up follows successful target update. Activity-only logs apply only while no active Tasks exist. Audit_Logs supplies duplicate/stale snapshot guards. The roll-up supports standard quantity/duration/weight methods and strict 100% manual immediate-child allocations without normalization. Stage-specific partial-failure audits do not constitute a multi-sheet transaction or automatic rollback. See the reconciliation file; continue remaining report/export/snapshot consumers and complete the full calculation/data-flow map.
+
+
+### Gantt / baseline / dependency flow traced
+
+Gantt reads current WBS and active Schedule_Dependencies; saved baseline snapshots are used for date comparison only. Task predecessor fields and Schedule_Dependencies are dual persisted; normal Task save synchronizes them but partial multi-write failure can leave them divergent. Include a safe reconciliation procedure in the mutation/recovery map. No automatic repair or transaction is claimed.
