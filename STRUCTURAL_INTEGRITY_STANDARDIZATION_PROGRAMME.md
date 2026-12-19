@@ -525,3 +525,11 @@ Initial source-backed field-contract inventories are now documented for 7 of 28 
 Important confirmed semantics include: direct Module→Task with blank Sub_WBS_ID is valid; invalid nonblank Activity references are orphans; Task Is_Archived blank is treated active; Schedule_Dependencies is the authoritative Task predecessor table and blank Is_Active is legacy-active; Progress_Updates is evidence until approved application; Project_Baselines preserves archived WBS rows and active dependency snapshots. Task.Actual_Duration and Task.Sub_Sub_WBS_ID remain Historical/Compatibility/Uncertain; WBS_Hierarchy_Depth remains a legacy/compatibility field pending decision.
 
 This is an initial source-backed inventory, not final WP-SI02 closure. Next, classify the remaining 21 tabs / 272 fields, beginning with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions. No schema/source code change or live data operation occurred.
+
+## WP-SI02 user/authentication/permission inventory checkpoint — 2026-12-19
+
+The first source-backed field-contract inventory now covers 12/28 manifest tabs and 200/421 fields. Five additional tabs (51 fields) are documented in `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md`: Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions.
+
+Key findings: Users.Assigned_Project_IDs is legacy compatibility input; Project_Assignments contains paired role/status/timestamp fields with unresolved canonical pairs; Role_ID and Department_Or_Team are API aliases rather than physical Users headers; Auth_Credentials/Auth_Sessions contain sensitive verifier material (not reproduced); Role_Permissions is capped by server ceilings, Task is canonical and Client_Presentation_Export remains default-deny. User deletion is a multi-table destructive path and was only inspected, never executed.
+
+Combined inventory documents: Project/Module (54), Activity/Task (62), dependency/progress/baseline (33), user/auth/permission (51). Remaining: 16 tabs / 221 fields. Next: Project Controls, reporting, finance/procurement and ancillary tables. WP-SI02 remains In Progress.
