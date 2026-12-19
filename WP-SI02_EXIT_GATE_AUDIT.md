@@ -62,3 +62,7 @@ Keep WP-SI02 In Progress. Preserve the three residual gates above. The next safe
 - CI-tested source/mock checkpoint for the final reruns: `8210de7a8b591d2f1751be2b21aad3f5e91ac3ba`
 - The five commits between those checkpoints changed tracking/implementation documentation only; no application source, test or workflow files changed.
 
+
+## 8. Follow-up proposal prepared — 2026-12-19
+
+Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` as a draft for explicit approval. It separates D17 (a complete 28-tab application-owned restore design, with workbook-only tabs preserved) from D18 (reject unsupported scoped CSV dataset keys and distinguish unavailable reads from valid empty exports). Both are proposal-only; no source implementation is authorized or performed. External/manual workbook consumer use remains Unknown.
