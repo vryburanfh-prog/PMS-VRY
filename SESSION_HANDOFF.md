@@ -1720,3 +1720,27 @@ Read the programme charter and all current WP-SI01 exit evidence, then inspect t
 
 No new branch. Keep WP-SI02 source-only and zero-cost.
 
+## Latest handoff — WP-SI02 started (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Starting HEAD:** `29fa2cefa6392848b85ebd0a1e298f02276f8889` (2026-12-19 11:17:26 UTC)  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Comparison:** 1,339 ahead / 0 behind. Two remote branches only; no open PR.  
+**WP-SI01:** Complete at source level. **WP-SI02:** In Progress.  
+**WP-SI01 consolidated source regression:** 223 passed / 0 failed (run 50480503649; tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`).
+
+### Completed this step
+- Re-read the current Development Status, UX/UI Modernization, Roadmap, Session Handoff, Continuation Prompt, approved programme charter, WP-SI01 exit audit and source/relationship evidence.
+- Located the user's prior-uploaded `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx` in Library and inspected its structure without exposing row values.
+- Confirmed the current source manifest has 28 tabs / 421 headers; DB_CONFIG has 25 core tabs; three lazy-created application-owned tabs are optional.
+- Confirmed the sample has 29 visible tabs / 424 nonblank headers / 514 non-empty data rows. All 25 DB_CONFIG tabs are present; Escalations and Client_Presentations are present; PMO_Snapshots is absent; Roles and Import_Export_History are workbook-only.
+- Per-tab header counts align across the 27 shared tabs, but exact ordered names/order still require direct comparison.
+- Static field-name scan across 15 current source/test files found `Task.Sub_Sub_WBS_ID` has no literal reference outside DatabaseSchema.gs. It remains Uncertain, not approved Unused.
+- Recorded preliminary classification and relationship findings in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
+
+### Next concrete action
+Perform exact ordered-header comparison and complete the field-contract inventory for the WBS core: Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines. Reconcile WBS_Hierarchy_Depth, Sub_Sub_WBS_ID, generic Parent_WBS_ID metadata, Activity predecessor fields, direct Module→Task compatibility, and dependency/Progress Log relationship rules. No source/schema changes are authorized by this audit.
+
+### Boundaries
+No live Sheets, Apps Script runtime/browser/identity acceptance, schema/header mutation, historical rewrite, template generation, migration/backfill, import/Start Fresh, deployment, merge, paid service or destructive test. Preserve all IDs, headers, rows, history and compatibility paths. WP-SI03–WP-SI06 remain Not Started.
