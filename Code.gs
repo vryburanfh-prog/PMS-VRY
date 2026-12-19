@@ -1531,7 +1531,7 @@ function apiSaveMainWbsLocked_(payload) {
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
-  const weightChanged = isUpdate && Number(existing.WBS_Weight || 0) !== Number(payload.WBS_Weight || 0);
+  const weightChanged = isUpdate && Object.prototype.hasOwnProperty.call(payload, 'WBS_Weight') && Number(existing.WBS_Weight || 0) !== Number(payload.WBS_Weight || 0);
   const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID) : null;
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
@@ -1937,7 +1937,7 @@ function apiSaveSubWbsLocked_(payload) {
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
-  const weightChanged = isUpdate && Number(existing.WBS_Weight || 0) !== Number(payload.WBS_Weight || 0);
+  const weightChanged = isUpdate && Object.prototype.hasOwnProperty.call(submittedPayload, 'WBS_Weight') && Number(existing.WBS_Weight || 0) !== Number(submittedPayload.WBS_Weight || 0);
   const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID) : null;
   const executionState = isUpdate ? getActivityExecutionState_(payload.Project_ID, existing.Sub_WBS_ID) : null;
   assertActivityExecutionModeAllowsProgressEdit_(submittedPayload, existing, executionState);
@@ -2276,7 +2276,7 @@ function apiSaveActivityLocked_(payload) {
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, inputPayload.Project_ID, 'Activity record');
   const ctx = assertScheduleActivityPermission_(inputPayload.Project_ID, isUpdate ? 'edit' : 'create', existing);
-  const weightChanged = isUpdate && Number(existing.Activity_Weight || 0) !== Number(inputPayload.Activity_Weight || 0);
+  const weightChanged = isUpdate && Object.prototype.hasOwnProperty.call(inputPayload, 'Activity_Weight') && Number(existing.Activity_Weight || 0) !== Number(inputPayload.Activity_Weight || 0);
   const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', inputPayload.Project_ID) : null;
   // Preserve fields not exposed by the current edit form; relation data is normalized separately.
   payload = isUpdate ? Object.assign({}, existing, inputPayload) : inputPayload;
