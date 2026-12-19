@@ -1,0 +1,31 @@
+name: Database Schema Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "DatabaseSchema.gs"
+      - "Database.gs"
+      - "tests/database_schema.test.js"
+      - ".github/workflows/database-schema-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-schema-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dependency-free database schema tests
+        run: node --test tests/database_schema.test.js
