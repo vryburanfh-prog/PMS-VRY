@@ -124,7 +124,6 @@ test('exact schema-v2 source maps additively to schema-v3 destination without in
   const source = workbook('SOURCE-V2-123456789012345678901234', { schemaVersion: 2 });
   const target = workbook('TARGET-V3-123456789012345678901234');
   const result = getPreflight(source, target);
-  console.log('SCHEMA_V2_PREFLIGHT_DIAGNOSTIC', JSON.stringify({ versions: result.report.sourceSchemaVersion, issues: result.report.issues, warnings: result.report.warnings }));
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 2);
   assert.equal(result.report.destinationSchemaVersion, 3);
