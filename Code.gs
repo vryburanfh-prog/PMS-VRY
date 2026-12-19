@@ -1332,6 +1332,22 @@ function apiGetProjectWbsAndSchedule(projectId) {
           Reason: String(row.Orphan_Reason || '') };
       })
     },
+    dependencies: dependencies,
+    dependencyIntegrity: {
+      issueCount: dependencyProjection.issueCount,
+      conflictCount: dependencyProjection.conflictCount,
+      diagnostics: dependencyProjection.diagnostics,
+      readOnly: true
+    },
+    wbsHierarchyDepth: 2,
+    canManageWbs: Boolean(ctx.permissions && ctx.permissions.WBS_Structure &&
+      (ctx.permissions.WBS_Structure.create || ctx.permissions.WBS_Structure.edit || ctx.permissions.WBS_Structure.delete)),
+    canCreateActivities: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.create),
+    canEditActivities: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.edit),
+    canCreate: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.create),
+    canEdit: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.edit)
+  };
+}
 function doGet(e) {
   const params = (e && e.parameter) || {};
 
