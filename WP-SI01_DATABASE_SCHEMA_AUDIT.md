@@ -317,3 +317,14 @@ This is a critical structural data-integrity blocker for Phase 10 against the sa
 A fresh direct count of the current `DatabaseSchema.gs` source confirms **28 tabs and 421 ordered headers**: 25 configured `DB_CONFIG.TABS` tables plus three source-owned ancillary tabs (`Escalations`, `Client_Presentations`, `PMO_Snapshots`). The manifest is schema version 2. Earlier 27-tab / 408-header references are historical and superseded.
 
 The previously recorded schema workflow result of 8 passed / 0 failed was run against the earlier 27-tab manifest checkout. It is not regression evidence for the current 28-tab / 421-header version 2 manifest. No current-version schema CI run is claimed in this continuation. Template readiness remains false.
+
+
+## 18. Progress Log / approval / application / roll-up trace — 2026-12-19
+
+The Progress Log pipeline is explicitly split into evidence submission, approval decision, optional controlled application, and WBS/Project roll-up. `apiSaveProgressLog()` writes Progress_Updates and does not mutate execution or recalculate. `apiReviewProgressLog()` requires Progress.approve and persists the review state before an optional apply. Application accepts only Approved logs, validates the exact active Task or leaf Activity target and parent chain, guards duplicate Log_ID / older cumulative snapshots through Audit_Logs, updates the target, recalculates WBS and Project roll-up, and finally writes APPLY_PROGRESS_LOG audit evidence.
+
+Activity-only progress is accepted only while no active Tasks exist. If Tasks exist, Activity-only logs remain historical evidence. Direct Module Tasks and nested Activity Tasks are both supported with strict parent checks. Quantity is applied to Task Actual_Quantity only; Activity-scope quantity remains evidence.
+
+The roll-up engine supports the configured standard methods and strict manually approved immediate-child allocations. Standard methods use quantity, duration or WBS weight basis with the existing minimum-weight fallback; manual weights must total 100% at each applicable sibling group and are never auto-normalized. Project-level planned/actual values are stored on Projects and are the Executive Dashboard's progress source, not latest Progress Log snapshots.
+
+Partial failures are explicitly audited at save, review, target update, roll-up and final application-audit stages. These controls provide reconciliation breadcrumbs but not a transaction across Progress_Updates, execution rows, parent WBS rows, Projects and Audit_Logs. A failed final APPLY_PROGRESS_LOG audit after successful target/roll-up writes leaves an uncertain idempotency marker state that must be reconciled before retry. No live execution was performed.
