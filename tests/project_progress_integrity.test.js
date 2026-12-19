@@ -102,8 +102,7 @@ test('Project Register treats the Task/Activity label alias as the same method a
     const before = { Project_ID: 'PRJ-1', Project_Name: 'Before', Progress_Method: stored };
     const update = loadFunction(code, 'apiUpdateProjectLocked_', {
       DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
-      DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
-    assertPermission_: (moduleName) => {
+      assertPermission_: (moduleName) => {
         if (moduleName === 'WBS_Schedule') throw new Error('No method change should be detected');
         return { role: 'Project Manager' };
       },
@@ -130,6 +129,7 @@ test('Project Register recalculates only when a genuinely different approved met
   let patch = null, rollupCalls = 0, wbsPermissionCalls = 0;
   const before = { Project_ID: 'PRJ-1', Project_Name: 'Before', Progress_Method: 'Approved Task Weights' };
   const update = loadFunction(code, 'apiUpdateProjectLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
     assertPermission_: (moduleName) => {
       if (moduleName === 'WBS_Schedule') wbsPermissionCalls++;
       return { role: 'Project Manager' };
@@ -157,6 +157,7 @@ test('Explicit weighted recalculation accepts the legacy alias without rewriting
   let writes = 0, rollups = 0;
   const before = { Project_ID: 'PRJ-1', Progress_Method: 'Approved Activity Weights' };
   const recalc = loadFunction(code, 'apiRecalculateWeightedProgressLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
     assertPermission_: () => ({ role: 'Project Manager' }),
     normalizeProgressMethod_: normalize,
     assertValidProgressMethod_: validate,
