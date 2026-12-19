@@ -117,3 +117,13 @@ These findings are source-observed only. No live spreadsheet values or browser b
 | ID | Finding | Status |
 |---|---|---|
 | SI03-G15 | Import/restore validates WBS dates individually and durations for finiteness but not WBS date-pair order or nonnegative duration; decimal dependency lag is accepted by preflight but rejected by projection. | Confirmed source-level validation parity gap |
+## 11. Project-level date semantics
+
+- Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. Project update accepts Contract_Start_Date, Contract_Completion_Date, Actual_Start_Date, Forecast_Completion_Date and Actual_Completion_Date independently.
+- Project Overview returns contract start, contract completion and forecast completion, but omits schema-defined Project Actual_Start_Date and Actual_Completion_Date in its current response projection.
+- Client Presentation project fact packet includes contract start/finish and forecast finish, but not Project actual start/completion dates.
+
+| ID | Finding | Status |
+|---|---|---|
+| SI03-G16 | Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. | Confirmed source behavior; semantics open |
+| SI03-G17 | Project Overview and Client Presentation omit Project Actual_Start_Date and Actual_Completion_Date from their project-level projections. | Confirmed response projection gap |
