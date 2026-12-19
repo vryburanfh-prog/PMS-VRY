@@ -326,3 +326,17 @@ Implementation has started on the same approved branch:
 - Confirm the external-disclosure grant workflow is documented; keep all presentation export grants unset until the user explicitly chooses authorized roles.
 
 **Current work order:** Continue SI-D03 and SI-D13 together. Do not start SI-D02 until the approved sequence reaches it. WP-SI01 remains In Progress.
+
+## Execution checkpoint — SI-D01/SI-D02/SI-D03/SI-D09/SI-D13 source completion (2026-12-19 09:30 UTC)
+
+The source-level implementation for SI-D01, SI-D02, SI-D03, SI-D09 and SI-D13 is complete under the approved decisions. Supporting evidence:
+- `WP-SI01_SI-D01_CANONICAL_MAPPING.md`
+- `WP-SI01_SI-D02_PROGRESS_OWNERSHIP.md`
+- `WP-SI01_SI-D09_PROGRESS_METHOD_ALIAS.md`
+- `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`
+
+Key outcomes: Project overall progress is derived/read-only in the Project Register; the Task/Activity progress method alias is canonicalized without rewriting existing rows; source-module permissions are enforced across the composite endpoint matrix and downstream Digest/Escalation/Snapshot paths; external client presentation requires a separate default-deny `Client_Presentation_Export` permission.
+
+Latest passing CI: Composite Permission #12 (15/15), Project Progress Integrity #7 (11/11), Database Schema #91 (48/48), WBS Leaf #161 (93/93).
+
+**Next approved sequence:** SI-D10 and SI-D11 together. SI-D04/SI-D12 and SI-D05–SI-D08 remain later in the approved order. Do not start them out of sequence. WP-SI01 remains In Progress; live Sheets/runtime/browser acceptance and schema migrations remain excluded.
