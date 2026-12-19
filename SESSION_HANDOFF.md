@@ -1107,3 +1107,18 @@ The Project Register select's first option submits `Approved Task Weights`, whil
 ### CI evidence correction
 
 The last schema regression pass is valid for the current schema version 2 / 28-tab / 421-header content: run #23, ID `50433255326`, tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, **8 passed / 0 failed**. Current DatabaseSchema.gs, schema test and workflow blob SHAs are identical to that checkout. No new run was triggered by documentation-only changes. The consolidated WP-SI01 source-of-truth and defect register is `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+
+
+## Latest session handoff — 2026-12-19
+
+**Current:** Structural Integrity & Project Controls, WP-SI01 In Progress; WP-SI02–WP-SI06 Not Started. No WP-SI01 exit decision yet.
+
+**Repository control:** `vryburanfh-prog/PMS-VRY`, branch `pms-modernization/workspace-actions-and-compact-forms`; latest verified commit `0913831e19f62a93dd478cf8883476bd192704c4`; main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; 847 ahead / 0 behind. Branch pagination: only main plus approved branch.
+
+**Current schema evidence:** version 2 = 28 tabs / 421 headers. Schema Regression run #23, ID `50433255326`, tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, 8 passed / 0 failed; current manifest/test/workflow blobs match tested checkout.
+
+**Consolidated audit artifact:** `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` (SI-D01–SI-D09, SI-U01–SI-U12). Highest blockers: Phase 10 Procurement/Financial schema mismatch; Project Register direct progress override; Alert Thresholds module permission gap; Weekly Report payload/read mismatch. Also recorded: dependency dual-write recovery, archive restore status policy, import partial-state recovery, and PMO snapshot committed amount missing.
+
+**Completed traces:** Progress Log evidence/review/apply/WBS roll-up; Gantt/baseline/dependency; project progress second writer and Progress_Method alias. No app code/schema changed; documentation only. No new CI run, runtime, live Sheets, import/reset, deployment, merge or production mutation. WBS Leaf run #107 remains 92 passed / 1 failed, separate from schema CI.
+
+**Next:** finish remaining Portfolio/Executive/Alert/Digest/Snapshot/report/export consumer trace and full calculation/mutation recovery maps; disposition SI-D/SI-U items; then formal WP-SI01 exit decision. Do not begin WP-SI02 before closure.
