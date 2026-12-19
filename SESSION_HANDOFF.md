@@ -909,3 +909,35 @@ The schema now covers 27 application-owned tabs and 408 headers. This remains a 
 Repository state immediately before this documentation checkpoint: approved branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD `8ce50f84e509c562c77cb5f61ecd8f57900f1c82`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; 713 ahead / 0 behind. No new development branch was created.
 
 **Next action:** verify a dedicated schema regression run against the final manifest/test content; then complete source-to-sheet field/reader/writer/API reconciliation, including migration arrays and import/export impact. Keep the live database and current import replacement behavior unchanged until that review is complete.
+
+## WP-SI01 continuation checkpoint — corrected 28-tab source inventory (2026-12-19)
+
+This checkpoint supersedes the preceding 27-tab / 408-header baseline. A deeper scan of every direct `insertSheet()` and source-defined ancillary header array found a third lazy-created application table: `PMO_Snapshots` (Phase 19, `PHASE19_HEADERS_`, `ensurePhase19Sheet_`, `readPhase19RowsSafe_`). The earlier audit had omitted this table.
+
+**Current source-owned schema:**
+- 25 configured `DB_CONFIG.TABS` tables.
+- Three source-owned ancillary tables: `Escalations` (Phase 18), `PMO_Snapshots` (Phase 19), and `Client_Presentations` (Phase 22).
+- Total: **28 application-owned tabs / 421 ordered headers**.
+- The three ancillary tabs are lazy-created and marked optional by schema version 2 for existing-database validation. A new blank template includes all 28.
+- Workbook-only `Roles` and `Import_Export_History` remain unclassified legacy/reference candidates; no reviewed source reader/writer/creation path was found. Do not delete or rename them.
+
+**Implementation updates:**
+- `DatabaseSchema.gs` schema version 2 adds `PMO_Snapshots` and optional-tab metadata.
+- Read-only validation now separates missing required tabs from missing lazy-created optional tabs.
+- Tests now cover the 28-tab manifest, 421 headers, optional missing ancillary tabs, required missing tabs, header mismatches, duplicate/blank headers and template generation.
+- Added `WP-SI01_DATABASE_SCHEMA_AUDIT.md` with the source-to-sheet inventory, migration and transfer findings, workbook validation/formatting evidence, reset boundaries and unresolved decisions.
+
+**Exact-head CI:** Database Schema Regression run #15, ID `50432657025`, commit `fd6232e262d9549400dd09e666c23b46671df1ef`: **6 passed / 0 failed**. This is Node.js source-level regression evidence only; no Apps Script runtime or Google Sheets operation was performed.
+
+**Workbook evidence:** 29 tabs; no formula cells; three data-validation rules (Project_Status, Project_Health, and Schedule_Dependencies.Dependency_Type); existing styles and column widths are present. The current template generator writes ordered headers and freezes row 1 only. It does not yet reproduce validations, formatting, widths, protections, filters or named ranges; call it a blank header-structure template, not a fully formatted operational database.
+
+**Confirmed transfer/reset boundaries (unchanged):**
+- Export makes a whole-spreadsheet Drive copy.
+- Import still loops only the 25 `DB_CONFIG.TABS` entries, silently skips missing source/destination tabs, checks exact header order on matched tabs, backs up, then clears/writes; no row-level integrity validation or compensating rollback exists.
+- Import does not transfer the three ancillary tables.
+- Start Fresh resets its existing 19-tab operational allowlist and does not clear the three ancillary tables. Their desired reset policy remains unresolved.
+- No change was made to import scope, `DB_CONFIG.TABS`, Start Fresh allowlist, or live data.
+
+**Current status:** WP-SI01 remains In Progress. Next: complete field-level readers/writers/record-builder/UI consumer reconciliation; compare migration arrays and workbook validations with actual server/UI accepted values; decide field metadata and import failure-recovery contract; resolve ancillary Start Fresh policy and workbook-only tabs. Do not begin WP-SI02 until WP-SI01 exit criteria and decision are recorded.
+
+Browser acceptance, Apps Script runtime, live Google Sheets integration, identity/role checks and end-to-end acceptance remain Not Tested / Pending User Acceptance.
