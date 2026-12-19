@@ -2589,3 +2589,38 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 **Latest source/test HEAD:** `1f88042434161f6a53b966575227ba3622f77e91` (2026-12-19 09:04:40 UTC). **Branch comparison:** 1,084 ahead / 0 behind `main` at this checkpoint.
 
 **Current disposition:** WP-SI01 / SI-D01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**. Do not start SI-D02. Next: complete the SI-D01 exit-evidence review against the approved checklist, verify all current source/test references and reconciliation-export permission boundaries, then record a bounded SI-D01 disposition. Any remaining uncertainty must stay explicit; do not claim live spreadsheet acceptance.
+
+## SI-D01 closeout and SI-D03/SI-D13 implementation checkpoint — 2026-12-19 09:15 UTC
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Working branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source checkpoint:** `b0592f2b4dac26cb989bfe8f4e90f748b46c133f`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison at source checkpoint:** 1,099 ahead / 0 behind. Only `main` and the approved development branch exist.
+
+### SI-D01 disposition
+Source-level implementation complete under the approved mapping and fail-closed policy. Evidence is recorded in `WP-SI01_SI-D01_CANONICAL_MAPPING.md`. This is not live/runtime acceptance and does not authorize a schema migration. Ambiguous quantity/status/WBS/cost/financial semantics remain unmapped by design.
+
+### SI-D03 implementation
+Alert Thresholds now requires `Team_Workload.view`, `Financial_Monitoring.view` and `Procurement_Logistics.view` before reading the respective sources. Escalations, Digest and Snapshot paths inherit guarded source APIs; negative integration tests for those downstream paths remain to be added.
+
+### SI-D13 implementation
+A shared source-module permission helper now guards Project Overview, Portfolio source KPI inputs, Executive Dashboard workload/progress/weekly metrics, Schedule Risk, Cross-Module Work, Project Reference Names and Escalations. Portfolio and Executive Dashboard use null/Restricted values for financial/procurement metrics when those source modules are unavailable.
+
+Client presentation now requires the separate `Client_Presentation_Export` view/export permission plus the source-module view permissions for the selected scope. The new permission has no default grant; even Administrator requires explicit `Can_View` and `Can_Export` values in `Role_Permissions`. No live permission rows were changed or seeded. The published token endpoint remains the intended public bearer-link exception.
+
+### Validation
+- Database Schema Regression #79/#82: 48 passed, 0 failed.
+- WBS Leaf Regression #145/#148: 93 passed, 0 failed.
+- Composite Permission Regression #3: 7 passed, 0 failed.
+- Composite runs #1/#2 exposed, respectively, a test-file branch-placement issue and a misplaced Administrator guard; both were corrected. Run #3 passed.
+- A test file was briefly created on `main` because the branch argument was omitted; it was deleted and the `main` ref was restored to its pre-session SHA `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Final comparison confirms the development branch is 0 commits behind `main`; the main tree is back at its original checkpoint.
+
+### Current status
+- WP-SI01: In Progress.
+- SI-D01: Source-level implementation complete; live/runtime acceptance pending and excluded.
+- SI-D03: In Progress.
+- SI-D13: In Progress.
+- SI-D02 and other not-yet-sequenced defects: Not Started.
+
+**Next:** add negative integration tests across Alerts → Escalations/Digest/Snapshot, verify restricted KPI/section UI states, and document the explicit presentation export grant process. Continue only on the existing branch; no merge, deployment, live Sheets mutation, paid service or production operation.
