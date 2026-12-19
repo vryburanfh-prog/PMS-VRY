@@ -503,11 +503,9 @@ function apiGetProjectOverviewData(projectId) {
   const activeNarrativeMainWbs = mainWbs.filter(function (w) {
     return (Number(w.Actual_Progress) || 0) < 100;
   });
-  const mainBasis = function (w) {
-    return getEffectiveProgressWeightBasis_(w, false, progressMethod);
+  const mainAssignedShare = function (w) {
+    return Number(progressProjection.mainWeightById[String(w.Main_WBS_ID || '').trim()] || 0);
   };
-  const mainBasisTotal = mainWbs.reduce(function (sum, w) { return sum + mainBasis(w); }, 0);
-  const mainAssignedShare = function (w) { return mainBasisTotal > 0 ? mainBasis(w) / mainBasisTotal * 100 : 0; };
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
