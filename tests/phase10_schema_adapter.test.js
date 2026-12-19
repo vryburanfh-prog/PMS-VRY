@@ -154,3 +154,44 @@ test('Phase 10 save and delete paths use schema-aware identity and physical stor
   assert.match(financialSave, /buildPhase10PhysicalRecord_\('financials'/);
   assert.match(financialDelete, /findPhase10RecordRowById_\('financials'/);
 });
+
+test('legacy schema write compatibility reports unsupported fields before enabling the forms', () => {
+  const legacyProcurement = {
+    kind: 'procurement', tab: 'Procurement_Logistics',
+    headers: ['Procurement_ID', 'Project_ID', 'Item_Description', 'Purchase_Order_Number', 'Supplier_Or_Vendor', 'Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity', 'Logistics_Status', 'Expected_Delivery_Date', 'Remarks'],
+    preferredIdentityHeader: 'Procurement_ID',
+    aliases: { PO_Or_Reference: ['Purchase_Order_Number'], Vendor_Or_Carrier: ['Supplier_Or_Vendor'] }
+  };
+  const legacyFinancial = financialContract([
+    'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
+    'Actual_Expenditure', 'Committed_Cost', 'Remaining_Budget', 'Forecast_Cost',
+    'Cost_Variance', 'Payment_Milestone', 'Payment_Status', 'Remarks'
+  ]);
+  const checkProc = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => legacyProcurement });
+  const checkFin = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => legacyFinancial });
+  assert.equal(checkProc('procurement').canWrite, false);
+  assert.ok(checkProc('procurement').unsupportedFields.includes('Quantity'));
+  assert.ok(checkProc('procurement').unsupportedFields.includes('Delivery_Status'));
+  assert.equal(checkFin('financials').canWrite, false);
+  assert.ok(checkFin('financials').unsupportedFields.includes('Financial_Status'));
+  assert.ok(checkFin('financials').unsupportedFields.includes('Line_Item_Description'));
+});
+
+test('canonical Phase 10 schema enables both forms and UI consumes compatibility flags', () => {
+  const procHeaders = ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description', 'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Expected_Delivery_Date', 'Delivery_Status', 'Remarks'];
+  const finHeaders = ['Financial_ID', 'Project_ID', 'Main_WBS_ID', 'Cost_Category', 'Line_Item_Description', 'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks'];
+  const proc = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => ({
+    kind: 'procurement', tab: 'Procurement_Logistics', headers: procHeaders,
+    preferredIdentityHeader: 'Procurement_ID', aliases: { PO_Or_Reference: [], Vendor_Or_Carrier: [] }
+  })});
+  const fin = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => ({
+    kind: 'financials', tab: 'Financial_Monitoring', headers: finHeaders,
+    preferredIdentityHeader: 'Financial_ID', aliases: {}
+  })});
+  assert.equal(proc('procurement').canWrite, true);
+  assert.equal(fin('financials').canWrite, true);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /st\.schemaCompatibility\?\.procurement/);
+  assert.match(html, /st\.schemaCompatibility\?\.financials/);
+  assert.match(html, /Create\/edit is disabled to prevent data loss/);
+});
