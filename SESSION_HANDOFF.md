@@ -1438,3 +1438,33 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 
 ### Next concrete action
 Complete the SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`. Verify the source/test evidence and all SI-D01 acceptance checklist items, record any residual uncertainty explicitly, and do not start SI-D02 until SI-D01 and WP-SI01 closure decisions are documented.
+
+## Latest handoff — SI-D01 source closeout / SI-D03-SI-D13 active (2026-12-19 09:15 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source checkpoint:** `b0592f2b4dac26cb989bfe8f4e90f748b46c133f`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**WP-SI01:** In Progress
+
+### Work completed
+- SI-D01 source-level implementation complete: canonical adapter/identity handling, legacy read-only fail-closed behavior, downstream normalization, redacted reconciliation, formula-safe CSV, lock and compensating recovery for audit failures and uncertain primary writes.
+- SI-D03: Alert Thresholds now checks workload, financial and procurement view permissions before source reads.
+- SI-D13: source-module guard applied to Project Overview, Portfolio, Executive Dashboard, Schedule Risk, Cross-Module Work, Project Reference Names and Escalations.
+- Financial/procurement dashboard values are null/Restricted when access is absent.
+- Client presentation requires separate `Client_Presentation_Export` view/export grants and selected source-module permissions. No role has a default grant, including Administrator. No live permission rows were changed.
+- Published token-based deck retrieval remains the intentional public exception.
+
+### CI evidence
+- Database Schema Regression #82: 48 passed, 0 failed.
+- WBS Leaf Regression #148: 93 passed, 0 failed.
+- Composite Permission Regression #3: 7 passed, 0 failed.
+
+### Boundaries and cautions
+- SI-D03/SI-D13 remain In Progress pending negative integration tests through Digest/Escalation/Snapshot and UI restricted-state verification.
+- Do not grant Client_Presentation_Export until authorized roles are explicitly selected. Role permission rows have not been changed or seeded in live Sheets.
+- No live Sheets access/mutation, Apps Script runtime/browser acceptance, deployment, merge, paid service, or production operation occurred.
+- SI-D02 remains Not Started; continue the approved sequence with SI-D03/SI-D13.
+
+### Next concrete action
+Add runtime-mocked negative integration tests for source permission denial through Alert Thresholds, Escalations, Unified PMO Digest and Snapshot metric calculation. Then inspect the UI rendering for restricted Portfolio/Executive metrics and presentation permission messaging.
