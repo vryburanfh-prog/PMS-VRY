@@ -2414,48 +2414,48 @@ function apiGetGanttAndBaselines(projectId) {
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
-  const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
-  const effectiveMainWbs = taskValidation.activeMainRows.map(function(item) {
+  const orphanById = Object.create(null);
+  progressProjection.orphanTasks.forEach(function(item) {
+    orphanById[String(item.activityId || '')] = item;
+  });
+  const effectiveMainWbs = progressProjection.mainWbs.map(function(item) {
     const id = String(item.Main_WBS_ID || '').trim();
     return Object.assign({}, item, {
       Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod),
       Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
     });
   });
-  const effectiveSubWbs = taskValidation.activeSubRows.map(function(item) {
+  const effectiveSubWbs = progressProjection.subWbs.map(function(item) {
     const id = String(item.Sub_WBS_ID || '').trim();
     return Object.assign({}, item, {
       Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod),
       Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
     });
   });
-  const effectiveActivities = taskValidation.validTasks.map(function(item) {
+  const effectiveActivities = progressProjection.activities.map(function(item) {
     const id = String(item.Activity_ID || '').trim();
+    const orphan = orphanById[id] || null;
     return Object.assign({}, item, {
-      Effective_Actual_Progress: getEffectiveTaskActualProgress_(item, progressMethod),
+      Effective_Actual_Progress: Number(progressProjection.activityProgressById[id] || 0),
       Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, true, progressMethod),
       Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0),
-      Is_Orphan: false
+      Is_Orphan: Boolean(orphan),
+      Orphan_Reason: orphan ? String(orphan.reason || 'INVALID_PARENT_CHAIN') : ''
     });
   });
-  const orphanTasks = taskValidation.orphanTasks.map(function(item) {
+  const orphanTasks = progressProjection.orphanTasks.map(function(item) {
+    const source = activities.find(function(task) { return String(task.Activity_ID || '') === String(item.activityId || ''); }) || {};
     return {
-      Activity_ID: String(item.Activity_ID || ''),
-      Activity_Name: String(item.Activity_Name || ''),
-      Main_WBS_ID: String(item.Main_WBS_ID || ''),
-      Sub_WBS_ID: String(item.Sub_WBS_ID || ''),
-      Actual_Progress: Number(item.Actual_Progress) || 0,
-      Effective_Actual_Progress: getEffectiveTaskActualProgress_(item, progressMethod),
-      Baseline_Start_Date: item.Baseline_Start_Date || '',
-      Baseline_Finish_Date: item.Baseline_Finish_Date || '',
-      Forecast_Start_Date: item.Forecast_Start_Date || '',
-      Forecast_Finish_Date: item.Forecast_Finish_Date || '',
-      Status: item.Status || '',
-      Orphan_Reason: String(item.Orphan_Reason || '')
+      Activity_ID: String(item.activityId || ''),
+      Activity_Name: String(source.Activity_Name || ''),
+      Main_WBS_ID: String(item.mainWbsId || ''),
+      Sub_WBS_ID: String(item.subWbsId || ''),
+      Reason: String(item.reason || 'INVALID_PARENT_CHAIN')
     };
   });
+  const progressIntegrity = { orphanTaskCount: orphanTasks.length, orphanTasks: orphanTasks };
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
@@ -2470,8 +2470,9 @@ function apiGetGanttAndBaselines(projectId) {
     mainWbs: effectiveMainWbs,
     subWbs: effectiveSubWbs,
     activities: effectiveActivities,
+    progressIntegrity: progressIntegrity,
     orphanTaskCount: orphanTasks.length,
-    orphanTaskIds: taskValidation.orphanTaskIds,
+    orphanTaskIds: progressProjection.orphanTaskIds,
     orphanTasks: orphanTasks,
     dependencies: dependencies,
     baselines: baselines,
