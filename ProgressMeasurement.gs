@@ -138,5 +138,17 @@ function getProjectRollupWeight_(item, isActivity, rollupBasis, legacyMethod) {
     }
     return Number(raw);
   }
-  return getEffectiveProgressWeightBasis_(item, isActivity, legacyMethod);
+  var progressMethod = typeof normalizeProgressMethod_ === 'function'
+    ? normalizeProgressMethod_(legacyMethod) : String(legacyMethod || 'Approved Activity Weights').trim();
+  var legacyWeight = parseFloat(item && (isActivity ? item.Activity_Weight : item.WBS_Weight)) || 0;
+  if (progressMethod === 'Manually Approved WBS Weights') return Math.max(0, legacyWeight);
+  if (progressMethod === 'Quantity-Based Accomplishment') {
+    var quantity = parseFloat(item && item.Target_Quantity);
+    if (!isNaN(quantity) && quantity > 0) return quantity;
+  }
+  if (progressMethod === 'Duration-Based Weighting') {
+    var duration = parseFloat(item && item.Baseline_Duration);
+    if (!isNaN(duration) && duration > 0) return duration;
+  }
+  return legacyWeight > 0 ? legacyWeight : 1;
 }
