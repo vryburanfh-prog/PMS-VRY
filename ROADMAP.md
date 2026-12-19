@@ -1516,3 +1516,8 @@ WP-SI02 remains In Progress due to external/manual workbook consumer uncertainty
 ## WP-SI02 exit-gate audit — 2026-12-19
 
 Created `WP-SI02_EXIT_GATE_AUDIT.md` after the approved D01–D16 source implementation and successful cross-suite CI reruns. WP-SI02 remains In Progress: external/manual workbook consumers are Unknown; D10 remains a 25-table importer rather than a full 28-tab restore; SI02-F20 remains deferred and unchanged. Do not start WP-SI03 or expand restore/export behavior until the residual decision gates are resolved or the programme owner explicitly changes the sequence. No live or production acceptance is implied.
+
+
+## WP-SI02 follow-up proposals — 2026-12-19
+
+Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` for separate decisions D17 (full 28-tab application-owned restore) and D18 (scoped CSV key/read-availability contract, SI02-F20). Both are draft-only and require explicit approval before implementation. WP-SI02 remains In Progress; external/manual workbook consumer usage remains Unknown.
