@@ -314,3 +314,17 @@ On source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: WP-SI01 Consoli
 
 Continue the remaining report/Weekly Report, PMO Digest/Snapshot and JSON snapshot consumers, then complete the relationship matrix and remediation decision package. No import, restore, Start Fresh, backup, live Sheet or production operation was performed.
 
+## 16. Weekly Report / Digest / Snapshot consumer audit — 2026-12-19
+
+Detailed evidence is in `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
+
+- Weekly Report canonical-first alias normalization is implemented for the primary reader and Project Overview; canonical-only writes preserve historical alias columns. The generic module-report export returns raw Weekly_Reports rows and does not apply the adapter.
+- Weekly Report percentage validation is UI-only; save does not enforce finite 0–100 values. Save looks up existing rows before permission checks; delete removes before audit. Generic mutation recovery is absent.
+- Progress & Weekly Reports endpoint returns Module/Activity/Task lookup rows under Progress.view without an explicit WBS_Schedule.view check; confirm intended source permission policy.
+- Unified Digest builder composes source APIs that perform permission checks. Direct email dispatch accepts caller-supplied digest text and does not revalidate source-module permissions; email is sent before audit write.
+- Trigger configuration can persist enabled state before trigger creation; valid hour 0 is normalized to 8; scheduled trigger send does not create the SEND_PMO_DIGEST audit event expected by history.
+- PMO Snapshot and Escalation scope/own-row audit controls are verified, but their lazy-sheet helpers do not validate existing ordered headers; read failures are silently converted to empty arrays; append/update can precede audit failure without recovery. Snapshot capture has no idempotency guard.
+- Existing tests cover Weekly Report aliases, snapshot scope and digest builder permission propagation, but not the identified direct dispatch, trigger, Weekly Report recovery/export parity or snapshot/escalation header/recovery gaps.
+
+No source changes or live operations were made. Next WP-SI02 gate is full relationship matrix and a consolidated evidence-backed remediation decision package after remaining consumer trace.
+
