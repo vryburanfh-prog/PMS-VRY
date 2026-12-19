@@ -1799,7 +1799,7 @@ test('Task authorization allows only privileged roles or assigned Project Team M
   });
   const member = {
     authenticated: true, role: 'Project Team Member', email: 'member@example.test',
-    assignedProjectIds: ['PRJ-1'], permissions: { Schedule_Activities: { create: true, edit: true, delete: false } }
+    assignedProjectIds: ['PRJ-1'], permissions: { Task: { create: true, edit: true, delete: false } }
   };
   const ownTask = { Created_By_Email: 'MEMBER@example.test' };
   assert.equal(makeGuard(member)('PRJ-1', 'edit', ownTask), member);
