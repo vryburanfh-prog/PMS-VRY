@@ -630,7 +630,7 @@ function apiGetProjectOverviewData(projectId) {
 
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
-  assertCompositeSourcePermissions_(ctx, ['Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']);
   filters = filters || {};
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
@@ -704,6 +704,37 @@ function apiGetPortfolioData(filters) {
   }
 
   const visibleIds = new Set(visibleProjects.map(p => String(p.Project_ID).trim()));
+  const portfolioMainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
+  const portfolioActivities = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
+  const portfolioTasks = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
+  let progressUnavailableCount = 0;
+  visibleProjects = visibleProjects.map(function(project) {
+    const pid = String(project.Project_ID || '').trim();
+    try {
+      const mains = portfolioMainWbs.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const activities = portfolioActivities.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const tasks = portfolioTasks.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const projection = buildProjectWbsProgressProjection_(project, mains, activities, tasks);
+      const summary = calculateProjectProgressSummaryFromProjection_(project, mains, activities, tasks, projection);
+      if (!summary.available) throw new Error(summary.reason || 'Project WBS progress is unavailable.');
+      return Object.assign({}, project, {
+        Effective_Overall_Planned_Progress: summary.overallPlanned,
+        Effective_Overall_Actual_Progress: summary.overallActual,
+        Rollup_Weight_Basis: summary.rollupWeightBasis,
+        Progress_Data_Quality: summary.orphanTaskCount ? 'DEGRADED' : 'VALID',
+        Progress_Unavailable_Reason: ''
+      });
+    } catch (progressError) {
+      progressUnavailableCount++;
+      return Object.assign({}, project, {
+        Effective_Overall_Planned_Progress: null,
+        Effective_Overall_Actual_Progress: null,
+        Rollup_Weight_Basis: getProjectRollupWeightBasis_(project),
+        Progress_Data_Quality: 'UNAVAILABLE',
+        Progress_Unavailable_Reason: String(progressError && progressError.message || progressError)
+      });
+    }
+  });
   const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
   const totalProjects = visibleProjects.length;
@@ -716,15 +747,19 @@ function apiGetPortfolioData(filters) {
   let behindCount = 0;
   let progressSum = 0;
 
+  const availableProgressProjects = visibleProjects.filter(p => p.Effective_Overall_Actual_Progress !== null && p.Effective_Overall_Actual_Progress !== undefined);
   visibleProjects.forEach(p => {
-    const planned = parseFloat(p.Overall_Planned_Progress) || 0;
-    const actual = parseFloat(p.Overall_Actual_Progress) || 0;
+    if (p.Effective_Overall_Actual_Progress === null || p.Effective_Overall_Actual_Progress === undefined) return;
+    const planned = Number(p.Effective_Overall_Planned_Progress) || 0;
+    const actual = Number(p.Effective_Overall_Actual_Progress) || 0;
     progressSum += actual;
     if (actual > planned + 0.01) aheadCount++;
     else if (actual < planned - 0.01) behindCount++;
   });
 
-  const avgPortfolioProgress = totalProjects > 0 ? Number((progressSum / totalProjects).toFixed(2)) : 0;
+  const avgPortfolioProgress = totalProjects > 0 && progressUnavailableCount === 0
+    ? Number((progressSum / totalProjects).toFixed(2))
+    : null;
 
   const delayedMilestones = milestones.filter(m =>
     visibleIds.has(String(m.Project_ID).trim()) &&
