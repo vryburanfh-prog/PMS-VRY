@@ -676,3 +676,47 @@ test('Phase 10 tables derive their read-only columns from physical headers', () 
   assert.match(html, /procurementCell\(p, column\.key\)/);
   assert.match(html, /financialCell\(f, column\.key\)/);
 });
+
+
+test('sample workbook legacy schemas reject Phase 10 create and update attempts without writes', () => {
+  const procurementContractValue = procurementContract([
+    'Procurement_ID', 'Project_ID', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID',
+    'Item_Description', 'Item_Category', 'Supplier_Or_Vendor', 'Purchase_Order_Number',
+    'Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity',
+    'Manufacturing_Status', 'Expected_Delivery_Date', 'Actual_Delivery_Date',
+    'Logistics_Status', 'Remarks'
+  ]);
+  const financialContractValue = financialContract([
+    'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
+    'Actual_Expenditure', 'Committed_Cost', 'Remaining_Budget', 'Forecast_Cost',
+    'Cost_Variance', 'Payment_Milestone', 'Payment_Status', 'Remarks'
+  ]);
+  for (const kind of ['procurement', 'financials']) {
+    const contract = kind === 'procurement' ? procurementContractValue : financialContractValue;
+    const existing = kind === 'procurement'
+      ? { Procurement_ID: 'PRC-OLD', Project_ID: 'PRJ-1', Item_Description: 'Cable', Required_Quantity: 100, Logistics_Status: 'Delayed', _phase10PhysicalIdColumn: 'Procurement_ID', _phase10PhysicalId: 'PRC-OLD' }
+      : { Financial_Record_ID: 'FIN-OLD', Project_ID: 'PRJ-1', Budget_Category: 'Capex', Approved_Budget: 100, Payment_Status: 'Pending', _phase10PhysicalIdColumn: 'Financial_Record_ID', _phase10PhysicalId: 'FIN-OLD' };
+    let writes = 0;
+    const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+    const save = loadFunction(kind === 'procurement' ? 'apiSaveProcurementItem' : 'apiSaveFinancialItem', {
+      getPhase10StorageContract_: () => contract,
+      findPhase10RecordRowById_: id => id ? existing : null,
+      buildPhase10PhysicalRecord_: build,
+      assertPermission_: () => ({}),
+      assertRecordProjectOwnership_: () => {},
+      generateNextId_: () => kind === 'procurement' ? 'PRC-NEW' : 'FIN-NEW',
+      insertRecord_: () => { writes++; },
+      updateRecordById_: () => { writes++; },
+      writeAuditLog_: () => { writes++; }
+    });
+    const payload = kind === 'procurement'
+      ? { Item_Description: 'New cable', Quantity: 0, Unit_Cost: 0, Total_Cost: 0, Delivery_Status: 'Pending' }
+      : { Cost_Category: 'Capex', Budget_Amount: 100, Committed_Amount: 0, Actual_Spend: 0 };
+    assert.throws(() => save('PRJ-1', payload), /cannot safely store/);
+    const updatePayload = Object.assign({}, payload, kind === 'procurement'
+      ? { Procurement_ID: 'PRC-OLD' }
+      : { Financial_ID: 'FIN-OLD' });
+    assert.throws(() => save('PRJ-1', updatePayload), /cannot safely store/);
+    assert.equal(writes, 0, kind + ' legacy schema must not receive a physical write or audit event');
+  }
+});
