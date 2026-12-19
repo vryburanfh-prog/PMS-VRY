@@ -488,3 +488,19 @@ WP-SI03–WP-SI06 remain Not Started. No WP-SI07 is introduced. Live Sheets/runt
 - No schema/header/data change, template generation, migration, backfill, live Sheet access, runtime/browser acceptance, deployment, merge or paid service occurred.
 
 **Next:** exact ordered-header comparison and 421-field contract inventory, starting with Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines. Preserve all fields until each consumer and compatibility path is evidenced.
+
+## WP-SI02 sample-header reconciliation checkpoint — 2026-12-19
+
+The supplied sample workbook has now been compared against the current schema-v2 manifest by exact ordered header names, not just column counts:
+- 27 shared tabs / 408 headers compared.
+- **Zero header-name or column-order mismatches.**
+- Optional `PMO_Snapshots` is absent from the sample.
+- Workbook-only `Roles` and `Import_Export_History` remain outside the application manifest and are preserved as externally uncertain.
+
+Additional sample-only type/format observations:
+- `Projects.WBS_Hierarchy_Depth` has two populated cells parsed as date-typed with date/time formatting and one numeric cell, while source treats it as a numeric 1–3 configuration.
+- `System_Settings.Setting_Value` contains both text and boolean types; the key/value schema has no explicit per-key type metadata.
+- `Deliverables.Revision_Number` mixes text and numeric storage, but the current UI explicitly treats it as text (including labels such as `Rev 0`), so no numeric coercion is proposed.
+- `Task.Sub_Sub_WBS_ID` has no current literal application/test reference outside the schema manifest, but the sample's Audit_Logs before/after JSON retains it in historical WBS snapshots. Classify it Historical + Compatibility / current use Uncertain, not Unused.
+
+Evidence is recorded in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. These findings apply to the supplied sample only; no live Sheet, source schema or historical data was changed. Continue with the WBS core field contract inventory.
