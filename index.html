@@ -2645,6 +2645,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!container) return;
 
       const { mainWbs, subWbs, activities, dependencies, baselines } = APP_STATE.ganttData;
+      const progressIntegrity = APP_STATE.ganttData.progressIntegrity || { orphanTaskCount: 0, orphanTasks: [] };
+      const validActivities = (activities || []).filter(activity => !activity.Is_Orphan);
+      const orphanActivities = (activities || []).filter(activity => activity.Is_Orphan);
+      const integrityWarningHtml = Number(progressIntegrity.orphanTaskCount || 0) > 0
+        ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(progressIntegrity.orphanTaskCount)} Task(s) excluded from progress</div><p class="mt-1 text-[11px]">Invalid parent references are not treated as direct Module Tasks and have zero assigned/earned weight. No automatic repair was performed.</p><ul class="mt-2 space-y-1">${(progressIntegrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>`
+        : '';
 
       // Optional frozen baseline map; retain first-match semantics for duplicate IDs.
       const baselineById = new Map();
@@ -2668,7 +2674,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const subWbsByMain = new Map(), activitiesBySub = new Map(), activitiesByMain = new Map();
       const directActivitiesByMain = new Map(), activitiesById = new Map(), dependenciesBySuccessor = new Map();
       (subWbs || []).forEach(sub => { const key = String(sub.Parent_Main_WBS_ID); if (!subWbsByMain.has(key)) subWbsByMain.set(key, []); subWbsByMain.get(key).push(sub); });
-      (activities || []).forEach(activity => {
+      validActivities.forEach(activity => {
         const subKey = String(activity.Sub_WBS_ID), mainKey = String(activity.Main_WBS_ID);
         if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []); activitiesBySub.get(subKey).push(activity);
         if (!activitiesByMain.has(mainKey)) activitiesByMain.set(mainKey, []); activitiesByMain.get(mainKey).push(activity);
@@ -2727,73 +2733,30 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       });
 
       // Any remaining unlinked activities
-      activities.forEach(a => { if (!usedActIds.has(a.Activity_ID)) rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor)); });
+      validActivities.forEach(a => { if (!usedActIds.has(a.Activity_ID)) rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor)); });
 
-      const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Activity Weights');
-      const mainById = new Map(mainWbs.map(m => [String(m.Main_WBS_ID), m]));
-      const subById = new Map(subWbs.map(s => [String(s.Sub_WBS_ID), s]));
-      const basis = (item, isActivity) => {
-        if (selectedMethod === 'Quantity-Based Accomplishment') return Math.max(0, Number(item.Target_Quantity) || 0);
-        if (selectedMethod === 'Duration-Based Weighting') return Math.max(0, Number(item.Baseline_Duration) || 0);
-        return Math.max(0, Number(isActivity ? item.Activity_Weight : item.WBS_Weight) || 0);
-      };
-      const share = (item, siblings, isActivity) => {
-        const total = siblings.reduce((sum, sibling) => sum + basis(sibling, isActivity), 0);
-        return total > 0 ? basis(item, isActivity) / total : 0;
-      };
-      const mainPeerShare = (item, parent, isActivity) => {
-        const peers = (subWbsByMain.get(String(parent.Main_WBS_ID)) || []).concat(directActivitiesByMain.get(String(parent.Main_WBS_ID)) || []);
-        const total = peers.reduce((sum, peer) => sum + basis(peer, Boolean(peer.Activity_ID)), 0);
-        return total > 0 ? basis(item, isActivity) / total : 0;
-      };
-      const mainBasisTotal = mainWbs.reduce((sum, m) => sum + basis(m, false), 0);
-      const projectMainWeight = m => selectedMethod === 'Manually Approved WBS Weights'
-        ? (Number(m.WBS_Weight) || 0)
-        : (mainBasisTotal > 0 ? basis(m, false) / mainBasisTotal * 100 : 0);
-      let totalEarnedProjectWeight = 0;
-      mainWbs.forEach(m => { totalEarnedProjectWeight += projectMainWeight(m) * (Number(m.Actual_Progress) || 0) / 100; });
+      orphanActivities.forEach(a => {
+        const orphanRow = buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor);
+        orphanRow.type = 'ORPHAN';
+        orphanRow.isOrphan = true;
+        orphanRow.assignedWeight = 0;
+        orphanRow.earnedWeight = 0;
+        orphanRow.equivalentProgress = Number(a.Effective_Actual_Progress ?? a.Actual_Progress) || 0;
+        orphanRow.orphanReason = a.Orphan_Reason || 'Invalid parent chain';
+        rows.push(orphanRow);
+      });
+
       rows.forEach(r => {
-        let assigned = 0;
-        if (r.type === 'MAIN') assigned = projectMainWeight(mainById.get(String(r.id)) || {});
-        else if (r.type === 'SUB') {
-          const sub = subById.get(String(r.id)); const parent = sub && mainById.get(String(sub.Parent_Main_WBS_ID));
-          if (parent) {
-            const subShare = selectedMethod === 'Manually Approved WBS Weights'
-              ? (Number(sub.WBS_Weight) || 0) / 100
-              : mainPeerShare(sub, parent, false);
-            assigned = projectMainWeight(parent) * subShare;
-          }
-        } else if (r.type === 'TSK') {
-          const a = activitiesById.get(String(r.id));
-          const sub = a && subById.get(String(a.Sub_WBS_ID || ''));
-          const parent = a && mainById.get(String(a.Main_WBS_ID || (sub || {}).Parent_Main_WBS_ID || ''));
-          if (a && parent) {
-            let peerShare = 1;
-            if (sub) {
-              const subSiblings = activitiesBySub.get(String(sub.Sub_WBS_ID)) || [];
-              peerShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (Number(a.Activity_Weight) || 0) / 100
-                : share(a, subSiblings, true);
-              
-              const subShare = selectedMethod === 'Manually Approved WBS Weights' ? (Number(sub.WBS_Weight) || 0) / 100 : mainPeerShare(sub, parent, false);
-              assigned = projectMainWeight(parent) * subShare * peerShare;
-            } else {
-              const directShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (Number(a.Activity_Weight) || 0) / 100
-                : mainPeerShare(a, parent, true);
-              assigned = projectMainWeight(parent) * directShare;
-            }
-          }
-        }
-        r.assignedWeight = assigned;
-        r.earnedWeight = assigned * Math.max(0, Math.min(100, Number(r.actualPct) || 0)) / 100;
+        r.assignedWeight = r.type === 'ORPHAN' ? 0 : Number(r.assignedWeight) || 0;
         r.equivalentProgress = Number(r.actualPct) || 0;
+        r.earnedWeight = r.assignedWeight * Math.max(0, Math.min(100, r.equivalentProgress)) / 100;
       });
       const ganttEarnedEl = document.getElementById('gantt-earned-weight-val');
-      if (ganttEarnedEl) ganttEarnedEl.textContent = totalEarnedProjectWeight.toFixed(2) + '%';
+      if (ganttEarnedEl) ganttEarnedEl.textContent = rows.filter(r => r.type === 'MAIN')
+        .reduce((sum, row) => sum + row.earnedWeight, 0).toFixed(2) + '%';
 
       if (!rows.length) {
-        container.innerHTML = '<div class="p-8 text-center text-slate-400">No Modules, Activities or Tasks found for this project yet. Add items in "2. WBS and Schedule".</div>';
+        container.innerHTML = integrityWarningHtml + '<div class="p-8 text-center text-slate-400">No Modules, Activities or Tasks found for this project yet. Add items in "2. WBS and Schedule".</div>';
         return;
       }
 
@@ -2811,7 +2774,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       });
 
       if (!minDate || !maxDate) {
-        container.innerHTML = '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to your Modules, Activities or Tasks to render the Gantt timeline.</div>';
+        container.innerHTML = integrityWarningHtml + '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to your Modules, Activities or Tasks to render the Gantt timeline.</div>';
         return;
       }
 
@@ -2851,16 +2814,16 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const rowsHtml = rows.map(r => {
         const baseSpan = calcSpan(r.bStart, r.bEnd);
         const foreSpan = calcSpan(r.fStart || r.bStart, r.fEnd || r.bEnd);
-        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-4 font-medium text-slate-800' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-700';
-        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
+        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-4 font-medium text-slate-800' : r.type === 'ORPHAN' ? 'pl-12 text-amber-900' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-700';
+        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'ORPHAN' ? 'bg-amber-50/70' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
 
-        let barColor = 'bg-indigo-500';
+        let barColor = r.type === 'ORPHAN' ? 'bg-amber-500' : 'bg-indigo-500';
         if (String(r.status) === 'Completed' || r.actualPct >= 100) barColor = 'bg-emerald-500';
         else if (r.isCritical) barColor = 'bg-rose-500';
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
 
-        const clickAttr = APP_STATE.ganttData.canEdit && r.type === 'TSK'
+        const clickAttr = !r.isOrphan && APP_STATE.ganttData.canEdit && r.type === 'TSK'
           ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
           : (APP_STATE.ganttData.canEditLeafActivity && r.type === 'SUB' && r.canQuickEdit
             ? `onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
@@ -2870,7 +2833,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
             <div class="w-72 flex-shrink-0 px-3 py-1.5 border-r border-slate-200 truncate ${indent}" title="${escapeHtmlSafe_(r.id)}: ${escapeHtmlSafe_(r.label)}">
               <span class="font-mono text-[10px] text-slate-400 mr-1">${escapeHtmlSafe_(r.id)}</span>${escapeHtmlSafe_(r.label)}
+              ${r.isOrphan ? `<span class="ml-1 text-[10px] font-semibold text-amber-800">[ORPHAN — EXCLUDED]</span>` : ''}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
+              ${r.isOrphan ? `<span class="ml-1 text-[10px] text-amber-800">(${escapeHtmlSafe_(r.orphanReason)})</span>` : ''}
               ${r.type === 'SUB' && APP_STATE.ganttData.canEditLeafActivity ? (r.canQuickEdit
                 ? `<button type="button" onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="ml-2 text-[10px] font-semibold text-indigo-700 underline">Edit progress</button>`
                 : '<span class="ml-2 text-[10px] text-slate-500">Progress from Tasks</span>') : ''}
@@ -2893,6 +2858,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       }).join('');
 
       container.innerHTML = `
+        ${integrityWarningHtml}
         <div class="min-w-max">
           <div class="flex bg-slate-100 border-b border-slate-200 font-bold text-slate-600 h-8 items-center sticky top-0 z-20">
             <div class="w-72 flex-shrink-0 px-3 border-r border-slate-200">WBS / Task</div>
