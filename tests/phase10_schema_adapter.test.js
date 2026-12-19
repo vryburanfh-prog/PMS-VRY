@@ -124,8 +124,8 @@ test('legacy Financial update maps only approved aliases and preserves legacy-on
   assert.equal(result.physicalRecord.Approved_Budget, 100);
   assert.equal(result.physicalRecord.Committed_Cost, 20);
   assert.equal(result.physicalRecord.Actual_Expenditure, 10);
-  assert.equal(result.physicalRecord.Payment_Status, 'Paid');
-  assert.equal(result.physicalRecord.Payment_Milestone, 'Advance');
+  assert.equal(Object.prototype.hasOwnProperty.call(result.physicalRecord, 'Payment_Status'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.physicalRecord, 'Payment_Milestone'), false);
   assert.equal(result.physicalRecord.Remarks, 'Updated');
 });
 
