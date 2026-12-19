@@ -7044,28 +7044,34 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
   var ctx = assertPermission_('Projects', 'edit', targetPid || null);
 
   var title = String(p.Title || '').trim();
-  if (!title) {
-    throw new Error('Escalation title is required.');
-  }
+  if (!title) throw new Error('Escalation title is required.');
 
   var sheet = ensurePhase18Sheet_();
-  var lastRow = sheet.getLastRow();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var tabName = resolvePhase18TabName_();
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
   var colIdx = {};
-  headers.forEach(function(h, i) { colIdx[String(h).trim()] = i + 1; });
+  headers.forEach(function(h, i) { colIdx[h] = i + 1; });
 
   var nowIso = new Date().toISOString();
   var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
   var escId = String(p.Escalation_ID || '').trim();
-
+  var lastRow = sheet.getLastRow();
   var existingRowIndex = -1;
-  if (escId && lastRow >= 2 && colIdx['Escalation_ID']) {
-    var ids = sheet.getRange(2, colIdx['Escalation_ID'], lastRow - 1, 1).getValues();
+  var existingRowValues = null;
+  if (escId && lastRow >= 2) {
+    var ids = sheet.getRange(2, colIdx.Escalation_ID, lastRow - 1, 1).getValues();
     for (var r = 0; r < ids.length; r++) {
       if (String(ids[r][0]).trim() === escId) {
         existingRowIndex = r + 2;
+        existingRowValues = sheet.getRange(existingRowIndex, 1, 1, headers.length).getValues()[0];
         break;
       }
+    }
+  }
+  if (existingRowIndex > 0) {
+    var existingProjectId = String(existingRowValues[colIdx.Project_ID - 1] || '').trim();
+    if (existingProjectId !== (targetPid || 'PORTFOLIO')) {
+      throw new Error('Escalation does not belong to the selected Project scope.');
     }
   }
 
@@ -7082,40 +7088,61 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
     Created_At: nowIso,
     Updated_At: nowIso
   };
-
-  if (existingRowIndex > 0) {
-    if (colIdx['Created_By']) {
-      record.Created_By = sheet.getRange(existingRowIndex, colIdx['Created_By']).getValue() || actor;
-    }
-    if (colIdx['Created_At']) {
-      record.Created_At = sheet.getRange(existingRowIndex, colIdx['Created_At']).getValue() || nowIso;
-    }
-    Object.keys(record).forEach(function(k) {
-      if (colIdx[k]) {
-        sheet.getRange(existingRowIndex, colIdx[k]).setValue(record[k]);
-      }
-    });
-  } else {
-    var newRowValues = headers.map(function(h) {
-      var key = String(h).trim();
-      return record[key] !== undefined ? record[key] : '';
-    });
-    sheet.appendRow(newRowValues);
+  if (existingRowValues) {
+    record.Created_By = existingRowValues[colIdx.Created_By - 1] || actor;
+    record.Created_At = existingRowValues[colIdx.Created_At - 1] || nowIso;
   }
+  var rowValues = headers.map(function(h) { return record[h] !== undefined ? record[h] : ''; });
 
-  if (typeof writeAuditLog_ === 'function') {
+  var writeCompleted = false;
+  var writeRowIndex = existingRowIndex;
+  try {
+    if (existingRowIndex > 0) {
+      sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([rowValues]);
+    } else {
+      sheet.appendRow(rowValues);
+      writeRowIndex = sheet.getLastRow();
+    }
+    writeCompleted = true;
     writeAuditLog_(
       ctx,
       existingRowIndex > 0 ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
       'Escalations',
       record.Escalation_ID,
-      null,
+      existingRowValues ? existingRowValues : null,
       record,
       (existingRowIndex > 0 ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
     );
+  } catch (writeError) {
+    var rollbackCompleted = false;
+    try {
+      if (existingRowIndex > 0 && existingRowValues) {
+        sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([existingRowValues]);
+      } else {
+        var currentLastRow = sheet.getLastRow();
+        if (currentLastRow >= 2) {
+          var currentIds = sheet.getRange(2, colIdx.Escalation_ID, currentLastRow - 1, 1).getValues();
+          for (var j = currentIds.length - 1; j >= 0; j--) {
+            if (String(currentIds[j][0]).trim() === record.Escalation_ID) {
+              sheet.deleteRow(j + 2);
+              break;
+            }
+          }
+        }
+      }
+      rollbackCompleted = true;
+    } catch (rollbackError) {}
+    throw new Error((rollbackCompleted ? 'WRITE_ROLLED_BACK' : 'UNKNOWN_DO_NOT_RETRY') +
+      ': Escalation save/audit did not complete cleanly. Record ' + record.Escalation_ID +
+      '. Inspect the sheet and audit history before retrying. ' + String(writeError && writeError.message || writeError));
   }
 
-  return apiGetEscalationsData(activeProjectId);
+  try {
+    return apiGetEscalationsData(activeProjectId);
+  } catch (refreshError) {
+    throw new Error('SAVED_AUDITED_REFRESH_FAILED: Escalation ' + record.Escalation_ID +
+      ' was saved and audited, but the refreshed list could not be loaded. Do not retry. ' + String(refreshError && refreshError.message || refreshError));
+  }
 }
 
 // ============================================================================
