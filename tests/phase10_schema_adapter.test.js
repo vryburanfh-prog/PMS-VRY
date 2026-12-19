@@ -507,7 +507,13 @@ test('reconciliation CSV cell escaping and API permission scope are explicit', (
   assert.match(api, /assertPermission_\('Procurement_Logistics', 'view', pid\)/);
   assert.match(api, /assertPermission_\('Financial_Monitoring', 'view', pid\)/);
   assert.match(api, /includesCellValues: false/);
+  assert.match(api, /truncated: Boolean\(procurementDiagnostics\.truncated \|\| financialDiagnostics\.truncated\)/);
+  assert.match(api, /maxExamplesPerIssueType: 50/);
   assert.match(api, /buildPhase10ReconciliationExportRows_/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /Download Redacted Reconciliation CSV/);
+  assert.match(html, /\.apiExportPhase10ReconciliationReport\(projectId\)/);
+  assert.match(html, /if \(res\.truncated\)/);
 });
 
 
