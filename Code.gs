@@ -2680,6 +2680,8 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   return {
     success: true,
+    rollupWeightBasis: rollupBasis,
+    legacyProgressMethod: normalizeProgressMethod_(project.Progress_Method),
     mainWbs: taskValidation.activeMainRows.map(function (row) {
       const id = String(row.Main_WBS_ID || '').trim();
       return Object.assign({}, row, {
