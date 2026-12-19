@@ -449,12 +449,18 @@ test('procurement status summary distinguishes unknown delivery status from dela
     { Delivery_Status: 'In Transit', Logistics_Status: 'On Schedule' },
     { Logistics_Status: 'Delayed' },
     { Delivery_Status: '' }
-  ]);
+  ], ['Delivery_Status', 'Logistics_Status']);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    deliveryStatusFieldAvailable: true,
     openShipmentsCount: 1,
     unclassifiedDeliveryStatusCount: 2,
     delayedLogisticsCount: 2
   });
+  const legacyOnly = summarize([{ Logistics_Status: 'Delayed' }], ['Logistics_Status']);
+  assert.equal(legacyOnly.deliveryStatusFieldAvailable, false);
+  assert.equal(legacyOnly.openShipmentsCount, 0);
+  assert.equal(legacyOnly.unclassifiedDeliveryStatusCount, 0);
+  assert.equal(legacyOnly.delayedLogisticsCount, 1);
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   assert.match(code, /category: 'Logistics Delay'/);
   assert.doesNotMatch(code, /Delivery_Status \|\| pr\.Status \|\| 'Pending'/);
@@ -644,4 +650,28 @@ test('Phase 10 API updates reject cross-project records before any physical writ
     Budget_Amount: 20, Committed_Amount: 0, Actual_Spend: 0
   }), /does not belong to the active project/);
   assert.equal(writes, 0);
+});
+
+
+test('Procurement summary does not count absent Delivery_Status column as unclassified rows', () => {
+  const summarize = loadFunction('summarizePhase10ProcurementStatus_', {});
+  const result = summarize([
+    { Logistics_Status: 'Delayed' },
+    { Logistics_Status: 'On Schedule' }
+  ], ['Procurement_ID', 'Logistics_Status']);
+  assert.equal(result.deliveryStatusFieldAvailable, false);
+  assert.equal(result.openShipmentsCount, 0);
+  assert.equal(result.unclassifiedDeliveryStatusCount, 0);
+  assert.equal(result.delayedLogisticsCount, 1);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /delivery status not in schema/);
+});
+
+test('Phase 10 tables derive their read-only columns from physical headers', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /const physicalHeaders = new Set\(compatibility\.availableHeaders \|\| \[\]\)/);
+  assert.match(html, /procurementColumns\.push\(\{ key: key, label: key\.replace\(\/_\/g, ' '\) \}\)/);
+  assert.match(html, /financialColumns\.push\(\{[\s\S]*?key: key,[\s\S]*?label: key === 'Cost_Variance' \? 'Stored Cost Variance'/);
+  assert.match(html, /procurementCell\(p, column\.key\)/);
+  assert.match(html, /financialCell\(f, column\.key\)/);
 });
