@@ -1145,3 +1145,8 @@ Defect register is SI-D01–SI-D12 (1 Critical, 5 High, 5 Medium, 1 Low). SI-D12
 Recent completed review: Executive Dashboard permission gating, Alert Thresholds, PMO Snapshot read/capture/calculation, Project Module Report authorization/project scoping, scoped CSV export permissions and formula-injection handling. Reports/CSV did not yield another confirmed defect in this pass.
 
 Next work: finish any remaining source consumer and mutation/recovery coverage; document safe reconciliation/policy options and unresolved decisions; then prepare a formal WP-SI01 exit recommendation. Do not begin WP-SI02 before the exit decision. Do not modify application code/schema, live data, deployment or main; retain the user's final-stage browser/runtime/live Sheets/identity/role acceptance boundary.
+
+
+## Additional permission-consumer finding — 2026-12-19
+
+SI-D13 (High) is now in the consolidated register. Composite Project/PMO endpoints use Projects.view (and sometimes a privileged-role check) while reading Team_Workload, WBS Tasks, Milestones, Deliverables, Permits, Risks, Issues and Weekly Reports without consistently checking source-module view permissions. Executive Dashboard returns Team_Workload-derived employee names/allocation totals/project IDs without Team_Workload.view. Project Module Reports are stricter and enforce module view. Treat this as a static authorization-contract defect; actual live Role_Permissions rows and affected accounts remain unknown. Define the permission matrix and add negative authorization tests before implementation. Defect total 13 (1 Critical, 6 High, 5 Medium, 1 Low).
