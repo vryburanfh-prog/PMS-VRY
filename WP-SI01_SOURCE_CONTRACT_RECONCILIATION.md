@@ -519,3 +519,7 @@ Consequences:
 - Administrator's server-side `assertPermission_` bypass does not repair the missing response flags.
 
 **SI-D14 (High)**. Proposed mapping is legacy `Task` → canonical `Schedule_Activities`; confirm the intended equivalence before implementation. Do not add a separate Task module to SYSTEM_MODULES/Role_Permissions without a business-policy decision. Regression must cover all six roles, API authorization, UI capability booleans and denial cases.
+
+### SI-D14 static permission-key cross-check — 2026-12-19
+
+A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
