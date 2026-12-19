@@ -487,6 +487,20 @@ function normalizeProgressMethod_(value) {
     : raw;
 }
 
+function assertValidProgressMethod_(value) {
+  const method = normalizeProgressMethod_(value);
+  const allowed = [
+    'Approved Activity Weights',
+    'Quantity-Based Accomplishment',
+    'Duration-Based Weighting',
+    'Manually Approved WBS Weights'
+  ];
+  if (allowed.indexOf(method) === -1) {
+    throw new Error('Unsupported Progress_Method: ' + method + '. Choose one of the approved weighting methods.');
+  }
+  return method;
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
