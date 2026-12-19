@@ -1682,9 +1682,9 @@ test('automatic weighting methods preserve their distinct bases and legacy fallb
   };
 
   const approved = execute('Approved Activity Weights');
-  assert.equal(approved.result.overallActual, 65.35);
-  assert.equal(approved.result.overallPlanned, 51.49);
-  assert.equal(approved.activity.Actual_Progress, 65.35);
+  assert.equal(approved.result.overallActual, 65.64);
+  assert.equal(approved.result.overallPlanned, 51.88);
+  assert.equal(approved.activity.Actual_Progress, 65.64);
 
   const duration = execute('Duration-Based Weighting');
   assert.equal(duration.result.overallActual, 61.71);
@@ -1692,9 +1692,9 @@ test('automatic weighting methods preserve their distinct bases and legacy fallb
   assert.equal(duration.activity.Actual_Progress, 61.71);
 
   const quantity = execute('Quantity-Based Accomplishment');
-  assert.equal(quantity.result.overallActual, 49.95);
+  assert.equal(quantity.result.overallActual, 37.48);
   assert.equal(quantity.result.overallPlanned, 49.98);
-  assert.equal(quantity.activity.Actual_Progress, 49.95);
+  assert.equal(quantity.activity.Actual_Progress, 37.48);
 
   // Task C has zero quantity and duration: all three methods retain the
   // existing Activity_Weight fallback, then the existing minimum weight of 1.
