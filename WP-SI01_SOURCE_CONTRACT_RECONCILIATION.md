@@ -469,3 +469,14 @@ The Gantt row builder uses different rules:
 **Confirmed impact:** malformed/legacy/orphan Task rows can appear in Gantt as valid hierarchy rows and receive a displayed weight even though the authoritative server roll-up excludes them. The Gantt can therefore display work that is not included in Project progress, or place it under the wrong parent. The engine's orphanTaskIds are not surfaced as a Gantt validation warning in the reviewed UI path.
 
 **Disposition:** high-priority hierarchy/calculation conformance defect. Gantt and Overview must use the same parent-chain validation and orphan classification as the server engine, and surface orphan counts/IDs as a structural integrity warning rather than silently rendering them as direct Tasks. No source code or data was changed.
+
+
+## PMO, report and export consumer reconciliation — 2026-12-19
+
+- Executive Dashboard enforces Financial_Monitoring.view and Procurement_Logistics.view before loading those datasets. It omits Committed_Amount from both per-project rows and portfolio summary. This confirms SI-D08 when PMO snapshot metrics attempt to read committed totals from this endpoint.
+- Alert Thresholds enforces privileged management role and Projects.view/project assignment scope, but not Financial_Monitoring.view or Procurement_Logistics.view before reading financial and procurement records. This confirms SI-D03 and its downstream effect on PMO snapshot/digest calculations.
+- PMO Snapshot capture is privileged-role plus Projects.edit gated; read is privileged-role plus Projects.view gated and project-filtered. Project metric fallback currently treats a selected project's legitimate zero budget and zero actual as a reason to substitute portfolio summary totals. This is SI-D12.
+- Project module reports map each dataset to its module view permission and project-scope records; Project Team Member Progress Log results are additionally filtered to the submitter. Report records retain physical header names; they are not normalized to canonical aliases.
+- Scoped CSV uses module export permissions for Workload, Procurement and Financials, and project view/export permission for portfolio records. Formula-leading values are prefixed to mitigate spreadsheet formula injection.
+- Weekly Reports remain inconsistent between UI aliases (Ongoing_Tasks/Pending_Tasks/Management_Support_Needed) and API/schema canonical fields (Ongoing_Activities/Pending_Activities/Management_Attention_Required). Coordinate all write/read/print/export consumers before correction.
+- No source or schema edits were made. No live spreadsheet, runtime or browser checks were performed.
