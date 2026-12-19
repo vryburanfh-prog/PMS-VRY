@@ -1836,3 +1836,36 @@ First-pass inventory now covers 20/28 tabs / 314/421 fields. Re-read `WP-SI02_PR
 Preserve findings for a later remediation proposal: generic Project Controls save lacks server-side WBS reference/required-field/enum/date/numeric validation; Risk invalid Probability/Impact falls back to 3; Team_Workload save does not validate WBS parent chains and accepts per-row allocation >100; Project Controls/Team_Workload delete is physical with Audit_Logs before-image. Do not fix these until the remaining tabs and all consumers are inventoried.
 
 **Next:** inventory Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots (8 tabs / 107 fields).
+
+## Superseding WP-SI02 continuation — complete first-pass inventory (2026-12-19)
+
+Continue the PMS-VRY Structural Integrity & Project Controls programme only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create another branch, modify `main`, merge, deploy, use paid services, mutate live Google Sheets, change live identities/roles, run import/restore/public-token/destructive tests, or change schema/headers/history without separate explicit approval.
+
+### Mandatory pre-step
+
+Re-read the complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the complete remote branch list (including pagination), active branch HEAD/date and `main` SHA, compare branch refs, then inspect the relevant source and tests. Also re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md`, `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`, `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md` and all six WP-SI02 field-contract inventories before continuing cross-consumer work.
+
+### Current programme state
+
+- WP-SI01: Complete at source level; SI-D01–SI-D13 complete; SI-D14 closed. Operational acceptance remains user-led/pending.
+- WP-SI02: In Progress. First-pass field inventory is complete: 28/28 schema-v2 tabs and 421/421 fields.
+- Exact sample workbook header reconciliation: 27 shared tabs / 408 headers, zero ordered-name mismatches. PMO_Snapshots is absent from the sample; Roles and Import_Export_History are workbook-only/externally uncertain.
+- WP-SI03–WP-SI06: Not Started. Keep the approved fixed six-package sequence.
+
+### Current evidence files
+
+- `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md` — consolidated 28-tab/421-field coverage and cross-table findings.
+- `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` — baseline, sample parity, known findings and next audit gate.
+- `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md`
+- `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md`
+- `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md`
+- `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md`
+- `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md`
+- `WP-SI02_REPORTING_FINANCIAL_ANCILLARY_FIELD_CONTRACT.md`
+
+### Next concrete action
+
+Complete the cross-consumer writer/reader trace for all 421 fields. Prioritize dynamic registry configuration, import/export/backup/restore, JSON snapshots, report builders/exports, Weekly Reports, Client Presentation public output, PMO Digest/Snapshot and external/manual workbook consumers. Build a full relationship matrix and evidence-backed remediation decision package. Keep unknown external semantics explicitly Uncertain. Do not implement source/schema remediation as part of this audit.
+
+No live Sheet, runtime/browser/identity, import/restore, public token, migration, deployment, merge, paid service or destructive test has occurred. Static source/CI evidence is not operational acceptance.
+
