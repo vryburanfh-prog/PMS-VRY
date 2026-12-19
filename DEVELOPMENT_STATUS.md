@@ -2353,11 +2353,17 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 
 ## Task permission catalogue mismatch — 2026-12-19
 
-- Added SI-D14 (High): Task mutation and UI capability paths use `Task`, but Security.gs materializes permissions only for the 22 SYSTEM_MODULES, which include `Schedule_Activities` and exclude `Task`.
-- `assertScheduleActivityPermission_()` calls `assertPermission_('Task', ...)`; non-Administrators are denied because no Task permission object exists, even though `Schedule_Activities` role ceilings grant relevant actions. `apiGetProjectWbsAndSchedule()` returns false `canCreateActivities/canEditActivities` flags for all roles, causing the UI to hide/disable Task controls, including for Administrator.
-- Proposed legacy alias: Task → Schedule_Activities, subject to explicit policy confirmation. No code/schema change.
+- Added SI-D14 (High): Task mutation and UI capability paths use `Task`, but Security.gs materializes permissions only for the 22 SYSTEM_MODULES, which include `Task` and exclude `Task`.
+- `assertScheduleActivityPermission_()` calls `assertPermission_('Task', ...)`; non-Administrators are denied because no Task permission object exists, even though `Task` role ceilings grant relevant actions. `apiGetProjectWbsAndSchedule()` returns false `canCreateActivities/canEditActivities` flags for all roles, causing the UI to hide/disable Task controls, including for Administrator.
+- Proposed legacy alias: Task → Task, subject to explicit policy confirmation. No code/schema change.
 - Defect register now **14 total — 1 Critical, 7 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress.
 
 ### SI-D14 static permission-key cross-check — 2026-12-19
 
-A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
+A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Task`, subject to approval.
+
+## Canonical Task permission key adopted — 2026-12-19
+
+The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
+
+Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
