@@ -907,7 +907,8 @@ function apiCreateProject(payload) {
   payload = payload || {};
   assertNoProjectProgressOverrides_(payload, 'Project creation');
   const requestedProgressMethod = assertValidProgressMethod_(payload.Progress_Method);
-  if (requestedProgressMethod !== 'Approved Activity Weights') {
+  const requestedRollupBasis = assertValidRollupWeightBasis_(payload.Rollup_Weight_Basis, requestedProgressMethod);
+  if (requestedProgressMethod !== 'Approved Activity Weights' || requestedRollupBasis !== PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL) {
     assertPermission_('WBS_Schedule', 'edit', null);
   }
 
@@ -947,6 +948,7 @@ function apiCreateProject(payload) {
     Forecast_Completion_Date: String(payload.Forecast_Completion_Date || payload.Contract_Completion_Date || '').trim(),
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
     Progress_Method: requestedProgressMethod,
+    Rollup_Weight_Basis: requestedRollupBasis,
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
     Overall_Planned_Progress: Number(payload.Overall_Planned_Progress) || 0,
     Overall_Actual_Progress: Number(payload.Overall_Actual_Progress) || 0,
@@ -1049,7 +1051,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
     'Project_Name', 'Client', 'Project_Description', 'Project_Category', 'Project_Manager',
     'Project_Team', 'Project_Location', 'Contract_Value', 'Approved_Budget', 'Currency',
     'Contract_Start_Date', 'Contract_Completion_Date', 'Actual_Start_Date',
-    'Forecast_Completion_Date', 'Actual_Completion_Date', 'Progress_Method',
+    'Forecast_Completion_Date', 'Actual_Completion_Date', 'Progress_Method', 'Rollup_Weight_Basis',
     'Project_Status',
     'Project_Health', 'Priority', 'Remarks'
   ];
@@ -1069,13 +1071,24 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   const previousMethod = normalizeProgressMethod_(previousMethodRaw);
   const requestedMethod = requestedMethodRaw ? normalizeProgressMethod_(requestedMethodRaw) : previousMethod;
   const methodChanged = requestedMethod !== previousMethod;
+  const previousRollupBasis = getProjectRollupWeightBasis_(projectBefore);
+  const hasRequestedRollupBasis = Object.prototype.hasOwnProperty.call(cleanUpdates, 'Rollup_Weight_Basis');
+  const requestedRollupBasis = hasRequestedRollupBasis
+    ? assertValidRollupWeightBasis_(cleanUpdates.Rollup_Weight_Basis, requestedMethod)
+    : previousRollupBasis;
+  const rollupBasisChanged = requestedRollupBasis !== previousRollupBasis;
+  if (hasRequestedRollupBasis) {
+    if (rollupBasisChanged) cleanUpdates.Rollup_Weight_Basis = requestedRollupBasis;
+    else delete cleanUpdates.Rollup_Weight_Basis;
+  }
   if (hasRequestedMethod) {
     if (requestedMethodRaw && methodChanged) cleanUpdates.Progress_Method = assertValidProgressMethod_(requestedMethodRaw);
     else delete cleanUpdates.Progress_Method; // Preserve the persisted historical label when the selection is unchanged or blank.
   }
 
   // Enforce the additional WBS permission before persisting any Project Register fields.
-  const progressCtx = methodChanged
+  const weightingChanged = methodChanged || rollupBasisChanged;
+  const progressCtx = weightingChanged
     ? assertPermission_('WBS_Schedule', 'edit', projectId)
     : null;
 
@@ -1097,7 +1110,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   }
 
   let rollupSummary = null;
-  if (methodChanged) {
+  if (weightingChanged) {
     try {
       rollupSummary = recalculateProjectProgressEngine_(String(projectId).trim());
     } catch (rollupError) {
@@ -1107,6 +1120,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
       try {
         rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
           Progress_Method: projectBefore.Progress_Method,
+          Rollup_Weight_Basis: projectBefore.Rollup_Weight_Basis || '',
           Updated_At: getNowTimestamp_()
         });
       } catch (error) {
@@ -1114,7 +1128,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
       }
       if (!rollbackError) {
         try {
-          writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', projectId,
+          writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_POLICY_CHANGE', 'Projects', projectId,
             result.updated, rollback && rollback.updated,
             'Weighting-method roll-up failed; restored the previous method. Cause: ' + String(rollupError && rollupError.message || rollupError));
         } catch (error) {
@@ -1136,7 +1150,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
 
     try {
       writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', projectId, null, rollupSummary,
-        'Project Register weighting method changed from ' + previousMethod + ' to ' + requestedMethod);
+        'Project Register progress policy changed from ' + previousMethod + '/' + previousRollupBasis + ' to ' + requestedMethod + '/' + requestedRollupBasis);
     } catch (recalculationAuditError) {
       auditWeightedRecalculationAuditFailure_(progressCtx, projectId, rollupSummary, recalculationAuditError);
       auditProjectUpdatePartialFailure_(ctx, projectId, 'WEIGHTED_ROLLUP_COMPLETED_AUDIT_FAILED',
@@ -1150,7 +1164,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
       reason || 'Updated project details');
   } catch (projectAuditError) {
     auditProjectUpdatePartialFailure_(ctx, projectId, 'PROJECT_PRIMARY_AUDIT',
-      result.previous, result.updated, result.updated, true, projectAuditError, Boolean(methodChanged));
+      result.previous, result.updated, result.updated, true, projectAuditError, Boolean(weightingChanged));
     throw projectAuditError;
   }
 
