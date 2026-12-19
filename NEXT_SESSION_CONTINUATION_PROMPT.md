@@ -1549,3 +1549,18 @@ Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actio
 
 ### Next concrete action
 Continue with SI-D05, SI-D06, SI-D07 and SI-D08 together, following the approved recovery-plan sequence. SI-D04 and SI-D12 remain the final sequence. Re-read the complete updated tracking documents before starting.
+
+## Sequence correction — SI-D04 is next (2026-12-19 10:12 UTC)
+
+This correction supersedes any immediately preceding checkpoint text that says to start SI-D05–SI-D08 next. The approved sequence in Section 4 of `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` is controlling:
+
+1. SI-D01
+2. SI-D03/SI-D13
+3. SI-D02/SI-D09, then SI-D10/SI-D11
+4. **SI-D04 — next**
+5. SI-D05/SI-D06
+6. SI-D07
+7. SI-D12
+8. consolidated source-level regression
+
+The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **6 total — 0 Critical, 1 High, 5 Medium, 0 Low**. SI-D04 is High; SI-D05–SI-D08 and SI-D12 are Medium. Do not start SI-D05–SI-D08 until SI-D04 is completed. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
