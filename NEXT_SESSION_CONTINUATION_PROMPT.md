@@ -1799,3 +1799,13 @@ New sample-only observations:
 - `Task.Sub_Sub_WBS_ID`: no current literal app/test consumer outside manifest, but present in historical `Audit_Logs` before/after JSON; classify Historical + Compatibility / Uncertain, not Unused.
 
 Update the audit record `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` before continuing. Next concrete step: WBS core field-contract inventory and relationship checks for Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines. No schema/header/data changes, migrations, template generation or live operations.
+
+## WP-SI02 WBS core follow-up — 2026-12-19
+
+Preserve these additional findings:
+- `Projects.WBS_Hierarchy_Depth` is Compatibility / Uncertain: create path clamps 1–3, Module/Activity saves perform threshold checks, while `apiSaveProjectWbsDepth` always reports fixed depth 2 and active dashboard is fixed two-tier.
+- `Task.Actual_Duration` is present and populated in one sample row but not written by the current Task save builder or read by current Task/Gantt consumers; retain as Historical/Compatibility/Uncertain pending external/historical review.
+- `Task.Sub_Sub_WBS_ID` appears in historical Audit_Logs JSON snapshots despite no current literal source/test consumer; not Unused.
+- `WBS_LEAF_EXECUTION_CONTRACT.md` now correctly maps Task to the physical `Task` sheet.
+
+Next: continue WBS core field-level contracts. Keep all headers and data unchanged.
