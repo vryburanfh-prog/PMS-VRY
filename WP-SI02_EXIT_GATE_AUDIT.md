@@ -108,3 +108,21 @@ Repository-side inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36
 D17 and D18 were subsequently approved and implemented at source/mock level. Therefore older statements in this audit that D10 is still a 25-tab-only import gap or that SI02-F20 remains deferred are historical and superseded by the D17/D18 implementation evidence in the implementation log and follow-up proposal. Current source behavior is the 28-tab / 421-field restore contract and strict four-key CSV contract. No live Sheets/Drive operation was performed.
 
 **Consumer gate disposition:** user confirmation complete; bounded repository-side inspection complete; no known external/manual consumer identified. Keep live runtime/browser/identity and production acceptance explicitly out of scope. A formal WP-SI02 exit decision is still required; do not start WP-SI03 automatically.
+
+
+## 11. Formal WP-SI02 exit decision — approved by programme owner (2026-12-19)
+
+**Decision: WP-SI02 is formally CLOSED** at the documented source/mock acceptance level. The programme owner explicitly approved closure and authorized continuation to the next package.
+
+Closure basis:
+- 28/28 schema-v2 application-owned tabs and 421/421 ordered fields inventoried.
+- Supplied sample workbook: exact ordered-header parity across 27 shared tabs / 408 headers; optional PMO_Snapshots absent from sample as previously documented.
+- Relationship matrix and source-backed consumer inventories completed.
+- D17 full 28-tab restore and D18 strict scoped CSV contract approved, implemented and source/mock verified.
+- External/manual consumer inventory confirmed by the owner: no known external Excel workbooks, scripts/automations, dashboards/reports, manual copying/reporting, or external use of Roles / Import_Export_History.
+- Bounded source consumer scan found no application read/write path for workbook-only Roles or Import_Export_History.
+- CI evidence and tested source checkpoint are recorded in section 9 and the implementation log.
+
+Acceptance boundary: closure does not claim live Google Sheets/Drive restore, Apps Script runtime, browser, identity/role, trigger, email or production acceptance. These remain explicitly not tested and outside the agreed scope. No schema migration, live data mutation, deployment, merge, paid service or destructive test was performed.
+
+**Successor authorization:** WP-SI03 — Scheduling & Gantt Standardization is now authorized and started on the same branch. WP-SI04 remains blocked until WP-SI03 receives its own formal exit decision.
