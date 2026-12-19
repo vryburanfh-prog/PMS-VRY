@@ -2654,3 +2654,29 @@ Continue SI-D10 and SI-D11 together, following the approved recovery-plan sequen
 
 ### Branch safety note
 A test fixture was briefly created on `main` after a branch argument was omitted; it was deleted and the `main` ref restored to the exact pre-session checkpoint SHA above. The final branch comparison is 0 behind `main`; no test fixture or source change remains on `main`.
+
+## Structural Integrity checkpoint — SI-D10 / SI-D11 source-level closeout (2026-12-19 09:43 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `046d98cc73e4ef2af821834fb6b838e360d4543f`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison at checkpoint:** 1,162 ahead / 0 behind; remote branch list contained only `main` and the approved development branch; no open PR.
+
+### Source-level dispositions
+- SI-D01, SI-D02, SI-D03, SI-D09 and SI-D13: Source-level implementation complete; live/runtime acceptance remains pending.
+- SI-D10: Source-level implementation complete — Overview/Gantt consume the server's effective Task progress and assigned weight projection, with no persisted derived-value rewrite.
+- SI-D11: Source-level implementation complete — Overview/Gantt use the canonical parent-chain validator and show orphan Tasks as excluded diagnostics.
+- SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: Not Started.
+
+### Passing CI evidence at source/test checkpoint
+- WBS Leaf Regression #184: 95 passed, 0 failed.
+- WBS Consumer Parity Regression #2: 102 passed, 0 failed.
+- Project Progress Integrity Regression #27: 11 passed, 0 failed.
+- Database Schema Regression #105: 48 passed, 0 failed.
+- Composite Permission Regression #22: 15 passed, 0 failed.
+
+### Remaining findings and next work
+6 SI-D findings remain: 0 Critical, 1 High, 5 Medium, 0 Low — SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. Continue with SI-D04 next, following the approved sequence. WP-SI01 remains In Progress.
+
+No live Google Sheets inspection/mutation, Apps Script runtime/browser acceptance, schema migration, production role change, deployment, merge, paid service or destructive test occurred. Continue only on the approved branch.
