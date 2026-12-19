@@ -1391,3 +1391,23 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
 - Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
 - Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## Latest continuation checkpoint — WP-SI01 / SI-D01 (2026-12-19)
+
+Continue only in repository `vryburanfh-prog/PMS-VRY`, branch `pms-modernization/workspace-actions-and-compact-forms`. Do not create/switch branches, modify or merge `main`, deploy, access/mutate live Google Sheets, change accounts/roles, use paid services, or perform destructive tests.
+
+### Mandatory before the next step
+1. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this continuation prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, and `WP-SI01_SI-D01_CANONICAL_MAPPING.md`.
+3. Verify current branch list, latest HEAD/date, and comparison with `main`; do not rely on the checkpoint SHA.
+4. Inspect the current source and regression tests relevant to the next action.
+
+### Current status
+- WP-SI01: In Progress. SI-D01: In Progress. SI-D02–SI-D06: Not Started.
+- Latest HEAD at checkpoint: `1f88042434161f6a53b966575227ba3622f77e91`; 1,084 ahead / 0 behind `main`.
+- Phase 10 primary-write recovery now handles uncertain create/update/delete write exceptions for Procurement and Financial records. Update recovery fails closed if affected fields contain values other than the recorded before/after states.
+- Redacted reconciliation export requires both Procurement and Financial Monitoring view permissions, is project-scoped, excludes cell/record identity values and financial amounts, caps examples at 50 per issue type per module, and reports truncation.
+- Database Schema Regression #75: 48 passed, 0 failed. Run #74 failed only because the new isolated test fixtures omitted a helper binding; that test setup was corrected before #75.
+
+### Next concrete action
+Complete the SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` and the canonical mapping document. Record evidence, remaining uncertainties, and exact source-level vs live/runtime limitations. Keep SI-D01 and WP-SI01 In Progress unless every approved exit criterion is evidenced. Do not start SI-D02 prematurely.
