@@ -4004,7 +4004,7 @@ function apiExportPhase10ReconciliationReport(projectId) {
   const csv = [headers].concat(rows.map(row => [
     row.module, row.tab, row.issueType, row.projectId,
     row.rowNumber, row.identityColumn, row.fields, row.recommendedAction
-  ])).map(line => line.map(phase10CsvCell_).join(',')).join('\\r\\n');
+  ])).map(line => line.map(phase10CsvCell_).join(',')).join('\r\n');
 
   return {
     success: true,
