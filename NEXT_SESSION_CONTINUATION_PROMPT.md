@@ -1104,3 +1104,8 @@ Read `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` as the consolidated source
 Continue the remaining Portfolio/Executive/Alert/Digest/Snapshot/report/export consumer trace, finish calculation/data-flow and mutation/recovery maps, and disposition SI-D/SI-U items. Do not start WP-SI02 until WP-SI01 is formally closed and required policy/schema decisions are documented.
 
 No paid services, deployment, merge, main change, production/live Sheet mutation, import/reset, destructive test or account/role changes. Browser acceptance, Apps Script runtime, live Sheets, identity/roles and end-to-end checks remain for the user's final stage.
+
+
+### Additional high-priority calculation consumer finding
+
+Quantity-Based Accomplishment derives Task progress from quantities for server roll-up but does not write the derived percentage to Task.Actual_Progress. Project Overview and Gantt display the raw stored percentage, causing possible visual mismatch. Overview also omits the engine's minimum weight 1 fallback for zero-basis rows. SI-D10 is in the consolidated register; continue source audit and do not change calculation behavior before the correction plan.
