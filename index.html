@@ -1317,6 +1317,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Project Status</div><div class="text-lg leading-tight font-bold text-slate-800 break-words">${escapeHtmlSafe_(p.Project_Status || '—')}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(p.Project_Health || '')}</div></div>
           </div>
           ${(data.orphanTaskCount || 0) > 0 ? `<div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(data.orphanTaskCount)} Task(s) excluded from valid progress</div><p class="mt-1 text-[11px]">These records have missing, archived, or mismatched parent references. They remain unchanged and require reconciliation; they are not treated as direct Module Tasks.</p><ul class="mt-2 space-y-1">${(data.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.id)}</span> — ${escapeHtmlSafe_(item.name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>` : ''}
+          ${p.Progress_Method === 'Quantity-Based Accomplishment' ? '<div class="rounded-lg border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900">Task progress in this overview uses the same quantity-derived roll-up calculation as the server. Stored Task Actual_Progress values remain unchanged.</div>' : ''}
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
             <section class="min-w-0 xl:col-span-8 h-[520px] flex flex-col p-5 rounded-xl border border-slate-200 bg-white shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -2650,9 +2651,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         orphanTasks: APP_STATE.ganttData.orphanTasks || []
       };
       const validActivities = (activities || []).filter(activity => !activity.Is_Orphan);
-      const orphanActivities = progressIntegrity.orphanTasks;
+      const orphanActivities = (activities || []).filter(activity => activity.Is_Orphan);
       const integrityWarningHtml = Number(progressIntegrity.orphanTaskCount || 0) > 0
         ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(progressIntegrity.orphanTaskCount)} Task(s) excluded from progress</div><p class="mt-1 text-[11px]">Invalid parent references are not treated as direct Module Tasks and have zero assigned/earned weight. No automatic repair was performed.</p><ul class="mt-2 space-y-1">${(progressIntegrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>`
+        : '';
+      const quantityProgressNoteHtml = APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method === 'Quantity-Based Accomplishment'
+        ? '<div class="mb-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900">Task progress is displayed using the same quantity-derived roll-up calculation as the server. Stored Task Actual_Progress values are not overwritten.</div>'
         : '';
 
       // Optional frozen baseline map; retain first-match semantics for duplicate IDs.
@@ -2769,7 +2773,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .reduce((sum, row) => sum + row.earnedWeight, 0).toFixed(2) + '%';
 
       if (!rows.length) {
-        container.innerHTML = integrityWarningHtml + '<div class="p-8 text-center text-slate-400">No Modules, Activities or Tasks found for this project yet. Add items in "2. WBS and Schedule".</div>';
+        container.innerHTML = integrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">No valid Modules, Activities or Tasks found. Review any WBS integrity warning and add or reconcile items in "2. WBS and Schedule".</div>';
         return;
       }
 
@@ -2787,7 +2791,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       });
 
       if (!minDate || !maxDate) {
-        container.innerHTML = integrityWarningHtml + '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to your Modules, Activities or Tasks to render the Gantt timeline.</div>';
+        container.innerHTML = integrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to valid Modules, Activities or Tasks to render the Gantt timeline.</div>';
         return;
       }
 
@@ -2872,6 +2876,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       container.innerHTML = `
         ${integrityWarningHtml}
+        ${quantityProgressNoteHtml}
         <div class="min-w-max">
           <div class="flex bg-slate-100 border-b border-slate-200 font-bold text-slate-600 h-8 items-center sticky top-0 z-20">
             <div class="w-72 flex-shrink-0 px-3 border-r border-slate-200">WBS / Task</div>
