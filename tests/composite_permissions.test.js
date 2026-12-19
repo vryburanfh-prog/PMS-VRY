@@ -154,3 +154,84 @@ test('restricted financial and procurement dashboard values are not returned as 
   assert.match(executive, /Procurement_Count: canViewProcurement \? pProc\.length : null/);
   assert.match(executive, /portfolioBudget: canViewFinancial \? Number\(portfolioBudget\.toFixed\(2\)\) : null/);
 });
+
+
+test('Alert Thresholds, Schedule Risk, Cross-Module Work and Escalations deny before restricted source reads', () => {
+  const sourceGuard = loadFunction(code, 'assertCompositeSourcePermissions_', {});
+  const cases = [
+    {
+      name: 'apiGetAlertThresholdsData',
+      reader: 'safePhase14Rows_',
+      resolver: 'resolvePhase14TabName_',
+      missing: 'Team_Workload'
+    },
+    {
+      name: 'apiGetScheduleRiskData',
+      reader: 'safePhase15Rows_',
+      resolver: 'resolvePhase15TabName_',
+      missing: 'WBS_Schedule'
+    },
+    {
+      name: 'apiGetCrossModuleWorkData',
+      reader: 'safePhase11Records_',
+      resolver: 'resolvePhase11TabName_',
+      missing: 'WBS_Schedule'
+    },
+    {
+      name: 'apiGetEscalationsData',
+      reader: 'safePhase11Records_',
+      resolver: 'resolvePhase11TabName_',
+      missing: 'WBS_Schedule'
+    }
+  ];
+  for (const item of cases) {
+    let reads = 0;
+    const ctx = { permissions: { Projects: { view: true } }, assignedProjectIds: ['PRJ-1'] };
+    const globals = {
+      assertPrivilegedManagementRole_: () => true,
+      assertPermission_: () => ctx,
+      assertCompositeSourcePermissions_: sourceGuard,
+      [item.reader]: () => { reads++; return []; },
+      [item.resolver]: name => name
+    };
+    const endpoint = loadFunction(code, item.name, globals);
+    assert.throws(() => endpoint('PRJ-1'), new RegExp(item.missing));
+    assert.equal(reads, 0, item.name + ' must reject before reading restricted sources');
+  }
+});
+
+test('Unified PMO Digest propagates a denied Alert Thresholds source permission', () => {
+  const ctx = { userEmail: 'manager@example.invalid' };
+  let scheduleCalled = false;
+  const digest = loadFunction(code, 'apiBuildUnifiedPmoDigest', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ctx,
+    apiGetExecutiveDashboardData: () => ({ summary: { visibleProjectsCount: 1 } }),
+    apiGetAlertThresholdsData: () => { throw new Error('Permission denied: Financial_Monitoring.view'); },
+    apiGetScheduleRiskData: () => { scheduleCalled = true; return { counts: {} }; }
+  });
+  assert.throws(() => digest('PRJ-1'), /Financial_Monitoring\.view/);
+  assert.equal(scheduleCalled, false);
+});
+
+test('Snapshot metric calculation propagates denied source permission without producing metrics', () => {
+  const metrics = loadFunction(code, 'computePhase19CurrentMetrics_', {
+    apiGetExecutiveDashboardData: () => ({ summary: {}, projectRows: [] }),
+    apiGetAlertThresholdsData: () => { throw new Error('Permission denied: Procurement_Logistics.view'); },
+    apiGetScheduleRiskData: () => ({ counts: {} }),
+    apiGetEscalationsData: () => ({ counts: {} })
+  });
+  assert.throws(() => metrics('PRJ-1'), /Procurement_Logistics\.view/);
+});
+
+test('Snapshot capture validates source metrics before creating or mutating the snapshot sheet', () => {
+  let sheetCreated = false;
+  const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ({ userEmail: 'manager@example.invalid' }),
+    computePhase19CurrentMetrics_: () => { throw new Error('Permission denied: Financial_Monitoring.view'); },
+    ensurePhase19Sheet_: () => { sheetCreated = true; throw new Error('must not create sheet'); }
+  });
+  assert.throws(() => capture({ Project_ID: 'PRJ-1' }, 'PRJ-1'), /Financial_Monitoring\.view/);
+  assert.equal(sheetCreated, false);
+});
