@@ -2222,7 +2222,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       setWbsFormValue_('swbs-dep-type', item.Dependency_Type || 'FS');
       setWbsFormValue_('swbs-lag', item.Lag_Or_Lead);
       setWbsFormValue_('swbs-planned', item.Planned_Progress);
-      setWbsFormValue_('swbs-actual', item.Actual_Progress);
+      setWbsFormValue_('swbs-actual', item.Effective_Actual_Progress ?? item.Actual_Progress);
       setWbsFormValue_('swbs-status', item.Status || 'Not Started');
       setWbsFormValue_('swbs-actual-start', item.Actual_Start_Date);
       setWbsFormValue_('swbs-actual-finish', item.Actual_Finish_Date);
@@ -2340,12 +2340,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       // Activity-level values from its disabled/read-only presentation.
       if (!taskBearing) Object.assign(payload, {
         Planned_Progress: document.getElementById('swbs-planned').value,
-        Actual_Progress: document.getElementById('swbs-actual').value,
         Status: document.getElementById('swbs-status').value,
         Actual_Start_Date: document.getElementById('swbs-actual-start').value,
         Actual_Finish_Date: document.getElementById('swbs-actual-finish').value,
         Remarks: document.getElementById('swbs-remarks').value
       });
+      if (!taskBearing && !payload.Progress_Measurement_Method) {
+        payload.Actual_Progress = document.getElementById('swbs-actual').value;
+      }
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           btn.disabled = false;
