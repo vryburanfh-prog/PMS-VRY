@@ -1,6 +1,6 @@
 # WP-SI03 — Proposed Minimal Progress Measurement Schema & API Contract
 
-**Status:** Recommended seven-field technical proposal; explicit field/migration approval required before implementation; no application schema change made  
+**Status:** APPROVED by programme owner on 2026-12-20; coordinated source/schema implementation in progress; no live spreadsheet migration or restore executed  
 **Date:** 2026-12-19  
 **Parent standard:** `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`  
 **Source baseline:** `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`
