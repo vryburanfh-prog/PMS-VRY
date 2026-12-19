@@ -1192,10 +1192,16 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 
 ## Additional high-priority permission finding — SI-D14
 
-- Task save authorization and WBS UI capability flags use `Task`, but the permission catalogue contains `Schedule_Activities`, not `Task`. Non-Administrator Task create/edit is therefore denied by the missing permission object; UI Task editor flags are false for all roles.
-- Proposed mapping: legacy `Task` → `Schedule_Activities`; confirm before implementation. No code/schema change.
+- Task save authorization and WBS UI capability flags use `Task`, but the permission catalogue contains `Task`, not `Task`. Non-Administrator Task create/edit is therefore denied by the missing permission object; UI Task editor flags are false for all roles.
+- Proposed mapping: legacy `Task` → `Task`; confirm before implementation. No code/schema change.
 - Register: 14 findings — 1 Critical, 7 High, 5 Medium, 1 Low. Regression must cover all six roles, ownership restrictions, server API and UI flags.
 
 ### SI-D14 static permission-key cross-check — 2026-12-19
 
-A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
+A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Task`, subject to approval.
+
+## Canonical Task permission key adopted — 2026-12-19
+
+The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
+
+Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
