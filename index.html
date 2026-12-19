@@ -5596,6 +5596,39 @@ button, input, select, textarea { min-height: 2.25rem; }
         : '';
       const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
+      const physicalHeaders = new Set(compatibility.availableHeaders || []);
+      const financialColumns = [
+        { key: 'Financial_ID', label: 'ID' },
+        { key: 'Cost_Category', label: 'Category' }
+      ];
+      if (physicalHeaders.has('Line_Item_Description')) financialColumns.push({ key: 'Line_Item_Description', label: 'Description' });
+      if (physicalHeaders.has('Main_WBS_ID')) financialColumns.push({ key: 'Main_WBS_ID', label: 'Related Module' });
+      financialColumns.push(
+        { key: 'Budget_Amount', label: 'Budget' },
+        { key: 'Committed_Amount', label: 'Committed' },
+        { key: 'Actual_Spend', label: 'Actual' },
+        { key: 'Variance_Amount', label: 'Calculated Budget − Actual' },
+        { key: 'Burn_Pct', label: 'Burn %' }
+      );
+      ['Remaining_Budget', 'Forecast_Cost', 'Cost_Variance', 'Payment_Milestone', 'Payment_Status', 'Financial_Status', 'Remarks'].forEach(key => {
+        if (physicalHeaders.has(key)) financialColumns.push({
+          key: key,
+          label: key === 'Cost_Variance' ? 'Stored Cost Variance' : key.replace(/_/g, ' ')
+        });
+      });
+      financialColumns.push({ key: '__actions', label: 'Actions' });
+      const financialCell = (record, key) => {
+        const value = record[key];
+        if (value === undefined || value === null || value === '') return '—';
+        if (['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Variance_Amount', 'Remaining_Budget', 'Forecast_Cost', 'Cost_Variance'].includes(key)) {
+          return escapeHtmlSafe_(formatCurrencyNum(value));
+        }
+        if (key === 'Burn_Pct') return escapeHtmlSafe_(value) + '%';
+        return escapeHtmlSafe_(value);
+      };
+      const financialHeadersHtml = financialColumns.map(column =>
+        `<th class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(column.label)}</th>`
+      ).join('');
 
       panel.innerHTML = `
         <div class="space-y-4">
@@ -5659,22 +5692,10 @@ button, input, select, textarea { min-height: 2.25rem; }
 
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                  <th class="py-2 px-3">ID</th>
-                  <th class="py-2 px-3">Category</th>
-                  <th class="py-2 px-3">Description</th>
-                  <th class="py-2 px-3">Budget</th>
-                  <th class="py-2 px-3">Committed</th>
-                  <th class="py-2 px-3">Actual</th>
-                  <th class="py-2 px-3">Variance</th>
-                  <th class="py-2 px-3">Burn %</th>
-                  <th class="py-2 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
+              <thead><tr class="bg-slate-100 text-slate-600 border-b border-slate-200">${financialHeadersHtml}</tr></thead>
               <tbody class="divide-y divide-slate-100">
                 ${!st.financialItems.length
-                  ? `<tr><td colspan="9" class="py-4 text-center text-slate-400">No financial line items recorded for this project yet.</td></tr>`
+                  ? `<tr><td colspan="${financialColumns.length}" class="py-4 text-center text-slate-400">No financial line items recorded for this project yet.</td></tr>`
                   : st.financialItems.map(f => {
                       const v = Number(f.Variance_Amount || 0);
                       const vCls = v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
@@ -5685,22 +5706,17 @@ button, input, select, textarea { min-height: 2.25rem; }
                       const delBtn = st.permissions.financials.delete
                         ? `<button onclick="deleteFinancialItem(${safeJsArg_(f.Financial_ID)})" class="text-rose-600 hover:underline font-medium">Delete</button>`
                         : '';
-                      return `
-                        <tr class="hover:bg-slate-50">
-                          <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(f.Financial_ID) }</td>
-                          <td class="py-2 px-3 font-semibold text-slate-900">${f.Cost_Category}</td>
-                          <td class="py-2 px-3">${f.Line_Item_Description || '-'}</td>
-                          <td class="py-2 px-3">${formatCurrencyNum(f.Budget_Amount)}</td>
-                          <td class="py-2 px-3">${formatCurrencyNum(f.Committed_Amount)}</td>
-                          <td class="py-2 px-3 font-semibold">${formatCurrencyNum(f.Actual_Spend)}</td>
-                          <td class="py-2 px-3 ${vCls}">${v >= 0 ? '+' : ''}${formatCurrencyNum(v)}</td>
-                          <td class="py-2 px-3 font-medium">${f.Burn_Pct ?? 0}%</td>
-                          <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${delBtn}</td>
-                        </tr>
-                      `;
+                      const actions = `<div class="text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${delBtn}</div>`;
+                      return `<tr class="hover:bg-slate-50">${financialColumns.map(column => {
+                        const cls = column.key === 'Variance_Amount' ? vCls : '';
+                        return column.key === '__actions'
+                          ? `<td class="py-2 px-3">${actions}</td>`
+                          : `<td class="py-2 px-3 whitespace-nowrap ${cls}">${financialCell(f, column.key)}</td>`;
+                      }).join('')}</tr>`;
                     }).join('')}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       `;
