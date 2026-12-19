@@ -1075,3 +1075,8 @@ Progress Log submission is evidence-only; review is permission-gated; applicatio
 ### Gantt / baseline / dependency flow traced
 
 Gantt reads current WBS and active Schedule_Dependencies; saved baseline snapshots are used for date comparison only. Task predecessor fields and Schedule_Dependencies are dual persisted; normal Task save synchronizes them but partial multi-write failure can leave them divergent. Include a safe reconciliation procedure in the mutation/recovery map. No automatic repair or transaction is claimed.
+
+
+### Additional progress source-of-truth finding
+
+Project Register currently lets users directly edit Overall_Planned_Progress and Overall_Actual_Progress. The API writes these values without WBS recalculation unless Progress_Method changes and does not enforce 0–100 server-side. Downstream consumers treat these as current progress. Include a read-only-versus-governed-override decision in WP-SI01; do not change it during the audit.
