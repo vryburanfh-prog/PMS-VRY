@@ -6730,25 +6730,7 @@ function apiCreateDatabaseBackupCopy() {
 
 function apiCreateDatabaseTemplateCopy() {
   assertDatabaseTransferAdmin_();
-  var source = getMasterSpreadsheet_();
-  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-  var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
-  var first = template.getSheets()[0];
-  var usedFirst = false;
-  Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-    var name = DB_CONFIG.TABS[key];
-    var sourceSheet = source.getSheetByName(name);
-    if (!sourceSheet) return;
-    var lastCol = Math.max(1, sourceSheet.getLastColumn());
-    var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
-    var target;
-    if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
-    else target = template.insertSheet(name);
-    target.getRange(1, 1, 1, lastCol).setValues(headers);
-    target.setFrozenRows(1);
-  });
-  if (!usedFirst) first.setName('Template');
-  return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+  return createPMSDatabaseTemplateFromSchema_();
 }
 
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
