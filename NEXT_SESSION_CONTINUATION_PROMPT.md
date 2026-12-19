@@ -1787,3 +1787,15 @@ Complete exact ordered-header comparison and begin the 421-field inventory with 
 
 ### Boundaries
 No live Sheets, Apps Script runtime/browser/identity acceptance, schema/header migration, historical rewrite, deployment, merge, paid service or destructive test. Do not treat static source/CI evidence as operational acceptance.
+
+## WP-SI02 latest audit checkpoint — exact sample header parity completed (2026-12-19)
+
+The supplied sample workbook has been compared to the schema-v2 manifest by exact ordered header names: 27 shared tabs, 408 headers, zero mismatches. The sample lacks optional `PMO_Snapshots`; `Roles` and `Import_Export_History` are workbook-only/uncertain.
+
+New sample-only observations:
+- `Projects.WBS_Hierarchy_Depth`: two populated cells parse as date-typed/date-formatted and one as numeric, while source expects numeric depth.
+- `System_Settings.Setting_Value`: heterogeneous text/boolean values; type-by-key contract not documented.
+- `Deliverables.Revision_Number`: mixed text/numeric storage; current UI declares text, so preserve as text-compatible.
+- `Task.Sub_Sub_WBS_ID`: no current literal app/test consumer outside manifest, but present in historical `Audit_Logs` before/after JSON; classify Historical + Compatibility / Uncertain, not Unused.
+
+Update the audit record `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` before continuing. Next concrete step: WBS core field-contract inventory and relationship checks for Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines. No schema/header/data changes, migrations, template generation or live operations.
