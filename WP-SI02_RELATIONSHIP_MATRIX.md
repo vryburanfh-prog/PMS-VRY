@@ -89,3 +89,9 @@ The first-pass relationship matrix has been reconciled with the Schedule Risk/ag
 - Project Overview and Portfolio use the current schema names and source permissions; their direct read failures generally propagate.
 Detailed evidence and proposed decisions are in `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
 
+## 7. Defect-to-relationship trace
+
+Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md` to connect the relationship matrix to 20 provisional source findings. It highlights WBS links not validated by generic Project Controls/Team_Workload APIs, Progress lookup permission scope, Progress_Updates import target tuple parity, assignment mirror precedence, Procurement status non-equivalence, Schedule Risk field mapping, and embedded snapshot/restore limitations.
+
+The register records proposed decisions without approving or implementing them.
+
