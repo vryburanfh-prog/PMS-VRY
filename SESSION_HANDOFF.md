@@ -1981,3 +1981,12 @@ The programme owner explicitly approved formal WP-SI02 closure at the documented
 No live Sheets/Drive operation, Apps Script runtime/browser/identity acceptance, production deployment, merge, paid service or destructive operation occurred. These remain outside the accepted closure level.
 
 **WP-SI03 — Scheduling & Gantt Standardization is now IN PROGRESS.** Read WP-SI03_SCHEDULING_GANTT_AUDIT.md before continuing. Initial work is source discovery and schedule rule mapping only; do not change application source until the source-to-consumer matrix and evidence-backed gap register are complete. Preserve the fixed six-package sequence; WP-SI04 remains blocked until WP-SI03 formally closes. Continue on pms-modernization/workspace-actions-and-compact-forms.
+
+
+## WP-SI03 current source-discovery checkpoint — 2026-12-19
+
+Read WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md before continuing. SI03-A has mapped primary WBS/Gantt APIs, baseline capture, Task save/quick-edit paths, duration/variance helpers, Schedule Risk, Project Overview, Portfolio, hierarchical WBS export and Client Presentation fact packet.
+
+Confirmed source findings are logged as SI03-G01 through SI03-G14. Priority investigation areas: blank forecast values default to baseline during Task save and Gantt quick edit; Forecast_Start_Date is supported by schema/API but absent from inspected UI; dependency normalization accepts decimal lag while read projection requires whole-number lag; Gantt tick labels may shift one date in positive UTC offsets; explicit duration overrides lack visible finite/nonnegative validation; date-sensitive APIs use different timezone paths. These do not authorize code changes yet.
+
+Next: complete date/duration writer trace including import/restore and all reports; inspect Gantt axis and dependency UI end-to-end; establish business semantics for lag precision/calendar days, forecast fallback, duration overrides and timezone. No source changes under WP-SI03 yet. WP-SI02 is CLOSED; WP-SI04 remains blocked. Same branch and free-tool constraints continue.
