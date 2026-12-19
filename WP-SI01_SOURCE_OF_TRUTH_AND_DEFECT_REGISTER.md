@@ -177,3 +177,22 @@ This is static source evidence; no runtime visual or live data test was performe
 | SI-D11 | **High** | Gantt orphan Task handling differs from server roll-up | Server excludes nonblank invalid/archived/mismatched Sub_WBS_ID Tasks as orphans; Gantt can render them as unlinked/direct Tasks or attach them by Sub_WBS_ID without Main_WBS_ID parent validation, and may assign them weight. | Reuse exact server parent-chain validation in Gantt/Overview; expose orphan IDs/counts as a structural warning; add regression coverage. |
 
 This finding concerns static treatment of malformed/legacy rows; no live orphan records were inspected.
+
+
+## Additional PMO snapshot project-scope defect — 2026-12-19
+
+| ID | Severity | Finding | Confirmed impact / scope | Required disposition |
+|---|---|---|---|---|
+| SI-D12 | **Medium** | Project snapshot can substitute portfolio totals when the selected project's budget and actual are both zero | `computePhase19CurrentMetrics_(pid)` first resolves the selected project's Executive Dashboard row, but then executes a fallback when `budget === 0 && actual === 0`. That fallback reads portfolio-wide `execData.summary` totals. A valid project with zero budget and zero actual can therefore receive portfolio-wide budget/actual/variance values in its project snapshot. The separate SI-D08 committed amount remains zero because the Executive row and summary do not expose committed totals. | Only use portfolio summary when the requested snapshot is explicitly portfolio-wide (`pid` is blank); for a project snapshot, preserve the matched project's own values, including legitimate zeros. Add regression coverage for zero-budget/zero-actual project alongside nonzero portfolio totals. |
+
+**Updated source-level severity counts:** 1 Critical, 5 High, 5 Medium, 1 Low (12 findings total).
+
+## Remaining consumer audit — 2026-12-19
+
+- Executive Dashboard: reads project-scoped Projects data; gates Financial_Monitoring and Procurement_Logistics rows on the corresponding module view permissions. Its project rows expose Budget_Amount and Actual_Spend but not Committed_Amount; portfolio summary exposes portfolioBudget and portfolioActual but not portfolioCommitted. This confirms SI-D08.
+- Alert Thresholds: requires a privileged management role and Projects.view/project scope, but directly reads Financial_Monitoring and Procurement_Logistics without checking those modules' view permissions. Confirms SI-D03; PMO snapshot computation calls this same endpoint and inherits the issue.
+- PMO Snapshots: read endpoint requires privileged management role and Projects.view and filters project snapshots to visible project IDs (portfolio snapshots are available to the privileged scope). Capture requires Projects.edit plus privileged role. Snapshot calculation uses Executive Dashboard, Alert Thresholds, Schedule Risk and Escalations outputs. Confirmed SI-D08 and new SI-D12.
+- Project module report: maps each report dataset to its module view permission, project-scopes rows, removes internal row indexes, and restricts Project Team Member Progress Log rows to the submitting user. It returns raw physical record field names rather than a canonical cross-version projection; this is relevant to SI-D01/SI-D04 compatibility.
+- Scoped CSV: workload uses Team_Workload.export; procurement and financial exports use the Phase 10 module export permission resolver; portfolio export uses Projects.view plus export permission (except privileged admin context). Rows are project-scoped. CSV cell serialization prefixes formula-leading values with an apostrophe, protecting spreadsheet exports from formula injection.
+- Weekly Report mismatch remains current: UI uses Ongoing_Tasks/Pending_Tasks and Management_Support_Needed for read/edit/display; API persists Ongoing_Activities/Pending_Activities and writes Management_Attention_Required from Management_Support_Needed. Header serialization drops non-schema aliases, so list/edit/display fields can be blank or narratives lost. The API's canonical stored management field is Management_Attention_Required.
+- No new defect was identified in module report authorization or CSV formula-injection handling during this pass. No application source or schema was changed.
