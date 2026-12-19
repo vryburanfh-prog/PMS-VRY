@@ -9194,10 +9194,14 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     };
     persistenceStage = 'BACKUP_CREATION';
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_RESTORE_BACKUP_' + stamp);
-    if (!backup || typeof backup.getId !== 'function' || !backup.getId() ||
+    var backupCopy = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_RESTORE_BACKUP_' + stamp);
+    var backupCopyId = backupCopy && typeof backupCopy.getId === 'function' ? backupCopy.getId() : '';
+    if (!backupCopyId) throw new Error('Full-spreadsheet backup creation did not return a file ID. No destination table mutation began.');
+    // Re-fetch the copy to confirm Drive can resolve the backup before mutation.
+    backup = DriveApp.getFileById(backupCopyId);
+    if (!backup || typeof backup.getId !== 'function' || backup.getId() !== backupCopyId ||
         typeof backup.getUrl !== 'function' || !backup.getUrl()) {
-      throw new Error('A verifiable full-spreadsheet backup reference could not be confirmed. No destination table mutation began.');
+      throw new Error('The full-spreadsheet backup could not be verified through Drive. No destination table mutation began.');
     }
     persistenceStage = 'IMPORT_JOURNAL_START';
     writeAuditLog_(ctx, 'DATABASE_IMPORT_STARTED', 'Database', operationId, null, {
