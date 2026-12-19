@@ -4348,6 +4348,96 @@ function restorePhase10DeletedRow_(tabName, rowIndex, values, formulas) {
 }
 
 /**
+ * Read back a Phase 10 row set after an uncertain primary write. Cache invalidation
+ * is required because the write helper may have thrown before its normal invalidation.
+ */
+function getPhase10RowsByIdentity_(tabName, idColumn, recordId) {
+  invalidateTableCache_(tabName);
+  return getTableRecords_(tabName).filter(row =>
+    String(row[idColumn] || '').trim() === String(recordId || '').trim()
+  );
+}
+
+/** Compensate a create helper that threw after it may have persisted the new row. */
+function recoverPhase10CreateWriteFailure_(tabName, idColumn, recordId, label, primaryError) {
+  const matches = getPhase10RowsByIdentity_(tabName, idColumn, recordId);
+  if (!matches.length) {
+    throw new Error(label + ' write failed and no row with the generated identity was found. Inspect the sheet before retrying. Primary error: ' + primaryError.message);
+  }
+  if (matches.length !== 1) {
+    throw new Error(label + ' write failed and ' + matches.length + ' rows now share the generated identity. Manual reconciliation is required. Primary error: ' + primaryError.message);
+  }
+  try {
+    deletePhase10RowByIdentity_(tabName, idColumn, recordId);
+  } catch (rollbackError) {
+    throw new Error(label + ' write failed after a row appeared, and cleanup could not be confirmed. Manual reconciliation is required. Primary error: ' +
+      primaryError.message + ' | Cleanup error: ' + rollbackError.message);
+  }
+  throw new Error(label + ' write failed after the row was persisted; the new row was removed. Primary error: ' + primaryError.message);
+}
+
+/**
+ * Recover an update helper that threw. Restore only when every affected field is
+ * still either its before-value or requested after-value; unknown third-party
+ * values are never overwritten automatically.
+ */
+function recoverPhase10UpdateWriteFailure_(tabName, idColumn, recordId, desiredPatch, rollbackPatch, label, primaryError) {
+  const matches = getPhase10RowsByIdentity_(tabName, idColumn, recordId);
+  if (matches.length !== 1) {
+    throw new Error(label + ' update failed and the target identity is not unique after the write attempt. Manual reconciliation is required. Primary error: ' + primaryError.message);
+  }
+  const current = matches[0];
+  const keys = Object.keys(rollbackPatch || {});
+  const isSame = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
+  let changed = false;
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const before = rollbackPatch[key];
+    const after = desiredPatch[key];
+    if (isSame(current[key], before)) continue;
+    if (isSame(current[key], after)) {
+      changed = true;
+      continue;
+    }
+    throw new Error(label + ' update failed and field ' + key + ' contains an unexpected value. No automatic rollback was attempted; manual reconciliation is required. Primary error: ' + primaryError.message);
+  }
+  if (!changed) {
+    throw new Error(label + ' update failed before any requested field change was observed. Verify the record before retrying. Primary error: ' + primaryError.message);
+  }
+  try {
+    updateRecordById_(tabName, idColumn, recordId, rollbackPatch);
+    const restored = getPhase10RowsByIdentity_(tabName, idColumn, recordId);
+    if (restored.length !== 1 || keys.some(key => !isSame(restored[0][key], rollbackPatch[key]))) {
+      throw new Error('Restored field values did not verify.');
+    }
+  } catch (rollbackError) {
+    throw new Error(label + ' update failed and compensating restoration could not be confirmed. Manual reconciliation is required. Primary error: ' +
+      primaryError.message + ' | Rollback error: ' + rollbackError.message);
+  }
+  throw new Error(label + ' update was restored after the primary write reported an error. Primary error: ' + primaryError.message);
+}
+
+/** Recover a delete helper that threw after it may have removed the target row. */
+function recoverPhase10DeleteWriteFailure_(tabName, rowIndex, idColumn, recordId, values, formulas, label, primaryError) {
+  const matches = getPhase10RowsByIdentity_(tabName, idColumn, recordId);
+  if (matches.length === 1) {
+    throw new Error(label + ' deletion failed before the target row was removed. Verify the record before retrying. Primary error: ' + primaryError.message);
+  }
+  if (matches.length > 1) {
+    throw new Error(label + ' deletion failed and duplicate identities are present. Manual reconciliation is required. Primary error: ' + primaryError.message);
+  }
+  try {
+    restorePhase10DeletedRow_(tabName, rowIndex, values, formulas);
+    const restored = getPhase10RowsByIdentity_(tabName, idColumn, recordId);
+    if (restored.length !== 1) throw new Error('Restored identity could not be verified.');
+  } catch (rollbackError) {
+    throw new Error(label + ' deletion failed after the row disappeared and restoration could not be confirmed. Manual reconciliation is required. Primary error: ' +
+      primaryError.message + ' | Restore error: ' + rollbackError.message);
+  }
+  throw new Error(label + ' deletion was restored after the primary delete reported an error. Primary error: ' + primaryError.message);
+}
+
+/**
  * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiSaveProcurementItem(projectId, payload) {
@@ -4403,7 +4493,11 @@ function apiSaveProcurementItem(projectId, payload) {
     Object.keys(physical.physicalRecord).forEach(field => {
       rollbackPatch[field] = existing[field] === undefined ? '' : existing[field];
     });
-    updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
+    try {
+      updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
+    } catch (writeError) {
+      recoverPhase10UpdateWriteFailure_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord, rollbackPatch, 'Procurement', writeError);
+    }
     try {
       writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
     } catch (auditError) {
@@ -4417,7 +4511,11 @@ function apiSaveProcurementItem(projectId, payload) {
     }
   } else {
     const physical = buildPhase10PhysicalRecord_('procurement', record, null);
-    insertRecord_(procTab, physical.physicalRecord);
+    try {
+      insertRecord_(procTab, physical.physicalRecord);
+    } catch (writeError) {
+      recoverPhase10CreateWriteFailure_(procTab, contract.preferredIdentityHeader, procId, 'Procurement', writeError);
+    }
     try {
       writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
     } catch (auditError) {
@@ -4462,8 +4560,12 @@ function apiDeleteProcurementItem(projectId, procurementId) {
   const rowRange = sheet.getRange(existing._rowIndex, 1, 1, lastCol);
   const previousValues = rowRange.getValues()[0];
   const previousFormulas = rowRange.getFormulas()[0];
-  sheet.deleteRow(existing._rowIndex);
-  invalidateTableCache_(procTab);
+  try {
+    sheet.deleteRow(existing._rowIndex);
+    invalidateTableCache_(procTab);
+  } catch (writeError) {
+    recoverPhase10DeleteWriteFailure_(procTab, existing._rowIndex, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, previousValues, previousFormulas, 'Procurement', writeError);
+  }
   try {
     writeAuditLog_(ctx, 'DELETE_PROCUREMENT', procTab, procurementId, prevClean, null, 'Deleted procurement/logistics item');
   } catch (auditError) {
@@ -4530,7 +4632,11 @@ function apiSaveFinancialItem(projectId, payload) {
     Object.keys(physical.physicalRecord).forEach(field => {
       rollbackPatch[field] = existing[field] === undefined ? '' : existing[field];
     });
-    updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
+    try {
+      updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
+    } catch (writeError) {
+      recoverPhase10UpdateWriteFailure_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord, rollbackPatch, 'Financial', writeError);
+    }
     try {
       writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
     } catch (auditError) {
@@ -4544,7 +4650,11 @@ function apiSaveFinancialItem(projectId, payload) {
     }
   } else {
     const physical = buildPhase10PhysicalRecord_('financials', record, null);
-    insertRecord_(finTab, physical.physicalRecord);
+    try {
+      insertRecord_(finTab, physical.physicalRecord);
+    } catch (writeError) {
+      recoverPhase10CreateWriteFailure_(finTab, contract.preferredIdentityHeader, finId, 'Financial', writeError);
+    }
     try {
       writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
     } catch (auditError) {
@@ -4589,8 +4699,12 @@ function apiDeleteFinancialItem(projectId, financialId) {
   const rowRange = sheet.getRange(existing._rowIndex, 1, 1, lastCol);
   const previousValues = rowRange.getValues()[0];
   const previousFormulas = rowRange.getFormulas()[0];
-  sheet.deleteRow(existing._rowIndex);
-  invalidateTableCache_(finTab);
+  try {
+    sheet.deleteRow(existing._rowIndex);
+    invalidateTableCache_(finTab);
+  } catch (writeError) {
+    recoverPhase10DeleteWriteFailure_(finTab, existing._rowIndex, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, previousValues, previousFormulas, 'Financial', writeError);
+  }
   try {
     writeAuditLog_(ctx, 'DELETE_FINANCIAL', finTab, financialId, prevClean, null, 'Deleted financial monitoring item');
   } catch (auditError) {
