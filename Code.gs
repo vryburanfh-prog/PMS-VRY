@@ -3857,7 +3857,8 @@ function getPhase10WriteCompatibility_(kind) {
   return {
     canWrite: unsupported.length === 0,
     unsupportedFields: unsupported,
-    identityColumn: contract.preferredIdentityHeader
+    identityColumn: contract.preferredIdentityHeader,
+    availableHeaders: contract.headers.slice()
   };
 }
 
