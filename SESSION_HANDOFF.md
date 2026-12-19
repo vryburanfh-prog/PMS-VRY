@@ -1754,3 +1754,13 @@ No live Sheets, Apps Script runtime/browser/identity acceptance, schema/header m
 - Detailed evidence: `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
 
 **Next:** complete the field contract inventory for Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines; trace every field to current writers/readers/validation/calculation/UI consumers. No schema changes or live operations.
+
+## WP-SI02 WBS core follow-up — 2026-12-19
+
+Additional source-level findings recorded:
+- `Projects.WBS_Hierarchy_Depth` is a legacy/compatibility field with inconsistent semantics: create clamp 1–3, Module/Activity threshold checks, but backward-compatible depth endpoint always returns 2 and active dashboard is fixed two-tier.
+- `Task.Actual_Duration` exists in the Task schema and is populated in one sample row, but current Task save does not write it and Task/Gantt consumers use dates. Keep Historical/Compatibility/Uncertain.
+- `Task.Sub_Sub_WBS_ID` remains in historical Audit_Logs before/after JSON snapshots. Do not classify it Unused.
+- Corrected `WBS_LEAF_EXECUTION_CONTRACT.md` so its internal Task mapping points to the physical `Task` sheet.
+
+The exact sample header comparison remains complete (27 shared tabs / 408 headers / zero mismatches). See `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. Next: detailed field contracts for the WBS core; no schema/source-code change.
