@@ -1904,6 +1904,19 @@ function apiSaveSubWbsLocked_(payload) {
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
   const activityMeasurementMethod = String(payload.Progress_Measurement_Method || '').trim().toUpperCase();
+  if (activityMeasurementMethod) {
+    if (isUpdate && Object.prototype.hasOwnProperty.call(submittedPayload, 'Actual_Progress') &&
+        Number(submittedPayload.Actual_Progress || 0) !== Number(existing.Actual_Progress || 0)) {
+      throw new Error('Measured Activity progress is applied only through an approved Progress Log; direct progress edits are blocked.');
+    }
+    if (isUpdate && Object.prototype.hasOwnProperty.call(submittedPayload, 'Actual_Quantity') &&
+        Number(submittedPayload.Actual_Quantity || 0) !== Number(existing.Actual_Quantity || 0)) {
+      throw new Error('Activity actual quantity is applied only through an approved Progress Log; direct quantity edits are blocked.');
+    }
+    if (!isUpdate && (Number(payload.Actual_Progress || 0) !== 0 || Number(payload.Actual_Quantity || 0) !== 0)) {
+      throw new Error('A new measured Activity starts at zero actual progress and quantity. Submit an evidence-backed Progress Log to record accomplishment.');
+    }
+  }
   if (executionState && executionState.mode === 'TASK_BEARING') {
     ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'].forEach(function(field) {
       if (!Object.prototype.hasOwnProperty.call(submittedPayload, field)) return;
@@ -2286,6 +2299,19 @@ function apiSaveActivityLocked_(payload) {
     : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
 
   const taskMeasurementMethod = String(payload.Progress_Measurement_Method || '').trim().toUpperCase();
+  if (taskMeasurementMethod) {
+    if (isUpdate && Object.prototype.hasOwnProperty.call(inputPayload, 'Actual_Progress') &&
+        Number(inputPayload.Actual_Progress || 0) !== Number(existing.Actual_Progress || 0)) {
+      throw new Error('Measured Task progress is applied only through an approved Progress Log; direct progress edits are blocked.');
+    }
+    if (isUpdate && Object.prototype.hasOwnProperty.call(inputPayload, 'Actual_Quantity') &&
+        Number(inputPayload.Actual_Quantity || 0) !== Number(existing.Actual_Quantity || 0)) {
+      throw new Error('Task actual quantity is applied only through an approved Progress Log; direct quantity edits are blocked.');
+    }
+    if (!isUpdate && (Number(payload.Actual_Progress || 0) !== 0 || Number(payload.Actual_Quantity || 0) !== 0)) {
+      throw new Error('A new measured Task starts at zero actual progress and quantity. Submit an evidence-backed Progress Log to record accomplishment.');
+    }
+  }
   const taskMeasurement = validateProgressMeasurement_(Object.assign({}, payload, {
     Progress_Measurement_Method: taskMeasurementMethod,
     Actual_Quantity: payload.Actual_Quantity === '' || payload.Actual_Quantity === undefined ? 0 : payload.Actual_Quantity,
