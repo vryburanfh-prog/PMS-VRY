@@ -504,3 +504,13 @@ Additional sample-only type/format observations:
 - `Task.Sub_Sub_WBS_ID` has no current literal application/test reference outside the schema manifest, but the sample's Audit_Logs before/after JSON retains it in historical WBS snapshots. Classify it Historical + Compatibility / current use Uncertain, not Unused.
 
 Evidence is recorded in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. These findings apply to the supplied sample only; no live Sheet, source schema or historical data was changed. Continue with the WBS core field contract inventory.
+
+## WP-SI02 WBS field-contract refinement — 2026-12-19
+
+The WBS core audit has identified two additional Task-field compatibility candidates and a legacy hierarchy setting whose semantics are not aligned cleanly with the current model:
+- `Projects.WBS_Hierarchy_Depth` is not an active UI control. Project creation clamps it to 1–3, Module/Activity creation use threshold checks, but the retained save-depth endpoint always reports fixed depth 2 and the active dashboard is documented as fixed two-tier. Treat it as Compatibility / Uncertain pending a clear contract.
+- `Task.Actual_Duration` is present in the physical Task schema and has a populated sample cell, but the current Task save builder does not write it and current Task/Gantt consumers use date fields. Module and Activity have separate Actual_Duration save paths. Preserve it pending historical/external consumer review.
+- `Task.Sub_Sub_WBS_ID` is blank in the sample Task rows and has no current literal app/test reference outside the manifest, but is retained in historical Audit_Logs before/after JSON snapshots. It remains Historical + Compatibility / Uncertain.
+- The WBS execution contract's internal mapping has been corrected to identify the physical Task sheet as `Task` (not the former `Activities_Schedule` label).
+
+Detailed source evidence is in `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. No field was removed, renamed or rewritten; no application source code changed.
