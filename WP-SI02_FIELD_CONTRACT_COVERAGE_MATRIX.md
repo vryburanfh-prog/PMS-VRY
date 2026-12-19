@@ -1,0 +1,65 @@
+# WP-SI02 — Field Contract Coverage Matrix
+
+**Status:** First-pass source-backed inventory complete; cross-consumer and relationship reconciliation in progress.  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Schema manifest:** 28 tabs / 421 ordered fields.  
+**Sample workbook:** 27 shared tabs / 408 headers; exact ordered-header comparison found zero mismatches. The optional `PMO_Snapshots` tab is absent from the sample. `Roles` and `Import_Export_History` are workbook-only and remain externally uncertain.
+
+## 1. Coverage by inventory document
+
+| Inventory document | Tabs covered | Field count |
+|---|---|---:|
+| `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md` | Projects, Module | 54 |
+| `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md` | Activity, Task | 62 |
+| `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md` | Schedule_Dependencies, Progress_Updates, Project_Baselines | 33 |
+| `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md` | Users, Project_Assignments, Auth_Credentials, Auth_Sessions, Role_Permissions | 51 |
+| `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md` | Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Approvals, Team_Workload | 114 |
+| `WP-SI02_REPORTING_FINANCIAL_ANCILLARY_FIELD_CONTRACT.md` | Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations, PMO_Snapshots | 107 |
+| **Total** | **28 / 28 manifest tabs** | **421 / 421 fields** |
+
+The per-field inventories record physical field position/order, source-backed type/shape, requiredness/default/blank behavior where identifiable, principal writers/readers, calculation or relationship role, preliminary classification, and open compatibility/history questions. Unknown or externally dependent semantics remain explicitly uncertain.
+
+## 2. Sample workbook reconciliation
+
+- 27 shared tabs / 408 headers: exact ordered header names match the schema-v2 manifest; zero mismatches.
+- Optional `PMO_Snapshots`: absent from the sample workbook; the application creates it lazily.
+- `Roles` and `Import_Export_History`: workbook-only/externally uncertain; not added to the application manifest.
+- Sample-only format anomalies:
+  - `Projects.WBS_Hierarchy_Depth`: two populated cells are date-typed/date-formatted although source expects numeric depth.
+  - `System_Settings.Setting_Value`: heterogeneous text/boolean values without a per-key type registry.
+  - `Deliverables.Revision_Number`: mixed text/numeric values; UI treats the field as text, so values such as `Rev 0` must not be numerically coerced.
+  - `Task.Sub_Sub_WBS_ID`: historical Audit_Logs JSON evidence exists despite no current literal source/test consumer outside the manifest.
+
+## 3. Cross-table and compatibility findings to carry forward
+
+1. **WBS hierarchy:** Project → Module → Activity → Task. A direct Module→Task link is valid when `Sub_WBS_ID` is blank and the Main WBS is active and same-Project. A nonblank invalid Activity reference is an orphan, not a direct Task. Task `Is_Archived` blank is currently treated as active.
+2. **Dependencies:** `Schedule_Dependencies` is canonical; Task predecessor fields are compatibility mirrors. Blank `Is_Active` is legacy-active. Activity predecessor metadata remains separately unresolved.
+3. **Progress evidence:** `Progress_Updates` is evidence until separately approved application. Its target key combination depends on Activity-leaf, Task-under-Activity, or direct Module Task. Applying a log changes execution state and is separately audited.
+4. **Baselines:** `Project_Baselines.Snapshot_JSON` is historical; it includes archived WBS rows and active dependencies, with no explicit schema-version marker. Do not rewrite historical snapshots.
+5. **Project/user assignment:** `Users.Assigned_Project_IDs` is legacy compatibility; `Project_Assignments` is current scope. Paired role/status/timestamp fields have unresolved precedence; `Assignment_Status` and `Is_Active` both affect lifecycle.
+6. **Project Controls:** generic save paths currently do not enforce all configured WBS references or UI required/enum/date/numeric rules. Risk Probability/Impact invalid values fall back to 3.
+7. **Workload:** optional WBS references are not fully validated by save; per-row allocation above 100 is accepted and aggregate over-allocation is a warning.
+8. **Weekly Reports:** canonical fields coexist with historical aliases; percentage snapshot bounds and external historical consumers require further verification.
+9. **Procurement/Financial:** preserve the SI-D01 no-guessing mapping and fail-closed behavior; do not collapse unmapped identity, quantity, status or financial fields.
+10. **Audit/ancillary:** Audit_Logs snapshots lack a general sensitive-field redaction layer; Escalation/Snapshot audit Record_ID currently uses Project_ID rather than the row's own ID; optional-tab existing-header reconciliation needs review.
+11. **Client presentation:** public token output currently exposes rawMetrics through Deck_JSON and presenter notes; blank Status is treated as PUBLISHED. This is a high-priority pre-release source finding; do not generate or publish a deck during audit.
+12. **PMO snapshots:** portfolio snapshot reads may expose PORTFOLIO/blank scope to viewers whose current permissions do not establish global assignment scope; verify before release.
+13. **Legacy/uncertain fields:** `Projects.WBS_Hierarchy_Depth`, `Task.Actual_Duration`, `Task.Sub_Sub_WBS_ID`, `Users.Assigned_Project_IDs`, paired assignment fields, `System_Settings.Setting_Value`, workbook-only tabs and external/manual uses remain compatibility or uncertain until complete consumer evidence exists.
+
+These are source-audit findings, not approved remediation decisions. Do not alter API behavior, enums, schema, header order, retention, lifecycle, permissions, or historical data as part of inventory work.
+
+## 4. Next audit sequence
+
+1. Reconcile all 421 fields against source writers/readers and the import/export/backup/restore paths, including dynamic registry configuration, alias normalization, JSON snapshots, report builders, client presentation, PMO Digest/Snapshot and manually consumed workbook-only tabs.
+2. Build a relationship matrix for Project, Module, Activity, Task, Schedule_Dependencies, Progress_Updates, Project_Baselines, Project_Assignments, Project Controls, Team_Workload, Procurement, Financial, Weekly Reports, Escalations, Client Presentations and PMO Snapshots.
+3. Record each unresolved item with source location, affected field(s), writer, reader, failure mode, severity rationale, compatibility/historical exposure, test evidence and proposed decision. Preserve `Uncertain` when external/manual evidence is unavailable.
+4. Only after the cross-consumer audit, prepare a separate evidence-backed remediation decision package. No code or schema change is implied by this coverage matrix.
+
+## 5. Validation boundary
+
+- Source-level and supplied-sample workbook analysis only.
+- No live Sheet, Apps Script runtime, browser, identity/role, import, restore, public token, external presentation, or production test.
+- No source code, schema, headers, formulas, IDs, historical rows, permissions, or sample workbook data changed.
+- No migration, template generation, deployment, merge, paid service, or destructive operation performed.
+
+**Disposition:** First-pass field contract inventory is complete at 28/28 tabs and 421/421 fields. WP-SI02 remains In Progress pending the cross-consumer, relationship, import/export/restore and compatibility reconciliation gates.
