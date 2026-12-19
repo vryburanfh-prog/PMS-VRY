@@ -920,6 +920,7 @@ test('downstream Phase 10 consumer readers serialize snapshots with the mutation
 test('Phase 10 create compensates when insert persists then throws', () => {
   const rows = [];
   const globals = {
+    getPhase10RowsByIdentity_: (tab, idColumn, id) => rows.filter(row => String(row[idColumn] || '').trim() === String(id || '').trim()),
     invalidateTableCache_: () => {},
     getTableRecords_: () => rows.map(row => Object.assign({}, row)),
     deletePhase10RowByIdentity_: (tab, idColumn, id) => {
@@ -938,6 +939,7 @@ test('Phase 10 update compensates a partial write but preserves unexpected third
   const row = { Financial_ID: 'FIN-1', Budget_Amount: 200, Actual_Spend: 10 };
   let updates = 0;
   const globals = {
+    getPhase10RowsByIdentity_: (tab, idColumn, id) => String(row[idColumn] || '').trim() === String(id || '').trim() ? [Object.assign({}, row)] : [],
     invalidateTableCache_: () => {},
     getTableRecords_: () => [Object.assign({}, row)],
     updateRecordById_: (tab, idColumn, id, patch) => { updates++; Object.assign(row, patch); }
@@ -976,6 +978,7 @@ test('Phase 10 delete restores a row when deleteRow removes it and then throws',
     })
   };
   const globals = {
+    getPhase10RowsByIdentity_: (tab, idColumn, id) => rows.filter(row => String(row[idColumn] || '').trim() === String(id || '').trim()),
     invalidateTableCache_: () => {},
     getTableRecords_: () => rows.map(row => Object.assign({}, row)),
     restorePhase10DeletedRow_: (tab, index, rowValues, rowFormulas) => {
