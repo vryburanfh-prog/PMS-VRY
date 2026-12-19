@@ -15,6 +15,8 @@ on:
       - "tests/project_controls_server_validation.test.js"
       - "tests/team_workload_server_validation.test.js"
       - "tests/pmo_digest_dispatch_integrity.test.js"
+      - "tests/audit_log_redaction.test.js"
+      - "Security.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/wp-si02-source-integrity-regression.yml"
   workflow_dispatch:
@@ -44,6 +46,7 @@ jobs:
             tests/project_controls_server_validation.test.js \
             tests/team_workload_server_validation.test.js \
             tests/pmo_digest_dispatch_integrity.test.js \
+            tests/audit_log_redaction.test.js \
             tests/composite_permissions.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/wbs_consumer_parity.test.js \
