@@ -1623,3 +1623,32 @@ Proceed with SI-D07 — import preflight, coverage and controlled recovery. SI-D
 
 No live Sheets/runtime/browser acceptance, physical migration, historical rewrite, role grant, import execution, deployment, merge, paid service or destructive test. `main` remains unchanged.
 
+## Latest handoff — SI-D07 source-level complete (2026-12-19 10:43 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Current HEAD:** `7017fa3f0e700bb063e22a04b335e46a33e81b09`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Comparison before documentation update:** 1,275 ahead / 0 behind. Two remote branches only; no open PR.  
+**WP-SI01:** In Progress.
+
+### Completed
+- SI-D07 source-level import preflight and controlled recovery.
+- Fixed standard Google Sheets ID parsing in both preview/import endpoints.
+- Added explicit UI state when partial-failure audit journaling is unavailable.
+- Dedicated evidence: `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+### CI
+- Import Preflight/Recovery #5: 9/9.
+- Seven existing regression suites passed at the source correction: 289/289 combined.
+- UI-related regression workflows passed after the follow-up UI message change.
+
+### Remaining
+SI-D08 and SI-D12 remain open (both Medium). SI-D08's dependency on SI-D01 is resolved, but committed-cost aggregation remains outstanding. Do not mark it complete.
+
+### Next action
+Proceed with SI-D12, exactly as Section 4, step 7 of the approved recovery plan. Then ensure SI-D08 receives an explicit implementation/disposition before WP-SI01 exit and the consolidated source regression. No new work package or branch.
+
+### Boundaries
+No live Sheet import/restore, Apps Script runtime/browser/identity acceptance, schema migration, production role grant, deployment, merge, paid service or destructive test. `main` is unchanged.
+
