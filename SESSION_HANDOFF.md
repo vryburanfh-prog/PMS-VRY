@@ -1468,3 +1468,30 @@ Complete the SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_
 
 ### Next concrete action
 Add runtime-mocked negative integration tests for source permission denial through Alert Thresholds, Escalations, Unified PMO Digest and Snapshot metric calculation. Then inspect the UI rendering for restricted Portfolio/Executive metrics and presentation permission messaging.
+
+## Latest handoff — SI-D01/SI-D02/SI-D03/SI-D09/SI-D13 complete at source level (2026-12-19 09:30 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `c132f38390e803e2f83207941e12f10040c46358`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**WP-SI01:** In Progress
+
+### Completed source-level findings
+- SI-D01: canonical Procurement/Financial adapter and identity handling; fail-closed legacy schema; redacted, formula-safe reconciliation; primary-write and audit-failure recovery.
+- SI-D02: Project Register no longer writes overall planned/actual progress. API create/update direct writes are range-validated and rejected; WBS roll-up remains the Project-level writer.
+- SI-D03: Alert Thresholds requires workload, financial and procurement view permissions; Escalations checks all source permissions before reading stored escalation rows.
+- SI-D09: canonical `Approved Activity Weights`; `Approved Task Weights` is a read alias; existing raw labels are preserved.
+- SI-D13: composite endpoint source gates, restricted KPI values, default-deny `Client_Presentation_Export` entitlement, and guarded Digest/Snapshot paths.
+
+### CI evidence
+- Composite Permission #12: 15 passed, 0 failed.
+- Project Progress Integrity #7: 11 passed, 0 failed.
+- Database Schema #91: 48 passed, 0 failed.
+- WBS Leaf #161: 93 passed, 0 failed.
+
+### Next action
+Proceed with SI-D10 and SI-D11 together, as specified by the approved recovery-plan sequence. Read the updated tracking documents and inspect current source before editing. Do not start SI-D04/SI-D12 or SI-D05–SI-D08 out of sequence.
+
+### Boundaries
+No live Sheets or Apps Script runtime/browser acceptance; no production role grants, migration, deployment, merge, paid service or destructive test. `Client_Presentation_Export` is denied by default for all roles until explicit grants are approved. `main` is restored to its pre-session SHA; continue only on the approved branch.
