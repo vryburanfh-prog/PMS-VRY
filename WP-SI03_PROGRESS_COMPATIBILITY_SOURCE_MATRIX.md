@@ -168,3 +168,11 @@ Required target behavior:
 - Do not execute the live migration helper or any restore in this workstream.
 
 The current schema-v2 source must remain readable and restorable after a future additive migration.
+
+## 10. Seven-field target proposal and LOE gate
+
+The recommended additive contract is in `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`: one Project `Rollup_Weight_Basis`, four Activity fields (measurement method plus quantity/UOM), one Task measurement method, and one Progress_Updates evidence reference. Existing `Progress_Method` remains the exact legacy adapter when new policy fields are blank.
+
+LOE is a reserved method only. It must remain disabled until a time-phased baseline earning profile, status-date contract, calendar rules and deterministic tests exist; baseline start/finish dates alone must not be treated as a linear elapsed-time progress formula. The earlier `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded working history.
+
+The seven-field schema/API proposal requires explicit programme-owner approval before implementation. No application schema or progress behavior has changed.
