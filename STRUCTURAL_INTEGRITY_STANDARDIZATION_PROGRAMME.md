@@ -379,3 +379,9 @@ Module reports enforce dataset view permission and project scope; CSV exports us
 ## Composite endpoint permission conformance — 2026-12-19
 
 Added SI-D13 (High): composite Project/PMO read endpoints do not consistently apply source-module view permissions. The Executive Dashboard exposes workload-derived employee allocation details without Team_Workload.view; Alert Thresholds, Schedule Risk, Cross-Module Work and Project Overview similarly read selected source modules after Projects.view/privileged-role checks without a complete per-module gate. Individual Project Module Reports enforce module view. Live role rows remain uninspected. Defect register now has 13 findings (1 Critical, 6 High, 5 Medium, 1 Low). WP-SI01 remains In Progress.
+
+## Superseding repository checkpoint — 2026-12-19 06:19 UTC
+
+This checkpoint supersedes earlier same-day branch counts and defect totals. Verified branch HEAD is `bb8e331c57f718878936125cd396bb0cb31d4d07` (2026-12-19T06:19:36Z); main baseline remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison is **897 ahead / 0 behind**. Branch inventory remains only `main` and the approved `pms-modernization/workspace-actions-and-compact-forms` branch. Comparison from prior verified HEAD `5657087256414efafcd72f4e8955ef6dcbd5004a` shows documentation-only changes; no application source or schema files changed in these continuation commits.
+
+Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress. WP-SI02–WP-SI06 remain Not Started. No new CI, Apps Script runtime, browser, live Sheets, identity/role, import/reset, deployment, merge or production mutation was performed.
