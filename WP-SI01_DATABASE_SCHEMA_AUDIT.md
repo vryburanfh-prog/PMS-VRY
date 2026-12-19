@@ -345,3 +345,8 @@ The Project Register UI exposes editable Overall Planned/Actual Progress fields.
 ## Progress-method naming normalization — 2026-12-19
 
 The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
+
+
+## 21. Schema version 2 CI evidence — verified against current blobs (2026-12-19)
+
+Correction to the preceding section's provisional wording: the Database Schema Regression run #23 (run ID `50433255326`) tested commit `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, and that checkout already contained schema version 2 with 28 tabs / 421 headers. A fresh comparison of Git blob SHAs confirms the current branch's `DatabaseSchema.gs`, `tests/database_schema.test.js`, and `.github/workflows/database-schema-regression.yml` are byte-identical to the files at that tested commit. Therefore the recorded **8 passed / 0 failed** run is valid regression evidence for the current manifest/test/workflow content. It is not a fresh run on the latest documentation-only HEAD, but no source/test/workflow changes have invalidated that evidence.
