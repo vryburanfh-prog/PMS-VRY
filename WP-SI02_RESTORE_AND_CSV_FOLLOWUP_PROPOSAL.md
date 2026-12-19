@@ -1,6 +1,6 @@
 # WP-SI02 Follow-up Proposal — Full Restore Scope and Scoped CSV Contract
 
-**Status:** Draft for explicit approval. No implementation is authorized by this document.  
+**Status:** Approved by the user on 2026-12-19. Source/mock implementation pass 01 completed; live acceptance remains excluded.  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Date:** 2026-12-19
 
@@ -98,8 +98,37 @@ Before any mutation, require a source and destination classification report that
 
 | Decision | Current state | Required action |
 |---|---|---|
-| D17 — 28-tab full restore | Draft proposal only | Explicit approval before implementation |
-| D18 — scoped CSV key/read contract | Draft proposal only; SI02-F20 remains unchanged | Explicit approval before implementation |
+| D17 — 28-tab full restore | Approved and implemented at source/mock level | Source/mock regression passed; live restore not executed |
+| D18 — scoped CSV key/read contract | Approved and implemented at source/mock level | Source/mock regression passed; no live export executed |
 | External/manual workbook consumers | Unknown | Supply additional workbook evidence if this is to be resolved |
 
-**No code or schema change is made by this proposal. WP-SI02 remains In Progress.**
+**Implementation outcome:** D17 and D18 are implemented without schema/header changes. WP-SI02 remains In Progress because external/manual workbook consumers remain Unknown and live/runtime acceptance is excluded.
+
+## 6. Implementation pass 01 — 2026-12-19
+
+### D17 delivered
+- The restore plan is derived from all 28 schema-v2 application-owned tabs / 421 ordered fields, not only DB_CONFIG's 25 core tabs.
+- Escalations, PMO_Snapshots and Client_Presentations are included. If any of the 28 source or destination application tabs is absent, preflight blocks; absence is not interpreted as an empty tab.
+- Roles, Import_Export_History and unrelated destination tabs are not included in the write plan and remain preserved.
+- Preflight remains read-only and checks exact ordered headers, duplicate/blank headers, duplicate primary IDs, formulas, known required fields, supported enumerations, machine-checkable numeric/date fields, Project/WBS/dependency/Progress target relationships and known workload/assignment/report semantics.
+- A full spreadsheet backup is created and re-opened through Drive before the first destination mutation. Each application tab receives start/completion audit journal events. The 28-tab operation remains sequential and non-atomic; partial failures return RST operation ID, backup reference, exact completed/attempted tab, stage and DO NOT RETRY instruction.
+- Added explicit apiRestoreDatabaseFromGoogleSheet and apiPreviewDatabaseRestoreFromGoogleSheet endpoints. Former Import API names remain backward-compatible aliases.
+- Database transfer UI now describes a full 28-tab restore and explicitly states the workbook-only preservation and missing-tab blocking rules.
+
+### D18 delivered
+- Only exact portfolio, workload, procurement, and financials keys are accepted. Blank, whitespace-padded, unknown and differently-cased keys are rejected before data reads.
+- Unknown keys cannot fall through to Projects. Valid zero-row results remain successful.
+- Source read/schema/permission failures propagate as errors rather than becoming successful empty exports. CSV serialization completes before success audit; audit failure returns an explicit uncertain non-download response.
+- Existing CSV escaping and formula-injection protections remain unchanged.
+
+### Source/mock CI evidence at checkpoint 606693af12dc5ecf1a526373c57b32ac4e19664d
+- WP-SI02 Source Integrity Regression — run 50493238453: success (126/126 tests).
+- Database Import Preflight and Recovery Regression — run 50493238509: success (14/14 tests).
+- WP-SI01 Consolidated Source Regression — run 50493238477: success (230/230 tests).
+- Project Progress and Client Presentation Security Regression — run 50493238441: success.
+- WBS Consumer Parity Regression — run 50493238408: success.
+- WBS Leaf Regression — run 50493238375: success.
+- Dependency and Archive Recovery Regression — run 50493238366: success.
+- Weekly Report Contract Regression — run 50493238473: success.
+
+These are free GitHub Actions source/mock tests only. No live Google Sheets, Drive backup, import, restore, Start Fresh, Apps Script runtime, browser, identity, trigger, email, deployment or merge operation was performed. D17/D18 are source-level complete, not production-accepted.
