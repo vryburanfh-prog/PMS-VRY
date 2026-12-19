@@ -1698,3 +1698,34 @@ Proceed with **SI-D08**. Add committed totals to the canonical Executive/portfol
 ### Boundaries
 No live Sheets, Apps Script runtime/browser/identity acceptance, physical schema migration, historical rewrite, deployment, merge, paid service or destructive test. Do not claim live acceptance from CI.
 
+## Latest continuation checkpoint — all SI-D findings complete; exit gate next (2026-12-19)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create another branch, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live accounts/roles, or run destructive tests.
+
+### Mandatory before next work
+1. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, `WP-SI01_EXIT_GATE_AUDIT.md`, `WP-SI01_DATABASE_SCHEMA_AUDIT.md`, and `WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md`.
+3. Verify the full remote branch inventory (all pages), current branch HEAD/date, `main` HEAD, branch comparison and open PRs.
+4. Complete the two remaining exit-gate evidence items below. Inspect current source before changing any tracking document.
+
+### Programme position
+- SI-D01–SI-D13: Source-level implementation complete.
+- SI-D14: Closed as source permission-key mismatch.
+- Open source-level SI-D findings: 0.
+- WP-SI01: In Progress pending exit-gate evidence and formal exit decision.
+- WP-SI02: Not Started until WP-SI01 exit decision.
+
+### Latest consolidated source regression
+- Workflow run #1 / ID `50479434574`.
+- Tested commit: `0ae095d76ed2ee71c57766631781115e2c542b72`.
+- Result: **215 passed, 0 failed** across Database Schema + Phase 10 adapter, Composite Permission, WBS Leaf + Consumer Parity, Project Progress, Weekly Report, Dependency/Archive and Database Import.
+
+### Next concrete actions
+1. Complete a dynamic reader/writer/consumer crosswalk for all 28 source-owned tabs; retain `Roles` and `Import_Export_History` as workbook-only/unknown external-use tabs.
+2. Consolidate Progress Log apply and User CRUD/assignment multi-tab recovery into a concise operator crosswalk with exact audit markers, uncertain states, verification and safe retry/no-retry rules.
+3. Update `WP-SI01_EXIT_GATE_AUDIT.md`, defect register, status, roadmap and handoff. Re-run the consolidated suite if source/tests change.
+4. Record the WP-SI01 source-level exit decision only after all exit items are satisfied or residual uncertainty is explicitly accepted.
+
+### Boundaries
+No live Sheets, Apps Script runtime/browser/identity acceptance, migration, historical rewrite, deployment, merge, paid service or destructive test. Do not start WP-SI02 before the documented WP-SI01 exit decision.
+
