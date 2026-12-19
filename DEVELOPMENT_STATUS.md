@@ -3060,3 +3060,28 @@ Trace import/export/backup/restore and JSON snapshot readers/writers against all
 
 No source code, schema, live Sheet, account/role, import/restore, public token, migration, deployment, merge, paid service or destructive test occurred.
 
+## WP-SI02 cross-consumer audit — pass 02: import/export/backup/restore (2026-12-19)
+
+Created `WP-SI02_IMPORT_EXPORT_BACKUP_RESTORE_AUDIT.md`.
+
+### Source-level results
+
+- Import is limited to 25 configured core tabs; optional Escalations, PMO_Snapshots, Client_Presentations and workbook-only Roles / Import_Export_History are excluded.
+- Preflight validates ordered schema, duplicate primary IDs, formulas and selected relationships but does not enforce the complete 421-field semantic contract, all Progress_Updates target tuples, all assignment pairs, full field enums/ranges, or Phase 10 identity conflicts.
+- Import backs up and journals before sequential replacement, but is non-atomic and has no automatic restore. Failure after mutation is explicitly uncertain and DO NOT RETRY.
+- Full Drive backup includes the whole spreadsheet, but the importer is not a full restore of excluded ancillary/workbook-only tabs.
+- Start Fresh clears a fixed 19-tab operational allowlist, leaves optional ancillary tabs untouched and has no per-table failure journal/compensation; a mid-operation failure can leave partial state without a structured uncertain response.
+- CSV cell formula escaping and metadata-only Phase 10 reconciliation export are present. `safePhase12Rows_` can mask read/schema errors as empty results; unknown scoped export keys default to Projects.
+
+### CI evidence
+
+Source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`:
+- WP-SI01 Consolidated Source Regression #11 / run `50484237314`: 223 passed, 0 failed.
+- Composite Permission Regression #63 / run `50484237325`: 16 passed, 0 failed.
+
+No backup, import, restore, Start Fresh, export, live Sheet, runtime/browser/identity or destructive operation was performed. No application source/schema/data changed.
+
+### Next concrete action
+
+Continue with Weekly Reports/report builders/exports and PMO Digest/Snapshot/JSON snapshot readers/writers. Then complete the full field-level relationship matrix and evidence-backed remediation decision package.
+
