@@ -397,3 +397,40 @@ The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **
 The immediately preceding correction that named SI-D04 as next is stale and is superseded by the later verified programme checkpoint. **SI-D04 is already Source-level implementation complete**, documented in `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md` and the later DEVELOPMENT_STATUS / ROADMAP / SESSION_HANDOFF checkpoints. Do not repeat SI-D04.
 
 The remaining findings are **SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12**: 5 total — **0 Critical, 0 High, 5 Medium, 0 Low**. The next approved slice is **SI-D05 and SI-D06 together** (Section 4, step 5). SI-D07, SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## SI-D05 / SI-D06 closeout — 2026-12-19
+
+**Source/test checkpoint:** `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`
+
+### Completed at source level
+
+- **SI-D05 — Dependency authority/reconciliation:** `Schedule_Dependencies` is authoritative; Task predecessor fields are compatibility mirrors. Added read-only reconciliation diagnostics, canonical WBS/Gantt projections, one validated `Dependency_Relation` save payload, predecessor/cycle validation, start/completion audit journal stages, stale-relation signature checks and partial-failure evidence. The manual legacy dependency migration now reports review findings and does not backfill edges.
+- **SI-D06 — Project archive/restore status:** restore recovers the pre-archive Project_Status from audit history. Legacy archived Projects without recoverable history require an explicit non-Archived status. Partial-failure audit records preserve prior status and write outcome; UI prompts only when necessary.
+
+Dedicated evidence:
+- `WP-SI01_SI-D05_DEPENDENCY_RECONCILIATION.md`
+- `WP-SI01_SI-D06_PROJECT_ARCHIVE_RESTORE_STATUS.md`
+
+### Regression evidence
+
+- Project Progress Integrity #58: 12/12.
+- WBS Leaf #215: 95/95.
+- WBS Consumer Parity #35: 103/103.
+- Database Schema #131: 49/49.
+- Weekly Report Contract #29: 5/5.
+- Composite Permission #48: 16/16.
+- Dependency and Archive Recovery #15: 9/9.
+
+**Total: 289 passed, 0 failed.** All Apps Script `.gs` source files passed syntax parsing. Code.gs duplicate top-level function declarations were consolidated; 178 unique top-level functions remain.
+
+### Remaining WP-SI01 findings
+
+**3 remain — 0 Critical, 0 High, 3 Medium:** SI-D07, SI-D08 and SI-D12. SI-D08's SI-D01 dependency is resolved, but SI-D08 itself remains Not Started.
+
+**Next approved action:** SI-D07 — import preflight, coverage and controlled recovery. SI-D08 and SI-D12 remain later work; do not start them in this slice. WP-SI01 remains In Progress.
+
+### Boundaries
+
+No live Google Sheets read/write, Apps Script runtime/browser acceptance, historical data migration, physical header change, role grant, import execution, deployment, merge, paid service or destructive test occurred. `main` remains unchanged.
+
