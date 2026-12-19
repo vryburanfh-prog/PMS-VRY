@@ -81,6 +81,7 @@ test('Project create rejects direct progress values before ID generation or any 
 test('Project Register update rejects direct progress values before looking up the project', () => {
   let projectReads = 0, writes = 0;
   const update = loadFunction(code, 'apiUpdateProjectLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
     assertPermission_: () => ({ role: 'Project Manager' }),
     assertNoProjectProgressOverrides_: noOverrides,
     findRecordRowById_: () => { projectReads++; return { Project_ID: 'PRJ-1' }; },
@@ -100,7 +101,9 @@ test('Project Register treats the Task/Activity label alias as the same method a
     let patch = null, rollupCalls = 0;
     const before = { Project_ID: 'PRJ-1', Project_Name: 'Before', Progress_Method: stored };
     const update = loadFunction(code, 'apiUpdateProjectLocked_', {
-      assertPermission_: (moduleName) => {
+      DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+      DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    assertPermission_: (moduleName) => {
         if (moduleName === 'WBS_Schedule') throw new Error('No method change should be detected');
         return { role: 'Project Manager' };
       },
@@ -172,6 +175,7 @@ test('Explicit weighted recalculation accepts the legacy alias without rewriting
 test('Project Register read projection canonicalizes the alias without mutating stored records', () => {
   const stored = { Project_ID: 'PRJ-1', Progress_Method: 'Approved Task Weights', Is_Archived: 'FALSE' };
   const read = loadFunction(code, 'apiGetProjectRegisterData', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
     assertPageAccess_: () => ({ isAdmin: true, assignedProjectIds: [] }),
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     getTableRecords_: () => [stored],
