@@ -3584,6 +3584,55 @@ function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
   return false;
 }
 
+function normalizeTaskDependencyPayload_(inputPayload, existingTask, activeDependencies) {
+  const input = inputPayload || {};
+  const hasRelationObject = input.Dependency_Relation && typeof input.Dependency_Relation === 'object';
+  const source = hasRelationObject ? input.Dependency_Relation : input;
+  const explicit = Boolean(hasRelationObject ||
+    Object.prototype.hasOwnProperty.call(input, 'Predecessor_ID') ||
+    Object.prototype.hasOwnProperty.call(input, 'Dependency_Type') ||
+    Object.prototype.hasOwnProperty.call(input, 'Lag_Or_Lead_Days'));
+  const active = Array.isArray(activeDependencies) ? activeDependencies : [];
+  if (active.length > 1) {
+    throw new Error('Dependency reconciliation required: this Task has multiple active Schedule_Dependencies rows. No relation was selected or changed.');
+  }
+  const legacyPredecessor = String(existingTask && existingTask.Predecessor_ID || '').trim();
+  const predecessorId = String(source.Predecessor_ID || '').trim();
+  const legacyOnly = Boolean(existingTask && legacyPredecessor && active.length === 0);
+  if (legacyOnly && explicit && !predecessorId) {
+    throw new Error('Dependency reconciliation required: the legacy Task predecessor has no active Schedule_Dependencies row. Select the intended predecessor explicitly after reviewing the reconciliation warning.');
+  }
+  if (!explicit) {
+    if (active.length === 1) {
+      return {
+        predecessorId: String(active[0].Predecessor_ID || '').trim(),
+        dependencyType: String(active[0].Dependency_Type || 'FS').trim().toUpperCase(),
+        lagDays: Number(active[0].Lag_Or_Lead_Days) || 0,
+        shouldSync: false,
+        explicit: false
+      };
+    }
+    return {
+      predecessorId: legacyOnly ? legacyPredecessor : '',
+      dependencyType: String(existingTask && existingTask.Dependency_Type || 'FS').trim().toUpperCase(),
+      lagDays: Number(existingTask && existingTask.Lag_Or_Lead_Days) || 0,
+      shouldSync: false,
+      explicit: false
+    };
+  }
+  const dependencyType = String(source.Dependency_Type || 'FS').trim().toUpperCase();
+  if (!['FS', 'SS', 'FF', 'SF'].includes(dependencyType)) throw new Error('Dependency_Type must be FS, SS, FF, or SF.');
+  const rawLag = source.Lag_Or_Lead_Days === '' || source.Lag_Or_Lead_Days === undefined ? 0 : Number(source.Lag_Or_Lead_Days);
+  if (!Number.isFinite(rawLag)) throw new Error('Lag_Or_Lead_Days must be a valid number.');
+  return {
+    predecessorId: predecessorId,
+    dependencyType: dependencyType,
+    lagDays: rawLag,
+    shouldSync: true,
+    explicit: true
+  };
+}
+
 function apiSaveActivity(payload) {
   return withWbsExecutionMutationLock_(function () {
     return apiSaveActivityLocked_(payload);
@@ -3626,12 +3675,13 @@ function auditActivitySavePartialFailure_(ctx, activityId, projectId, stage, fla
 }
 
 function apiSaveActivityLocked_(payload) {
-  const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
+  const inputPayload = Object.assign({}, payload || {});
+  const existing = inputPayload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', inputPayload.Activity_ID) : null;
   const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
-  const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
-  // Preserve fields not exposed by the current edit form.
-  if (isUpdate) payload = Object.assign({}, existing, payload);
+  if (isUpdate) assertRecordProjectOwnership_(existing, inputPayload.Project_ID, 'Activity record');
+  const ctx = assertScheduleActivityPermission_(inputPayload.Project_ID, isUpdate ? 'edit' : 'create', existing);
+  // Preserve fields not exposed by the current edit form; relation data is normalized separately.
+  payload = isUpdate ? Object.assign({}, existing, inputPayload) : inputPayload;
   if (isUpdate && String(existing.Project_ID || '').trim() !== String(payload.Project_ID || '').trim()) {
     throw new Error('Cross-Project Task migration is not supported.');
   }
