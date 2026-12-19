@@ -609,6 +609,36 @@ function assertPermission_(moduleName, action, projectId) {
 }
 
 /** Writes an audit record. */
+function redactAuditValue_(value, depth) {
+  const level = Number(depth) || 0;
+  if (level > 20) return '[REDACTED:MAX_DEPTH]';
+  if (value === null || value === undefined) return value;
+  if (Array.isArray(value)) return value.map(function (item) { return redactAuditValue_(item, level + 1); });
+  if (typeof value === 'object') {
+    const clean = {};
+    Object.keys(value).forEach(function (key) {
+      if (/(?:password|salt|hash|token|secret|credential|authorization|api[_-]?key|private[_-]?key)/i.test(key)) {
+        clean[key] = '[REDACTED]';
+      } else {
+        clean[key] = redactAuditValue_(value[key], level + 1);
+      }
+    });
+    return clean;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if ((trimmed.charAt(0) === '{' && trimmed.charAt(trimmed.length - 1) === '}') ||
+        (trimmed.charAt(0) === '[' && trimmed.charAt(trimmed.length - 1) === ']')) {
+      try {
+        return JSON.stringify(redactAuditValue_(JSON.parse(trimmed), level + 1));
+      } catch (e) {}
+    }
+  }
+  return value;
+}
+
+
+/** Writes an audit record after recursively redacting secrets and bearer material. */
 function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, reason) {
   if (!DB_CONFIG || !DB_CONFIG.TABS || !DB_CONFIG.TABS.AUDIT_LOGS) return;
   const actorEmail = (userCtx && userCtx.user && userCtx.user.email) ||
@@ -616,12 +646,14 @@ function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, 
   const actorName = (userCtx && userCtx.user && userCtx.user.fullName) ||
     (userCtx && userCtx.fullName) || actorEmail;
   const auditId = generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5);
+  const safePrevious = prevVal !== undefined && prevVal !== null ? redactAuditValue_(prevVal, 0) : '';
+  const safeUpdated = newVal !== undefined && newVal !== null ? redactAuditValue_(newVal, 0) : '';
   insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS, {
     Audit_ID: auditId, Timestamp: getNowTimestamp_(), User_Email: actorEmail,
     User_Name: actorName, Action: action, Module_Name: moduleName,
     Record_ID: recordId || '',
-    Previous_Value: prevVal !== undefined && prevVal !== null ? JSON.stringify(prevVal) : '',
-    Updated_Value: newVal !== undefined && newVal !== null ? JSON.stringify(newVal) : '',
+    Previous_Value: safePrevious !== '' ? JSON.stringify(safePrevious) : '',
+    Updated_Value: safeUpdated !== '' ? JSON.stringify(safeUpdated) : '',
     Reason_For_Change: reason || ''
   });
 }
