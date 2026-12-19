@@ -2309,3 +2309,17 @@ Browser acceptance, Apps Script runtime, live Sheets, Google identity/roles and 
 ## Superseding final checkpoint — 2026-12-19
 
 This section supersedes the immediately preceding 873-ahead checkpoint. Fresh verification before this update found commit `4e129b41231dc9ab7e5a4c3fde239a305f8e473b`, branch **878 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`, and only the two expected branches after full pagination. Defect register is SI-D01–SI-D11 (one Critical, five High, four Medium, one Low). SI-D10 and SI-D11 are both high-priority progress display/hierarchy conformance findings. WP-SI01 remains In Progress and not ready to close.
+
+
+## PMO / reporting consumer audit checkpoint — 2026-12-19
+
+- Reverified repository branch inventory with pagination: only `main` and `pms-modernization/workspace-actions-and-compact-forms`; second page empty.
+- Approved branch HEAD: `5657087256414efafcd72f4e8955ef6dcbd5004a` (2026-12-19T06:15:07Z). Main baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Compare: **883 ahead / 0 behind**.
+- Completed source review of Executive Dashboard, Alert Thresholds, PMO Snapshot capture/read/calculation, Project Module Reports and scoped CSV export.
+- Confirmed Executive Dashboard gates Financial and Procurement data by their module view permissions; Alert Thresholds does not. PMO Snapshot consumes Alert Thresholds and inherits that permission-scope issue.
+- Added SI-D12 (Medium): project snapshot can substitute portfolio totals when a selected project's legitimate budget and actual are both zero. SI-D08 remains separate: committed snapshot total resolves to zero because upstream Executive outputs omit committed totals.
+- Confirmed report endpoints enforce mapped module view permissions and project scoping; CSV export applies dataset export permissions and formula-injection protection. No additional report/export authorization defect found in this pass.
+- Weekly Report alias mismatch remains present in UI/API/schema contracts.
+- Defect register: **12 total — 1 Critical, 5 High, 5 Medium, 1 Low**.
+- No application source/schema changed; no CI run, runtime, browser, live Sheets, import/reset, deployment, merge or production mutation.
+- WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started. Next: finish cross-consumer coverage and safe reconciliation/decision records; do not close WP-SI01 yet.
