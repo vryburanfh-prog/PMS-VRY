@@ -855,7 +855,7 @@ function apiCreateProject(payload) {
     Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
     Forecast_Completion_Date: String(payload.Forecast_Completion_Date || payload.Contract_Completion_Date || '').trim(),
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
-    Progress_Method: normalizeProgressMethod_(payload.Progress_Method),
+    Progress_Method: assertValidProgressMethod_(payload.Progress_Method),
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
     Overall_Planned_Progress: Number(payload.Overall_Planned_Progress) || 0,
     Overall_Actual_Progress: Number(payload.Overall_Actual_Progress) || 0,
@@ -975,7 +975,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   const requestedMethod = normalizeProgressMethod_(requestedMethodRaw);
   const methodChanged = requestedMethod !== previousMethod;
   if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')) {
-    if (methodChanged) cleanUpdates.Progress_Method = requestedMethod;
+    if (methodChanged) cleanUpdates.Progress_Method = assertValidProgressMethod_(requestedMethodRaw);
     else delete cleanUpdates.Progress_Method; // Preserve the persisted historical label; do not trigger a no-op recalculation.
   }
 
@@ -2537,6 +2537,7 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   const requestedMethod = normalizeProgressMethod_(requestedMethodRaw);
   const methodChanged = requestedMethod !== previousMethod;
   if (methodChanged) {
+    assertValidProgressMethod_(requestedMethodRaw);
     try {
       updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
         Progress_Method: requestedMethod,
