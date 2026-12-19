@@ -208,3 +208,32 @@ Open or incomplete contract areas remain:
 - full field metadata (types, requiredness, defaults, enum, formulas, formats, protection and relationships).
 
 No source code, schema header, live spreadsheet or data was changed in this audit. WP-SI01 remains In Progress.
+
+
+## Users and authentication mutation-path audit
+
+### Users row fields and compatibility
+
+The Users sheet's canonical persisted fields remain the 10 manifest columns. `apiCreateUser()` writes the canonical `Department` and `Role_Name` columns; its additional `Department_Or_Team` and `Role_ID` properties are ignored by the generic serializer. `apiUpdateUser()` likewise patches both canonical fields and aliases, but only the canonical fields persist. Bootstrap and user-list response builders expose alias properties for client compatibility. The authentication context resolves role using `Role_Name || Role_ID`, and department using `Department` / `Department_Or_Team` fallbacks.
+
+### Authentication tabs
+
+`ensureHybridAuthTables_()` lazily creates `Auth_Credentials` and `Auth_Sessions` when absent and appends missing required headers to existing tabs. The source header arrays match the manifest through the schema regression. This is an additive runtime header mutation path; it does not remove/reorder existing columns. It remains a production mutation path and was not executed in this audit.
+
+Password credential creation writes the credential ID, User_ID, username, salt/hash, active flag, failed-attempt count, lock timestamp, and create/update timestamps to `Auth_Credentials`. Session revocation updates `Revoked_At` in `Auth_Sessions`. Password reset updates password hash/salt, failed-attempt and lock fields, timestamp, then revokes sessions. These fields exist in the manifest.
+
+### Cross-sheet user mutation sequences — partial-state risk
+
+The current server flows span multiple physical tabs and do not provide a single atomic transaction across those writes:
+
+- **Create:** writes Users first; may then create Auth_Credentials, synchronize Project_Assignments, and write Audit_Logs. A later failure can leave earlier writes persisted. No compensating rollback was found in `apiCreateUser()`.
+- **Update:** updates Users, may deactivate an existing password credential, revoke sessions, update legacy assignment rows, synchronize Project_Assignments, and finally write Audit_Logs. A failure partway through can leave a partially applied update.
+- **Deactivate/reactivate:** updates Users.Is_Active and Updated_At; deactivation also revokes sessions and writes Audit_Logs. The Project_Assignments rows are not deleted by this operation; assignment and account-active state are separate dimensions.
+- **Permanent delete:** writes the retained audit entry, then deletes matching Auth_Sessions, Auth_Credentials, Project_Assignments, and Users rows in sequence under a script lock. The lock serializes script mutations but does not make the multi-tab sequence atomic. No compensating restore path was found in the function.
+- **Password reset:** updates Auth_Credentials, revokes sessions, then writes Audit_Logs; it is also a multi-step sequence.
+
+These are confirmed source-level partial-state exposure points, not proof that a particular production operation failed. They warrant inclusion in the mutation-path and recovery design. Do not change user CRUD behavior in this schema audit without a separately scoped implementation and regression plan. Historical user-reported UI/persistence/confirmation issues remain pending final operational acceptance.
+
+### Disposition
+
+The Users, Auth_Credentials and Auth_Sessions header contracts are represented in the manifest. The open concern is not a missing header in the canonical user/auth tables; it is cross-sheet sequencing, alias clarity, and recovery/confirmation semantics. Actual Apps Script runtime and live Sheets behavior remain untested.
