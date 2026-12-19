@@ -216,7 +216,7 @@ test('Unified PMO Digest propagates a denied Alert Thresholds source permission'
 
 test('Snapshot metric calculation propagates denied source permission without producing metrics', () => {
   const metrics = loadFunction(code, 'computePhase19CurrentMetrics_', {
-    apiGetExecutiveDashboardData: () => ({ summary: {}, projectRows: [] }),
+    apiGetExecutiveDashboardData: () => ({ summary: {}, projectRows: [{ Project_ID: 'PRJ-1', Budget_Amount: 0, Actual_Spend: 0 }] }),
     apiGetAlertThresholdsData: () => { throw new Error('Permission denied: Procurement_Logistics.view'); },
     apiGetScheduleRiskData: () => ({ counts: {} }),
     apiGetEscalationsData: () => ({ counts: {} })
