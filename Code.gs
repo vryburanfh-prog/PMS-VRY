@@ -1918,7 +1918,9 @@ function apiSaveSubWbsLocked_(payload) {
     });
   } else {
     const activityMeasurement = validateProgressMeasurement_(Object.assign({}, payload, {
-      Progress_Measurement_Method: activityMeasurementMethod
+      Progress_Measurement_Method: activityMeasurementMethod,
+      Actual_Quantity: payload.Actual_Quantity === '' || payload.Actual_Quantity === undefined ? 0 : payload.Actual_Quantity,
+      Actual_Progress: payload.Actual_Progress === '' || payload.Actual_Progress === undefined ? 0 : payload.Actual_Progress
     }), 'ACTIVITY', { requireEvidence: true, evidenceReference: payload.Evidence_Reference, notes: payload.Remarks });
     if (!activityMeasurement.valid) throw new Error(activityMeasurement.message);
   }
@@ -2286,7 +2288,9 @@ function apiSaveActivityLocked_(payload) {
 
   const taskMeasurementMethod = String(payload.Progress_Measurement_Method || '').trim().toUpperCase();
   const taskMeasurement = validateProgressMeasurement_(Object.assign({}, payload, {
-    Progress_Measurement_Method: taskMeasurementMethod
+    Progress_Measurement_Method: taskMeasurementMethod,
+    Actual_Quantity: payload.Actual_Quantity === '' || payload.Actual_Quantity === undefined ? 0 : payload.Actual_Quantity,
+    Actual_Progress: payload.Actual_Progress === '' || payload.Actual_Progress === undefined ? 0 : payload.Actual_Progress
   }), 'TASK', {
     requireEvidence: true,
     evidenceReference: payload.Evidence_Reference,
