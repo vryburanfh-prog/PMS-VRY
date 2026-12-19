@@ -2110,8 +2110,20 @@ function apiSaveActivityLocked_(payload) {
       throw new Error('Tasks must reference an active Activity under the selected Module.');
     }
   }
-  const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
-    return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
+  const allDependencyRowsForReview = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
+  if (isUpdate) {
+    const projectTasksForReview = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (task) {
+      return String(task.Project_ID || '').trim() === String(payload.Project_ID || '').trim() && !isTruthySheetFlag_(task.Is_Archived);
+    });
+    const dependencyReview = buildScheduleDependencyProjection_(payload.Project_ID, projectTasksForReview, allDependencyRowsForReview);
+    const dependencyStatus = dependencyReview.statusBySuccessor[String(existing.Activity_ID)] || 'OK';
+    if (dependencyReview.conflictBySuccessor[String(existing.Activity_ID)]) {
+      throw new Error('Dependency reconciliation required (' + dependencyStatus + '): inspect the read-only Schedule_Dependencies findings before editing this Task.');
+    }
+  }
+  const currentActivityDependencies = allDependencyRowsForReview.filter(function (d) {
+    return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() &&
+      String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
   });
   const dependencyRelation = normalizeTaskDependencyPayload_(inputPayload, existing, currentActivityDependencies);
   const dependencyMutationRequested = Boolean(dependencyRelation.shouldSync &&
@@ -2387,8 +2399,8 @@ function buildScheduleDependencyProjection_(projectId, activities, dependencies)
         if (legacyPredecessorId !== predecessorId || legacyType !== type ||
             !Number.isFinite(legacyLag) || legacyLag !== lag) {
           status = 'TASK_MIRROR_MISMATCH';
-          reason = 'Schedule_Dependencies is authoritative; one or more legacy Task predecessor fields differ.';
-          conflict = true;
+          reason = 'Schedule_Dependencies is authoritative; the legacy Task mirror differs and can be synchronized on an explicit Task save.';
+          conflict = false;
           diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
             normalizedPredecessorId: predecessorId, legacyDependencyType: legacyTypeRaw,
             normalizedDependencyType: type, legacyLagOrLeadDays: legacyLagRaw,
@@ -2400,8 +2412,8 @@ function buildScheduleDependencyProjection_(projectId, activities, dependencies)
         (Number.isFinite(legacyLag) && legacyLag !== 0);
       if (mirrorHasData) {
         status = 'LEGACY_MIRROR_ONLY';
-        reason = 'Task predecessor fields are populated but no active Schedule_Dependencies relation exists. Reconcile before editing this Task dependency.';
-        conflict = true;
+        reason = 'Task predecessor fields are populated but no active Schedule_Dependencies relation exists. Choose the intended predecessor explicitly before saving.';
+        conflict = false;
         diagnostics.push({ code: status, taskId: taskId, legacyPredecessorId: legacyPredecessorId,
           legacyDependencyType: legacyTypeRaw, legacyLagOrLeadDays: legacyLagRaw });
       }
