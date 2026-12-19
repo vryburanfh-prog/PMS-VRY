@@ -34,7 +34,8 @@
 | Source table | Actual schema-v2 date/status fields | Fields currently read by Schedule Risk | Finding |
 |---|---|---|---|
 | `Activity` / physical `Sub_WBS` | `Baseline_Finish_Date`, `Actual_Finish_Date`; `Status` | `Planned_Finish_Date`, `Target_End_Date`, `End_Date`, `Finish_Date`, `Due_Date`; `Status` | No current Activity date candidate matches the physical schema; Activity has no Forecast_Finish_Date field. |
-| `Task` / physical `Task` | `Forecast_Finish_Date`, `Baseline_Finish_Date`, `Actual_Finish_Date`; `Status` | Not read as a Schedule Risk source table | Task-level deadlines are omitted entirely. |\n| `Milestones` | `Baseline_Date`, `Forecast_Date`, `Actual_Date`; `Milestone_Status` | `Target_Date`, `Due_Date`, `Planned_Date`, `Milestone_Date`; `Status` or fallback `Approval_Status` | Date and status names do not match. |
+| `Task` / physical `Task` | `Forecast_Finish_Date`, `Baseline_Finish_Date`, `Actual_Finish_Date`; `Status` | Not read as a Schedule Risk source table | Task-level deadlines are omitted entirely. |
+| `Milestones` | `Baseline_Date`, `Forecast_Date`, `Actual_Date`; `Milestone_Status` | `Target_Date`, `Due_Date`, `Planned_Date`, `Milestone_Date`; `Status` or fallback `Approval_Status` | Date and status names do not match. |
 | `Deliverables` | `Internal_Submission_Date`, `Client_Submission_Date`, `Actual_Submission_Date`; `General_Status`, `Approval_Status` | `Due_Date`, `Target_Date`, `Submission_Date`, `End_Date`; `Status` or fallback `Approval_Status` | Date names do not match; General_Status is not selected as status. |
 | `Permits` | `Expected_Approval_Date`, `Actual_Approval_Date`, `Expiration_Date`, `Validity_Start_Date`; `Permit_Status` | `Target_Date`, `Expiry_Date`, `Due_Date`, `Application_Deadline`; `Status` or fallback `Approval_Status` | Date and status names do not match the manifest. |
 
