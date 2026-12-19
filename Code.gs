@@ -110,14 +110,22 @@ function getUserAssignedProjectIds_(userId, email) {
   return (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (a) {
     const matches = (uid && String(a.User_ID || '').trim() === uid) ||
       (mail && String(a.User_Email || '').trim().toLowerCase() === mail);
-    const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== ''
-      ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(a.Assignment_Status).trim().toLowerCase())
-      : true;
-    const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-    const active = statusActive && flagActive;
+    const active = isProjectAssignmentActive_(a);
     return matches && active && a.Project_ID;
   }).map(function (a) { return String(a.Project_ID).trim(); })
     .filter(function (id, index, all) { return id && all.indexOf(id) === index; });
+}
+
+
+function isProjectAssignmentActive_(assignment) {
+  var row = assignment || {};
+  var status = String(row.Assignment_Status == null ? '' : row.Assignment_Status).trim().toLowerCase();
+  if (status) {
+    if (['active'].indexOf(status) !== -1) return true;
+    if (['inactive', 'revoked', 'removed', 'false', '0', 'suspended', 'completed'].indexOf(status) !== -1) return false;
+    return false;
+  }
+  return row.Is_Active === undefined || row.Is_Active === '' ? true : isTruthySheetFlag_(row.Is_Active);
 }
 
 
