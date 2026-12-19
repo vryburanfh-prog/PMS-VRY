@@ -373,3 +373,18 @@ The Weekly Report server write path accepts legacy request aliases but writes ca
 Passing CI at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`: Weekly Report Contract #5 (5/5), WBS Leaf #189 (95/95), WBS Consumer Parity #8 (102/102), Project Progress Integrity #33 (11/11), Database Schema #109 (48/48), Composite Permission #27 (15/15).
 
 **Superseding prior handoff notes:** The next approved work is **SI-D05 and SI-D06 together**, matching Section 4, step 5 of this plan. Do not bundle SI-D07/SI-D08 into the same slice; do not defer SI-D04, which is now complete. SI-D07 and SI-D12 remain later in the documented order. SI-D08 remains open and must be handled without bypassing its SI-D01 dependency. WP-SI01 remains In Progress. Runtime/browser/live Sheets acceptance, physical schema migration, deployment and merge remain excluded.
+
+## Sequence correction — SI-D04 is next (2026-12-19 10:12 UTC)
+
+This correction supersedes any immediately preceding checkpoint text that says to start SI-D05–SI-D08 next. The approved sequence in Section 4 of `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` is controlling:
+
+1. SI-D01
+2. SI-D03/SI-D13
+3. SI-D02/SI-D09, then SI-D10/SI-D11
+4. **SI-D04 — next**
+5. SI-D05/SI-D06
+6. SI-D07
+7. SI-D12
+8. consolidated source-level regression
+
+The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **6 total — 0 Critical, 1 High, 5 Medium, 0 Low**. SI-D04 is High; SI-D05–SI-D08 and SI-D12 are Medium. Do not start SI-D05–SI-D08 until SI-D04 is completed. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
