@@ -139,3 +139,10 @@ End of approved programme charter.
 The user requested an audit of the existing PMO Tools Database Import/Export capability and its possible alignment with a dedicated `.gs` file that defines and generates the database structure. WP-SI01 will inspect this existing capability and assess whether a complete source-controlled schema manifest can safely drive blank-template generation and database validation. The existing PMO Tools entry should be reused if an eventual implementation is approved; no parallel transfer feature is authorized by this investigation.
 
 This is an **audit and architecture proposal only**. It does not approve a new schema, new fields, a new sheet, a live database migration, import/export execution, Start Fresh, or source implementation. The initial source review found that `DB_CONFIG.TABS` names the physical tabs but does not define their full headers/field metadata; current blank-template generation copies physical-sheet headers; and current import preflight does not validate full schema coverage or row-level integrity. The complete field/consumer/compatibility audit and failure-recovery design must precede any implementation decision. Preserve the schema-change approval gate in Section 7.
+
+
+## WP-SI01 correction and controlled initial implementation
+
+The current source maps the WBS logical constants to physical tabs `Module`, `Activity`, and `Task`; the uploaded sample workbook includes all 25 configured tabs and four additional tabs not declared in `DB_CONFIG.TABS`. Any earlier finding that those three WBS tabs were missing is superseded.
+
+Following the user's explicit instruction to proceed after rechecking source, a bounded first implementation was made: a provisional header-only schema manifest and read-only validator in `DatabaseSchema.gs`, plus template generation from that manifest through the existing PMO Tools template API. This does not authorize live database reconciliation, header migration, import behavior changes, or deletion/renaming of the four additional workbook tabs. Field-level semantics and import failure recovery remain subject to WP-SI01 evidence and testing.
