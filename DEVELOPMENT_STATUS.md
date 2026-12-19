@@ -2323,3 +2323,11 @@ This section supersedes the immediately preceding 873-ahead checkpoint. Fresh ve
 - Defect register: **12 total — 1 Critical, 5 High, 5 Medium, 1 Low**.
 - No application source/schema changed; no CI run, runtime, browser, live Sheets, import/reset, deployment, merge or production mutation.
 - WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started. Next: finish cross-consumer coverage and safe reconciliation/decision records; do not close WP-SI01 yet.
+
+
+## Composite module-permission audit checkpoint — 2026-12-19
+
+- Added SI-D13 (High): composite Project/PMO endpoints do not consistently enforce source-module view permissions. Executive Dashboard returns Team_Workload-derived employee allocation details without Team_Workload.view; Alert Thresholds, Schedule Risk and Cross-Module Work read source modules after privileged-role + Projects.view checks without per-module view gates; Project Overview reads WBS and multiple project modules under Projects.view only. Project Module Reports are stricter and enforce the selected module's view permission.
+- This is a source-level contract inconsistency; live Role_Permissions rows and actual denied account assignments remain uninspected. SI-D03 remains the specific Financial/Procurement Alert Thresholds exposure; SI-D13 covers workload and other composite consumers.
+- Defect register now **13 total — 1 Critical, 6 High, 5 Medium, 1 Low**.
+- No app source/schema changes or live/runtime/browser operations. WP-SI01 remains In Progress; do not start WP-SI02.
