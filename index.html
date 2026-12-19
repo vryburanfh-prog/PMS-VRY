@@ -4953,7 +4953,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       container.innerHTML = `
         <div class="space-y-6 text-xs">
           <!-- KPI Strip (Deduplicated Unique People) -->
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Assignments</div>
               <div class="text-lg font-bold text-slate-900 mt-0.5">${st.assignments.length}</div>
@@ -5393,6 +5393,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       const variance = Number(sum.totalVariance || 0);
       const varianceColor = variance < 0 ? 'text-rose-700' : 'text-emerald-700';
+      const committedDisplay = sum.totalCommitted === null || sum.totalCommitted === undefined ? 'Unavailable' : formatCurrencyNum(sum.totalCommitted);
       const sectionTitle = activeSub === 'financials' ? 'Financial Monitoring' : 'Procurement & Logistics';
 
       container.innerHTML = `
@@ -5404,7 +5405,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Committed</div>
-              <div class="text-base font-bold text-indigo-700 mt-0.5">${formatCurrencyNum(sum.totalCommitted)}</div>
+              <div class="text-base font-bold text-indigo-700 mt-0.5">${committedDisplay}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${sum.overallBurnPct || 0}%)</div>
@@ -7927,7 +7928,7 @@ ${!displayedAlertCount
       const scope = pid || 'PORTFOLIO';
       const c = current || {};
       const budget = Number(c.totalBudget || 0).toFixed(2);
-      const committed = Number(c.totalCommitted || 0).toFixed(2);
+      const committed = c.totalCommitted === null || c.totalCommitted === undefined ? 'Unavailable' : Number(c.totalCommitted).toFixed(2);
       const actual = Number(c.totalActual || 0).toFixed(2);
       const variance = Number(c.budgetVariance || 0).toFixed(2);
       const openEsc = Number(c.openEscalations || 0);
@@ -7996,6 +7997,9 @@ ${!displayedAlertCount
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Variance</div>
             <div class="text-lg font-bold ${Number(cur.budgetVariance || 0) < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${Number(cur.budgetVariance || 0).toFixed(2)}</div>
+          </div>          <div class="p-3 bg-slate-50 rounded border border-slate-200">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Committed</div>
+            <div class="text-lg font-bold text-indigo-700 mt-0.5">${cur.totalCommitted === null || cur.totalCommitted === undefined ? 'Unavailable' : Number(cur.totalCommitted).toFixed(2)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Escalations</div>
