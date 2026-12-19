@@ -131,7 +131,11 @@ test('Weekly Report reads and Project Overview apply the canonical dual-read ada
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
   assert.match(read, /\.map\(normalizeWeeklyReportRecord_\)/);
   assert.match(overview, /\.map\(normalizeWeeklyReportRecord_\)/);
+  assert.match(overview, /Key_Accomplishments: r \? \(r\.Accomplishments \|\| r\.Key_Accomplishments/);
   assert.match(overview, /Ongoing_Activities: r \? \(r\.Ongoing_Activities/);
+  assert.match(overview, /Management_Attention_Required: r \? \(r\.Management_Attention_Required/);
+  assert.match(overview, /Next_Steps: r \? \(r\.Next_Steps \|\| r\.Planned_Activities/);
+  assert.doesNotMatch(overview, /Next_Steps: r \? \(r\.Next_Steps \|\| r\.Planned_Activities \|\| r\.Pending_Activities/);
   assert.match(overview, /Management_Attention_Required: r \? \(r\.Management_Attention_Required/);
 });
 
