@@ -6334,7 +6334,40 @@ button, input, select, textarea { min-height: 2.25rem; }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
     function createDatabaseBackupCopy_(){databaseTransferStatus_('Creating complete database copy…');PMS_SERVER_RUN.withSuccessHandler(r=>databaseTransferStatus_('Database copy created: '+r.name+' — '+r.url)).withFailureHandler(e=>databaseTransferStatus_('Export failed: '+e.message)).apiCreateDatabaseBackupCopy();}
     function createDatabaseTemplateCopy_(){databaseTransferStatus_('Creating blank template…');PMS_SERVER_RUN.withSuccessHandler(r=>databaseTransferStatus_('Template created: '+r.name+' — '+r.url)).withFailureHandler(e=>databaseTransferStatus_('Template creation failed: '+e.message)).apiCreateDatabaseTemplateCopy();}
-    function importDatabaseFromGoogleSheet_(){const id=document.getElementById('database-import-source')?.value||'';if(!id.trim())return alert('Enter a Google Sheets URL or ID.');if(!confirm('This will replace data in matching live database tabs after creating a full backup. Continue?'))return;databaseTransferStatus_('Validating source, creating backup and importing…');PMS_SERVER_RUN.withSuccessHandler(r=>databaseTransferStatus_('Import complete. Backup: '+r.backupUrl+' | Tabs updated: '+r.updated.length)).withFailureHandler(e=>databaseTransferStatus_('Import failed: '+e.message)).apiImportDatabaseFromGoogleSheet(id);}
+    function importDatabaseFromGoogleSheet_(){
+      const id=document.getElementById('database-import-source')?.value||'';
+      if(!id.trim())return alert('Enter a Google Sheets URL or ID.');
+      databaseTransferStatus_('Running read-only import preflight. No destination data will be changed during this step…');
+      PMS_SERVER_RUN
+        .withSuccessHandler(preflight=>{
+          if(!preflight||preflight.canImport!==true){
+            const issues=(preflight&&preflight.issues||[]).slice(0,8).map(x=>[x.code,x.tab,x.row?'row '+x.row:'',x.message].filter(Boolean).join(' — '));
+            databaseTransferStatus_('IMPORT BLOCKED — no destination data was changed. '+(preflight&&preflight.issueCount||0)+' issue(s). '+issues.join(' | '));
+            return;
+          }
+          const warnings=(preflight.warnings||[]).slice(0,5).map(x=>x.message).join(' | ');
+          const confirmation='Preflight passed for '+preflight.importedTabCount+' of '+preflight.requiredTabCount+' configured tables and '+preflight.totalSourceRows+' source rows.\n\nThis replaces ALL configured core tables, including Users, credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs.\n\nExcluded and left untouched: lazy ancillary tables (Escalations, PMO_Snapshots, Client_Presentations), plus workbook-only Roles and Import_Export_History.\n\nA full backup is created before writes. The import is sequential, not atomic; if a later table fails, the destination may be partially imported. The app will mark the state uncertain and will NOT automatically retry or restore.\n\n'+warnings+'\n\nContinue with backup and import?';
+          if(!confirm(confirmation)){databaseTransferStatus_('Import cancelled after preflight. No destination data was changed.');return;}
+          databaseTransferStatus_('Preflight passed. Creating full backup and starting journaled table replacement…');
+          PMS_SERVER_RUN
+            .withSuccessHandler(result=>{
+              if(!result||result.success!==true){
+                if(result&&result.uncertain){
+                  const completed=(result.completedTabs||[]).map(x=>x.tab).join(', ');
+                  databaseTransferStatus_('IMPORT STATE UNCERTAIN — DO NOT RETRY. Stage: '+(result.persistenceStage||'unknown')+'. Completed: '+completed+'. Attempted: '+(result.attemptedTab||'unknown')+'. Backup: '+(result.backupUrl||result.backupId||'not confirmed')+'. '+(result.message||'Manual verification and controlled recovery are required.'));
+                }else{
+                  databaseTransferStatus_('Import not applied. '+(result&&result.message||'Preflight/backup/journal step failed before destination mutation.')+(result&&result.backupUrl?' Backup: '+result.backupUrl:''));
+                }
+                return;
+              }
+              databaseTransferStatus_('Import complete. Operation '+result.operationId+'. Tabs updated: '+(result.updated||[]).length+'. Full backup: '+result.backupUrl+'. Excluded tabs were left untouched. Reload the application after verifying the import.');
+            })
+            .withFailureHandler(error=>databaseTransferStatus_('Import request failed. Do not retry until the import journal and destination state are checked: '+(error.message||error)))
+            .apiImportDatabaseFromGoogleSheet(id);
+        })
+        .withFailureHandler(error=>databaseTransferStatus_('Preflight failed. No destination data was changed: '+(error.message||error)))
+        .apiPreviewDatabaseImportFromGoogleSheet(id);
+    }
     function startFreshDatabase_(){const phrase=prompt('This will permanently clear all project and operational records and remove project assignments after creating a full backup. Preserved: users, login credentials, sessions, role permissions, system settings, and audit history.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!confirm('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{const count=(r.clearedTabs||[]).length;databaseTransferStatus_('Reset complete. '+r.rowsCleared+' rows cleared across '+count+' tabs. Backup: '+r.backupName+' — '+r.backupUrl+' | Please reload the application.');alert('Database reset completed. Your user accounts and system settings were preserved. Please reload the application.');}).withFailureHandler(e=>databaseTransferStatus_('Start Fresh failed: '+(e.message||e))).apiStartFreshDatabase('START FRESH');}
 
     // ========================================================================
