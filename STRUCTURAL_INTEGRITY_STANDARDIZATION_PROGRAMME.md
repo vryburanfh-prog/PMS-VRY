@@ -367,3 +367,10 @@ WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started. Latest branch
 ## Superseding final checkpoint — 2026-12-19
 
 This section supersedes the immediately preceding 873-ahead checkpoint. Fresh verification before this update found commit `4e129b41231dc9ab7e5a4c3fde239a305f8e473b`, branch **878 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`, and only the two expected branches after full pagination. Defect register is SI-D01–SI-D11 (one Critical, five High, four Medium, one Low). SI-D10 and SI-D11 are both high-priority progress display/hierarchy conformance findings. WP-SI01 remains In Progress and not ready to close.
+
+
+## WP-SI01 progress update — reporting and snapshot consumers (2026-12-19)
+
+The latest review covers Executive Dashboard, Alert Thresholds, PMO Snapshot capture/read/calculation, module reports and scoped CSV export. SI-D03 is reconfirmed: Alert Thresholds reads Financial_Monitoring and Procurement_Logistics without their respective view checks; snapshot calculations inherit the endpoint. SI-D08 remains confirmed because Executive Dashboard does not return committed totals. New SI-D12 (Medium) records a project snapshot fallback that can replace a selected project's legitimate zero budget/actual with portfolio-wide totals.
+
+Module reports enforce dataset view permission and project scope; CSV exports use dataset export permissions and formula-injection mitigation. Weekly Report UI/API aliases remain mismatched. Defect total is 12 (1 Critical, 5 High, 5 Medium, 1 Low). WP-SI01 remains In Progress; no WP-SI02 work may begin before formal exit decision.
