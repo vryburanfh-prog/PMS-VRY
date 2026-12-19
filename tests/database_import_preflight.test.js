@@ -161,3 +161,43 @@ test('UI discloses exact table coverage, sensitive replacement and uncertain rec
   assert.match(html, /credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs/);
   assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);
 });
+
+
+test('preflight API accepts ordinary spreadsheet IDs and remains read-only', () => {
+  const source = workbook('SOURCE-1234567890123456789012345');
+  const target = workbook('TARGET-1234567890123456789012345');
+  const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
+  let opened = '';
+  const preview = loadFunction(code, 'apiPreviewDatabaseImportFromGoogleSheet', {
+    assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
+    SpreadsheetApp: { openById: id => { opened = id; return source; } },
+    getMasterSpreadsheet_: () => target,
+    buildDatabaseImportPreflight_: preflight
+  });
+  const result = preview('https://docs.google.com/spreadsheets/d/SOURCE-1234567890123456789012345/edit');
+  assert.equal(opened, 'SOURCE-1234567890123456789012345');
+  assert.equal(result.canImport, true);
+});
+
+test('preflight rejects ordered schema drift, formula cells and unclassified source tabs', () => {
+  const target = workbook('TARGET-1234567890123456789012345');
+  const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Unclassified_Archive' });
+  const projects = source.sheets.find(s => s.state.name === 'Projects');
+  projects.state.headers = projects.state.headers.slice().reverse();
+  const report = getPreflight(source, target).report;
+  assert.equal(report.canImport, false);
+  assert.ok(report.issues.some(x => x.code === 'SCHEMA_HEADER_MISMATCH' && x.tab === 'Projects'));
+  assert.ok(report.issues.some(x => x.code === 'UNCLASSIFIED_SOURCE_TAB' && x.tab === 'Unclassified_Archive'));
+
+  const formulaSource = workbook('SOURCE-1234567890123456789012345');
+  const formulaSheet = formulaSource.sheets.find(s => s.state.name === 'Projects');
+  formulaSheet.state.rows = [['PRJ-1', ...formulaSheet.state.headers.slice(1).map(() => '')]];
+  const originalGetRange = formulaSheet.getRange;
+  formulaSheet.getRange = (row, col, numRows, numCols) => {
+    const range = originalGetRange(row, col, numRows, numCols);
+    if (row > 1) range.getFormulas = () => [['=1+1', ...Array(numCols - 1).fill('')]];
+    return range;
+  };
+  const formulaReport = getPreflight(formulaSource, target).report;
+  assert.ok(formulaReport.issues.some(x => x.code === 'SOURCE_FORMULAS_NOT_SUPPORTED' && x.tab === 'Projects'));
+});
