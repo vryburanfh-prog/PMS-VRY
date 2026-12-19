@@ -118,3 +118,7 @@ The user explicitly approved adoption of this plan as the implementation baselin
 - SI-D14: source contract closed; all-role regression evidence and deployed permission-row compatibility remain outstanding.
 - SI-D01: first implementation target; canonical/legacy field classification is documented separately. Ambiguous semantics remain unmapped and must not be guessed.
 - WP-SI02–WP-SI06: Not Started; do not begin until WP-SI01 exit is formally recorded.
+
+## 11. SI-D01 source adapter implementation checkpoint — 2026-12-19
+
+The first source-only implementation slice is complete and CI-verified, but SI-D01 remains open. The Code.gs adapter detects physical headers, normalizes approved legacy read aliases, supports Financial_Record_ID as a physical identity fallback, rejects duplicate/conflicting identities, and fails closed when a write contains nonblank canonical fields without a safe physical destination. It does not alter headers or historical data. Regression coverage is in tests/phase10_schema_adapter.test.js; Database Schema Regression #29/#30 and WBS Leaf Regression #113 passed. Remaining work: schema-aware UI handling, discrepancy reporting, broader canonical/mixed-schema CRUD tests, and all affected finance/procurement consumer parity. See WP-SI01_SI-D01_CANONICAL_MAPPING.md for field-level rules.
