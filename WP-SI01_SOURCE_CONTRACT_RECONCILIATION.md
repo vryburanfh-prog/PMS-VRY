@@ -454,3 +454,18 @@ Two UI consumers display the raw stored Task percentage instead:
 A second, related presentation calculation difference exists in `getOverviewWeightedRows_()`: its basis helper returns zero for a nonpositive quantity/duration and zero WBS/Activity weight, whereas the server engine falls back to WBS_Weight/Activity_Weight and then minimum weight 1. The UI can therefore assign zero displayed weight to rows that the server engine includes with fallback weight 1. This affects displayed earned-weight allocation under standard methods.
 
 **Disposition:** high-priority calculation-consumer conformance defect. A correction must make the UI/Gantt consume a shared server-derived effective Task progress/weight output or reproduce the exact same engine semantics without creating a second divergent calculation. Do not change the server engine or stored Task values during this audit. The current WBS test suite covers quantity-based roll-up outputs but contains no matching UI/Gantt consumer parity assertion for these derived Task values.
+
+
+## Orphan Task hierarchy treatment differs between server roll-up and Gantt — 2026-12-19
+
+The server roll-up explicitly treats a nonblank Task `Sub_WBS_ID` that is missing, archived, or linked to a different Module as an orphan. It does not reinterpret that Task as a direct Module Task; it excludes the Task from the parent roll-up and returns its Activity_ID in `orphanTaskIds`.
+
+The Gantt row builder uses different rules:
+- It indexes every Task by Sub_WBS_ID and attaches Tasks to a visible Activity by Sub_WBS_ID without validating that the Task's Main_WBS_ID equals the Activity's Parent_Main_WBS_ID.
+- It renders any Task not already used under an Activity as a remaining unlinked Task, including a Task with a nonblank invalid/archived Sub_WBS_ID.
+- Its assigned-weight calculation treats a Task with no matching active Activity row as if it were a direct Module Task whenever Main_WBS_ID resolves, even if the stored Sub_WBS_ID is nonblank. This is the exact opposite of the server engine's orphan rule.
+- A Task whose Sub_WBS_ID resolves but whose Main_WBS_ID conflicts can be rendered under the Activity while its assigned weight is calculated against the different Module ID stored on the Task.
+
+**Confirmed impact:** malformed/legacy/orphan Task rows can appear in Gantt as valid hierarchy rows and receive a displayed weight even though the authoritative server roll-up excludes them. The Gantt can therefore display work that is not included in Project progress, or place it under the wrong parent. The engine's orphanTaskIds are not surfaced as a Gantt validation warning in the reviewed UI path.
+
+**Disposition:** high-priority hierarchy/calculation conformance defect. Gantt and Overview must use the same parent-chain validation and orphan classification as the server engine, and surface orphan counts/IDs as a structural integrity warning rather than silently rendering them as direct Tasks. No source code or data was changed.
