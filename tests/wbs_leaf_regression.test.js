@@ -1860,7 +1860,7 @@ test('permanent WBS deletion protects archived children, Progress Log history an
   const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1' };
   const activity = { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1' };
   const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1' };
-  const archivedActivity = { Sub_WBS_ID: 'ACT-OLD', Project_ID: 'PRJ-1', Is_Archived: 'TRUE' };
+  const archivedActivity = { Sub_WBS_ID: 'ACT-OLD', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'TRUE' };
   const archivedTask = { Activity_ID: 'TSK-OLD', Project_ID: 'PRJ-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'TRUE' };
 
   const moduleWithArchivedChild = invoke({ type: 'main', record: module, modules: [module], activities: [archivedActivity] });
