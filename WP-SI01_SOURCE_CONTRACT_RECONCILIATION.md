@@ -303,3 +303,8 @@ Newly confirmed cross-consumer findings: Weekly Report Ongoing/Pending narrative
 - This is a confirmed source-level authorization consistency gap relative to the Executive Dashboard and the documented rule that Role_Permissions can further restrict a role. No live permission configuration was inspected and no API was executed.
 
 **Disposition:** treat as a high-priority source-level security finding. A correction should enforce the effective Procurement_Logistics and Financial_Monitoring view permissions consistently and define whether alert/snapshot outputs should omit restricted categories or provide explicitly permission-safe aggregate behavior. Do not change permission policy or data visibility in this audit without the bounded correction plan and regression coverage.
+
+
+## Phase 10 permission alias parity — verified (2026-12-19)
+
+The Security.gs alias map resolves `Procurement` and `Procurement & Logistics` to canonical `Procurement_Logistics`, and `Financials` and `Financial Monitoring` to canonical `Financial_Monitoring`. The Phase 10 save endpoints use the short aliases; read endpoints, UI module permissions and scoped exports use canonical names. This alias difference is intentional and resolves to the same effective module keys; it is not a permission-name mismatch. The outstanding Phase 10 security finding is specifically the missing module-view checks in Alert Thresholds and its downstream consumers.
