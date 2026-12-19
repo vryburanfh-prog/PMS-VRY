@@ -505,6 +505,7 @@ test('reconciliation CSV cell escaping and API permission scope are explicit', (
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   assert.match(code, /function phase10CsvCell_\(value\)/);
   const api = extractFunction(code, 'apiExportPhase10ReconciliationReport');
+  assert.match(api, /return withPhase10MutationLock_\(function \(\)/);
   assert.match(api, /assertPermission_\('Procurement_Logistics', 'view', pid\)/);
   assert.match(api, /assertPermission_\('Financial_Monitoring', 'view', pid\)/);
   assert.match(api, /includesCellValues: false/);
@@ -888,4 +889,13 @@ test('Phase 10 save endpoints authorize edit/create before looking up record ide
     Budget_Amount: 1, Committed_Amount: 0, Actual_Spend: 0
   }), /Permission denied/);
   assert.equal(lookups, 0, 'unauthorized callers must not learn whether a record ID exists');
+});
+
+
+test('Phase 10 UI data read shares the mutation lock for a consistent snapshot', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const api = extractFunction(code, 'apiGetProcurementFinancialData');
+  assert.match(api, /return withPhase10MutationLock_\(function \(\)/);
+  assert.match(api, /schemaCompatibility/);
+  assert.match(api, /schemaDiagnostics/);
 });
