@@ -1939,3 +1939,11 @@ Read `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md` before any implementation pl
 
 Next action is to prepare a separate remediation decision package. Keep source/schema changes blocked until the user explicitly approves the package. Do not interpret the register's proposed responses as authorization.
 
+## WP-SI02 decision package — draft for approval (2026-12-19)
+
+Read `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md` and `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`.
+
+The remediation package contains 16 proposals D01–D16, implementation sequence and source-only tests. It is **not approved**. Existing SI01 approvals do not transfer to WP-SI02. Do not implement any proposal until the user explicitly approves the full package or a clearly identified subset.
+
+Continue only on the approved branch and retain the zero-cost/no-live-data/no-deployment/no-merge boundaries.
+
