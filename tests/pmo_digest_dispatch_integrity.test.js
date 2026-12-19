@@ -42,7 +42,7 @@ test('Digest dispatch ignores caller-supplied body and sends a fresh server-gene
   const dispatch = loadFunction('apiDispatchPmoDigestEmail', {
     assertPrivilegedManagementRole_: () => true,
     assertPermission_: () => ({ userEmail: 'manager@example.invalid' }),
-    apiBuildUnifiedPmoDigest: (pid, options) => { built++; assert.equal(pid, 'P1'); assert.deepEqual(options, {}); return { digestText: 'SERVER DIGEST' }; },
+    apiBuildUnifiedPmoDigest: (pid, options) => { built++; assert.equal(pid, 'P1'); assert.equal(JSON.stringify(options), '{}'); return { digestText: 'SERVER DIGEST' }; },
     Utilities: { getUuid: () => 'fixed-id' },
     MailApp: { sendEmail: (to, subject, body) => { sent = { to, subject, body }; } },
     writeAuditLog_: (...args) => { audited = args; }
