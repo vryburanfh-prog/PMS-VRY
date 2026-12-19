@@ -302,3 +302,20 @@ SI-D01 is **Source-level implementation complete** under the approved canonical 
 - Composite Permission Regression #3 passed: 7 tests, 0 failures. Database Schema Regression #82 passed: 48/48. WBS Leaf Regression #148 passed: 93/93.
 
 **Disposition:** SI-D03 and SI-D13 remain In Progress pending negative integration tests through Digest/Escalation/Snapshot call paths and UI confirmation of restricted states. WP-SI01 remains In Progress. SI-D02 and the other unstarted defects remain Not Started.
+
+## Updated defect disposition — SI-D01 / SI-D02 / SI-D03 / SI-D09 / SI-D13 (2026-12-19 09:30 UTC)
+
+The following findings are now **Source-level implementation complete** under the approved decision plan:
+- **SI-D01:** canonical Procurement/Financial mapping, identity/adapter boundary, read-only legacy schema handling, redacted reconciliation, formula-safe export and write/audit recovery. See `WP-SI01_SI-D01_CANONICAL_MAPPING.md`.
+- **SI-D02:** Project Register overall progress fields are read-only; direct create/update overrides are range-validated and rejected. The WBS roll-up engine is the Project-level writer. See `WP-SI01_SI-D02_PROGRESS_OWNERSHIP.md`.
+- **SI-D03:** Alert Thresholds requires workload, financial and procurement source-module view permissions; Escalations checks all those permissions before reading stored escalation rows.
+- **SI-D09:** `Approved Activity Weights` is canonical; `Approved Task Weights` is a read/comparison/calculation alias. Existing raw labels are preserved until migration. See `WP-SI01_SI-D09_PROGRESS_METHOD_ALIAS.md`.
+- **SI-D13:** composite Project Overview, Portfolio, Executive Dashboard, Schedule Risk, Cross-Module Work, Project Reference Names, Escalations, Digest/Snapshot and Client Presentation paths enforce source-module permission boundaries. Client Presentation has a separate default-deny export entitlement.
+
+### Latest source/test evidence
+- Composite Permission Regression #12: 15 passed, 0 failed.
+- Project Progress Integrity Regression #7: 11 passed, 0 failed.
+- Database Schema Regression #91: 48 passed, 0 failed.
+- WBS Leaf Regression #161: 93 passed, 0 failed.
+
+**Open SI-D findings:** 8 remain — 0 Critical, 3 High, 4 Medium, 1 Low: SI-D04, SI-D05, SI-D06, SI-D07, SI-D08, SI-D10, SI-D11 and SI-D12. WP-SI01 remains In Progress. Next approved sequence: SI-D10 and SI-D11 together. Live/runtime acceptance remains pending and excluded.
