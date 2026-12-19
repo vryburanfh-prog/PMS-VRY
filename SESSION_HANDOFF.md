@@ -1791,3 +1791,35 @@ Inventory coverage now 20/28 tabs / 314/421 fields. New document `WP-SI02_PROJEC
 Key findings for later remediation: generic Project Controls save does not validate WBS references or enforce UI-required/enum/date/numeric rules; Risk Probability/Impact invalid values fall back to 3; Team_Workload WBS references are not validated and per-row allocation >100 is accepted; registry/workload delete is physical with Audit_Logs before-image. No code fix was made.
 
 **Next:** remaining 8 tabs / 107 fields: Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations, PMO_Snapshots. Continue inventory before proposing changes.
+
+## WP-SI02 continuation handoff — 2026-12-19 (28/28 field inventory complete)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Protected baseline:** `main`; no merge authorized.  
+**WP-SI01:** Complete at source level; SI-D01–SI-D13 complete and SI-D14 closed.  
+**WP-SI02:** In Progress — first-pass field inventory complete; cross-consumer/relationship reconciliation remains.
+
+### Verified inventory
+
+- Schema-v2 manifest: 28 tabs / 421 ordered fields.
+- Six field-contract documents cover all 28 tabs / 421 fields.
+- Sample workbook: 27 shared tabs / 408 headers, exact ordered-name parity, zero mismatches.
+- Optional PMO_Snapshots is absent from sample; Roles and Import_Export_History are workbook-only / externally uncertain.
+- Consolidated matrix: `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`.
+- Detailed audit: `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
+
+### Key findings to preserve
+
+Project→Module→Activity→Task hierarchy with valid direct Module→Task exception; canonical Schedule_Dependencies; Progress_Updates evidence/application separation; historical baseline snapshots; legacy User assignment aliases; generic Project Controls server validation gaps; Team_Workload parent/percentage gaps; Weekly Report aliases; SI-D01 no-guessing Procurement/Financial mapping; Audit_Logs redaction/identity concerns; Client Presentation rawMetrics/notes and publication-state exposure; PMO Snapshot portfolio scope; compatibility/uncertain WBS and Task fields.
+
+These are audit findings, not authorization to change code, headers, schema, API behavior, permissions, retention or history.
+
+### Next concrete action
+
+Trace all 421 fields across writers/readers and dynamic consumers, prioritizing import/export/backup/restore, generic registry configuration, JSON snapshots, Weekly Reports, Client Presentation public output, PMO Digest/Snapshot and external/manual workbook use. Build the relationship matrix, then produce an evidence-backed remediation decision package. Do not implement remediation during the inventory phase.
+
+### Controls
+
+Continue only on the approved branch. No new branch, main modification, merge, deployment, paid service, live Sheets, live identity/role, import/restore, public token, migration, or destructive test. Preserve uncertain/external semantics and all historical values. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md` before the next step.
+
