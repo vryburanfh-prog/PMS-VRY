@@ -1947,3 +1947,18 @@ The remediation package contains 16 proposals D01–D16, implementation sequence
 
 Continue only on the approved branch and retain the zero-cost/no-live-data/no-deployment/no-merge boundaries.
 
+## WP-SI02 approved implementation pass 01 — continuation checkpoint (2026-12-19)
+
+Read `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`, `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md`, `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, `WP-SI02_RELATIONSHIP_MATRIX.md`, `ROADMAP.md`, `DEVELOPMENT_STATUS.md` and `SESSION_HANDOFF.md` before continuing.
+
+User approved all D01–D16. Source implementation pass 01 is committed on the same branch. WP-SI02 CI passed at `832a2a4b9d10326e5004cf96bde1a377434b133b`. The existing Project Progress/Client Presentation and WP-SI01 Consolidated workflows had failures due to stale test mocks; the mocks are updated. **Next action: trigger and inspect the full existing workflow set after those harness updates.**
+
+Preserve these boundaries:
+- Activity has Baseline_Finish_Date and Actual_Finish_Date only; it has no Forecast_Finish_Date. Task has forecast/baseline/actual finish fields.
+- D10 remains partial: 25-table import is not a full 28-tab restore. Do not describe it as full restore.
+- Start Fresh clears the 19 core operational tabs plus any present Escalations, PMO_Snapshots and Client_Presentations; preserves Users/Auth/Permissions/Settings/Audit and workbook-only Roles/Import_Export_History; Client Presentation tokens are revoked by clearing that table. It backs up first and journals per-table progress. Never execute it during source audit.
+- SI02-F20 (unknown CSV dataset key fallback) is outside approved D01–D16 and remains deferred; do not implement without a separate approval.
+- External/manual workbook consumers remain uncertain.
+
+Continue only on `pms-modernization/workspace-actions-and-compact-forms`, free tools only. No live Sheets, identity/roles, browser acceptance, email, trigger execution, backup/import/restore/Start Fresh, deployment, merge, paid services or destructive tests.
+
