@@ -192,9 +192,12 @@ test('Progress Log application retains duplicate and stale snapshot guards', () 
 });
 
 test('invalid nonblank Activity references are treated as orphans, not direct Module Tasks', () => {
-  assert.match(database, /A blank Sub_WBS_ID is a deliberate direct Module Task/);
-  assert.match(database, /invalid, archived, or mismatched Activity reference/);
-  assert.match(database, /orphanTaskIds\.push/);
+  const validator = functionSegment(database, 'validateTaskParentChain_');
+  assert.match(database, /A blank[\\s\\S]*Sub_WBS_ID is a valid direct Module->Task link/);
+  assert.match(validator, /if \(!subId\)/);
+  assert.match(validator, /!activeMainById\[mainId\]/);
+  assert.match(validator, /!sub \|\| String\(sub\.Project_ID/);
+  assert.match(validator, /orphanTaskIds\.push/);
 });
 
 
