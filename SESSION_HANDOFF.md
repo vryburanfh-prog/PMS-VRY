@@ -752,3 +752,18 @@ Begin documentation and closure preparation. Reconcile the execution contract, s
 Created `WBS_LEAF_FINAL_ACCEPTANCE_CHECKLIST.md` on the approved branch. It organizes the final user-led checks for browser/responsive behavior, keyboard interaction, WBS leaf-versus-Task execution mode, Daily Progress Logs, Gantt, weighting/reporting, role/project scope and archive/restore boundaries. It explicitly prohibits permanent deletion and unsafe live-data rollback tests, distinguishes source-level test evidence from operational acceptance, and leaves all live/runtime/browser outcomes Not Tested until the user's final stage.
 
 The checklist is prepared, not executed. It does not authorize production deployment, merge, production data mutation or account/role changes.
+
+
+## 2026-12-19 — WBS-LEAF-06 documentation closeout and final-stage handoff
+
+**Decision: WBS-LEAF-06 Done — source-level documentation and acceptance preparation complete.**
+
+- Reconciled the WBS execution contract, source audit, roadmap, development status, session handoff, continuation prompt and final operational acceptance checklist.
+- The final user-led checklist is `WBS_LEAF_FINAL_ACCEPTANCE_CHECKLIST.md`. It covers responsive/browser behavior, keyboard/accessibility, Activity leaf versus Task-bearing execution, Progress Logs, Gantt, weighting/reporting, role/project scope, archive/restore safeguards and acceptance recording.
+- WBS-LEAF-05 source-level regression evidence remains **93 passed, 0 failed, 0 skipped** in GitHub Actions run **50425550417**, on exact tested checkout SHA `bfc4c6351aa94694d52e59a5379e459f4dc81cbb` (Node.js 20). This is deterministic source-level evidence, not live Apps Script or Sheets acceptance.
+- WBS-LEAF-01 through WBS-LEAF-06 are now complete at their documented/source-level scope. WP-UX01 through WP-UX06 remain Done and frozen; no WP-UX07 is authorized or planned.
+- Final operational acceptance is a separate user-owned stage and remains **Not Tested / Pending**: browser and responsive rendering, keyboard/assistive technology, Apps Script runtime, live Google Sheets persistence, identity/roles/project assignments, and end-to-end workflows. Do not mark these passed until the user performs them and supplies results.
+- Permanent deletion, destructive live-data rollback, production deployment, live data mutation, account/role changes, paid services and merge to `main` remain outside authorization.
+- Repository controls at closeout: active branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD before this documentation closeout `02f27c7bc318963ea13596b19d7d0dacd42661e0`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison before closeout **663 ahead / 0 behind**. The latest 11 commits since the WBS-LEAF-05 test SHA were documentation/checklist changes only. Keep the same single branch; protect `main`.
+
+**Next stage:** no further planned source work packages remain. Wait for the user's final-stage operational acceptance results. When results are provided, record Pass/Fail/Blocked/Not Tested with evidence, triage only confirmed defects, and obtain separate explicit authorization before any release, deployment, live-data operation or merge.
