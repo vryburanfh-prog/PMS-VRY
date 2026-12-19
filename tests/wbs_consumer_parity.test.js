@@ -151,8 +151,14 @@ test('Gantt API returns effective values and full orphan diagnostic state', () =
     getWbsProgressWeight_: getWbsWeight,
     getEffectiveTaskActualProgress_: effectiveProgress
   });
+  const dependencyProjection = loadFunction(code, 'buildScheduleDependencyProjection_', {
+    isTruthySheetFlag_: value => ['TRUE', '1', 'YES', 'Y'].includes(String(value || '').trim().toUpperCase()),
+    isActiveDependencyRecord_: row => row.Is_Active === undefined || row.Is_Active === '' ||
+      ['TRUE', '1', 'YES', 'Y'].includes(String(row.Is_Active || '').trim().toUpperCase())
+  });
   const endpoint = loadFunction(code, 'apiGetGanttAndBaselines', {
     DB_CONFIG: dbConfig,
+    buildScheduleDependencyProjection_: dependencyProjection,
     assertPermission_: () => ({ role: 'Project Manager', permissions: { WBS_Schedule: { edit: true, approve: true }, WBS_Structure: { edit: true } } }),
     findRecordRowById_: () => f.project,
     getTableRecords_: tab => tables[tab] || [],
