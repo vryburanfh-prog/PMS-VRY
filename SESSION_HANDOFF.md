@@ -828,3 +828,44 @@ No additional work package is authorized.
 ## Next concrete action
 
 Begin WP-SI01 in the next session. First reread the complete current `DEVELOPMENT_STATUS.md`, `UX_UI_MODERNIZATION.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, `NEXT_SESSION_CONTINUATION_PROMPT.md` and programme charter; verify branch, latest HEAD/date, full branch list and main comparison. Then map source-of-truth ownership, readers/writers, APIs, calculation functions, mutation paths and reporting consumers. Record evidence and status conflicts. Do not modify schema or application source during the audit.
+
+
+## Current session continuation — WP-SI01 PMO Database Import/Export audit (2026-12-19)
+
+The user asked to continue the recommended source-of-truth audit and specifically inspect the existing PMO Tools Database Import/Export functions for reuse with a proposed code-defined schema generator in a separate `.gs` file.
+
+
+
+### WP-SI01 interim evidence — PMO Database Import / Export and schema generation review (2026-12-19)
+
+**Status:** WP-SI01 remains In Progress. This is a source-only audit checkpoint, not a completed WP-SI01 exit decision.
+
+**Repository preflight:** active branch `pms-modernization/workspace-actions-and-compact-forms`; verified HEAD `ab832032e519fbf6302e810301f4fd5fdb6857d3` (2026-12-19T01:55:34Z); `main` remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison 673 ahead / 0 behind; complete branch listing contains only `main` and the approved development branch. No branch switch or source change.
+
+**Source reviewed:** `Database.gs` (blob `5b87cf5d9319104eefaddac751b3b7ba51afa8d6`), `Code.gs` (blob `adbe749d3bf6bc7d4f0d709546a326b5bb6dc841`), and `index.html` (Database Import/Export PMO Tools entry, modal and client handlers). Relevant source locations: `Database.gs` lines 1–55, 77–153, 739–989; `Code.gs` lines 6640–6818; `index.html` lines 6249–6265 and 6672.
+
+**Confirmed current design:**
+- `DB_CONFIG.TABS` centrally names 25 physical tabs, but defines no canonical ordered header lists, field metadata, requiredness, types, defaults, or schema version.
+- Generic database readers/writers obtain their field names from the physical sheet's first row. `getMasterSpreadsheet_()` resolves the active container-bound spreadsheet.
+- `runPMSecurityMigration_()` contains partial, additive header arrays for selected tables; it is not a complete schema definition or full database generator. It creates only selected missing tabs, appends missing headers, performs data backfills/migrations, creates a backup, and explicitly does not automatically roll back if migration fails. It must not be repurposed as a blank-database generator without a separate evidence-based design.
+- The existing PMO Tools entry is Administrator-labelled and calls the existing backup, template, import and Start Fresh server functions.
+- **Create Database Copy** duplicates the entire current spreadsheet through Drive, including tabs and data; it is a full snapshot/backup, not a schema export.
+- **Create Blank Template** creates a new spreadsheet but copies header rows from whatever tabs currently exist in the active database. Missing source tabs are silently skipped. Therefore it is not independent of the physical database and does not generate from an authoritative code-defined schema.
+- **Import from Google Sheets** validates exact header text and order only for tabs present in both source and destination. Missing configured tabs on either side are skipped; extra/unconfigured tabs, duplicate headers, schema version, field types, required values, duplicate identifiers and relationship integrity are not checked by this preflight. After the header pass it creates a full backup, clears data in matched destination tabs and writes source rows. The function has no explicit compensating rollback if a later table write or audit write fails; the lock prevents concurrent script mutations but does not make multi-sheet writes atomic.
+- **Start Fresh Database** is a separate destructive allowlist reset. It is explicitly excluded from this audit's operations and must remain separate from schema generation/validation.
+
+**Preliminary finding:** the existing PMO Tools transfer capability is a useful integration point, but current template creation and import validation are anchored to the physical sheets rather than a complete source-controlled schema contract. No complete schema manifest/generator was found in the reviewed `.gs` sources. The partial migration routine is not a substitute for one.
+
+**Candidate alignment (proposal only; not approved for implementation yet):**
+1. After the full field/header/API audit, define a complete ordered schema manifest in a dedicated `.gs` file (candidate name `DatabaseSchema.gs`). Do not infer or freeze fields from the current live sheet alone.
+2. Keep generation separate from normal startup and normal API reads/writes. First target blank/new spreadsheets and read-only schema diagnostics; do not silently reconcile the active database.
+3. Reuse the existing PMO Tools entry and existing transfer flow rather than creating a parallel feature: generate blank templates from the manifest; make import preflight compare every required table/header against the manifest; produce a validation/preview result before any replacement; retain full-copy export as backup.
+4. Preserve the current import/backup behavior until a full impact and failure-recovery design is documented. A backup copy is not equivalent to a guaranteed rollback; Apps Script multi-sheet operations must not be described as atomic.
+5. Keep Start Fresh as an independent destructive action; do not wire it into schema generation.
+
+**Open audit questions:** complete header inventories and consumers for all 25 tabs; whether all configured tabs are required for every deployment; extra/legacy tab compatibility; formula/format/data-validation expectations; field types and blank/default semantics; import row-level integrity checks; failure recovery after partial writes; and whether schema versioning can be represented without adding an unapproved sheet/column.
+
+**Boundaries:** no application source, schema, test, live spreadsheet, production data, PMO Tool action, deployment, account/role setting or destructive operation was changed or executed. No Apps Script runtime or live Sheets test was performed. This evidence is static source inspection only.
+
+
+**Next concrete action:** continue WP-SI01 by mapping all database tabs, schema/header declarations, record builders, readers/writers and API consumers. Then trace the core WBS, schedule, progress, Progress Log, reporting and export paths. Keep the generator as an audit-only proposal until the complete field inventory and migration/failure-recovery impact are known.
