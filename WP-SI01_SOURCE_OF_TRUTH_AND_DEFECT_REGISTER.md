@@ -167,3 +167,12 @@ Add the following to the defect register:
 | SI-D10 | **High** | Quantity-Based Task progress display diverges from authoritative roll-up | Server derives Task progress from Actual_Quantity / Target_Quantity for parent roll-up but leaves stored Task Actual_Progress unchanged. Project Overview and Gantt display the raw stored value. Overview weighting helper also omits the server's minimum weight 1 fallback for zero-basis rows. | Provide one shared server-derived Task progress/weight output or exact calculation parity across Overview/Gantt; add UI consumer regression assertions. |
 
 This is static source evidence; no runtime visual or live data test was performed.
+
+
+## Additional hierarchy conformance finding — 2026-12-19
+
+| ID | Severity | Finding | Confirmed impact / scope | Required disposition |
+|---|---|---|---|---|
+| SI-D11 | **High** | Gantt orphan Task handling differs from server roll-up | Server excludes nonblank invalid/archived/mismatched Sub_WBS_ID Tasks as orphans; Gantt can render them as unlinked/direct Tasks or attach them by Sub_WBS_ID without Main_WBS_ID parent validation, and may assign them weight. | Reuse exact server parent-chain validation in Gantt/Overview; expose orphan IDs/counts as a structural warning; add regression coverage. |
+
+This finding concerns static treatment of malformed/legacy rows; no live orphan records were inspected.
