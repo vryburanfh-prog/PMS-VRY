@@ -52,7 +52,7 @@ new vm.Script(schemaSource).runInContext(schemaSandbox);
 const schema = schemaSandbox.getPMSDatabaseSchema_();
 const tabs = Object.keys(DB_CONFIG.TABS).map(k => DB_CONFIG.TABS[k]);
 
-function sheet(name, headers, rows = [], failClear = false) {
+function sheet(name, headers, rows = [], failClear = false, onMutation) {
   const state = { name, headers: headers.slice(), rows: rows.map(r => r.slice()), clears: 0, writes: 0 };
   return {
     state,
@@ -66,8 +66,8 @@ function sheet(name, headers, rows = [], failClear = false) {
         getDisplayValues: () => r === 1 ? [state.headers.slice(c - 1, c - 1 + nc)] : state.rows.slice(offset, offset + nr).map(x => x.slice(c - 1, c - 1 + nc)),
         getValues: () => state.rows.slice(offset, offset + nr).map(x => x.slice(c - 1, c - 1 + nc)),
         getFormulas: () => state.rows.slice(offset, offset + nr).map(() => Array(nc).fill('')),
-        clearContent: () => { state.clears++; state.rows = []; if (failClear) throw new Error('injected clear failure'); },
-        setValues: values => { state.writes++; state.rows = values.map(x => x.slice()); }
+        clearContent: () => { state.clears++; if (onMutation) onMutation('clear:' + name); state.rows = []; if (failClear) throw new Error('injected clear failure'); },
+        setValues: values => { state.writes++; if (onMutation) onMutation('write:' + name); state.rows = values.map(x => x.slice()); }
       };
     },
     insertRowsAfter() {}
@@ -79,7 +79,7 @@ function workbook(id, opts = {}) {
     const h = schema.tabs.find(x => x.name === name).headers;
     const first = h[0];
     const rows = opts.populated ? [[ 'OLD-' + name, ...h.slice(1).map(() => '') ]] : [];
-    return sheet(name, h, rows, opts.failTab === name);
+    return sheet(name, h, rows, opts.failTab === name, opts.onMutation);
   });
   if (opts.extra) sheets.push(sheet(opts.extra, ['ID']));
   return {
@@ -159,7 +159,7 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
 test('UI discloses exact table coverage, sensitive replacement and uncertain recovery', () => {
   assert.match(html, /Exact table coverage:/);
   assert.match(html, /credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs/);
-  assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);
+  assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);\n  assert.match(html, /Partial-failure audit:/);
 });
 
 
@@ -200,4 +200,74 @@ test('preflight rejects ordered schema drift, formula cells and unclassified sou
   };
   const formulaReport = getPreflight(formulaSource, target).report;
   assert.ok(formulaReport.issues.some(x => x.code === 'SOURCE_FORMULAS_NOT_SUPPORTED' && x.tab === 'Projects'));
+});
+
+
+function runImportFixture(options = {}) {
+  const events = [];
+  const source = workbook('SOURCE-1234567890123456789012345');
+  const target = workbook('TARGET-1234567890123456789012345', {
+    populated: true, failTab: options.failTab,
+    onMutation: event => events.push(event)
+  });
+  const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
+  const run = loadFunction(code, 'apiImportDatabaseFromGoogleSheet', {
+    DB_CONFIG,
+    assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
+    SpreadsheetApp: { openById: () => source },
+    getMasterSpreadsheet_: () => target,
+    getMasterSpreadsheetId_: () => target.getId(),
+    LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
+    DriveApp: { getFileById: () => ({ makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/backup' }; } }) },
+    Utilities: { formatDate: () => '20261219_000000', getUuid: () => 'OP-LOOP' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    writeAuditLog_: (ctx, action) => {
+      events.push('audit:' + action);
+      if (options.failAudit === action) throw new Error('injected audit failure: ' + action);
+    },
+    invalidateTableCache_: () => {},
+    buildDatabaseImportPreflight_: preflight
+  });
+  const result = run('SOURCE-1234567890123456789012345');
+  return { result, events, target };
+}
+
+test('failure injection at every configured table boundary is reported as uncertain with the exact attempted table', () => {
+  for (const tab of tabs) {
+    const { result, events } = runImportFixture({ failTab: tab });
+    assert.equal(result.success, false, tab);
+    assert.equal(result.uncertain, true, tab);
+    assert.equal(result.attemptedTab, tab, tab);
+    assert.equal(result.backupId, 'BACKUP-1', tab);
+    assert.match(result.message, /DO NOT RETRY/, tab);
+    assert.ok(events.includes('audit:DATABASE_IMPORT_PARTIAL_FAILURE'), tab);
+    assert.equal(events.at(-1), 'unlock', tab);
+    const firstMutation = events.findIndex(e => e.startsWith('clear:') || e.startsWith('write:'));
+    assert.ok(events.indexOf('backup') >= 0 && events.indexOf('backup') < firstMutation, 'backup must precede first mutation: ' + tab);
+  }
+});
+
+test('audit failures before and after table mutation are distinguished', () => {
+  const beforeMutation = runImportFixture({ failAudit: 'DATABASE_IMPORT_STARTED' });
+  assert.equal(beforeMutation.result.uncertain, false);
+  assert.equal(beforeMutation.result.attemptedTab, '');
+  assert.ok(beforeMutation.result.backupId);
+  assert.equal(beforeMutation.events.some(e => e.startsWith('clear:') || e.startsWith('write:')), false);
+
+  const afterMutation = runImportFixture({ failAudit: 'DATABASE_IMPORT_TABLE_COMPLETED' });
+  assert.equal(afterMutation.result.uncertain, true);
+  assert.equal(afterMutation.result.attemptedTab, 'Users');
+  assert.match(afterMutation.result.message, /DO NOT RETRY/);
+
+  const finalAudit = runImportFixture({ failAudit: 'DATABASE_IMPORT_COMPLETED' });
+  assert.equal(finalAudit.result.uncertain, true);
+  assert.equal(finalAudit.result.completedTabs.length, 25);
+  assert.equal(finalAudit.result.persistenceStage, 'FINAL_AUDIT');
+});
+
+test('partial-failure journal write failure is returned as an explicit recovery warning', () => {
+  const { result } = runImportFixture({ failTab: 'Projects', failAudit: 'DATABASE_IMPORT_PARTIAL_FAILURE' });
+  assert.equal(result.uncertain, true);
+  assert.equal(result.journalWritten, false);
+  assert.ok(result.backupUrl);
 });
