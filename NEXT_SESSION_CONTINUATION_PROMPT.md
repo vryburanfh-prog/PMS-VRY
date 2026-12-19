@@ -1899,3 +1899,17 @@ Preserve these findings:
 
 **Next concrete action:** audit Weekly Reports and report builder/export consumers, then PMO Digest/Snapshot and JSON snapshot writers/readers. Complete the field-level reader/writer matrix before remediation decisions. Do not run any backup, import, restore, Start Fresh or live operation.
 
+## WP-SI02 Weekly Report / Digest / Snapshot audit checkpoint — 2026-12-19
+
+Read `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md` and the newest sections of the coverage matrix and master relationship audit.
+
+Preserve:
+- Weekly Report alias normalization exists in primary read and Project Overview, but module report export returns raw rows.
+- Weekly Report server percentage bounds and mutation failure recovery are incomplete.
+- Progress & Weekly Reports returns WBS lookups under Progress.view without explicit WBS_Schedule.view.
+- Digest builder propagates source permission errors; direct email dispatch accepts caller-supplied text without source permission revalidation and sends before audit.
+- Trigger config may be persisted before trigger creation, hour 0 becomes 8, and scheduled sends are not audited.
+- Snapshot/Escalation existing headers are not validated; read errors become empty arrays; append/update-before-audit has no recovery; snapshot idempotency is absent.
+
+**Next concrete action:** complete remaining report/export and JSON snapshot consumers, then produce the full relationship matrix and consolidated evidence-backed remediation decision package. Do not implement source/schema changes during audit.
+
