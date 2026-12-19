@@ -260,3 +260,21 @@ The remaining source trace confirms the following additional findings:
 - Preserve the existing authorization and source permission gates in each composite consumer; shared calculations must not widen data access.
 
 **Audit boundary:** source inspection only. No live Project, Financial_Monitoring, Weekly_Reports or PMO_Snapshots rows were read or modified. No application source/schema change or runtime result is claimed.
+
+## 15. Schema migration and restore compatibility gate (2026-12-19)
+
+| ID | Finding | Status / implementation constraint |
+|---|---|---|
+| SI03-G34 | `PMS_DATABASE_SCHEMA_HEADERS_` and `validatePMSDatabaseSchema_()` define and enforce exact ordered headers. The 28-tab restore preflight also requires both source and destination headers to match the current manifest exactly, with identical count and order. The existing `runPMSecurityMigration_()` helper appends missing columns to the end of selected sheets and creates a Drive backup before mutation. | Confirmed. A new schema version cannot be introduced by changing the manifest alone. All added fields must be appended to ordered headers and migration arrays; old-schema restore requires a version-aware compatibility transform and preview, not relaxed header validation. Do not run the live migration helper as part of this source-only work. |
+
+### Migration/restore implications
+
+- Current schema version is 2. An additive field change requires an explicit versioned schema transition and exact ordered-header updates.
+- The existing migration routine is a mutating operation with a Drive backup side effect; it is not a source-only test and must not be executed under current exclusions.
+- The current restore preflight builds row objects and write plans only after exact header checks. Supporting older source workbooks requires a deterministic legacy-header recognizer and explicit mapping that appends blank values for new fields while preserving every existing source value and order.
+- Unknown/extra source columns must remain blocked or explicitly classified; do not silently discard user data.
+- Destination schema validation must remain strict. Compatibility belongs in the explicit source-version mapping layer, not in weakened current-schema checks.
+- Import/restore validation must apply new enum, numeric, quantity/UOM and evidence rules after the version mapping, while retaining all existing 28-tab relationship checks.
+- Test schema-v2→current restore mapping using in-memory fixtures only. Do not access or mutate live Sheets/Drive.
+
+No migration or restore was executed.
