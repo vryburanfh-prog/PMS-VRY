@@ -601,7 +601,7 @@ Added three bounded failure-audit controls. (1) A failed initial `Progress_Metho
 - WBS-LEAF-04 is now **Done — source-level targeted alignment**. WBS-LEAF-05 remains In Progress for broader regression/reconciliation. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07.
 - Browser/keyboard/mobile acceptance, Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid service, destructive test and production mutation were not performed. User-reserved operational acceptance remains Not Tested.
 
-**Next concrete action:** obtain explicit approval for the seven additive fields and compatibility rules in `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`; until then, continue design review only and do not change schema or progress behavior.
+**Next concrete action:** complete the remaining source-to-consumer audit, verify all approval/baseline partial-failure paths, run the final regression set and prepare the WP-SI03 exit gate. Seven-field schema/API approval was recorded on 2026-12-20; implementation is underway.
 
 
 ## 2026-12-19 — WBS-LEAF-05 Progress Log parent integrity and cross-Module reconciliation
@@ -1524,7 +1524,7 @@ Created `WP-SI02_EXIT_GATE_AUDIT.md` after the approved D01–D16 source impleme
 
 ## WP-SI02 follow-up proposals — 2026-12-19
 
-Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` for separate decisions D17 (full 28-tab application-owned restore) and D18 (scoped CSV key/read-availability contract, SI02-F20). Both are draft-only and require explicit approval before implementation. WP-SI02 remains In Progress; external/manual workbook consumer usage remains Unknown.
+D17 (full 28-tab application-owned restore) and D18 (strict scoped CSV key/read-availability contract) were approved and implemented at source level. External consumer inventory confirmed no Excel workbooks, external scripts/automations, external dashboards/reports, manual copying/reporting or external Roles/Import_Export_History consumers. WP-SI02 is formally CLOSED; see `WP-SI02_EXIT_GATE_AUDIT.md`.
 
 
 ## WP-SI02 D17 / D18 implementation checkpoint — 2026-12-19
@@ -1553,7 +1553,7 @@ Live Google Sheets/Drive, Apps Script runtime, browser, identity/role and produc
 
 ## WP-SI03 source discovery checkpoint — 2026-12-19
 
-WP-SI03 is In Progress. Initial source discovery and the first Schedule Rule & Consumer Matrix are recorded in WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md. Confirmed findings include inclusive calendar-day duration, signed calendar-day schedule variance, Task forecast-to-baseline persistence fallback, Gantt quick-edit forecast defaulting, Forecast_Start_Date UI omission, decimal dependency lag write/read mismatch, timezone-sensitive Gantt tick formatting, duration override validation gaps and divergent date-sensitive timezone choices across consumers. These are source-observed findings, not yet approved behavioral changes. No application source has changed under WP-SI03. Next: complete the writer/reader and import/report trace, then finalize intended schedule semantics before proposing code changes.
+WP-SI03 is In Progress. Initial source discovery and the first Schedule Rule & Consumer Matrix are recorded in WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md. Confirmed findings include inclusive calendar-day duration, signed calendar-day schedule variance, Task forecast-to-baseline persistence fallback, Gantt quick-edit forecast defaulting, Forecast_Start_Date UI omission, decimal dependency lag write/read mismatch, timezone-sensitive Gantt tick formatting, duration override validation gaps and divergent date-sensitive timezone choices across consumers. These were source-observed findings. The approved WP-SI03 progress/schema contract is now implemented at source level; findings G01–G40 include corrections and remaining exit checks. See the 2026-12-20 checkpoint below.
 
 
 WP-SI03 source-discovery has expanded through SI03-G17. The rule matrix now includes Project-level date defaults/projections and import/restore preflight parity. Confirmed source observations include project forecast-to-contract fallback, Project Actual date omissions in Overview/Client Presentation, WBS date-pair order not checked by import/restore, negative duration values not rejected by generic preflight, decimal lag accepted by writes/preflight but rejected by read projection, and Gantt timezone-sensitive tick labels. All remain audit findings; no code change authorized yet.
