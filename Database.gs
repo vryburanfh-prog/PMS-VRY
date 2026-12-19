@@ -1140,9 +1140,7 @@ function runPMSecurityMigration_() {
       const hasActiveAssignment = currentAssignments.some(function (a) {
         const matches = (uid && String(a.User_ID || '').trim() === uid) ||
           (email && String(a.User_Email || '').trim().toLowerCase() === email);
-        const status = String(a.Assignment_Status || 'Active').trim().toLowerCase();
-        const flag = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-        return matches && flag && !['inactive', 'revoked', 'removed', 'false', '0'].includes(status);
+        return matches && isProjectAssignmentActive_(a);
       });
       if (hasActiveAssignment) return;
       let legacyIds = u.Assigned_Project_IDs || '';
@@ -1174,7 +1172,7 @@ function runPMSecurityMigration_() {
 
     (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
       const u = usersByEmail[String(a.User_Email || '').trim().toLowerCase()] || {};
-      const active = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
+      const active = isProjectAssignmentActive_(a);
       fillBlankFields(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a, {
         User_ID: u.User_ID || '', Assigned_Role: a.Project_Role || u.Role_Name || '',
         Assignment_Status: active ? 'Active' : 'Inactive',
