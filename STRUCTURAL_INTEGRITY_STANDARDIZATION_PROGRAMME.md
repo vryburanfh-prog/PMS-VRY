@@ -337,3 +337,8 @@ Project Register currently permits direct edits to Projects.Overall_Planned_Prog
 ## Progress-method naming normalization — 2026-12-19
 
 The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
+
+
+## WP-SI01 consolidated register and CI evidence — 2026-12-19
+
+The consolidated source-of-truth, reader/writer, calculation, mutation/recovery, defect and uncertainty register is now `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`. Schema version 2 CI evidence is valid: run #23 (ID `50433255326`) at `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, 8 passed / 0 failed; current manifest, test and workflow blob SHAs are identical to the tested checkout. Earlier wording that current-version CI was pending is superseded. WP-SI01 remains In Progress due to unresolved critical/high source-contract and policy items.
