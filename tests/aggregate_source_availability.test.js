@@ -45,7 +45,8 @@ function sheetReader(sheetExists, readRows) {
     resolvePhase10TabName_: kind => kind === 'procurement' ? 'Procurement_Logistics' : 'Financial_Monitoring',
     resolvePhase14TabName_: kind => kind === 'procurement' ? 'Procurement_Logistics' : 'Financial_Monitoring',
     resolvePhase18TabName_: () => 'Escalations',
-    resolvePhase19TabName_: () => 'PMO_Snapshots'
+    resolvePhase19TabName_: () => 'PMO_Snapshots',
+    assertAncillarySheetHeaders_: () => true
   };
 }
 
