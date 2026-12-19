@@ -6054,7 +6054,8 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
 function resolvePhase15TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'projects') return tabs.PROJECTS || 'Projects';
-  if (kind === 'sub_wbs') return tabs.SUB_WBS || 'Activityt=';
+  if (kind === 'sub_wbs') return tabs.SUB_WBS || 'Activity';
+  if (kind === 'tasks') return tabs.ACTIVITIES || 'Task';
   if (kind === 'milestones') return tabs.MILESTONES || 'Milestones';
   if (kind === 'deliverables') return tabs.DELIVERABLES || 'Deliverables';
   if (kind === 'permits') return tabs.PERMITS || 'Permits';
@@ -6065,14 +6066,15 @@ function resolvePhase15TabName_(kind) {
 function safePhase15Rows_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
-    if (!ss || !ss.getSheetByName(sheetName)) return [];
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
+    if (!ss.getSheetByName(sheetName)) throw new Error('Required database table is missing: ' + sheetName);
     return getTableRecords_(sheetName).map(r => {
       const copy = Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
   } catch (e) {
-    return [];
+    throw new Error('Schedule Risk source unavailable [' + sheetName + ']: ' + String(e && e.message || e));
   }
 }
 
@@ -6096,8 +6098,9 @@ function isPhase15CompletedStatus_(statusVal) {
 }
 
 /**
- * Scans Sub_WBS tasks, Milestones, Deliverables, and Permits across accessible
- * projects for overdue and upcoming deadlines.
+ * Scans schema-v2 Activity, Task, Milestone, Deliverable and Permit deadlines.
+ * Distinct deliverable/permit dates remain separate risk events; baseline dates
+ * are used only as labelled fallbacks when a forecast date is absent.
  */
 
 function apiGetScheduleRiskData(activeProjectId, options) {
@@ -6117,9 +6120,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     const pKey = String(p.Project_ID || '').trim();
     if (!pKey) return;
     projectMap[pKey] = p.Project_Name || pKey;
-    if (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey)) {
-      visibleIds.add(pKey);
-    }
+    if (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey)) visibleIds.add(pKey);
   });
 
   const now = new Date();
@@ -6128,90 +6129,83 @@ function apiGetScheduleRiskData(activeProjectId, options) {
 
   const sources = [
     {
-      kind: 'Activity',
-      label: 'WBS Task',
-      rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
-      idField: 'Sub_WBS_ID',
-      titleField: 'Task_Name',
-      dateFields: ['Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date'],
-      statusField: 'Status'
+      kind: 'Activity', label: 'Activity', rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
+      idField: 'Sub_WBS_ID', titleField: 'Activity_Name',
+      dateEvents: [{ field: 'Forecast_Finish_Date', type: 'Forecast Finish' }, { field: 'Baseline_Finish_Date', type: 'Baseline Finish', fallback: true }],
+      actualField: 'Actual_Finish_Date', statusField: 'Status'
     },
     {
-      kind: 'Milestones',
-      label: 'Milestone',
-      rows: safePhase15Rows_(resolvePhase15TabName_('milestones')),
-      idField: 'Milestone_ID',
-      titleField: 'Milestone_Name',
-      dateFields: ['Target_Date', 'Due_Date', 'Planned_Date', 'Milestone_Date'],
-      statusField: 'Status'
+      kind: 'Task', label: 'Task', rows: safePhase15Rows_(resolvePhase15TabName_('tasks')),
+      idField: 'Activity_ID', titleField: 'Activity_Name',
+      dateEvents: [{ field: 'Forecast_Finish_Date', type: 'Forecast Finish' }, { field: 'Baseline_Finish_Date', type: 'Baseline Finish', fallback: true }],
+      actualField: 'Actual_Finish_Date', statusField: 'Status'
     },
     {
-      kind: 'Deliverables',
-      label: 'Deliverable',
-      rows: safePhase15Rows_(resolvePhase15TabName_('deliverables')),
-      idField: 'Deliverable_ID',
-      titleField: 'Deliverable_Name',
-      dateFields: ['Due_Date', 'Target_Date', 'Submission_Date', 'End_Date'],
-      statusField: 'Status'
+      kind: 'Milestones', label: 'Milestone', rows: safePhase15Rows_(resolvePhase15TabName_('milestones')),
+      idField: 'Milestone_ID', titleField: 'Milestone_Name',
+      dateEvents: [{ field: 'Forecast_Date', type: 'Forecast Date' }, { field: 'Baseline_Date', type: 'Baseline Date', fallback: true }],
+      actualField: 'Actual_Date', statusField: 'Milestone_Status'
     },
     {
-      kind: 'Permits',
-      label: 'Permit',
-      rows: safePhase15Rows_(resolvePhase15TabName_('permits')),
-      idField: 'Permit_ID',
-      titleField: 'Permit_Name',
-      dateFields: ['Target_Date', 'Expiry_Date', 'Due_Date', 'Application_Deadline'],
-      statusField: 'Status'
+      kind: 'Deliverables', label: 'Deliverable', rows: safePhase15Rows_(resolvePhase15TabName_('deliverables')),
+      idField: 'Deliverable_ID', titleField: 'Deliverable_Name',
+      dateEvents: [
+        { field: 'Internal_Submission_Date', type: 'Internal Submission' },
+        { field: 'Client_Submission_Date', type: 'Client Submission' }
+      ],
+      statusField: 'General_Status', secondaryStatusField: 'Approval_Status'
+    },
+    {
+      kind: 'Permits', label: 'Permit', rows: safePhase15Rows_(resolvePhase15TabName_('permits')),
+      idField: 'Permit_ID', titleField: 'Permit_Name',
+      dateEvents: [
+        { field: 'Expected_Approval_Date', type: 'Expected Approval', actualField: 'Actual_Approval_Date' },
+        { field: 'Expiration_Date', type: 'Expiration' }
+      ],
+      statusField: 'Permit_Status'
     }
   ];
 
   const items = [];
-
   sources.forEach(src => {
     src.rows.forEach(r => {
       const rPid = String(r.Project_ID || '').trim();
       if (!rPid || !visibleIds.has(rPid)) return;
-
-      const status = String(r[src.statusField] || r.Approval_Status || 'In Progress').trim();
+      const status = String(r[src.statusField] || r[src.secondaryStatusField] || 'In Progress').trim();
       if (isPhase15CompletedStatus_(status)) return;
-
-      let targetDate = null;
-      let rawDateStr = '';
-      for (let i = 0; i < src.dateFields.length; i++) {
-        const df = src.dateFields[i];
-        if (r[df]) {
-          rawDateStr = String(r[df]).trim();
-          targetDate = parsePhase15Date_(r[df]);
-          if (targetDate) break;
-        }
-      }
-      if (!targetDate) return;
-
-      const diffDays = Math.round((targetDate.getTime() - today.getTime()) / 86400000);
-      let riskLevel = '';
-      if (targetDate.getTime() < today.getTime()) {
-        riskLevel = 'OVERDUE';
-      } else if (targetDate.getTime() <= cutoff.getTime()) {
-        riskLevel = 'DUE_SOON';
-      } else {
-        return;
-      }
-
       const recId = String(r[src.idField] || '').trim();
       const recTitle = String(r[src.titleField] || r.Title || r.Description || src.label).trim();
-
-      items.push({
-        riskLevel: riskLevel,
-        source: src.kind,
-        label: src.label,
-        projectId: rPid,
-        projectName: projectMap[rPid] || rPid,
-        isFocus: Boolean(pid && rPid === pid),
-        recordId: recId,
-        title: (recId ? recId + ': ' : '') + recTitle,
-        dueDate: rawDateStr,
-        daysDelta: diffDays,
-        status: status
+      const events = src.dateEvents.filter(event => {
+        if (event.fallback && src.dateEvents.some(primary => !primary.fallback && r[primary.field])) return false;
+        if (event.actualField && r[event.actualField]) return false;
+        if (src.actualField && r[src.actualField]) return false;
+        return Boolean(r[event.field]);
+      });
+      events.forEach(event => {
+        const targetDate = parsePhase15Date_(r[event.field]);
+        if (!targetDate) {
+          throw new Error('Schedule Risk contains an invalid populated date: ' + src.kind + '.' + event.field + ' (' + (recId || 'unknown record') + ').');
+        }
+        const diffDays = Math.round((targetDate.getTime() - today.getTime()) / 86400000);
+        const riskLevel = targetDate.getTime() < today.getTime() ? 'OVERDUE'
+          : (targetDate.getTime() <= cutoff.getTime() ? 'DUE_SOON' : '');
+        if (!riskLevel) return;
+        items.push({
+          riskLevel: riskLevel,
+          source: src.kind,
+          label: src.label,
+          deadlineType: event.type,
+          dateField: event.field,
+          projectId: rPid,
+          projectName: projectMap[rPid] || rPid,
+          isFocus: Boolean(pid && rPid === pid),
+          recordId: recId,
+          title: (recId ? recId + ': ' : '') + recTitle + ' — ' + event.type,
+          dueDate: String(r[event.field]).trim(),
+          daysDelta: diffDays,
+          status: status,
+          approvalStatus: src.secondaryStatusField ? String(r[src.secondaryStatusField] || '').trim() : ''
+        });
       });
     });
   });
