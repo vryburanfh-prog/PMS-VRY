@@ -153,3 +153,18 @@ The current schema and source support aggregate budget, actual expenditure/spend
 - Future measurement-policy and financial baseline metadata must be versioned and additive, with old records readable unchanged.
 
 No application source or schema change is made by this compatibility update.
+
+## 9. Schema-version and restore compatibility constraint
+
+SI03-G34 confirms that the current schema manifest and restore preflight require exact ordered headers on both source and destination. The existing migration helper appends missing columns and creates a Drive backup before changing a workbook.
+
+Required target behavior:
+- Keep current destination schema validation strict.
+- Append new fields to the end of each affected ordered header list and matching migration contract.
+- Introduce an explicit schema version transition.
+- Recognize approved older source versions and map them deterministically to the current schema during restore preview, adding blank values only for newly introduced fields.
+- Preserve every old field and value; block unknown/unclassified source columns rather than silently dropping them.
+- Run the complete existing relationship and data validation against the mapped current-schema rows.
+- Do not execute the live migration helper or any restore in this workstream.
+
+The current schema-v2 source must remain readable and restorable after a future additive migration.
