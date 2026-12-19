@@ -262,3 +262,33 @@ Complete the cross-consumer writer/reader trace for all 421 fields, prioritizing
 
 **WP-SI02 remains In Progress.** No live Sheet/runtime/browser/identity/import/restore/public-token test, migration, deployment, merge, paid service or destructive operation occurred.
 
+## 14. Cross-consumer audit — first focused pass (2026-12-19)
+
+The first focused consumer trace covered generic Project Controls, Team_Workload, Client Presentations and PMO Snapshots. Detailed evidence is recorded in the dedicated contracts and consolidated coverage matrix.
+
+### Project Controls / Team_Workload
+
+- Registry WBS relationship metadata is not enforced by the generic server save API.
+- Generic registry save copies caller payload fields without a server-owned field allowlist; UI fields are not an API boundary.
+- Save paths perform existing-record lookup/ownership checks before permission authorization; delete paths authorize before lookup.
+- Generic create/update/delete lack the Phase 10-style mutation lock/compensation path; physical delete precedes audit write.
+- Server requiredness/enums/date/numeric/status validation is incomplete; Risk Probability/Impact defaults invalid values to 3.
+- Team_Workload does not validate WBS parent chains or allocation finite/integer/upper bounds/date order/status enum.
+- Registry/workload renderers interpolate data into HTML without consistent encoding; Repository URL is inserted into href without a URL protocol allowlist at the rendering sink.
+- No dedicated Project Controls or Team_Workload CRUD regression suite exists in the current test inventory.
+
+These are source-level findings, not a runtime incident or an approved change. Do not alter behavior within the audit phase.
+
+### Corrected Client Presentation / PMO Snapshot findings
+
+Fresh source and test inspection supersedes the earlier preliminary claims:
+- Client Presentation sanitizer recursively removes rawMetrics and speaker/presenter notes at generation and public-read boundaries; blank/non-PUBLISHED states are rejected; current Presentation.html has no notes UI.
+- PMO Snapshot scope filter restricts PORTFOLIO/blank snapshots to global viewers and project snapshots to visible assigned projects.
+- Snapshot/Escalation audit entries use their own row IDs.
+
+Regression evidence: `tests/client_presentation_public_sanitization.test.js` and `tests/pmo_snapshot_scope.test.js`. Remaining concerns are existing ancillary-header reconciliation, Client Presentation generation audit gap/second-resolution Deck_ID, and Snapshot append/audit partial-failure handling. See `WP-SI02_REPORTING_FINANCIAL_ANCILLARY_FIELD_CONTRACT.md`.
+
+### Next bounded audit action
+
+Continue the cross-consumer trace with import/export/backup/restore and JSON snapshot paths, then weekly report/report-builder/export and digest/snapshot readers. Reconcile each physical field with every writer/reader and preserve unknown external/manual uses as Uncertain. No schema/API/source remediation is authorized by this audit.
+
