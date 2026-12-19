@@ -781,3 +781,10 @@ User-requested investigation: inspect the existing Administrator PMO Tools Datab
 - Existing full database export is a whole-spreadsheet copy; existing Start Fresh is a separate destructive reset and remains excluded.
 
 Target alignment to evaluate after full field/API audit: a code-defined ordered schema manifest should drive blank-template generation and read-only validation; existing PMO Tools should be reused as the entry point; imports should have complete preflight/preview and explicit failure-recovery design. No implementation until WP-SI01/WP-SI02 evidence and separate approval gates are satisfied.
+
+
+### WP-SI01 implementation checkpoint — provisional schema manifest
+
+The current branch maps `Main_WBS`, `Sub_WBS`, and `Activities_Schedule` logical constants to physical tabs `Module`, `Activity`, and `Task`, respectively. The uploaded sample workbook contains all 25 configured tabs plus four unconfigured tabs (`Escalations`, `Client_Presentations`, `Roles`, `Import_Export_History`). Earlier missing-tab findings were based on stale source and are superseded.
+
+A first, bounded implementation is now committed: `DatabaseSchema.gs` defines ordered headers for the 25 configured tabs; the template-copy API now generates a new blank spreadsheet from that manifest. A read-only validator helper reports structural differences without changing data. This is a provisional header baseline only; field semantics and full source-consumer reconciliation remain open. No live database reconciliation or import behavior change is included.
