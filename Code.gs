@@ -6301,9 +6301,10 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
   assertPrivilegedManagementRole_(targetPid || null);
   var ctx = assertPermission_('Projects', 'edit', targetPid || null);
 
+  // Validate every source-module permission before creating or mutating the snapshot sheet.
+  var metrics = computePhase19CurrentMetrics_(targetPid);
   var sheet = ensurePhase19Sheet_();
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var metrics = computePhase19CurrentMetrics_(targetPid);
 
   var now = new Date();
   var tz = Session.getScriptTimeZone() || 'UTC';
