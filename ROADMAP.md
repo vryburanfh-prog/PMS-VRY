@@ -1363,3 +1363,17 @@ WP-SI01 is complete at source level (223/223 consolidated tests; SI-D01–SI-D13
 
 WP-SI02 — WBS & Database Structural Integrity — is the next approved package. Audit/classification only; preserve existing headers/data and do not make schema changes without separate explicit approval. WP-SI03–WP-SI06 remain Not Started.
 
+## WP-SI02 kickoff — 2026-12-19
+
+**WP-SI01:** Complete at source level (Consolidated Source Regression #2: 223/223; run 50480503649). Live Sheets, Apps Script runtime, browser and identity/role acceptance remain Pending User Acceptance.
+
+**WP-SI02 — WBS & Database Structural Integrity:** In Progress; audit/classification only. See `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
+
+Initial baseline:
+- Code manifest: 28 tabs / 421 ordered headers; DB_CONFIG: 25 required core tabs; three optional lazy-created application-owned tabs.
+- Supplied sample workbook: 29 tabs / 424 nonblank headers / 514 non-empty data rows. It contains all 25 configured tabs plus Escalations and Client_Presentations; optional PMO_Snapshots is absent; Roles and Import_Export_History are workbook-only/uncertain.
+- Per-tab header counts match for the 27 shared tabs, but exact ordered header-name comparison is still pending.
+- `Task.Sub_Sub_WBS_ID` has no literal application/test reference outside the schema manifest; keep it Uncertain pending dynamic/external/legacy review.
+- `Projects.WBS_Hierarchy_Depth`, generic WBS parent metadata, dependency mirrors, User assignment aliases and Weekly Report historical aliases require explicit field-level contract classification.
+
+No schema change, header change, migration, historical rewrite, live workbook operation, deployment, merge or paid service is authorized. Next: exact header comparison and core WBS field/relationship inventory. WP-SI03–WP-SI06 remain Not Started; the six-package sequence is unchanged.
