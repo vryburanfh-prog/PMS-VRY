@@ -79,3 +79,13 @@ This matrix consolidates the relationship edges described by the six field-contr
 ## 5. Validation boundary
 
 This is a source-observed first-pass relationship matrix based on repository code, source tests, the schema-v2 manifest and the supplied sample workbook. It does not assert live-row validity or external/manual consumer completeness. No live Sheet, runtime, browser, identity, import, restore, public token, migration, deployment, merge, paid service or destructive test occurred.
+
+## 6. Additional consumer-parity findings
+
+The first-pass relationship matrix has been reconciled with the Schedule Risk/aggregate reader paths:
+- Schedule Risk date/status field names do not align with current Activity, Milestones, Deliverables and Permits schema contracts; Task is not included as a source table.
+- Procurement open-item alert uses Delivery_Status, while the physical schema retains distinct Manufacturing_Status and Logistics_Status; no alias is approved.
+- Phase 11/14/15/18/19/12 safe readers turn read/schema exceptions into empty arrays, which can create false zero-count aggregate outputs.
+- Project Overview and Portfolio use the current schema names and source permissions; their direct read failures generally propagate.
+Detailed evidence and proposed decisions are in `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
