@@ -3214,3 +3214,12 @@ The user explicitly approved both D17 and D18. Read `WP-SI02_EXIT_GATE_AUDIT.md`
 **Source/mock verification at checkpoint `606693af12dc5ecf1a526373c57b32ac4e19664d`:** WP-SI02 run 50493238453 (126/126); Database Import Preflight run 50493238509 (14/14); WP-SI01 Consolidated run 50493238477 (230/230); Project Progress/Client Presentation Security 50493238441; WBS Consumer Parity 50493238408; WBS Leaf 50493238375; Dependency/Archive Recovery 50493238366; Weekly Report Contract 50493238473 — all successful.
 
 No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps Script runtime, browser/identity acceptance, triggers, email, deployment or merge occurred. External/manual workbook consumers remain Unknown. Keep WP-SI02 In Progress and do not start WP-SI03 until a formal WP-SI02 exit decision or explicit sequence change. Continue on `pms-modernization/workspace-actions-and-compact-forms`, free tools only.
+
+
+
+## WP-SI02 external consumer review update — 2026-12-19
+
+- User-confirmed no known external consumers: no external Excel workbooks, scripts/automations, dashboards/reports, manual copying/reporting, or external use of workbook-only `Roles` / `Import_Export_History`. No additional details supplied.
+- Bounded source inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` covered all six core application source/UI files. Spreadsheet I/O is in Apps Script server files; HTML delegates through server APIs; no application I/O path for the two workbook-only tabs was found.
+- D17/D18 are approved and implemented at source/mock level (28 application tabs / 421 ordered fields; strict four-key CSV contract). Historical statements that D10/F20 remain open are superseded.
+- WP-SI02 awaits formal exit-gate decision. No live Sheets/Drive, runtime/browser/identity acceptance, deployment or merge occurred. WP-SI03 has not started.
