@@ -514,7 +514,8 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const method = normalizeProgressMethod_(project && project.Progress_Method);
   const rollupBasis = getProjectRollupWeightBasis_(project);
   const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
-  const weightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights' : method;
+  const weightMethod = method;
+  const projectWeight = function(item, isActivity) { return getProjectRollupWeight_(item, isActivity, rollupBasis, weightMethod); };
   const validation = validateTaskParentChain_(
     String(project && project.Project_ID || '').trim(),
     mainWbsList || [],
@@ -543,12 +544,13 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const activityWeightById = Object.create(null);
   const activityProgressById = Object.create(null);
   const subProgressById = Object.create(null);
-  const basisTotal = mains.reduce(function (sum, item) { return sum + getWbsProgressWeight_(item, false, weightMethod); }, 0);
+  const basisTotal = mains.reduce(function (sum, item) { return sum + projectWeight(item, false); }, 0);
+  if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && mains.length && basisTotal <= 0) throw new Error('Project has no positive total technical Module weight. Assign comparable positive WBS_Weight values before recalculation.');
   mains.forEach(function (main) {
     const mainId = String(main.Main_WBS_ID || '').trim();
     const mainWeight = useManualWeights
       ? Math.max(0, Number(main.WBS_Weight) || 0)
-      : (basisTotal > 0 ? getWbsProgressWeight_(main, false, weightMethod) / basisTotal * 100 : 0);
+      : (basisTotal > 0 ? projectWeight(main, false) / basisTotal * 100 : 0);
     mainWeightById[mainId] = mainWeight;
 
     const childSubs = subs.filter(function (sub) { return String(sub.Parent_Main_WBS_ID || '').trim() === mainId; });
@@ -558,8 +560,9 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     const peerTotal = peers.reduce(function (sum, peer) {
       return sum + (useManualWeights
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
-        : getWbsProgressWeight_(peer.item, peer.isActivity, weightMethod));
+        : projectWeight(peer.item, peer.isActivity));
     }, 0);
+    if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && peers.length && peerTotal <= 0) throw new Error('Module ' + mainId + ' has no positive total technical WBS weight. Assign comparable positive sibling weights before recalculation.');
     peers.forEach(function (peer) {
       const rawWeight = useManualWeights
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
@@ -580,8 +583,9 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
         const taskTotal = childTasks.reduce(function (sum, task) {
           return sum + (useManualWeights
             ? Math.max(0, Number(task.Activity_Weight) || 0)
-            : getWbsProgressWeight_(task, true, weightMethod));
+            : projectWeight(task, true));
         }, 0);
+        if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && childTasks.length && taskTotal <= 0) throw new Error('Activity ' + subId + ' has no positive total technical Task weight. Assign comparable positive Activity_Weight values before recalculation.');
         childTasks.forEach(function (task) {
           const taskId = String(task.Activity_ID || '').trim();
           const taskWeight = useManualWeights
@@ -695,6 +699,19 @@ function getEffectiveProgressWeightBasis_(item, isActivity, method) {
   return weight > 0 ? weight : 1;
 }
 
+function getProjectRollupWeight_(item, isActivity, rollupBasis, legacyMethod) {
+  const field = isActivity ? 'Activity_Weight' : 'WBS_Weight';
+  if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL || rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL) {
+    const raw = item && item[field];
+    if (raw === '' || raw === null || raw === undefined || !Number.isFinite(Number(raw)) || Number(raw) < 0) {
+      throw new Error(String(field) + ' must be a finite, non-negative approved weight for ' +
+        String(item && (item.Activity_ID || item.Sub_WBS_ID || item.Main_WBS_ID) || 'the WBS record') + '.');
+    }
+    return Number(raw);
+  }
+  return getEffectiveProgressWeightBasis_(item, isActivity, legacyMethod);
+}
+
 /**
  * One parent-chain validator for roll-up, Overview and Gantt. A blank
  * Sub_WBS_ID is a valid direct Module->Task link. A nonblank invalid,
@@ -780,7 +797,8 @@ function recalculateProjectProgressEngine_(projectId) {
   const method = normalizeProgressMethod_(project.Progress_Method);
   const rollupBasis = getProjectRollupWeightBasis_(project);
   const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
-  const weightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights' : method;
+  const weightMethod = method;
+  const getProjectWeight = (item, isActivity) => getProjectRollupWeight_(item, isActivity, rollupBasis, weightMethod);
 
   const parentValidation = validateTaskParentChain_(
     pid,
@@ -882,7 +900,7 @@ function recalculateProjectProgressEngine_(projectId) {
   }
 
   // Keep the existing Progress_Method weight basis unchanged for all other methods.
-  const getItemWeight = (item, isActivity) => getEffectiveProgressWeightBasis_(item, isActivity, weightMethod);
+  const getItemWeight = (item, isActivity) => getProjectWeight(item, isActivity);
 
 const computeWeightedAvg = (items, isActivity) => {
     if (!items || !items.length) return null;
@@ -902,7 +920,10 @@ const computeWeightedAvg = (items, isActivity) => {
       actualWeighted += aPct * w;
     });
 
-    if (weightSum <= 0) return { planned: 0, actual: 0 };
+    if (weightSum <= 0) {
+      if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && items.length) throw new Error('Technical WBS weight denominator is zero. Assign at least one positive comparable sibling weight.');
+      return { planned: 0, actual: 0 };
+    }
     return {
       planned: Number((plannedWeighted / weightSum).toFixed(2)),
       actual: Number((actualWeighted / weightSum).toFixed(2))
