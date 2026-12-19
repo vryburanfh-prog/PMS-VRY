@@ -3293,3 +3293,17 @@ The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared fo
 - Seven-field schema/API proposal: `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`; awaits explicit approval. No progress-measurement or schema behavior change has been implemented. LOE is reserved/disabled; full EVM is a later data-model increment.
 - Latest source map G36 confirms Project, Activity, Task and Progress_Updates writers/forms, baseline capture, schema migration and restore preflight all require coordinated changes. No partial field-only change is safe.
 - Next: continue technical review or request approval for the seven fields. Do not change schema/API/UI/progress behavior before approval. WP-SI04 remains blocked.
+
+## WP-SI03 source implementation checkpoint — 2026-12-20
+
+- Programme owner approval for the seven-field schema/API contract recorded 2026-12-20.
+- Schema v3 source: 28 application-owned tabs / 428 ordered fields; additive migration entries and exact schema-v2 restore adapter implemented. No live spreadsheet migration/restore.
+- New fields wired: Projects.Rollup_Weight_Basis; Activity.Progress_Measurement_Method, Target_Quantity, Actual_Quantity, Unit_Of_Measure; Task.Progress_Measurement_Method; Progress_Updates.Evidence_Reference.
+- Legacy compatibility: blank new fields remain legacy; existing Progress_Method semantics preserved for legacy projects. No historical rows auto-populated.
+- Progress APIs/forms: quantity, manual percentage and binary Task milestone validation; evidence-backed submission; approval-only application; Log_Date retained as accomplishment status date.
+- Roll-up: technical weights use raw comparable WBS weights with positive sibling denominators; manual weights are validated to 100% per parent. Existing weight changes require approval and baseline revision; manual weight edits are staged until explicit recalculation.
+- Baselines: progressConfiguration metadata records Progress_Method, Rollup_Weight_Basis, status date and calculation contract version. Policy changes capture a baseline revision. Uncertain baseline outcomes return DO NOT RETRY guidance.
+- Consumers: Project Overview, WBS, Gantt, Progress Log and Client Presentation use effective progress. Measured progress is read-only in direct edit paths; privileged manual corrections require reason/evidence and audit.
+- EVM is not calculated; PV/EV/AC time-phased WBS source is not present. LOE remains disabled.
+- SI03 findings G01–G40. Regression suite evidence is in ROADMAP.md and the authoritative current-state banner.
+- Remaining: final source-to-consumer audit, check for residual raw progress consumers, final test checkpoint and formal SI03 exit. Live Sheets/Drive, Apps Script runtime/browser/identity acceptance, deployment, merge, triggers/email and destructive tests remain excluded.
