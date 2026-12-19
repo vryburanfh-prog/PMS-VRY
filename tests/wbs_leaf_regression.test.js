@@ -347,7 +347,10 @@ test('weighted roll-up calculates Task-bearing Activity and retains its last cal
 
 test('Executive portfolio Latest_Progress uses Project WBS roll-up rather than Progress Log snapshots', () => {
   const dashboard = extractFunction(code, 'apiGetExecutiveDashboardData');
-  assert.match(dashboard, /const latestProgress = Number\(p\.Overall_Actual_Progress\) \|\| 0/);
+  assert.match(dashboard, /buildProjectWbsProgressProjection_\(p, mains, activities, tasks\)/);
+  assert.match(dashboard, /calculateProjectProgressSummaryFromProjection_\(p, mains, activities, tasks, projection\)/);
+  assert.match(dashboard, /const latestProgress = progressSummary && progressSummary\.available \? progressSummary\.overallActual : null/);
+  assert.match(dashboard, /const plannedProgress = progressSummary && progressSummary\.available \? progressSummary\.overallPlanned : null/);
   assert.match(dashboard, /Progress_Logs_Count: pProg\.length/);
   assert.match(dashboard, /Latest_Progress: latestProgress/);
   assert.doesNotMatch(dashboard, /pProg\[pProg\.length - 1\].(?:Completion_Pct|Progress_Pct)/);
@@ -1240,17 +1243,27 @@ test('Task save failure audit distinguishes roll-up from execution-mode transiti
 
 
 test('Project Progress report exposes current WBS roll-up separately from historical Progress Log records', () => {
+  const reportTables = {
+    Progress_Updates: [{ Log_ID: 'LOG-1', Project_ID: 'PRJ-1', Reported_Progress_Pct: 30, Approval_Status: 'Submitted' }],
+    Module: [{ Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE' }],
+    Activity: [{ Project_ID: 'PRJ-1', Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1', Planned_Progress: 62.5, Actual_Progress: 0, WBS_Weight: 100, Is_Archived: 'FALSE' }],
+    Task: []
+  };
   const report = sourceFunction(code, 'apiGetProjectModuleReportData', {
-    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates', MILESTONES: 'Milestones' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', PROGRESS_UPDATES: 'Progress_Updates', MILESTONES: 'Milestones', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task' } },
     assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.test' }),
     findRecordRowById_: () => ({
       Project_ID: 'PRJ-1', Project_Name: 'Test Project',
-      Overall_Planned_Progress: 62.5, Overall_Actual_Progress: 48.25,
-      Progress_Method: 'Duration-Based Weighting'
+      Overall_Planned_Progress: 5, Overall_Actual_Progress: 10,
+      Progress_Method: 'Duration-Based Weighting', Rollup_Weight_Basis: 'LEGACY_COMPATIBILITY'
     }),
-    getTableRecords_: tab => tab === 'Progress_Updates'
-      ? [{ Log_ID: 'LOG-1', Project_ID: 'PRJ-1', Reported_Progress_Pct: 30, Approval_Status: 'Submitted' }]
-      : [],
+    getTableRecords_: tab => reportTables[tab] || [],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    buildProjectWbsProgressProjection_: () => ({
+      rollupWeightBasis: 'LEGACY_COMPATIBILITY',
+      mainWeightById: { 'MOD-1': 100 }, subWeightById: { 'ACT-1': 100 },
+      subProgressById: { 'ACT-1': 48.25 }, activityWeightById: {}, activityProgressById: {}, orphanTasks: []
+    }),
     normalizeRoleName_: role => role,
     Utilities: { formatDate: () => '2026-12-18 12:00' }
   });
