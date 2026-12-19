@@ -115,5 +115,5 @@ test('template generator creates a new spreadsheet from schema without reading a
   assert.equal(result.headerCount, 408);
   assert.equal(sandboxSheets.length, 27);
   assert.equal(first.name, 'Users');
-  assert.equal(sandboxSheets[1].name, 'Auth_Credentials');
+  assert.equal(sandboxSheets[1].name, 'Escalations');
 });
