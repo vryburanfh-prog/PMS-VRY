@@ -4953,7 +4953,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       container.innerHTML = `
         <div class="space-y-6 text-xs">
           <!-- KPI Strip (Deduplicated Unique People) -->
-          <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Assignments</div>
               <div class="text-lg font-bold text-slate-900 mt-0.5">${st.assignments.length}</div>
@@ -7993,11 +7993,12 @@ ${!displayedAlertCount
       const pid = res.activeProjectId || APP_STATE.selectedProjectId || '';
 
       body.innerHTML = `
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Variance</div>
             <div class="text-lg font-bold ${Number(cur.budgetVariance || 0) < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${Number(cur.budgetVariance || 0).toFixed(2)}</div>
-          </div>          <div class="p-3 bg-slate-50 rounded border border-slate-200">
+          </div>
+          <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Committed</div>
             <div class="text-lg font-bold text-indigo-700 mt-0.5">${cur.totalCommitted === null || cur.totalCommitted === undefined ? 'Unavailable' : Number(cur.totalCommitted).toFixed(2)}</div>
           </div>
