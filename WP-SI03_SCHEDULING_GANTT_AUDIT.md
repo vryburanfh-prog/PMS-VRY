@@ -278,3 +278,18 @@ The remaining source trace confirms the following additional findings:
 - Test schema-v2→current restore mapping using in-memory fixtures only. Do not access or mutate live Sheets/Drive.
 
 No migration or restore was executed.
+
+
+## 8.15 SI03-G11 source correction and regression evidence — 2026-12-19
+
+**Status:** Corrected at source level; deterministic regression passed.
+
+- `index.html` now uses `formatGanttDateLabel_(cursor)`, which formats the Date object's local year/month/day components instead of serializing local midnight to UTC with `toISOString()`.
+- Added a deterministic regression simulating local 2026-01-01 midnight whose UTC ISO serialization is 2025-12-31.
+- Source commit: `65a12d89e16eb07293fd872fcb420f2283d4b567`.
+- Regression test commit: `0e8d4e61439572353d2df237f1b5224af45e4090`.
+- WBS Leaf Regression run `50508489948`: **96 passed / 0 failed**.
+- WBS Consumer Parity Regression run `50508490004`: success.
+- WP-SI01 Consolidated Source Regression run `50508489978`: success.
+
+This is deterministic source/mock verification only. Browser rendering and actual Apps Script runtime timezone behavior remain Not Tested for the user's final acceptance stage.
