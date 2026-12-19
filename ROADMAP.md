@@ -1299,3 +1299,13 @@ This correction supersedes any immediately preceding checkpoint text that says t
 8. consolidated source-level regression
 
 The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **6 total — 0 Critical, 1 High, 5 Medium, 0 Low**. SI-D04 is High; SI-D05–SI-D08 and SI-D12 are Medium. Do not start SI-D05–SI-D08 until SI-D04 is completed. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## Structural Integrity update — SI-D04 complete (2026-12-19)
+
+SI-D04 is source-level complete. The Weekly Report save API now accepts legacy request aliases but writes canonical fields only. The same canonical-first dual-read adapter normalizes historical records for the Weekly Reports API and Project Overview. Weekly Report form submission, cards, edit, Overview narrative, print and CSV export now use canonical properties. Pending Activities and Next Steps remain separate. Legacy columns and historical values were not migrated or rewritten.
+
+CI at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`: Weekly Report Contract #5 5/5; WBS Leaf #189 95/95; WBS Consumer Parity #8 102/102; Project Progress Integrity #33 11/11; Database Schema #109 48/48; Composite Permission #27 15/15.
+
+8 source-level findings are complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D09, SI-D10, SI-D11 and SI-D13. 5 remain (0 Critical, 0 High, 5 Medium, 0 Low): SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12.
+
+**Next approved slice:** SI-D05 and SI-D06 together. This follows Section 4, step 5 of the approved recovery plan. SI-D07, SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress; runtime/browser/live Sheets acceptance remains excluded.
