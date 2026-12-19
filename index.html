@@ -5411,6 +5411,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Procurement / Open</div>
               <div class="text-base font-bold text-slate-900 mt-0.5">${sum.procurementCount || 0} <span class="text-xs font-medium text-amber-700">(${sum.openShipmentsCount || 0} open)</span></div>
+              <div class="text-[10px] text-slate-500 mt-1">${sum.unclassifiedDeliveryStatusCount || 0} without delivery status · ${sum.delayedLogisticsCount || 0} logistics delays</div>
             </div>
           </div>
 
@@ -5531,13 +5532,14 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <th class="py-2 px-3">Qty</th>
                   <th class="py-2 px-3">Total Cost</th>
                   <th class="py-2 px-3">ETA</th>
-                  <th class="py-2 px-3">Status</th>
+                  <th class="py-2 px-3">Delivery Status</th>
+                  <th class="py-2 px-3">Logistics Status</th>
                   <th class="py-2 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${!st.procurementItems.length
-                  ? `<tr><td colspan="9" class="py-4 text-center text-slate-400">No procurement or logistics items recorded for this project yet.</td></tr>`
+                  ? `<tr><td colspan="10" class="py-4 text-center text-slate-400">No procurement or logistics items recorded for this project yet.</td></tr>`
                   : st.procurementItems.map(p => {
                       const viewBtn = `<button onclick="viewProcurementItem(${safeJsArg_(p.Procurement_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
                       const editBtn = st.permissions.procurement.edit && compatibility.canWrite !== false
@@ -5555,7 +5557,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                           <td class="py-2 px-3">${p.Quantity ?? 0}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${formatCurrencyNum(p.Total_Cost)}</td>
                           <td class="py-2 px-3 whitespace-nowrap">${p.Expected_Delivery_Date || '-'}</td>
-                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${p.Delivery_Status || 'Pending'}</span></td>
+                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${p.Delivery_Status ? escapeHtmlSafe_(p.Delivery_Status) : 'Not recorded'}</span></td>
+                          <td class="py-2 px-3">${p.Logistics_Status ? escapeHtmlSafe_(p.Logistics_Status) : '-'}</td>
                           <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${delBtn}</td>
                         </tr>
                       `;
