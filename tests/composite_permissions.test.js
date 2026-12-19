@@ -279,3 +279,40 @@ test('Portfolio and presentation UI render restricted states rather than false z
   assert.match(html, /Failed to load scope options:/);
   assert.match(html, /Error generating deck:/);
 });
+
+
+test('global viewers do not bypass source permissions, while fully authorized global viewers can proceed', () => {
+  const sourceGuard = loadFunction(code, 'assertCompositeSourcePermissions_', {});
+  let deniedReads = 0;
+  const restrictedGlobal = { isGlobalViewer: true, permissions: {
+    Team_Workload: { view: true },
+    Financial_Monitoring: { view: false },
+    Procurement_Logistics: { view: true }
+  } };
+  const denied = loadFunction(code, 'apiGetAlertThresholdsData', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => restrictedGlobal,
+    assertCompositeSourcePermissions_: sourceGuard,
+    safePhase14Rows_: () => { deniedReads++; return []; },
+    resolvePhase14TabName_: name => name
+  });
+  assert.throws(() => denied(''), /Financial_Monitoring/);
+  assert.equal(deniedReads, 0);
+
+  let allowedReads = 0;
+  const authorizedGlobal = { isGlobalViewer: true, assignedProjectIds: [], permissions: {
+    Team_Workload: { view: true },
+    Financial_Monitoring: { view: true },
+    Procurement_Logistics: { view: true }
+  } };
+  const allowed = loadFunction(code, 'apiGetAlertThresholdsData', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => authorizedGlobal,
+    assertCompositeSourcePermissions_: sourceGuard,
+    safePhase14Rows_: () => { allowedReads++; return []; },
+    resolvePhase14TabName_: name => name
+  });
+  const result = allowed('');
+  assert.equal(result.success, true);
+  assert.equal(allowedReads, 4);
+});
