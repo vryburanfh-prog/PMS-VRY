@@ -145,7 +145,7 @@ test('exact schema-v2 source maps additively to schema-v3 destination without in
 });
 
 test('restore preflight rejects mixed schema-v2 and schema-v3 source tabs', () => {
-  const source = workbook('SOURCE-MIXED-123456789012345678901234');
+  const source = workbook('SOURCE-MIXED-123456789012345678901234', { schemaVersion: 2 });
   const task = source.sheets.find(s => s.state.name === 'Task');
   task.state.headers = schema.tabs.find(x => x.name === 'Task').headers.slice();
   const result = getPreflight(source, workbook('TARGET-MIXED-123456789012345678901234'));
