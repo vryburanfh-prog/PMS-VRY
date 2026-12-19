@@ -1820,3 +1820,11 @@ Initial source-backed field-contract inventories cover 7/28 manifest tabs and 14
 Re-read these three inventory documents and `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` before continuing. Keep the known findings: Task Is_Archived blank currently means active; Task Actual_Duration and Sub_Sub_WBS_ID are Historical/Compatibility/Uncertain; WBS_Hierarchy_Depth semantics conflict with fixed-depth behavior; Schedule_Dependencies is canonical; Progress_Updates is evidence-only until approved application; Baseline snapshots retain archived WBS records and active dependencies.
 
 **Next:** inventory the remaining 21 manifest tabs / 272 fields, beginning with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions. Continue on the same branch. No schema/header changes, migration, live operations or deployment.
+
+## WP-SI02 user/auth inventory checkpoint — 2026-12-19
+
+Combined field inventory now covers 12/28 tabs / 200/421 fields. Re-read `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md` along with the Project/Module, Activity/Task and dependency/progress/baseline inventories.
+
+Preserve these findings: Users.Assigned_Project_IDs is legacy compatibility; Project_Assignments role/status/timestamp pairs have unresolved canonical precedence; Role_ID and Department_Or_Team are API aliases, not physical headers; auth verifier fields are sensitive and must never be reproduced; Role_Permissions is constrained by server role ceilings, Task is canonical and Client_Presentation_Export default-deny. No live user/account/role/auth operation occurred.
+
+**Next:** inventory remaining 16 manifest tabs / 221 fields: Project Controls, Weekly Reports, Team Workload, Procurement/Financial and ancillary tables. Continue on the same branch, no schema mutation.
