@@ -14,9 +14,10 @@ This package translates the source-audit findings into recommended decisions. It
 
 **Recommendation:** Align the reader with schema-v2 fields and represent each genuinely distinct deadline as a separate risk item rather than collapsing fields.
 
-- Activity and Task: use `Forecast_Finish_Date` as the primary forecast; use `Baseline_Finish_Date` only as a separately labelled baseline fallback when no forecast exists. Use the correct status field (`Status`); treat populated `Actual_Finish_Date` as completed evidence only under a documented rule.
+- Activity: the schema-v2 Activity contract contains `Baseline_Finish_Date` and `Actual_Finish_Date`, but **no `Forecast_Finish_Date`**. Emit a separately labelled Baseline Finish event only; do not invent or alias a forecast. Use `Status`; a populated `Actual_Finish_Date` suppresses the baseline risk event.
+- Task: use `Forecast_Finish_Date` as the primary forecast and `Baseline_Finish_Date` as a separately labelled fallback only when forecast is absent. Use `Status`; a populated `Actual_Finish_Date` suppresses the finish risk event. The Task display title is `Activity_Name`; Activity display title is `Task_Name`.
 - Milestones: use `Forecast_Date` as the forecast and `Baseline_Date` as baseline fallback; use `Milestone_Status`; use `Actual_Date` as actual completion evidence.
-- Deliverables: preserve `Internal_Submission_Date` and `Client_Submission_Date` as distinct milestones. Prefer emitting separate internal/client deadline items with their own labels and `Approval_Status` / `General_Status` semantics rather than choosing one date silently.
+- Deliverables: preserve `Internal_Submission_Date` and `Client_Submission_Date` as distinct milestones. Use `Deliverable_Description` as the display title. Prefer emitting separate internal/client deadline items with their own labels and `Approval_Status` / `General_Status` semantics rather than choosing one date silently.
 - Permits: preserve `Expected_Approval_Date` and `Expiration_Date` as distinct approval/expiry events; use `Permit_Status`.
 - Include Task as a separate source table under the approved Project → Module → Activity → Task hierarchy. Use `Activity_ID` and `Activity_Name` for the Task record identity/label.
 - Do not treat a missing or invalid date as zero days or a completed item. Emit a data-quality warning for invalid populated dates.
