@@ -2680,3 +2680,29 @@ A test fixture was briefly created on `main` after a branch argument was omitted
 6 SI-D findings remain: 0 Critical, 1 High, 5 Medium, 0 Low — SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. Continue with SI-D04 next, following the approved sequence. WP-SI01 remains In Progress.
 
 No live Google Sheets inspection/mutation, Apps Script runtime/browser acceptance, schema migration, production role change, deployment, merge, paid service or destructive test occurred. Continue only on the approved branch.
+
+## Structural Integrity checkpoint — 2026-12-19 10:05 UTC
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `632bcc3279d958509ab231624c82843405c7410f`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison before this documentation update:** 1,167 ahead / 0 behind.
+
+### Source-level dispositions
+SI-D01, SI-D02, SI-D03, SI-D09, SI-D10, SI-D11 and SI-D13 are source-level complete. Key outcomes include canonical Procurement/Financial mapping and recovery, read-only WBS-derived Project progress, source-module permission enforcement, canonical Activity progress-method semantics with legacy alias preservation, shared effective Task progress/weight calculations, and shared orphan parent-chain diagnostics.
+
+### Latest CI evidence
+- WBS Consumer Parity Regression #6: 103 passed, 0 failed (includes WBS Leaf Regression).
+- Project Progress Integrity Regression #28: 12 passed, 0 failed.
+- Database Schema Regression #106: 49 passed, 0 failed.
+- Composite Permission Regression #25: 16 passed, 0 failed.
+
+### Remaining SI-D findings
+6 remain: 0 Critical, 3 High, 3 Medium, 0 Low — SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12.
+
+### Next work
+Continue SI-D05, SI-D06, SI-D07 and SI-D08 together, following the approved recovery-plan sequence. SI-D04 and SI-D12 remain the final sequence. Keep all work on the same branch. No merge, deployment, live Sheets mutation, role/permission grant, paid service or production operation occurred.
+
+### Branch safety note
+`main` remains at its pre-session checkpoint SHA above. All implementation, tests and documentation remain on the approved development branch.
