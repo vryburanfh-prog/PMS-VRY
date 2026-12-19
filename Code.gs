@@ -3915,6 +3915,106 @@ function buildPhase10SchemaDiagnostics_(kind, physicalRecords, projectId, suppli
   };
 }
 
+/**
+ * Convert discrepancy diagnostics into a metadata-only reconciliation artifact.
+ * Cell values and financial amounts are deliberately excluded from the export.
+ */
+function buildPhase10ReconciliationExportRows_(kind, diagnostics, contract, projectId) {
+  const reportRows = [];
+  const moduleName = kind === 'financials' ? 'Financial Monitoring' : 'Procurement & Logistics';
+  const tab = contract.tab;
+  const pid = String(projectId || '').trim();
+
+  (diagnostics.aliasConflicts || []).forEach(item => {
+    reportRows.push({
+      module: moduleName,
+      tab: tab,
+      issueType: 'APPROVED_ALIAS_VALUE_CONFLICT',
+      projectId: pid,
+      rowNumber: item.row || '',
+      identityColumn: contract.preferredIdentityHeader,
+      fields: (item.fields || []).join(' / '),
+      recommendedAction: 'Review both physical fields and approve a source value before any future migration.'
+    });
+  });
+
+  (diagnostics.identityConflicts || []).forEach(item => {
+    reportRows.push({
+      module: moduleName,
+      tab: tab,
+      issueType: 'CONFLICTING_IDENTITY_COLUMNS',
+      projectId: pid,
+      rowNumber: item.row || '',
+      identityColumn: (item.values || []).map(value => value.header).join(' / '),
+      fields: (item.values || []).map(value => value.header).join(' / '),
+      recommendedAction: 'Reconcile the physical identity columns before update or delete operations.'
+    });
+  });
+
+  (diagnostics.duplicateIdentities || []).forEach(item => {
+    reportRows.push({
+      module: moduleName,
+      tab: tab,
+      issueType: 'DUPLICATE_RECORD_IDENTITY',
+      projectId: pid,
+      rowNumber: (item.rows || []).filter(Boolean).join(' / '),
+      identityColumn: contract.identityHeaders.join(' / '),
+      fields: contract.identityHeaders.join(' / '),
+      recommendedAction: 'Review the duplicate row group and establish one approved record identity.'
+    });
+  });
+
+  return reportRows;
+}
+
+/** Quote one CSV cell; no spreadsheet or external file is written. */
+function phase10CsvCell_(value) {
+  const text = String(value == null ? '' : value);
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+/**
+ * Return a permission-scoped, read-only CSV reconciliation artifact.
+ * It includes row references and field names only, never underlying cell values.
+ */
+function apiExportPhase10ReconciliationReport(projectId) {
+  if (!projectId) throw new Error('Project_ID is required.');
+  const pid = String(projectId).trim();
+  assertPermission_('Procurement_Logistics', 'view', pid);
+  assertPermission_('Financial_Monitoring', 'view', pid);
+
+  const procurementContract = getPhase10StorageContract_('procurement');
+  const financialContract = getPhase10StorageContract_('financials');
+  const procurementDiagnostics = buildPhase10SchemaDiagnostics_(
+    'procurement', getTableRecords_(procurementContract.tab), pid, procurementContract
+  );
+  const financialDiagnostics = buildPhase10SchemaDiagnostics_(
+    'financials', getTableRecords_(financialContract.tab), pid, financialContract
+  );
+
+  const rows = buildPhase10ReconciliationExportRows_(
+    'procurement', procurementDiagnostics, procurementContract, pid
+  ).concat(buildPhase10ReconciliationExportRows_(
+    'financials', financialDiagnostics, financialContract, pid
+  ));
+  const headers = [
+    'Module', 'Physical_Tab', 'Issue_Type', 'Project_ID',
+    'Row_Number', 'Identity_Column', 'Fields', 'Recommended_Action'
+  ];
+  const csv = [headers].concat(rows.map(row => [
+    row.module, row.tab, row.issueType, row.projectId,
+    row.rowNumber, row.identityColumn, row.fields, row.recommendedAction
+  ])).map(line => line.map(phase10CsvCell_).join(',')).join('\\r\\n');
+
+  return {
+    success: true,
+    projectId: pid,
+    rowCount: rows.length,
+    includesCellValues: false,
+    csvContent: csv
+  };
+}
+
 function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
   const record = Object.assign({}, physicalRecord || {});
   const contract = suppliedContract || getPhase10StorageContract_(kind);
