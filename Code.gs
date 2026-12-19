@@ -6620,12 +6620,14 @@ function readPhase17Config_() {
       };
     }
     var parsed = JSON.parse(raw);
+    var parsedHour = Number(parsed.hourOfDay);
     return {
       enabled: Boolean(parsed.enabled),
       frequency: parsed.frequency === 'DAILY' ? 'DAILY' : 'WEEKLY',
-      hourOfDay: Math.max(0, Math.min(23, Number(parsed.hourOfDay) || 8)),
+      hourOfDay: Number.isInteger(parsedHour) && parsedHour >= 0 && parsedHour <= 23 ? parsedHour : 8,
       recipients: String(parsed.recipients || ''),
-      projectId: String(parsed.projectId || '')
+      projectId: String(parsed.projectId || ''),
+      triggerUid: String(parsed.triggerUid || '')
     };
   } catch (e) {
     return {
@@ -6717,32 +6719,41 @@ function apiSaveDigestTriggerConfig(payload, activeProjectId) {
   var p = payload || {};
   var enabled = Boolean(p.enabled);
   var frequency = p.frequency === 'DAILY' ? 'DAILY' : 'WEEKLY';
-  var hourOfDay = Math.max(0, Math.min(23, Number(p.hourOfDay) || 8));
+  var hourInput = p.hourOfDay === undefined || p.hourOfDay === null || p.hourOfDay === '' ? 8 : Number(p.hourOfDay);
+  if (!Number.isInteger(hourInput) || hourInput < 0 || hourInput > 23) {
+    throw new Error('Hour of day must be a whole number from 0 to 23.');
+  }
+  var hourOfDay = hourInput;
   var recipients = String(p.recipients || '').trim();
   var targetPid = String(p.projectId || '').trim();
 
-  if (enabled && !recipients) {
+  if (targetPid) assertPermission_('Projects', 'view', targetPid);
+  var recipientList = recipients.split(/[,;\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  if (enabled && !recipientList.length) {
     throw new Error('Please enter at least one recipient email before enabling the scheduled trigger.');
   }
+  if (recipientList.length > 50) throw new Error('A scheduled PMO digest may have no more than 50 recipients.');
+  recipientList.forEach(function (email) {
+    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
+      throw new Error('Invalid scheduled digest recipient email address: ' + email);
+    }
+  });
 
   var nextCfg = {
     enabled: enabled,
     frequency: frequency,
     hourOfDay: hourOfDay,
     recipients: recipients,
-    projectId: targetPid
+    projectId: targetPid,
+    triggerUid: ''
   };
-
-  PropertiesService.getScriptProperties().setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
-
-  // Clear existing triggers for this handler before recreating
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function(t) {
-    if (t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_) {
-      ScriptApp.deleteTrigger(t);
-    }
+  var existingTriggers = ScriptApp.getProjectTriggers().filter(function (t) {
+    return t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
   });
+  var newTrigger = null;
 
+  // Install the replacement first. Its UID is committed with config so any
+  // older trigger becomes inert before cleanup, avoiding duplicate dispatch.
   if (enabled) {
     var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
     if (frequency === 'DAILY') {
@@ -6750,22 +6761,52 @@ function apiSaveDigestTriggerConfig(payload, activeProjectId) {
     } else {
       builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
     }
-    builder.create();
+    newTrigger = builder.create();
+    if (!newTrigger || !newTrigger.getUniqueId || !newTrigger.getUniqueId()) {
+      if (newTrigger) ScriptApp.deleteTrigger(newTrigger);
+      throw new Error('TRIGGER_CREATE_UNVERIFIED: Replacement trigger did not return a unique ID; previous configuration was retained.');
+    }
+    nextCfg.triggerUid = String(newTrigger.getUniqueId());
   }
 
-  if (typeof writeAuditLog_ === 'function') {
+  try {
+    PropertiesService.getScriptProperties().setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
+  } catch (configError) {
+    if (newTrigger) {
+      try { ScriptApp.deleteTrigger(newTrigger); } catch (cleanupError) {}
+    }
+    throw new Error('CONFIG_SAVE_FAILED: Previous digest trigger configuration was retained. ' + String(configError && configError.message || configError));
+  }
+
+  var cleanupWarnings = [];
+  existingTriggers.forEach(function (trigger) {
+    if (newTrigger && trigger.getUniqueId && String(trigger.getUniqueId()) === nextCfg.triggerUid) return;
+    try {
+      ScriptApp.deleteTrigger(trigger);
+    } catch (deleteError) {
+      cleanupWarnings.push(String(deleteError && deleteError.message || deleteError));
+    }
+  });
+
+  try {
     writeAuditLog_(
       ctx,
       enabled ? 'ENABLE_DIGEST_TRIGGER' : 'DISABLE_DIGEST_TRIGGER',
       'PMO_Digest_Trigger',
       targetPid || 'PORTFOLIO',
       null,
-      { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients },
+      { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipientsCount: recipientList.length, triggerUid: nextCfg.triggerUid },
       enabled ? 'Configured automated PMO digest trigger' : 'Disabled automated PMO digest trigger'
     );
+  } catch (auditError) {
+    throw new Error('CONFIG_SAVED_AUDIT_FAILED: Trigger configuration was saved. Inspect trigger status and audit history before retrying.');
   }
 
-  return apiGetDigestTriggerStatus(pid);
+  var status = apiGetDigestTriggerStatus(pid);
+  if (cleanupWarnings.length) {
+    status.cleanupWarning = 'Older trigger cleanup is incomplete; old trigger IDs are stale and must not dispatch. ' + cleanupWarnings.join('; ');
+  }
+  return status;
 }
 
 /**
@@ -6782,30 +6823,51 @@ function runScheduledPmoDigestTrigger(e) {
       trigger.getUniqueId && String(trigger.getUniqueId()) === triggerUid;
   });
   if (!validTrigger) throw new Error('Invalid or unrecognized scheduled trigger event.');
-  return runScheduledPmoDigestTrigger_();
+  return runScheduledPmoDigestTrigger_(triggerUid);
 }
 
 
-function runScheduledPmoDigestTrigger_() {
+function runScheduledPmoDigestTrigger_(triggerUid) {
   var cfg = readPhase17Config_();
-  if (!cfg.enabled || !cfg.recipients) return;
-
-  var digestRes = (typeof apiBuildUnifiedPmoDigest === 'function')
-    ? apiBuildUnifiedPmoDigest(cfg.projectId || '', {})
-    : { digestText: 'Scheduled PMO Digest' };
-
-  var toList = cfg.recipients
-    .split(/[,;\s]+/)
-    .map(function(s) { return s.trim(); })
-    .filter(Boolean);
-
-  if (!toList.length) return;
-
-  var subj = 'Scheduled PMO Health Digest (' + cfg.frequency + ')' + (cfg.projectId ? ' — ' + cfg.projectId : '');
-
-  if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
-    MailApp.sendEmail(toList.join(','), subj, digestRes.digestText || '');
+  if (!cfg.enabled || !cfg.recipients) return { success: true, status: 'DISABLED' };
+  if (cfg.triggerUid && String(triggerUid || '') !== cfg.triggerUid) {
+    return { success: true, status: 'STALE_TRIGGER_IGNORED' };
   }
+
+  var toList = cfg.recipients.split(/[,;\s]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+  if (!toList.length) return { success: true, status: 'NO_RECIPIENTS' };
+  if (toList.length > 50 || toList.some(function(email) { return !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email); })) {
+    throw new Error('SCHEDULED_DISPATCH_REJECTED: Recipient configuration is invalid; no email was sent.');
+  }
+
+  var digestRes = apiBuildUnifiedPmoDigest(cfg.projectId || '', {});
+  var body = String(digestRes && digestRes.digestText || '').trim();
+  if (!body) throw new Error('SCHEDULED_DISPATCH_REJECTED: Server-generated digest is empty; no email was sent.');
+  var subj = 'Scheduled PMO Health Digest (' + cfg.frequency + ')' + (cfg.projectId ? ' — ' + cfg.projectId : '');
+  var dispatchId = 'DIG-' + Utilities.getUuid();
+
+  try {
+    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
+      MailApp.sendEmail(toList.join(','), subj, body);
+    } else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') {
+      GmailApp.sendEmail(toList.join(','), subj, body);
+    } else {
+      throw new Error('Mail service is not available in this Apps Script environment.');
+    }
+  } catch (sendError) {
+    throw new Error('UNKNOWN: scheduled digest dispatch outcome is uncertain for ' + dispatchId + '. Verify delivery before retrying. ' + String(sendError && sendError.message || sendError));
+  }
+
+  var actorEmail = (typeof getSafeActiveUserEmail_ === 'function' && getSafeActiveUserEmail_()) || 'scheduled-trigger';
+  var auditCtx = { userEmail: actorEmail, email: actorEmail, role: 'Administrator', user: { email: actorEmail, fullName: 'Scheduled PMO Digest' } };
+  try {
+    writeAuditLog_(auditCtx, 'SEND_PMO_DIGEST', 'PMO_Digest', cfg.projectId || 'PORTFOLIO', null,
+      { Dispatch_ID: dispatchId, Recipients_Count: toList.length, Subject: subj, Outcome: 'SENT', Scheduled: true },
+      'Dispatched scheduled server-generated PMO digest');
+  } catch (auditError) {
+    throw new Error('SENT_AUDIT_FAILED: Scheduled PMO digest ' + dispatchId + ' was sent, but its audit record failed. Do not resend.');
+  }
+  return { success: true, status: 'SENT', dispatchId: dispatchId, recipientsCount: toList.length };
 }
 
 // ============================================================================
