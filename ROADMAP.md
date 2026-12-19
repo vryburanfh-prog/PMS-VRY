@@ -1458,3 +1458,13 @@ Latest tested source checkpoint CI: Consolidated Source Regression #11 223/223; 
 
 **Next:** finish Weekly Report/report-builder/export and PMO Digest/Snapshot/JSON snapshot consumers, then relationship matrix and remediation decision package. No source/schema remediation during audit.
 
+## WP-SI02 Weekly Report / Digest / Snapshot consumer audit — first pass (2026-12-19)
+
+Created `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
+
+Confirmed: canonical-first Weekly Report alias normalization for primary reads and Project Overview; canonical-only writes; snapshot scope and own-ID audit checks; digest builder propagates source permission failures.
+
+Open: raw Weekly Report module export parity; server-side percentage bounds; WBS lookup permission gate on Progress endpoint; direct digest dispatch caller-supplied text/source permission revalidation; email-before-audit recovery; trigger config partial state/hour 0/scheduled audit; snapshot/escalation existing-header checks, silent empty-on-read-failure, append/audit recovery and snapshot idempotency.
+
+**Next:** finish remaining source consumers, then complete relationship matrix and consolidated remediation decision package. No code/schema remediation during audit.
+
