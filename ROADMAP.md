@@ -1545,3 +1545,8 @@ The programme owner approved formal closure of WP-SI02 at the documented source/
 Live Google Sheets/Drive, Apps Script runtime, browser, identity/role and production acceptance are not implied; they remain untested and outside scope. No live mutation, deployment, merge or paid service occurred.
 
 **WP-SI02: CLOSED. WP-SI03: IN PROGRESS.** The next fixed package is WP-SI03 — Scheduling & Gantt Standardization. Its kickoff and initial source map are recorded in WP-SI03_SCHEDULING_GANTT_AUDIT.md. Continue on the same branch. WP-SI04 remains blocked until WP-SI03's formal exit decision.
+
+
+## WP-SI03 source discovery checkpoint — 2026-12-19
+
+WP-SI03 is In Progress. Initial source discovery and the first Schedule Rule & Consumer Matrix are recorded in WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md. Confirmed findings include inclusive calendar-day duration, signed calendar-day schedule variance, Task forecast-to-baseline persistence fallback, Gantt quick-edit forecast defaulting, Forecast_Start_Date UI omission, decimal dependency lag write/read mismatch, timezone-sensitive Gantt tick formatting, duration override validation gaps and divergent date-sensitive timezone choices across consumers. These are source-observed findings, not yet approved behavioral changes. No application source has changed under WP-SI03. Next: complete the writer/reader and import/report trace, then finalize intended schedule semantics before proposing code changes.
