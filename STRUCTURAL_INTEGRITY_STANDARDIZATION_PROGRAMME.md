@@ -1,0 +1,134 @@
+# PMS-VRY Structural Integrity & Project Controls Standardization Programme
+
+**Programme status:** Approved — documentation baseline prepared; WP-SI01 not started  
+**Approval date:** 2026-12-19  
+**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
+**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Scope decision:** Strict structural hardening; no feature additions  
+**Google Sheets decision:** Complete audit first; schema changes only with evidence and separate user approval
+
+## 1. Purpose and intended outcome
+
+Establish one coherent, reliable and maintainable structural baseline across WBS, scheduling, Gantt, progress calculation, progress logs, reporting, UI/UX and the Google Sheets data contract.
+
+The programme addresses the user's concern that fields, columns, rows and overlapping representations may have accumulated without clear purpose. It will determine what is essential, operational, derived, historical, compatibility-only, redundant, unused or uncertain. It will not equate a large schema with a bad schema, nor assume that an apparently unused field is safe to remove.
+
+The target is a controlled system in which each important value has one authoritative owner, one defined calculation or persistence rule, and consistent consumers across the application.
+
+## 2. Binding decisions and non-negotiable controls
+
+1. **Strict structural hardening only.** No feature additions, new modules, dashboards, reports, workflows, hierarchy levels or optional capabilities.
+2. **No speculative cleanup.** Every proposed source or data change must cite a reproducible defect, duplication, inconsistency, integrity risk or demonstrable maintenance burden.
+3. **Google Sheets audit first.** No sheet/header/column/table/schema migration, deletion, renaming, reordering or live data modification during the audit. Any schema proposal must include evidence, impact, compatibility, migration/rollback plan and explicit user approval before implementation.
+4. **Preserve approved hierarchy:** Project → Module → Activity → Task. Preserve the existing direct Module→Task compatibility path.
+5. **Preserve existing IDs, records, history, API contracts, role boundaries, audit controls, weighting methods, status semantics and user workflows** unless a confirmed defect requires a narrowly scoped correction and the change is within the approved strict-hardening scope.
+6. **Preserve Activity execution behavior:** an Activity with no active Tasks is the executable leaf and owns its progress; an Activity with active Tasks derives its progress from those Tasks.
+7. **No automatic Activity ID regeneration; no automatic weight normalization; no silent calculation-method substitution.**
+8. **Gantt is a schedule representation**, not a separate source of schedule or progress truth.
+9. **Progress Logs are evidence/history.** Review/approval is a decision; application to current execution records is a separate controlled operation. Historical log totals must not be mistaken for current accomplishment.
+10. **No claims of database transactions or runtime behavior** that are not supported by Apps Script/Sheets and actual test evidence.
+11. **One branch only:** `pms-modernization/workspace-actions-and-compact-forms`. Do not create or switch to another development branch. Protect `main`; no merge or modification of `main`.
+12. **Zero cost:** use existing GitHub/free local tools and existing repository capabilities only. No paid services, subscriptions, dependencies, hosting, billing changes or infrastructure.
+13. No production deployment, live Google Sheets mutation, account/role changes, destructive tests or production-data rollback. Browser acceptance, Apps Script runtime verification and live Sheets/identity checks remain reserved for the user's final stage.
+
+## 3. Programme work packages — fixed at six
+
+| ID | Work package | Main audit / hardening responsibility | Exit evidence |
+|---|---|---|---|
+| WP-SI01 | System Architecture & Source-of-Truth Audit | Map end-to-end source ownership, APIs, readers/writers, calculations, data flows, dependencies and cross-module mutation paths. Reconcile documentation/status conflicts. | Source map, ownership matrix, dependency map, defect/evidence register, agreed target principles. |
+| WP-SI02 | WBS & Database Structural Integrity | Audit WBS relationships, IDs, headers, fields, data types, required/optional rules, blank behavior, row relationships, legacy compatibility and schema consumers. Classify every in-scope field. | Field/header inventory, relationship rules, field classification, orphan/duplicate/uncertain findings, schema-change proposals (if any), no schema mutation. |
+| WP-SI03 | Scheduling & Gantt Standardization | Reconcile baseline/forecast/actual dates, durations, dependencies, calendars/working-day assumptions, schedule status and Gantt mapping. Identify divergent calculations and unsupported assumptions. | Scheduling rule matrix, Gantt-to-record mapping, edge-case register, source-level parity evidence. |
+| WP-SI04 | Progress Measurement & Calculation Governance | Trace planned and actual progress, weights, quantity/duration/manual methods, leaf/parent behavior, status rules, rounding, caps/fallbacks and roll-ups. | One calculation specification and consumer parity matrix; preserved approved semantics; regression evidence. |
+| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Reconcile log submission/review/application, audit history, project/portfolio summaries, reports, exports and any EVM outputs to the same authoritative values. | Evidence-versus-current-state rules, reporting lineage, reconciliation matrix and regression evidence. |
+| WP-SI06 | UI/UX, Database & System-Wide Conformance | Verify each UI surface displays and edits only the values allowed by the contracts; confirm API, database, calculation and report consumers conform. Close documented exceptions and issue final structural baseline. | System-wide conformance matrix, residual risk register, final handoff and acceptance checklist. |
+
+**Sequencing:** WP-SI01 → WP-SI02 → WP-SI03 → WP-SI04 → WP-SI05 → WP-SI06. Do not begin a later package until its predecessor's evidence and exit decision are recorded. Package boundaries are fixed; do not invent WP-SI07 or split packages merely to extend the programme.
+
+## 4. Field and record classification standard
+
+Every in-scope sheet header/field must be classified using the following definitions:
+
+- **Essential:** required to identify, relate, authorize, persist or correctly execute a business record.
+- **Operational:** actively used to support a current workflow, validation, approval or operational decision.
+- **Derived:** calculated from authoritative inputs; should not be independently edited or persisted unless a documented compatibility/performance reason exists.
+- **Historical:** retained as audit/evidence/snapshot data and must not be treated as current state.
+- **Compatibility:** retained for legacy records, integrations, API contracts or backward compatibility.
+- **Redundant:** duplicates another field/value without a distinct business or technical purpose; candidate for a proposal only.
+- **Unused:** no verified current reader/writer or workflow use found in the inspected source; not automatically safe to remove.
+- **Uncertain:** evidence is incomplete or conflicting; retain and investigate.
+
+For each field record: physical sheet/table, header and position, data type/format, required/optional status, blank/null/default behavior, authoritative owner, writers, readers, validation, calculation role, API/UI/report consumers, history/compatibility implications, evidence references and recommendation. Record fields with no known consumer as **Unused** or **Uncertain**, not as permission to delete.
+
+For rows/records, distinguish active, archived, historical, orphaned, duplicate, invalid and compatibility records. Do not inspect or mutate live production rows during this source-level programme; runtime data-quality validation belongs to the user's final acceptance stage or a separately authorized safe test copy.
+
+## 5. Target architecture principles
+
+- Google Sheets remains the configured persistence layer; this programme does not replace it.
+- Server-side APIs own validation, authorization, mutation guards and persistence rules.
+- A central calculation contract owns schedule/progress semantics. UI, Gantt, overview, portfolio, reports and exports consume the same defined outputs rather than independently reimplementing business rules.
+- Persisted input, derived output, historical evidence and presentation-only values must be distinguishable.
+- Every mutation that affects WBS relationships or progress must have defined validation, audit behavior and affected-parent recalculation.
+- Data ownership and lineage must be traceable from field → API/function → calculation → UI/report consumer.
+- Existing contracts remain until evidence demonstrates a specific inconsistency and a separately approved correction is recorded.
+
+This is a target principle, not authorization to build a new service, add a calculation module, or restructure the schema merely to make the architecture look cleaner.
+
+## 6. Cross-system acceptance criteria
+
+The programme is complete only when evidence demonstrates:
+
+- WBS parent/child relationships, unique identifiers, active/archive behavior and compatibility paths are consistently validated.
+- Scheduling inputs and outputs have one documented meaning; Gantt accurately represents the same schedule records.
+- Planned and actual progress remain separate and use the same approved weighting/fallback/status semantics across all consumers.
+- Activity leaf and Task-bearing execution modes are consistently enforced.
+- Progress Logs remain traceable evidence; approval and application are controlled, scoped and idempotent as specified.
+- Reports, exports, dashboards and portfolio roll-ups reconcile to the authoritative project values.
+- Every field/header has a documented classification and ownership/consumer trail.
+- UI controls expose only authorized, valid actions and clearly distinguish editable inputs from derived or historical values.
+- Source-level regression tests cover changed behavior and relevant unchanged compatibility behavior.
+- No unapproved schema change, feature addition, identifier change, history loss, role expansion, paid dependency or production operation occurred.
+- All unverified browser, Apps Script runtime, live Sheets, identity/role and end-to-end checks are explicitly marked **Not Tested / Pending User Acceptance**, never passed by inference.
+
+## 7. Evidence and change-control gates
+
+For every WP:
+
+1. Re-read the latest tracking and handoff documents and verify branch/HEAD.
+2. Inspect all relevant current source files and tests before editing.
+3. Record baseline behavior and exact evidence before proposing a change.
+4. Classify each finding as confirmed defect, inconsistency, risk, intentional compatibility, unused/uncertain field, or future enhancement (out of scope).
+5. State the smallest safe correction and its affected contracts/consumers.
+6. Do not implement ambiguous business-rule or schema changes. Record them for user decision.
+7. Make incremental source changes only after the evidence supports them.
+8. Run zero-cost, offline, deterministic regression checks where possible; distinguish static checks from runtime tests.
+9. Update roadmap, development status, session handoff and continuation prompt after each substantive session.
+10. Record commit SHA, exact test result, limitations and one next action.
+
+### Schema change gate
+
+A schema change is **not approved** by this programme charter. If WP-SI02 finds a necessary candidate, document:
+- exact field/header and affected sheets/records;
+- current and proposed meaning/type/requiredness;
+- evidence of the defect or irreducible incompatibility;
+- all code/API/UI/report readers and writers;
+- legacy/history and integration impact;
+- migration sequence, validation, backup and rollback approach;
+- zero-cost implementation/test plan;
+- risks of retaining the current structure.
+
+Stop at the proposal and request explicit user approval. No approval means no schema change.
+
+## 8. Explicit exclusions
+
+New features or modules; new dashboards/reports; new hierarchy levels; new IDs or automatic ID regeneration; new Activity quantity columns; automatic weight normalization; replacement of Google Sheets; broad UI redesign; broad code refactoring without evidence; paid tools/services/dependencies; live production data cleanup; live browser/runtime acceptance before the user's final stage; deployment; merge to main.
+
+## 9. Baseline and transition into WP-SI01
+
+The preceding WBS-LEAF workstream is documented as complete at source-level scope (WBS-LEAF-01 through WBS-LEAF-06); its final source regression record is 93 passed, 0 failed, 0 skipped, GitHub Actions run 50425550417 on checkout SHA `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`. This does not establish operational acceptance. WP-UX01 through WP-UX06 remain source-level complete and frozen. Final browser, keyboard/mobile, Apps Script runtime, live Sheets and identity/role acceptance remains user-owned and pending.
+
+Historical tracking entries contain older intermediate counts/statuses. WP-SI01 must reconcile the current authoritative status before relying on any historical “next action”; do not silently rewrite historical records.
+
+**First action:** WP-SI01 — read the current complete tracking documents again, verify branch/HEAD and main comparison, then produce the full source-of-truth map and evidence register. No source/schema change is authorized merely by starting WP-SI01.
+
+---
+End of approved programme charter.
