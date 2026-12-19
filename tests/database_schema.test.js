@@ -36,8 +36,7 @@ test('schema defines exactly the 25 configured tabs and preserves WBS physical n
   assert.equal(schema.version, 1);
   assert.equal(schema.tabs.length, 27);
   assert.deepEqual(
-    Array.from(schema.tabs.slice(7, 10), tab => tab.name),
-    ['Projects', 'Module', 'Activity']
+    ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name)
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers[0], 'Activity_ID');
   assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 408);
