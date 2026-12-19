@@ -1904,3 +1904,9 @@ Phase 11/14/15/18/19/12 safe readers convert read/schema failures into empty arr
 
 **Next:** consolidate all WP-SI02 findings into a defect-to-field-to-consumer register and draft evidence-backed decisions. No code/schema changes until approved.
 
+## WP-SI02 consolidated defect register checkpoint — 2026-12-19
+
+Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, mapping 20 provisional findings to fields/tables, writer/reader consumers, priority, evidence, proposed response and open decisions. It includes the Schedule Risk mapping defect, silent aggregate read failures, generic Project Controls/Workload gaps, digest dispatch, import/restore/Start Fresh, Weekly Report parity, Procurement status semantics, ancillary recovery, audit redaction and compatibility decisions.
+
+**Next:** draft a separate evidence-backed remediation decision package and request approval before any source/schema implementation.
+
