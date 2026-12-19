@@ -1699,3 +1699,24 @@ Do not start WP-SI02 before the exit decision. No new branch.
 ### Boundaries
 No live Sheets, import/restore, runtime/browser/identity acceptance, physical schema change, historical rewrite, deployment, merge, paid service or destructive test. `main` remains unchanged.
 
+## Latest handoff — WP-SI01 source-level complete; WP-SI02 next (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**WP-SI01:** Complete at source level.  
+**WP-SI02:** Ready to start; field/header/relationship audit only.  
+**Consolidated CI:** #2 — 223 passed, 0 failed (run 50480503649; tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`).
+
+### WP-SI01 closeout
+- SI-D01–SI-D13 source-level complete; SI-D14 closed.
+- Source-owned tab crosswalk: `WP-SI01_SOURCE_TAB_CONSUMER_CROSSWALK.md`.
+- Mutation/recovery procedures: `WP-SI01_MUTATION_RECOVERY_CROSSWALK.md`.
+- Final exit record: `WP-SI01_EXIT_GATE_AUDIT.md`.
+- User Admin mutations serialized with shared ScriptLock; last active trusted Administrator cannot be deleted, deactivated or demoted by application Users Admin operations.
+- No live Sheets/runtime/browser/identity/production acceptance occurred.
+
+### Next action — WP-SI02
+Read the programme charter and all current WP-SI01 exit evidence, then inspect the full code-defined schema manifest, workbook sample and every field/header/relationship consumer. Classify every field (Essential, Operational, Derived, Historical, Compatibility, Redundant, Unused or Uncertain). Do not change headers, generate/migrate live templates, rename/delete fields or mutate the workbook. Produce evidence-based field/header/relationship inventory and any separate schema proposal for explicit approval.
+
+No new branch. Keep WP-SI02 source-only and zero-cost.
+
