@@ -161,3 +161,26 @@ This scan cannot detect every dynamic property access, generic serialization, ex
 ## 9. Next concrete action
 
 The exact ordered-header comparison is complete for the supplied sample. Start the 421-field inventory with the WBS core tables (`Projects`, `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates`, `Project_Baselines`). Keep every ambiguous field classified as Uncertain until its source and compatibility evidence is complete.
+
+## 10. WBS core field-contract inventory checkpoint — 2026-12-19
+
+A first source-backed field-contract inventory has been recorded for the seven core WBS/progress tables:
+
+| Inventory document | Tables | Fields |
+|---|---|---:|
+| `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md` | Projects, Module | 54 |
+| `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md` | Activity, Task | 62 |
+| `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md` | Schedule_Dependencies, Progress_Updates, Project_Baselines | 33 |
+| **Total** | **7 of 28 manifest tabs** | **149 of 421 fields** |
+
+This is an initial source-backed classification, not final acceptance. Remaining cross-consumer, import/export/restore, historical/external, data-type and relationship checks are explicitly listed in each inventory.
+
+Additional findings:
+- Task `Is_Archived` is omitted from the current Task create record and blank is treated as active by current filters; all sample Task cells are blank. This is a de facto lifecycle default requiring confirmation, not a reason to normalize records.
+- Task `Actual_Duration` has one populated sample cell but is not written by the current Task save builder and no current Task/Gantt reader was identified; preserve as Historical/Compatibility/Uncertain.
+- Task `Sub_Sub_WBS_ID` is retained in historical Audit_Logs before/after JSON; preserve as Historical/Compatibility/Uncertain.
+- `Projects.WBS_Hierarchy_Depth` is a legacy/compatibility field with inconsistent fixed-depth semantics and a sample date-format/type anomaly.
+- `Schedule_Dependencies.Is_Active` blank is treated as active for legacy rows; new relations write TRUE and deactivation writes FALSE.
+- Project Baseline Snapshot_JSON captures all project WBS rows (including archived rows) but only active dependency rows; it currently has no explicit schema-version marker.
+
+**Next:** extend the field-contract inventory to the remaining 21 manifest tabs / 272 fields, starting with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions, then the Project Controls, Weekly Reports, Procurement/Financial, and ancillary tabs. Keep every unresolved field Uncertain. WP-SI02 remains In Progress.
