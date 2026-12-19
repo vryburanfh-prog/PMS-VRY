@@ -119,6 +119,10 @@ test('schema migration, APIs, baseline and UI are wired to the approved seven-fi
   assert.match(uiSource, /id="swbs-measurement-method"/);
   assert.match(uiSource, /id="act-measurement-method"/);
   assert.match(uiSource, /id="p8-log-evidence"/);
+  assert.match(uiSource, /function updateProgressLogMethodGuidance_/);
+  assert.match(codeSource, /allActivities: allActivities/);
+  assert.match(codeSource, /captureApprovedWbsWeightBaselineRevision_/);
+  assert.match(codeSource, /WBS_WEIGHT_BASELINE_CAPTURE_FAILED/);
 });
 
 test('LOE remains disabled and blank method preserves legacy compatibility', () => {
