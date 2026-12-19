@@ -353,3 +353,13 @@ SI-D10 and SI-D11 are now **Source-level implementation complete** under the app
 Passing CI at source/test HEAD `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 (95/95), WBS Consumer Parity #2 (102/102), Project Progress Integrity #27 (11/11), Database Schema #105 (48/48), Composite Permission #22 (15/15).
 
 **Next approved sequence:** SI-D04 — Weekly Report canonical/legacy field mapping. After SI-D04, continue the approved order; do not jump to SI-D05–SI-D08 or SI-D12. WP-SI01 remains In Progress. Live Sheets/runtime/browser acceptance, physical schema migration, deployment and merge remain excluded.
+
+## Execution checkpoint — SI-D10 / SI-D11 source completion (2026-12-19 10:05 UTC)
+
+SI-D10 and SI-D11 are source-level complete. The WBS roll-up engine, Project Overview and Gantt now share effective Task progress, weight-basis and Task parent-chain validation. Quantity-derived progress is projected only; raw Task.Actual_Progress is preserved. Orphan Tasks are excluded from valid progress and exposed separately in Gantt/Overview diagnostics; no automatic repair or re-parenting occurs.
+
+Evidence: `WP-SI01_SI-D10_EFFECTIVE_PROGRESS_PARITY.md` and `WP-SI01_SI-D11_ORPHAN_TASK_PARENT_CHAIN.md`.
+
+Latest passing CI: WBS Consumer Parity #6 (103/103), Project Progress Integrity #28 (12/12), Database Schema #106 (49/49), Composite Permission #25 (16/16).
+
+**Next approved sequence:** SI-D05, SI-D06, SI-D07 and SI-D08 together. SI-D04 and SI-D12 remain the final sequence. Do not skip ahead. WP-SI01 remains In Progress; live Sheets/runtime/browser acceptance and schema migrations remain excluded.
