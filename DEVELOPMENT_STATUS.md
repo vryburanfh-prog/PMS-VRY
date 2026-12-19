@@ -1833,3 +1833,54 @@ The checklist is prepared, not executed. It does not authorize production deploy
 - Repository controls at closeout: active branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD before this documentation closeout `02f27c7bc318963ea13596b19d7d0dacd42661e0`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison before closeout **663 ahead / 0 behind**. The latest 11 commits since the WBS-LEAF-05 test SHA were documentation/checklist changes only. Keep the same single branch; protect `main`.
 
 **Next stage:** no further planned source work packages remain. Wait for the user's final-stage operational acceptance results. When results are provided, record Pass/Fail/Blocked/Not Tested with evidence, triage only confirmed defects, and obtain separate explicit authorization before any release, deployment, live-data operation or merge.
+
+
+---
+
+## Current authoritative programme checkpoint — Structural Integrity & Project Controls Standardization
+
+**Checkpoint date:** 2026-12-19  
+**Programme:** PMS-VRY Structural Integrity & Project Controls Standardization Programme  
+**Programme charter:** `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md`  
+**User-approved scope:** Strict structural hardening; no feature additions.  
+**Google Sheets decision:** Complete audit first; schema changes require evidence and separate explicit user approval.
+
+### Repository baseline
+
+- Repository: https://github.com/vryburanfh-prog/PMS-VRY
+- Only development branch: `pms-modernization/workspace-actions-and-compact-forms`
+- Verified starting HEAD: `f53fc723aaf8702c9c2ce2f968850fc0ac1f045f`
+- HEAD commit date: 2026-12-19T01:41:15Z
+- Main baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`
+- Comparison before documentation update: 668 ahead / 0 behind.
+- Available branches: `main` and `pms-modernization/workspace-actions-and-compact-forms` only.
+- Cost: zero-cost only. No paid services or dependencies.
+- No deployment, merge, production/live Sheets mutation, account/role change or destructive test.
+
+### Approved fixed work packages
+
+| ID | Work package | Status |
+|---|---|---|
+| WP-SI01 | System Architecture & Source-of-Truth Audit | **Next — Not Started** |
+| WP-SI02 | WBS & Database Structural Integrity | Not Started |
+| WP-SI03 | Scheduling & Gantt Standardization | Not Started |
+| WP-SI04 | Progress Measurement & Calculation Governance | Not Started |
+| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started |
+| WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started |
+
+The six packages are fixed. No WP-SI07 or feature expansion is authorized.
+
+### Prior workstream disposition
+
+- WP-UX01 through WP-UX06: Done at source-level scope and frozen. No WP-UX07.
+- WBS-LEAF-01 through WBS-LEAF-06: Done at documented/source-level scope. Final recorded regression evidence: 93 passed, 0 failed, 0 skipped; GitHub Actions run 50425550417; tested checkout SHA `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`.
+- Historical documents contain intermediate counts/statuses (including earlier 89-test checkpoints). The final WBS-LEAF-06 closeout record is the latest recorded authority; WP-SI01 must reconcile any remaining conflicting tracking text without erasing historical evidence.
+- Browser/responsive/keyboard/assistive technology, Apps Script runtime, live Sheets, identity/role and end-to-end acceptance remain Not Tested / Pending User Acceptance.
+
+### Current session result
+
+Programme charter, roadmap, handoff, continuation prompt and this status checkpoint have been prepared. This is documentation-only work. No application source, tests, database schema, live spreadsheet, production data, account/role setting or workflow was changed. No application tests were run.
+
+### Next concrete action
+
+Begin WP-SI01 after mandatory preflight: reread this complete file, `UX_UI_MODERNIZATION.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, `NEXT_SESSION_CONTINUATION_PROMPT.md` and the programme charter; verify branch, latest HEAD/date, complete branch list and comparison with `main`; then map source ownership, readers/writers, calculation/data flows, mutation paths and reporting consumers. Initial audit is source-only and must not change application source or schema.
