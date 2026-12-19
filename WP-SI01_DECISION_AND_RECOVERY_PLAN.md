@@ -451,3 +451,17 @@ The formal WP-SI01 exit checklist is tracked in `WP-SI01_EXIT_GATE_AUDIT.md`. Tw
 
 The final WP-SI01 exit decision is therefore **Pending**. WP-SI01 remains In Progress and WP-SI02 remains Not Started. Complete those exit-gate items or obtain explicit approval for their documented residual uncertainties, then record the final decision. No live Sheets/runtime/browser/identity acceptance is included.
 
+## 17. Final WP-SI01 source-level exit decision — 2026-12-19
+
+**WP-SI01 source-level exit: Approved and Complete.** The Section 5 exit checklist is satisfied at static source level. Evidence is consolidated in:
+- `WP-SI01_EXIT_GATE_AUDIT.md`
+- `WP-SI01_SOURCE_TAB_CONSUMER_CROSSWALK.md`
+- `WP-SI01_MUTATION_RECOVERY_CROSSWALK.md`
+- SI-D01–SI-D13 dedicated evidence and the current defect register.
+
+All SI-D01–SI-D13 source findings are complete; SI-D14 is closed. The consolidated regression run #50480503649 passed **223/223** across all ten test files. User Admin multi-tab mutations now share a ScriptLock; deletion, deactivation and demotion of the last active trusted Administrator are blocked under that lock.
+
+**Acceptance boundary:** this is a source-level exit only. Live Google Sheets, Apps Script runtime, browser, identity/role, operational import/restore and production acceptance remain pending and user-owned. No physical schema/header or historical data change, deployment, merge, paid service or destructive test occurred.
+
+WP-SI02 may now begin under the fixed six-package programme sequence. WP-SI02 scope remains audit/classification only: complete field/header and relationship audit; no schema change unless a separate evidence-based proposal is explicitly approved.
+
