@@ -8475,6 +8475,28 @@ function apiGenerateClientPresentation(config) {
   const deliverables = readSheetObjectsSafe_('Deliverables').filter(r => String(r.Project_ID) === pid);
   const risks = readSheetObjectsSafe_('Risks').filter(r => String(r.Project_ID) === pid);
   const issues = readSheetObjectsSafe_('Issues').filter(r => String(r.Project_ID) === pid);
+  const activeMainWbs = mainWbs.filter(r => !isTruthySheetFlag_(r.Is_Archived));
+  const activeSubWbs = subWbs.filter(r => !isTruthySheetFlag_(r.Is_Archived));
+  const activeTasks = activities.filter(r => !isTruthySheetFlag_(r.Is_Archived));
+  const progressMethod = normalizeProgressMethod_(project.Progress_Method);
+  const progressProjection = buildProjectWbsProgressProjection_(project, activeMainWbs, activeSubWbs, activeTasks);
+  const progressSummary = calculateProjectProgressSummaryFromProjection_(project, activeMainWbs, activeSubWbs, activeTasks, progressProjection);
+  const effectiveSubWbs = activeSubWbs.map(function(row) {
+    const id = String(row.Sub_WBS_ID || '').trim();
+    const summary = progressSummary.activities[id];
+    return Object.assign({}, row, {
+      Effective_Actual_Progress: summary ? summary.actual : (progressProjection.subProgressById[id] === undefined ? (Number(row.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id])),
+      Effective_Planned_Progress: summary ? summary.planned : (Number(row.Planned_Progress) || 0),
+      Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
+    });
+  });
+  const effectiveActivities = activeTasks.map(function(row) {
+    const id = String(row.Activity_ID || '').trim();
+    return Object.assign({}, row, {
+      Effective_Actual_Progress: getEffectiveTaskActualProgress_(row, progressMethod),
+      Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0)
+    });
+  });
 
   const validWbsIds = new Set();
   mainWbs.forEach(r => validWbsIds.add(String(r.Main_WBS_ID || '')));
@@ -8493,8 +8515,9 @@ function apiGenerateClientPresentation(config) {
       location: project.Project_Location,
       status: project.Project_Status,
       health: project.Project_Health,
-      plannedProgressPct: Number(project.Overall_Planned_Progress) || 0,
-      actualProgressPct: Number(project.Overall_Actual_Progress) || 0,
+      plannedProgressPct: progressSummary.available ? progressSummary.overallPlanned : null,
+      actualProgressPct: progressSummary.available ? progressSummary.overallActual : null,
+      Progress_Data_Quality: progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
       Progress_Method: normalizeProgressMethod_(project.Progress_Method),
       Rollup_Weight_Basis: getProjectRollupWeightBasis_(project),
       contractStart: project.Contract_Start_Date || '',
@@ -8505,12 +8528,12 @@ function apiGenerateClientPresentation(config) {
   };
 
   if (focusScope === 'OVERALL') {
-    factPacket.wbsSummary = mainWbs.map(m => ({
+    factPacket.wbsSummary = activeMainWbs.map(m => ({
       id: m.Main_WBS_ID,
       name: m.Module_Name,
       weight: m.WBS_Weight,
-      plannedPct: m.Planned_Progress || 0,
-      actualPct: m.Actual_Progress || 0,
+      plannedPct: progressSummary.modules[String(m.Main_WBS_ID || '').trim()] ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].planned : (m.Planned_Progress || 0),
+      actualPct: progressSummary.modules[String(m.Main_WBS_ID || '').trim()] ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].actual : (m.Actual_Progress || 0),
       status: m.Status,
       baselineFinish: m.Baseline_Finish_Date
     }));
@@ -8528,7 +8551,7 @@ function apiGenerateClientPresentation(config) {
     factPacket.topRisks = risks.filter(r => String(r.Current_Status) !== 'Closed').slice(0, 6);
     factPacket.openIssues = issues.filter(i => !['Resolved', 'Closed'].includes(String(i.Issue_Status))).slice(0, 6);
   } else if (focusScope === 'WBS') {
-    factPacket.selectedMainWbs = mainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
+    factPacket.selectedMainWbs = activeMainWbs.filter(m => matchesWbs(m.Main_WBS_ID, '')).map(m => Object.assign({}, m, { Effective_Actual_Progress: progressSummary.modules[String(m.Main_WBS_ID || '').trim()] ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].actual : (Number(m.Actual_Progress) || 0) }));
     factPacket.selectedSubWbs = effectiveSubWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
     factPacket.activities = effectiveActivities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 30);
     factPacket.deliverables = deliverables.filter(d => matchesWbs(d.Main_WBS_ID, d.Sub_WBS_ID));
