@@ -1937,6 +1937,8 @@ function apiSaveSubWbsLocked_(payload) {
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
+  const weightChanged = isUpdate && Number(existing.WBS_Weight || 0) !== Number(payload.WBS_Weight || 0);
+  const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID) : null;
   const executionState = isUpdate ? getActivityExecutionState_(payload.Project_ID, existing.Sub_WBS_ID) : null;
   assertActivityExecutionModeAllowsProgressEdit_(submittedPayload, existing, executionState);
   // Preserve fields not exposed by the current edit form.
@@ -2127,7 +2129,11 @@ function apiSaveSubWbsLocked_(payload) {
     }
     throw rollupError;
   }
-  return { success: true, subWbs: record, rollSummary: rollSummary, reparentedTaskCount: isReparent ? childTasks.length : 0 };
+  const baselineCapture = weightChanged
+    ? captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Activity', record.Sub_WBS_ID,
+        existing, record, 'Approved Activity WBS weight change')
+    : null;
+  return { success: true, subWbs: record, rollSummary: rollSummary, reparentedTaskCount: isReparent ? childTasks.length : 0, baselineCapture: baselineCapture };
 }
 
 
@@ -2270,6 +2276,8 @@ function apiSaveActivityLocked_(payload) {
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, inputPayload.Project_ID, 'Activity record');
   const ctx = assertScheduleActivityPermission_(inputPayload.Project_ID, isUpdate ? 'edit' : 'create', existing);
+  const weightChanged = isUpdate && Number(existing.Activity_Weight || 0) !== Number(inputPayload.Activity_Weight || 0);
+  const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', inputPayload.Project_ID) : null;
   // Preserve fields not exposed by the current edit form; relation data is normalized separately.
   payload = isUpdate ? Object.assign({}, existing, inputPayload) : inputPayload;
   if (isUpdate && String(existing.Project_ID || '').trim() !== String(payload.Project_ID || '').trim()) {
@@ -2524,7 +2532,11 @@ function apiSaveActivityLocked_(payload) {
         'Task create/update/reparent changed the Activity execution mode');
     });
     failureFlags.executionModeTransitionAuditCompleted = true;
-    return { success: true, activity: record, rollSummary: rollSummary };
+    const baselineCapture = weightChanged
+      ? captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Task', record.Activity_ID,
+          existing, record, 'Approved Task Activity_Weight change')
+      : null;
+    return { success: true, activity: record, rollSummary: rollSummary, baselineCapture: baselineCapture };
   } catch (saveError) {
     let persistedActivity = null;
     let activityReadSucceeded = false;
