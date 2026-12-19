@@ -871,6 +871,9 @@ function apiGetProjectRegisterData(filters) {
   const ctx = assertPageAccess_('Project_Register');
   const options = filters || {};
   const includeArchived = isTruthySheetFlag_(options.includeArchived);
+  const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
+  const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
+  const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
   const projects = (getTableRecords_(DB_CONFIG.TABS.PROJECTS) || []).filter(function (p) {
     const pid = String(p.Project_ID || '').trim();
     if (!pid) return false;
@@ -878,7 +881,33 @@ function apiGetProjectRegisterData(filters) {
     if (!includeArchived && isTruthySheetFlag_(p.Is_Archived)) return false;
     return true;
   }).map(function(p) {
-    return Object.assign({}, p, { Progress_Method: normalizeProgressMethod_(p.Progress_Method) });
+    const pid = String(p.Project_ID || '').trim();
+    try {
+      assertPermission_('WBS_Schedule', 'view', pid);
+      const mains = mainRows.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const activities = activityRows.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const tasks = taskRows.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const projection = buildProjectWbsProgressProjection_(p, mains, activities, tasks);
+      const summary = calculateProjectProgressSummaryFromProjection_(p, mains, activities, tasks, projection);
+      if (!summary.available) throw new Error(summary.reason || 'Project WBS progress unavailable.');
+      return Object.assign({}, p, {
+        Progress_Method: normalizeProgressMethod_(p.Progress_Method),
+        Effective_Overall_Planned_Progress: summary.overallPlanned,
+        Effective_Overall_Actual_Progress: summary.overallActual,
+        Rollup_Weight_Basis: summary.rollupWeightBasis,
+        Progress_Data_Quality: summary.orphanTaskCount ? 'DEGRADED' : 'VALID',
+        Progress_Unavailable_Reason: ''
+      });
+    } catch (progressError) {
+      return Object.assign({}, p, {
+        Progress_Method: normalizeProgressMethod_(p.Progress_Method),
+        Effective_Overall_Planned_Progress: null,
+        Effective_Overall_Actual_Progress: null,
+        Rollup_Weight_Basis: getProjectRollupWeightBasis_(p),
+        Progress_Data_Quality: String(progressError && progressError.message || progressError).indexOf('Permission Denied') === 0 ? 'PERMISSION_DENIED' : 'UNAVAILABLE',
+        Progress_Unavailable_Reason: String(progressError && progressError.message || progressError)
+      });
+    }
   });
   return { success: true, projects: projects, includeArchived: includeArchived };
 }
