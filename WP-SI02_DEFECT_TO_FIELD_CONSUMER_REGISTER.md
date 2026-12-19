@@ -80,3 +80,15 @@ This register is based on repository source, source regression tests, schema-v2 
 ## 6. D17 / D18 implementation disposition — 2026-12-19
 
 The user approved D17 and D18. D17 delivers a full 28-tab / 421-field application-owned restore with strict missing-tab blocking, preserved workbook-only tabs, verified pre-mutation full backup, per-tab journal events and explicit non-atomic uncertain recovery. D18 rejects unsupported scoped CSV keys, distinguishes valid empty datasets from read/permission/schema failures, and exposes audit uncertainty. See WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md and WP-SI02_EXIT_GATE_AUDIT.md for test run IDs. These results are source/mock only; no live Sheets or Drive operation occurred. External/manual workbook consumers remain Unknown.
+
+
+
+## 7. External consumer inventory reconciliation — 2026-12-19
+
+The programme owner explicitly confirmed **No** for external Excel workbooks, external scripts/automations, external dashboards/reports, manual copying/reporting, and external use of workbook-only `Roles` / `Import_Export_History`. No additional details were supplied. Record these categories as **user-confirmed: no known external consumer**; do not label them as technically impossible or globally proven absent.
+
+A bounded source scan at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` inspected the server-side spreadsheet access points in `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, and `Security.gs`, plus `index.html` and `Presentation.html`. Direct spreadsheet I/O was found only in the Apps Script server files; browser HTML delegates through server APIs. No application reader/writer path for workbook-only `Roles` or `Import_Export_History` was found. Internal application consumers are the documented APIs and UI flows; this is not a scan of external accounts or unprovided files.
+
+D17/D18 supersede the earlier F20 and restore-scope dispositions: the current implementation covers all 28 schema-v2 application-owned tabs / 421 ordered fields and enforces exact scoped CSV dataset keys. See the implementation log and follow-up proposal for the source/mock evidence. No live workbook was inspected or changed.
+
+**Disposition:** external consumer inventory = user-confirmed none known; repository consumer scan = bounded and complete for the listed source entry points; undocumented external dependencies remain an inherent residual limitation rather than an identified blocker.
