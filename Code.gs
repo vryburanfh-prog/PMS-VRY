@@ -4011,6 +4011,8 @@ function apiExportPhase10ReconciliationReport(projectId) {
     success: true,
     projectId: pid,
     rowCount: rows.length,
+    truncated: Boolean(procurementDiagnostics.truncated || financialDiagnostics.truncated),
+    maxExamplesPerIssueType: 50,
     includesCellValues: false,
     csvContent: csv
   };
