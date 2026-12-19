@@ -63,3 +63,13 @@ No live data test is implied by source/mock CI.
 ## 5. Next gate
 
 Run the complete source regression workflow set after the test-harness updates; inspect all failures and correct only source/mock regressions. Then reconcile the implementation log, field coverage matrix, defect register, roadmap, development status, session handoff and continuation prompt. Keep WP-SI02 In Progress until D10 restore scope, external/manual consumers and full cross-suite evidence are closed.
+
+## Final cross-suite rerun — 2026-12-19
+
+The test harness updates were committed and the requested final workflows were triggered on the approved branch. All completed successfully:
+- WP-SI01 Consolidated Source Regression — run 50490145974, job `wp-si01-consolidated-regression`, success.
+- Project Progress and Client Presentation Security Regression — run 50490146021, job `project-progress-integrity`, success.
+- WP-SI02 Source Integrity Regression — run 50489830696, job `wp-si02-source-integrity-regression`, success.
+
+All setup, checkout, Node setup, test and post-job steps in the three runs succeeded. The two previously failing test harnesses now pass. This closes the outstanding source/mock CI rerun gate for this pass. It is not live Apps Script, browser, Google Sheets, identity or production acceptance.
+
