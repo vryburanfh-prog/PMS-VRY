@@ -1005,3 +1005,19 @@ Users create/update objects include `Department_Or_Team` and `Role_ID` compatibi
 **New confirmed Weekly Reports UI/API defect:** the UI submits and reads `Ongoing_Tasks` and `Pending_Tasks`, while `apiSaveWeeklyReport()` reads/persists `Ongoing_Activities` and `Pending_Activities`. Those server fields therefore receive empty values from the current UI payload. In addition, UI/API `Management_Support_Needed` is absent from the workbook-derived header (`Management_Support_Required`); the API duplicates the value into persisted `Management_Attention_Required`, but the UI currently reads the non-persisted name without that fallback. These findings and the full seven-registry parity matrix are in `WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md`.
 
 No application source, manifest header, live spreadsheet or record was changed. No schema migration, template generation, import/export, deployment, or destructive operation occurred. Database Schema Regression remains 8/8 on its last verified test SHA; this documentation-only checkpoint was not represented as a new test run. WBS Leaf Regression #107 remains 92/93 with the Task authorization failure. WP-SI01 remains In Progress; WP-SI02 remains Not Started.
+
+
+## WP-SI01 governance and ancillary-table audit checkpoint — 2026-12-19
+
+Completed another static source pass across Security.gs, Code.gs, DatabaseSchema.gs and the registry UI. Confirmed:
+- Role_Permissions writer fields (Permission_ID, Role_Name, Module_Name, Can_View/Create/Edit/Delete/Approve/Import/Export) match all 10 manifest headers.
+- Audit_Logs writer fields match all 10 manifest headers.
+- Project_Assignments initial-create record matches all 12 headers; assignment synchronization writes the canonical assignment fields and bootstrap/user-list APIs derive assigned project IDs from active assignment rows.
+- WBS Task save creates Schedule_Dependencies records using all 12 manifest fields.
+- Escalations (11), PMO_Snapshots (13), and Client_Presentations (13) source header arrays match the manifest in ordered form and have confirmed lazy-create/read/write paths.
+- Phase 12 Role & Access Admin resolves its role data to physical Role_Permissions, not the workbook-only Roles tab. No direct Code.gs/Security.gs reference to Import_Export_History was found.
+- System_Settings is read in bootstrap for the approved enable_financial_module preference; no general application writer for arbitrary settings was found in the reviewed source.
+
+The detailed matrix and remaining gaps are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md. The seven Project Controls registry forms remain confirmed field/header parity. The Weekly Reports UI/API mismatch, Users aliases, Procurement/Financial conflict, Project_Status Archived discrepancy, and import/Start Fresh policy remain open.
+
+No app source or manifest field was changed; no live Sheet or production data was accessed. No template/import/export/reset/deployment/merge was performed. WP-SI01 remains In Progress; WP-SI02 remains Not Started. This was static inspection and documentation only; no new CI run is claimed.
