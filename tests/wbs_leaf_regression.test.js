@@ -75,6 +75,9 @@ function sourceFunction(source, name, globals) {
       normalizeProgressMethod_: sandbox.normalizeProgressMethod_
     });
   }
+  if (typeof sandbox.getEffectiveActivityActualProgress_ !== 'function') {
+    sandbox.getEffectiveActivityActualProgress_ = loadDatabaseDependency('getEffectiveActivityActualProgress_');
+  }
   if (typeof sandbox.validateTaskParentChain_ !== 'function') {
     sandbox.validateTaskParentChain_ = loadDatabaseDependency('validateTaskParentChain_');
   }
@@ -169,7 +172,7 @@ test('Project Register weighting-method changes require WBS edit and recalculate
   assert.match(body, /assertPermission_\('WBS_Schedule', 'edit', projectId\)/);
   assert.match(body, /const methodChanged = requestedMethod !== previousMethod/);
   assert.match(body, /recalculateProjectProgressEngine_\(/);
-  assert.match(body, /ROLLBACK_PROGRESS_METHOD_CHANGE/);
+  assert.match(body, /ROLLBACK_PROGRESS_POLICY_CHANGE/);
 });
 
 test('dedicated weighted recalculation restores prior method when roll-up fails', () => {
@@ -974,7 +977,7 @@ test('Project Register weighting-method permission is checked before any Project
 test('Project Register weighting-method rollback is limited to an actual roll-up failure', () => {
   const body = extractFunction(code, 'apiUpdateProjectLocked_');
   const rollupTry = body.indexOf('rollupSummary = recalculateProjectProgressEngine_');
-  const rollback = body.indexOf("writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE'");
+  const rollback = body.indexOf("writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_POLICY_CHANGE'");
   const recalcAudit = body.indexOf("writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS'");
   assert.ok(rollupTry >= 0 && rollback > rollupTry && recalcAudit > rollback);
   assert.ok(body.indexOf('catch (rollupError)') < recalcAudit);
@@ -1337,7 +1340,7 @@ test('Activity-only Progress Logs remain leaf-only at submission and application
   assert.match(apply, /executionState\.mode !== 'LEAF_ACTIVITY'/);
   assert.match(apply, /activity_is_task_bearing_historical_log_only/);
   assert.match(apply, /targetType = 'ACTIVITY_LEAF'; targetId = subId; targetTable = DB_CONFIG\.TABS\.SUB_WBS/);
-  assert.match(apply, /if \(targetType === 'TASK'\) patch\.Actual_Quantity/);
+  assert.match(apply, /if \(measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_\.QUANTITY\) patch\.Actual_Quantity/);
   assert.match(apply, /direct_module_task_activity_mismatch/);
 });
 
