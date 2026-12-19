@@ -6533,18 +6533,26 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
     .split(/[,;\s]+/)
     .map(s => s.trim())
     .filter(Boolean);
+  if (!toList.length) throw new Error('Please enter at least one recipient email address.');
+  if (toList.length > 50) throw new Error('A PMO digest may be sent to no more than 50 recipients.');
+  toList.forEach(function (email) {
+    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
+      throw new Error('Invalid digest recipient email address: ' + email);
+    }
+  });
 
-  if (!toList.length) {
-    throw new Error('Please enter at least one valid recipient email address.');
+  // Never trust browser-supplied digest text. Rebuild immediately before dispatch;
+  // the builder rechecks every underlying source-module permission.
+  if (typeof apiBuildUnifiedPmoDigest !== 'function') {
+    throw new Error('UNKNOWN: server-side PMO digest builder is unavailable. Do not retry until the source is checked.');
   }
+  const digestResult = apiBuildUnifiedPmoDigest(pid, {});
+  const bodyText = String(digestResult && digestResult.digestText || '').trim();
+  if (!bodyText) throw new Error('UNKNOWN: server-side PMO digest content is empty. No email was sent.');
 
-  const bodyText = String(digestBody || '').trim();
-  if (!bodyText) {
-    throw new Error('Digest content is empty.');
-  }
-
-  const subj = String(subjectLine || '').trim() ||
+  const subj = String(subjectLine || '').trim().slice(0, 200) ||
     ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
+  const dispatchId = 'DIG-' + Utilities.getUuid();
 
   try {
     if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
@@ -6555,24 +6563,30 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
       throw new Error('Mail service is not available in this Apps Script environment.');
     }
   } catch (err) {
-    throw new Error('Unable to send email: ' + (err && err.message ? err.message : err));
+    throw new Error('UNKNOWN: mail service did not confirm the dispatch outcome for ' + dispatchId +
+      '. Verify delivery before retrying. ' + String(err && err.message || err));
   }
 
-  if (typeof writeAuditLog_ === 'function') {
+  try {
     writeAuditLog_(
       ctx,
       'SEND_PMO_DIGEST',
       'PMO_Digest',
       pid || 'PORTFOLIO',
       null,
-      { recipients: toList, subject: subj },
-      'Dispatched PMO health & escalation digest'
+      { Dispatch_ID: dispatchId, Recipients_Count: toList.length, Subject: subj, Outcome: 'SENT' },
+      'Dispatched server-generated PMO health & escalation digest'
     );
+  } catch (auditError) {
+    throw new Error('SENT_AUDIT_FAILED: PMO digest ' + dispatchId +
+      ' was sent, but its audit record failed. Do not resend; inspect audit history.');
   }
 
   return {
     success: true,
-    recipients: toList,
+    status: 'SENT',
+    dispatchId: dispatchId,
+    recipientsCount: toList.length,
     subject: subj
   };
 }
