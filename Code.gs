@@ -4559,6 +4559,7 @@ function apiSaveWeeklyReport(projectId, payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Weekly report');
 
   const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
+  assertPermission_('WBS_Schedule', 'view', pid);
 
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Weekly report Main WBS');
   const reportingWeek = String(payload.Reporting_Week || '').trim();
@@ -4568,15 +4569,21 @@ function apiSaveWeeklyReport(projectId, payload) {
   }
 
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  const defaultPlanned = proj ? Number(proj.Overall_Planned_Progress || 0) : 0;
-  const defaultActual = proj ? Number(proj.Overall_Actual_Progress || 0) : 0;
+  if (!proj) throw new Error('Project not found: ' + pid);
+  const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+  const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+  const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+  const projection = buildProjectWbsProgressProjection_(proj, mainRows, activityRows, taskRows);
+  const progressSummary = calculateProjectProgressSummaryFromProjection_(proj, mainRows, activityRows, taskRows, projection);
+  const defaultPlanned = progressSummary.available ? progressSummary.overallPlanned : null;
+  const defaultActual = progressSummary.available ? progressSummary.overallActual : null;
 
   const plannedPct = payload.Overall_Planned_Progress !== '' && payload.Overall_Planned_Progress !== undefined && payload.Overall_Planned_Progress !== null
     ? Number(payload.Overall_Planned_Progress)
-    : defaultPlanned;
+    : (defaultPlanned === null ? NaN : defaultPlanned);
   const actualPct = payload.Overall_Actual_Progress !== '' && payload.Overall_Actual_Progress !== undefined && payload.Overall_Actual_Progress !== null
     ? Number(payload.Overall_Actual_Progress)
-    : defaultActual;
+    : (defaultActual === null ? NaN : defaultActual);
   if (!Number.isFinite(plannedPct) || plannedPct < 0 || plannedPct > 100) {
     throw new Error('Overall Planned Progress must be a finite number between 0 and 100.');
   }
