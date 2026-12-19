@@ -3314,6 +3314,7 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
     patch.Status = status;
   }
   if (input.Is_Critical !== undefined) patch.Is_Critical = input.Is_Critical ? 'TRUE' : 'FALSE';
+  if (input.Remarks !== undefined) patch.Remarks = String(input.Remarks || '').trim();
   const failureFlags = { taskSaveAttempted: false, rollupCompleted: false };
   let persistenceStage = 'TASK_PERSISTENCE';
   try {
@@ -3323,7 +3324,7 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
     const rollSummary = recalculateProjectProgressEngine_(pid);
     failureFlags.rollupCompleted = true;
     
-      writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
+      writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart' + (String(input.Remarks || '').trim() ? ': ' + String(input.Remarks).trim() : ''));
     return { success: true, activity: res.updated, rollSummary: rollSummary };
   } catch (quickUpdateError) {
     try {
