@@ -578,6 +578,7 @@ function runPhase10CrudRoundTrip(kind) {
   const deleteRow = rowNumber => rows.splice(rowNumber - 2, 1);
   const globals = {
     getPhase10StorageContract_: getContract,
+    resolvePhase10TabName_: () => contract.tab,
     findPhase10RecordRowById_: find,
     buildPhase10PhysicalRecord_: build,
     assertPermission_: (module, action, projectId) => ({ module, action, projectId }),
