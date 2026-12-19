@@ -8499,8 +8499,8 @@ function apiGenerateClientPresentation(config) {
   });
 
   const validWbsIds = new Set();
-  mainWbs.forEach(r => validWbsIds.add(String(r.Main_WBS_ID || '')));
-  subWbs.forEach(r => validWbsIds.add(String(r.Sub_WBS_ID || '')));
+  activeMainWbs.forEach(r => validWbsIds.add(String(r.Main_WBS_ID || '')));
+  activeSubWbs.forEach(r => validWbsIds.add(String(r.Sub_WBS_ID || '')));
   if (selectedWbsIds.some(id => !validWbsIds.has(String(id)))) throw new Error('One or more selected WBS records do not belong to this project.');
   const matchesWbs = (mainId, subId) => {
     if (!selectedWbsIds.length) return true;
@@ -8551,7 +8551,7 @@ function apiGenerateClientPresentation(config) {
     factPacket.topRisks = risks.filter(r => String(r.Current_Status) !== 'Closed').slice(0, 6);
     factPacket.openIssues = issues.filter(i => !['Resolved', 'Closed'].includes(String(i.Issue_Status))).slice(0, 6);
   } else if (focusScope === 'WBS') {
-    factPacket.selectedMainWbs = activeMainWbs.filter(m => matchesWbs(m.Main_WBS_ID, '')).map(m => Object.assign({}, m, { Effective_Actual_Progress: progressSummary.modules[String(m.Main_WBS_ID || '').trim()] ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].actual : (Number(m.Actual_Progress) || 0) }));
+    factPacket.selectedMainWbs = activeMainWbs.filter(m => matchesWbs(m.Main_WBS_ID, '')).map(m => { const summary = progressSummary.modules[String(m.Main_WBS_ID || '').trim()]; return Object.assign({}, m, { Effective_Actual_Progress: summary ? summary.actual : (Number(m.Actual_Progress) || 0), Effective_Planned_Progress: summary ? summary.planned : (Number(m.Planned_Progress) || 0) }); });
     factPacket.selectedSubWbs = effectiveSubWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
     factPacket.activities = effectiveActivities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 30);
     factPacket.deliverables = deliverables.filter(d => matchesWbs(d.Main_WBS_ID, d.Sub_WBS_ID));
