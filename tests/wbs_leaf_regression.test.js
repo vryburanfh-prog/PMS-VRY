@@ -1272,7 +1272,7 @@ test('Project Progress report exposes current WBS roll-up separately from histor
   assert.equal(result.currentProgress.actual, 48.25);
   assert.equal(result.currentProgress.planned, 62.5);
   assert.equal(result.currentProgress.method, 'Duration-Based Weighting');
-  assert.equal(result.currentProgress.source, 'Project WBS roll-up');
+  assert.equal(result.currentProgress.source, 'Effective Project WBS leaf projection');
   assert.equal(result.records.length, 1);
   assert.equal(result.records[0].Reported_Progress_Pct, 30);
   assert.equal(result.records[0].Approval_Status, 'Submitted');
