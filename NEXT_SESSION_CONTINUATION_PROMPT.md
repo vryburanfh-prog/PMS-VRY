@@ -1065,3 +1065,8 @@ Current manifest is schema version 2: **28 tabs / 421 headers**. Old 27/408 coun
 Critical WP-SI01 blocker: Phase 10 Procurement/Financial API builders do not match the legacy sample-workbook headers. Generic header serialization drops unmatched fields. Financial_ID is incompatible with Financial_Record_ID; only Project_ID and Remarks overlap. Procurement retains only five overlapping fields. Portfolio reads legacy financial/logistics fields while Executive Dashboard/Alert Thresholds read newer absent fields. Digest/snapshot consumers inherit the conflict. See WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md and WP-SI01_DATABASE_SCHEMA_AUDIT.md.
 
 Next tasks: finish downstream report/export/snapshot consumer trace and Progress Logs, approvals/apply-to-execution, WBS/Gantt and progress roll-up calculation map; complete source-of-truth, reader/writer, mutation/recovery and uncertainty matrices; then document formal WP-SI01 exit decision. Do not start WP-SI02 until WP-SI01 is formally closed and required policy/schema decisions are recorded.
+
+
+### Progress Log / calculation flow already traced
+
+Progress Log submission is evidence-only; review is permission-gated; application is separate and only for Approved logs; WBS/Project roll-up follows successful target update. Activity-only logs apply only while no active Tasks exist. Audit_Logs supplies duplicate/stale snapshot guards. The roll-up supports standard quantity/duration/weight methods and strict 100% manual immediate-child allocations without normalization. Stage-specific partial-failure audits do not constitute a multi-sheet transaction or automatic rollback. See the reconciliation file; continue remaining report/export/snapshot consumers and complete the full calculation/data-flow map.
