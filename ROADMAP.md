@@ -939,3 +939,10 @@ Static inspection of current Code.gs and Security.gs confirms Users, Auth_Creden
 New mutation-path risk recorded: user create/update/deactivate/delete and password reset span Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs in multiple sequential writes. Script locks serialize selected operations but do not make these cross-tab sequences atomic; no complete compensating rollback path was found for the user create/update/delete sequences. These are source-level partial-state risks, not confirmation of live failures. The detailed flow and boundaries are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
 
 No app source, schema, live sheet or data was changed. No Apps Script runtime or live integration test was run. WP-SI01 remains In Progress; WP-SI02 remains Not Started. Existing historical Users acceptance cases remain open for final user-led verification.
+
+
+## Current WP-SI01 continuation checkpoint — 2026-12-19
+
+WP-SI01 remains In Progress. The latest critical blocker is the Phase 10 Procurement/Financial record-contract incompatibility: current API builders and legacy workbook manifest do not share field names, and Financial_ID cannot round-trip against Financial_Record_ID. Portfolio, Executive Dashboard, Alert Thresholds, digest and snapshot consumers consequently disagree or calculate incomplete values. See WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md for the exact mapping matrix and required decision boundary.
+
+Current schema manifest is version 2, **28 tabs / 421 ordered headers**. The earlier 27/408 counts and the 8-pass CI run on that earlier manifest are historical only; current-version regression evidence is still required. No schema or source code changes are authorized by this audit checkpoint.
