@@ -313,3 +313,8 @@ The detailed source evidence and impact are appended to WP-SI01_SOURCE_CONTRACT_
 ## WP-SI01 permission-consumer parity finding — 2026-12-19
 
 A further static security trace found that `apiGetExecutiveDashboardData()` respects effective Financial_Monitoring and Procurement_Logistics view permissions, but `apiGetAlertThresholdsData()` reads both datasets after only privileged-role / project / Projects.view checks. Because Role_Permissions can further restrict a role, the alert API and its PMO digest/snapshot consumers may expose information that the Executive Dashboard correctly withholds. This is a high-priority source-level authorization consistency gap; no runtime permission configuration was inspected and no code was changed. Detailed evidence is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
+
+
+## Critical Phase 10 data-contract blocker — 2026-12-19
+
+Direct source/schema comparison now confirms that Phase 10 Procurement and Financial record builders do not match the manifest's legacy workbook headers. Generic header serialization silently omits nonmatching fields. Procurement retains only five of twelve API properties; Financial retains only Project_ID and Remarks, including loss of its generated Financial_ID because the schema key is Financial_Record_ID. Read/edit/delete round-trip is consequently incomplete. Legacy Portfolio reads legacy fields while Executive Dashboard/Alert Thresholds read Phase 10 fields absent from the manifest. Digest/snapshot consumers inherit these inconsistencies, and snapshot committed amount is not supplied by the executive project-row shape. This is a critical structural data-integrity blocker. Full field mapping and migration/recovery proposal required; no code or schema change made.
