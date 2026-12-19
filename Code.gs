@@ -1090,7 +1090,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   // Enforce the additional WBS permission before persisting any Project Register fields.
   const weightingChanged = methodChanged || rollupBasisChanged;
   const progressCtx = weightingChanged
-    ? assertPermission_('WBS_Schedule', 'edit', projectId)
+    ? assertPermission_('WBS_Schedule', 'approve', projectId)
     : null;
 
   let result;
@@ -1160,6 +1160,31 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
     }
   }
 
+  let baselineCapture = { required: false, success: true };
+  if (weightingChanged) {
+    baselineCapture = { required: true, success: false, uncertain: false, baseline: null };
+    try {
+      const captured = apiCreateProjectBaselineLocked_(String(projectId).trim(),
+        'Progress Policy Revision — ' + requestedRollupBasis,
+        'Approved Project progress policy change from ' + previousMethod + '/' + previousRollupBasis +
+          ' to ' + requestedMethod + '/' + requestedRollupBasis + '. ' + String(reason || '').trim());
+      baselineCapture.success = true;
+      baselineCapture.baseline = captured && captured.baseline ? captured.baseline : null;
+    } catch (baselineError) {
+      baselineCapture.uncertain = true;
+      baselineCapture.error = String(baselineError && baselineError.message || baselineError);
+      try {
+        writeAuditLog_(progressCtx, 'PROGRESS_POLICY_BASELINE_CAPTURE_FAILED', 'WBS_Schedule', projectId,
+          null, { previousMethod: previousMethod, requestedMethod: requestedMethod,
+            previousRollupBasis: previousRollupBasis, requestedRollupBasis: requestedRollupBasis,
+            error: baselineCapture.error },
+          'Progress policy was updated and recalculated, but automatic baseline revision capture has an uncertain outcome. Inspect Project_Baselines and Audit_Logs before retrying.');
+      } catch (baselineAuditError) {
+        baselineCapture.auditUncertain = true;
+      }
+    }
+  }
+
   try {
     writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated,
       reason || 'Updated project details');
@@ -1169,7 +1194,12 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
     throw projectAuditError;
   }
 
-  return { success: true, project: result.updated };
+  return {
+    success: true,
+    project: result.updated,
+    rollupSummary: rollupSummary,
+    baselineCapture: baselineCapture
+  };
 }
 /**
  * Read-only reconciliation projection for the authoritative Schedule_Dependencies
