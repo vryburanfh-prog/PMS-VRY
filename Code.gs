@@ -5405,6 +5405,20 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
   const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
   const finAll = canViewFinancial ? safePhase11Records_(resolvePhase11TabName_('financials')).filter(f => visibleIdSet.has(String(f.Project_ID || '').trim())) : [];
+  let financialHeaders = [];
+  let financialSchemaReadable = canViewFinancial;
+  if (canViewFinancial) {
+    try {
+      financialHeaders = getPhase10StorageContract_('financials').headers;
+    } catch (schemaError) {
+      financialSchemaReadable = false;
+    }
+  }
+  const portfolioCommittedSummary = !canViewFinancial
+    ? { available: false, total: null, reason: 'PERMISSION_DENIED' }
+    : (!financialSchemaReadable
+      ? { available: false, total: null, reason: 'SCHEMA_UNAVAILABLE' }
+      : summarizePhase10CommittedAmounts_(finAll, financialHeaders));
   const procAll = canViewProcurement ? safePhase11Records_(resolvePhase11TabName_('procurement')).filter(pr => visibleIdSet.has(String(pr.Project_ID || '').trim())) : [];
 
   const progressAll = safePhase11Records_(resolvePhase11TabName_('progress'))
@@ -5467,6 +5481,11 @@ function apiGetExecutiveDashboardData(activeProjectId) {
 
     const budget = pFin.reduce((s, f) => s + (Number(f.Budget_Amount) || 0), 0);
     const actual = pFin.reduce((s, f) => s + (Number(f.Actual_Spend) || 0), 0);
+    const projectCommittedSummary = !canViewFinancial
+      ? { available: false, total: null, reason: 'PERMISSION_DENIED' }
+      : (!financialSchemaReadable
+        ? { available: false, total: null, reason: 'SCHEMA_UNAVAILABLE' }
+        : summarizePhase10CommittedAmounts_(pFin, financialHeaders));
     const variance = Number((budget - actual).toFixed(2));
     const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
 
@@ -5481,6 +5500,9 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Project_Name: p.Project_Name || pId,
       Status: p.Status || p.Project_Status || 'Active',
       Budget_Amount: canViewFinancial ? Number(budget.toFixed(2)) : null,
+      Committed_Amount: projectCommittedSummary.total,
+      Committed_Available: projectCommittedSummary.available,
+      Committed_Unavailable_Reason: projectCommittedSummary.reason,
       Actual_Spend: canViewFinancial ? Number(actual.toFixed(2)) : null,
       Variance_Amount: canViewFinancial ? variance : null,
       Burn_Pct: canViewFinancial ? burnPct : null,
@@ -5521,10 +5543,13 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     overallocatedPeople: overallocatedPeople,
     auditLogs: filteredAudit,
     reportText: reportText,
-    moduleVisibility: { workload: true, progress: true, weeklyReports: true, financials: canViewFinancial, procurement: canViewProcurement },
+    moduleVisibility: { workload: true, progress: true, weeklyReports: true, financials: canViewFinancial, committed: portfolioCommittedSummary.available, procurement: canViewProcurement },
     summary: {
       visibleProjectsCount: projectRows.length,
       portfolioBudget: canViewFinancial ? Number(portfolioBudget.toFixed(2)) : null,
+      portfolioCommitted: portfolioCommittedSummary.total,
+      committedAvailable: portfolioCommittedSummary.available,
+      committedUnavailableReason: portfolioCommittedSummary.reason,
       portfolioActual: canViewFinancial ? Number(portfolioActual.toFixed(2)) : null,
       portfolioVariance: canViewFinancial ? Number((portfolioBudget - portfolioActual).toFixed(2)) : null,
       overallocatedCount: overallocatedPeople.length,
