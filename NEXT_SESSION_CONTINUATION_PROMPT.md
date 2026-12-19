@@ -2074,3 +2074,15 @@ The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared fo
 - The seven-field schema/API proposal requires explicit programme-owner approval. Until approved, do not change `DatabaseSchema.gs`, schema migration, import/restore, Project/Activity/Task/Progress_Updates APIs, UI or progress calculations. LOE remains disabled until a real time-phased earning profile/calendar is defined; full EVM remains phased because PV/EV/AC sources are not present.
 - The earlier `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded by `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`.
 - WBS-LEAF-01–06 and WP-UX01–06 remain closed/frozen. Keep WP-SI04 blocked. Same single branch, zero-cost, no merge/deployment/live Sheets/Drive/browser/identity/trigger/email/destructive tests.
+
+## Latest continuation instructions — 2026-12-20
+
+The seven-field `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` was explicitly approved by the programme owner on 2026-12-20. Proceed with its implementation; do not ask for approval again and do not add fields beyond the approved seven without a new decision.
+
+Read these first: `ROADMAP.md`, `SESSION_HANDOFF.md`, `DEVELOPMENT_STATUS.md`, `WP-SI03_SCHEDULING_GANTT_AUDIT.md`, `WP-SI03_SCHEDULE_RULE_MATRIX.md`, `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`, `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`, and `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`.
+
+Schema v3 source is 28 application-owned tabs / 428 ordered fields. Seven new fields are already wired through the schema, additive migration source, schema-v2 restore mapping, Project/Activity/Task/Progress_Updates APIs, forms, baseline metadata and major progress consumers. No live spreadsheet migration/restore has been executed. LOE remains disabled; full EVM is deferred.
+
+Next: finish the source-to-consumer audit for remaining raw/stale progress and roll-up weight consumers, including reports/exports/Portfolio/PMO; inspect every approval/baseline capture partial-failure path; close remaining tests after any source change; then update the SI03 exit audit and formal closure decision. Do not start WP-SI04 until SI03 closes.
+
+Regression runs currently green are recorded in ROADMAP.md and SESSION_HANDOFF.md. The source tests do not replace live Sheets/Drive, Apps Script runtime, browser or identity/role acceptance, which remain excluded. Continue on the same single branch, use free tools only, and do not merge, deploy, execute live triggers/email or run destructive operations.
