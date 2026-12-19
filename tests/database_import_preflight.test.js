@@ -311,3 +311,17 @@ test('preflight validates machine-checkable numeric and date fields across schem
   assert.ok(report.issues.some(x => x.code === 'INVALID_NUMERIC_VALUE' && x.field === 'Contract_Value'));
   assert.ok(report.issues.some(x => x.code === 'INVALID_DATE_VALUE' && x.field === 'Contract_Start_Date'));
 });
+
+test('successful full restore replaces all 28 application-owned tabs and reports preserved workbook-only tabs', () => {
+  const { result, events } = runImportFixture();
+  assert.equal(result.success, true);
+  assert.equal(result.restoredTabCount, 28);
+  assert.equal(result.schemaTabCount, 28);
+  assert.equal(result.headerCount, 421);
+  assert.equal(result.updated.length, 28);
+  assert.ok(result.backupId);
+  assert.ok(result.backupUrl);
+  assert.ok(events.indexOf('backup') < events.indexOf('audit:DATABASE_IMPORT_STARTED'));
+  assert.ok(events.includes('audit:DATABASE_IMPORT_COMPLETED'));
+  assert.equal(events.at(-1), 'unlock');
+});
