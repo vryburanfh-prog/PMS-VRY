@@ -1764,3 +1764,14 @@ Additional source-level findings recorded:
 - Corrected `WBS_LEAF_EXECUTION_CONTRACT.md` so its internal Task mapping points to the physical `Task` sheet.
 
 The exact sample header comparison remains complete (27 shared tabs / 408 headers / zero mismatches). See `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. Next: detailed field contracts for the WBS core; no schema/source-code change.
+
+## WP-SI02 WBS core inventory checkpoint — 2026-12-19
+
+Source-backed field-contract first pass completed for 149/421 fields across seven tabs:
+- Projects + Module: 54 fields — `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md`.
+- Activity + Task: 62 fields — `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md`.
+- Schedule_Dependencies + Progress_Updates + Project_Baselines: 33 fields — `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md`.
+
+Key findings: Task Is_Archived blank is treated active; Task Actual_Duration is present but no current Task writer/reader was found; Sub_Sub_WBS_ID appears in historical Audit_Logs snapshots; WBS_Hierarchy_Depth has inconsistent fixed-depth semantics; Schedule_Dependencies is canonical; Progress_Updates is evidence until approved application; Baseline snapshots include archived WBS rows but active dependencies only.
+
+**Next concrete action:** inventory Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions (remaining 21 tabs / 272 fields), then other Project Controls and finance/procurement/reporting tables. WP-SI02 remains In Progress; no schema/code/live data change.
