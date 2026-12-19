@@ -64,6 +64,8 @@ test('Progress and WBS lookup reads proceed when both source permissions are gra
     normalizeRoleName_: role => role,
     normalizeProgressMethod_: method => method || 'Approved Activity Weights',
     getProjectRollupWeightBasis_: () => 'LEGACY_COMPATIBILITY',
+    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: false, reason: 'NO_ACTIVE_MODULES', rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     getTableRecords_: table => { reads.push(table); return []; },
     findRecordRowById_: () => ({ Project_ID: 'P1', Progress_Method: 'Approved Activity Weights', Rollup_Weight_Basis: 'LEGACY_COMPATIBILITY' })
   });
