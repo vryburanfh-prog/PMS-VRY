@@ -9304,7 +9304,10 @@ function buildDatabaseImportPreflight_(source, target) {
     // Explicit roll-up bases must have comparable, non-negative sibling weights.
     (projects || []).forEach(function(project) {
       var basis = getProjectRollupWeightBasis_(project);
-      if (basis !== PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && basis !== PMS_PROGRESS_ROLLUP_BASES_.MANUAL) return;
+      var manualBasis = basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
+        (basis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && normalizeProgressMethod_(project.Progress_Method) === 'Manually Approved WBS Weights');
+      var technicalBasis = basis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL;
+      if (!technicalBasis && !manualBasis) return;
       var pid = String(project.Project_ID || '').trim();
       var projectModules = modules.filter(function(row) { return String(row.Project_ID || '').trim() === pid && String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
       var validateGroup = function(items, field, label, manual) {
@@ -9323,7 +9326,7 @@ function buildDatabaseImportPreflight_(source, target) {
           addIssue('ZERO_TECHNICAL_WEIGHT_DENOMINATOR', label, 0, field, label + ' requires at least one positive sibling weight.', total);
         }
       };
-      validateGroup(projectModules, 'WBS_Weight', 'Project ' + pid + ' Modules', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+      validateGroup(projectModules, 'WBS_Weight', 'Project ' + pid + ' Modules', manualBasis);
       projectModules.forEach(function(main) {
         var mid = String(main.Main_WBS_ID || '').trim();
         var childActivities = activities.filter(function(row) {
@@ -9337,14 +9340,14 @@ function buildDatabaseImportPreflight_(source, target) {
           .concat(directTasks.map(function(row) { return { row: row, field: 'Activity_Weight' }; }));
         validateGroup(peers.map(function(item) {
           return { Weight: item.row[item.field], _importRow: item.row._importRow };
-        }), 'Weight', 'Module ' + mid + ' child WBS/Tasks', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+        }), 'Weight', 'Module ' + mid + ' child WBS/Tasks', manualBasis);
         childActivities.forEach(function(activity) {
           var sid = String(activity.Sub_WBS_ID || '').trim();
           var childTasks = tasks.filter(function(row) {
             return String(row.Project_ID || '').trim() === pid && String(row.Sub_WBS_ID || '').trim() === sid &&
               String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
           });
-          validateGroup(childTasks, 'Activity_Weight', 'Activity ' + sid + ' Tasks', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
+          validateGroup(childTasks, 'Activity_Weight', 'Activity ' + sid + ' Tasks', manualBasis);
         });
       });
     });
