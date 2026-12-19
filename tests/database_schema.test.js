@@ -67,7 +67,7 @@ test('validator accepts all configured headers and reports unconfigured tabs wit
 test('validator treats missing lazy-created ancillary tabs as optional', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
-  const optionalNames = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
+  const optionalNames = ['Escalations', 'Client_Presentations', 'PMO_Snapshots'];
   const sheets = schema.tabs.filter(tab => !optionalNames.includes(tab.name)).map(tab => mockSheet(tab.name, tab.headers.slice()));
   const ss = {
     getSheets: () => sheets,
