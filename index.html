@@ -1363,7 +1363,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3">
                 <div><strong>Key Accomplishments</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Key_Accomplishments || '—')}</p></div>
-                <div><strong>Ongoing Tasks</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Ongoing_Tasks || '—')}</p></div>
+                <div><strong>Ongoing Activities</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Ongoing_Activities || '—')}</p></div>
                 <div><strong>Major Concerns / Risks</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Major_Concerns_Risks || '—')}</p></div>
                 <div><strong>Management Attention Required</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Management_Attention_Required || '—')}</p></div>
                 <div class="md:col-span-2"><strong>Next Steps (Upcoming Week)</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Next_Steps || '—')}</p></div>
@@ -4622,12 +4622,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-slate-700">
                   <div><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</div>
-                  <div><strong>Ongoing:</strong> ${escapeHtmlSafe_(r.Ongoing_Tasks || '-')}</div>
-                  <div><strong>Pending:</strong> ${escapeHtmlSafe_(r.Pending_Tasks || '-')}</div>
+                  <div><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</div>
+                  <div><strong>Pending Activities:</strong> ${escapeHtmlSafe_(r.Pending_Activities || '-')}</div>
                   <div><strong>Next Steps:</strong> ${escapeHtmlSafe_(r.Next_Steps || '-')}</div>
                   <div><strong>Issues:</strong> ${escapeHtmlSafe_(r.Issues_Encountered || '-')}</div>
                   <div><strong>Mitigation:</strong> ${escapeHtmlSafe_(r.Mitigation_Measures || '-')}</div>
-                  <div class="md:col-span-2"><strong>Management Support Needed:</strong> ${escapeHtmlSafe_(r.Management_Support_Needed || '-')}</div>
+                  <div class="md:col-span-2"><strong>Management Support Needed:</strong> ${escapeHtmlSafe_(r.Management_Attention_Required || '-')}</div>
                 </div>
                 <div class="text-[11px] text-slate-400">Lead: ${escapeHtmlSafe_(r.Responsible_Team_Lead || '-')}${r.Remarks ? ' • Remarks: ' + escapeHtmlSafe_(r.Remarks) : ''}</div>
               </div>
@@ -4651,12 +4651,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress || 0;
       document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress || 0;
       document.getElementById('p8-wk-acc').value = r.Accomplishments || '';
-      document.getElementById('p8-wk-ongoing').value = r.Ongoing_Tasks || '';
-      document.getElementById('p8-wk-pending').value = r.Pending_Tasks || '';
+      document.getElementById('p8-wk-ongoing').value = r.Ongoing_Activities || '';
+      document.getElementById('p8-wk-pending').value = r.Pending_Activities || '';
       document.getElementById('p8-wk-issues').value = r.Issues_Encountered || '';
       document.getElementById('p8-wk-mit').value = r.Mitigation_Measures || '';
       document.getElementById('p8-wk-next').value = r.Next_Steps || '';
-      document.getElementById('p8-wk-support').value = r.Management_Support_Needed || '';
+      document.getElementById('p8-wk-support').value = r.Management_Attention_Required || '';
       document.getElementById('p8-wk-remarks').value = r.Remarks || '';
       document.getElementById('p8-wk-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openProjectFormModal_('p8-wk-form');
@@ -4682,12 +4682,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Overall_Planned_Progress: document.getElementById('p8-wk-planned').value,
         Overall_Actual_Progress: document.getElementById('p8-wk-actual').value,
         Accomplishments: document.getElementById('p8-wk-acc').value,
-        Ongoing_Tasks: document.getElementById('p8-wk-ongoing').value,
-        Pending_Tasks: document.getElementById('p8-wk-pending').value,
+        Ongoing_Activities: document.getElementById('p8-wk-ongoing').value,
+        Pending_Activities: document.getElementById('p8-wk-pending').value,
         Issues_Encountered: document.getElementById('p8-wk-issues').value,
         Mitigation_Measures: document.getElementById('p8-wk-mit').value,
         Next_Steps: document.getElementById('p8-wk-next').value,
-        Management_Support_Needed: document.getElementById('p8-wk-support').value,
+        Management_Attention_Required: document.getElementById('p8-wk-support').value,
         Remarks: document.getElementById('p8-wk-remarks').value
       };
 
@@ -4734,7 +4734,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         return;
       }
 
-      const headers = Object.keys(rows[0]);
+      const weeklyExportColumns = [
+        'Report_ID', 'Project_ID', 'Reporting_Week', 'Reporting_Period', 'Main_WBS_ID',
+        'Ongoing_Activities', 'Accomplishments', 'Pending_Activities', 'Issues_Encountered',
+        'Mitigation_Measures', 'Next_Steps', 'Responsible_Team_Lead',
+        'Overall_Planned_Progress', 'Overall_Actual_Progress', 'Management_Attention_Required',
+        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date'
+      ];
+      const headers = isLogs ? Object.keys(rows[0]) : weeklyExportColumns;
       const escapeCsv = (val) => {
         const str = val === null || val === undefined ? '' : String(val);
         return '"' + str.replace(/"/g, '""') + '"';
@@ -4801,12 +4808,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 ${escapeHtmlSafe_(r.Report_ID)} — ${r.Reporting_Week || ''} (${r.Reporting_Period || ''}) | Planned: ${r.Overall_Planned_Progress || 0}% / Actual: ${r.Overall_Actual_Progress || 0}%
               </div>
               <p><strong>Accomplishments:</strong> ${r.Accomplishments || '-'}</p>
-              <p><strong>Ongoing Tasks:</strong> ${r.Ongoing_Tasks || '-'}</p>
-              <p><strong>Pending Tasks:</strong> ${r.Pending_Tasks || '-'}</p>
+              <p><strong>Ongoing Activities:</strong> ${r.Ongoing_Activities || '-'}</p>
+              <p><strong>Pending Activities:</strong> ${r.Pending_Activities || '-'}</p>
               <p><strong>Issues Encountered:</strong> ${r.Issues_Encountered || '-'}</p>
               <p><strong>Mitigation Measures:</strong> ${r.Mitigation_Measures || '-'}</p>
               <p><strong>Next Steps:</strong> ${r.Next_Steps || '-'}</p>
-              <p><strong>Management Support Needed:</strong> ${r.Management_Support_Needed || '-'}</p>
+              <p><strong>Management Support Needed:</strong> ${r.Management_Attention_Required || '-'}</p>
               <p style="color:#64748b;"><strong>Lead:</strong> ${r.Responsible_Team_Lead || '-'} | <strong>Remarks:</strong> ${r.Remarks || '-'}</p>
             </div>
           `).join('')}
@@ -6365,7 +6372,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         });
         body+='<h2>3. Hierarchical WBS &amp; Progress Breakdown</h2>'+reportTable_(rows);
       }
-      if(include('narratives')) body+='<h2>4. Weekly Narrative Updates · '+escapeHtmlSafe_(d.currentReportingWeek||'')+'</h2>'+(d.weeklyNarratives||[]).map(r=>`<h3>${escapeHtmlSafe_(r.Project_Module||r.Main_WBS_ID)} — ${r.Submitted?'Submitted':'Report Not Submitted'}</h3><p><b>Lead:</b> ${escapeHtmlSafe_(r.Project_Module_Lead||'—')}</p><p><b>Accomplishments:</b> ${escapeHtmlSafe_(r.Key_Accomplishments||'—')}</p><p><b>Ongoing:</b> ${escapeHtmlSafe_(r.Ongoing_Tasks||'—')}</p><p><b>Concerns:</b> ${escapeHtmlSafe_(r.Major_Concerns_Risks||'—')}</p><p><b>Management attention:</b> ${escapeHtmlSafe_(r.Management_Attention_Required||'—')}</p><p><b>Next steps:</b> ${escapeHtmlSafe_(r.Next_Steps||'—')}</p>`).join('');
+      if(include('narratives')) body+='<h2>4. Weekly Narrative Updates · '+escapeHtmlSafe_(d.currentReportingWeek||'')+'</h2>'+(d.weeklyNarratives||[]).map(r=>`<h3>${escapeHtmlSafe_(r.Project_Module||r.Main_WBS_ID)} — ${r.Submitted?'Submitted':'Report Not Submitted'}</h3><p><b>Lead:</b> ${escapeHtmlSafe_(r.Project_Module_Lead||'—')}</p><p><b>Accomplishments:</b> ${escapeHtmlSafe_(r.Key_Accomplishments||'—')}</p><p><b>Ongoing:</b> ${escapeHtmlSafe_(r.Ongoing_Activities||'—')}</p><p><b>Concerns:</b> ${escapeHtmlSafe_(r.Major_Concerns_Risks||'—')}</p><p><b>Management attention:</b> ${escapeHtmlSafe_(r.Management_Attention_Required||'—')}</p><p><b>Next steps:</b> ${escapeHtmlSafe_(r.Next_Steps||'—')}</p>`).join('');
       if(include('risks')) body+='<h2>5. Risk &amp; Issue Register</h2><h3>Risks · Open: '+(d.risks?.open||0)+'</h3>'+reportTable_((d.riskRecords||[]).map(r=>({'Risk ID':r.Risk_ID,'Description':r.Risk_Description,'Cause':r.Risk_Cause,'Impact':r.Potential_Impact,'Rating':r.Risk_Rating,'Owner':r.Risk_Owner,'Target Date':r.Target_Resolution_Date,'Status':r.Current_Status})))+'<h3>Issues · Open: '+(d.issues?.open||0)+'</h3>'+reportTable_((d.issueRecords||[]).map(r=>({'Issue ID':r.Issue_ID,'Subject':r.Issue_Subject,'Description':r.Issue_Description,'Priority':r.Priority,'Owner':r.Responsible_Person,'Due Date':r.Due_Date,'Status':r.Issue_Status}))); 
       if(include('deliverables')) body+='<h2>6. Deliverables Register · Total: '+(d.deliverables?.total||0)+' · Pending: '+(d.deliverables?.pending||0)+'</h2>'+reportTable_((d.deliverableRecords||[]).map(r=>({'Deliverable ID':r.Deliverable_ID,'Description':r.Deliverable_Description,'Client Submission':r.Client_Submission_Date,'Actual Submission':r.Actual_Submission_Date,'Approval':r.Approval_Status,'Status':r.General_Status,'Owner':r.Responsible_Person})));
       if(include('description')) body+='<h2>7. Project Description, Contract &amp; Remarks</h2><p>'+escapeHtmlSafe_(p.Project_Description||'—')+'</p><p>'+escapeHtmlSafe_(p.Remarks||'—')+'</p><p class="muted">Contract: '+escapeHtmlSafe_(p.Contract_Start_Date||'—')+' to '+escapeHtmlSafe_(p.Contract_Completion_Date||'—')+' · Forecast: '+escapeHtmlSafe_(p.Forecast_Completion_Date||'—')+'</p>';
