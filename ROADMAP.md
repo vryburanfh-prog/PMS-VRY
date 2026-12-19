@@ -1476,3 +1476,11 @@ The matrix consolidates WBS, dependencies, Progress_Updates, baselines, user ass
 
 **Remaining WP-SI02 work:** finish external/manual consumer and complete field-level writer/reader parity, reconcile every relationship against import/export/restore and JSON snapshot paths, then prepare the evidence-backed remediation decision package. No source/schema changes yet.
 
+## WP-SI02 Portfolio / Schedule Risk consumer audit — 2026-12-19
+
+Created `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
+**Important finding:** Schedule Risk reads date/status property names that do not match the current schema-v2 fields for Activity, Milestones, Deliverables and Permits; it reads Activity but not Task. It can miss real schedule dates and Task deadlines. Alert Thresholds uses Delivery_Status although the physical Procurement contract keeps Manufacturing_Status and Logistics_Status distinct. Phase 11/14/15/18/19/12 safe readers can hide source/schema errors as empty data, yielding false zero counts.
+
+Project Overview and Portfolio use current schema fields and source permissions; their direct read errors generally propagate. Next: consolidate findings and decisions before any source change.
+
