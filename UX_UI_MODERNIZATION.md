@@ -1001,3 +1001,12 @@ The shared parent-chain validator classifies Tasks with missing, archived, cross
 ## Weekly Reports canonical field alignment — 2026-12-19
 
 Weekly Report form submission, cards, editing, Project Overview narrative, printing and CSV export now use the canonical `Ongoing_Activities`, `Pending_Activities` and `Management_Attention_Required` fields. Historical aliases are normalized server-side with canonical-first precedence. The UI no longer reads or submits the non-header `Ongoing_Tasks`, `Pending_Tasks` or `Management_Support_Needed` properties. This is source-level alignment only; no live report or browser acceptance was performed.
+
+## SI-D05 / SI-D06 UI behavior — 2026-12-19
+
+- WBS Schedule and Gantt now surface read-only Schedule_Dependencies reconciliation findings. The dependency table identifies multiple, invalid, orphaned, cyclic and legacy-mirror discrepancies; it does not auto-select or repair relationships.
+- Task editing is blocked for ambiguous/invalid normalized relation sets. A stale Task mirror can be synchronized from the canonical relation on an explicit save. A legacy-only mirror requires an explicit predecessor selection; a blank save is rejected.
+- Task saves submit one `Dependency_Relation` payload rather than independently managed predecessor/type/lag form fields.
+- Project restore uses the pre-archive Project_Status from audit history. The UI asks the user to select a status only when an older archived Project has no recoverable audit status, and validates the server's returned status before refreshing.
+- These are source-level UI/API changes only; browser/runtime acceptance remains pending.
+
