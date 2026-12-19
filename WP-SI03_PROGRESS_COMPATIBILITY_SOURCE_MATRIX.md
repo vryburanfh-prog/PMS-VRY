@@ -1,6 +1,6 @@
 # WP-SI03 — Progress Measurement Compatibility & Source Trace Matrix
 
-**Status:** Source-observed compatibility baseline; target policy approved  
+**Status:** Source-observed baseline plus approved schema-v3 implementation mapping  
 **Date:** 2026-12-19  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Related standard:** `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`
@@ -9,7 +9,7 @@
 
 The current system has a functioning weighted WBS roll-up and a Task quantity-derived progress projection, but its single Project-level `Progress_Method` combines **how progress is measured** with **how child records are weighted**. The target architecture must separate these concerns without silently changing existing results.
 
-The current implementation is not yet the full hybrid model approved by the programme owner. In particular, it has no explicit per-execution measurement classification, no dedicated LOE classification, no first-class weighted-milestone earning rules, no complete time-phased PV model and no EV/AC-based EVM index calculation.
+At the initial schema-v2 audit baseline, the system lacked an explicit per-execution measurement classification and mixed measurement with weighting. The approved schema-v3 source implementation now adds Activity/Task measurement methods, Activity-leaf quantity support, binary Task milestone earning, and a separate roll-up basis. LOE remains reserved/disabled until time-phased earning/calendar support exists. A WBS-linked time-phased PV/EV/AC model and EVM indices are still unavailable.
 
 ## 2. Current Progress_Method source contract
 
