@@ -455,3 +455,9 @@ SI-D07 is source-level complete. The import workflow has strict 25-table read-on
 
 WP-SI01 remains In Progress. SI-D08 and SI-D12 remain open (both Medium); SI-D12 is the next item in the approved Section 4 sequence. SI-D08 must still be explicitly dispositioned before WP-SI01 exit. Live Sheets/runtime/browser acceptance remains reserved for the user.
 
+## SI-D12 closeout — 2026-12-19
+
+SI-D12 is source-level complete: project snapshot zero values remain project-scoped, portfolio totals are only used for explicit portfolio scope, and missing project rows block snapshot capture. Regression coverage is 16/16 Project Progress and 16/16 Composite Permission; the eight current suites total 302 passed / 0 failed.
+
+SI-D08 is the only remaining SI-D finding. Its SI-D01 dependency is resolved, but the permission-gated committed-cost aggregation from the canonical Financial source remains outstanding. Next: SI-D08, then consolidated source-level regression. WP-SI01 remains In Progress; runtime/browser/live Sheets acceptance remains user-reserved.
+
