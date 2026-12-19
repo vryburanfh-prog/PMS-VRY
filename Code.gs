@@ -9165,7 +9165,7 @@ function buildDatabaseImportPreflight_(source, target) {
   return { report: report, plan: plan };
 }
 
-function apiPreviewDatabaseImportFromGoogleSheet(sourceSpreadsheetId) {
+function apiPreviewDatabaseRestoreFromGoogleSheet(sourceSpreadsheetId) {
   assertDatabaseTransferAdmin_();
   var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
@@ -9175,7 +9175,7 @@ function apiPreviewDatabaseImportFromGoogleSheet(sourceSpreadsheetId) {
   return buildDatabaseImportPreflight_(source, target).report;
 }
 
-function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
+function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx = assertDatabaseTransferAdmin_();
   var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
@@ -9184,12 +9184,12 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   if (source.getId() === target.getId()) throw new Error('The source spreadsheet is already the live database.');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  var backup = null, operationId = 'IMP-' + Utilities.getUuid();
+  var backup = null, operationId = 'RST-' + Utilities.getUuid();
   var completedTabs = [], attemptedTab = '', persistenceStage = 'PREFLIGHT', mutationStarted = false;
   try {
     var preflight = buildDatabaseImportPreflight_(source, target);
     if (!preflight.report.canImport) return {
-      success: false, uncertain: false, message: 'Import preflight blocked. No destination data was changed.',
+      success: false, uncertain: false, message: 'Restore preflight blocked. No destination data was changed.',
       preflight: preflight.report
     };
     persistenceStage = 'BACKUP_CREATION';
@@ -9204,8 +9204,8 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         typeof backup.getUrl !== 'function' || !backup.getUrl()) {
       throw new Error('The full-spreadsheet backup could not be verified through Drive. No destination table mutation began.');
     }
-    persistenceStage = 'IMPORT_JOURNAL_START';
-    writeAuditLog_(ctx, 'DATABASE_IMPORT_STARTED', 'Database', operationId, null, {
+    persistenceStage = 'RESTORE_JOURNAL_START';
+    writeAuditLog_(ctx, 'DATABASE_RESTORE_STARTED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(),
       requiredTabs: preflight.report.requiredTabCount, importedTabs: preflight.report.importedTabCount,
       schemaTabCount: preflight.report.schemaTabCount, expectedHeaderCount: preflight.report.expectedHeaderCount,
@@ -9215,7 +9215,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     preflight.plan.forEach(function(item, index) {
       attemptedTab = item.tab;
       persistenceStage = 'TABLE_JOURNAL_START';
-      writeAuditLog_(ctx, 'DATABASE_IMPORT_TABLE_STARTED', 'Database', operationId, null, {
+      writeAuditLog_(ctx, 'DATABASE_RESTORE_TABLE_STARTED', 'Database', operationId, null, {
         tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, sourceRows: item.rows.length
       }, 'About to replace destination data rows for this table');
       persistenceStage = 'DESTINATION_CLEAR';
@@ -9231,14 +9231,14 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       completedTabs.push({ tab: item.tab, rows: item.rows.length });
       if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
       persistenceStage = 'TABLE_JOURNAL_COMPLETE';
-      writeAuditLog_(ctx, 'DATABASE_IMPORT_TABLE_COMPLETED', 'Database', operationId, null, {
+      writeAuditLog_(ctx, 'DATABASE_RESTORE_TABLE_COMPLETED', 'Database', operationId, null, {
         tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, rows: item.rows.length
       }, 'Destination table replacement completed');
     });
     persistenceStage = 'FINAL_AUDIT';
-    writeAuditLog_(ctx, 'DATABASE_IMPORT_COMPLETED', 'Database', operationId, null, {
+    writeAuditLog_(ctx, 'DATABASE_RESTORE_COMPLETED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(), completedTabs: completedTabs
-    }, 'All configured import tables completed');
+    }, 'All 28 application-owned restore tables completed');
     return { success: true, operationId: operationId, restoredTabCount: completedTabs.length,
       schemaTabCount: preflight.report.schemaTabCount, headerCount: preflight.report.expectedHeaderCount,
       updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(),
@@ -9255,8 +9255,8 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         : 'No destination table mutation began. The backup, if created, is retained for inspection.'
     };
     try {
-      writeAuditLog_(ctx, 'DATABASE_IMPORT_PARTIAL_FAILURE', 'Database', operationId, null, partial,
-        'Import stopped after a failure. Review journal and backup before any retry or recovery.');
+      writeAuditLog_(ctx, 'DATABASE_RESTORE_PARTIAL_FAILURE', 'Database', operationId, null, partial,
+        'Restore stopped after a failure. Review journal and backup before any retry or recovery.');
     } catch (journalError) {
       partial.partialFailureAuditWritten = false;
       partial.journalError = String(journalError && journalError.message || journalError);
@@ -9268,6 +9268,14 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Backward-compatible aliases for integrations that still use the former Import API names.
+function apiPreviewDatabaseImportFromGoogleSheet(sourceSpreadsheetId) {
+  return apiPreviewDatabaseRestoreFromGoogleSheet(sourceSpreadsheetId);
+}
+function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
+  return apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId);
 }
 
 function apiGetProjectModuleReportData(projectId, moduleKey) {
