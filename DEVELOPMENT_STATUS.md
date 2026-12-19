@@ -1967,3 +1967,18 @@ The 29-tab workbook comparison was refined against the actual source callers:
 The schema tests were separated into their own GitHub Actions workflow so the schema implementation can be evaluated independently of the existing WBS regression suite. The first combined run (#100) showed all four new schema tests passing, but the overall workflow failed on an unrelated existing WBS test 96 (`Task authorization allows only privileged roles or assigned Project Team Members editing their own Tasks`): 97 passed, 1 failed. Do not attribute that failure to the schema changes without further evidence. A dedicated Database Schema Regression run was queued separately (run ID `50431972884`) and its final result must be checked before declaring CI green.
 
 The schema now covers 27 application-owned tabs and 408 headers. This remains a header-only provisional baseline; field semantics and full consumer reconciliation are pending.
+
+## WP-SI01 final checkpoint for this session — 2026-12-19
+
+- Corrected physical workbook inventory: 29 sheets total. All 25 current `DB_CONFIG.TABS` sheets are present, including logical WBS mapping `MAIN_WBS → Module`, `SUB_WBS → Activity`, and `ACTIVITIES → Task`.
+- Two additional sheets have confirmed application-owned source paths and are included in the schema manifest: `Escalations` (Phase 18 headers and lazy creation/read path) and `Client_Presentations` (Phase 22 headers and creation/read path).
+- `Roles` and `Import_Export_History` remain unconfigured and have no confirmed reader/writer/creation path in the reviewed source files.
+- `DB_CONFIG.TABS` remains at 25 entries. The two ancillary tabs were intentionally **not** added to DB_CONFIG, to avoid expanding the current destructive import replacement loop before its full safety/recovery review.
+- The code-defined manifest therefore covers **27 application-owned tabs and 408 ordered headers**, following the workbook's tab order. The template API uses this manifest and does not copy data from the active spreadsheet.
+- Automated tests cover parsing, 27-tab manifest/defensive-copy behavior, validator pass/fail reporting, and blank-template generation. Test corrections were made for final ordering and missing-tab selection by name.
+- CI evidence: the earlier combined run #100 passed all four schema tests but failed the existing WBS regression test 96 (97 passed / 1 failed). Dedicated schema workflow run #3 (ID `50431972884`, head SHA `2f2651f03ca9ef04788094a48547e229de964fae`) was still in progress at last inspection and predates the final manifest-order/test corrections. **Do not mark the final schema implementation CI-verified yet.**
+- No live database mutation, template creation, import, export, Start Fresh, Apps Script runtime, browser, deployment or production operation was performed.
+
+Repository state immediately before this documentation checkpoint: approved branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD `8ce50f84e509c562c77cb5f61ecd8f57900f1c82`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; 713 ahead / 0 behind. No new development branch was created.
+
+**Next action:** verify a dedicated schema regression run against the final manifest/test content; then complete source-to-sheet field/reader/writer/API reconciliation, including migration arrays and import/export impact. Keep the live database and current import replacement behavior unchanged until that review is complete.
