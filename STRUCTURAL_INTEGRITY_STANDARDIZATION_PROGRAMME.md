@@ -432,3 +432,11 @@ Verified repository checkpoint: branch pms-modernization/workspace-actions-and-c
 - This remains partial SI-D01 remediation. The legacy physical schema is intentionally read-only for full Phase 10 create/edit until a separately approved additive schema plan or a complete, semantically safe mapping exists. Read-only discrepancy reporting, mixed-schema conflict review, and broader consumer parity remain open.
 
 Verified repository checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, HEAD e6f695b245a4b0844619bb2070859196e10fa209 (2026-12-19T06:42:03Z), main 0f1439266b090af71eee4bc06fc8c67f4da7bce7, 976 ahead / 0 behind. Full branch pagination returned only main and the approved branch. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+## SI-D10 / SI-D11 source-level implementation closeout — 2026-12-19
+
+SI-D10 and SI-D11 are source-level complete. The Project Overview and Gantt consumers now use server-assigned project weights and effective Task progress from the shared projection. The projection reuses the authoritative roll-up weight/progress helpers and the canonical parent-chain validator. Invalid parent-chain Tasks are listed as diagnostics and excluded from valid progress totals. No Task progress or weight is persisted from the projection; no orphan repair/reparenting or baseline JSON mutation occurs.
+
+Passing CI at source/test checkpoint `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 95/95; WBS Consumer Parity #2 102/102; Project Progress Integrity #27 11/11; Database Schema #105 48/48; Composite Permission #22 15/15.
+
+WP-SI01 remains In Progress. Next approved work is SI-D04 Weekly Report mapping. Remaining findings: SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12 (0 Critical, 1 High, 5 Medium, 0 Low).
