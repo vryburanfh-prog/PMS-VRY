@@ -365,3 +365,8 @@ The server roll-up derives Task actual percentage from Actual_Quantity / Target_
 ## 23. Orphan Task display / roll-up parent-chain divergence — 2026-12-19
 
 Database.gs treats nonblank missing, archived or mismatched Task Sub_WBS_ID references as orphans and excludes them from parent roll-up. The Gantt UI attaches Tasks by Sub_WBS_ID without validating Main_WBS_ID against Activity.Parent_Main_WBS_ID; remaining Tasks can still be rendered, and the Gantt weight calculation can treat a nonblank invalid Sub_WBS_ID as a direct Module Task if Main_WBS_ID exists. This can show/weight Tasks in Gantt that the authoritative engine excludes, or place them under the wrong Activity/Module. The engine's orphanTaskIds are not surfaced in the reviewed Gantt UI. High-priority structural/calculation conformance finding.
+
+
+## Approved implementation boundary — 2026-12-19
+
+The user approved the WP-SI01 decision/recovery plan for source-only remediation and regression work. This does not authorize physical header changes, migration/backfill, live Sheets access or mutation, import/reset, deployment or merge. Keep the 28-tab / 421-header manifest unchanged. SI-D01 compatibility mapping is recorded in `WP-SI01_SI-D01_CANONICAL_MAPPING.md`; ambiguous quantity/status/cost semantics must remain unmapped rather than guessed.
