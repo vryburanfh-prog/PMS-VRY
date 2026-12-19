@@ -352,3 +352,27 @@ SI-D10 and SI-D11 are now **Source-level implementation complete** under the app
 - Composite Permission Regression #25: 16 passed, 0 failed.
 
 **Open SI-D findings:** 6 remain — 0 Critical, 3 High, 3 Medium, 0 Low: SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. WP-SI01 remains In Progress. Next approved sequence: SI-D05, SI-D06, SI-D07 and SI-D08 together. Live/runtime acceptance remains pending and excluded.
+
+## SI-D04 source-level disposition — 2026-12-19 09:50 UTC
+
+**Status supersedes earlier entries that still list SI-D04 as open.** SI-D04 is **Source-level implementation complete**. Detailed evidence: `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md`.
+
+- Added a canonical-first dual-read adapter for Weekly Report narrative fields and documented aliases.
+- `apiSaveWeeklyReport` accepts legacy request aliases but persists canonical fields only.
+- `apiGetProgressAndWeeklyReports` and `apiGetProjectOverviewData` normalize historical rows before returning or selecting narratives.
+- Weekly Report submit, cards, edit, Project Overview, print and CSV export now use canonical properties.
+- `Pending_Activities` is not used as a fallback for `Next_Steps`; these narratives remain separate.
+- Existing alias columns and historical values remain untouched. No schema migration/backfill occurred.
+
+### CI evidence at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`
+- Weekly Report Contract Regression #5: 5 passed, 0 failed.
+- WBS Leaf Regression #189: 95 passed, 0 failed.
+- WBS Consumer Parity Regression #8: 102 passed, 0 failed.
+- Project Progress Integrity Regression #33: 11 passed, 0 failed.
+- Database Schema Regression #109: 48 passed, 0 failed.
+- Composite Permission Regression #27: 15 passed, 0 failed.
+
+### Current remaining SI-D findings
+5 remain: **0 Critical, 0 High, 5 Medium, 0 Low** — SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. WP-SI01 remains In Progress.
+
+**Next sequence:** SI-D05 and SI-D06 together, as the next explicit step in Section 4 of the approved recovery plan. SI-D07, SI-D08 and SI-D12 remain later work; do not start them in this slice. Live/runtime/browser acceptance remains pending and excluded.
