@@ -237,3 +237,26 @@ No application source or schema change was made by this source trace. No live fi
 Evidence: `apiGenerateClientPresentation` (Code.gs) loads raw Project/Module/Activity/Task records and constructs the WBS fact packet; `apiGetProgressAndWeeklyReports` filters Task candidates by stored `Actual_Progress` and returns that raw field; Project Overview and Gantt use `buildProjectWbsProgressProjection_` / `getEffectiveTaskActualProgress_`.
 
 No source change was made. Next: add both consumers to the progress parity test matrix and keep all user-facing progress values consistent with the same server-derived projection.
+
+## 14. Portfolio, PMO, baseline and weekly-report consumer trace (2026-12-19)
+
+The remaining source trace confirms the following additional findings:
+
+| ID | Finding | Status / implication |
+|---|---|---|
+| SI03-G28 | Portfolio KPI `avgPortfolioProgress` is the arithmetic mean of each visible Project's persisted `Overall_Actual_Progress`; every project has equal influence regardless of approved budget, effort or WBS weight. | Confirmed. It is an average-project KPI, not a value-weighted portfolio earned-progress measure or EVM result. Label and preserve accordingly until a comparable portfolio basis exists. |
+| SI03-G29 | Executive Dashboard project rows use persisted `Projects.Overall_Actual_Progress` as `Latest_Progress`, deliberately not the latest Progress Log snapshot. Financial rows aggregate normalized `Budget_Amount` and `Actual_Spend`; variance is budget less actual and burn is actual divided by budget. | Confirmed. This is aggregate budget-versus-spend monitoring, not PV/EV/AC EVM: there is no time-phased status date or WBS-earned value in this calculation. |
+| SI03-G30 | PMO snapshot metrics are computed from Executive Dashboard, Alert Threshold, Schedule Risk and Escalation results. Snapshot fields hold budget, committed, actual, budget variance and alert counts; capture timestamp is recorded, but no planned/earned value, progress, baseline revision or explicit status/data date is persisted. | Confirmed. PMO snapshot is an operational/financial-and-alert snapshot, not an EVM performance snapshot. |
+| SI03-G31 | Project baseline `Snapshot_JSON` contains `capturedAt`, Module rows, Activity rows, Task rows and active dependency rows. It does not snapshot the Project's legacy `Progress_Method`, a distinct measurement-method/weight policy, or a time-phased financial performance baseline. | Confirmed. Baseline capture currently freezes schedule/WBS/dependency data but not the full approved progress-measurement and EVM basis. |
+| SI03-G32 | Weekly Report save accepts supplied `Overall_Planned_Progress` and `Overall_Actual_Progress` values after finite 0–100 validation; when omitted it defaults to current Project-level values. The submitted values are persisted as report-period snapshots. | Confirmed. Historical weekly report progress can legitimately differ from current WBS-derived values; the report must be treated as a submitted historical snapshot, not silently substituted for current authoritative progress. Add explicit status-date/source semantics in target contract. |
+| SI03-G33 | Project Overview returns raw stored Module and Activity `Actual_Progress`, effective projected Task progress, and stored Project overall progress. Gantt uses the shared effective Task projection while retaining stored parent progress. | Confirmed. Consumers combine persisted parent roll-ups and derived Task values; parity tests must cover stale/invalid stored parent values and roll-up refresh boundaries. |
+
+### Consumer implications
+
+- Do not change the existing Portfolio average into a budget-weighted portfolio result without an explicit comparable budgeted-value baseline and treatment for projects lacking it. Retain the current value as an equal-weighted average and label it accurately.
+- Keep Weekly Reports as dated submitted snapshots, but distinguish their submitted values from the live WBS-derived current progress and record the report status/data date in a consistent contract.
+- Do not label current Financial_Monitoring, Executive Dashboard or PMO snapshot metrics as EVM. Actual spend, commitments, forecast cost and approved budget are not sufficient to derive PV, EV, AC, SPI, CPI, SV, CV or EAC.
+- Extend baseline metadata only after defining the versioned measurement/weight policy and time-phased financial baseline contract. The existing schedule baseline must remain backward-readable.
+- Preserve the existing authorization and source permission gates in each composite consumer; shared calculations must not widen data access.
+
+**Audit boundary:** source inspection only. No live Project, Financial_Monitoring, Weekly_Reports or PMO_Snapshots rows were read or modified. No application source/schema change or runtime result is claimed.
