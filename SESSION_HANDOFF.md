@@ -1775,3 +1775,11 @@ Source-backed field-contract first pass completed for 149/421 fields across seve
 Key findings: Task Is_Archived blank is treated active; Task Actual_Duration is present but no current Task writer/reader was found; Sub_Sub_WBS_ID appears in historical Audit_Logs snapshots; WBS_Hierarchy_Depth has inconsistent fixed-depth semantics; Schedule_Dependencies is canonical; Progress_Updates is evidence until approved application; Baseline snapshots include archived WBS rows but active dependencies only.
 
 **Next concrete action:** inventory Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions (remaining 21 tabs / 272 fields), then other Project Controls and finance/procurement/reporting tables. WP-SI02 remains In Progress; no schema/code/live data change.
+
+## WP-SI02 user/auth inventory checkpoint — 2026-12-19
+
+Field-contract first pass now covers 12/28 manifest tabs / 200/421 fields. The five-table user/auth/permission inventory is `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md` (51 fields).
+
+Key findings: Users.Assigned_Project_IDs is legacy compatibility; Project_Assignments has unresolved paired role/status/timestamp fields; Role_ID and Department_Or_Team are API aliases, not physical headers; Auth_Credentials/Auth_Sessions contain secret verifier material and values were not reproduced; Role_Permissions is capped by role ceilings, Task is canonical, and Client_Presentation_Export remains default-deny. User deletion was source-inspected only.
+
+**Next:** inventory remaining 16 tabs / 221 fields, starting with Project Controls and then Weekly Reports/Team Workload, Procurement/Financial and ancillary tables. No live accounts, roles, credentials, sessions or sheets were changed.
