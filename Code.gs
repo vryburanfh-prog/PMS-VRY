@@ -6730,6 +6730,9 @@ function apiCreateDatabaseBackupCopy() {
 
 function apiCreateDatabaseTemplateCopy() {
   assertDatabaseTransferAdmin_();
+  if (PMS_DATABASE_SCHEMA_TEMPLATE_READY_ !== true) {
+    throw new Error('Blank template generation is temporarily paused: the WP-SI01 audit found unresolved Procurement and Financial Monitoring field-contract differences between the workbook and application APIs. No spreadsheet was created.');
+  }
   return createPMSDatabaseTemplateFromSchema_();
 }
 
