@@ -1884,3 +1884,18 @@ Preserve these current findings:
 
 **Next concrete action:** trace all import/export/backup/restore and JSON snapshot paths against the 421-field inventory, then Weekly Reports/report builders/exports and PMO Digest/Snapshot consumers. Record field-level writer/readers and recovery boundaries. No code/schema remediation is authorized until the full cross-consumer audit and evidence-backed decision package are complete.
 
+## WP-SI02 import/export/backup/restore audit continuation — 2026-12-19
+
+Read `WP-SI02_IMPORT_EXPORT_BACKUP_RESTORE_AUDIT.md` before continuing.
+
+Preserve these findings:
+- Import scope is 25 configured core tabs; 3 optional ancillary and 2 workbook-only tabs are excluded.
+- Preflight is structural/selected-relationship validation, not full field-contract validation; it does not fully validate Progress_Updates target tuples, Project Controls/Team_Workload business constraints, assignment field pairs or Phase 10 identity/alias conflicts.
+- Import is sequential/non-atomic, backup-first and journaled; post-mutation failure is explicitly uncertain/DO NOT RETRY, with no automatic restore.
+- A full spreadsheet backup is not a full restore through the 25-tab importer.
+- Start Fresh clears 19 core operational tabs, leaves optional ancillary records untouched and lacks per-table partial-failure journaling/compensation.
+- CSV formula escaping and Phase 10 metadata-only reconciliation export are present; safePhase12Rows_ can turn read errors into empty results; unknown export keys fall through to Projects.
+- CI at source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: consolidated 223/223, composite permission 16/16.
+
+**Next concrete action:** audit Weekly Reports and report builder/export consumers, then PMO Digest/Snapshot and JSON snapshot writers/readers. Complete the field-level reader/writer matrix before remediation decisions. Do not run any backup, import, restore, Start Fresh or live operation.
+
