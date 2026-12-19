@@ -100,3 +100,90 @@ test('Digest dispatch rejects invalid recipients before building or sending', ()
   assert.equal(built, 0);
   assert.equal(sent, 0);
 });
+
+test('Digest trigger configuration preserves hour zero and ignores stale trigger identities', () => {
+  const readConfig = loadFunction('readPhase17Config_', {
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => JSON.stringify({
+      enabled: true, frequency: 'DAILY', hourOfDay: 0, recipients: 'ops@example.invalid', projectId: 'P1', triggerUid: 'new-uid'
+    }) }) }
+  });
+  assert.equal(readConfig().hourOfDay, 0);
+  const sendCalls = [];
+  const run = loadFunction('runScheduledPmoDigestTrigger_', {
+    readPhase17Config_: readConfig,
+    apiBuildUnifiedPmoDigest: () => ({ digestText: 'SCHEDULED SERVER DIGEST' }),
+    Utilities: { getUuid: () => 'scheduled-id' },
+    MailApp: { sendEmail: (...args) => sendCalls.push(args) },
+    getSafeActiveUserEmail_: () => 'owner@example.invalid',
+    writeAuditLog_: () => {}
+  });
+  assert.equal(run('old-uid').status, 'STALE_TRIGGER_IGNORED');
+  assert.equal(sendCalls.length, 0);
+  const result = run('new-uid');
+  assert.equal(result.status, 'SENT');
+  assert.equal(sendCalls.length, 1);
+  assert.equal(sendCalls[0][2], 'SCHEDULED SERVER DIGEST');
+});
+
+test('Digest trigger replacement installs and persists the new trigger before deleting old triggers', () => {
+  const oldTrigger = { getHandlerFunction: () => 'runScheduledPmoDigestTrigger', getUniqueId: () => 'old-uid' };
+  const newTrigger = { getHandlerFunction: () => 'runScheduledPmoDigestTrigger', getUniqueId: () => 'new-uid' };
+  let savedConfig = null, deleted = [], hour = null, audited = null;
+  const builder = {
+    everyDays: () => builder,
+    everyWeeks: () => builder,
+    onWeekDay: () => builder,
+    atHour: value => { hour = value; return builder; },
+    create: () => newTrigger
+  };
+  const save = loadFunction('apiSaveDigestTriggerConfig', {
+    assertPermission_: () => ({ role: 'Administrator' }),
+    isPhase17Admin_: () => true,
+    PHASE17_TRIGGER_HANDLER_: 'runScheduledPmoDigestTrigger',
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    ScriptApp: {
+      WeekDay: { MONDAY: 'MONDAY' },
+      getProjectTriggers: () => [oldTrigger],
+      newTrigger: () => ({ timeBased: () => builder }),
+      deleteTrigger: trigger => deleted.push(trigger.getUniqueId())
+    },
+    PropertiesService: { getScriptProperties: () => ({ setProperty: (_key, value) => { savedConfig = JSON.parse(value); } }) },
+    writeAuditLog_: (...args) => { audited = args; },
+    apiGetDigestTriggerStatus: () => ({ success: true, config: savedConfig })
+  });
+  const result = save({ enabled: true, frequency: 'DAILY', hourOfDay: 0, recipients: 'ops@example.invalid', projectId: 'P1' }, 'P1');
+  assert.equal(hour, 0);
+  assert.equal(savedConfig.hourOfDay, 0);
+  assert.equal(savedConfig.triggerUid, 'new-uid');
+  assert.deepEqual(deleted, ['old-uid']);
+  assert.equal(result.success, true);
+  assert.equal(audited[5].recipientsCount, 1);
+  assert.equal(Object.prototype.hasOwnProperty.call(audited[5], 'recipients'), false);
+});
+
+test('Digest trigger configuration failure removes the replacement and retains old trigger', () => {
+  const oldTrigger = { getHandlerFunction: () => 'runScheduledPmoDigestTrigger', getUniqueId: () => 'old-uid' };
+  const newTrigger = { getHandlerFunction: () => 'runScheduledPmoDigestTrigger', getUniqueId: () => 'new-uid' };
+  let deleted = [];
+  const builder = {
+    everyDays: () => builder, everyWeeks: () => builder, onWeekDay: () => builder,
+    atHour: () => builder, create: () => newTrigger
+  };
+  const save = loadFunction('apiSaveDigestTriggerConfig', {
+    assertPermission_: () => ({ role: 'Administrator' }),
+    isPhase17Admin_: () => true,
+    PHASE17_TRIGGER_HANDLER_: 'runScheduledPmoDigestTrigger',
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    ScriptApp: {
+      WeekDay: { MONDAY: 'MONDAY' },
+      getProjectTriggers: () => [oldTrigger],
+      newTrigger: () => ({ timeBased: () => builder }),
+      deleteTrigger: trigger => deleted.push(trigger.getUniqueId())
+    },
+    PropertiesService: { getScriptProperties: () => ({ setProperty: () => { throw new Error('property store unavailable'); } }) },
+    writeAuditLog_: () => {}
+  });
+  assert.throws(() => save({ enabled: true, recipients: 'ops@example.invalid' }, ''), /CONFIG_SAVE_FAILED/);
+  assert.deepEqual(deleted, ['new-uid']);
+});
