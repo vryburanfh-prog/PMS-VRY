@@ -1,0 +1,153 @@
+# WP-SI01 Source-of-Truth, Reader/Writer and Defect Register
+
+**Review date:** 2026-12-19  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Status:** Working audit artifact — WP-SI01 In Progress  
+**Evidence level:** Static source and sample-workbook comparison only; no live Sheets or Apps Script runtime inspection.
+
+## 1. Source-of-truth matrix
+
+| Data domain | Authoritative persisted source | Write / state transition | Derived or downstream consumers | Classification |
+|---|---|---|---|---|
+| Project identity, metadata, lifecycle | `Projects` | Project create/update; archive/restore API | Project Register, Portfolio, Overview, executive/digest | Persisted master data |
+| WBS hierarchy | `Module` → `Activity` → `Task` | WBS APIs; Task save/reparent/archive | WBS screen, Gantt, Overview, reports, progress engine | Persisted structure |
+| Schedule dates/status/progress inputs | WBS records | WBS forms, Gantt quick edit, leaf Activity edit, controlled Progress Log application | Gantt, WBS UI, progress engine | Persisted execution inputs |
+| Dependency graph | `Schedule_Dependencies` | Task save synchronizes active predecessor relation; removed links set inactive | Gantt dependency rendering, dependency table, print/export | Authoritative relation table; Task row also duplicates predecessor fields |
+| Progress evidence | `Progress_Updates` | Progress Log submit/update | Progress Log list, history, exports, review | Historical evidence, not current execution result |
+| Review decision | `Progress_Updates.Approval_Status` / `Approved_By` | `apiReviewProgressLog()` with Progress.approve | Review UI and controlled apply gate | Decision state |
+| Applied progress marker | `Audit_Logs` action `APPLY_PROGRESS_LOG` | Written after target update and roll-up | Duplicate/stale cumulative snapshot guard | Idempotency/order evidence |
+| WBS/Project planned and actual progress | WBS parent progress fields and `Projects.Overall_Planned_Progress` / `Overall_Actual_Progress` | `recalculateProjectProgressEngine_()` after WBS changes and approved log application | Project Overview, Portfolio, Gantt, Executive Dashboard, Project Progress report | Derived output; Project Register currently also permits direct writes (SI-D02) |
+| Schedule baseline | `Project_Baselines.Snapshot_JSON` | Revisioned snapshot under WBS_Schedule.approve | Gantt baseline date comparison | Immutable historical snapshot |
+| Weekly narrative and reporting snapshot | `Weekly_Reports` | Weekly Report API | Weekly report list/edit/print, Project Overview narrative, reports/exports | Historical narrative/snapshot; not authoritative execution progress |
+| Procurement | Legacy `Procurement_Logistics` headers versus Phase 10 API record | Phase 10 API currently writes newer property names | Portfolio legacy fields; Executive/Alert newer fields; CSV raw rows | Conflicting contracts (SI-D01) |
+| Financial monitoring | Legacy `Financial_Monitoring` headers versus Phase 10 API record | Phase 10 API currently writes newer property names | Portfolio legacy fields; Executive/Alert newer fields; PMO Digest/Snapshot | Conflicting contracts (SI-D01) |
+| PMO snapshot | `PMO_Snapshots` | Captured derived metrics from executive/alert/schedule/escalation APIs | Snapshot comparison/history | Point-in-time derived output; committed metric currently incomplete (SI-D08) |
+| Roles and module permissions | `Role_Permissions` plus server role ceiling | Admin permission management / safe seed | `getEffectiveRolePermissions_()`, `assertPermission_()` | Authorization source; configured rows can reduce role ceiling |
+| User-project assignment | `Project_Assignments` | Project create, user assignment sync, user delete | Bootstrap, project scope checks | Assignment state separate from Users.Is_Active |
+
+## 2. Reader/writer and calculation flow
+
+### Progress and schedule
+
+```text
+Task / Activity / Module persisted execution records
+                  |
+                  v
+       recalculateProjectProgressEngine_()
+                  |
+       +----------+-----------+
+       |                      |
+       v                      v
+  WBS parent roll-ups    Projects overall progress
+       |                      |
+       +----------+-----------+
+                  |
+       +----------+-------------------------------+
+       |                  |             |          |
+       v                  v             v          v
+ Project Overview     Portfolio       Gantt    Executive Dashboard
+```
+
+Progress Log evidence follows a separate controlled path:
+
+```text
+Progress_Updates submit (evidence only)
+        |
+        v
+Approval_Status review (Progress.approve)
+        |
+        +---- Rejected / Approved without apply --> history only
+        |
+        v
+Approved + explicit apply request
+        |
+        v
+Validate active target and exact parent chain
+        |
+        v
+Update Task or leaf Activity
+        |
+        v
+WBS / Project roll-up
+        |
+        v
+Audit_Logs APPLY_PROGRESS_LOG marker
+```
+
+### Procurement and financial
+
+The current source does not have one coherent path:
+
+- Phase 10 save/read APIs and Executive Dashboard / Alert Thresholds use newer names.
+- Portfolio KPI uses legacy workbook names.
+- Scoped CSV and module report paths return raw physical row fields rather than a canonical mapped projection.
+- PMO Digest and snapshots inherit the Executive/Alert calculations.
+- The current schema manifest is the sample workbook plus code-owned ancillary headers, not proof of live spreadsheet headers.
+
+## 3. Consolidated source-level defect register
+
+| ID | Severity | Finding | Confirmed impact / scope | Required disposition |
+|---|---|---|---|---|
+| SI-D01 | **Critical** | Phase 10 Procurement/Financial API field mismatch with schema | Procurement only 5/12 API fields overlap; Financial only Project_ID and Remarks overlap; Financial_ID conflicts with Financial_Record_ID. Header serializer drops unmatched fields. | Canonical mapping and ID strategy; historical compatibility; consumer reconciliation; regression and separately approved migration/recovery plan. |
+| SI-D02 | **High** | Project Register second writer for derived overall progress | UI/API can directly write Project overall planned/actual without WBS recalculation unless Progress_Method also changes; API lacks server-side 0–100 validation. | Decide calculated fields read-only or explicitly governed override; enforce server validation. |
+| SI-D03 | **High** | Alert Thresholds omits module view permission checks | Privileged management users with configured restricted Financial/Procurement view flags can still receive alert details/counts; digest and snapshot consumers inherit this path. | Enforce effective module view permissions and define safe omission/aggregate behavior. |
+| SI-D04 | **High** | Weekly Report Ongoing/Pending payload mismatch | UI sends Ongoing_Tasks/Pending_Tasks; API expects Ongoing_Activities/Pending_Activities; narrative can be lost; raw list/edit/print do not normalize canonical fields. | Coordinated submit, API normalization, historical read, edit/display, overview, print/export mapping. |
+| SI-D05 | **Medium** | Task predecessor duplicated across Task row and Schedule_Dependencies | Normal save synchronizes both, but Task write, dependency sync, roll-up and audits are separate writes; partial failure can diverge form and Gantt dependency views. | Define one authoritative relation and a safe read-only reconciliation report/procedure. |
+| SI-D06 | **Medium** | Project restore resets status to Active | Archive writes Archived; restore clears Is_Archived and unconditionally writes Project_Status=Active; previous status not retained. | Decide restore policy (restore prior status or always Active) before code change. |
+| SI-D07 | **Medium** | Import is sequential and lacks compensating rollback | Exact ordered headers checked only for tabs present on both sides; backup created; matched tabs cleared/written sequentially; later failure can leave partial import. | Design preflight, explicit table coverage, uncertain-state detection and controlled restore/recovery. |
+| SI-D08 | **Medium** | PMO snapshot committed total has no upstream value | Snapshot calculator reads Committed_Amount from Executive project row, but Executive project row does not return it; portfolio summary also lacks portfolioCommitted. Snapshot committed amount resolves to zero through this path. | Add committed value to canonical upstream summary after SI-D01 field contract is resolved. |
+| SI-D09 | **Low** | Progress method label alias | UI submits Approved Task Weights; backend default/fallback uses Approved Activity Weights. Current engine treats both via the same default branch but change detection can trigger unnecessary recalculation. | Define canonical enum and preserve historical alias compatibility. |
+
+These severities are source-level triage, not live operational incident ratings. No fix was applied in this audit.
+
+## 4. Mutation and recovery map
+
+| Operation | Write sequence | Existing control | Residual recovery limitation |
+|---|---|---|---|
+| Progress Log submit | Progress_Updates → Audit_Logs | Script lock; stage-aware partial failure audit | No cross-tab transaction |
+| Progress Log review/apply | Approval row → review audit → execution target → WBS/Project roll-up → APPLY audit | Permission gate; parent validation; duplicate/stale guard; partial failure breadcrumbs | Approved decision remains if apply fails; final audit failure requires manual reconciliation before retry |
+| Task save/dependency sync | Task row → primary audit → deactivate/update/insert dependency rows → roll-up → transition audit | Script lock; cycle/parent checks; stage-aware audit with dependency snapshot | No transaction; Task and dependency representations may diverge after partial failure |
+| WBS archive/delete/reparent | WBS row(s) → audit → roll-up → transition audit | Script lock; child/history protections; compensating Task-parent update for Activity reparent | Compensation can itself fail; audit breadcrumb required |
+| Baseline capture | Project_Baselines append → Audit_Logs | WBS_Schedule.approve; revision sequence; partial failure audit | No automatic deletion/rollback; inspect Baseline_ID/revision before retry |
+| User CRUD / assignment sync | Users/Auth tabs/Project_Assignments/Audit_Logs | Script lock; ownership and role checks | Multi-tab partial-state risk; no atomic transaction |
+| Import | Backup → sequential matched-tab clear/write → audit | Header-order preflight; script lock | No compensating multi-tab rollback; missing tabs skipped |
+| Start Fresh | Sequential clear of 19 operational tabs | Explicit allowlist and role gate | Ancillary and workbook-only tabs intentionally excluded; verify intended preservation before any operational use |
+
+## 5. Uncertainty and acceptance register
+
+| ID | Unresolved evidence / decision | Why it matters | Status |
+|---|---|---|---|
+| SI-U01 | Actual live spreadsheet headers and formulas | Sample workbook does not prove the active bound database has the same schema or any later additions. | Not inspected; user final-stage check |
+| SI-U02 | Existing legacy/new Procurement and Financial data coexistence | Determines whether fields can be mapped without loss and how mixed historical rows should read. | Unknown |
+| SI-U03 | Financial identity canonical choice | Financial_Record_ID and Financial_ID differ; migration must preserve references and history. | Decision required |
+| SI-U04 | Project overall progress override policy | Current UI/API permits direct override despite derived-output architecture. | Decision required |
+| SI-U05 | Project restore status policy | Previous status is not captured by the current restore path. | Decision required |
+| SI-U06 | Historical Weekly Report alias precedence | Old records may contain task-named aliases, canonical fields, or both. | Unknown |
+| SI-U07 | Actual Role_Permissions rows and live role assignments | Static policy shows missing module checks; actual affected accounts/rows are not inspected. | Not inspected |
+| SI-U08 | Safe dependency reconciliation rules | Two persisted representations can diverge after partial failure. | Design required |
+| SI-U09 | Import recovery on partial write/audit failure | Backup exists, but automatic compensation is not implemented. | Design required |
+| SI-U10 | Current schema version 2 regression execution | Tests assert 28 tabs / 421 headers, but last recorded CI pass predates this manifest. | CI pending |
+| SI-U11 | Apps Script runtime, browser, live Sheets and end-to-end behavior | Static source inspection cannot establish runtime correctness. | Reserved for user final acceptance |
+| SI-U12 | Types, requiredness, formulas, enum validation, sheet protection and field-level business meaning | Header parity is not a complete schema contract. | Incomplete |
+
+## 6. Explicit non-claims
+
+- No active/live spreadsheet header inspection or data mutation was performed.
+- No Apps Script runtime, browser acceptance, identity/role check, deployment, import, Start Fresh, baseline creation, or destructive test was run.
+- No current-version CI pass is claimed for schema version 2 / 28 tabs / 421 headers.
+- No data migration, automatic header reconciliation, or blank-template readiness is approved.
+- Source-level findings do not prove that a particular live user action has failed; runtime verification remains pending.
+
+## 7. WP-SI01 exit gate
+
+WP-SI01 is **not ready to close** until:
+1. All current source-owned tables have reader/writer and consumer coverage, including ancillary tabs and external/manual use uncertainty.
+2. The canonical field mapping proposal for Procurement/Financial and Weekly Reports is complete.
+3. The single source-of-truth contract for Project overall progress and Progress_Method is resolved.
+4. Alert/digest/snapshot permission behavior is defined.
+5. WBS/dependency/Progress Log/baseline multi-write recovery procedures are documented.
+6. Defect and uncertainty registers have explicit disposition, owner/approval boundary and implementation package recommendation.
+7. Current schema version 2 tests have fresh CI evidence, or an explicit reason/approval to defer.
+8. Final WP-SI01 exit decision is recorded; WP-SI02 must not start before that decision.
+
