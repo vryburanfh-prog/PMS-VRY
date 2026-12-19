@@ -196,3 +196,21 @@ This finding concerns static treatment of malformed/legacy rows; no live orphan 
 - Scoped CSV: workload uses Team_Workload.export; procurement and financial exports use the Phase 10 module export permission resolver; portfolio export uses Projects.view plus export permission (except privileged admin context). Rows are project-scoped. CSV cell serialization prefixes formula-leading values with an apostrophe, protecting spreadsheet exports from formula injection.
 - Weekly Report mismatch remains current: UI uses Ongoing_Tasks/Pending_Tasks and Management_Support_Needed for read/edit/display; API persists Ongoing_Activities/Pending_Activities and writes Management_Attention_Required from Management_Support_Needed. Header serialization drops non-schema aliases, so list/edit/display fields can be blank or narratives lost. The API's canonical stored management field is Management_Attention_Required.
 - No new defect was identified in module report authorization or CSV formula-injection handling during this pass. No application source or schema was changed.
+
+
+## Composite endpoint module-permission conformance — 2026-12-19
+
+| ID | Severity | Finding | Confirmed impact / scope | Required disposition |
+|---|---|---|---|---|
+| SI-D13 | **High** | Composite Project/PMO read endpoints do not consistently enforce source-module view permissions | `apiGetExecutiveDashboardData` checks Projects.view and gates Financial/Procurement, but reads Team_Workload and returns employee names, aggregate allocations and affected project IDs without checking Team_Workload.view. `apiGetAlertThresholdsData`, `apiGetScheduleRiskData`, and `apiGetCrossModuleWorkData` check privileged management role plus Projects.view/project scope, then read Workload, WBS Tasks, Milestones, Deliverables and Permits without corresponding module view checks. `apiGetProjectOverviewData` similarly reads WBS, Deliverables, Risks, Issues, Milestones and Weekly Reports after Projects.view only. The individual Project Module Report endpoint does enforce the relevant module view permission, so composite endpoints have a weaker server-side boundary. | Define which source-module permissions must gate each composite output. Apply the same server-side permission contract (or a documented, explicitly approved aggregate-only exception) to each source dataset; redact unauthorized fields/sections and add negative authorization regression tests for every composite endpoint. |
+
+**Updated source-level severity counts:** 1 Critical, 6 High, 5 Medium, 1 Low (13 findings total).
+
+## Composite permission trace details
+
+- Executive Dashboard returns `overallocatedPeople` containing employee name, total allocation and project list from Team_Workload rows; only Projects.view is asserted for that endpoint. Financial/Procurement have explicit view gates.
+- Alert Thresholds returns resource allocation alerts, financial details and procurement details after privileged-role + Projects.view checks; no source-module view gates are applied.
+- Schedule Risk returns due/overdue WBS Task, Milestone, Deliverable and Permit details after privileged-role + Projects.view checks.
+- Cross-Module Work returns task/milestone/deliverable/permit owner, progress, date and status details after privileged-role + Projects.view checks.
+- Project Overview returns WBS and project-module records including deliverables, risks, issues, milestones and weekly report narratives after Projects.view only.
+- This is a source-level authorization contract inconsistency. It does not establish that a particular live role is currently denied any of these module permissions; live Role_Permissions and account assignments remain uninspected.
