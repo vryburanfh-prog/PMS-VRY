@@ -1678,3 +1678,24 @@ Proceed with SI-D08: inspect canonical Financial adapter/mapping, Executive Dash
 ### Boundaries
 No live Sheets/runtime/browser/identity acceptance, historical migration, physical schema change, import/restore, deployment, merge, paid service or destructive test. `main` remains unchanged.
 
+## Latest handoff — SI-D08 complete; WP-SI01 exit gate pending (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Consolidated source regression:** #1 — 215 passed, 0 failed.  
+**WP-SI01:** In Progress. **WP-SI02:** Not Started.
+
+### Completed source-level findings
+SI-D01–SI-D13 are complete; SI-D14 is closed. Latest SI-D08 adds canonical/legacy Financial committed-cost aggregation and preserves unavailable-versus-zero across Executive, Phase 10 Financial, PMO Digest, snapshots and UI. Evidence: `WP-SI01_SI-D08_COMMITTED_COST_AGGREGATION.md`.
+
+### Exit-gate work remaining
+See `WP-SI01_EXIT_GATE_AUDIT.md`.
+1. Complete the dynamic reader/writer/consumer call graph for all 28 source-owned tabs, including known external/manual-use uncertainties.
+2. Consolidate Progress Log apply and user multi-tab recovery into an operator crosswalk with audit markers and safe retry/no-retry guidance.
+3. Re-run the consolidated suite if any source/test files change; then record the WP-SI01 exit decision.
+
+Do not start WP-SI02 before the exit decision. No new branch.
+
+### Boundaries
+No live Sheets, import/restore, runtime/browser/identity acceptance, physical schema change, historical rewrite, deployment, merge, paid service or destructive test. `main` remains unchanged.
+
