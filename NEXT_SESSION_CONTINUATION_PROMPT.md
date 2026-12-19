@@ -1150,3 +1150,9 @@ Next work: finish any remaining source consumer and mutation/recovery coverage; 
 ## Additional permission-consumer finding — 2026-12-19
 
 SI-D13 (High) is now in the consolidated register. Composite Project/PMO endpoints use Projects.view (and sometimes a privileged-role check) while reading Team_Workload, WBS Tasks, Milestones, Deliverables, Permits, Risks, Issues and Weekly Reports without consistently checking source-module view permissions. Executive Dashboard returns Team_Workload-derived employee names/allocation totals/project IDs without Team_Workload.view. Project Module Reports are stricter and enforce module view. Treat this as a static authorization-contract defect; actual live Role_Permissions rows and affected accounts remain unknown. Define the permission matrix and add negative authorization tests before implementation. Defect total 13 (1 Critical, 6 High, 5 Medium, 1 Low).
+
+## Superseding repository checkpoint — 2026-12-19 06:19 UTC
+
+This checkpoint supersedes earlier same-day branch counts and defect totals. Verified branch HEAD is `bb8e331c57f718878936125cd396bb0cb31d4d07` (2026-12-19T06:19:36Z); main baseline remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison is **897 ahead / 0 behind**. Branch inventory remains only `main` and the approved `pms-modernization/workspace-actions-and-compact-forms` branch. Comparison from prior verified HEAD `5657087256414efafcd72f4e8955ef6dcbd5004a` shows documentation-only changes; no application source or schema files changed in these continuation commits.
+
+Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress. WP-SI02–WP-SI06 remain Not Started. No new CI, Apps Script runtime, browser, live Sheets, identity/role, import/reset, deployment, merge or production mutation was performed.
