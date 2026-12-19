@@ -78,6 +78,9 @@ test('Import preflight validates workload, weekly report, Project Controls and a
   ]) assert.ok(body.includes(token), 'Missing import validation ' + token);
 });
 
-test('Import UI explicitly states that the 25-table import is not a full 28-tab restore', () => {
-  assert.match(html, /not a full 28-application-tab restore/i);
+test('Database transfer UI clearly identifies the full 28-tab application restore', () => {
+  assert.match(html, /Full 28-Tab Application Restore from Google Sheets/);
+  assert.match(html, /all 28 schema-v2 application-owned tabs \/ 421 ordered fields/i);
+  assert.match(html, /missing optional application tabs block restore/i);
+  assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
 });
