@@ -48,7 +48,7 @@ test('Team Workload assignment and rollup renderers escape all database-derived 
   const rollup = extractFunction(html, 'renderResourceRollupTable');
   for (const token of [
     'escapeHtmlSafe_(w.Employee_Name)', 'escapeHtmlSafe_(w.Employee_ID)',
-    'escapeHtmlSafe_(wbsStr)', 'escapeHtmlSafe_(w.Main_Scope_Of_Responsibility)',
+    'escapeHtmlSafe_(wbsStr)', 'escapeHtmlSafe_(w.Main_Scope_Of_Responsibility ||',
     'escapeHtmlSafe_(w.Assignment_Status)', 'escapeHtmlSafe_(dateStr)'
   ]) assert.ok(projectRows.includes(token), 'Missing workload escape: ' + token);
   for (const token of [
