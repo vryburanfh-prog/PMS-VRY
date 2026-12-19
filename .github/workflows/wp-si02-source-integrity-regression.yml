@@ -17,6 +17,7 @@ on:
       - "tests/pmo_digest_dispatch_integrity.test.js"
       - "tests/audit_log_redaction.test.js"
       - "tests/ancillary_table_integrity.test.js"
+      - "tests/start_fresh_scope_recovery.test.js"
       - "Security.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/wp-si02-source-integrity-regression.yml"
@@ -49,6 +50,7 @@ jobs:
             tests/pmo_digest_dispatch_integrity.test.js \
             tests/audit_log_redaction.test.js \
             tests/ancillary_table_integrity.test.js \
+            tests/start_fresh_scope_recovery.test.js \
             tests/composite_permissions.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/wbs_consumer_parity.test.js \
