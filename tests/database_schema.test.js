@@ -37,6 +37,7 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   assert.equal(schema.version, 2);
+  assert.equal(sandbox.PMS_DATABASE_SCHEMA_TEMPLATE_READY_, false);
   assert.equal(schema.tabs.length, 28);
   assert.deepEqual(
     ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name),
