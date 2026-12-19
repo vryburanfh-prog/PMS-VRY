@@ -87,3 +87,24 @@ Source/mock verification at commit 606693af12dc5ecf1a526373c57b32ac4e19664d:
 - Weekly Report Contract run 50493238473: success.
 
 All are free GitHub Actions source/mock checks. No live Sheets/Drive operations, runtime/browser/identity acceptance, backup/import/restore/Start Fresh, trigger execution, email, deployment or merge occurred. External/manual workbook consumers remain Unknown; WP-SI02 is not yet closed.
+
+
+
+## 10. External consumer-integrity review — user confirmation and source audit (2026-12-19)
+
+The programme owner supplied the following explicit external-consumer inventory:
+- External Excel workbooks: **No**.
+- External scripts/automations: **No**.
+- External dashboards/reports: **No**.
+- Manual copying/reporting into other files or templates: **No**.
+- External use of workbook-only `Roles` and `Import_Export_History`: **No**.
+- Additional details: none supplied.
+
+This closes the user-confirmation portion of the external/manual consumer gate. It is recorded as **User-confirmed: no known external consumers**, not as a universal technical proof that no undocumented copy or integration exists.
+
+Repository-side inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` covered `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `Security.gs`, `index.html`, and `Presentation.html`. Spreadsheet I/O calls are in the Apps Script server files; the two HTML pages contain no direct SpreadsheetApp/sheet I/O calls. The schema documents 28 application-owned tabs / 421 ordered fields. `Roles` and `Import_Export_History` are not in the application schema/config and no application reader/writer path for them was found in the inspected files. Internal consumers include the app's WBS, portfolio, project overview, Gantt/baseline, weekly report, PMO, procurement/financial, presentation, import/restore and scoped CSV APIs. This is an application-source audit, not an external system scan or live workbook inspection.
+
+### Superseding status correction
+D17 and D18 were subsequently approved and implemented at source/mock level. Therefore older statements in this audit that D10 is still a 25-tab-only import gap or that SI02-F20 remains deferred are historical and superseded by the D17/D18 implementation evidence in the implementation log and follow-up proposal. Current source behavior is the 28-tab / 421-field restore contract and strict four-key CSV contract. No live Sheets/Drive operation was performed.
+
+**Consumer gate disposition:** user confirmation complete; bounded repository-side inspection complete; no known external/manual consumer identified. Keep live runtime/browser/identity and production acceptance explicitly out of scope. A formal WP-SI02 exit decision is still required; do not start WP-SI03 automatically.
