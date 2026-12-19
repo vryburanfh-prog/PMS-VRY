@@ -65,14 +65,14 @@ test('Schedule_Dependencies is authoritative and conflicts are reported without 
   const result = project(projectId, tasks, dependencies);
   assert.equal(result.relationBySuccessor['T-B'].Predecessor_ID, 'T-A');
   assert.equal(result.statusBySuccessor['T-B'], 'TASK_MIRROR_MISMATCH');
-  assert.equal(result.conflictBySuccessor['T-B'], false);
+  assert.equal(result.conflictBySuccessor['T-B'], true);
   assert.equal(result.statusBySuccessor['T-C'], 'MULTIPLE_ACTIVE_RELATIONS');
   assert.equal(result.conflictBySuccessor['T-C'], true);
   assert.equal(result.statusBySuccessor['T-D'], 'LEGACY_MIRROR_ONLY');
   assert.equal(result.conflictBySuccessor['T-D'], true);
   assert.equal(result.statusBySuccessor['T-E'], 'INVALID_ACTIVE_RELATION');
   assert.equal(result.conflictBySuccessor['T-E'], true);
-  assert.equal(result.conflictCount, 3);
+  assert.equal(result.conflictCount, 4);
   assert.equal(JSON.stringify(tasks), beforeTasks);
   assert.equal(JSON.stringify(dependencies), beforeDeps);
 });
