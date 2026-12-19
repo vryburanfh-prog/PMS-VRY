@@ -1,11 +1,11 @@
 # PMS-VRY Structural Integrity & Project Controls Standardization Programme
 
-**Programme status:** Approved — documentation baseline prepared; WP-SI01 not started  
+**Programme status:** WP-SI01 CLOSED; WP-SI02 CLOSED; WP-SI03 IN PROGRESS — approved progress measurement/schema implementation  
 **Approval date:** 2026-12-19  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Scope decision:** Strict structural hardening; no feature additions  
-**Google Sheets decision:** Complete audit first; schema changes only with evidence and separate user approval
+**Scope decision:** WP-SI01/WP-SI02 strict structural hardening; WP-SI03 limited to the separately approved integrated Project Controls and seven-field schema/API contract  
+**Google Sheets decision:** Schema v3 source design approved on 2026-12-20 for seven additive fields; live migration/restore remains excluded and requires separate operational authorization
 
 ## 1. Purpose and intended outcome
 
@@ -17,9 +17,9 @@ The target is a controlled system in which each important value has one authorit
 
 ## 2. Binding decisions and non-negotiable controls
 
-1. **Strict structural hardening only.** No feature additions, new modules, dashboards, reports, workflows, hierarchy levels or optional capabilities.
+1. **No unapproved scope expansion.** WP-SI01/WP-SI02 remain strict structural hardening. WP-SI03 may implement only the explicitly approved integrated progress-measurement, roll-up and baseline controls; no new modules, dashboards, hierarchy levels or unrelated capabilities.
 2. **No speculative cleanup.** Every proposed source or data change must cite a reproducible defect, duplication, inconsistency, integrity risk or demonstrable maintenance burden.
-3. **Google Sheets audit first.** No sheet/header/column/table/schema migration, deletion, renaming, reordering or live data modification during the audit. Any schema proposal must include evidence, impact, compatibility, migration/rollback plan and explicit user approval before implementation.
+3. **Google Sheets audit and compatibility first.** The seven-field schema-v3 proposal and migration/restore plan were explicitly approved on 2026-12-20. Source implementation is permitted; no live sheet/header migration, import, restore, deletion, renaming, reordering or data modification is included in this workstream.
 4. **Preserve approved hierarchy:** Project → Module → Activity → Task. Preserve the existing direct Module→Task compatibility path.
 5. **Preserve existing IDs, records, history, API contracts, role boundaries, audit controls, weighting methods, status semantics and user workflows** unless a confirmed defect requires a narrowly scoped correction and the change is within the approved strict-hardening scope.
 6. **Preserve Activity execution behavior:** an Activity with no active Tasks is the executable leaf and owns its progress; an Activity with active Tasks derives its progress from those Tasks.
