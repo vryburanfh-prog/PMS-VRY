@@ -1531,6 +1531,8 @@ function apiSaveMainWbsLocked_(payload) {
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
+  const weightChanged = isUpdate && Number(existing.WBS_Weight || 0) !== Number(payload.WBS_Weight || 0);
+  const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID) : null;
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
 
@@ -1607,11 +1609,13 @@ function apiSaveMainWbsLocked_(payload) {
 
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', record.Project_ID);
   const progressMethod = String(project && project.Progress_Method || 'Approved Activity Weights').trim();
+  const rollupBasis = getProjectRollupWeightBasis_(project);
+  const manualWeighting = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || progressMethod === 'Manually Approved WBS Weights';
   let rollSummary = null;
 
   // Manual sibling weights are deliberately staged through individual Module edits.
   // Do not recalculate until the user explicitly runs the Project weighting recalculation.
-  if (progressMethod !== 'Manually Approved WBS Weights') {
+  if (!manualWeighting) {
     failureFlags.projectRollupStarted = true;
     persistenceStage = 'PROJECT_ROLLUP';
     try {
@@ -1632,7 +1636,18 @@ function apiSaveMainWbsLocked_(payload) {
     }
   }
 
-  return { success: true, mainWbs: record };
+  let baselineCapture = null;
+  if (weightChanged) {
+    if (manualWeighting) {
+      writeAuditLog_(weightApprovalCtx, 'APPROVE_WBS_WEIGHT_CHANGE', 'WBS_Schedule', record.Main_WBS_ID,
+        existing, record, 'Approved Module weight change staged for explicit manual weighted recalculation and baseline revision.');
+      baselineCapture = { required: true, success: false, deferredUntilRecalculation: true, uncertain: false };
+    } else {
+      baselineCapture = captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID,
+        'Module', record.Main_WBS_ID, existing, record, 'Approved Module WBS weight change');
+    }
+  }
+  return { success: true, mainWbs: record, rollSummary: rollSummary, baselineCapture: baselineCapture };
 }
 
 
