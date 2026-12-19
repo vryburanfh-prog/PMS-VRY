@@ -6693,11 +6693,11 @@ function apiGetDigestTriggerStatus(activeProjectId) {
   return {
     success: true,
     isAdmin: isAdmin,
-    config: isAdmin ? cfg : {
+    config: {
       enabled: cfg.enabled,
       frequency: cfg.frequency,
       hourOfDay: cfg.hourOfDay,
-      recipients: '',
+      recipients: isAdmin ? cfg.recipients : '',
       projectId: cfg.projectId
     },
     activeTriggerCount: matching.length,
