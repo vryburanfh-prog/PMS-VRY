@@ -76,3 +76,7 @@ The mapping above deliberately leaves quantity aggregation, status equivalence, 
 ## 7. Acceptance boundary
 
 This document authorizes source-only adapter implementation and automated tests on the approved development branch. It does not authorize a live spreadsheet read/write, header change, migration, deployment, merge, or production action.
+
+## 8. Source adapter implementation checkpoint — 2026-12-19
+
+The first source-only adapter slice is implemented in Code.gs and covered by tests/phase10_schema_adapter.test.js. It detects headers, normalizes the approved aliases, supports the legacy Financial identity column, rejects duplicate/conflicting identities, and fails closed for unsupported nonblank write fields. The updater receives only mapped fields, leaving untouched legacy columns unchanged. CI passed: Database Schema Regression #29/#30 and WBS Leaf Regression #113. This does not complete SI-D01: legacy UI behavior, reconciliation reporting, mixed/canonical CRUD matrix and downstream consumer parity remain open. The physical 28-tab / 421-header manifest and all workbook data remain unchanged.
