@@ -1973,3 +1973,12 @@ Final source/mock CI status:
 
 The next concrete action is to close the residual evidence/documentation gates: external/manual workbook consumer review (mark unknowns explicitly where no workbook evidence exists), D10 restore-scope gap (25-table importer is not a 28-tab restore), and deferred SI02-F20. Do not implement SI02-F20 or expand the 28-tab restore scope without separate approval. Preserve no-live-data/no-deployment/no-merge/free-tool boundaries.
 
+
+
+## WP-SI02 exit-gate continuation — 2026-12-19
+
+Before continuing, read `WP-SI02_EXIT_GATE_AUDIT.md`, `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`, `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md`, `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, `ROADMAP.md`, `DEVELOPMENT_STATUS.md` and `SESSION_HANDOFF.md`.
+
+Current position: approved D01–D16 source implementation is complete; final source/mock cross-suite CI reruns passed (runs 50490145974, 50490146021 and 50489830696). WP-SI02 remains In Progress for three residual gates: external/manual workbook consumers are Unknown; D10's 25-table importer is not a full 28-tab restore; SI02-F20 is deferred and unchanged because it was not included in D01–D16 approval.
+
+Keep all work on `pms-modernization/workspace-actions-and-compact-forms`, free tools only. Do not change the 28-tab/421-field manifest, extend restore scope, alter unknown dataset-key behavior, rewrite historical data, access or mutate live Sheets, run backup/import/restore/Start Fresh, send email, execute triggers, deploy or merge without the applicable explicit approval. Do not start WP-SI03 until WP-SI02 receives a recorded exit decision or the programme owner explicitly changes the sequence. Treat unverified external/manual consumers as Unknown, not absent.
