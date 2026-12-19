@@ -158,3 +158,13 @@ SI03-A has a first-pass inventory of the primary server APIs, duration/variance 
 ### 8.9 Updated next actions
 
 Continue SI03-A/SI03-B by tracing the full date/duration writer surface, date/timezone helpers and all report/presentation consumers. Add deterministic source tests for Gantt tick formatting, date-only parsing, duration edge cases and dependency lag precision only after the intended contract is documented. No application source change is authorized by these findings alone.
+### 8.10 Client presentation and executive consumer trace
+
+- Project Overview returns Project Contract_Start_Date, Contract_Completion_Date and Forecast_Completion_Date. It uses Asia/Manila when deriving the current local date for weekly-period logic; this is a fixed timezone choice in that API.
+- Portfolio late-milestone logic compares Milestones.Forecast_Date against a date string formatted using Session.getScriptTimeZone(). Schedule Risk instead builds today/cutoff using local Date construction and a lookahead window. These time-source choices should be reconciled or explicitly documented.
+- Client Presentation fact packet includes project contract start/finish and forecast finish; WBS summary uses Module Baseline_Finish_Date; WBS scope passes raw Module/Activity/Task rows; Permitting scope maps Submission_Date, Expected_Approval_Date, Actual_Approval_Date and Expiration_Date; milestone/deliverable scopes pass raw records. Presentation.html renders generated slide content rather than calculating schedule dates itself.
+- No common date normalization/precedence helper is shared across Project Overview, Portfolio, Schedule Risk, Gantt and Client Presentation. The audit must distinguish raw field pass-through from derived schedule calculations.
+
+| ID | Finding | Risk / next verification | Status |
+|---|---|---|---|
+| SI03-G14 | Project Overview uses Asia/Manila, Portfolio uses Session.getScriptTimeZone(), and Schedule Risk uses local Date construction for date-sensitive logic. | Reconcile date-only/business timezone authority and add cross-consumer boundary tests. | Confirmed source divergence; impact to verify |
