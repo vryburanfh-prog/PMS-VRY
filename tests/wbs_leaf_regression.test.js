@@ -53,6 +53,14 @@ function extractFunction(source, name) {
 
 function sourceFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
+  // Database.gs roll-up now uses the shared method alias normalizer. Supply the
+  // same pure projection in isolated function tests when no dependency is passed.
+  if (source === database && typeof sandbox.normalizeProgressMethod_ !== 'function') {
+    sandbox.normalizeProgressMethod_ = function(value) {
+      const raw = String(value || 'Approved Activity Weights').trim();
+      return raw.toLowerCase() === 'approved task weights' ? 'Approved Activity Weights' : raw;
+    };
+  }
   vm.createContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.__tested = ' + name + ';').runInContext(sandbox);
   return sandbox.__tested;
