@@ -1016,3 +1016,7 @@ The Database Transfer UI now shows the exact configured import table coverage an
 
 The uncertain-state message now shows the exact completed and attempted tables, persistence stage, backup link/ID, and whether the partial-failure Audit_Logs entry was written. If journaling failed, the Administrator is told to verify Audit_Logs manually. This is source-level UI work only; no live import, restore, browser acceptance, or Apps Script runtime test was performed.
 
+## SI-D08 committed-value availability UI — 2026-12-19
+
+The Financial summary card and PMO snapshot views now distinguish a valid zero committed amount from unavailable committed data. The snapshot current-metrics panel includes Current Committed; the report template renders “Unavailable” for null committed values while retaining `0.00` for valid zero; archived snapshot history displays `Total_Committed` and labels blank historical values as unavailable. No historical snapshot was rewritten and no UI schema field was added.
+
