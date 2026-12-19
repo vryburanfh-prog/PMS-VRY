@@ -874,3 +874,18 @@ test('Phase 10 delete restores the original row and formulas when audit logging 
   assert.deepEqual(currentRow, values);
   assert.deepEqual(currentFormulas, formulas);
 });
+
+
+test('Phase 10 save endpoints authorize edit/create before looking up record identity', () => {
+  let lookups = 0;
+  const save = loadFunction('apiSaveFinancialItem', {
+    withPhase10MutationLock_: callback => callback(),
+    assertPermission_: () => { throw new Error('Permission denied'); },
+    findPhase10RecordRowById_: () => { lookups++; return null; }
+  });
+  assert.throws(() => save('PRJ-1', {
+    Financial_ID: 'FIN-SECRET', Cost_Category: 'Capex',
+    Budget_Amount: 1, Committed_Amount: 0, Actual_Spend: 0
+  }), /Permission denied/);
+  assert.equal(lookups, 0, 'unauthorized callers must not learn whether a record ID exists');
+});
