@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const progressMeasurement = fs.readFileSync(path.join(root, 'ProgressMeasurement.gs'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 function extractFunction(source, name) {
@@ -54,6 +55,7 @@ function extractFunction(source, name) {
 function loadDatabaseDependency(name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
+  new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(database, name) + '\n; globalThis.__tested = ' + name + ';').runInContext(sandbox);
   return sandbox.__tested;
 }
@@ -77,6 +79,7 @@ function sourceFunction(source, name, globals) {
     sandbox.validateTaskParentChain_ = loadDatabaseDependency('validateTaskParentChain_');
   }
   vm.createContext(sandbox);
+  new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.__tested = ' + name + ';').runInContext(sandbox);
   return sandbox.__tested;
 }
