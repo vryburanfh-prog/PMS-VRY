@@ -2028,3 +2028,6 @@ Free tools only. No paid services, billing changes, live Sheets/Drive mutation, 
 WP-SI03 is active. Read WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md. SI03-A initial source mapping is complete for the primary APIs/UI/report consumers listed in those files, but the complete writer/reader and import/restore trace remains open.
 
 Current gap register: SI03-G01–G14. Do not treat source observations as business decisions. Do not change forecast fallback, duration validation, lag precision/range, timezone/date parsing or Gantt tick formatting until the intended contract and cross-consumer impact are documented. Next trace import/restore date validation and all report/presentation paths, then complete Gantt date axis/dependency mapping and propose evidence-backed resolutions. No application source change has been made under WP-SI03. WP-SI02 is CLOSED; WP-SI04 remains blocked.
+
+
+SI03 gap register is now SI03-G01 through SI03-G17 (not only G01–G14). New G15–G17 cover import/restore schedule validation parity, Project forecast completion fallback and Project actual-date response omissions. Continue the audit docs as the authoritative current inventory. No application source code changes have been made under WP-SI03; do not implement until full consumer trace and semantics are documented.
