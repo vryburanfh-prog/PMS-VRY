@@ -516,3 +516,13 @@ See `WP-SI01_EXIT_GATE_AUDIT.md`.
 
 **WP-SI01 remains In Progress. WP-SI02 remains Not Started.** Complete exit-gate items 1 and 6 or explicitly document/obtain approval for any residual uncertainty before the final exit decision. Live Sheets/runtime/browser/identity acceptance remains excluded.
 
+## Final WP-SI01 disposition — 2026-12-19
+
+The final exit audit is recorded in `WP-SI01_EXIT_GATE_AUDIT.md`. The source-owned tab crosswalk and mutation/recovery crosswalk close the two previously partial evidence items.
+
+**WP-SI01 is Complete at source level.** SI-D01–SI-D13 are source-level complete; SI-D14 is closed. Open source-level SI-D findings: 0. Consolidated Source Regression #2 passed 223/223 (run 50480503649; tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`).
+
+**WP-SI02 may now begin** under the approved six-package sequence. Its scope remains field/header/relationship audit and field classification only. No schema/header migration or live Sheet change is authorized without a separate evidence-based proposal and explicit approval.
+
+Live Google Sheets, Apps Script runtime, browser, identity/role, operational restore and production acceptance remain Pending User Acceptance; they were not inferred from CI.
+
