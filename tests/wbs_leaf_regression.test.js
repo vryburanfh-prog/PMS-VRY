@@ -171,7 +171,7 @@ test('execution mutation and snapshot endpoints use the shared WBS lock', () => 
 test('Project Register weighting-method changes require WBS edit and recalculate', () => {
   const body = extractFunction(code, 'apiUpdateProjectLocked_');
   assert.match(body, /assertPermission_\('Projects', 'edit', projectId\)/);
-  assert.match(body, /assertPermission_\('WBS_Schedule', 'edit', projectId\)/);
+  assert.match(body, /assertPermission_\('WBS_Schedule', 'approve', projectId\)/);
   assert.match(body, /const methodChanged = requestedMethod !== previousMethod/);
   assert.match(body, /recalculateProjectProgressEngine_\(/);
   assert.match(body, /ROLLBACK_PROGRESS_POLICY_CHANGE/);
@@ -974,7 +974,8 @@ test('Progress Log save and review guard record/audit stages before returning su
 
 test('Project Register weighting-method permission is checked before any Project write', () => {
   const body = extractFunction(code, 'apiUpdateProjectLocked_');
-  assert.ok(body.indexOf("assertPermission_('WBS_Schedule', 'edit', projectId)") < body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECTS"));
+  assert.ok(body.indexOf("assertPermission_('WBS_Schedule', 'approve', projectId)") < body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECTS"));
+  assert.match(body, /apiCreateProjectBaselineLocked_\(/);
   assert.match(body, /const projectBefore = findRecordRowById_/);
 });
 
