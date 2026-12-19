@@ -461,6 +461,7 @@ test('Snapshot capture persists unavailable committed value as blank/null, not z
     'Total_Committed', 'Total_Actual', 'Budget_Variance', 'Open_Escalations', 'Overdue_Items', 'High_Alerts', 'Notes'];
   const sheet = {
     getLastColumn: () => headers.length,
+    getLastRow: () => 2,
     getRange: () => ({ getValues: () => [headers] }),
     appendRow: row => { appended = row; }
   };
