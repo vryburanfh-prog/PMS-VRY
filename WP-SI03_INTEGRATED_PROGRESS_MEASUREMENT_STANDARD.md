@@ -1,9 +1,15 @@
 # WP-SI03 — Integrated Progress Measurement & Project Controls Standard
 
-**Status:** Approved target standard; source mapping and compatibility design in progress  
+**Status:** Approved target standard; seven-field schema/API contract approved and source implementation in progress  
 **Work package:** WP-SI03 — Scheduling & Gantt Standardization  
-**Approval basis:** Programme owner approved the hybrid physical-progress model, controlled Level of Effort treatment, weighted WBS roll-up, EVM measures, schedule-management controls and monitoring/reporting framework on 2026-12-19.  
+**Approval basis:** Programme owner approved the integrated physical-progress, weighted WBS roll-up, EVM-readiness and schedule-management standard on 2026-12-19, then approved the seven-field schema/API compatibility contract on 2026-12-20.  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
+
+
+
+## 0.1 Implementation approval record — 2026-12-20
+
+The programme owner explicitly approved `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` on 2026-12-20. The seven-field source/schema implementation is in progress. Schema v3 source defines 28 application-owned tabs / 428 ordered fields and an exact schema-v2 restore adapter. No live Google Sheets/Drive migration or restore has been executed. WP-SI03 remains open until the source/consumer exit audit and all regression gates are formally closed.
 
 ## 1. Purpose and governing principle
 
