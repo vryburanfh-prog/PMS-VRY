@@ -6897,6 +6897,25 @@ function resolvePhase18TabName_() {
 }
 
 
+function assertAncillarySheetHeaders_(sheet, expectedHeaders, tabName) {
+  if (!sheet) throw new Error('Ancillary table is unavailable: ' + tabName);
+  const lastColumn = sheet.getLastColumn();
+  if (lastColumn !== expectedHeaders.length || sheet.getLastRow() < 1) {
+    throw new Error('Schema mismatch in ' + tabName + ': expected exactly ' + expectedHeaders.length + ' ordered columns.');
+  }
+  const actualHeaders = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (h) { return String(h || '').trim(); });
+  const seen = new Set();
+  actualHeaders.forEach(function (header) {
+    if (!header || seen.has(header)) throw new Error('Schema mismatch in ' + tabName + ': blank or duplicate header.');
+    seen.add(header);
+  });
+  if (JSON.stringify(actualHeaders) !== JSON.stringify(expectedHeaders)) {
+    throw new Error('Schema mismatch in ' + tabName + ': ordered headers do not match the application contract.');
+  }
+  return true;
+}
+
+
 function ensurePhase18Sheet_() {
   var ss = getMasterSpreadsheet_();
   var tabName = resolvePhase18TabName_();
@@ -6909,6 +6928,7 @@ function ensurePhase18Sheet_() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
   }
+  assertAncillarySheetHeaders_(sheet, PHASE18_HEADERS_, tabName);
   return sheet;
 }
 
@@ -6920,6 +6940,7 @@ function readPhase18RowsSafe_() {
     var tabName = resolvePhase18TabName_();
     var sheet = ss.getSheetByName(tabName);
     if (!sheet) return [];
+    assertAncillarySheetHeaders_(sheet, PHASE18_HEADERS_, tabName);
     if (sheet.getLastRow() < 2) return [];
     return getTableRecords_(tabName).map(function(r) {
       var copy = Object.assign({}, r);
@@ -7136,6 +7157,7 @@ function ensurePhase19Sheet_() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
   }
+  assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, tabName);
   return sheet;
 }
 
@@ -7147,7 +7169,9 @@ function readPhase19RowsSafe_() {
     var tabName = resolvePhase19TabName_();
     var sheet = ss.getSheetByName(tabName);
     // These lazy ancillary tabs may legitimately not exist before first use.
-    if (!sheet || sheet.getLastRow() < 2) return [];
+    if (!sheet) return [];
+    assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, tabName);
+    if (sheet.getLastRow() < 2) return [];
     return getTableRecords_(tabName).map(function(r) {
       var copy = Object.assign({}, r);
       delete copy._rowIndex;
