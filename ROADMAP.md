@@ -1448,3 +1448,13 @@ Completed a source recheck of Project Controls, Team_Workload, Client Presentati
 
 **Next:** trace import/export/backup/restore and JSON snapshot paths, then report builders/exports and PMO Digest/Snapshot consumers. Audit only; no remediation is authorized yet.
 
+## WP-SI02 import/export/backup/restore audit — first pass (2026-12-19)
+
+Completed source inspection of database backup, import preflight, sequential import/journaling, Start Fresh, scoped CSV export, Phase 10 reconciliation export and project module report readers. Evidence: `WP-SI02_IMPORT_EXPORT_BACKUP_RESTORE_AUDIT.md`.
+
+Key findings: 25-tab import excludes 3 optional ancillary tabs and 2 workbook-only tabs; preflight checks selected structural relationships but not the complete field validation contract; import is non-atomic with backup/journaling but no automatic restore; Start Fresh clears 19 tabs and lacks per-table failure journaling while leaving optional ancillary rows untouched; backup is full spreadsheet but import restore is partial; safe export reads can mask errors as empty data.
+
+Latest tested source checkpoint CI: Consolidated Source Regression #11 223/223; Composite Permission #63 16/16. No live backup/import/restore/Start Fresh/export operation was executed.
+
+**Next:** finish Weekly Report/report-builder/export and PMO Digest/Snapshot/JSON snapshot consumers, then relationship matrix and remediation decision package. No source/schema remediation during audit.
+
