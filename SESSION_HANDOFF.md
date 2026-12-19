@@ -1823,3 +1823,27 @@ Trace all 421 fields across writers/readers and dynamic consumers, prioritizing 
 
 Continue only on the approved branch. No new branch, main modification, merge, deployment, paid service, live Sheets, live identity/role, import/restore, public token, migration, or destructive test. Preserve uncertain/external semantics and all historical values. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md` before the next step.
 
+## WP-SI02 cross-consumer audit checkpoint — 2026-12-19
+
+**First-pass inventory:** complete, 28/28 tabs and 421/421 fields.  
+**Cross-consumer audit:** In Progress; first focused pass completed for Project Controls, Team_Workload, Client Presentations and PMO Snapshots.
+
+### New source-level findings
+
+- Generic Project Controls save does not enforce configured WBS references or server-side UI constraints; it accepts payload fields outside the browser form schema.
+- Project Controls and Team_Workload save perform record lookup/ownership checks before permission authorization; delete paths authorize before lookup.
+- Generic CRUD lacks Phase 10-style mutation lock/compensation; delete precedes Audit_Logs write.
+- Team_Workload WBS references, allocation finite/upper/integer bounds, dates and statuses are incompletely validated.
+- Registry and workload renderers have unescaped database-to-HTML sinks; Repository URL is interpolated into href.
+- No dedicated Project Controls/Team_Workload CRUD regression suite is present.
+
+### Corrected source verification
+
+- Client Presentation public sanitizer strips rawMetrics/speaker/presenter notes; explicit PUBLISHED status is required; Presentation.html has no notes UI.
+- PMO Snapshot visibility correctly limits portfolio/blank snapshots to global viewers; Snapshot/Escalation audits use their own row IDs.
+- Remaining: Client Presentation existing-header reconciliation, generation audit gap and timestamp-based ID uniqueness; Snapshot header and append/audit failure behavior.
+
+### Next action
+
+Continue import/export/backup/restore and JSON snapshot writer/reader trace, then Weekly Reports/report exports and PMO Digest/Snapshot. Do not implement fixes until the cross-consumer audit and remediation decision package are complete.
+
