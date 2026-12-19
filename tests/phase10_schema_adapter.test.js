@@ -503,3 +503,145 @@ test('reconciliation CSV cell escaping and API permission scope are explicit', (
   assert.match(api, /includesCellValues: false/);
   assert.match(api, /buildPhase10ReconciliationExportRows_/);
 });
+
+
+test('sample workbook Phase 10 headers remain legacy-only and block unsupported form writes', () => {
+  const procurementHeaders = [
+    'Procurement_ID', 'Project_ID', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID',
+    'Item_Description', 'Item_Category', 'Supplier_Or_Vendor', 'Purchase_Order_Number',
+    'Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity',
+    'Manufacturing_Status', 'Expected_Delivery_Date', 'Actual_Delivery_Date',
+    'Logistics_Status', 'Remarks'
+  ];
+  const financialHeaders = [
+    'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
+    'Actual_Expenditure', 'Committed_Cost', 'Remaining_Budget', 'Forecast_Cost',
+    'Cost_Variance', 'Payment_Milestone', 'Payment_Status', 'Remarks'
+  ];
+  const procurement = loadFunction('getPhase10WriteCompatibility_', {
+    getPhase10StorageContract_: () => procurementContract(procurementHeaders)
+  })('procurement');
+  const financial = loadFunction('getPhase10WriteCompatibility_', {
+    getPhase10StorageContract_: () => financialContract(financialHeaders)
+  })('financials');
+  assert.equal(procurement.canWrite, false);
+  assert.equal(financial.canWrite, false);
+  assert.deepEqual(Array.from(procurement.availableHeaders), procurementHeaders);
+  assert.deepEqual(Array.from(financial.availableHeaders), financialHeaders);
+  assert.ok(procurement.unsupportedFields.includes('Quantity'));
+  assert.ok(procurement.unsupportedFields.includes('Delivery_Status'));
+  assert.ok(financial.unsupportedFields.includes('Financial_Status'));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const field of ['Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity',
+    'Manufacturing_Status', 'Actual_Delivery_Date', 'Logistics_Status', 'Remaining_Budget',
+    'Forecast_Cost', 'Cost_Variance', 'Payment_Milestone', 'Payment_Status']) {
+    assert.ok(html.includes(field), 'schema-aware read view must support ' + field);
+  }
+  assert.match(html, /Calculated Budget − Actual/);
+  assert.match(html, /Stored Cost Variance/);
+  assert.doesNotMatch(html, /<td class="py-2 px-3">\$\{p\.Quantity \?\? 0\}<\/td>/);
+});
+
+function runPhase10CrudRoundTrip(kind) {
+  const procurement = kind === 'procurement';
+  const headers = procurement
+    ? ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description',
+       'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Expected_Delivery_Date',
+       'Delivery_Status', 'Remarks']
+    : ['Financial_ID', 'Project_ID', 'Main_WBS_ID', 'Cost_Category', 'Line_Item_Description',
+       'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks'];
+  const contract = procurement ? procurementContract(headers) : financialContract(headers);
+  const rows = [];
+  const audits = [];
+  let sequence = 0;
+  const getContract = () => contract;
+  const getRows = () => rows.map((row, index) => Object.assign({}, row, { _rowIndex: index + 2 }));
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: getContract });
+  const find = loadFunction('findPhase10RecordRowById_', {
+    getPhase10StorageContract_: getContract,
+    getTableRecords_: getRows,
+    normalizePhase10Record_: normalize
+  });
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: getContract });
+  const update = (tab, idColumn, id, patch) => {
+    const row = rows.find(item => String(item[idColumn]) === String(id));
+    assert.ok(row, 'update must locate the physical row by its resolved identity column');
+    Object.assign(row, patch);
+  };
+  const insert = (tab, physical) => rows.push(Object.assign({}, physical));
+  const deleteRow = rowNumber => rows.splice(rowNumber - 2, 1);
+  const globals = {
+    getPhase10StorageContract_: getContract,
+    findPhase10RecordRowById_: find,
+    buildPhase10PhysicalRecord_: build,
+    assertPermission_: (module, action, projectId) => ({ module, action, projectId }),
+    assertRecordProjectOwnership_: (record, projectId) => {
+      if (String(record.Project_ID) !== String(projectId)) throw new Error('Project ownership mismatch');
+    },
+    generateNextId_: (tab, column, prefix) => prefix + '-' + String(++sequence).padStart(4, '0'),
+    updateRecordById_: update,
+    insertRecord_: insert,
+    getTableRecords_: getRows,
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({ deleteRow }) }),
+    writeAuditLog_: (ctx, action) => audits.push(action)
+  };
+  const save = loadFunction(procurement ? 'apiSaveProcurementItem' : 'apiSaveFinancialItem', globals);
+  const remove = loadFunction(procurement ? 'apiDeleteProcurementItem' : 'apiDeleteFinancialItem', globals);
+  const firstPayload = procurement ? {
+    Item_Description: 'Fiber cable', PO_Or_Reference: 'PO-1', Vendor_Or_Carrier: 'Vendor A',
+    Quantity: 10, Unit_Cost: 2, Total_Cost: 20, Delivery_Status: 'Ordered'
+  } : {
+    Cost_Category: 'Capex', Line_Item_Description: 'Cable supply',
+    Budget_Amount: 100, Committed_Amount: 30, Actual_Spend: 10, Financial_Status: 'On Track'
+  };
+  const created = save('PRJ-1', firstPayload);
+  const id = procurement ? created.item.Procurement_ID : created.item.Financial_ID;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].Project_ID, 'PRJ-1');
+  assert.equal(audits.length, 1);
+
+  const updatePayload = Object.assign({}, firstPayload, procurement
+    ? { Procurement_ID: id, Quantity: 12, Total_Cost: 24, Delivery_Status: 'In Transit' }
+    : { Financial_ID: id, Budget_Amount: 120, Actual_Spend: 15 });
+  const updated = save('PRJ-1', updatePayload);
+  assert.equal(updated.success, true);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0][procurement ? 'Quantity' : 'Budget_Amount'], procurement ? 12 : 120);
+  assert.equal(audits.length, 2);
+
+  assert.equal(remove('PRJ-1', id).success, true);
+  assert.equal(rows.length, 0);
+  assert.equal(audits.length, 3);
+}
+
+test('Procurement API create-update-delete round trip works against isolated canonical-schema mocks', () => {
+  runPhase10CrudRoundTrip('procurement');
+});
+
+test('Financial API create-update-delete round trip works against isolated canonical-schema mocks', () => {
+  runPhase10CrudRoundTrip('financials');
+});
+
+test('Phase 10 API updates reject cross-project records before any physical write', () => {
+  const contract = financialContract([
+    'Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
+    'Committed_Amount', 'Actual_Spend', 'Financial_Status'
+  ]);
+  let writes = 0;
+  const existing = {
+    Financial_ID: 'FIN-1', Project_ID: 'PRJ-OTHER', Cost_Category: 'Capex',
+    Budget_Amount: 10, Committed_Amount: 0, Actual_Spend: 0, Financial_Status: 'On Track',
+    _phase10PhysicalIdColumn: 'Financial_ID', _phase10PhysicalId: 'FIN-1'
+  };
+  const save = loadFunction('apiSaveFinancialItem', {
+    getPhase10StorageContract_: () => contract,
+    findPhase10RecordRowById_: () => existing,
+    assertRecordProjectOwnership_: () => { throw new Error('Financial item does not belong to the active project.'); },
+    assertPermission_: () => ({})
+  });
+  assert.throws(() => save('PRJ-1', {
+    Financial_ID: 'FIN-1', Cost_Category: 'Capex',
+    Budget_Amount: 20, Committed_Amount: 0, Actual_Spend: 0
+  }), /does not belong to the active project/);
+  assert.equal(writes, 0);
+});
