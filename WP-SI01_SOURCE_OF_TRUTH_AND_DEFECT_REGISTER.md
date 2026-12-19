@@ -319,3 +319,21 @@ The following findings are now **Source-level implementation complete** under th
 - WBS Leaf Regression #161: 93 passed, 0 failed.
 
 **Open SI-D findings:** 8 remain — 0 Critical, 3 High, 4 Medium, 1 Low: SI-D04, SI-D05, SI-D06, SI-D07, SI-D08, SI-D10, SI-D11 and SI-D12. WP-SI01 remains In Progress. Next approved sequence: SI-D10 and SI-D11 together. Live/runtime acceptance remains pending and excluded.
+
+## SI-D10 / SI-D11 source-level disposition — 2026-12-19 09:43 UTC
+
+**Status supersedes earlier entries that still list SI-D10 and SI-D11 as open.** Both findings are now **Source-level implementation complete**. Evidence: `WP-SI01_SI-D10_SI-D11_PROGRESS_CONSUMER_PARITY.md`.
+
+- **SI-D10:** Project Overview and Gantt now consume server-derived effective Task progress and server-assigned project weights. The projection uses the same progress-method, quantity, duration and minimum-one fallback helpers as the authoritative WBS engine. Derived values are response-only; persisted Task.Actual_Progress and WBS weights are not rewritten.
+- **SI-D11:** Project Overview and Gantt use the canonical `validateTaskParentChain_` result. Valid direct Module→Task links remain supported; invalid, archived, cross-project or mismatched Activity references are separately surfaced as orphans and excluded from valid weighting. No automatic repair/reparenting occurs.
+- Baseline snapshot JSON retains the original raw Main WBS, Sub WBS, Task and dependency arrays; projection fields/diagnostics are not persisted in immutable baselines.
+
+### CI evidence at source/test checkpoint `046d98cc73e4ef2af821834fb6b838e360d4543f`
+- WBS Leaf Regression #184: 95 passed, 0 failed.
+- WBS Consumer Parity Regression #2: 102 passed, 0 failed.
+- Project Progress Integrity Regression #27: 11 passed, 0 failed.
+- Database Schema Regression #105: 48 passed, 0 failed.
+- Composite Permission Regression #22: 15 passed, 0 failed.
+
+### Current remaining SI-D findings
+6 remain: **0 Critical, 1 High, 5 Medium, 0 Low** — SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. WP-SI01 remains In Progress. Next approved work is SI-D04. Runtime/browser/live Sheets acceptance remains pending and excluded.
