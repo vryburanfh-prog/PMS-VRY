@@ -1068,3 +1068,18 @@ The latest Security.gs / Code.gs pass found a source-level permission-consumer i
 
 
 **Permission alias check completed:** Security.gs explicitly maps Phase 10 short names (`Procurement`, `Financials`) and display aliases to the canonical module keys. The save/read/export name differences therefore resolve correctly. The outstanding authorization gap is limited to Alert Thresholds failing to enforce module view flags, unlike Executive Dashboard.
+
+
+## Latest handoff — Structural Integrity & Project Controls (2026-12-19)
+
+**Current WP:** WP-SI01 In Progress; WP-SI02–WP-SI06 Not Started. Six-package scope is fixed.
+
+**Repository controls:** `vryburanfh-prog/PMS-VRY`; only approved branch `pms-modernization/workspace-actions-and-compact-forms`; main baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; last verified compare was 805 ahead / 0 behind. Branch search pagination returned main and approved branch only. Reverify exact HEAD before the next write.
+
+**New critical finding:** Phase 10 Procurement/Financial API payloads do not match the legacy sample-workbook manifest. Procurement only shares five field names with the 12-field API record; Financial only shares Project_ID and Remarks with the 10-field API record. Financial_ID is not a header (manifest uses Financial_Record_ID). The header-based serializer silently drops unmatched properties, so financial IDs and amounts/categories/descriptions are not persisted under the current schema. Portfolio consumes legacy columns; Executive Dashboard and Alert Thresholds consume newer columns absent from the manifest. PMO Digest and snapshots inherit the inconsistency. Snapshot committed amount is also not provided by the executive project-row shape. Details are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
+
+**Manifest correction:** current schema version 2 = 28 tabs / 421 headers. Earlier 27/408 references are historical. The prior 8-pass schema regression run targeted the older 27-tab manifest; no current-version CI is claimed. Template readiness remains false.
+
+**Next:** complete remaining downstream report/export/snapshot and Progress Log/approval/apply/WBS calculation consumer tracing; complete source-of-truth, calculation/data-flow and mutation/recovery matrices; then record WP-SI01 exit decision. No WP-SI02 before formal WP-SI01 closure.
+
+**Not performed:** no code/schema edits, CI run, live Sheets, Apps Script runtime, import/reset, deployment, production mutation, merge or paid tool. User-reserved operational acceptance remains pending.
