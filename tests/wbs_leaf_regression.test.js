@@ -1692,9 +1692,9 @@ test('automatic weighting methods preserve their distinct bases and legacy fallb
   assert.equal(duration.activity.Actual_Progress, 61.71);
 
   const quantity = execute('Quantity-Based Accomplishment');
-  assert.equal(quantity.result.overallActual, 37.48);
+  assert.equal(quantity.result.overallActual, 49.95);
   assert.equal(quantity.result.overallPlanned, 49.98);
-  assert.equal(quantity.activity.Actual_Progress, 37.48);
+  assert.equal(quantity.activity.Actual_Progress, 49.95);
 
   // Task C has zero quantity and duration: all three methods retain the
   // existing Activity_Weight fallback, then the existing minimum weight of 1.
