@@ -1468,3 +1468,11 @@ Open: raw Weekly Report module export parity; server-side percentage bounds; WBS
 
 **Next:** finish remaining source consumers, then complete relationship matrix and consolidated remediation decision package. No code/schema remediation during audit.
 
+## WP-SI02 complete first-pass relationship matrix — 2026-12-19
+
+Created `WP-SI02_RELATIONSHIP_MATRIX.md`, covering all 28 manifest tabs and their primary identities, parent/reference fields, semantics, source enforcement, import/export/report/snapshot consumers and compatibility risks.
+
+The matrix consolidates WBS, dependencies, Progress_Updates, baselines, user assignments/auth, Project Controls, Team_Workload, Procurement/Financial, Weekly Reports, Audit_Logs, Escalations, Client Presentations and PMO Snapshots. It explicitly preserves direct Module→Task, the three progress target modes, canonical/legacy aliases, free-text identity, polymorphic/embedded historical references and workbook-only uncertainty.
+
+**Remaining WP-SI02 work:** finish external/manual consumer and complete field-level writer/reader parity, reconcile every relationship against import/export/restore and JSON snapshot paths, then prepare the evidence-backed remediation decision package. No source/schema changes yet.
+
