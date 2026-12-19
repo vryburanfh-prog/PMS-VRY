@@ -136,3 +136,25 @@ The completed-status set currently includes Completed, Complete, Done, Closed, A
 ### 8.6 Current work status
 
 SI03-A has a first-pass inventory of the primary server APIs, duration/variance helpers, Gantt date mapping, quick-edit surfaces, baseline capture and Schedule Risk events. It is not yet a complete source-to-consumer matrix. Next continue SI03-A/SI03-B by tracing all date/duration writers and readers in the remaining reports, Project Overview, Client Presentation and exports; then document exact precedence and calendar assumptions. No application source changes have been made in WP-SI03.
+### 8.7 Additional consumer findings — date axis, duration overrides and lag precision
+
+- The Gantt timeline uses local-midnight Date objects for bar geometry, but formats tick labels with cursor.toISOString().slice(0, 10). In positive UTC offsets, converting local midnight to UTC can label the tick with the previous calendar date. This is a source-level timezone defect candidate; add deterministic timezone-aware tests before changing the formatter.
+- Gantt bar span calculation also uses inclusive calendar-day arithmetic (difference in milliseconds divided by 24 hours, rounded, plus one). This matches calculateDurationDays_ in calendar-day mode for ordinary date-only values, but both depend on local Date construction and should be tested across DST boundaries.
+- Module, Activity and Task save paths accept a nonblank explicit Baseline_Duration by applying Number(...) directly; the inspected path does not enforce finite/nonnegative values before persisting. Module and Activity similarly accept explicit Actual_Duration. The fallback date calculation returns 0 for invalid or reversed date ranges, which can conceal invalid input as zero duration. Confirm required validation semantics before implementation.
+- Task dependency normalization accepts any finite numeric Lag_Or_Lead_Days, including decimal values and negative values. The canonical read projection requires a finite integer and flags decimal lag as INVALID_ACTIVE_RELATION. This is a confirmed writer/reader contract mismatch. The field contract calls the value whole days; the accepted negative range and calendar/working-day meaning still need business confirmation.
+- Project Overview returns Project Contract_Start_Date, Contract_Completion_Date and Forecast_Completion_Date. Portfolio late-milestone counting compares Milestones.Forecast_Date as a string against a script-timezone-formatted today string. The hierarchical WBS print/export shows baseline dates/duration and Task Forecast_Finish_Date, but does not show Task Forecast_Start_Date or Actual dates. These are additional report consumer differences to reconcile.
+- Schedule Risk uses JavaScript Date parsing and local date components; the Gantt axis uses local Date construction but UTC ISO formatting. These separate paths can disagree near timezone boundaries even when the same date-only text is supplied.
+
+### 8.8 Updated gap register additions
+
+| ID | Finding | Risk / next verification | Status |
+|---|---|---|---|
+| SI03-G09 | Task dependency normalization accepts finite decimal lag; canonical projection requires whole-number lag. | Persisted decimal value can subsequently appear as invalid dependency. Confirm precision and permitted range. | Confirmed source mismatch |
+| SI03-G10 | Schedule variance returns 0 when either date is missing or invalid. | Distinguish unavailable/invalid from true zero variance in consumers; confirm API contract. | Confirmed helper behavior |
+| SI03-G11 | Gantt tick labels format local-midnight dates through toISOString().slice(0,10). | Positive UTC offsets can show the prior calendar date. Add timezone regression before patch. | Confirmed source defect candidate |
+| SI03-G12 | Explicit duration overrides are converted with Number(...) without a visible finite/nonnegative guard in the inspected save paths. | Invalid, negative or non-finite explicit duration may be persisted or propagated; trace all callers and define rejection behavior. | Confirmed validation gap candidate |
+| SI03-G13 | Project Overview, Portfolio and WBS print/export expose different schedule-date subsets and fallback semantics. | Build field-by-field report consumer parity map, including Client Presentation. | Audit in progress |
+
+### 8.9 Updated next actions
+
+Continue SI03-A/SI03-B by tracing the full date/duration writer surface, date/timezone helpers and all report/presentation consumers. Add deterministic source tests for Gantt tick formatting, date-only parsing, duration edge cases and dependency lag precision only after the intended contract is documented. No application source change is authorized by these findings alone.
