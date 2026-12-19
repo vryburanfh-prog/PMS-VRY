@@ -1394,3 +1394,14 @@ See `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. Next: field-by-field WBS core 
 - Corrected WBS execution contract's physical Task mapping to `Task`.
 
 Next: finish WBS core field-level classification and cross-consumer evidence. No schema mutation.
+
+## WP-SI02 WBS core inventory progress — 2026-12-19
+
+Initial source-backed field contracts now cover 7/28 manifest tabs and 149/421 fields:
+- Projects + Module: `WP-SI02_PROJECT_MODULE_FIELD_CONTRACT.md` (54).
+- Activity + Task: `WP-SI02_ACTIVITY_TASK_FIELD_CONTRACT.md` (62).
+- Schedule_Dependencies + Progress_Updates + Project_Baselines: `WP-SI02_DEPENDENCY_PROGRESS_BASELINE_FIELD_CONTRACT.md` (33).
+
+Key contracts: direct Module→Task remains valid; invalid nonblank Activity links are orphans; Task Is_Archived blank is currently active; Schedule_Dependencies is authoritative with legacy Task mirrors; Progress_Updates is evidence-only until approval/application; Baselines capture archived WBS rows and active dependencies. Task.Actual_Duration and Sub_Sub_WBS_ID remain historical/compatibility uncertain; WBS_Hierarchy_Depth requires a decision.
+
+**Next:** inventory remaining 21 tabs / 272 fields, starting with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions. WP-SI02 remains In Progress; no schema changes.
