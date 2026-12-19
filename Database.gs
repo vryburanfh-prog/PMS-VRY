@@ -512,6 +512,9 @@ function getWbsProgressWeight_(item, isActivity, method) {
 
 function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities) {
   const method = normalizeProgressMethod_(project && project.Progress_Method);
+  const rollupBasis = getProjectRollupWeightBasis_(project);
+  const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && useManualWeights);
+  const weightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights' : method;
   const validation = validateTaskParentChain_(
     String(project && project.Project_ID || '').trim(),
     mainWbsList || [],
@@ -539,7 +542,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const subWeightById = Object.create(null);
   const activityWeightById = Object.create(null);
   const activityProgressById = Object.create(null);
-  const basisTotal = mains.reduce(function (sum, item) { return sum + getWbsProgressWeight_(item, false, method); }, 0);
+  const basisTotal = mains.reduce(function (sum, item) { return sum + getWbsProgressWeight_(item, false, weightMethod); }, 0);
   mains.forEach(function (main) {
     const mainId = String(main.Main_WBS_ID || '').trim();
     const mainWeight = method === 'Manually Approved WBS Weights'
@@ -554,7 +557,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     const peerTotal = peers.reduce(function (sum, peer) {
       return sum + (method === 'Manually Approved WBS Weights'
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
-        : getWbsProgressWeight_(peer.item, peer.isActivity, method));
+        : getWbsProgressWeight_(peer.item, peer.isActivity, weightMethod));
     }, 0);
     peers.forEach(function (peer) {
       const rawWeight = method === 'Manually Approved WBS Weights'
@@ -571,7 +574,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
         const taskTotal = childTasks.reduce(function (sum, task) {
           return sum + (method === 'Manually Approved WBS Weights'
             ? Math.max(0, Number(task.Activity_Weight) || 0)
-            : getWbsProgressWeight_(task, true, method));
+            : getWbsProgressWeight_(task, true, weightMethod));
         }, 0);
         childTasks.forEach(function (task) {
           const taskId = String(task.Activity_ID || '').trim();
@@ -599,6 +602,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   });
   return {
     method: method,
+    rollupWeightBasis: rollupBasis,
     mainWbs: mains,
     subWbs: subs,
     activities: tasksInput,
@@ -763,6 +767,9 @@ function recalculateProjectProgressEngine_(projectId) {
   // The roll-up hierarchy is two-tier: Main WBS -> Sub WBS -> Activities,
   // with direct activities also allowed under Main WBS.
   const method = normalizeProgressMethod_(project.Progress_Method);
+  const rollupBasis = getProjectRollupWeightBasis_(project);
+  const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && useManualWeights);
+  const weightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights' : method;
 
   const parentValidation = validateTaskParentChain_(
     pid,
@@ -780,7 +787,7 @@ function recalculateProjectProgressEngine_(projectId) {
   const orphanTaskIds = parentValidation.orphanTaskIds;
   // Manual allocation method follows the BSCS workbook: child weights are
   // percentages of their immediate parent and must total exactly 100%.
-  if (method === 'Manually Approved WBS Weights') {
+  if (useManualWeights) {
     const pct = v => Math.max(0, Math.min(100, Number(v) || 0));
     const weight = (item, field) => Number(item[field] || 0);
     const assert100 = (items, field, label, required) => {
@@ -861,7 +868,7 @@ function recalculateProjectProgressEngine_(projectId) {
   }
 
   // Keep the existing Progress_Method weight basis unchanged for all other methods.
-  const getItemWeight = (item, isActivity) => getEffectiveProgressWeightBasis_(item, isActivity, method);
+  const getItemWeight = (item, isActivity) => getEffectiveProgressWeightBasis_(item, isActivity, weightMethod);
 
 const computeWeightedAvg = (items, isActivity) => {
     if (!items || !items.length) return null;
@@ -964,6 +971,7 @@ const computeWeightedAvg = (items, isActivity) => {
   return {
     projectId: pid,
     method: method,
+    rollupWeightBasis: rollupBasis,
     overallPlanned: finalPlanned,
     overallActual: finalActual,
     mainUpdated: mainUpdates.length,
