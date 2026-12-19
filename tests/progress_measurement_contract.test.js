@@ -94,7 +94,7 @@ test('technical and manual roll-up weights use approved raw WBS allocations with
   assert.equal(api.getProjectRollupWeight_({WBS_Weight:40},false,'MANUAL_WBS_WEIGHT','Approved Activity Weights'),40);
   assert.throws(() => api.getProjectRollupWeight_({WBS_Weight:''},false,'TECHNICAL_WBS_WEIGHT','Approved Activity Weights'), /finite, non-negative/);
   assert.throws(() => api.getProjectRollupWeight_({Activity_Weight:-1},true,'TECHNICAL_WBS_WEIGHT','Approved Activity Weights'), /finite, non-negative/);
-  assert.equal(api.getProjectRollupWeight_({WBS_Weight:8},false,'LEGACY_COMPATIBILITY','Approved Activity Weights'),123);
+  assert.equal(api.getProjectRollupWeight_({WBS_Weight:8},false,'LEGACY_COMPATIBILITY','Approved Activity Weights'),8);
 });
 
 test('new-project roll-up basis defaults independently from legacy progress method', () => {
