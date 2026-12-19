@@ -4290,6 +4290,53 @@ function apiGetProcurementFinancialData(projectId) {
 }
 
 /**
+ * Serialize a Phase 10 mutation across identity read, row mutation, and audit write.
+ * Database helpers detect an already-held script lock and do not release the caller's lock.
+ */
+function withPhase10MutationLock_(callback) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(30000);
+  try {
+    return callback();
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
+/** Delete one already-verified Phase 10 row by its physical identity without compaction. */
+function deletePhase10RowByIdentity_(tabName, idColumn, recordId) {
+  const matches = getTableRecords_(tabName).filter(row =>
+    String(row[idColumn] || '').trim() === String(recordId || '').trim()
+  );
+  if (matches.length !== 1) {
+    throw new Error('Phase 10 rollback expected one row for ' + idColumn + ' ' + recordId +
+      ' but found ' + matches.length + '.');
+  }
+  getMasterSpreadsheet_().getSheetByName(tabName).deleteRow(matches[0]._rowIndex);
+  invalidateTableCache_(tabName);
+  return true;
+}
+
+/** Restore a deleted Phase 10 row at its original position, preserving formulas. */
+function restorePhase10DeletedRow_(tabName, rowIndex, values, formulas) {
+  const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+  if (!sheet) throw new Error('Database table not found while restoring deleted Phase 10 row: ' + tabName);
+  sheet.insertRowBefore(rowIndex);
+  const range = sheet.getRange(rowIndex, 1, 1, values.length);
+  range.setValues([values]);
+  (formulas || []).forEach((formula, index) => {
+    if (formula) sheet.getRange(rowIndex, index + 1).setFormula(formula);
+  });
+  invalidateTableCache_(tabName);
+  return true;
+}
+
+/**
+ * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
+ */
+function apiSaveProcurementItem(projectId, payload) {
+  return withPhase10MutationLock_(function () {/**
  * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiSaveProcurementItem(projectId, payload) {
@@ -4340,21 +4387,47 @@ function apiSaveProcurementItem(projectId, payload) {
     delete prevClean._phase10PhysicalId;
     delete prevClean._phase10AliasConflicts;
     const physical = buildPhase10PhysicalRecord_('procurement', record, existing);
+    const rollbackPatch = {};
+    Object.keys(physical.physicalRecord).forEach(field => {
+      rollbackPatch[field] = existing[field] === undefined ? '' : existing[field];
+    });
     updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
-    writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
+    try {
+      writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
+    } catch (auditError) {
+      try {
+        updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, rollbackPatch);
+      } catch (rollbackError) {
+        throw new Error('Procurement update audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
+          auditError.message + ' | Rollback error: ' + rollbackError.message);
+      }
+      throw new Error('Procurement update was rolled back because its audit record could not be written: ' + auditError.message);
+    }
   } else {
     const physical = buildPhase10PhysicalRecord_('procurement', record, null);
     insertRecord_(procTab, physical.physicalRecord);
-    writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
+    try {
+      writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
+    } catch (auditError) {
+      try {
+        deletePhase10RowByIdentity_(procTab, contract.preferredIdentityHeader, procId);
+      } catch (rollbackError) {
+        throw new Error('Procurement create audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
+          auditError.message + ' | Rollback error: ' + rollbackError.message);
+      }
+      throw new Error('Procurement creation was rolled back because its audit record could not be written: ' + auditError.message);
+    }
   }
 
   return { success: true, item: record };
+  });
 }
 
 /**
  * Deletes a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiDeleteProcurementItem(projectId, procurementId) {
+  return withPhase10MutationLock_(function () {
   if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Procurement', 'delete', pid);
@@ -4368,18 +4441,37 @@ function apiDeleteProcurementItem(projectId, procurementId) {
 
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
+  delete prevClean._phase10PhysicalIdColumn;
+  delete prevClean._phase10PhysicalId;
+  delete prevClean._phase10AliasConflicts;
 
-  const ss = getMasterSpreadsheet_();
-  ss.getSheetByName(procTab).deleteRow(existing._rowIndex);
-
-  writeAuditLog_(ctx, 'DELETE_PROCUREMENT', procTab, procurementId, prevClean, null, 'Deleted procurement/logistics item');
+  const sheet = getMasterSpreadsheet_().getSheetByName(procTab);
+  const lastCol = sheet.getLastColumn();
+  const rowRange = sheet.getRange(existing._rowIndex, 1, 1, lastCol);
+  const previousValues = rowRange.getValues()[0];
+  const previousFormulas = rowRange.getFormulas()[0];
+  sheet.deleteRow(existing._rowIndex);
+  invalidateTableCache_(procTab);
+  try {
+    writeAuditLog_(ctx, 'DELETE_PROCUREMENT', procTab, procurementId, prevClean, null, 'Deleted procurement/logistics item');
+  } catch (auditError) {
+    try {
+      restorePhase10DeletedRow_(procTab, existing._rowIndex, previousValues, previousFormulas);
+    } catch (rollbackError) {
+      throw new Error('Procurement delete audit failed and row restoration could not be confirmed. Manual reconciliation is required. Audit error: ' +
+        auditError.message + ' | Rollback error: ' + rollbackError.message);
+    }
+    throw new Error('Procurement deletion was rolled back because its audit record could not be written: ' + auditError.message);
+  }
   return { success: true };
+  });
 }
 
 /**
  * Creates or updates a Financial Monitoring record and writes an Audit_Logs entry.
  */
 function apiSaveFinancialItem(projectId, payload) {
+  return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -4422,21 +4514,47 @@ function apiSaveFinancialItem(projectId, payload) {
     delete prevClean._phase10PhysicalId;
     delete prevClean._phase10AliasConflicts;
     const physical = buildPhase10PhysicalRecord_('financials', record, existing);
+    const rollbackPatch = {};
+    Object.keys(physical.physicalRecord).forEach(field => {
+      rollbackPatch[field] = existing[field] === undefined ? '' : existing[field];
+    });
     updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
-    writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
+    try {
+      writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
+    } catch (auditError) {
+      try {
+        updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, rollbackPatch);
+      } catch (rollbackError) {
+        throw new Error('Financial update audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
+          auditError.message + ' | Rollback error: ' + rollbackError.message);
+      }
+      throw new Error('Financial update was rolled back because its audit record could not be written: ' + auditError.message);
+    }
   } else {
     const physical = buildPhase10PhysicalRecord_('financials', record, null);
     insertRecord_(finTab, physical.physicalRecord);
-    writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
+    try {
+      writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
+    } catch (auditError) {
+      try {
+        deletePhase10RowByIdentity_(finTab, contract.preferredIdentityHeader, finId);
+      } catch (rollbackError) {
+        throw new Error('Financial create audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
+          auditError.message + ' | Rollback error: ' + rollbackError.message);
+      }
+      throw new Error('Financial creation was rolled back because its audit record could not be written: ' + auditError.message);
+    }
   }
 
   return { success: true, item: record };
+  });
 }
 
 /**
  * Deletes a Financial Monitoring record and writes an Audit_Logs entry.
  */
 function apiDeleteFinancialItem(projectId, financialId) {
+  return withPhase10MutationLock_(function () {
   if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Financials', 'delete', pid);
@@ -4450,12 +4568,30 @@ function apiDeleteFinancialItem(projectId, financialId) {
 
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
+  delete prevClean._phase10PhysicalIdColumn;
+  delete prevClean._phase10PhysicalId;
+  delete prevClean._phase10AliasConflicts;
 
-  const ss = getMasterSpreadsheet_();
-  ss.getSheetByName(finTab).deleteRow(existing._rowIndex);
-
-  writeAuditLog_(ctx, 'DELETE_FINANCIAL', finTab, financialId, prevClean, null, 'Deleted financial monitoring item');
+  const sheet = getMasterSpreadsheet_().getSheetByName(finTab);
+  const lastCol = sheet.getLastColumn();
+  const rowRange = sheet.getRange(existing._rowIndex, 1, 1, lastCol);
+  const previousValues = rowRange.getValues()[0];
+  const previousFormulas = rowRange.getFormulas()[0];
+  sheet.deleteRow(existing._rowIndex);
+  invalidateTableCache_(finTab);
+  try {
+    writeAuditLog_(ctx, 'DELETE_FINANCIAL', finTab, financialId, prevClean, null, 'Deleted financial monitoring item');
+  } catch (auditError) {
+    try {
+      restorePhase10DeletedRow_(finTab, existing._rowIndex, previousValues, previousFormulas);
+    } catch (rollbackError) {
+      throw new Error('Financial delete audit failed and row restoration could not be confirmed. Manual reconciliation is required. Audit error: ' +
+        auditError.message + ' | Rollback error: ' + rollbackError.message);
+    }
+    throw new Error('Financial deletion was rolled back because its audit record could not be written: ' + auditError.message);
+  }
   return { success: true };
+  });
 }
 
 // ============================================================================
