@@ -1357,3 +1357,9 @@ SI-D08 is **Source-level implementation complete**. See `WP-SI01_SI-D08_COMMITTE
 
 **WP-SI01 is not yet closed.** The exit audit (`WP-SI01_EXIT_GATE_AUDIT.md`) has two partial evidence items: complete dynamic reader/writer/consumer crosswalk for the 28 source-owned tabs, and concise Progress Log apply/user multi-tab recovery crosswalk. Complete these and record the formal source-level exit decision. WP-SI02 remains Not Started until then. Live acceptance remains reserved for the user.
 
+## Structural Integrity programme status — 2026-12-19
+
+WP-SI01 is complete at source level (223/223 consolidated tests; SI-D01–SI-D13 complete; SI-D14 closed). See `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md` and `WP-SI01_EXIT_GATE_AUDIT.md`.
+
+WP-SI02 — WBS & Database Structural Integrity — is the next approved package. Audit/classification only; preserve existing headers/data and do not make schema changes without separate explicit approval. WP-SI03–WP-SI06 remain Not Started.
+
