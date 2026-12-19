@@ -3972,6 +3972,11 @@ function buildPhase10PhysicalRecord_(kind, canonicalRecord, existingRecord) {
     const value = canonicalRecord[field];
     if (contract.headers.indexOf(field) >= 0) {
       physical[field] = value;
+      // In a mixed schema, keep an approved legacy mirror in sync when both
+      // physical columns exist. Existing conflicts are rejected above.
+      (contract.aliases[field] || []).forEach(aliasName => {
+        if (contract.headers.indexOf(aliasName) >= 0) physical[aliasName] = value;
+      });
       return;
     }
     const alias = (contract.aliases[field] || []).find(name => contract.headers.indexOf(name) >= 0);
