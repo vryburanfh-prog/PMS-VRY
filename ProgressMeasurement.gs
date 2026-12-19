@@ -128,6 +128,86 @@ function mapSchemaV2RowsToV3_(tabName, sourceHeaders, sourceRows, currentHeaders
   return { valid: true, sourceVersion: 2, destinationVersion: 3, headers: currentHeaders.slice(), rows: mapped, addedFields: additions.slice() };
 }
 
+function calculateProjectProgressSummaryFromProjection_(project, mainRows, activityRows, taskRows, projection) {
+  const mains = (mainRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  if (!mains.length) return { available: false, reason: 'NO_ACTIVE_MODULES', overallActual: null, overallPlanned: null, modules: {} };
+  const mainWeightById = projection && projection.mainWeightById || {};
+  const subWeightById = projection && projection.subWeightById || {};
+  const subProgressById = projection && projection.subProgressById || {};
+  const activityWeightById = projection && projection.activityWeightById || {};
+  const activityProgressById = projection && projection.activityProgressById || {};
+  const activities = (activityRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  const tasks = (taskRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  const moduleSummary = {};
+  let projectActualEarned = 0;
+  let projectPlannedEarned = 0;
+  let totalProjectWeight = 0;
+
+  mains.forEach(function(main) {
+    const mainId = String(main.Main_WBS_ID || '').trim();
+    const mainWeight = Number(mainWeightById[mainId] || 0);
+    totalProjectWeight += mainWeight;
+    let actualEarned = 0;
+    let plannedEarned = 0;
+
+    const childActivities = activities.filter(function(row) {
+      return String(row.Parent_Main_WBS_ID || '').trim() === mainId;
+    });
+    const directTasks = tasks.filter(function(row) {
+      return String(row.Main_WBS_ID || '').trim() === mainId && !String(row.Sub_WBS_ID || '').trim();
+    });
+
+    childActivities.forEach(function(activity) {
+      const activityId = String(activity.Sub_WBS_ID || '').trim();
+      const activityWeight = Number(subWeightById[activityId] || 0);
+      const childTasks = tasks.filter(function(task) {
+        return String(task.Sub_WBS_ID || '').trim() === activityId;
+      });
+      if (childTasks.length) {
+        childTasks.forEach(function(task) {
+          const taskId = String(task.Activity_ID || '').trim();
+          const taskWeight = Number(activityWeightById[taskId] || 0);
+          const taskActual = Number(activityProgressById[taskId] || 0);
+          const taskPlanned = Number(task.Planned_Progress) || 0;
+          actualEarned += taskWeight * taskActual / 100;
+          plannedEarned += taskWeight * taskPlanned / 100;
+        });
+      } else {
+        const actual = subProgressById[activityId] === undefined
+          ? (Number(activity.Actual_Progress) || 0) : Number(subProgressById[activityId]);
+        const planned = Number(activity.Planned_Progress) || 0;
+        actualEarned += activityWeight * actual / 100;
+        plannedEarned += activityWeight * planned / 100;
+      }
+    });
+
+    directTasks.forEach(function(task) {
+      const taskId = String(task.Activity_ID || '').trim();
+      const taskWeight = Number(activityWeightById[taskId] || 0);
+      const actual = Number(activityProgressById[taskId] || 0);
+      const planned = Number(task.Planned_Progress) || 0;
+      actualEarned += taskWeight * actual / 100;
+      plannedEarned += taskWeight * planned / 100;
+    });
+
+    const moduleActual = mainWeight > 0 ? actualEarned / mainWeight * 100 : 0;
+    const modulePlanned = mainWeight > 0 ? plannedEarned / mainWeight * 100 : 0;
+    moduleSummary[mainId] = { actual: Number(moduleActual.toFixed(2)), planned: Number(modulePlanned.toFixed(2)), assignedWeight: mainWeight };
+    projectActualEarned += actualEarned;
+    projectPlannedEarned += plannedEarned;
+  });
+
+  if (!(totalProjectWeight > 0)) return { available: false, reason: 'ZERO_PROJECT_WEIGHT', overallActual: null, overallPlanned: null, modules: moduleSummary };
+  return {
+    available: true,
+    overallActual: Number((projectActualEarned / totalProjectWeight * 100).toFixed(2)),
+    overallPlanned: Number((projectPlannedEarned / totalProjectWeight * 100).toFixed(2)),
+    modules: moduleSummary,
+    rollupWeightBasis: projection.rollupWeightBasis,
+    orphanTaskCount: (projection.orphanTasks || []).length
+  };
+}
+
 function getProjectRollupWeight_(item, isActivity, rollupBasis, legacyMethod) {
   const field = isActivity ? 'Activity_Weight' : 'WBS_Weight';
   if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL || rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL) {
