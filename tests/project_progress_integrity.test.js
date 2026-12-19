@@ -467,6 +467,7 @@ test('Snapshot capture persists unavailable committed value as blank/null, not z
   const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
     assertPrivilegedManagementRole_: () => ({}),
     assertPermission_: () => ({ userEmail: 'admin@example.test' }),
+    assertPhase19PortfolioSnapshotScope_: () => {},
     computePhase19CurrentMetrics_: () => ({
       totalBudget: 100, totalCommitted: null, totalActual: 50, budgetVariance: 50,
       openEscalations: 0, overdueItems: 0, highAlerts: 0
