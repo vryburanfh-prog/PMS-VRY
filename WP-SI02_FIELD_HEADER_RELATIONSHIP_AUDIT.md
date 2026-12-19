@@ -376,3 +376,13 @@ Priority findings include: Schedule Risk date/status mapping and missing Task so
 
 Controls verified and superseded preliminary findings are separately recorded. WP-SI02 remains In Progress; no remediation was implemented or implicitly approved.
 
+## 20. Approved D01–D16 remediation pass 01 — 2026-12-19
+
+User approved the complete remediation decision package. Source implementation and test coverage are recorded in `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`.
+
+Implemented: Schedule Risk schema mapping and Task coverage; strict aggregate source availability; Project Controls allowlist/validation/WBS checks; Workload validation; Progress WBS permission; Weekly Report API/export parity; server-generated Digest and recoverable trigger config; ancillary header validation/compensation/idempotency; import field semantics and Start Fresh journaling; audit redaction; canonical Assignment_Status; Client Presentation generation audit/UUID; HTML escaping and URL allowlisting.
+
+Correction to D01: schema-v2 Activity contains Baseline_Finish_Date and Actual_Finish_Date only; it does not contain Forecast_Finish_Date. Task contains Forecast_Finish_Date, Baseline_Finish_Date and Actual_Finish_Date. The source reader and package have been corrected accordingly.
+
+WP-SI02 regression passed at `832a2a4b9d10326e5004cf96bde1a377434b133b`. Full cross-suite rerun remains required after updating old test mocks. D10 remains partial because no automated full 28-tab restore endpoint exists; SI02-F20 remains deferred/outside approved D01–D16.
+
