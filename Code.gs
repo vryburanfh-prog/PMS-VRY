@@ -4336,10 +4336,7 @@ function restorePhase10DeletedRow_(tabName, rowIndex, values, formulas) {
  * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiSaveProcurementItem(projectId, payload) {
-  return withPhase10MutationLock_(function () {/**
- * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
- */
-function apiSaveProcurementItem(projectId, payload) {
+  return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
