@@ -1639,8 +1639,6 @@ function apiSaveMainWbsLocked_(payload) {
   let baselineCapture = null;
   if (weightChanged) {
     if (manualWeighting) {
-      writeAuditLog_(weightApprovalCtx, 'APPROVE_WBS_WEIGHT_CHANGE', 'WBS_Schedule', record.Main_WBS_ID,
-        existing, record, 'Approved Module weight change staged for explicit manual weighted recalculation and baseline revision.');
       baselineCapture = { required: true, success: false, deferredUntilRecalculation: true, uncertain: false };
     } else {
       baselineCapture = captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID,
