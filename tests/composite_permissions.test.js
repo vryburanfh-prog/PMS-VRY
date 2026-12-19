@@ -235,3 +235,47 @@ test('Snapshot capture validates source metrics before creating or mutating the 
   assert.throws(() => capture({ Project_ID: 'PRJ-1' }, 'PRJ-1'), /Financial_Monitoring\.view/);
   assert.equal(sheetCreated, false);
 });
+
+
+test('Escalations checks financial/procurement/workload permissions before reading stored escalation rows', () => {
+  const sourceGuard = loadFunction(code, 'assertCompositeSourcePermissions_', {});
+  let escalationReads = 0;
+  const ctx = { permissions: {
+    WBS_Schedule: { view: true }, Milestones: { view: true }, Deliverables: { view: true }, Permits: { view: true },
+    Team_Workload: { view: true }, Financial_Monitoring: { view: false }, Procurement_Logistics: { view: true }
+  } };
+  const endpoint = loadFunction(code, 'apiGetEscalationsData', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ctx,
+    assertCompositeSourcePermissions_: sourceGuard,
+    readPhase18RowsSafe_: () => { escalationReads++; return []; },
+    safePhase11Records_: () => []
+  });
+  assert.throws(() => endpoint('PRJ-1'), /Financial_Monitoring/);
+  assert.equal(escalationReads, 0);
+});
+
+test('Snapshot retrieval checks source metrics before reading saved snapshot rows', () => {
+  let projectReads = 0, snapshotReads = 0;
+  const endpoint = loadFunction(code, 'apiGetSnapshotsAndTemplatesData', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ({ isGlobalViewer: true, assignedProjectIds: [] }),
+    computePhase19CurrentMetrics_: () => { throw new Error('Permission denied: Financial_Monitoring.view'); },
+    safePhase11Records_: () => { projectReads++; return []; },
+    resolvePhase11TabName_: name => name,
+    readPhase19RowsSafe_: () => { snapshotReads++; return []; }
+  });
+  assert.throws(() => endpoint('PRJ-1'), /Financial_Monitoring\.view/);
+  assert.equal(projectReads, 0);
+  assert.equal(snapshotReads, 0);
+});
+
+test('Portfolio and presentation UI render restricted states rather than false zero values', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const formatter = loadFunction(html, 'formatPortfolioKpiValue_', {});
+  assert.equal(formatter(null), '—');
+  assert.equal(formatter(undefined), '—');
+  assert.match(extractFunction(code, 'buildExecutiveReportText_'), /Restricted \(Financial_Monitoring\.view required\)/);
+  assert.match(html, /Failed to load scope options:/);
+  assert.match(html, /Error generating deck:/);
+});
