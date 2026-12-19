@@ -2960,3 +2960,11 @@ Confirmed findings: Task Is_Archived is omitted by current Task create and blank
 WP-SI02 remains In Progress. No application source/test or schema changed. No live Sheets, migration, deployment, merge, paid service or destructive test.
 
 **Next:** remaining 21 tabs / 272 fields, starting with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions.
+
+## WP-SI02 user/authentication/permission inventory checkpoint — 2026-12-19
+
+First-pass source-backed field contracts now cover **12 of 28 manifest tabs / 200 of 421 fields**. The latest five-table inventory `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md` covers Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions (51 fields).
+
+Confirmed findings: Users.Assigned_Project_IDs is legacy compatibility; Project_Assignments contains unresolved paired role/status/timestamp fields; Role_ID and Department_Or_Team are API aliases, not physical Users headers; Auth_Credentials/Auth_Sessions contain sensitive verifier fields whose values were not reproduced; Role_Permissions is capped by server ceilings, Task is canonical and Client_Presentation_Export default-deny. User deletion was source-inspected only, not executed.
+
+WP-SI02 remains In Progress. Remaining scope: 16 tabs / 221 fields. Next: Project Controls, reporting, finance/procurement and ancillary tabs. No live account, role, credential, session or Sheet operation occurred.
