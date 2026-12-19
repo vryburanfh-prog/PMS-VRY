@@ -551,7 +551,7 @@ function apiGetProjectOverviewData(projectId) {
         Project_Module_Lead: r ? (r.Responsible_Team_Lead || '') : '',
         Reporting_Week: currentReportingWeek,
         Submitted: Boolean(r),
-        Key_Accomplishments: r ? (r.Key_Accomplishments || r.Accomplishments || '') : '',
+        Key_Accomplishments: r ? (r.Accomplishments || r.Key_Accomplishments || '') : '',
         Ongoing_Activities: r ? (r.Ongoing_Activities || r.Activities_Completed || '') : '',
         Major_Concerns_Risks: r ? (r.Issues_Encountered || '') : '',
         Management_Attention_Required: r ? (r.Management_Attention_Required || r.Management_Support_Needed || '') : '',
