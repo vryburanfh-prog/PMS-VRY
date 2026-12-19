@@ -2331,3 +2331,9 @@ This section supersedes the immediately preceding 873-ahead checkpoint. Fresh ve
 - This is a source-level contract inconsistency; live Role_Permissions rows and actual denied account assignments remain uninspected. SI-D03 remains the specific Financial/Procurement Alert Thresholds exposure; SI-D13 covers workload and other composite consumers.
 - Defect register now **13 total — 1 Critical, 6 High, 5 Medium, 1 Low**.
 - No app source/schema changes or live/runtime/browser operations. WP-SI01 remains In Progress; do not start WP-SI02.
+
+## Superseding repository checkpoint — 2026-12-19 06:19 UTC
+
+This checkpoint supersedes earlier same-day branch counts and defect totals. Verified branch HEAD is `bb8e331c57f718878936125cd396bb0cb31d4d07` (2026-12-19T06:19:36Z); main baseline remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison is **897 ahead / 0 behind**. Branch inventory remains only `main` and the approved `pms-modernization/workspace-actions-and-compact-forms` branch. Comparison from prior verified HEAD `5657087256414efafcd72f4e8955ef6dcbd5004a` shows documentation-only changes; no application source or schema files changed in these continuation commits.
+
+Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress. WP-SI02–WP-SI06 remain Not Started. No new CI, Apps Script runtime, browser, live Sheets, identity/role, import/reset, deployment, merge or production mutation was performed.
