@@ -70,3 +70,27 @@ WP-SI01 may be considered for closure only when all are true:
 ## 6. Explicit exclusions
 
 No live Google Sheets inspection or mutation, Google identity/role test, Apps Script runtime, browser acceptance, end-to-end operational test, deployment, import, Start Fresh, destructive test, merge or main-branch change is included. These remain reserved for the user's final acceptance stage.
+
+
+## 7. Expanded composite endpoint authorization matrix — proposal
+
+The following is a review matrix, not an approved permission policy. "Current guard" describes source code; "review needed" identifies the proposed source-module gates or explicitly bounded exception.
+
+| Endpoint / surface | Current guard | Data returned or consumed | Required policy decision |
+|---|---|---|---|
+| Executive Dashboard | Projects.view + assignment; Finance and Procurement individually gated | Projects, workload allocations incl. employee names/project lists, finance and procurement | Require Team_Workload.view before employee-level allocation detail; preserve existing Finance/Procurement gates. Decide whether safe aggregate counts may remain visible without detail. |
+| Alert Thresholds | Privileged management role + Projects.view + assignment | Workload, Finance, Procurement alert details/counts | Enforce Team_Workload.view, Financial_Monitoring.view and Procurement_Logistics.view; do not leak counts derived from denied modules. |
+| Schedule Risk | Privileged management role + Projects.view + assignment | WBS Tasks, Milestones, Deliverables, Permits | Define explicit cross-module read permission for each source or return only an approved restricted aggregate. |
+| Cross-Module Work | Privileged management role + Projects.view + assignment | WBS Tasks, Milestones, Deliverables, Permits incl. owner/status/date/progress | Same source-module gates as Schedule Risk; no raw detail/count leakage when denied. |
+| Project Overview | Projects.view + assignment | WBS, Deliverables, Risks, Issues, Milestones, Weekly Report narratives | Gate each detailed source section; Weekly Reports.view must control weekly narrative fields. |
+| Portfolio | Portfolio.view + project scope; Finance/Procurement separately gated | Project rows plus aggregate KPIs from Milestones, Risks, Issues, Deliverables, Permits, Approvals, Workload | Decide whether Portfolio.view explicitly grants only aggregate KPI values for these modules. If yes, specify safe aggregate fields; keep employee-level or record-level details behind source permission. |
+| Project Reference Names | Authentication + project assignment | Project/WBS/Activity names and Team_Workload employee IDs/names | Require Team_Workload.view for employee lookup; define minimum reference fields and whether WBS names are covered by the calling module's permission. |
+| Client Presentation Scope Options | Privileged role + Projects.view + assignment | WBS labels/progress; Permit/Milestone/Deliverable/Risk counts; deck metadata | Gate each source section or approve a restricted aggregate-only selection UI. |
+| Client Presentation Generation | Privileged role + Projects.edit + assignment | WBS/Task, Permit, Milestone, Deliverable, Risk and Issue data included in deck fact packet | Define a separate presentation-export permission contract; source module view alone may not be sufficient for external disclosure. Require source-module permission and explicit export/disclosure entitlement for each selected section. |
+| Project Module Reports | Selected module.view + project scope | Selected module rows; Team Member Progress Log additionally submitter-filtered | Existing control is the reference pattern; retain and test. |
+| WBS Schedule / Gantt / Progress / Team Workload | Primary purpose module view + project scope | Their primary module records, with supporting references | Confirm supporting reference fields are minimum necessary; no blanket additional gate unless they expose another module's protected details. |
+| Published Client Deck by Token | Public bearer token; 32-hex format and PUBLISHED status | Published deck JSON | Intentional public exception. Preserve token secrecy, publish/archive status checks and explicit user-approved content selection. Include token revocation and external-disclosure tests. |
+
+**Default proposed rule:** primary purpose module permission does not automatically grant unrestricted access to every cross-module source. For each endpoint, choose one of: (a) source-module view permission required; (b) explicitly approved aggregate-only output with a fixed allowlist of fields; or (c) a separately authorized export/disclosure permission. Do not use privileged role or Projects.view/edit alone as an implicit substitute.
+
+Add negative tests per source module and endpoint, including downstream Digest, Escalations and Snapshot paths. Test project-assigned and global viewers, and assert that denied source modules leak neither records nor derived counts/alerts.
