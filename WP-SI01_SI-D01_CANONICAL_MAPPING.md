@@ -269,3 +269,19 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
 - Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
 - Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## SI-D01 source-level closeout — 2026-12-19 09:15 UTC
+
+**Disposition: Source-level implementation complete; live/runtime acceptance remains pending and outside this approval.**
+
+The approved mapping boundary has been implemented and regression-checked:
+- Canonical Procurement/Financial read normalization and physical identity selection support canonical-only, legacy-only and mixed header sets. Ambiguous semantics remain intentionally unmapped; the adapter preserves the legacy columns and fails closed when a required canonical value has no safe physical destination.
+- The sample workbook's legacy-only schema is surfaced as read-only for unsupported full-form create/edit; unsupported writes are rejected before physical mutation. No headers, IDs or historical rows are migrated.
+- Downstream dashboard, alert, report and CSV readers use canonical normalization while retaining physical legacy fields. `Logistics_Status` remains distinct from `Delivery_Status`; staged quantities are not collapsed.
+- Reconciliation diagnostics/export are project-scoped, require both source-module view permissions, exclude cell values/record IDs/financial amounts, cap examples and disclose truncation. CSV formula markers are neutralized.
+- CRUD mutation/read locking and audit-failure compensation are supplemented by read-back recovery when the primary create/update/delete helper itself throws after a possible partial/persisted write. Unexpected third-party update values fail closed for manual reconciliation.
+- Database Schema Regression #79/#82 passed (48/48); WBS Leaf Regression #145/#148 passed (93/93). The latest relevant Phase 10 source/test evidence includes primary-write failure recovery and CSV formula-safety coverage.
+
+**Known limits:** Compensation is best-effort under the Apps Script script lock, not ACID; manual/external edits are outside that lock. The sample workbook is not proof of the live sheet's schema. Live Sheets, Apps Script runtime, browser, identity/role and production acceptance remain Not Tested. No migration, deployment, merge or live data mutation occurred.
+
+The source-level SI-D01 disposition is complete under the approved preserve-rather-than-guess policy. The remaining semantic non-equivalences are documented and intentionally not mapped; they are not silently inferred.
