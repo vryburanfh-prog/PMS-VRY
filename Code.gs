@@ -2819,6 +2819,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
   const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, allDependencyRows);
   const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, subWbs, activities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
   const effectiveWeightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights'
     : (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ? 'Manually Approved WBS Weights' : normalizeProgressMethod_(project.Progress_Method));
@@ -2829,12 +2830,15 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   return {
     success: true,
+    progressSummary: progressSummary,
     rollupWeightBasis: rollupBasis,
     legacyProgressMethod: normalizeProgressMethod_(project.Progress_Method),
     mainWbs: taskValidation.activeMainRows.map(function (row) {
       const id = String(row.Main_WBS_ID || '').trim();
       return Object.assign({}, row, {
         Effective_Weight_Basis: getProjectRollupWeight_(row, false, rollupBasis, normalizeProgressMethod_(project.Progress_Method)),
+        Effective_Actual_Progress: progressSummary.modules[id] ? progressSummary.modules[id].actual : (Number(row.Actual_Progress) || 0),
+        Effective_Planned_Progress: progressSummary.modules[id] ? progressSummary.modules[id].planned : (Number(row.Planned_Progress) || 0),
         Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
       });
     }),
@@ -2842,7 +2846,8 @@ function apiGetProjectWbsAndSchedule(projectId) {
       const id = String(row.Sub_WBS_ID || '').trim();
       return Object.assign({}, row, {
         Effective_Weight_Basis: getProjectRollupWeight_(row, false, rollupBasis, normalizeProgressMethod_(project.Progress_Method)),
-        Effective_Actual_Progress: progressProjection.subProgressById[id] === undefined ? (Number(row.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id]),
+        Effective_Actual_Progress: progressSummary.activities[id] ? progressSummary.activities[id].actual : (progressProjection.subProgressById[id] === undefined ? (Number(row.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id])),
+        Effective_Planned_Progress: progressSummary.activities[id] ? progressSummary.activities[id].planned : (Number(row.Planned_Progress) || 0),
         Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
       });
     }),
