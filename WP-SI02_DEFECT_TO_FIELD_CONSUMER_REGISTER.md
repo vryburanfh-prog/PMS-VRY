@@ -92,3 +92,10 @@ A bounded source scan at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` 
 D17/D18 supersede the earlier F20 and restore-scope dispositions: the current implementation covers all 28 schema-v2 application-owned tabs / 421 ordered fields and enforces exact scoped CSV dataset keys. See the implementation log and follow-up proposal for the source/mock evidence. No live workbook was inspected or changed.
 
 **Disposition:** external consumer inventory = user-confirmed none known; repository consumer scan = bounded and complete for the listed source entry points; undocumented external dependencies remain an inherent residual limitation rather than an identified blocker.
+
+
+## 8. Formal closure disposition — 2026-12-19
+
+The programme owner formally approved WP-SI02 closure at the documented source/mock acceptance level. The user-confirmed external consumer inventory and bounded repository-side consumer inspection are complete for this work package. D17/D18 implementation and source/mock CI evidence are recorded above and in the exit audit.
+
+**WP-SI02: CLOSED.** This is not live Google Sheets/Drive, Apps Script runtime, browser, identity/role or production acceptance. No live mutation, deployment, merge or paid service occurred. Successor WP-SI03 has started; WP-SI04 remains blocked pending WP-SI03 formal closure.
