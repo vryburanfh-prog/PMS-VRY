@@ -788,3 +788,17 @@ Target alignment to evaluate after full field/API audit: a code-defined ordered 
 The current branch maps `Main_WBS`, `Sub_WBS`, and `Activities_Schedule` logical constants to physical tabs `Module`, `Activity`, and `Task`, respectively. The uploaded sample workbook contains all 25 configured tabs plus four unconfigured tabs (`Escalations`, `Client_Presentations`, `Roles`, `Import_Export_History`). Earlier missing-tab findings were based on stale source and are superseded.
 
 A first, bounded implementation is now committed: `DatabaseSchema.gs` defines ordered headers for the 25 configured tabs; the template-copy API now generates a new blank spreadsheet from that manifest. A read-only validator helper reports structural differences without changing data. This is a provisional header baseline only; field semantics and full source-consumer reconciliation remain open. No live database reconciliation or import behavior change is included.
+
+## WP-SI01 follow-up correction — application-owned ancillary tabs and test isolation (2026-12-19)
+
+The 29-tab workbook comparison was refined against the actual source callers:
+- `Escalations` is application-owned: `Code.gs` defines its header contract and lazy sheet creation/read paths; `Security.gs` exposes related access.
+- `Client_Presentations` is application-owned: `Code.gs` defines its header contract and sheet creation/read paths.
+- These two tabs are included in `DatabaseSchema.gs` so generated blank templates represent all 27 source-supported application tables (25 `DB_CONFIG.TABS` entries plus two ancillary application-owned tabs).
+- `Roles` and `Import_Export_History` have no confirmed source reader/writer/creation path in the reviewed application files; they remain excluded pending further evidence.
+
+**Import safety boundary:** the two ancillary tabs were deliberately not added to `DB_CONFIG.TABS` at this stage. That avoids silently expanding the existing destructive import replacement loop before its full impact/recovery design is complete. The existing import scope and Start Fresh allowlist remain unchanged.
+
+The schema tests were separated into their own GitHub Actions workflow so the schema implementation can be evaluated independently of the existing WBS regression suite. The first combined run (#100) showed all four new schema tests passing, but the overall workflow failed on an unrelated existing WBS test 96 (`Task authorization allows only privileged roles or assigned Project Team Members editing their own Tasks`): 97 passed, 1 failed. Do not attribute that failure to the schema changes without further evidence. A dedicated Database Schema Regression run was queued separately (run ID `50431972884`) and its final result must be checked before declaring CI green.
+
+The schema now covers 27 application-owned tabs and 408 headers. This remains a header-only provisional baseline; field semantics and full consumer reconciliation are pending.
