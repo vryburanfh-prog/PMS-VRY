@@ -93,7 +93,7 @@ function getPreflight(source, target) {
   return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
 }
 
-test('read-only full-restore preflight covers all 28 application tabs / 421 headers and blocks missing coverage', () => {
+test('read-only full-restore preflight covers all 28 application tabs / 428 headers and blocks missing coverage', () => {
   const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
@@ -326,7 +326,7 @@ test('successful full restore replaces all 28 application-owned tabs and reports
   assert.equal(result.success, true);
   assert.equal(result.restoredTabCount, 28);
   assert.equal(result.schemaTabCount, 28);
-  assert.equal(result.headerCount, 421);
+  assert.equal(result.headerCount, 428);
   assert.equal(result.updated.length, 28);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
