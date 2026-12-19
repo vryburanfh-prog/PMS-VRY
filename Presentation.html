@@ -35,9 +35,6 @@
     .bullet-list{display:grid;gap:12px;padding:0;margin:0;list-style:none}
     .bullet-list li{position:relative;padding-left:23px;font-size:14px;line-height:1.6;color:#34445e}
     .bullet-list li:before{content:"";position:absolute;left:1px;top:.62em;width:7px;height:7px;border-radius:50%;background:#5877c4}
-    .notes{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
-    .notes summary{font-size:11px;font-weight:800;color:#53637d;cursor:pointer;letter-spacing:.08em;text-transform:uppercase}
-    .notes p{font-size:12px;line-height:1.65;color:#64748b;white-space:pre-wrap;margin:10px 0 0}
     .slide-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #edf1f6;padding:15px clamp(24px,5vw,58px);font-size:11px;color:#7b899e}
     .pager{display:flex;align-items:center;gap:10px}
     .pager button{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:750}
@@ -73,7 +70,6 @@
       .stage{width:100%;margin:0}
       #print-deck{display:block!important}
       #print-deck .print-slide{display:flex!important;box-shadow:none;border:0;border-radius:0}
-      .notes{display:none}
     }
   </style>
 </head>
@@ -81,7 +77,6 @@
   <header class="topbar">
     <div class="brand">Project briefing · Client presentation</div>
     <div class="top-actions">
-      <button class="tool" id="notes-toggle" type="button">Presenter notes</button>
       <button class="tool" id="print-button" type="button">Print / Save PDF</button>
     </div>
   </header>
@@ -102,7 +97,6 @@
           <p class="takeaway hidden" id="slide-takeaway"></p>
           <div class="metrics" id="slide-metrics"></div>
           <ul class="bullet-list" id="slide-bullets"></ul>
-          <details class="notes hidden" id="slide-notes"><summary>Presenter notes</summary><p id="slide-notes-text"></p></details>
         </div>
         <footer class="slide-footer"><span id="slide-project-footer"></span><div class="pager"><button id="previous-slide" type="button">← Previous</button><span id="slide-counter">1 / 1</span><button id="next-slide" type="button">Next →</button></div></footer>
         <div class="progress"><span id="slide-progress"></span></div>
@@ -114,7 +108,7 @@
     (function(){
       'use strict';
       const token = document.body.dataset.deckToken || '';
-      const state = { deck:null, index:0, showNotes:false };
+      const state = { deck:null, index:0 };
       const $ = id => document.getElementById(id);
       const text = (id,value) => { $(id).textContent = value == null ? '' : String(value); };
       function showError(message){
@@ -145,9 +139,6 @@
         (Array.isArray(slide.bullets)?slide.bullets:[]).slice(0,12).forEach(item=>{
           const li=document.createElement('li');li.textContent=String(item);$('slide-bullets').appendChild(li);
         });
-        text('slide-notes-text',slide.speakerNotes || 'No presenter notes were supplied for this slide.');
-        $('slide-notes').classList.toggle('hidden',!state.showNotes);
-        $('slide-notes').open=state.showNotes;
         text('slide-counter',(state.index+1)+' / '+slides.length);
         text('slide-project-footer',state.deck.project && state.deck.project.name ? state.deck.project.name : 'Client project update');
         $('previous-slide').disabled=state.index===0;
@@ -168,11 +159,6 @@
       }
       $('previous-slide').addEventListener('click',()=>{if(state.index>0){state.index--;renderSlide();}});
       $('next-slide').addEventListener('click',()=>{if(state.deck && state.index<state.deck.slides.length-1){state.index++;renderSlide();}});
-      $('notes-toggle').addEventListener('click',()=>{
-        state.showNotes=!state.showNotes;
-        $('notes-toggle').textContent=state.showNotes?'Hide presenter notes':'Presenter notes';
-        if(state.deck)renderSlide();
-      });
       $('print-button').addEventListener('click',()=>{
         if(!state.deck)return;
         const target=$('print-deck'); target.replaceChildren();
