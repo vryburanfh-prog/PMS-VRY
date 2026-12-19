@@ -102,7 +102,7 @@ test('WBS schedule and Gantt APIs expose canonical relation and reconciliation d
   assert.match(schedule, /Legacy_Predecessor_ID/);
   assert.match(schedule, /Dependency_Conflict/);
   assert.match(schedule, /dependencyIntegrity/);
-  assert.match(gantt, /buildScheduleDependencyProjection_\(pid, activities, dependencies\)/);
+  assert.match(gantt, /buildScheduleDependencyProjection_\(pid, activities, allDependencyRows\)/);
   assert.ok(gantt.indexOf('const dependencyProjection') < gantt.indexOf('const effectiveActivities'), 'dependency projection must be initialized before Task mapping');
   assert.match(gantt, /dependencyIntegrity/);
 });
