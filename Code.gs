@@ -182,7 +182,36 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) 
 }
 
 
+function withUserAdminMutationLock_(callback) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    return callback();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function assertAnotherActiveTrustedAdministratorRemains_(excludedUserId, operation) {
+  const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (user) {
+    return normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator' &&
+      isTruthySheetFlag_(user.Is_Active) && isTrustedAdministratorEmail_(user.Email);
+  });
+  const remaining = activeAdmins.filter(function (user) {
+    return String(user.User_ID || '').trim() !== String(excludedUserId || '').trim();
+  });
+  if (activeAdmins.some(user => String(user.User_ID || '').trim() === String(excludedUserId || '').trim()) && remaining.length === 0) {
+    throw new Error('Cannot ' + String(operation || 'change this account') + ': the last active trusted Administrator must remain active. Add and verify another trusted Administrator first.');
+  }
+  return remaining.length;
+}
+
+
 function apiCreateUser(userPayload) {
+  return withUserAdminMutationLock_(function () { return apiCreateUserLocked_(userPayload); });
+}
+
+function apiCreateUserLocked_(userPayload) {
   const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
 
@@ -254,6 +283,10 @@ function apiCreateUser(userPayload) {
 
 
 function apiUpdateUser(userId, payload) {
+  return withUserAdminMutationLock_(function () { return apiUpdateUserLocked_(userId, payload); });
+}
+
+function apiUpdateUserLocked_(userId, payload) {
   const ctx = assertAdministrator_();
   ensureHybridAuthTables_();
   if (!userId) throw new Error('User_ID is required.');
@@ -269,6 +302,11 @@ function apiUpdateUser(userId, payload) {
     requested.forEach(function (id) { const pid = String(id || '').trim(); if (pid && !known[pid]) throw new Error('Cannot assign user to unknown Project_ID: ' + pid); });
   }
   const roleName = normalizeRoleName_(payload.roleName !== undefined ? payload.roleName : existing.Role_Name);
+  const existingRoleName = normalizeRoleName_(existing.Role_Name || existing.Role_ID);
+  if (existingRoleName === 'Administrator' && roleName !== 'Administrator' &&
+      isTruthySheetFlag_(existing.Is_Active) && isTrustedAdministratorEmail_(existing.Email)) {
+    assertAnotherActiveTrustedAdministratorRemains_(userId, 'change the role');
+  }
   const department = String(payload.department !== undefined ? payload.department : existing.Department || existing.Department_Or_Team || '').trim();
   const position = String(payload.position !== undefined ? payload.position : existing.Position || '').trim();
   const existingCredential = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).find(r => String(r.User_ID) === String(userId));
@@ -306,6 +344,10 @@ function apiUpdateUser(userId, payload) {
 
 
 function apiAdminResetPassword(userId, newPassword) {
+  return withUserAdminMutationLock_(function () { return apiAdminResetPasswordLocked_(userId, newPassword); });
+}
+
+function apiAdminResetPasswordLocked_(userId, newPassword) {
   const ctx = assertAdministrator_();
   const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!user) throw new Error('User not found.');
@@ -330,6 +372,10 @@ function apiAdminResetPassword(userId, newPassword) {
  */
 
 function apiAdminDeleteUser(userId, confirmationText) {
+  return withUserAdminMutationLock_(function () { return apiAdminDeleteUserLocked_(userId, confirmationText); });
+}
+
+function apiAdminDeleteUserLocked_(userId, confirmationText) {
   const ctx = assertAdministrator_();
   ensureHybridAuthTables_();
   const id = String(userId || '').trim();
@@ -342,45 +388,40 @@ function apiAdminDeleteUser(userId, confirmationText) {
   if (actorId && actorId === id) throw new Error('You cannot delete your own Administrator account.');
 
   const targetRole = normalizeRoleName_(target.Role_Name || target.Role_ID);
-  if (targetRole === 'Administrator') {
-    const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
-      return normalizeRoleName_(u.Role_Name || u.Role_ID) === 'Administrator' && isTruthySheetFlag_(u.Is_Active) && isTrustedAdministratorEmail_(u.Email);
-    });
-    if (activeAdmins.length <= 1) throw new Error('The last active Administrator cannot be deleted. Add and verify another trusted Administrator first.');
+  if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
+    assertAnotherActiveTrustedAdministratorRemains_(id, 'delete the account');
   }
 
   const oldProfile = Object.assign({}, target);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    // Audit before removing the profile; the audit history is retained.
-    writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null,
-      'Administrator permanently deleted user account and related access records');
+  // Audit before removing the profile; the audit history is retained.
+  writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null,
+    'Administrator permanently deleted user account and related access records');
 
-    // Revoke active sessions first, then remove credential records.
-    const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID));
+  // Revoke active sessions first, then remove credential records.
+  const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+  deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID));
 
-    const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID));
+  const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID));
 
-    const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
-    const targetEmail = String(target.Email || '').trim().toLowerCase();
-    deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (r) {
-      return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
-    }).map(r => r.Assignment_ID));
+  const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+  const targetEmail = String(target.Email || '').trim().toLowerCase();
+  deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (r) {
+    return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
+  }).map(r => r.Assignment_ID));
 
-    deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
-    if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
-  } finally {
-    lock.releaseLock();
-  }
+  deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
+  if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
 
   return { success: true, deletedUserId: id, retainedAuditHistory: true };
 }
 
 
 function apiToggleUserStatus(userId, setActive, reason) {
+  return withUserAdminMutationLock_(function () { return apiToggleUserStatusLocked_(userId, setActive, reason); });
+}
+
+function apiToggleUserStatusLocked_(userId, setActive, reason) {
   const ctx = assertPermission_('Users_Admin', 'edit', null);
 
   if (!userId) {
@@ -393,7 +434,10 @@ function apiToggleUserStatus(userId, setActive, reason) {
 
   const targetUser = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!targetUser) throw new Error('User not found.');
-  if (setActive && normalizeRoleName_(targetUser.Role_Name || targetUser.Role_ID) === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
+  const targetRole = normalizeRoleName_(targetUser.Role_Name || targetUser.Role_ID);
+  if (!setActive && targetRole === 'Administrator' && isTruthySheetFlag_(targetUser.Is_Active) && isTrustedAdministratorEmail_(targetUser.Email)) {
+    assertAnotherActiveTrustedAdministratorRemains_(userId, 'deactivate the account');
+  }
   const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
   const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, {
     Is_Active: activeFlagStr,
@@ -401,6 +445,10 @@ function apiToggleUserStatus(userId, setActive, reason) {
   });
 
   if (!setActive) revokeUserAuthSessions_(userId);
+  if (targetRole === 'Administrator') {
+    if (setActive) addTrustedAdminEmail_(targetUser.Email);
+    else removeTrustedAdminEmail_(targetUser.Email);
+  }
   writeAuditLog_(
     ctx,
     setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER',
