@@ -4590,7 +4590,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       }
       document.getElementById('p8-log-notes').value = log.Notes || '';
       document.getElementById('p8-log-evidence').value = log.Evidence_Reference || '';
-      const selectedTask = (APP_STATE.phase8State.activities || []).find(item => String(item.id) === String(log.Activity_ID || ''));
+      const selectedTask = (APP_STATE.phase8State.allActivities || APP_STATE.phase8State.activities || []).find(item => String(item.id) === String(log.Activity_ID || ''));
       const selectedActivity = (APP_STATE.phase8State.subWbs || []).find(item => String(item.id) === String(log.Sub_WBS_ID || ''));
       updateProgressLogMethodGuidance_(selectedTask ? selectedTask.measurementMethod : (selectedActivity ? selectedActivity.measurementMethod : ''));
       document.getElementById('p8-log-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
