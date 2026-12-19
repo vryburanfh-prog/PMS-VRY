@@ -1,10 +1,10 @@
 /**
  * PMS-VRY database header schema.
  *
- * Scope: ordered headers for the 25 DB_CONFIG tabs plus two
- * application-owned ancillary tabs with source-code sheet creation/read paths. Header lists are transcribed from the supplied
- * "CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx" and reconciled to the
- * current DB_CONFIG tab names.
+ * Scope: ordered headers for the 25 DB_CONFIG tabs plus three
+ * application-owned ancillary tabs with source-code sheet creation/read paths.
+ * Workbook-backed headers are transcribed from the supplied sample workbook;
+ * PMO_Snapshots is sourced from its Phase 19 code-defined header array.
  *
  * IMPORTANT:
  * - This is a structural/header baseline, not yet a complete field-semantic
@@ -12,14 +12,15 @@
  *   expectations remain subject to WP-SI01 source/consumer audit.
  * - This file is used to create new blank templates and perform read-only
  *   diagnostics. It does not reconcile or mutate an existing database.
- * - The two additional application-owned tabs (Escalations and Client_Presentations)
- *   are included because source code contains their sheet creation/read paths.
- *   Roles and Import_Export_History remain excluded pending source ownership
- *   and compatibility verification.
+ * - Escalations, PMO_Snapshots, and Client_Presentations are lazy-created by
+ *   application code and are optional in an existing database until used.
+ * - Roles and Import_Export_History are workbook-only tabs with no confirmed
+ *   application reader/writer/creation path; they remain excluded.
  */
 
-const PMS_DATABASE_SCHEMA_VERSION_ = 1;
-const PMS_DATABASE_SCHEMA_SOURCE_ = 'CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx';
+const PMS_DATABASE_SCHEMA_VERSION_ = 2;
+const PMS_DATABASE_SCHEMA_SOURCE_ = 'Sample workbook plus application-owned source headers';
+const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
 
 const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Users": ["User_ID","Email","Full_Name","Position","Department","Role_Name","Is_Active","Created_At","Updated_At","Assigned_Project_IDs"],
@@ -48,7 +49,8 @@ const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Team_Workload": ["Assignment_ID","Employee_ID","Employee_Name","Position","Department_Or_Team","Main_Scope_Of_Responsibility","Supporting_Scope","Assigned_Project_ID","Main_WBS_ID","Sub_WBS_ID","Assignment_Start_Date","Assignment_End_Date","Workload_Allocation_Pct","Assignment_Status","Project_Manager_Remarks"],
     "Approvals": ["Approval_ID","Project_ID","Approval_Category","Approval_Description","Related_Main_WBS_ID","Related_Sub_WBS_ID","Requesting_Person","Approving_Person_Or_Authority","Submission_Date","Required_Approval_Date","Actual_Approval_Date","Approval_Status","Priority","Pending_Requirements","Remarks"],
     "Procurement_Logistics": ["Procurement_ID","Project_ID","Related_Main_WBS_ID","Related_Sub_WBS_ID","Item_Description","Item_Category","Supplier_Or_Vendor","Purchase_Order_Number","Required_Quantity","Ordered_Quantity","Delivered_Quantity","Outstanding_Quantity","Manufacturing_Status","Expected_Delivery_Date","Actual_Delivery_Date","Logistics_Status","Remarks"],
-    "Financial_Monitoring": ["Financial_Record_ID","Project_ID","Budget_Category","Approved_Budget","Actual_Expenditure","Committed_Cost","Remaining_Budget","Forecast_Cost","Cost_Variance","Payment_Milestone","Payment_Status","Remarks"]
+    "Financial_Monitoring": ["Financial_Record_ID","Project_ID","Budget_Category","Approved_Budget","Actual_Expenditure","Committed_Cost","Remaining_Budget","Forecast_Cost","Cost_Variance","Payment_Milestone","Payment_Status","Remarks"],
+    "PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes"]
 };
 
 /** Return a defensive copy of the ordered schema definition. */
@@ -57,14 +59,19 @@ function getPMSDatabaseSchema_() {
     version: PMS_DATABASE_SCHEMA_VERSION_,
     source: PMS_DATABASE_SCHEMA_SOURCE_,
     tabs: Object.keys(PMS_DATABASE_SCHEMA_HEADERS_).map(function(name) {
-      return { name: name, headers: PMS_DATABASE_SCHEMA_HEADERS_[name].slice() };
+      return {
+        name: name,
+        headers: PMS_DATABASE_SCHEMA_HEADERS_[name].slice(),
+        required: PMS_DATABASE_SCHEMA_OPTIONAL_TABS_.indexOf(name) === -1
+      };
     })
   };
 }
 
 /**
  * Read-only structural comparison. No sheet, row, header or value is changed.
- * Extra tabs are reported but do not invalidate configured schema coverage.
+ * Missing lazy-created ancillary tabs are reported separately and do not fail
+ * required-schema validation. Extra tabs are reported but do not invalidate it.
  */
 function validatePMSDatabaseSchema_(spreadsheet) {
   var ss = spreadsheet || getMasterSpreadsheet_();
@@ -76,6 +83,7 @@ function validatePMSDatabaseSchema_(spreadsheet) {
     source: schema.source,
     valid: true,
     missingTabs: [],
+    missingOptionalTabs: [],
     extraTabs: [],
     headerMismatches: [],
     duplicateHeaders: [],
@@ -85,7 +93,8 @@ function validatePMSDatabaseSchema_(spreadsheet) {
   schema.tabs.forEach(function(tab) {
     var sheet = ss.getSheetByName(tab.name);
     if (!sheet) {
-      report.missingTabs.push(tab.name);
+      if (tab.required) report.missingTabs.push(tab.name);
+      else report.missingOptionalTabs.push(tab.name);
       return;
     }
     var lastCol = sheet.getLastColumn();
