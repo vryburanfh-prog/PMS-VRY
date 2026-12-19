@@ -50,7 +50,7 @@ const schemaSandbox = {};
 vm.createContext(schemaSandbox);
 new vm.Script(schemaSource).runInContext(schemaSandbox);
 const schema = schemaSandbox.getPMSDatabaseSchema_();
-const tabs = Object.keys(DB_CONFIG.TABS).map(k => DB_CONFIG.TABS[k]);
+const tabs = schema.tabs.map(tab => tab.name);
 
 function sheet(name, headers, rows = [], failClear = false, onMutation) {
   const state = { name, headers: headers.slice(), rows: rows.map(r => r.slice()), clears: 0, writes: 0 };
