@@ -3400,9 +3400,17 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      const onDone = () => {
+      const onDone = res => {
         btn.disabled = false;
         btn.textContent = 'Save Project';
+        if (res && res.baselineCapture && res.baselineCapture.required) {
+          if (res.baselineCapture.success) {
+            const baselineId = res.baselineCapture.baseline && res.baselineCapture.baseline.Baseline_ID;
+            alert('Project progress policy updated. A new approved baseline revision was captured.' + (baselineId ? '\\nBaseline ID: ' + baselineId : ''));
+          } else {
+            alert('Project progress policy was updated and recalculated, but automatic baseline capture has an uncertain outcome. DO NOT RETRY the policy change. Inspect Project_Baselines and Audit_Logs before taking further action.\\n' + (res.baselineCapture.error || 'No additional error detail.'));
+          }
+        }
         resetProjectForm();
         refreshAll();
       };
