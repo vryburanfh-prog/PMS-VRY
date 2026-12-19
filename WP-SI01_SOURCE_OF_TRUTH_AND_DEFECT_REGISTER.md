@@ -452,3 +452,15 @@ Regression: Database Import Preflight and Recovery #5 — 9 passed, 0 failed. Ex
 
 No live Sheets import/restore, runtime/browser/identity acceptance, schema migration, deployment, merge, paid service or destructive test occurred.
 
+## SI-D12 source-level disposition — 2026-12-19
+
+**SI-D12 is Source-level implementation complete.** See `WP-SI01_SI-D12_SNAPSHOT_SCOPE.md`.
+
+Project snapshot metrics now remain scoped to the exact selected project even when budget and actual are both zero. Portfolio totals are used only for a blank Project_ID (explicit portfolio scope). A missing project row now throws and blocks snapshot capture before the snapshot sheet is created or appended.
+
+Regression: Project Progress Integrity 16/16; Composite Permission 16/16; Database Schema 49/49; WBS Leaf 95/95; WBS Consumer Parity 103/103; Dependency and Archive Recovery 9/9; Weekly Report Contract 5/5; Database Import Preflight and Recovery 9/9. Total 302/302.
+
+**Remaining SI-D finding:** SI-D08 — Medium. The SI-D01 dependency is resolved, but the canonical Executive/portfolio finance summary still lacks the permission-gated committed-cost aggregation required by PMO snapshots. Committed must remain distinct from actual and procurement commitments must not be inferred without an approved rule. WP-SI01 remains In Progress.
+
+**Next action:** SI-D08, then consolidated source-level regression. No live Sheets/runtime/browser acceptance or schema migration occurred.
+
