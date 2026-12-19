@@ -229,6 +229,7 @@ test('Snapshot capture validates source metrics before creating or mutating the 
   const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
     assertPrivilegedManagementRole_: () => true,
     assertPermission_: () => ({ userEmail: 'manager@example.invalid' }),
+    assertPhase19PortfolioSnapshotScope_: () => {},
     computePhase19CurrentMetrics_: () => { throw new Error('Permission denied: Financial_Monitoring.view'); },
     ensurePhase19Sheet_: () => { sheetCreated = true; throw new Error('must not create sheet'); }
   });
