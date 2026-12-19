@@ -4401,6 +4401,33 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     // Daily Progress Log hierarchy supports both valid two-tier paths:
     // Module -> direct Task, and Module -> Activity -> Task.
+    function updateProgressLogMethodGuidance_(method) {
+      const selected = String(method || '').trim().toUpperCase();
+      const quantity = document.getElementById('p8-log-qty');
+      const percent = document.getElementById('p8-log-pct');
+      const note = document.getElementById('p8-log-scope-note');
+      const isQuantity = selected === 'QUANTITY';
+      const isManual = selected === 'MANUAL_PERCENT';
+      const isMilestone = selected === 'MILESTONE_BINARY';
+      if (quantity) {
+        quantity.disabled = Boolean(selected) && !isQuantity;
+        quantity.required = isQuantity;
+      }
+      if (percent) {
+        percent.disabled = isQuantity;
+        percent.required = !isQuantity;
+        if (isQuantity) percent.value = '';
+        percent.step = isMilestone ? '1' : '0.01';
+        percent.min = '0';
+        percent.max = '100';
+      }
+      if (note && selected) {
+        if (isQuantity) note.textContent = 'Quantity method: enter cumulative accepted quantity in the configured unit. Progress percentage is calculated by the server.';
+        else if (isManual) note.textContent = 'Manual method: enter the assessed 0–100% progress and provide supporting notes or an evidence reference. It is applied only after approval.';
+        else if (isMilestone) note.textContent = 'Binary milestone: enter only 0% or 100%. A 100% completion requires supporting evidence and approval.';
+      }
+    }
+
     function onLogMainWbsChange(mainId) {
       const st = APP_STATE.phase8State;
       const subSel = document.getElementById('p8-log-sub');
@@ -4412,6 +4439,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         subs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
       subSel.disabled = !mainId || subs.length === 0;
       if (!mainId) {
+        updateProgressLogMethodGuidance_('');
         subSel.innerHTML = '<option value="">-- Select Module first --</option>';
         actSel.innerHTML = '<option value="">-- Select Module first --</option>';
         actSel.disabled = true;
@@ -4450,10 +4478,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           ? 'This Activity has no active Tasks. Leave Task blank to submit an Activity-level progress snapshot.'
           : (subId ? 'This Activity has active Tasks. Select the Task that owns the progress entry.' : 'Select an Activity to log Activity-level progress, or leave Activity blank for a direct Module Task.');
       }
+      const leafActivity = (st.subWbs || []).find(s => String(s.id) === String(subId || ''));
+      updateProgressLogMethodGuidance_(isLeafActivity && leafActivity ? leafActivity.measurementMethod : '');
     }
 
     function onLogActivityChange(actId) {
-      if (!actId) return;
+      if (!actId) { updateProgressLogMethodGuidance_(''); return; }
       const act = APP_STATE.phase8State.activities.find(a => String(a.id) === String(actId));
       if (!act) return;
       if (act.mainWbsId) {
@@ -4463,9 +4493,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p8-log-sub').value = act.subWbsId || '';
       onLogSubWbsChange(act.subWbsId || '');
       document.getElementById('p8-log-act').value = act.id;
-      if (!document.getElementById('p8-log-pct').value) {
+      if (!document.getElementById('p8-log-pct').value && act.measurementMethod !== 'QUANTITY') {
         document.getElementById('p8-log-pct').value = act.actualPct || 0;
       }
+      updateProgressLogMethodGuidance_(act.measurementMethod);
     }
 
     function renderDailyLogsTable() {
