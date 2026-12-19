@@ -297,3 +297,14 @@ Static inspection of current Code.gs and Security.gs confirms Users, Auth_Creden
 New mutation-path risk recorded: user create/update/deactivate/delete and password reset span Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs in multiple sequential writes. Script locks serialize selected operations but do not make these cross-tab sequences atomic; no complete compensating rollback path was found for the user create/update/delete sequences. These are source-level partial-state risks, not confirmation of live failures. The detailed flow and boundaries are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
 
 No app source, schema, live sheet or data was changed. No Apps Script runtime or live integration test was run. WP-SI01 remains In Progress; WP-SI02 remains Not Started. Existing historical Users acceptance cases remain open for final user-led verification.
+
+
+## WP-SI01 continuation checkpoint — cross-consumer trace (2026-12-19)
+
+The latest audit has extended beyond record-builder/header parity to downstream consumers and lifecycle paths. Newly confirmed:
+- Weekly Reports Ongoing/Pending UI payload keys do not match API input keys, and raw read/list/edit/print consumers do not normalize the canonical persisted fields. The management-support value is duplicated into a persisted canonical field and is available to Project Overview, but not consistently to the Weekly Reports UI.
+- Phase 10 Procurement/Financial consumers and legacy Portfolio KPI consumers read different field sets. Executive Dashboard and Alert Thresholds use Phase 10 fields; Portfolio uses legacy workbook fields. No single authoritative cross-surface calculation contract is yet established.
+- Project restore unconditionally sets Project_Status to Active; the pre-archive status is not retained. This requires a lifecycle policy decision.
+- Project_Assignments synchronization, user deactivation/deletion, import and Start Fresh boundaries have been traced. Import is limited to 25 configured tabs and sequential writes have no compensating multi-tab rollback. Start Fresh clears 19 operational tabs and leaves three ancillary application-owned tables untouched.
+
+The detailed source evidence and impact are appended to WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md and WP-SI01_DATABASE_SCHEMA_AUDIT.md. No code or schema behavior changed. WP-SI01 remains In Progress; WP-SI02 remains Not Started.
