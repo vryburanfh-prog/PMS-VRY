@@ -507,27 +507,7 @@ function assertValidProgressMethod_(value) {
  * Project Overview and Gantt. It never writes derived values to source rows.
  */
 function getWbsProgressWeight_(item, isActivity, method) {
-  if (method === 'Quantity-Based Accomplishment') {
-    const quantity = parseFloat(item && item.Target_Quantity);
-    if (!isNaN(quantity) && quantity > 0) return quantity;
-  }
-  if (method === 'Duration-Based Weighting') {
-    const duration = parseFloat(item && item.Baseline_Duration);
-    if (!isNaN(duration) && duration > 0) return duration;
-  }
-  const raw = parseFloat(item && item[isActivity ? 'Activity_Weight' : 'WBS_Weight']);
-  return (!isNaN(raw) && raw > 0) ? raw : 1;
-}
-
-function getEffectiveTaskActualProgress_(task, method) {
-  let actual = Math.min(100, Math.max(0, parseFloat(task && task.Actual_Progress) || 0));
-  if (method === 'Quantity-Based Accomplishment') {
-    const target = parseFloat(task && task.Target_Quantity) || 0;
-    const achieved = parseFloat(task && task.Actual_Quantity) || 0;
-    if (target > 0 && achieved > 0) actual = Math.min(100, Number(((achieved / target) * 100).toFixed(2)));
-  }
-  if (String(task && task.Status || '').trim() === 'Completed' && actual === 0) actual = 100;
-  return actual;
+  return getEffectiveProgressWeightBasis_(item, isActivity, method);
 }
 
 function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities) {
