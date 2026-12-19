@@ -1,0 +1,179 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+
+function extractFunction(source, name) {
+  const marker = new RegExp('function\\s+' + name + '\\s*\\(');
+  const match = marker.exec(source);
+  if (!match) throw new Error('Function not found: ' + name);
+  const start = match.index;
+  const open = source.indexOf('{', match.index + match[0].length);
+  if (open < 0) throw new Error('Function body not found: ' + name);
+  let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false;
+  for (let i = open + 1; i < source.length; i++) {
+    const ch = source[i], next = source[i + 1];
+    if (lineComment) { if (ch === '\n') lineComment = false; continue; }
+    if (blockComment) { if (ch === '*' && next === '/') { blockComment = false; i++; } continue; }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '/' && next === '/') { lineComment = true; i++; continue; }
+    if (ch === '/' && next === '*') { blockComment = true; i++; continue; }
+    if (ch === "'" || ch === '"' || ch.charCodeAt(0) === 96) { quote = ch; continue; }
+    if (ch === '{') depth++;
+    if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error('Unclosed function: ' + name);
+}
+
+function loadFunction(name, globals = {}) {
+  const sandbox = Object.assign({}, globals);
+  vm.createContext(sandbox);
+  return new vm.Script('(' + extractFunction(code, name) + ')', { filename: name + '.js' }).runInContext(sandbox);
+}
+
+function adminContext() {
+  return { user: { userId: 'USR-ACTOR', email: 'actor@example.test', fullName: 'Actor' }, email: 'actor@example.test', role: 'Administrator', isAdmin: true };
+}
+
+test('User admin mutation lock always releases after success and failure', () => {
+  const calls = [];
+  const withLock = loadFunction('withUserAdminMutationLock_', {
+    LockService: { getScriptLock: () => ({
+      waitLock: ms => calls.push('wait:' + ms),
+      releaseLock: () => calls.push('release')
+    }) }
+  });
+  assert.equal(withLock(() => 'ok'), 'ok');
+  assert.deepEqual(calls, ['wait:15000', 'release']);
+  calls.length = 0;
+  assert.throws(() => withLock(() => { throw new Error('mutation failed'); }), /mutation failed/);
+  assert.deepEqual(calls, ['wait:15000', 'release']);
+});
+
+test('All Users Admin multi-tab mutation entry points acquire the shared script lock', () => {
+  const wrappers = [
+    ['apiCreateUser', 'apiCreateUserLocked_'],
+    ['apiUpdateUser', 'apiUpdateUserLocked_'],
+    ['apiAdminResetPassword', 'apiAdminResetPasswordLocked_'],
+    ['apiAdminDeleteUser', 'apiAdminDeleteUserLocked_'],
+    ['apiToggleUserStatus', 'apiToggleUserStatusLocked_']
+  ];
+  for (const [wrapperName, lockedName] of wrappers) {
+    let lockCount = 0, args = null;
+    const wrapper = loadFunction(wrapperName, {
+      withUserAdminMutationLock_: callback => { lockCount++; return callback(); },
+      [lockedName]: (...values) => { args = values; return 'locked-result'; }
+    });
+    assert.equal(wrapper('USR-9', 'payload'), 'locked-result');
+    assert.equal(lockCount, 1, wrapperName + ' must use shared lock');
+    assert.deepEqual(args, ['USR-9', 'payload']);
+  }
+});
+
+test('Last active trusted Administrator cannot be removed from the active set', () => {
+  const helper = loadFunction('assertAnotherActiveTrustedAdministratorRemains_', {
+    DB_CONFIG: { TABS: { USERS: 'Users' } },
+    getTableRecords_: () => [{ User_ID: 'USR-1', Role_Name: 'Administrator', Is_Active: 'TRUE', Email: 'admin@example.test' }],
+    normalizeRoleName_: value => value,
+    isTruthySheetFlag_: value => value === 'TRUE',
+    isTrustedAdministratorEmail_: () => true
+  });
+  assert.throws(() => helper('USR-1', 'delete the account'), /last active trusted Administrator/);
+});
+
+test('Last-admin deletion check is performed inside the locked delete handler before audit or writes', () => {
+  let auditCalls = 0, deleteCalls = 0;
+  const remove = loadFunction('apiAdminDeleteUserLocked_', {
+    assertAdministrator_: adminContext,
+    ensureHybridAuthTables_: () => {},
+    DB_CONFIG: { TABS: { USERS: 'Users', AUTH_SESSIONS: 'Auth_Sessions', AUTH_CREDENTIALS: 'Auth_Credentials', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => ({ User_ID: 'USR-1', Role_Name: 'Administrator', Is_Active: 'TRUE', Email: 'admin@example.test' }),
+    isTrustedAdministratorEmail_: () => true,
+    normalizeRoleName_: value => value,
+    isTruthySheetFlag_: value => value === 'TRUE',
+    assertAnotherActiveTrustedAdministratorRemains_: () => { throw new Error('last active trusted Administrator'); },
+    writeAuditLog_: () => { auditCalls++; },
+    getTableRecords_: () => [],
+    deleteRecordsByIds_: () => { deleteCalls++; },
+    removeTrustedAdminEmail_: () => {}
+  });
+  assert.throws(() => remove('USR-1', 'USR-1'), /last active trusted Administrator/);
+  assert.equal(auditCalls, 0);
+  assert.equal(deleteCalls, 0);
+});
+
+test('Last active trusted Administrator cannot be deactivated', () => {
+  let updates = 0, auditCalls = 0;
+  const toggle = loadFunction('apiToggleUserStatusLocked_', {
+    assertPermission_: () => ({ user: { userId: 'USR-ACTOR' } }),
+    DB_CONFIG: { TABS: { USERS: 'Users' } },
+    findRecordRowById_: () => ({ User_ID: 'USR-1', Role_Name: 'Administrator', Is_Active: 'TRUE', Email: 'admin@example.test' }),
+    normalizeRoleName_: value => value,
+    isTruthySheetFlag_: value => value === 'TRUE',
+    isTrustedAdministratorEmail_: () => true,
+    assertAnotherActiveTrustedAdministratorRemains_: () => { throw new Error('last active trusted Administrator'); },
+    updateRecordById_: () => { updates++; },
+    revokeUserAuthSessions_: () => {},
+    removeTrustedAdminEmail_: () => {},
+    addTrustedAdminEmail_: () => {},
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z',
+    writeAuditLog_: () => { auditCalls++; }
+  });
+  assert.throws(() => toggle('USR-1', false, 'test'), /last active trusted Administrator/);
+  assert.equal(updates, 0);
+  assert.equal(auditCalls, 0);
+});
+
+test('Deactivating a non-last trusted Administrator revokes sessions and removes trusted-email status', () => {
+  const calls = [];
+  const toggle = loadFunction('apiToggleUserStatusLocked_', {
+    assertPermission_: () => ({ user: { userId: 'USR-ACTOR' } }),
+    DB_CONFIG: { TABS: { USERS: 'Users' } },
+    findRecordRowById_: () => ({ User_ID: 'USR-1', Role_Name: 'Administrator', Is_Active: 'TRUE', Email: 'admin@example.test' }),
+    normalizeRoleName_: value => value,
+    isTruthySheetFlag_: value => value === 'TRUE',
+    isTrustedAdministratorEmail_: () => true,
+    assertAnotherActiveTrustedAdministratorRemains_: () => 1,
+    updateRecordById_: (table, key, id, patch) => ({ previous: { Is_Active: 'TRUE' }, updated: { User_ID: id, Is_Active: patch.Is_Active } }),
+    revokeUserAuthSessions_: id => calls.push('revoke:' + id),
+    removeTrustedAdminEmail_: email => calls.push('remove:' + email),
+    addTrustedAdminEmail_: email => calls.push('add:' + email),
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z',
+    writeAuditLog_: (ctx, action) => calls.push('audit:' + action)
+  });
+  const result = toggle('USR-1', false, 'deactivate');
+  assert.equal(result.success, true);
+  assert.deepEqual(calls, ['revoke:USR-1', 'remove:admin@example.test', 'audit:DEACTIVATE_USER']);
+});
+
+test('Changing the last active trusted Administrator role is blocked before profile mutation', () => {
+  let updates = 0;
+  const update = loadFunction('apiUpdateUserLocked_', {
+    assertAdministrator_: adminContext,
+    ensureHybridAuthTables_: () => {},
+    DB_CONFIG: { TABS: { USERS: 'Users', AUTH_CREDENTIALS: 'Auth_Credentials', PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => ({ User_ID: 'USR-1', Email: 'admin@example.test', Full_Name: 'Admin', Role_Name: 'Administrator', Role_ID: 'Administrator', Is_Active: 'TRUE' }),
+    getTableRecords_: table => table === 'Users' ? [{ User_ID: 'USR-1', Email: 'admin@example.test' }] : [],
+    normalizeRoleName_: value => value,
+    isTruthySheetFlag_: value => value === 'TRUE',
+    isTrustedAdministratorEmail_: () => true,
+    assertAnotherActiveTrustedAdministratorRemains_: () => { throw new Error('last active trusted Administrator'); },
+    updateRecordById_: () => { updates++; }
+  });
+  assert.throws(() => update('USR-1', { roleName: 'Project Manager' }), /last active trusted Administrator/);
+  assert.equal(updates, 0);
+});
+
+test('Code.gs parses after user-admin mutation serialization changes', () => {
+  assert.doesNotThrow(() => new vm.Script(code, { filename: 'Code.gs' }));
+});
