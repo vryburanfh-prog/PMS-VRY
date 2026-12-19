@@ -3837,6 +3837,26 @@ function getPhase10StorageContract_(kind) {
 }
 
 /** Add canonical read aliases without removing or rewriting physical legacy fields. */
+/** Report whether the current physical schema can safely persist the full Phase 10 form. */
+function getPhase10WriteCompatibility_(kind) {
+  const contract = getPhase10StorageContract_(kind);
+  const required = kind === 'financials'
+    ? ['Financial_ID', 'Project_ID', 'Cost_Category', 'Main_WBS_ID', 'Line_Item_Description',
+       'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks']
+    : ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description',
+       'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Expected_Delivery_Date',
+       'Delivery_Status', 'Remarks'];
+  const unsupported = required.filter(field =>
+    contract.headers.indexOf(field) < 0 &&
+    !(contract.aliases[field] || []).some(alias => contract.headers.indexOf(alias) >= 0)
+  );
+  return {
+    canWrite: unsupported.length === 0,
+    unsupportedFields: unsupported,
+    identityColumn: contract.preferredIdentityHeader
+  };
+}
+
 function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
   const record = Object.assign({}, physicalRecord || {});
   const contract = suppliedContract || getPhase10StorageContract_(kind);
@@ -4042,6 +4062,10 @@ function apiGetProcurementFinancialData(projectId) {
       totalActual: Number(totalActual.toFixed(2)),
       totalVariance: totalVariance,
       overallBurnPct: overallBurnPct
+    },
+    schemaCompatibility: {
+      procurement: getPhase10WriteCompatibility_('procurement'),
+      financials: getPhase10WriteCompatibility_('financials')
     },
     permissions: {
       procurement: {
