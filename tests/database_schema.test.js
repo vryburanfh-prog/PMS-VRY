@@ -56,13 +56,13 @@ test('manifest matches DB_CONFIG names and source-owned ancillary/auth header ar
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   const configStart = databaseSource.indexOf('const DB_CONFIG = {');
-  const configEnd = databaseSource.indexOf('\\n};', configStart);
+  const configEnd = databaseSource.indexOf('\n};', configStart);
   assert.ok(configStart >= 0 && configEnd > configStart, 'DB_CONFIG block should be present');
   const configBlock = databaseSource.slice(configStart, configEnd);
   const tabsStart = configBlock.indexOf('TABS: {');
   const tabsEnd = configBlock.lastIndexOf('}');
   assert.ok(tabsStart >= 0 && tabsEnd > tabsStart, 'DB_CONFIG.TABS block should be present');
-  const configuredTabs = Array.from(configBlock.slice(tabsStart, tabsEnd).matchAll(/:\\s*'([^']+)'/g), match => match[1]);
+  const configuredTabs = Array.from(configBlock.slice(tabsStart, tabsEnd).matchAll(/:\s*'([^']+)'/g), match => match[1]);
   assert.equal(configuredTabs.length, 25);
   configuredTabs.forEach(name => assert.ok(schema.tabs.some(tab => tab.name === name), 'Missing configured tab: ' + name));
 
