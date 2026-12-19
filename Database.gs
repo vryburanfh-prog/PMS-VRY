@@ -936,7 +936,7 @@ const computeWeightedAvg = (items, isActivity) => {
     const combined = [
       ...childSubs.map(s => ({
         Planned_Progress: s.Planned_Progress,
-        Actual_Progress: getEffectiveActivityActualProgress_(s, method),
+        Actual_Progress: getEffectiveActivityActualProgress_(s, method, Boolean((tasksBySubId[String(s.Sub_WBS_ID || '').trim()] || []).length)),
         WBS_Weight: s.WBS_Weight,
         Baseline_Duration: s.Baseline_Duration,
         Status: s.Status
