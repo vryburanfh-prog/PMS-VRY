@@ -112,7 +112,8 @@ test('Procurement alert logic does not infer Delivery_Status from Manufacturing_
 
 test('Unified digest preserves unavailable Procurement delivery status instead of reporting zero', () => {
   const body = extractFunction(code, 'apiBuildUnifiedPmoDigest');
-  assert.match(body, /Open Procurement: Unavailable \(no canonical Delivery_Status field\)/);
+  assert.match(body, /Unavailable \(no canonical Delivery_Status field\)/);
+  assert.match(body, /aCounts\.openProcurement === null/);
   assert.match(body, /openProcurement: null/);
 });
 
