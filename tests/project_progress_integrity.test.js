@@ -473,6 +473,7 @@ test('Snapshot capture persists unavailable committed value as blank/null, not z
       openEscalations: 0, overdueItems: 0, highAlerts: 0
     }),
     ensurePhase19Sheet_: () => sheet,
+    assertAncillarySheetHeaders_: () => true,
     Session: { getScriptTimeZone: () => 'Asia/Manila' },
     Utilities: { formatDate: () => '2026-12-19 10:00' },
     writeAuditLog_: () => {},
