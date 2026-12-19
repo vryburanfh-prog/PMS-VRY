@@ -29,3 +29,5 @@ jobs:
           node-version: "20"
       - name: Run dependency-free database schema tests
         run: node --test tests/database_schema.test.js
+
+# Regression coverage for the current provisional 27-tab header manifest.
