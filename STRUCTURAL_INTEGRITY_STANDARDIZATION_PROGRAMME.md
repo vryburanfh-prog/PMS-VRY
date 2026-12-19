@@ -132,3 +132,10 @@ Historical tracking entries contain older intermediate counts/statuses. WP-SI01 
 
 ---
 End of approved programme charter.
+
+
+## WP-SI01 user-requested investigation — code-defined database schema and PMO Tools
+
+The user requested an audit of the existing PMO Tools Database Import/Export capability and its possible alignment with a dedicated `.gs` file that defines and generates the database structure. WP-SI01 will inspect this existing capability and assess whether a complete source-controlled schema manifest can safely drive blank-template generation and database validation. The existing PMO Tools entry should be reused if an eventual implementation is approved; no parallel transfer feature is authorized by this investigation.
+
+This is an **audit and architecture proposal only**. It does not approve a new schema, new fields, a new sheet, a live database migration, import/export execution, Start Fresh, or source implementation. The initial source review found that `DB_CONFIG.TABS` names the physical tabs but does not define their full headers/field metadata; current blank-template generation copies physical-sheet headers; and current import preflight does not validate full schema coverage or row-level integrity. The complete field/consumer/compatibility audit and failure-recovery design must precede any implementation decision. Preserve the schema-change approval gate in Section 7.
