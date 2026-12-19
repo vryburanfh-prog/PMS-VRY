@@ -3243,7 +3243,7 @@ function auditWeightedRecalculationAuditFailure_(ctx, projectId, summary, origin
 
 
 function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
-  const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
+  const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
@@ -3325,7 +3325,10 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
     throw recalculationAuditError;
   }
 
-  return { success: true, summary: summary };
+  const currentProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  const baselineCapture = captureApprovedWbsWeightBaselineRevision_(ctx, pid, 'Project Progress Policy', pid,
+    projectBefore, currentProject, 'Approved weighted progress recalculation and WBS weight revision checkpoint');
+  return { success: true, summary: summary, baselineCapture: baselineCapture };
 }
 
 /**
