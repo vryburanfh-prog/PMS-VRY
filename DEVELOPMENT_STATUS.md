@@ -3266,3 +3266,13 @@ Current physical schema constraints: Task has Target_Quantity, Actual_Quantity a
 The source-to-consumer trace now includes SI03-G28 and SI03-G29. Client Presentation generation reads raw Task `Actual_Progress` rather than the shared effective quantity-derived projection used by Project Overview/Gantt. The Progress Log data API filters candidate Tasks and displays raw `Actual_Progress`, so a quantity-derived-complete Task may remain selectable and display inconsistently. Both are confirmed source-level consumer parity gaps and must be included in regression coverage. See `WP-SI03_SCHEDULING_GANTT_AUDIT.md` and `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`.
 
 Current SI03 findings: G01–G29. No application source/schema behavior has changed. Continue the remaining PMO/Portfolio/financial and export trace, then finalize the minimum compatibility/schema proposal before source implementation.
+
+## WP-SI03 checkpoint — 2026-12-19
+
+- Approved target policy: `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`.
+- Source audit: SI03-G01–G33 recorded; latest increment G28–G33 covers Portfolio, Executive Dashboard, PMO snapshots, schedule baseline contents, Weekly Report snapshots and Project Overview/Gantt parent-versus-leaf projections.
+- Confirmed EVM boundary: current Financial_Monitoring and Executive Dashboard data are aggregate budget/spend/commitment/forecast monitoring, not time-phased PV/EV/AC.
+- Confirmed historical snapshot distinction: Weekly_Reports, PMO_Snapshots and Project_Baselines have different purposes and remain separate.
+- Application source/schema changes under WP-SI03: none.
+- Tests: no new SI03 tests run; existing WP-SI02/WBS-LEAF test results remain historical baseline evidence only.
+- Next: define additive measurement/weight/status-date/baseline data contract and test matrix before implementation.
