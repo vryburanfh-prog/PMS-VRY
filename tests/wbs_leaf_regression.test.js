@@ -580,6 +580,27 @@ test('Gantt quick-update failure is audited after Task persistence and preserves
 });
 
 
+test('approved WBS weight baseline helper distinguishes success from uncertain failure', () => {
+  const captureSuccess = sourceFunction(code, 'captureApprovedWbsWeightBaselineRevision_', {
+    apiCreateProjectBaselineLocked_: (id, name) => ({ success: true, baseline: { Baseline_ID: 'BL-WGT', Baseline_Name: name } }),
+    writeAuditLog_: () => {}
+  });
+  const success = captureSuccess({}, 'PRJ-1', 'Module', 'MOD-1', { WBS_Weight: 40 }, { WBS_Weight: 50 }, 'approved');
+  assert.equal(success.success, true);
+  assert.equal(success.baseline.Baseline_ID, 'BL-WGT');
+
+  const audits = [];
+  const captureFailure = sourceFunction(code, 'captureApprovedWbsWeightBaselineRevision_', {
+    apiCreateProjectBaselineLocked_: () => { throw new Error('Baseline outcome uncertain'); },
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+  const failure = captureFailure({}, 'PRJ-1', 'Module', 'MOD-1', { WBS_Weight: 40 }, { WBS_Weight: 50 }, 'approved');
+  assert.equal(failure.success, false);
+  assert.equal(failure.uncertain, true);
+  assert.match(failure.error, /Baseline outcome uncertain/);
+  assert.equal(audits[0][1], 'WBS_WEIGHT_BASELINE_CAPTURE_FAILED');
+});
+
 test('baseline capture audits an insert failure and preserves the original error', () => {
   const handler = sourceFunction(code, 'apiCreateProjectBaselineLocked_', {
     DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Schedule_Dependencies' } },
