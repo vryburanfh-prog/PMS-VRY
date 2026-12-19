@@ -982,3 +982,10 @@ Database Schema Regression run #23 (ID `50433255326`) at `827be5896d39b92aa4c086
 ## Superseding final checkpoint — 2026-12-19
 
 This section supersedes the immediately preceding 873-ahead checkpoint. Fresh verification before this update found commit `4e129b41231dc9ab7e5a4c3fde239a305f8e473b`, branch **878 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`, and only the two expected branches after full pagination. Defect register is SI-D01–SI-D11 (one Critical, five High, four Medium, one Low). SI-D10 and SI-D11 are both high-priority progress display/hierarchy conformance findings. WP-SI01 remains In Progress and not ready to close.
+
+
+## WP-SI01 continuation update — PMO/reporting consumers (2026-12-19)
+
+The latest source audit completed the Executive Dashboard, Alert Thresholds, PMO Snapshot, Project Module Report and scoped CSV paths. It confirmed SI-D03, SI-D08 and SI-D04 impacts, and added SI-D12 (project snapshot falls back to portfolio totals for a selected project whose budget and actual are both zero). Current defect count is 12: 1 Critical, 5 High, 5 Medium, 1 Low.
+
+Executive Dashboard and CSV/report permission controls were also checked: Executive gates Financial/Procurement rows by module view flags; report endpoints apply module view plus project scope; CSV uses dataset export permissions and formula-injection-safe serialization. Alert Thresholds remains the exception: it reads Financial and Procurement records without their module view checks. No source/schema changes were made. WP-SI01 remains In Progress; WP-SI02 is not authorized to start.
