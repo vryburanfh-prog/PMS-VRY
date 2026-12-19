@@ -1135,3 +1135,8 @@ In Quantity-Based Accomplishment mode, the server roll-up derives Task progress 
 - Defect register now includes **SI-D01–SI-D10**. New SI-D10 records Quantity-Based Task progress display divergence: server roll-up derives actual progress from quantities, but Project Overview and Gantt display the unchanged stored Task Actual_Progress; Project Overview also omits the engine's minimum weight fallback for zero-basis rows.
 - Consolidated register: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
 - WP-SI01 remains In Progress and not ready to close. No application source/schema changes, CI run, live Sheet, runtime, import/reset, deployment, merge or production mutation in this documentation-only continuation.
+
+
+### Additional hierarchy finding
+
+Gantt parent validation is weaker than the server roll-up: it can attach a Task by Sub_WBS_ID without validating Main_WBS_ID against the Activity parent, or render an invalid nonblank Sub_WBS_ID Task as an unlinked/direct Task. The server roll-up excludes those rows as orphans. Gantt can therefore show work that is not included in Project progress. Added SI-D11; no code changed.
