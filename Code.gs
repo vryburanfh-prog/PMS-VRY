@@ -1649,8 +1649,12 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
 
     const input = updates || {};
     const patch = {};
-    if (String(activity.Progress_Measurement_Method || '').trim() && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') && !String(input.Remarks || '').trim()) {
-      throw new Error('Measured Activity progress is applied through an approved Progress Log. A privileged direct correction requires a documented reason.');
+    const leafMethod = String(activity.Progress_Measurement_Method || '').trim().toUpperCase();
+    if (leafMethod === 'QUANTITY' && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress')) {
+      throw new Error('Quantity-based Activity progress is derived from approved quantities and cannot be directly assigned.');
+    }
+    if (leafMethod === 'MANUAL_PERCENT' && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') && !String(input.Remarks || '').trim()) {
+      throw new Error('A privileged manual progress correction requires a documented reason.');
     }
     ['Planned_Progress', 'Actual_Progress'].forEach(function (field) {
       if (input[field] === undefined) return;
@@ -1911,8 +1915,9 @@ function apiSaveSubWbsLocked_(payload) {
   if (activityMeasurementMethod) {
     const privilegedCorrection = isPrivilegedProjectRole_(ctx.role) && Boolean(String(payload.Remarks || '').trim());
     if (isUpdate && Object.prototype.hasOwnProperty.call(submittedPayload, 'Actual_Progress') &&
-        Number(submittedPayload.Actual_Progress || 0) !== Number(existing.Actual_Progress || 0) && !privilegedCorrection) {
-      throw new Error('Measured Activity progress is applied through an approved Progress Log. A privileged direct correction requires a documented reason.');
+        Number(submittedPayload.Actual_Progress || 0) !== Number(existing.Actual_Progress || 0)) {
+      if (activityMeasurementMethod === 'QUANTITY') throw new Error('Quantity-based Activity progress is derived from approved quantities and cannot be directly assigned.');
+      if (!privilegedCorrection) throw new Error('Measured Activity progress is applied through an approved Progress Log. A privileged direct correction requires a documented reason.');
     }
     if (isUpdate && Object.prototype.hasOwnProperty.call(submittedPayload, 'Actual_Quantity') &&
         Number(submittedPayload.Actual_Quantity || 0) !== Number(existing.Actual_Quantity || 0) && !privilegedCorrection) {
@@ -2307,8 +2312,11 @@ function apiSaveActivityLocked_(payload) {
   if (taskMeasurementMethod) {
     const privilegedCorrection = isPrivilegedProjectRole_(ctx.role) && Boolean(String(payload.Remarks || '').trim());
     if (isUpdate && Object.prototype.hasOwnProperty.call(inputPayload, 'Actual_Progress') &&
-        Number(inputPayload.Actual_Progress || 0) !== Number(existing.Actual_Progress || 0) && !privilegedCorrection) {
-      throw new Error('Measured Task progress is applied through an approved Progress Log. A privileged direct correction requires a documented reason.');
+        Number(inputPayload.Actual_Progress || 0) !== Number(existing.Actual_Progress || 0)) {
+      if (taskMeasurementMethod === 'QUANTITY' || taskMeasurementMethod === 'MILESTONE_BINARY') {
+        throw new Error('Quantity and binary milestone progress are derived/approval-controlled and cannot be directly assigned.');
+      }
+      if (!privilegedCorrection) throw new Error('Measured Task progress is applied through an approved Progress Log. A privileged direct correction requires a documented reason.');
     }
     if (isUpdate && Object.prototype.hasOwnProperty.call(inputPayload, 'Actual_Quantity') &&
         Number(inputPayload.Actual_Quantity || 0) !== Number(existing.Actual_Quantity || 0) && !privilegedCorrection) {
@@ -3252,9 +3260,18 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   if (!existing || isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Active Task not found: ' + activityId);
   const input = updates && typeof updates === 'object' ? updates : {};
-  if (String(existing.Progress_Measurement_Method || '').trim() && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') &&
-      !(isPrivilegedProjectRole_(ctx.role) && String(input.Remarks || '').trim())) {
-    throw new Error('Measured Task progress is applied through an approved Progress Log. A privileged direct Gantt correction requires a documented reason.');
+  const quickMeasurementMethod = String(existing.Progress_Measurement_Method || '').trim().toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') && quickMeasurementMethod) {
+    if (quickMeasurementMethod === 'QUANTITY' || quickMeasurementMethod === 'MILESTONE_BINARY') {
+      throw new Error('Quantity and binary milestone progress are derived/approval-controlled and cannot be directly assigned in Gantt.');
+    }
+    if (!(isPrivilegedProjectRole_(ctx.role) && String(input.Remarks || '').trim())) {
+      throw new Error('A privileged manual progress correction requires a documented reason.');
+    }
+    const manualCheck = validateProgressMeasurement_(Object.assign({}, existing, { Actual_Progress: input.Actual_Progress }), 'TASK', {
+      requireEvidence: true, notes: input.Remarks
+    });
+    if (!manualCheck.valid) throw new Error(manualCheck.message);
   }
   const pid = String(existing.Project_ID || '').trim();
   const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
