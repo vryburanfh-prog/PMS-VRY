@@ -6181,10 +6181,16 @@ function apiGetScheduleRiskData(activeProjectId, options) {
       const rPid = String(r.Project_ID || '').trim();
       if (!rPid || !visibleIds.has(rPid)) return;
       const status = String(r[src.statusField] || r[src.secondaryStatusField] || 'In Progress').trim();
-      if (isPhase15CompletedStatus_(status)) return;
+      const normalizedStatus = status.toLowerCase();
+      if (src.kind === 'Permits') {
+        if (['cancelled', 'closed'].includes(normalizedStatus)) return;
+      } else if (isPhase15CompletedStatus_(status)) {
+        return;
+      }
       const recId = String(r[src.idField] || '').trim();
       const recTitle = String(r[src.titleField] || r.Title || r.Description || src.label).trim();
       const events = src.dateEvents.filter(event => {
+        if (src.kind === 'Permits' && event.type === 'Expected Approval' && ['approved', 'issued'].includes(normalizedStatus)) return false;
         if (event.fallback && src.dateEvents.some(primary => !primary.fallback && r[primary.field])) return false;
         if (event.actualField && r[event.actualField]) return false;
         if (src.actualField && r[src.actualField]) return false;
