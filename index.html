@@ -5328,7 +5328,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       financialItems: [],
       mainWbs: [],
       summary: {},
-      permissions: { procurement: {}, financials: {} }
+      permissions: { procurement: {}, financials: {} },
+      schemaCompatibility: { procurement: { canWrite: true }, financials: { canWrite: true } }
     };
 
     function formatCurrencyNum(val) {
@@ -5354,7 +5355,8 @@ button, input, select, textarea { min-height: 2.25rem; }
             financialItems: res.financialItems || [],
             mainWbs: res.mainWbs || [],
             summary: res.summary || {},
-            permissions: res.permissions || { procurement: {}, financials: {} }
+            permissions: res.permissions || { procurement: {}, financials: {} },
+            schemaCompatibility: res.schemaCompatibility || { procurement: { canWrite: true }, financials: { canWrite: true } }
           };
           renderProcurementAndFinancialsView();
         })
@@ -5427,12 +5429,17 @@ button, input, select, textarea { min-height: 2.25rem; }
       const st = APP_STATE.procFinState;
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
-      const canWrite = st.permissions.procurement.create || st.permissions.procurement.edit;
+      const compatibility = st.schemaCompatibility?.procurement || { canWrite: true, unsupportedFields: [] };
+      const canWrite = (st.permissions.procurement.create || st.permissions.procurement.edit) && compatibility.canWrite !== false;
+      const schemaWarning = (st.permissions.procurement.create || st.permissions.procurement.edit) && compatibility.canWrite === false
+        ? '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900">This database uses a legacy Procurement schema. Create/edit is disabled to prevent data loss. Unsupported fields: ' + escapeHtmlSafe_((compatibility.unsupportedFields || []).join(', ')) + '. Existing records remain available for viewing and deletion.</div>'
+        : '';
       const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
         <div class="space-y-4">
+          ${schemaWarning}
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
@@ -5552,12 +5559,17 @@ button, input, select, textarea { min-height: 2.25rem; }
       const st = APP_STATE.procFinState;
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
-      const canWrite = st.permissions.financials.create || st.permissions.financials.edit;
+      const compatibility = st.schemaCompatibility?.financials || { canWrite: true, unsupportedFields: [] };
+      const canWrite = (st.permissions.financials.create || st.permissions.financials.edit) && compatibility.canWrite !== false;
+      const schemaWarning = (st.permissions.financials.create || st.permissions.financials.edit) && compatibility.canWrite === false
+        ? '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900">This database uses a legacy Financial schema. Create/edit is disabled to prevent data loss. Unsupported fields: ' + escapeHtmlSafe_((compatibility.unsupportedFields || []).join(', ')) + '. Existing records remain available for viewing and deletion.</div>'
+        : '';
       const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
         <div class="space-y-4">
+          ${schemaWarning}
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
