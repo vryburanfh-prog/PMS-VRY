@@ -1089,3 +1089,18 @@ The Project Register select's first option submits `Approved Task Weights`, whil
 ### CI evidence correction
 
 Schema version 2 / 28 tabs / 421 headers has existing passing regression evidence: Database Schema Regression run #23 (ID `50433255326`), tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, 8 passed / 0 failed. Current manifest, test and workflow blobs are identical to the tested checkout. Do not claim this CI is pending; it is not a fresh run on latest documentation-only HEAD. Use `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` as the consolidated audit register.
+
+
+## Latest authoritative continuation — 2026-12-19
+
+Continue **Milestone: Structural Integrity & Project Controls**. WP-SI01 is In Progress; WP-SI02–WP-SI06 remain Not Started. Six-package scope is fixed.
+
+Use only repository `vryburanfh-prog/PMS-VRY`, branch `pms-modernization/workspace-actions-and-compact-forms`. Latest verified commit `0913831e19f62a93dd478cf8883476bd192704c4`; main baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; 847 ahead / 0 behind; only main and the approved branch exist. Reverify before any write.
+
+Current schema version 2 is 28 tabs / 421 headers. Schema Regression run #23 (50433255326) passed 8/8 on SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`; current manifest/test/workflow blobs are identical. Do not claim CI pending for version 2.
+
+Read `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` as the consolidated source-of-truth, reader/writer, calculation, mutation/recovery, defect and uncertainty authority. Critical/high items include Phase 10 Procurement/Financial persistence and identity mismatch; Project Register second writer for derived progress; Alert Thresholds module view permission gap; Weekly Report Ongoing/Pending and management-support alias/read mismatch. Other items include dependency dual-write recovery, archive restore policy, import partial-write recovery, PMO snapshot committed metric, and Progress_Method label alias.
+
+Continue the remaining Portfolio/Executive/Alert/Digest/Snapshot/report/export consumer trace, finish calculation/data-flow and mutation/recovery maps, and disposition SI-D/SI-U items. Do not start WP-SI02 until WP-SI01 is formally closed and required policy/schema decisions are documented.
+
+No paid services, deployment, merge, main change, production/live Sheet mutation, import/reset, destructive test or account/role changes. Browser acceptance, Apps Script runtime, live Sheets, identity/roles and end-to-end checks remain for the user's final stage.
