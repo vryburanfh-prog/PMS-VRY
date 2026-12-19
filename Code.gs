@@ -3048,13 +3048,15 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
 
   const snapshot = {
     snapshotSchemaVersion: 2,
-    progressPolicyVersion: 1,
-    capturedAt: getNowTimestamp_(),
-    statusDate: todayStr,
-    projectPolicy: {
+    progressConfiguration: {
+      progressPolicyVersion: 1,
+      capturedAt: getNowTimestamp_(),
+      statusDate: todayStr,
       Progress_Method: String(projectRecord.Progress_Method || ''),
-      Rollup_Weight_Basis: getProjectRollupWeightBasis_(projectRecord)
+      Rollup_Weight_Basis: getProjectRollupWeightBasis_(projectRecord),
+      calculationContractVersion: 'WP-SI03-1'
     },
+    capturedAt: getNowTimestamp_(),
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
