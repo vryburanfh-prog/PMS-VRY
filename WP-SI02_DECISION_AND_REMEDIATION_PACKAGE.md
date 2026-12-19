@@ -169,3 +169,8 @@ Use Node's built-in test runner and free GitHub Actions. Tests must be determini
 ## 5. Approval status
 
 **All D01–D16 are proposals only.** The existing SI01 approved decisions do not automatically approve these new WP-SI02 decisions. Implementation must wait for explicit user approval of this package or of a clearly identified subset.
+
+
+## Follow-up decision approval and implementation — 2026-12-19
+
+The user approved both D17 (full 28-tab application-owned restore) and D18 (strict scoped CSV dataset/read-availability contract). Both were implemented at source/mock level. See `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md`, `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`, and `WP-SI02_EXIT_GATE_AUDIT.md` for exact implementation and CI evidence. No schema/header change or live Sheet/Drive operation occurred. External/manual workbook consumers remain Unknown; WP-SI02 remains In Progress.
