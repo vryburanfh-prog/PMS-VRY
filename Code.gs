@@ -3979,6 +3979,7 @@ function phase10CsvCell_(value) {
  * It includes row references and field names only, never underlying cell values.
  */
 function apiExportPhase10ReconciliationReport(projectId) {
+  return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
   assertPermission_('Procurement_Logistics', 'view', pid);
@@ -4016,6 +4017,7 @@ function apiExportPhase10ReconciliationReport(projectId) {
     includesCellValues: false,
     csvContent: csv
   };
+  });
 }
 
 function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
@@ -4186,6 +4188,7 @@ function summarizePhase10ProcurementStatus_(records, availableHeaders) {
  * records, plus variance and budget burn summaries.
  */
 function apiGetProcurementFinancialData(projectId) {
+  return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -4287,6 +4290,7 @@ function apiGetProcurementFinancialData(projectId) {
       }
     }
   };
+  });
 }
 
 /**
