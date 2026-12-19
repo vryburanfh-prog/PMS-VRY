@@ -16,8 +16,8 @@ This document records the source-level exit position after implementation of the
 | Approved D01–D16 implementation | Recorded in WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md. D01–D16 source implementation is complete, with explicit partial/compatibility behavior retained where documented. | Complete at source level |
 | Cross-suite source/mock CI | WP-SI01 Consolidated Regression run 50490145974: success; Project Progress and Client Presentation Security Regression run 50490146021: success; WP-SI02 Source Integrity Regression run 50489830696: success. | Complete |
 | External/manual workbook consumers | Repository and supplied sample cannot establish whether other workbooks, manual formulas, scripts, exports or external processes consume workbook-only tabs or legacy fields. No such external workbook was inspected. | Open — evidence unavailable |
-| D10 full restore scope | The importer remains a 25-configured-table import. It is not a full 28-tab restore and does not restore the three optional ancillary and two workbook-only tabs. A full restore design is not implemented or claimed. | Open — separate design/approval required |
-| SI02-F20 unknown CSV dataset key | Unknown dataset-key fallback remains outside approved D01–D16 and is deliberately unchanged. | Deferred — separate approval required |
+| D10 / D17 full restore scope | Full 28-tab / 421-field application-owned restore is implemented at source level; optional ancillary tabs are included and workbook-only tabs are preserved. | Complete at source/mock level; live restore excluded |
+| SI02-F20 / D18 scoped CSV contract | Exact supported keys only; unknown keys rejected, valid empty exports preserved, read/permission failures surfaced, audit uncertainty explicit. | Complete at source/mock level |
 
 ## 3. Approved implementation summary
 
@@ -52,7 +52,7 @@ No live Sheet operation, schema/header migration, historical rewrite, backup/imp
 
 ## 6. Next action
 
-Keep WP-SI02 In Progress. Preserve the three residual gates above. The next safe work is to prepare a separate, reviewable decision/design proposal for the 28-tab restore gap and, independently, SI02-F20; neither may be implemented without explicit approval. External/manual workbook consumers remain Unknown unless the user supplies additional evidence. Do not start WP-SI03 until WP-SI02 has a recorded exit decision or the programme owner explicitly changes the sequence.
+Keep WP-SI02 In Progress for the remaining external/manual workbook consumer evidence gate. D17 and D18 are now approved and implemented at source/mock level. External/manual workbook consumers remain Unknown unless the user supplies additional evidence. Do not start WP-SI03 until WP-SI02 has a recorded exit decision or the programme owner explicitly changes the sequence.
 
 ## 7. Source checkpoint
 
@@ -65,4 +65,25 @@ Keep WP-SI02 In Progress. Preserve the three residual gates above. The next safe
 
 ## 8. Follow-up proposal prepared — 2026-12-19
 
-Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` as a draft for explicit approval. It separates D17 (a complete 28-tab application-owned restore design, with workbook-only tabs preserved) from D18 (reject unsupported scoped CSV dataset keys and distinguish unavailable reads from valid empty exports). Both are proposal-only; no source implementation is authorized or performed. External/manual workbook consumer use remains Unknown.
+WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md was approved by the user for both D17 and D18 on 2026-12-19. Both are implemented at source/mock level and verified by the CI runs recorded in section 9. External/manual workbook consumer use remains Unknown.
+
+
+## 9. D17 / D18 implementation and verification — 2026-12-19
+
+Both D17 (full 28-tab restore) and D18 (strict scoped CSV contract) were explicitly approved by the user. Implementation is recorded in WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md and WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md.
+
+- D17 now restores all 28 schema-v2 application-owned tabs / 421 ordered fields. Missing optional/lazy application tabs on either side block restore. Workbook-only Roles and Import_Export_History and unrelated destination tabs are preserved. Full backup must be re-opened through Drive before writes; per-tab start/completion audit entries and RST operation metadata support controlled recovery. The operation is sequential and non-atomic.
+- D18 accepts only exact portfolio/workload/procurement/financials keys, rejects unknown/padded/case-mismatched keys, preserves valid empty datasets, propagates read/permission errors, and returns explicit uncertain non-download status if audit persistence fails after serialization.
+- Explicit Restore API endpoints are available; former Import API names remain backward-compatible aliases.
+
+Source/mock verification at commit 606693af12dc5ecf1a526373c57b32ac4e19664d:
+- WP-SI02 Source Integrity Regression run 50493238453: success, 126/126.
+- Database Import Preflight and Recovery Regression run 50493238509: success, 14/14.
+- WP-SI01 Consolidated Source Regression run 50493238477: success, 230/230.
+- Project Progress / Client Presentation Security run 50493238441: success.
+- WBS Consumer Parity run 50493238408: success.
+- WBS Leaf run 50493238375: success.
+- Dependency and Archive Recovery run 50493238366: success.
+- Weekly Report Contract run 50493238473: success.
+
+All are free GitHub Actions source/mock checks. No live Sheets/Drive operations, runtime/browser/identity acceptance, backup/import/restore/Start Fresh, trigger execution, email, deployment or merge occurred. External/manual workbook consumers remain Unknown; WP-SI02 is not yet closed.
