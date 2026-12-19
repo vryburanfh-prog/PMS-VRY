@@ -1828,3 +1828,11 @@ Combined field inventory now covers 12/28 tabs / 200/421 fields. Re-read `WP-SI0
 Preserve these findings: Users.Assigned_Project_IDs is legacy compatibility; Project_Assignments role/status/timestamp pairs have unresolved canonical precedence; Role_ID and Department_Or_Team are API aliases, not physical headers; auth verifier fields are sensitive and must never be reproduced; Role_Permissions is constrained by server role ceilings, Task is canonical and Client_Presentation_Export default-deny. No live user/account/role/auth operation occurred.
 
 **Next:** inventory remaining 16 manifest tabs / 221 fields: Project Controls, Weekly Reports, Team Workload, Procurement/Financial and ancillary tables. Continue on the same branch, no schema mutation.
+
+## WP-SI02 Project Controls/workload inventory checkpoint — 2026-12-19
+
+First-pass inventory now covers 20/28 tabs / 314/421 fields. Re-read `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md`.
+
+Preserve findings for a later remediation proposal: generic Project Controls save lacks server-side WBS reference/required-field/enum/date/numeric validation; Risk invalid Probability/Impact falls back to 3; Team_Workload save does not validate WBS parent chains and accepts per-row allocation >100; Project Controls/Team_Workload delete is physical with Audit_Logs before-image. Do not fix these until the remaining tabs and all consumers are inventoried.
+
+**Next:** inventory Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots (8 tabs / 107 fields).
