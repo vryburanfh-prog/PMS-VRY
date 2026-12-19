@@ -9187,12 +9187,14 @@ function buildDatabaseImportPreflight_(source, target) {
     });
     var progressRows = recordsByTab[DB_CONFIG.TABS.PROGRESS_UPDATES] || [];
     var approvedEvidenceByTarget = Object.create(null);
+    var approvedMilestoneEvidenceByTarget = Object.create(null);
     progressRows.forEach(function(log) {
       if (String(log.Approval_Status || '').trim() !== 'Approved' || !String(log.Evidence_Reference || log.Notes || '').trim()) return;
       var targetId = String(log.Activity_ID || log.Sub_WBS_ID || '').trim();
       if (!targetId) return;
       var targetKey = (log.Activity_ID ? 'TASK:' : 'ACTIVITY:') + targetId;
       approvedEvidenceByTarget[targetKey] = true;
+      if (Number(log.Reported_Progress_Pct) === 100) approvedMilestoneEvidenceByTarget[targetKey] = true;
     });
     (recordsByTab[DB_CONFIG.TABS.SUB_WBS] || []).forEach(function(activity) {
       var method = getProgressMeasurementMethod_(activity);
@@ -9221,7 +9223,7 @@ function buildDatabaseImportPreflight_(source, target) {
       var taskEvidence = approvedEvidenceByTarget['TASK:' + String(task.Activity_ID || '').trim()];
       var taskCheck = validateProgressMeasurement_(task, 'TASK', {
         requireEvidence: true,
-        evidenceApproved: Boolean(taskEvidence),
+        evidenceApproved: method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE ? Boolean(approvedMilestoneEvidenceByTarget['TASK:' + String(task.Activity_ID || '').trim()]) : false,
         evidenceReference: taskEvidence ? 'approved-log' : '',
         notes: taskEvidence ? 'approved-log' : ''
       });
@@ -9233,7 +9235,7 @@ function buildDatabaseImportPreflight_(source, target) {
         : (recordsByTab[DB_CONFIG.TABS.SUB_WBS] || []).find(function(activity) { return String(activity.Sub_WBS_ID || '').trim() === String(log.Sub_WBS_ID || '').trim(); });
       if (!target || getProgressMeasurementMethod_(target) === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) return;
       if (String(target.Progress_Measurement_Method || '').trim().toUpperCase() === 'QUANTITY' &&
-          (!Number.isFinite(Number(log.Quantity_Accomplished)) || Number(log.Quantity_Accomplished) < 0)) {
+          (blank(log.Quantity_Accomplished) || !Number.isFinite(Number(log.Quantity_Accomplished)) || Number(log.Quantity_Accomplished) < 0)) {
         addIssue('INVALID_MEASURED_PROGRESS_LOG_QUANTITY', DB_CONFIG.TABS.PROGRESS_UPDATES, log._importRow, 'Quantity_Accomplished', 'Quantity-based Progress Log must contain a finite non-negative quantity.', log.Quantity_Accomplished);
       }
       if (['MANUAL_PERCENT','MILESTONE_BINARY'].indexOf(String(target.Progress_Measurement_Method || '').trim().toUpperCase()) !== -1 &&
