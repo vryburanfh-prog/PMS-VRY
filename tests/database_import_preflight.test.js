@@ -103,7 +103,7 @@ test('read-only full-restore preflight covers all 28 application tabs / 421 head
   assert.equal(result.report.expectedHeaderCount, 421);
   assert.equal(result.report.importedTabCount, 28);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
-  assert.deepEqual(result.report.excludedApplicationTabs, []);
+  assert.equal(result.report.excludedApplicationTabs.length, 0);
   assert.ok(result.report.destinationExtraTabs.includes('Local_Notes'));
   assert.equal(target.sheets.reduce((n, s) => n + s.state.clears + s.state.writes, 0), 0);
   const missing = getPreflight(workbook('SOURCE-1234567890123456789012345', { omit: 'Projects' }), target);
@@ -161,7 +161,7 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
 
 test('UI discloses exact table coverage, sensitive replacement and uncertain recovery', () => {
   assert.match(html, /Exact table coverage:/);
-  assert.match(html, /credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs/);
+  assert.match(html, /all 28 application-owned tabs, including Users, credentials, sessions, Role_Permissions, project assignments, settings, audit history and all three ancillary application tabs/i);
   assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
   assert.match(html, /Partial-failure audit:/);
 });
