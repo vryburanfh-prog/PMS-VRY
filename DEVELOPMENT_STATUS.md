@@ -2357,3 +2357,7 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 - `assertScheduleActivityPermission_()` calls `assertPermission_('Task', ...)`; non-Administrators are denied because no Task permission object exists, even though `Schedule_Activities` role ceilings grant relevant actions. `apiGetProjectWbsAndSchedule()` returns false `canCreateActivities/canEditActivities` flags for all roles, causing the UI to hide/disable Task controls, including for Administrator.
 - Proposed legacy alias: Task → Schedule_Activities, subject to explicit policy confirmation. No code/schema change.
 - Defect register now **14 total — 1 Critical, 7 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress.
+
+### SI-D14 static permission-key cross-check — 2026-12-19
+
+A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
