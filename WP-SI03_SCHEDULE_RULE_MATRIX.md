@@ -1,0 +1,82 @@
+# WP-SI03 — Schedule Rule & Consumer Matrix
+
+**Status:** Draft / source-observed baseline; semantic reconciliation in progress
+**Branch:** pms-modernization/workspace-actions-and-compact-forms
+**Parent work package:** WP-SI02 CLOSED
+**Current work package:** WP-SI03 — Scheduling & Gantt Standardization
+
+## 1. Date-field ownership matrix
+
+| Entity / source | Baseline | Forecast | Actual | Notes / consumers |
+|---|---|---|---|---|
+| Project | Contract_Start_Date / Contract_Completion_Date (contractual dates) | Forecast_Completion_Date | Not established as a distinct project actual completion field in the current audit | Project Overview returns all three fields; reconcile client presentation and project summary consumers. |
+| Module | Baseline_Start_Date / Baseline_Finish_Date | None in schema-v2 contract | Actual_Start_Date / Actual_Finish_Date | Gantt current bar currently uses Actual → Baseline; WBS table shows baseline dates. |
+| Activity | Baseline_Start_Date / Baseline_Finish_Date | None in schema-v2 contract | Actual_Start_Date / Actual_Finish_Date | Gantt current bar uses Actual → Baseline; leaf Activity quick edit currently updates progress only. |
+| Task | Baseline_Start_Date / Baseline_Finish_Date | Forecast_Start_Date / Forecast_Finish_Date | Actual_Start_Date / Actual_Finish_Date | Gantt Task bar uses Actual → Forecast → Baseline. WBS Task editor and Gantt quick edit expose only Forecast_Finish_Date in inspected UI. |
+| Milestone | Baseline_Date | Forecast_Date | Actual_Date | Schedule Risk uses Forecast → Baseline fallback and suppresses event when Actual_Date exists. |
+| Deliverable | No baseline field identified in current contract | Internal_Submission_Date / Client_Submission_Date | Actual_Submission_Date | Schedule Risk uses both submission targets; confirm whether actual submission should suppress each event. |
+| Permit | No baseline field identified in current contract | Expected_Approval_Date / Expiration_Date | Actual_Approval_Date | Schedule Risk suppresses expected approval after actual approval or Approved/Issued status; expiration remains separately monitored. |
+
+## 2. Calculation and dependency rules — source observed
+
+| Rule | Current implementation | Evidence / unresolved semantic point |
+|---|---|---|
+| Duration | calculateDurationDays_ uses inclusive calendar days when workingDaysOnly=false; end before start, missing or invalid dates return 0. | Module, Activity, Task save and Gantt quick update call with false. Confirm business convention before changing. |
+| Working-day duration | Optional helper mode counts selected weekdays; default Mon–Fri. | No project holiday calendar or schedule calendar parameter; no current schedule mutation call site found using this mode. |
+| Schedule variance | calculateScheduleVarianceDays_ is signed calendar-day difference: comparison finish minus baseline finish. | Task save/Gantt quick update compare Actual_Finish_Date when populated, else Forecast_Finish_Date. Missing/invalid dates return 0, potentially indistinguishable from zero variance. |
+| Forecast persistence | Task save defaults blank Forecast_Start_Date and Forecast_Finish_Date to corresponding baseline dates. | Source behavior is confirmed; business semantics are not yet approved. |
+| Forecast UI | Task WBS editor and Gantt quick edit expose Forecast_Finish_Date but not Forecast_Start_Date. Gantt quick edit pre-fills blank forecast finish with baseline finish. | UI/server surface mismatch and possible baseline-to-forecast persistence side effect require decision and tests. |
+| Dependency authority | Schedule_Dependencies is canonical; Task.Predecessor_ID / Dependency_Type / Lag_Or_Lead_Days are compatibility mirrors. | Read projection reports mismatch and does not auto-repair. |
+| Dependency type | FS, SS, FF, SF accepted by Task dependency normalization and projection. | Confirm all types are surfaced correctly in UI and whether they drive any schedule computation. |
+| Lag/lead | Explicit Task save accepts any finite numeric lag, including negative values; projection requires finite whole number. | Confirmed write/read validation mismatch: decimal lag can be persisted but then diagnosed as invalid. Calendar-day vs working-day meaning is not established. |
+| Predecessor cardinality | Task editor supports one active dependency relation per successor; multiple active rows block edit and are diagnosed. | Business constraint vs UI limitation remains unresolved. |
+| Cycles | Source projection and update validation detect directed cycles. | Verify all create/update/import/restore pathways and whether imported cycle detection has exact parity. |
+| Critical flag | Task Is_Critical is stored/displayed as a boolean-like field; Gantt renders a CP badge. | No evidence yet that it is calculated from dependency network/CPM. Do not describe it as computed critical path until verified. |
+
+## 3. Consumer map
+
+| Consumer | Schedule fields / logic observed | Audit focus |
+|---|---|---|
+| WBS Schedule API/UI | Baseline dates, baseline duration, Task forecast finish, actual dates, dependency type and lag; WBS rows are hierarchical. | Verify field display/edit parity and date fallback semantics. |
+| Task save API | Persists baseline, forecast and actual dates; computes baseline duration and schedule variance. | Blank forecast fallback; explicit duration override validation; date range validation; writer parity. |
+| Gantt API/UI | Baseline snapshot overlay; Task Actual → Forecast → Baseline; Module/Activity Actual → Baseline; dependency text by successor. | Quick-edit payload, baseline snapshot mapping, timeline date parser and no-CPM claims. |
+| Baseline capture | Snapshot_JSON captures Module, Activity, Task and active dependencies; revisioned, approval-gated. | Immutable snapshot semantics, archived row inclusion, snapshot schema/version, duplicate/revision behavior. |
+| Schedule Risk | Activity baseline finish; Task forecast/baseline finish; Milestone forecast/baseline; Deliverable submission dates; Permit expected approval/expiry. | Status/actual suppression, lookahead bounds, date parsing/timezone and invalid-date behavior. |
+| Project Overview | Project contract and forecast completion dates; progress-oriented WBS summaries. | Verify no schedule calculations are inferred from progress summary fields. |
+| Portfolio | Milestone Forecast_Date used for late-milestone count. | Compare date parsing, status and timezone semantics with Schedule Risk. |
+| Hierarchical WBS print/export | Baseline dates and duration for Module/Activity/Task; Task forecast finish and schedule variance. | Export completeness and consistency with Gantt/WBS view. |
+| Client Presentation | Not yet fully traced for schedule-date fields. | Continue SI03-A consumer trace. |
+
+## 4. Confirmed source-level mismatches / risks
+
+| ID | Finding | Current disposition |
+|---|---|---|
+| SI03-G01 | Blank Task forecast dates are defaulted to baseline dates during Task save. | Investigate intended distinction; no code change. |
+| SI03-G02 | Gantt quick edit pre-populates a blank Forecast_Finish_Date with baseline finish and submits it. | Potential unintended persistence on unrelated quick edit; no code change. |
+| SI03-G03 | Forecast_Start_Date is supported by schema/API but absent from inspected Task editor and Gantt quick-edit controls. | UI/API parity gap to assess. |
+| SI03-G04 | Inclusive calendar duration and signed calendar-day variance use different arithmetic conventions. | Preserve as observed until semantics are reconciled. |
+| SI03-G05 | Working-day helper has no holiday calendar; no schedule writer currently uses it. | Do not claim holiday-aware scheduling. |
+| SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | Build cross-consumer parity decision. |
+| SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | Verify Is_Critical meaning and all schedule claims. |
+| SI03-G08 | Schedule Risk date parser uses JavaScript Date parsing followed by local-date normalization. | Add timezone/date-only boundary cases after timezone rule is established. |
+| SI03-G09 | Task dependency normalization accepts finite decimal lag values, but dependency projection rejects non-integer lag values. | Confirmed write/read contract mismatch; resolve expected precision and range before changing either path. |
+| SI03-G10 | Schedule variance returns 0 when either date is missing or invalid. | Distinguish unavailable/invalid from true zero variance in consumers; confirm intended API contract. |
+
+## 5. Not yet established
+
+- No project-specific calendar, holiday table, working-time profile or time-of-day scheduling contract has been established.
+- No complete Critical Path Method engine or dependency-based automatic date propagation has been established.
+- No business-approved definition of negative lag/lead, decimal lag precision or calendar/working-day lag has been established.
+- No canonical policy for blank forecast dates or date fallback across all consumers has been approved.
+- No live spreadsheet row state, Apps Script runtime behavior or browser display has been tested.
+
+## 6. Next audit actions
+
+1. Complete schedule-bearing API and UI trace, including client presentation generation, project/portfolio summaries and all report exports.
+2. Inspect every writer and import/restore path for date normalization, date range checks, explicit duration overrides and lag validation.
+3. Inspect Gantt timeline axis/bar calculation, date parser and baseline overlay behavior for date boundary consistency.
+4. Compare dependency validation in Task save, import preflight, restore preflight and read-only reconciliation.
+5. Build dependency-free source/mock regression cases for the confirmed mismatches only after intended business semantics are recorded.
+6. Update WP-SI03_SCHEDULING_GANTT_AUDIT.md and this matrix with final rule decisions, unresolved assumptions and evidence.
+
+No application source code has been changed under WP-SI03 at this checkpoint.
