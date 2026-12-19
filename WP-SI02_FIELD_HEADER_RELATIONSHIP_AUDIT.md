@@ -328,3 +328,19 @@ Detailed evidence is in `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md
 
 No source changes or live operations were made. Next WP-SI02 gate is full relationship matrix and a consolidated evidence-backed remediation decision package after remaining consumer trace.
 
+## 17. Complete first-pass 28-table relationship matrix — 2026-12-19
+
+Created `WP-SI02_RELATIONSHIP_MATRIX.md`, covering all 28 schema-v2 tabs / 421 fields at first-pass source-observed level. It records each table's identity, parent/reference fields, semantics, current source enforcement, import/export/report/snapshot parity and unresolved compatibility risks.
+
+Key cross-table rules:
+- Core WBS: Project → Module → Activity → Task, with valid direct Module→Task when Task.Sub_WBS_ID is blank.
+- Schedule_Dependencies is the canonical Task predecessor relation; Task predecessor columns are mirrors. Activity predecessor fields remain separate/Uncertain.
+- Progress_Updates must use one of three exact target combinations; import preflight does not fully prove the tuple/execution mode.
+- Project_Assignments is normalized user/project membership; Users.Assigned_Project_IDs is legacy fallback. Paired assignment fields still lack final precedence.
+- Project Controls/Team_Workload WBS references are not fully enforced by generic save APIs.
+- Procurement/Financial retain SI-D01 no-guessing physical identity and alias rules.
+- Baselines, Client_Presentations, Audit_Logs and PMO_Snapshots contain embedded/polymorphic historical references rather than normalized FKs.
+- Workbook-only Roles and Import_Export_History remain outside the application manifest and externally uncertain.
+
+The matrix is first-pass, not final closure: remaining writer/reader traces, external/manual consumers, import/restore parity and the consolidated remediation decision package remain open. No code/schema changes were made.
+
