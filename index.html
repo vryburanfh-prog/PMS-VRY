@@ -4949,7 +4949,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
       const subOpts = '<option value="">-- Optional Activity --</option>' +
-        st.subWbs.map(s => `<option value="${s.id}">${s.id}: ${s.name}</option>`).join('');
+        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
 
       container.innerHTML = `
         <div class="space-y-6 text-xs">
