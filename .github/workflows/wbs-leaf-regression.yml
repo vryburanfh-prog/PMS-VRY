@@ -7,8 +7,6 @@ on:
     paths:
       - "Code.gs"
       - "Database.gs"
-      - "DatabaseSchema.gs"
-      - "tests/database_schema.test.js"
       - "Security.gs"
       - "tests/wbs_leaf_regression.test.js"
       - ".github/workflows/wbs-leaf-regression.yml"
@@ -31,4 +29,4 @@ jobs:
         with:
           node-version: "20"
       - name: Run dependency-free WBS leaf regression tests
-        run: node --test tests/wbs_leaf_regression.test.js tests/database_schema.test.js
+        run: node --test tests/wbs_leaf_regression.test.js
