@@ -344,3 +344,27 @@ Key cross-table rules:
 
 The matrix is first-pass, not final closure: remaining writer/reader traces, external/manual consumers, import/restore parity and the consolidated remediation decision package remain open. No code/schema changes were made.
 
+## 18. Portfolio / report / Schedule Risk consumer audit — 2026-12-19
+
+Created `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
+### Confirmed alignment
+
+Project Overview and Portfolio use actual schema-v2 field names and source-module permission checks. Project Overview and Gantt use the shared WBS parent/progress projection; Weekly Report aliases are normalized in Project Overview. Report HTML values are escaped.
+
+### New high-priority mapping finding
+
+`apiGetScheduleRiskData` searches date/status property names that do not match the current 421-field schema for Activity, Milestones, Deliverables and Permits. It also reads Activity (physical Sub_WBS) but does not read the Task table. Under current schema headers, the function can miss populated baseline/forecast dates and Task-level deadlines, yielding false zero overdue/due-soon counts.
+
+`apiGetAlertThresholdsData` checks `Delivery_Status` for open procurement while the physical contract retains distinct `Manufacturing_Status` and `Logistics_Status`; neither is approved as a Delivery_Status alias. Logistics-delay checks still use Logistics_Status. Do not collapse the fields without a semantic decision.
+
+### Silent empty-read behavior
+
+Phase 11/14/15/18/19/12 safe readers convert source/schema exceptions to empty arrays. Aggregate APIs may return success with zero alerts/risks/escalations/snapshots or empty exports instead of reporting source unavailable. Direct Project Overview/Portfolio/Gantt/module-report paths generally propagate read failures, so behavior is inconsistent.
+
+### Test coverage
+
+No dedicated Schedule Risk field-mapping/Task-inclusion test or safe-reader unavailable-vs-empty test exists. Existing CI at source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: 223/223 consolidated and 16/16 composite permission; these suites do not cover the new gaps.
+
+No source changes or live operations were performed. Next WP-SI02 step: consolidate all findings into a defect-to-field-to-consumer register and draft decisions; do not implement before approval.
+
