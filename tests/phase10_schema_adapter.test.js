@@ -580,7 +580,10 @@ function runPhase10CrudRoundTrip(kind) {
     normalizePhase10Record_: normalize
   });
   const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: getContract });
-  const deleteRow = rowNumber => rows.splice(rowNumber - 2, 1);
+  const deleteRow = rowNumber => {
+    assert.equal(lockHeld, true, 'mutation lock must remain held during delete');
+    rows.splice(rowNumber - 2, 1);
+  };
   const fakeSheet = {
     getLastColumn: () => headers.length,
     deleteRow,
@@ -832,15 +835,16 @@ test('Phase 10 delete restores the original row and formulas when audit logging 
   const values = ['FIN-1', 'PRJ-1', 'Capex', 100, 20, 10, 'On Track'];
   const formulas = ['', '', '', '=A1', '', '', ''];
   let currentRow = values.slice();
+  let currentFormulas = formulas.slice();
   const sheet = {
     getLastColumn: () => values.length,
-    deleteRow: () => { currentRow = null; },
-    insertRowBefore: () => { currentRow = []; },
+    deleteRow: () => { currentRow = null; currentFormulas = null; },
+    insertRowBefore: () => { currentRow = []; currentFormulas = []; },
     getRange: (row, col, rowCount, colCount) => ({
       getValues: () => [currentRow ? currentRow.slice() : values.slice()],
-      getFormulas: () => [formulas.slice()],
+      getFormulas: () => [currentFormulas ? currentFormulas.slice() : formulas.slice()],
       setValues: rows => { currentRow = rows[0].slice(); },
-      setFormula: (formula) => { currentRow[3] = formula; }
+      setFormula: (formula) => { currentFormulas[3] = formula; }
     })
   };
   const restore = loadFunction('restorePhase10DeletedRow_', {
@@ -862,5 +866,5 @@ test('Phase 10 delete restores the original row and formulas when audit logging 
   });
   assert.throws(() => remove('PRJ-1', 'FIN-1'), /deletion was rolled back/);
   assert.deepEqual(currentRow, values);
-  assert.equal(currentRow[3], '=A1');
+  assert.deepEqual(currentFormulas, formulas);
 });
