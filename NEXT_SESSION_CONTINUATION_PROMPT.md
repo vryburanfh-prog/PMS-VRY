@@ -1411,3 +1411,38 @@ Continue only in repository `vryburanfh-prog/PMS-VRY`, branch `pms-modernization
 
 ### Next concrete action
 Complete the SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` and the canonical mapping document. Record evidence, remaining uncertainties, and exact source-level vs live/runtime limitations. Keep SI-D01 and WP-SI01 In Progress unless every approved exit criterion is evidenced. Do not start SI-D02 prematurely.
+
+## Latest continuation checkpoint — SI-D01 source closeout / SI-D03-SI-D13 active (2026-12-19 09:15 UTC)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create/switch branches, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change user accounts/roles, or run destructive tests.
+
+### Mandatory before next work
+1. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, and `WP-SI01_SI-D01_CANONICAL_MAPPING.md`.
+3. Verify the complete remote branch list, current development HEAD/date, `main` HEAD and branch comparison; the checkpoint SHA below may be stale after documentation commits.
+4. Inspect current source and tests before any additional change.
+
+### Current programme position
+- WP-SI01: In Progress.
+- SI-D01: Source-level implementation complete under the approved mapping policy; live/runtime acceptance and schema migration remain excluded.
+- SI-D03: In Progress.
+- SI-D13: In Progress.
+- SI-D02 and other not-yet-sequenced defects: Not Started.
+
+### Latest source checkpoint
+- Source HEAD: `b0592f2b4dac26cb989bfe8f4e90f748b46c133f`.
+- `main` checkpoint: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison at source checkpoint: 1,099 ahead / 0 behind; only `main` and the approved branch were found.
+- Database Schema Regression #82: 48/48.
+- WBS Leaf Regression #148: 93/93.
+- Composite Permission Regression #3: 7/7.
+
+### Implemented permission boundaries
+- Alert Thresholds checks Team_Workload, Financial_Monitoring and Procurement_Logistics view permissions.
+- Project Overview, Portfolio source KPI inputs, Executive Dashboard workload/progress/weekly counts, Schedule Risk, Cross-Module Work, Project Reference Names and Escalations use source-module view checks.
+- Restricted financial/procurement KPI values are null/Restricted rather than zero.
+- Client presentation requires a separate `Client_Presentation_Export` permission plus the selected source-module permissions. It is default-deny for every role, including Administrator, until explicit `Can_View` and `Can_Export` grants exist in `Role_Permissions`. No live permission rows were changed or seeded.
+- Published token-based deck retrieval remains the intentional public exception.
+
+### Next concrete action
+Add runtime-mocked negative integration tests proving a denied source permission stops Alert Thresholds, Escalations, Unified PMO Digest and Snapshot metric calculation before any restricted data read. Then inspect UI restricted-state messaging and presentation permission handling. Do not start SI-D02 until the approved sequence reaches it.
