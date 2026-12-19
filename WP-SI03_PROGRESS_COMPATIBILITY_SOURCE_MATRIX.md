@@ -176,3 +176,9 @@ The recommended additive contract is in `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md
 LOE is a reserved method only. It must remain disabled until a time-phased baseline earning profile, status-date contract, calendar rules and deterministic tests exist; baseline start/finish dates alone must not be treated as a linear elapsed-time progress formula. The earlier `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded working history.
 
 The seven-field schema/API proposal requires explicit programme-owner approval before implementation. No application schema or progress behavior has changed.
+
+## 11. Proposed field writer/UI coverage
+
+SI03-G36 maps each of the seven proposed fields to the current write and UI paths. The Project create/update API, Activity/Task save records, Progress_Updates save/read/export, WBS/Progress Log forms, baseline capture, schema migration and restore adapter all require coordinated changes. The Task writer already persists quantity/UOM but not a measurement method; the Activity writer does not currently persist quantity or method; Progress_Updates has no structured Evidence_Reference input. Invalid/missing Progress Log values are currently coerced/clamped and must become method-specific fail-closed validation in the target implementation.
+
+No partial schema addition is safe without all corresponding readers, writers, UI, migration, restore and regression updates. No application source/schema change is made by this audit increment.
