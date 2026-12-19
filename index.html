@@ -5449,6 +5449,36 @@ button, input, select, textarea { min-height: 2.25rem; }
         : '';
       const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
+      const physicalHeaders = new Set(compatibility.availableHeaders || []);
+      const procurementColumns = [
+        { key: 'Procurement_ID', label: 'ID' },
+        { key: 'PO_Or_Reference', label: 'PO / Ref' },
+        { key: 'Item_Description', label: 'Description' }
+      ];
+      if (physicalHeaders.has('Item_Category')) procurementColumns.push({ key: 'Item_Category', label: 'Category' });
+      if (physicalHeaders.has('Related_Main_WBS_ID')) procurementColumns.push({ key: 'Related_Main_WBS_ID', label: 'Related Module' });
+      if (physicalHeaders.has('Related_Sub_WBS_ID')) procurementColumns.push({ key: 'Related_Sub_WBS_ID', label: 'Related Activity' });
+      procurementColumns.push({ key: 'Vendor_Or_Carrier', label: 'Vendor / Carrier' });
+      if (physicalHeaders.has('Quantity')) procurementColumns.push({ key: 'Quantity', label: 'Quantity' });
+      else ['Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity'].forEach(key => {
+        if (physicalHeaders.has(key)) procurementColumns.push({ key: key, label: key.replace(/_/g, ' ') });
+      });
+      ['Unit_Cost', 'Total_Cost'].forEach(key => {
+        if (physicalHeaders.has(key)) procurementColumns.push({ key: key, label: key.replace(/_/g, ' ') });
+      });
+      ['Expected_Delivery_Date', 'Actual_Delivery_Date', 'Manufacturing_Status', 'Delivery_Status', 'Logistics_Status', 'Remarks'].forEach(key => {
+        if (physicalHeaders.has(key)) procurementColumns.push({ key: key, label: key.replace(/_/g, ' ') });
+      });
+      procurementColumns.push({ key: '__actions', label: 'Actions' });
+      const procurementCell = (record, key) => {
+        const value = record[key];
+        if (value === undefined || value === null || value === '') return '—';
+        if (key === 'Unit_Cost' || key === 'Total_Cost') return escapeHtmlSafe_(formatCurrencyNum(value));
+        return escapeHtmlSafe_(value);
+      };
+      const procurementHeadersHtml = procurementColumns.map(column =>
+        `<th class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(column.label)}</th>`
+      ).join('');
 
       panel.innerHTML = `
         <div class="space-y-4">
@@ -5523,23 +5553,10 @@ button, input, select, textarea { min-height: 2.25rem; }
 
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                  <th class="py-2 px-3">ID</th>
-                  <th class="py-2 px-3">PO / Ref</th>
-                  <th class="py-2 px-3">Description</th>
-                  <th class="py-2 px-3">Vendor / Carrier</th>
-                  <th class="py-2 px-3">Qty</th>
-                  <th class="py-2 px-3">Total Cost</th>
-                  <th class="py-2 px-3">ETA</th>
-                  <th class="py-2 px-3">Delivery Status</th>
-                  <th class="py-2 px-3">Logistics Status</th>
-                  <th class="py-2 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
+              <thead><tr class="bg-slate-100 text-slate-600 border-b border-slate-200">${procurementHeadersHtml}</tr></thead>
               <tbody class="divide-y divide-slate-100">
                 ${!st.procurementItems.length
-                  ? `<tr><td colspan="10" class="py-4 text-center text-slate-400">No procurement or logistics items recorded for this project yet.</td></tr>`
+                  ? `<tr><td colspan="${procurementColumns.length}" class="py-4 text-center text-slate-400">No procurement or logistics items recorded for this project yet.</td></tr>`
                   : st.procurementItems.map(p => {
                       const viewBtn = `<button onclick="viewProcurementItem(${safeJsArg_(p.Procurement_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
                       const editBtn = st.permissions.procurement.edit && compatibility.canWrite !== false
@@ -5548,23 +5565,16 @@ button, input, select, textarea { min-height: 2.25rem; }
                       const delBtn = st.permissions.procurement.delete
                         ? `<button onclick="deleteProcurementItem(${safeJsArg_(p.Procurement_ID)})" class="text-rose-600 hover:underline font-medium">Delete</button>`
                         : '';
-                      return `
-                        <tr class="hover:bg-slate-50">
-                          <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(p.Procurement_ID) }</td>
-                          <td class="py-2 px-3 font-mono">${p.PO_Or_Reference || '-'}</td>
-                          <td class="py-2 px-3 font-semibold text-slate-900">${p.Item_Description}</td>
-                          <td class="py-2 px-3">${p.Vendor_Or_Carrier || '-'}</td>
-                          <td class="py-2 px-3">${p.Quantity ?? 0}</td>
-                          <td class="py-2 px-3 font-semibold text-slate-900">${formatCurrencyNum(p.Total_Cost)}</td>
-                          <td class="py-2 px-3 whitespace-nowrap">${p.Expected_Delivery_Date || '-'}</td>
-                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${p.Delivery_Status ? escapeHtmlSafe_(p.Delivery_Status) : 'Not recorded'}</span></td>
-                          <td class="py-2 px-3">${p.Logistics_Status ? escapeHtmlSafe_(p.Logistics_Status) : '-'}</td>
-                          <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${delBtn}</td>
-                        </tr>
-                      `;
+                      const actions = `<div class="text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${delBtn}</div>`;
+                      return `<tr class="hover:bg-slate-50">${procurementColumns.map(column =>
+                        column.key === '__actions'
+                          ? `<td class="py-2 px-3">${actions}</td>`
+                          : `<td class="py-2 px-3 whitespace-nowrap">${procurementCell(p, column.key)}</td>`
+                      ).join('')}</tr>`;
                     }).join('')}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       `;
