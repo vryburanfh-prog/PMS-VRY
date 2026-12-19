@@ -475,3 +475,16 @@ WP-SI02 is now the next package in the approved six-package sequence: **WBS & Da
 
 WP-SI03–WP-SI06 remain Not Started. No WP-SI07 is introduced. Live Sheets/runtime/browser/identity/operational acceptance remains user-reserved.
 
+## WP-SI02 kickoff — WBS & Database Structural Integrity (2026-12-19)
+
+**WP-SI01 source-level exit is complete. WP-SI02 is now In Progress.** This supersedes earlier charter baseline statements that WP-SI01 was not started or still pending exit.
+
+- Scope: field/header/relationship audit and classification only.
+- New working record: `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`.
+- Baseline code manifest: schema v2, 28 tabs, 421 ordered headers; `DB_CONFIG.TABS` contains 25 required core tabs plus three optional/lazy-created application-owned tabs in the manifest.
+- User sample workbook: 29 visible tabs and 424 nonblank header cells. All 25 configured core tabs are present; Escalations and Client_Presentations are present; optional PMO_Snapshots is absent; Roles and Import_Export_History remain workbook-only/externally uncertain.
+- Shared-tab header counts align; exact ordered header-name comparison remains pending. No assumption of exact parity from counts alone.
+- Initial source scan identifies `Task.Sub_Sub_WBS_ID` as an Uncertain candidate (no literal reference outside the manifest in current app source/tests), `Projects.WBS_Hierarchy_Depth` semantics for reconciliation, and several legacy/dual-representation fields for further classification.
+- No schema/header/data change, template generation, migration, backfill, live Sheet access, runtime/browser acceptance, deployment, merge or paid service occurred.
+
+**Next:** exact ordered-header comparison and 421-field contract inventory, starting with Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines. Preserve all fields until each consumer and compatibility path is evidenced.
