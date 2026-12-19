@@ -8679,7 +8679,6 @@ function apiStartFreshDatabase(confirmationText) {
       preserved: preservedTabs,
       publicPresentationTokensRevoked: plan.some(function(item) { return item.name === 'Client_Presentations'; })
     };
-    }
   } finally {
     lock.releaseLock();
   }
