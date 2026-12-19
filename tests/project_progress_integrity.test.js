@@ -480,3 +480,34 @@ test('Snapshot capture persists unavailable committed value as blank/null, not z
   assert.ok(Array.isArray(appended));
   assert.equal(appended[headers.indexOf('Total_Committed')], null);
 });
+
+
+test('Project-scoped Financial API shares committed availability rules with Executive aggregation', () => {
+  function loadFinancialApi(headers, committedValue) {
+    const ctx = { permissions: { Financial_Monitoring: { view: true }, Procurement_Logistics: { view: true } } };
+    const financialRows = [{ Project_ID: 'PRJ-1', Budget_Amount: 100, Committed_Amount: committedValue, Actual_Spend: 50 }];
+    const summarize = loadFunction(code, 'summarizePhase10CommittedAmounts_');
+    return loadFunction(code, 'apiGetProcurementFinancialData', {
+      DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
+      withPhase10MutationLock_: fn => fn(),
+      assertPermission_: () => ctx,
+      resolvePhase10TabName_: kind => kind === 'financials' ? 'Financial_Monitoring' : 'Procurement_Logistics',
+      safeGetRecordsBySheetName_: name => name === 'Financial_Monitoring' ? financialRows : [],
+      getPhase10WriteCompatibility_: kind => ({ availableHeaders: kind === 'financials' ? headers : [], canWrite: true, unsupportedFields: [] }),
+      summarizePhase10CommittedAmounts_: summarize,
+      summarizePhase10ProcurementStatus_: () => ({ openShipmentsCount: 0, unclassifiedDeliveryStatusCount: 0, delayedLogisticsCount: 0 }),
+      getTableRecords_: () => [],
+      buildPhase10SchemaDiagnostics_: () => ({ aliasConflictCount: 0, identityConflictCount: 0, duplicateIdentityCount: 0 }),
+    })( 'PRJ-1');
+  }
+
+  const missing = loadFinancialApi(['Financial_ID', 'Project_ID', 'Budget_Amount', 'Actual_Spend'], 0);
+  assert.equal(missing.summary.totalCommitted, null);
+  assert.equal(missing.summary.committedAvailable, false);
+  assert.equal(missing.financialItems[0].Committed_Amount, null);
+
+  const available = loadFinancialApi(['Financial_Record_ID', 'Project_ID', 'Committed_Cost'], 0);
+  assert.equal(available.summary.totalCommitted, 0);
+  assert.equal(available.summary.committedAvailable, true);
+  assert.equal(available.financialItems[0].Committed_Amount, 0);
+});
