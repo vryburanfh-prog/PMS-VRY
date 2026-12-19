@@ -115,3 +115,11 @@ See `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
 - PMO Snapshot scope/own-ID audit behavior is verified, but header reconciliation, silent read-error-to-empty behavior, append/audit recovery and idempotency remain open.
 - Escalation optional-tab header/recovery behavior needs the same review.
 
+## 9. Complete first-pass relationship matrix
+
+Created `WP-SI02_RELATIONSHIP_MATRIX.md` for all 28 manifest tabs. It records primary identity, Project/User/WBS/Task relations, optional and polymorphic references, current source enforcement, import parity, report/export/snapshot consumers and unresolved compatibility rules.
+
+The matrix explicitly preserves direct Module→Task, canonical Task dependency relations, three Progress_Updates target modes, legacy User assignment fallback, paired Project_Assignments fields, free-text employee/person identity, SI-D01 Procurement/Financial no-guessing rules, immutable embedded baseline snapshots, polymorphic Audit_Logs Record_ID, and explicit PORTFOLIO scope for Escalations/PMO_Snapshots.
+
+This is source-observed first-pass coverage only. External/manual workbook consumers and full writer/reader parity remain open.
+
