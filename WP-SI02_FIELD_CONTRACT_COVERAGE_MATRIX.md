@@ -105,3 +105,13 @@ Key source findings:
 
 CI at source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: Consolidated Source Regression #11 223/223; Composite Permission #63 16/16. No live operation was performed.
 
+## 8. Weekly Report / Digest / Snapshot cross-consumer audit — first pass
+
+See `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
+
+- Weekly Report primary reader and Project Overview normalize legacy aliases; module report export reads raw rows. Server percentage bounds and mutation recovery remain incomplete.
+- Progress & Weekly Reports endpoint returns WBS lookup rows without an explicit WBS_Schedule.view gate.
+- Digest builder propagates source permission denials, but direct email dispatch accepts caller-supplied text without source-module revalidation; send precedes audit. Trigger config/send recovery and audit gaps remain.
+- PMO Snapshot scope/own-ID audit behavior is verified, but header reconciliation, silent read-error-to-empty behavior, append/audit recovery and idempotency remain open.
+- Escalation optional-tab header/recovery behavior needs the same review.
+
