@@ -9305,7 +9305,7 @@ function buildDatabaseImportPreflight_(source, target) {
     (projects || []).forEach(function(project) {
       var basis = getProjectRollupWeightBasis_(project);
       var manualBasis = basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
-        (basis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && normalizeProgressMethod_(project.Progress_Method) === 'Manually Approved WBS Weights');
+        (basis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && String(project.Progress_Method || '').trim() === 'Manually Approved WBS Weights');
       var technicalBasis = basis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL;
       if (!technicalBasis && !manualBasis) return;
       var pid = String(project.Project_ID || '').trim();
