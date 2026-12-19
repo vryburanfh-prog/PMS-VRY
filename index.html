@@ -6980,7 +6980,8 @@ button, input, select, textarea { min-height: 2.25rem; }
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Procurement</div>
-            <div class="text-lg font-bold text-indigo-700 mt-0.5">${counts.openProcurement || 0}</div>
+            <div class="text-lg font-bold text-indigo-700 mt-0.5">${counts.deliveryStatusAvailable === false ? '—' : (counts.openProcurement ?? 0)}</div>
+            ${counts.deliveryStatusAvailable === false ? '<div class="text-[10px] text-slate-500">Unavailable: no canonical Delivery_Status field</div>' : ''}
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Displayed Alerts</div>
