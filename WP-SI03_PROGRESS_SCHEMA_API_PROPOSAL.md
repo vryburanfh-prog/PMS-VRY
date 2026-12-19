@@ -135,6 +135,22 @@ Until those data exist, the application may report physical progress and financi
 - Maintain the existing Activity leaf/Task-bearing execution contract, direct Module→Task compatibility, authorization ceilings, mutation locks, idempotency, partial-failure handling and audit history.
 - No live Google Sheets/Drive operation, deployment, merge, paid service or destructive migration is authorized by this proposal.
 
+
+
+### 7.1 Exact schema-version and restore mapping
+
+The current application manifest is schema v2 with 28 application-owned tabs and 421 ordered fields. The seven proposed additions produce a 428-field schema v3. Implementation must:
+
+1. Increment the schema version deliberately from 2 to 3 and append the seven fields to the end of their respective ordered header arrays; do not rename, delete or reorder any existing field.
+2. Extend the additive migration contract for Projects, Activity, Task and Progress_Updates with the same appended fields. The migration helper currently creates a Drive backup before mutating a workbook; source work must update the helper but must not execute it against the live spreadsheet.
+3. Preserve strict schema-v3 destination validation. Do not weaken exact ordered-header checks.
+4. Add a deterministic schema-v2 source adapter to the 28-tab restore preview/plan. It must recognize only the exact approved v2 header set across all required tabs, map every row by header name, and append blank values for the seven v3-only fields. Those blank values mean legacy compatibility mode; do not infer a method, weight basis, evidence reference, quantity or target.
+5. Accept schema-v3 source only when all 28 source tabs match the exact v3 ordered manifest. Mixed-version, malformed, duplicate, blank, reordered, unknown or unclassified source columns remain blocked.
+6. Run the complete existing row, primary-key, formula, date, enum, quantity/UOM, project/WBS/dependency/workload/assignment and relationship checks against the mapped v3 records before any restore write plan is authorized.
+7. Preview must report detected source version, destination version, mapped tabs, seven appended blank fields, source/destination row counts, preserved excluded tabs and every validation warning/error. Do not silently discard data.
+
+No live migration, import, restore or Drive backup operation is included in the source-level implementation or test suite. Use in-memory fixtures for v2→v3 mapping and v3→v3 restore preflight.
+
 ## 8. Required regression coverage
 
 1. Legacy Project method adapter reproduces current outputs exactly for all four existing methods.
