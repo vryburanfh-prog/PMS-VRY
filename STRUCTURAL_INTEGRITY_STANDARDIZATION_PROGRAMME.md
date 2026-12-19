@@ -323,3 +323,8 @@ Direct source/schema comparison now confirms that Phase 10 Procurement and Finan
 ## Progress Log and WBS calculation flow traced — 2026-12-19
 
 Source trace confirms the approved separation: Progress Log submission is evidence only; review requires Progress.approve; applying an Approved log is a separate explicit operation; and only then does the authoritative WBS roll-up update Project planned/actual progress. Activity-only logs apply only while an Activity has no active Tasks. Duplicate and stale cumulative snapshots are guarded through Audit_Logs. The roll-up engine supports standard quantity/duration/weight methods and strict manual sibling allocations without normalization. Partial failures have stage-specific audit breadcrumbs but no multi-sheet transaction/automatic rollback. Details and regression coverage inventory are recorded in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
+
+
+## Gantt / baseline / dependency source map — 2026-12-19
+
+Gantt reads active WBS records, active Schedule_Dependencies and saved baseline snapshots. Baselines are revisioned immutable JSON snapshots; Gantt uses them for baseline date comparison only. Quick Gantt edits write authoritative Task records then recalculate through the same WBS/Project engine. Schedule dependencies have two persisted representations (Task predecessor fields and Schedule_Dependencies); the Task save path synchronizes them, but multi-write partial failures can leave them temporarily divergent. Stage-aware audit breadcrumbs capture the Task/dependency state; no automatic transaction or general repair endpoint was identified. Detailed trace is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
