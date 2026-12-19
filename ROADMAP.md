@@ -1484,3 +1484,9 @@ Created `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
 
 Project Overview and Portfolio use current schema fields and source permissions; their direct read errors generally propagate. Next: consolidate findings and decisions before any source change.
 
+## WP-SI02 consolidated defect register — 2026-12-19
+
+Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, mapping 20 provisional findings to affected fields, source consumers, priority, test gaps and proposed decisions. It separates confirmed defects from policy/compatibility uncertainties and records verified controls and superseded preliminary findings.
+
+**Next:** prepare the separate remediation decision package for review. Do not implement code/schema changes until the package's decisions are explicitly approved.
+
