@@ -2879,3 +2879,13 @@ Complete the two exit-gate evidence items, update the exit audit and defect regi
 ### Boundaries
 No live Google Sheets read/write/import/restore, Apps Script runtime, browser, identity/role or production acceptance. No physical schema/header migration, historical rewrite, deployment, merge, paid service or destructive test. `main` remains unchanged.
 
+## WP-SI01 source-level exit — 2026-12-19
+
+**WP-SI01: Complete at source level.** Final exit decision and evidence are recorded in `WP-SI01_EXIT_GATE_AUDIT.md`. All SI-D01–SI-D13 findings are complete; SI-D14 is closed. Consolidated Source Regression #2 passed **223/223** (run 50480503649; tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`).
+
+The static 28-tab reader/writer/consumer crosswalk and Progress Log/User Admin mutation recovery crosswalk are complete. User Admin multi-tab mutations now share a ScriptLock; last active trusted Administrator deletion, deactivation and demotion are blocked under that lock.
+
+**Next:** WP-SI02 — WBS & Database Structural Integrity — may begin under the approved six-package sequence. Its scope is field/header/relationship audit and classification only. No schema change, live spreadsheet modification, historical rewrite, deployment or merge is authorized; any schema proposal requires separate evidence and explicit approval.
+
+Live Sheets, Apps Script runtime, browser, identity/role, operational restore and production acceptance remain Pending User Acceptance, not passed by inference.
+
