@@ -5936,7 +5936,7 @@ function safePhase11Records_(sheetName) {
 function apiGetExecutiveDashboardData(activeProjectId) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   const ctx = assertPermission_('Projects', 'view', pid || null);
-  assertCompositeSourcePermissions_(ctx, ['Team_Workload', 'Progress', 'Weekly_Reports']);
+  assertCompositeSourcePermissions_(ctx, ['Team_Workload', 'Progress', 'Weekly_Reports', 'WBS_Schedule']);
 
   const projectsAll = safePhase11Records_(resolvePhase11TabName_('projects'));
   const visibleProjects = projectsAll.filter(p => {
@@ -5946,6 +5946,9 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   });
 
   const visibleIdSet = new Set(visibleProjects.map(p => String(p.Project_ID || '').trim()));
+  const dashboardMainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
+  const dashboardActivities = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
+  const dashboardTasks = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
 
   const workloadAll = safePhase11Records_(resolvePhase11TabName_('workload'))
     .filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()));
@@ -6040,8 +6043,21 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     portfolioBudget += budget;
     portfolioActual += actual;
 
-    // Executive progress must reflect the authoritative Project WBS roll-up, not the latest submitted Progress Log snapshot.
-    const latestProgress = Number(p.Overall_Actual_Progress) || 0;
+    // Executive progress is derived from effective WBS execution leaves, never from submitted Progress Log snapshots.
+    let progressSummary = null;
+    let progressError = '';
+    try {
+      const mains = dashboardMainWbs.filter(row => String(row.Project_ID || '').trim() === pId && !isTruthySheetFlag_(row.Is_Archived));
+      const activities = dashboardActivities.filter(row => String(row.Project_ID || '').trim() === pId && !isTruthySheetFlag_(row.Is_Archived));
+      const tasks = dashboardTasks.filter(row => String(row.Project_ID || '').trim() === pId && !isTruthySheetFlag_(row.Is_Archived));
+      const projection = buildProjectWbsProgressProjection_(p, mains, activities, tasks);
+      progressSummary = calculateProjectProgressSummaryFromProjection_(p, mains, activities, tasks, projection);
+      if (!progressSummary.available) progressError = progressSummary.reason || 'PROJECT_PROGRESS_UNAVAILABLE';
+    } catch (error) {
+      progressError = String(error && error.message || error);
+    }
+    const latestProgress = progressSummary && progressSummary.available ? progressSummary.overallActual : null;
+    const plannedProgress = progressSummary && progressSummary.available ? progressSummary.overallPlanned : null;
 
     return {
       Project_ID: pId,
@@ -6058,6 +6074,10 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Progress_Logs_Count: pProg.length,
       Weekly_Reports_Count: pWeek.length,
       Latest_Progress: latestProgress,
+      Planned_Progress: plannedProgress,
+      Progress_Data_Quality: progressSummary && progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
+      Progress_Unavailable_Reason: progressError,
+      Rollup_Weight_Basis: progressSummary && progressSummary.available ? progressSummary.rollupWeightBasis : getProjectRollupWeightBasis_(p),
       Overallocated_Resources: projOverloadCount[pId] || 0
     };
   });
@@ -6141,6 +6161,7 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
       : (focusProject.Committed_Available ? Number(focusProject.Committed_Amount).toFixed(2) : 'Unavailable')));
     lines.push('- Procurement Items: ' + (focusProject.Procurement_Count === null ? 'Restricted' : focusProject.Procurement_Count) +
       ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
+    lines.push('- Progress: ' + (focusProject.Latest_Progress === null ? 'Unavailable (' + focusProject.Progress_Unavailable_Reason + ')' : focusProject.Latest_Progress + '% actual / ' + focusProject.Planned_Progress + '% planned'));
     lines.push('- Over-Allocated Resources on Project: ' + focusProject.Overallocated_Resources);
     lines.push('');
   }
@@ -6150,7 +6171,7 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
     const spendText = r.Budget_Amount === null ? 'Spend: Restricted' : 'Spend: ' + r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2);
     const committedText = r.Budget_Amount === null ? 'Committed: Restricted' :
       (r.Committed_Available ? 'Committed: ' + Number(r.Committed_Amount).toFixed(2) : 'Committed: Unavailable');
-    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | ' + spendText + ' | ' + committedText + ' | Over-Alloc: ' + r.Overallocated_Resources);
+    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Progress: ' + (r.Latest_Progress === null ? 'Unavailable' : r.Latest_Progress + '%') + ' | ' + spendText + ' | ' + committedText + ' | Over-Alloc: ' + r.Overallocated_Resources);
   });
 
   if (overallocatedPeople.length) {
