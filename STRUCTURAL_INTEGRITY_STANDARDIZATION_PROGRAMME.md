@@ -374,3 +374,8 @@ This section supersedes the immediately preceding 873-ahead checkpoint. Fresh ve
 The latest review covers Executive Dashboard, Alert Thresholds, PMO Snapshot capture/read/calculation, module reports and scoped CSV export. SI-D03 is reconfirmed: Alert Thresholds reads Financial_Monitoring and Procurement_Logistics without their respective view checks; snapshot calculations inherit the endpoint. SI-D08 remains confirmed because Executive Dashboard does not return committed totals. New SI-D12 (Medium) records a project snapshot fallback that can replace a selected project's legitimate zero budget/actual with portfolio-wide totals.
 
 Module reports enforce dataset view permission and project scope; CSV exports use dataset export permissions and formula-injection mitigation. Weekly Report UI/API aliases remain mismatched. Defect total is 12 (1 Critical, 5 High, 5 Medium, 1 Low). WP-SI01 remains In Progress; no WP-SI02 work may begin before formal exit decision.
+
+
+## Composite endpoint permission conformance — 2026-12-19
+
+Added SI-D13 (High): composite Project/PMO read endpoints do not consistently apply source-module view permissions. The Executive Dashboard exposes workload-derived employee allocation details without Team_Workload.view; Alert Thresholds, Schedule Risk, Cross-Module Work and Project Overview similarly read selected source modules after Projects.view/privileged-role checks without a complete per-module gate. Individual Project Module Reports enforce module view. Live role rows remain uninspected. Defect register now has 13 findings (1 Critical, 6 High, 5 Medium, 1 Low). WP-SI01 remains In Progress.
