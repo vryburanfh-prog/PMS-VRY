@@ -2121,3 +2121,36 @@ Static inspection of current Code.gs and Security.gs confirms Users, Auth_Creden
 New mutation-path risk recorded: user create/update/deactivate/delete and password reset span Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs in multiple sequential writes. Script locks serialize selected operations but do not make these cross-tab sequences atomic; no complete compensating rollback path was found for the user create/update/delete sequences. These are source-level partial-state risks, not confirmation of live failures. The detailed flow and boundaries are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
 
 No app source, schema, live sheet or data was changed. No Apps Script runtime or live integration test was run. WP-SI01 remains In Progress; WP-SI02 remains Not Started. Existing historical Users acceptance cases remain open for final user-led verification.
+
+
+## Structural Integrity continuation — 2026-12-19 (authoritative current checkpoint)
+
+**Programme:** Milestone — Structural Integrity & Project Controls. The six-package scope remains fixed; WP-SI01 is In Progress and WP-SI02 through WP-SI06 remain Not Started. This current structural-integrity sequence supersedes older UX/WBS continuation prompts embedded in the historical session log; those entries are audit history, not the next-action authority for this milestone.
+
+- Repository: `vryburanfh-prog/PMS-VRY`.
+- Branch: `pms-modernization/workspace-actions-and-compact-forms` only. Paginated branch discovery returned exactly `main` and the approved branch; page two was empty.
+- Starting/current HEAD before this documentation checkpoint: `a3c2e936bb7963df99181669660796f534cae8eb` (2026-12-19T05:37:09Z).
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; approved branch is 792 ahead / 0 behind.
+- Re-read the mandatory status, UX, roadmap, handoff, continuation, programme and WP-SI01 audit documents before proceeding.
+
+### Work completed in this continuation
+
+1. Reconciled the current source against the WP-SI01 findings for Weekly Reports, Procurement/Financial, Project archive/restore, Project_Assignments, Import and Start Fresh.
+2. Confirmed Weekly Report UI sends `Ongoing_Tasks` / `Pending_Tasks`, while `apiSaveWeeklyReport()` reads `Ongoing_Activities` / `Pending_Activities`. Raw report retrieval returns physical records without aliases; list/edit/print UI reads the task-named keys. Current UI Ongoing/Pending narrative can therefore be lost at the API boundary and cannot be recovered by those consumers.
+3. Qualified the management-support finding: API record includes non-header `Management_Support_Needed`, but duplicates it into persisted `Management_Attention_Required`. Project Overview uses the canonical fallback; Weekly Reports UI does not. Do not state that management-support is wholly lost.
+4. Confirmed Phase 10 newer Procurement/Financial field consumers coexist with legacy Portfolio KPI consumers. Executive Dashboard and Alert Thresholds use Phase 10 fields; Portfolio uses `Logistics_Status`, `Approved_Budget`, and `Actual_Expenditure`. The source workbook layout and Phase 10 API contract remain incompatible.
+5. Confirmed archive precondition and state behavior: Project archive requires all child Module/Activity/Task records already archived; restore clears `Is_Archived` but sets `Project_Status='Active'` unconditionally. Previous Project_Status is not retained.
+6. Traced assignment synchronization and the Import/Start Fresh coverage/recovery boundaries. Import processes 25 configured tabs and has no compensating cross-tab rollback; Start Fresh clears 19 operational tabs and excludes three ancillary application-owned tabs.
+
+### Verification and limitations
+
+- Static source inspection only; no app code, schema headers, live Sheets or production data changed.
+- No Apps Script runtime, browser, live database, identity/role, import/reset, template-generation or deployment test was run.
+- No new CI run is claimed. Last schema regression evidence remains 8 passed / 0 failed on tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`; WBS Leaf Regression #107 remains 92 passed / 1 failed at the Task authorization test.
+- No PR, merge, paid service, new branch or main-branch change.
+
+### Next concrete actions
+
+1. Continue WP-SI01 by tracing Phase 10 permission/module-name parity and the remaining financial/procurement consumers, including PMO snapshot/digest, alert, executive, portfolio and report/export paths.
+2. Complete Project_Status archive/restore/filter policy and Project_Assignments reconciliation semantics; distinguish confirmed behavior from decisions requiring user policy.
+3. Finish the calculation/data-flow and mutation/recovery maps, then record WP-SI01 exit criteria and explicit disposition. Do not start WP-SI02 until WP-SI01 exit is documented.
