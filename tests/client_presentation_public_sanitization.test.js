@@ -117,6 +117,5 @@ test('public Presentation.html has no presenter-notes control or renderer', () =
 test('presentation scope options do not label blank-status legacy rows as published', () => {
   const scopeOptions = functionSource(code, 'apiGetPresentationScopeOptions', 'apiGenerateClientPresentation');
   assert.ok(scopeOptions.includes("String(d.Status || '').trim().toUpperCase() === 'PUBLISHED'"));
-  assert.doesNotMatch(scopeOptions, /Status \\|\\| 'PUBLISHED'/);
-  assert.doesNotMatch(scopeOptions, /Status \\|\\| 'PUBLISHED'/);
+  assert.equal(scopeOptions.includes("Status || 'PUBLISHED'"), false);
 });
