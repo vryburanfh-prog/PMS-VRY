@@ -363,3 +363,13 @@ Evidence: `WP-SI01_SI-D10_EFFECTIVE_PROGRESS_PARITY.md` and `WP-SI01_SI-D11_ORPH
 Latest passing CI: WBS Consumer Parity #6 (103/103), Project Progress Integrity #28 (12/12), Database Schema #106 (49/49), Composite Permission #25 (16/16).
 
 **Next approved sequence:** SI-D05, SI-D06, SI-D07 and SI-D08 together. SI-D04 and SI-D12 remain the final sequence. Do not skip ahead. WP-SI01 remains In Progress; live Sheets/runtime/browser acceptance and schema migrations remain excluded.
+
+## Execution checkpoint — SI-D04 source-level closeout (2026-12-19 09:50 UTC)
+
+SI-D04 is **Source-level implementation complete**. See `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md`.
+
+The Weekly Report server write path accepts legacy request aliases but writes canonical fields only. A shared canonical-first dual-read adapter is applied to the Weekly Reports API and Project Overview narrative source. UI submit, list/cards, edit, Project Overview, print and CSV export use canonical fields. Existing alias columns and historical values remain unchanged; no physical schema or historical data migration occurred. Pending Activities remains distinct from Next Steps.
+
+Passing CI at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`: Weekly Report Contract #5 (5/5), WBS Leaf #189 (95/95), WBS Consumer Parity #8 (102/102), Project Progress Integrity #33 (11/11), Database Schema #109 (48/48), Composite Permission #27 (15/15).
+
+**Superseding prior handoff notes:** The next approved work is **SI-D05 and SI-D06 together**, matching Section 4, step 5 of this plan. Do not bundle SI-D07/SI-D08 into the same slice; do not defer SI-D04, which is now complete. SI-D07 and SI-D12 remain later in the documented order. SI-D08 remains open and must be handled without bypassing its SI-D01 dependency. WP-SI01 remains In Progress. Runtime/browser/live Sheets acceptance, physical schema migration, deployment and merge remain excluded.
