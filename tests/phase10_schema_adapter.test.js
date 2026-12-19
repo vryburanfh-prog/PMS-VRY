@@ -915,3 +915,90 @@ test('downstream Phase 10 consumer readers serialize snapshots with the mutation
   const moduleReport = extractFunction(code, 'apiGetProjectModuleReportData');
   assert.match(moduleReport, /phase10Kind[\s\S]*?withPhase10MutationLock_/);
 });
+
+
+test('Phase 10 create compensates when insert persists then throws', () => {
+  const rows = [];
+  const globals = {
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => rows.map(row => Object.assign({}, row)),
+    deletePhase10RowByIdentity_: (tab, idColumn, id) => {
+      const matches = rows.filter(row => String(row[idColumn]) === String(id));
+      if (matches.length !== 1) throw new Error('identity is not unique');
+      rows.splice(rows.indexOf(matches[0]), 1);
+    }
+  };
+  const recover = loadFunction('recoverPhase10CreateWriteFailure_', globals);
+  rows.push({ Financial_ID: 'FIN-NEW', Project_ID: 'PRJ-1' });
+  assert.throws(() => recover('Financial_Monitoring', 'Financial_ID', 'FIN-NEW', 'Financial', new Error('write response lost')), /row was persisted; the new row was removed/);
+  assert.equal(rows.length, 0);
+});
+
+test('Phase 10 update compensates a partial write but preserves unexpected third-party values', () => {
+  const row = { Financial_ID: 'FIN-1', Budget_Amount: 200, Actual_Spend: 10 };
+  let updates = 0;
+  const globals = {
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => [Object.assign({}, row)],
+    updateRecordById_: (tab, idColumn, id, patch) => { updates++; Object.assign(row, patch); }
+  };
+  const recover = loadFunction('recoverPhase10UpdateWriteFailure_', globals);
+  assert.throws(() => recover('Financial_Monitoring', 'Financial_ID', 'FIN-1',
+    { Budget_Amount: 200, Actual_Spend: 15 },
+    { Budget_Amount: 100, Actual_Spend: 10 },
+    'Financial', new Error('write response lost')), /update was restored/);
+  assert.equal(row.Budget_Amount, 100);
+  assert.equal(row.Actual_Spend, 10);
+  assert.equal(updates, 1);
+
+  row.Budget_Amount = 250;
+  updates = 0;
+  assert.throws(() => recover('Financial_Monitoring', 'Financial_ID', 'FIN-1',
+    { Budget_Amount: 200, Actual_Spend: 15 },
+    { Budget_Amount: 100, Actual_Spend: 10 },
+    'Financial', new Error('concurrent external edit')), /unexpected value/);
+  assert.equal(row.Budget_Amount, 250);
+  assert.equal(updates, 0);
+});
+
+test('Phase 10 delete restores a row when deleteRow removes it and then throws', () => {
+  let rows = [];
+  const values = ['FIN-1', 'PRJ-1', 'Capex'];
+  const formulas = ['', '', ''];
+  const sheet = {
+    deleteRow: () => { rows = []; throw new Error('delete response lost'); },
+    insertRowBefore: () => { rows.push({ Financial_ID: '', Project_ID: '', Cost_Category: '' }); },
+    getRange: () => ({
+      setValues: data => {
+        rows[0] = { Financial_ID: data[0][0], Project_ID: data[0][1], Cost_Category: data[0][2] };
+      },
+      setFormula: () => {}
+    })
+  };
+  const globals = {
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => rows.map(row => Object.assign({}, row)),
+    restorePhase10DeletedRow_: (tab, index, rowValues, rowFormulas) => {
+      sheet.insertRowBefore(index);
+      sheet.getRange().setValues([rowValues]);
+      rowFormulas.forEach((formula, i) => { if (formula) sheet.getRange().setFormula(formula); });
+    }
+  };
+  const recover = loadFunction('recoverPhase10DeleteWriteFailure_', globals);
+  assert.throws(() => recover('Financial_Monitoring', 2, 'Financial_ID', 'FIN-1',
+    values, formulas, 'Financial', new Error('delete response lost')), /deletion was restored/);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].Financial_ID, 'FIN-1');
+});
+
+test('Phase 10 CRUD endpoints route primary write exceptions through compensation guards', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  for (const name of ['apiSaveProcurementItem', 'apiSaveFinancialItem']) {
+    const fn = extractFunction(code, name);
+    assert.match(fn, /recoverPhase10UpdateWriteFailure_/);
+    assert.match(fn, /recoverPhase10CreateWriteFailure_/);
+  }
+  for (const name of ['apiDeleteProcurementItem', 'apiDeleteFinancialItem']) {
+    assert.match(extractFunction(code, name), /recoverPhase10DeleteWriteFailure_/);
+  }
+});
