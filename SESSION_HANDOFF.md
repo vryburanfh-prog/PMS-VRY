@@ -1962,3 +1962,13 @@ The user explicitly approved both D17 and D18. Read `WP-SI02_EXIT_GATE_AUDIT.md`
 **Source/mock verification at checkpoint `606693af12dc5ecf1a526373c57b32ac4e19664d`:** WP-SI02 run 50493238453 (126/126); Database Import Preflight run 50493238509 (14/14); WP-SI01 Consolidated run 50493238477 (230/230); Project Progress/Client Presentation Security 50493238441; WBS Consumer Parity 50493238408; WBS Leaf 50493238375; Dependency/Archive Recovery 50493238366; Weekly Report Contract 50493238473 — all successful.
 
 No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps Script runtime, browser/identity acceptance, triggers, email, deployment or merge occurred. External/manual workbook consumers remain Unknown. Keep WP-SI02 In Progress and do not start WP-SI03 until a formal WP-SI02 exit decision or explicit sequence change. Continue on `pms-modernization/workspace-actions-and-compact-forms`, free tools only.
+
+
+
+## WP-SI02 consumer-integrity review update — 2026-12-19
+
+User confirmation received: no external Excel workbooks, no external scripts/automations, no external dashboards/reports, no manual copying/reporting, and no external use of workbook-only `Roles` / `Import_Export_History`; no additional details. Record as **user-confirmed: no known external consumers**.
+
+Bounded repository inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` covered `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `Security.gs`, `index.html`, and `Presentation.html`. Sheet I/O calls are server-side; HTML pages delegate to Apps Script APIs. No application read/write path for `Roles` or `Import_Export_History` was found. No live workbook, external account or external file was inspected.
+
+D17/D18 are already approved and implemented at source/mock level; do not repeat old handoff language that describes the 25-tab importer or SI02-F20 as outstanding. Next step: reconcile the WP-SI02 exit audit and issue a formal exit recommendation/decision. Do not start WP-SI03 until that decision is recorded.
