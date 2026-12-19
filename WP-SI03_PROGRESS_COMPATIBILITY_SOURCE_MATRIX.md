@@ -1,0 +1,117 @@
+# WP-SI03 — Progress Measurement Compatibility & Source Trace Matrix
+
+**Status:** Source-observed compatibility baseline; target policy approved  
+**Date:** 2026-12-19  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Related standard:** `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`
+
+## 1. Executive finding
+
+The current system has a functioning weighted WBS roll-up and a Task quantity-derived progress projection, but its single Project-level `Progress_Method` combines **how progress is measured** with **how child records are weighted**. The target architecture must separate these concerns without silently changing existing results.
+
+The current implementation is not yet the full hybrid model approved by the programme owner. In particular, it has no explicit per-execution measurement classification, no dedicated LOE classification, no first-class weighted-milestone earning rules, no complete time-phased PV model and no EV/AC-based EVM index calculation.
+
+## 2. Current Progress_Method source contract
+
+| Stored Project.Progress_Method | Current progress input | Current roll-up weight basis | Compatibility classification |
+|---|---|---|---|
+| Approved Activity Weights | Stored Task.Actual_Progress; Completed Task with 0% is promoted to 100% by the effective Task helper | Activity_Weight / WBS_Weight; non-positive/missing values fall back to 1 | Legacy default weighting mode |
+| Quantity-Based Accomplishment | Task Actual_Quantity / Target_Quantity when both are positive; otherwise falls back to stored Actual_Progress. Completed Task with 0% is promoted to 100% after quantity calculation | Target_Quantity where positive; otherwise Activity_Weight / WBS_Weight, then fallback 1 | Mixed measurement + weight mode |
+| Duration-Based Weighting | Stored Task.Actual_Progress; Completed Task with 0% is promoted to 100% | Baseline_Duration where positive; otherwise Activity_Weight / WBS_Weight, then fallback 1 | Duration is a weight basis, not elapsed-time progress or LOE |
+| Manually Approved WBS Weights | Stored Task.Actual_Progress; early return means Completed status does not independently promote zero progress to 100% | Explicit sibling allocation weights; Module weights and each child group must total 100% within tolerance | Manual allocation mode, not a distinct manual measurement approval workflow |
+
+Source locations: `Database.gs` functions `normalizeProgressMethod_`, `assertValidProgressMethod_`, `buildProjectWbsProgressProjection_`, `getEffectiveTaskActualProgress_`, `getEffectiveProgressWeightBasis_` and `recalculateProjectProgressEngine_`; `Code.gs` project create/update, Project Overview, Gantt and Progress Log APIs; `index.html` Project Register and Gantt method selectors.
+
+## 3. Existing calculation details and compatibility risks
+
+### 3.1 Measurement and weighting are coupled
+
+- Project-level `Progress_Method` is selected once per Project, not independently per Task/Activity execution leaf.
+- Quantity mode derives Task progress from quantity only when target and actual quantities are both positive. If either is zero/missing, stored `Actual_Progress` can become the effective progress instead. This permits mixed measurement inputs within a single Project mode.
+- Quantity mode also uses `Target_Quantity` as a roll-up weight basis for Tasks, while Module/Activity records lack equivalent quantity fields and fall back to WBS weights or the minimum-one basis.
+- Duration mode uses `Baseline_Duration` as a weighting basis; no elapsed/total duration formula was found in the current Task progress projection.
+- Manual WBS mode requires sibling allocation totals of 100% and calculates parent progress from stored child percentages. It does not provide a distinct evidence-based manual percentage review workflow for each execution leaf.
+
+### 3.2 Status and planned progress
+
+- Planned progress is read from persisted `Planned_Progress` values; no time-phased baseline curve or status-date calculation was established in the inspected roll-up engine.
+- In non-manual methods, a Task with Status Completed and effective progress 0 is treated as 100% by `getEffectiveTaskActualProgress_`.
+- In manual WBS mode the helper returns stored Task `Actual_Progress` before the Completed-status fallback, so Completed/0% remains 0% in the shared projection. This method-dependent status behavior needs an explicit rule and regression test.
+- Empty parents are not to be treated as automatically complete; current source includes explicit empty-parent behavior from the WBS leaf integrity work.
+
+### 3.3 Progress Updates / approval
+
+- `Progress_Updates` stores `Quantity_Accomplished`, `Reported_Progress_Pct`, `Log_Date`, target identifiers, submitter, approval status, approver and notes.
+- Submission currently coerces missing/invalid quantity and percentage inputs to 0; percentage is clamped to 0–100 rather than rejecting out-of-range values.
+- Submission is evidence-only. Only the separately permission-checked review endpoint applies an approved log.
+- Applying a Task log writes `Reported_Progress_Pct` to Task `Actual_Progress` and writes `Quantity_Accomplished` to `Actual_Quantity` only when quantity is positive. Activity-leaf quantity remains log evidence because Activity has no quantity fields.
+- Under Quantity-Based Accomplishment, the next derived Task projection may use quantity when both quantities are positive, otherwise the stored reported percentage fallback. This can blend two measurement methods and must be resolved by the target measurement-method contract.
+- The existing approval/idempotency/order/audit controls must be retained. No live log was inspected or changed.
+
+### 3.4 WBS ownership and existing physical fields
+
+| Record | Current relevant fields | Current capability / limitation |
+|---|---|---|
+| Project | Progress_Method, Overall_Planned_Progress, Overall_Actual_Progress, Approved_Budget, Contract_Value | One global legacy method; parent progress is derived; no time-phased PV fields |
+| Module | WBS_Weight, Baseline_Duration, Planned_Progress, Actual_Progress | No quantity/UOM or explicit measurement method |
+| Activity | WBS_Weight, Baseline_Duration, Planned_Progress, Actual_Progress | Leaf Activity can own progress when no active Tasks; no quantity/UOM or explicit measurement method |
+| Task | Activity_Weight, Target_Quantity, Actual_Quantity, Unit_Of_Measure, Baseline_Duration, Planned_Progress, Actual_Progress | Quantity fields exist; no explicit measurement method, milestone earning rule or LOE flag |
+| Progress_Updates | Quantity_Accomplished, Reported_Progress_Pct, Log_Date, Approval_Status, Approved_By, Notes | Supports evidence and approval but has no dedicated evidence URL/file reference or measurement-method snapshot |
+| Project_Baselines | Revision_Number, Approved_By, Approved_Date, Snapshot_JSON | Schedule/WBS baseline snapshot exists; confirm whether it freezes all progress weights and budgeted value needed by the target model |
+| Financial_Monitoring | Approved_Budget, Actual_Expenditure, Committed_Cost, Remaining_Budget, Forecast_Cost, Cost_Variance | Cost monitoring exists; not by itself time-phased PV/EV/AC EVM |
+
+Schema evidence: `DatabaseSchema.gs` ordered schema definitions for Projects, Module, Activity, Task, Progress_Updates, Project_Baselines and Financial_Monitoring.
+
+## 4. Target capability gap matrix
+
+| Capability | Existing support | Gap / required treatment |
+|---|---|---|
+| Quantity measurement | Task-level quantity fields and effective progress projection | Define strict input validation, no silent percent fallback, target revision control, and Activity-leaf strategy |
+| Weighted milestone | Child Tasks can carry weights and progress | Define explicit milestone earning rules and evidence; keep Project Milestones separate unless a proper WBS relationship is designed |
+| Manual assessed percentage | Stored Actual_Progress plus Progress_Updates approval | Add criteria/evidence/approval contract and preserve history; distinguish manual measurement from manual sibling weighting |
+| LOE | Baseline duration can be a roll-up weight | No LOE measurement classification or time-phased LOE rule; implement only as controlled exception |
+| Roll-up weighting | WBS_Weight, Activity_Weight, target quantity, baseline duration and minimum-one fallback | Separate weight basis from measurement method; freeze approved weights and prohibit mixed units in a denominator |
+| Planned progress | Persisted Planned_Progress fields | No established time-phased baseline progress curve/status-date calculation in current WBS roll-up |
+| EVM | Approved budget and financial actual/commitment/forecast fields | No verified time-phased PV/EV/AC calculation, SPI/CPI/SV/CV/EAC engine or consistent status-date contract |
+| LOE/discrete reporting | No explicit classification | Separate LOE from discrete work so it cannot hide discrete schedule slippage |
+| Audit/change control | Audit_Logs, Progress_Updates, Project_Baselines | Extend only through a compatible field/API design; baseline and weight revisions must be traceable |
+
+## 5. Required decisions already approved by programme owner
+
+The following target rules are approved and are not pending user confirmation:
+
+1. Quantity-based physical progress is the preferred default for measurable work.
+2. Weighted milestone/step measurement is used for staged work with pre-approved weights and evidence rules.
+3. Manual percentage is a controlled exception with criteria, status date, reason, evidence and approval.
+4. LOE is restricted to genuine time-phased support/management work and reported separately from discrete physical accomplishment.
+5. Measurement method and roll-up weight basis are separate concepts.
+6. Roll-up prefers comparable approved budgeted value, then planned labor hours/effort, then approved technical/resource weights, then justified relative WBS weights.
+7. Weights are frozen to an approved baseline and changed only through controlled revision.
+8. Parent progress is weighted from valid child records; Activity with active Tasks is Task-derived; Activity without active Tasks is the execution leaf.
+9. Planned progress, physical actual progress, schedule performance and EVM measures remain distinct.
+10. EVM labels are used only when PV, EV and AC are actually supported by consistent scope, currency, period, status date and baseline revision.
+
+## 6. Implementation design questions to resolve from source evidence
+
+These are technical design tasks, not requests for additional business approval:
+
+- Can existing `Activity_Weight` and `WBS_Weight` represent baseline budgeted-value shares without losing their current manual allocation meaning?
+- Which existing financial records can support actual cost by Project/WBS and by status date, and which are aggregate-only?
+- Can Project_Baselines snapshot all approved progress weight inputs, not only schedule fields?
+- What is the least disruptive way to assign a measurement method per execution leaf while retaining the legacy Project `Progress_Method` field?
+- For an Activity leaf, should quantity be supported through minimal Activity fields or should quantity-measured work require a Task record? Evaluate both against the approved Activity-as-leaf execution contract.
+- Can weighted milestones be represented as genuine child Tasks without misrepresenting the WBS or overloading the separate Project Milestones register?
+- How will LOE planned value be time-phased and reported separately?
+- Which report/export/Client Presentation consumers use stored Project/Module/Activity percentages versus the shared effective Task projection?
+
+## 7. Next source audit actions
+
+1. Trace Project Register method selector, create/update validation and method-change roll-up behavior.
+2. Trace all Task/Activity/Module create/update and Progress Log pathways for quantity/percentage input validation and persistence.
+3. Trace baseline capture/approval and whether it freezes progress weights and budgeted values.
+4. Trace Financial_Monitoring data model, writers, readers and date/WBS linkage; determine whether true EVM is currently possible.
+5. Trace every progress consumer: WBS schedule, Gantt, Project Overview, Portfolio, PMO summaries/snapshots, Weekly Reports, print/export and Client Presentation.
+6. Locate and inspect all relevant dependency-free test workflows/harnesses; define deterministic parity cases before source edits.
+7. Produce a minimal schema/API proposal and legacy compatibility table with explicit no-data-loss/no-reinterpretation rules.
+
+No application source or database schema changes are made by this audit document. No live Sheets, Apps Script runtime, browser, identity/role, deployment, merge or paid service test is claimed.
