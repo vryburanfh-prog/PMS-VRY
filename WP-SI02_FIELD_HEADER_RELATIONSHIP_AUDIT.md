@@ -59,6 +59,30 @@ Tab coverage:
 
 The shared 27 tabs have matching per-tab header counts against the manifest. The total-count difference is explained by the sample's two workbook-only tabs (4 + 12 headers) and its absence of optional `PMO_Snapshots` (13 headers): 421 + 4 + 12 − 13 = 424. **Exact ordered header-name comparison for every shared tab remains an explicit WP-SI02 check**; matching counts alone do not prove exact label/order parity.
 
+
+
+## 3.3 Exact ordered-header reconciliation and sample type/format findings
+
+The workbook's first-row header arrays were compared in physical order with the current `DatabaseSchema.gs` manifest:
+
+- 27 shared tabs compared, 408 headers total.
+- **Zero ordered header-name mismatches** across those shared tabs.
+- `PMO_Snapshots` is the only manifest tab absent from the sample and is explicitly optional/lazy-created.
+- `Roles` and `Import_Export_History` are the only sample tabs outside the manifest.
+- Manifest/sample header arithmetic reconciles: 421 − 13 + 4 + 12 = 424.
+
+This closes the sample-vs-manifest header-label/order comparison for the supplied workbook only. It does not validate the active bound spreadsheet or live headers.
+
+A structural type/format scan of populated sample cells identified:
+
+| Field | Sample observation | Source contract | Disposition |
+|---|---|---|---|
+| `Projects.WBS_Hierarchy_Depth` | Three populated cells: two are parsed as date-typed values with a date/time number format; one is numeric with General format. | Current server code treats this as a numeric 1–3 configuration and uses numeric threshold checks; blank values are defaulted to 2 by the legacy migration. | Confirmed sample type/format inconsistency. Determine whether this is only cell formatting or a stored-type mismatch. Do not infer live impact or rewrite the sample/live workbook. |
+| `System_Settings.Setting_Value` | Populated sample values include both text and boolean types. | Generic key/value store; the schema has no per-key value-type metadata. | Uncertain typed-setting contract. Determine whether heterogeneous values are intentional and document parsing per setting key. |
+| `Deliverables.Revision_Number` | Sample values include text and numeric types. | Current Project Controls UI declares this field as text (placeholder `Rev 0`), so mixed values may be intentional revision labels. | Operational text candidate; preserve textual compatibility and do not coerce to numeric without evidence. |
+
+The workbook has no formula cells, hidden worksheets, defined names or external links; three data-validation rules were found (two on `Projects`, one on `Schedule_Dependencies`). These are properties of the supplied sample only.
+
 ## 4. First field-level source observations
 
 These are preliminary classifications or candidate classifications, not deletion decisions.
@@ -69,7 +93,7 @@ These are preliminary classifications or candidate classifications, not deletion
 | `Project_ID` across project-owned tables | Essential | Used for project scoping, ownership checks, access control and parent association. | Identify which ancillary/snapshot contexts intentionally allow blank project scope. |
 | `Projects.Overall_Planned_Progress`, `Projects.Overall_Actual_Progress` | Derived | SI-D02 makes these WBS-derived outputs; Project Register direct writes are rejected. | Confirm all remaining readers and historical/report snapshot semantics. |
 | `Task.Target_Quantity`, `Task.Actual_Quantity`, `Task.Unit_Of_Measure` | Operational | Quantity-based progress and task execution inputs. | Confirm numeric bounds, zero/blank behavior and units consistency across forms, API and imports. |
-| `Task.Sub_Sub_WBS_ID` | Uncertain; candidate for Unused | Static literal search found no reference outside `DatabaseSchema.gs` across current application source and regression tests. | Check dynamic/property-name use, historical/import/export/external consumers and prior hierarchy compatibility. Do not remove. |
+| `Task.Sub_Sub_WBS_ID` | Historical + Compatibility; current-use status Uncertain | Static literal search found no reference outside `DatabaseSchema.gs` across current application source and regression tests. However, the supplied sample's `Audit_Logs` before/after JSON snapshots retain this property in historical WBS records. | Check dynamic/property-name use, audit-retention requirements, import/export and external consumers. It is not an Unused/deletion candidate while historical audit snapshots retain it. |
 | `Projects.WBS_Hierarchy_Depth` | Operational / Uncertain semantics | Created with a 1–3 clamp; defaulted to 2 by legacy migration; Module/Activity creation checks use it. | Reconcile meaning with the approved four-node hierarchy and direct Module→Task path; no behavior change in this audit. |
 | `Module.Parent_WBS_ID`, `Activity.Parent_WBS_ID` | Compatibility / Derived candidate | Current save builders set Module parent blank and Activity parent from `Parent_Main_WBS_ID`; the explicit relationship field remains `Activity.Parent_Main_WBS_ID`. | Trace all consumers and any external generic WBS integrations before final classification. |
 | `Schedule_Dependencies` relation fields | Essential | SI-D05 makes this table authoritative for Task predecessor relations; Task predecessor columns are compatibility mirrors. | Confirm all edge cardinality, ID, project-scope and active/archive constraints. |
@@ -98,11 +122,13 @@ These are preliminary classifications or candidate classifications, not deletion
 
 This is a source-observed relationship map, not a declaration that every field is required or that live records satisfy the links.
 
-## 6. Static reference scan
+## 6. Static reference scan and historical evidence
 
 A literal field-name scan across the current application source and regression tests (Code.gs, Database.gs, Security.gs, index.html, Presentation.html and ten test files), excluding the schema declaration itself, found one manifest field with no literal source/test reference: `Task.Sub_Sub_WBS_ID`.
 
-This scan cannot detect every dynamic property access, generic serialization, external spreadsheet formula, Apps Script property lookup, manual user, or third-party integration. The field therefore remains **Uncertain**, not approved Unused or Redundant.
+The sample workbook's `Audit_Logs` historical before/after JSON snapshots nevertheless retain `Sub_Sub_WBS_ID` in prior WBS record images. This is direct evidence of historical/audit compatibility, even though no current literal source consumer was found. The field must remain classified **Historical + Compatibility; current-use status Uncertain**. It is not an approved Unused or Redundant field.
+
+This scan cannot detect every dynamic property access, generic serialization, external spreadsheet formula, Apps Script property lookup, manual user, or third-party integration.
 
 ## 7. WP-SI02 work sequence
 
@@ -125,4 +151,4 @@ This scan cannot detect every dynamic property access, generic serialization, ex
 
 ## 9. Next concrete action
 
-Complete the exact ordered-header comparison and start the 421-field inventory with the WBS core tables (`Projects`, `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates`, `Project_Baselines`). Keep every ambiguous field classified as Uncertain until its source and compatibility evidence is complete.
+The exact ordered-header comparison is complete for the supplied sample. Start the 421-field inventory with the WBS core tables (`Projects`, `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates`, `Project_Baselines`). Keep every ambiguous field classified as Uncertain until its source and compatibility evidence is complete.
