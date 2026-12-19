@@ -4197,6 +4197,7 @@ function summarizePhase10ProcurementStatus_(records, availableHeaders) {
  * Fetches project-scoped Procurement & Logistics records and Financial Monitoring
  * records, plus variance and budget burn summaries.
  */
+/** Fetches project-scoped Procurement and Financial records with schema compatibility diagnostics. */
 function apiGetProcurementFinancialData(projectId) {
   return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
@@ -4640,6 +4641,7 @@ function safePhase11Records_(sheetName) {
   }
 }
 
+/** Builds the Executive Portfolio Dashboard roll-up and permission-scoped audit payload. */
 function apiGetExecutiveDashboardData(activeProjectId) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   const ctx = assertPermission_('Projects', 'view', pid || null);
@@ -4869,6 +4871,7 @@ function isPhase12AdminCtx_(ctx) {
 /**
  * Returns role permission entries and user access mappings for administrators.
  */
+/** Returns role permission entries and user access mappings for authorized administrators. */
 function apiGetRoleAccessAdminData(projectId) {
   const pid = projectId ? String(projectId).trim() : '';
   const ctx = assertPermission_('Projects', 'view', pid || null);
@@ -5022,6 +5025,7 @@ function safePhase14Rows_(sheetName) {
   }
 }
 
+/** Evaluates resource allocation, financial burn, and procurement/logistics alert thresholds. */
 function apiGetAlertThresholdsData(activeProjectId, options) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
