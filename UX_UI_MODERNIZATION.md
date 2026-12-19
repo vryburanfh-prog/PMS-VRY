@@ -1010,3 +1010,9 @@ Weekly Report form submission, cards, editing, Project Overview narrative, print
 - Project restore uses the pre-archive Project_Status from audit history. The UI asks the user to select a status only when an older archived Project has no recoverable audit status, and validates the server's returned status before refreshing.
 - These are source-level UI/API changes only; browser/runtime acceptance remains pending.
 
+## SI-D07 Database Transfer UI safety update — 2026-12-19
+
+The Database Transfer UI now shows the exact configured import table coverage and source row counts before confirmation, explicitly warns that all 25 configured core tables include user/authentication/permission/assignment/settings/audit records, and identifies the three optional ancillary plus two workbook-only exclusions. It warns that import is sequential/non-atomic and forbids blind retry after an uncertain outcome.
+
+The uncertain-state message now shows the exact completed and attempted tables, persistence stage, backup link/ID, and whether the partial-failure Audit_Logs entry was written. If journaling failed, the Administrator is told to verify Audit_Logs manually. This is source-level UI work only; no live import, restore, browser acceptance, or Apps Script runtime test was performed.
+
