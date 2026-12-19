@@ -328,3 +328,8 @@ Source trace confirms the approved separation: Progress Log submission is eviden
 ## Gantt / baseline / dependency source map — 2026-12-19
 
 Gantt reads active WBS records, active Schedule_Dependencies and saved baseline snapshots. Baselines are revisioned immutable JSON snapshots; Gantt uses them for baseline date comparison only. Quick Gantt edits write authoritative Task records then recalculate through the same WBS/Project engine. Schedule dependencies have two persisted representations (Task predecessor fields and Schedule_Dependencies); the Task save path synchronizes them, but multi-write partial failures can leave them temporarily divergent. Stage-aware audit breadcrumbs capture the Task/dependency state; no automatic transaction or general repair endpoint was identified. Detailed trace is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
+
+
+## Project progress second-writer finding — 2026-12-19
+
+Project Register currently permits direct edits to Projects.Overall_Planned_Progress and Projects.Overall_Actual_Progress. The API writes these values without invoking the WBS engine unless Progress_Method changes and lacks server-side range validation. Multiple downstream consumers then treat these stored fields as current Project progress. This is a high-priority source-of-truth breach against the approved single WBS roll-up contract. Decide read-only presentation versus an explicitly governed override before correction; no change made.
