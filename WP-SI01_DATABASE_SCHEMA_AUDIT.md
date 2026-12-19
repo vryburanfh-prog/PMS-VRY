@@ -213,3 +213,45 @@ By contrast:
 Database Schema Regression run #19, run ID `50432857138`, commit `27110a767e24b336f7c9e40af9d5bf1881aba5ba`: **7 passed / 0 failed**. The additional test now compares all 25 `DB_CONFIG.TABS` names against the schema and verifies that the three Phase 18/19/22 ancillary header arrays and the two authentication header arrays match the manifest exactly. The workflow now also triggers when `Code.gs` or `Security.gs` changes.
 
 This remains static Node.js test evidence. It does not exercise Apps Script services, create a Google Sheet, or validate live database behavior.
+
+
+## 14. Critical Phase 10 Procurement / Financial field-contract conflicts
+
+The sample workbook's `Procurement_Logistics` and `Financial_Monitoring` headers do not match the Phase 10 record builders or UI payloads. The conflict is not merely a few unused columns; the two sets of fields describe materially different record contracts.
+
+### Procurement_Logistics
+
+**Workbook contract (17 headers):** `Procurement_ID`, `Project_ID`, `Related_Main_WBS_ID`, `Related_Sub_WBS_ID`, `Item_Description`, `Item_Category`, `Supplier_Or_Vendor`, `Purchase_Order_Number`, `Required_Quantity`, `Ordered_Quantity`, `Delivered_Quantity`, `Outstanding_Quantity`, `Manufacturing_Status`, `Expected_Delivery_Date`, `Actual_Delivery_Date`, `Logistics_Status`, `Remarks`.
+
+**Phase 10 API/UI contract (12 fields):** `Procurement_ID`, `Project_ID`, `Main_WBS_ID`, `PO_Or_Reference`, `Item_Description`, `Vendor_Or_Carrier`, `Quantity`, `Unit_Cost`, `Total_Cost`, `Expected_Delivery_Date`, `Delivery_Status`, `Remarks`.
+
+Only five fields are shared exactly. The API/UI uses `Main_WBS_ID`, `PO_Or_Reference`, `Vendor_Or_Carrier`, `Quantity`, `Unit_Cost`, `Total_Cost`, and `Delivery_Status`, which are absent from the workbook. The workbook's supplier, PO, quantity-stage, manufacturing and logistics fields are not represented by the Phase 10 form/API contract.
+
+### Financial_Monitoring
+
+**Workbook contract (12 headers):** `Financial_Record_ID`, `Project_ID`, `Budget_Category`, `Approved_Budget`, `Actual_Expenditure`, `Committed_Cost`, `Remaining_Budget`, `Forecast_Cost`, `Cost_Variance`, `Payment_Milestone`, `Payment_Status`, `Remarks`.
+
+**Phase 10 API/UI contract (10 fields):** `Financial_ID`, `Project_ID`, `Main_WBS_ID`, `Cost_Category`, `Line_Item_Description`, `Budget_Amount`, `Committed_Amount`, `Actual_Spend`, `Financial_Status`, `Remarks`.
+
+Only `Project_ID` and `Remarks` are shared exactly. The Phase 10 API/UI expects a different identifier, WBS link, cost classification, line-item description, and budget/commitment/actual/status fields.
+
+### Conflicting consumers
+
+- Phase 10 `apiSaveProcurementItem()`, `apiSaveFinancialItem()`, `apiGetProcurementFinancialData()`, and the matching `index.html` forms use the Phase 10 contract.
+- Portfolio/summary paths also read legacy workbook-style fields: `Logistics_Status`, `Approved_Budget`, and `Actual_Expenditure`.
+- The generic persistence layer maps record object keys to existing physical headers. Unknown object keys are not persisted.
+- With the workbook headers, Phase 10 Financial writes cannot persist `Financial_ID`; later lookup/update/delete code searches by `Financial_ID`. Procurement's `Procurement_ID` is shared, but several fields needed by its form, list and totals are not persisted.
+- Therefore the current workbook-derived header manifest is **not safe as an operational template** for these modules until the conflicting contracts are reconciled. This is a source-level compatibility defect candidate; live runtime behavior has not been exercised.
+
+### Safety response
+
+- Added `PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false`.
+- The PMO Tools `apiCreateDatabaseTemplateCopy()` now refuses to create a template while WP-SI01 field/API contract reconciliation is incomplete. The UI displays the server error. No spreadsheet is created.
+- The internal generator helper remains covered by unit tests, but the user-facing PMO Tools endpoint is gated.
+- No physical database headers or source record builders were changed. No alias columns were appended, and no old fields were removed.
+
+### Additional candidate mismatch
+
+The Users record builders and response objects also include `Role_ID` and `Department_Or_Team`, while the workbook Users headers contain `Role_Name` and `Department`. These appear to be compatibility aliases/fallbacks, but their intended persistence and retirement policy must be verified. The Task header `Sub_Sub_WBS_ID` and Weekly_Reports header `Management_Support_Required` had no direct references in the reviewed source scan; treat them as compatibility/unused-field candidates, not confirmed deletions.
+
+**Resolution required:** establish one canonical procurement and financial record contract, then explicitly map/retain legacy fields for all consumers and imports. Do not add columns, rename fields, delete legacy data, or migrate the live database until a complete reader/writer/UI/report/import impact matrix and separate schema-change approval are recorded.
