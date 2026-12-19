@@ -3180,3 +3180,14 @@ User approval received for the complete D01–D16 remediation decision package. 
 
 WP-SI02 remains In Progress. D10 is partial: the existing 25-table import is not a full 28-tab restore. External/manual workbook consumers remain uncertain. SI02-F20 is outside approved D01–D16 and remains deferred. No live Sheet/runtime/browser/identity, email, trigger, backup/import/restore/Start Fresh, deployment, merge, paid service or destructive test occurred.
 
+## WP-SI02 full source regression rerun — 2026-12-19
+
+The final reruns completed successfully:
+- WP-SI01 Consolidated Source Regression: run `50490145974`, success.
+- Project Progress and Client Presentation Security Regression: run `50490146021`, success.
+- WP-SI02 Source Integrity Regression: run `50489830696`, success.
+
+The earlier mock failures were corrected; both previously failing workflows now pass. This closes the outstanding source/mock cross-suite rerun gate. It does not constitute live Sheet, Apps Script runtime, browser, identity or production acceptance.
+
+**Next:** continue the residual WP-SI02 review: external/manual workbook consumer uncertainty, D10 full 28-tab restore design gap, and deferred SI02-F20. Do not silently expand approved D01–D16 scope.
+
