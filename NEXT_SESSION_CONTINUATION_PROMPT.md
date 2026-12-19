@@ -1134,3 +1134,14 @@ Gantt can render or attach Tasks with invalid/mismatched Activity references tha
 ## Superseding final checkpoint — 2026-12-19
 
 This section supersedes the immediately preceding 873-ahead checkpoint. Fresh verification before this update found commit `4e129b41231dc9ab7e5a4c3fde239a305f8e473b`, branch **878 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`, and only the two expected branches after full pagination. Defect register is SI-D01–SI-D11 (one Critical, five High, four Medium, one Low). SI-D10 and SI-D11 are both high-priority progress display/hierarchy conformance findings. WP-SI01 remains In Progress and not ready to close.
+
+
+## Superseding continuation checkpoint — 2026-12-19
+
+Continue WP-SI01 only. Re-read all tracking documents and consolidated defect register before work. Approved repo/branch remain `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; latest verified HEAD `5657087256414efafcd72f4e8955ef6dcbd5004a`; main baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; 883 ahead / 0 behind. Full branch pagination returned only main and the approved branch.
+
+Defect register is SI-D01–SI-D12 (1 Critical, 5 High, 5 Medium, 1 Low). SI-D12: in `computePhase19CurrentMetrics_(pid)`, the fallback condition `!pid || (budget === 0 && actual === 0 && execData.summary)` can replace a selected project's legitimate zero budget/actual with portfolio totals. SI-D08 separately records missing committed totals from Executive Dashboard outputs. SI-D03 remains Alert Thresholds missing Financial_Monitoring.view and Procurement_Logistics.view checks; SI-D04 Weekly Report UI/API alias mismatch.
+
+Recent completed review: Executive Dashboard permission gating, Alert Thresholds, PMO Snapshot read/capture/calculation, Project Module Report authorization/project scoping, scoped CSV export permissions and formula-injection handling. Reports/CSV did not yield another confirmed defect in this pass.
+
+Next work: finish any remaining source consumer and mutation/recovery coverage; document safe reconciliation/policy options and unresolved decisions; then prepare a formal WP-SI01 exit recommendation. Do not begin WP-SI02 before the exit decision. Do not modify application code/schema, live data, deployment or main; retain the user's final-stage browser/runtime/live Sheets/identity/role acceptance boundary.
