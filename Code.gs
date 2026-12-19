@@ -3779,12 +3779,11 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
   }
 
   const logDate = String(payload.Log_Date || '').trim() || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const qtyDone = payload.Quantity_Accomplished !== '' && payload.Quantity_Accomplished !== undefined
-    ? Number(payload.Quantity_Accomplished) || 0
-    : 0;
-  const pctVal = payload.Reported_Progress_Pct !== '' && payload.Reported_Progress_Pct !== undefined
-    ? Math.min(100, Math.max(0, Number(payload.Reported_Progress_Pct) || 0))
-    : 0;
+  const rawQuantity = payload.Quantity_Accomplished;
+  const rawReportedPercent = payload.Reported_Progress_Pct;
+  let qtyDone = rawQuantity !== '' && rawQuantity !== undefined ? Number(rawQuantity) : 0;
+  let pctVal = rawReportedPercent !== '' && rawReportedPercent !== undefined
+    ? Math.min(100, Math.max(0, Number(rawReportedPercent) || 0)) : 0;
 
   let progressActivity = null;
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Progress Main WBS');
@@ -3833,6 +3832,33 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     if (['Completed', 'Closed'].indexOf(String(progressActivity.Status || '').trim()) !== -1 || Number(progressActivity.Actual_Progress || 0) >= 100) throw new Error('Completed activities cannot be selected for a new Daily Progress Log.');
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
   }
+  const evidenceReference = String(payload.Evidence_Reference || (existing && existing.Evidence_Reference) || '').trim();
+  const measurementTarget = progressActivity || progressSub;
+  if (measurementTarget) {
+    const targetType = progressActivity ? 'TASK' : 'ACTIVITY';
+    const measurementMethod = getProgressMeasurementMethod_(measurementTarget);
+    if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY) {
+      if (rawQuantity === '' || rawQuantity === undefined || !Number.isFinite(Number(rawQuantity)) || Number(rawQuantity) < 0) {
+        throw new Error('Quantity-based Progress Logs require a finite, non-negative cumulative Quantity Accomplished value.');
+      }
+      qtyDone = Number(rawQuantity);
+      const quantityCheck = validateProgressMeasurement_(Object.assign({}, measurementTarget, { Actual_Quantity: qtyDone }), targetType);
+      if (!quantityCheck.valid) throw new Error(quantityCheck.message);
+      pctVal = quantityCheck.progress;
+    } else if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL || measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE) {
+      if (rawReportedPercent === '' || rawReportedPercent === undefined || !Number.isFinite(Number(rawReportedPercent))) {
+        throw new Error('This progress measurement method requires an explicit numeric reported percentage.');
+      }
+      pctVal = Number(rawReportedPercent);
+      const check = validateProgressMeasurement_(Object.assign({}, measurementTarget, { Actual_Progress: pctVal }), targetType, {
+        requireEvidence: true, evidenceReference: evidenceReference, notes: payload.Notes,
+        evidenceSubmitted: Boolean(evidenceReference || String(payload.Notes || '').trim())
+      });
+      if (!check.valid) throw new Error(check.message);
+    } else if (measurementMethod !== PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) {
+      throw new Error('The selected progress measurement method is not available for Progress Log submission.');
+    }
+  }
   const statusVal = isTeamMember ? (existing ? String(existing.Approval_Status || 'Submitted') : 'Submitted') : String(payload.Approval_Status || (existing ? existing.Approval_Status : 'Submitted')).trim();
   if (statusVal === 'Approved' || statusVal === 'Rejected') {
     assertPermission_('Progress', 'approve', pid);
@@ -3853,7 +3879,8 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     Submitted_By_Email: isTeamMember ? ctx.email : String((existing && existing.Submitted_By_Email) || payload.Submitted_By_Email || '').trim().toLowerCase(),
     Approval_Status: statusVal,
     Approved_By: statusVal === 'Approved' ? (ctx.user.fullName + ' (' + ctx.user.email + ')') : String(payload.Approved_By || '').trim(),
-    Notes: String(payload.Notes || '').trim()
+    Notes: String(payload.Notes || '').trim(),
+    Evidence_Reference: evidenceReference
   };
 
   let prevClean = null;
