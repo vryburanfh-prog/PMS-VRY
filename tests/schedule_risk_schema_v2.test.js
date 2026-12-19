@@ -106,7 +106,7 @@ test('Schedule Risk fails visibly for invalid populated dates and unavailable re
     Activity: [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Task_Name: 'Invalid date', Baseline_Finish_Date: 'not-a-date', Status: 'In Progress' }],
     Task: [], Milestones: [], Deliverables: [], Permits: []
   });
-  assert.throws(() => invalid('P1'), /invalid populated date.*Activity\.Forecast_Finish_Date/i);
+  assert.throws(() => invalid('P1'), /invalid populated date.*Activity\.Baseline_Finish_Date/i);
   const unavailable = loadFunction('safePhase15Rows_', {
     getMasterSpreadsheet_: () => ({ getSheetByName: () => null }),
     getTableRecords_: () => []
