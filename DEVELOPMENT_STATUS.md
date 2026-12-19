@@ -2289,3 +2289,11 @@ Browser acceptance, Apps Script runtime, live Sheets, Google identity/roles and 
 - Defect register now includes **SI-D01–SI-D10**. New SI-D10 records Quantity-Based Task progress display divergence: server roll-up derives actual progress from quantities, but Project Overview and Gantt display the unchanged stored Task Actual_Progress; Project Overview also omits the engine's minimum weight fallback for zero-basis rows.
 - Consolidated register: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
 - WP-SI01 remains In Progress and not ready to close. No application source/schema changes, CI run, live Sheet, runtime, import/reset, deployment, merge or production mutation in this documentation-only continuation.
+
+
+### Gantt orphan hierarchy conformance finding — 2026-12-19
+
+- Confirmed server roll-up excludes nonblank missing/archived/mismatched Task Activity references as orphans.
+- Gantt attaches by Sub_WBS_ID without validating the Task's Main_WBS_ID against the Activity parent and can render an invalid nonblank Sub_WBS_ID Task as an unlinked/direct Module Task with assigned weight.
+- This can display work in Gantt that is excluded from Project roll-up or place it under the wrong parent. Engine orphan IDs are not surfaced as a Gantt warning.
+- Added SI-D11 to the consolidated defect register. No code/data changed.
