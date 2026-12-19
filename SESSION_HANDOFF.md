@@ -1894,3 +1894,13 @@ It covers Project→Module→Activity→Task, direct Module→Task, Schedule_Dep
 
 **Still open:** complete every remaining field writer/reader and external/manual consumer trace; reconcile the matrix against all import/export/backup/restore/report/JSON snapshot paths; consolidate source findings into a remediation decision package. Do not implement code/schema changes until decisions are explicitly approved.
 
+## WP-SI02 report / schedule-risk audit checkpoint — 2026-12-19
+
+Added `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
+**New priority finding:** Schedule Risk uses date/status field names that do not match the schema-v2 contracts for Activity, Milestones, Deliverables and Permits; it does not read the Task table. This can hide due/overdue records and Task deadlines. Procurement Alert Thresholds uses Delivery_Status while the schema retains distinct Manufacturing_Status and Logistics_Status. Do not infer a mapping.
+
+Phase 11/14/15/18/19/12 safe readers convert read/schema failures into empty arrays, so dashboards/alerts/digests may report clean zero counts when source data is unavailable. Project Overview and Portfolio use current field names and generally propagate errors.
+
+**Next:** consolidate all WP-SI02 findings into a defect-to-field-to-consumer register and draft evidence-backed decisions. No code/schema changes until approved.
+
