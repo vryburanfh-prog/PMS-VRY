@@ -2968,3 +2968,11 @@ First-pass source-backed field contracts now cover **12 of 28 manifest tabs / 20
 Confirmed findings: Users.Assigned_Project_IDs is legacy compatibility; Project_Assignments contains unresolved paired role/status/timestamp fields; Role_ID and Department_Or_Team are API aliases, not physical Users headers; Auth_Credentials/Auth_Sessions contain sensitive verifier fields whose values were not reproduced; Role_Permissions is capped by server ceilings, Task is canonical and Client_Presentation_Export default-deny. User deletion was source-inspected only, not executed.
 
 WP-SI02 remains In Progress. Remaining scope: 16 tabs / 221 fields. Next: Project Controls, reporting, finance/procurement and ancillary tabs. No live account, role, credential, session or Sheet operation occurred.
+
+## WP-SI02 Project Controls/workload inventory checkpoint — 2026-12-19
+
+First-pass field inventory now covers **20 of 28 manifest tabs / 314 of 421 fields**. New document `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md` covers Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Approvals and Team_Workload (114 fields).
+
+Confirmed source-level findings for later remediation consideration: generic Project Controls save does not validate WBS references or enforce UI-required/enum/date/numeric rules; invalid Risk Probability/Impact falls back to 3; Team_Workload save does not validate WBS parent chains and accepts per-row allocation above 100; Project Controls/Team_Workload deletion is physical with Audit_Logs before-image. No code fix was implemented.
+
+Remaining: 8 tabs / 107 fields — Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots. WP-SI02 remains In Progress.
