@@ -1237,3 +1237,13 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - This does not provide ACID semantics or serialize manual/external spreadsheet edits. Live Sheets, Apps Script runtime, browser, and operational acceptance remain untested.
 
 **Disposition:** SI-D01 remains In Progress; WP-SI01 remains In Progress. SI-D02–SI-D06 remain Not Started. **Next:** final SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`; do not begin SI-D02.
+
+## SI-D01 source closeout; SI-D03/SI-D13 active — 2026-12-19
+
+- SI-D01 source-level implementation is complete under the approved preserve-rather-than-guess mapping policy. See `WP-SI01_SI-D01_CANONICAL_MAPPING.md`; live acceptance and schema migration remain separately gated.
+- SI-D03 now checks source-module view permissions for workload, finance and procurement before Alert Thresholds reads.
+- SI-D13 adds a shared source-module guard to Project Overview, Portfolio, Executive Dashboard, Schedule Risk, Cross-Module Work, Project Reference Names and Escalations. Financial/procurement KPI values are null/Restricted when the caller lacks those permissions.
+- Client presentation now has a distinct `Client_Presentation_Export` permission. It is default-deny for every role (including Administrator) until explicit view/export grants are set in `Role_Permissions`; generation also checks the selected source modules. No live role permission data was changed.
+- Validation: Composite Permission Regression #3 7/7; Database Schema Regression #82 48/48; WBS Leaf Regression #148 93/93.
+
+**Next work:** SI-D03/SI-D13 negative integration coverage for Digest/Escalation/Snapshot and UI restricted states. SI-D02 remains Not Started. WP-SI01 remains In Progress.
