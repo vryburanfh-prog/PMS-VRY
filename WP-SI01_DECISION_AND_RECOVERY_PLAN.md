@@ -94,3 +94,12 @@ The following is a review matrix, not an approved permission policy. "Current gu
 **Default proposed rule:** primary purpose module permission does not automatically grant unrestricted access to every cross-module source. For each endpoint, choose one of: (a) source-module view permission required; (b) explicitly approved aggregate-only output with a fixed allowlist of fields; or (c) a separately authorized export/disclosure permission. Do not use privileged role or Projects.view/edit alone as an implicit substitute.
 
 Add negative tests per source module and endpoint, including downstream Digest, Escalations and Snapshot paths. Test project-assigned and global viewers, and assert that denied source modules leak neither records nor derived counts/alerts.
+
+
+## 8. Task permission key reconciliation — SI-D14 proposal
+
+| Current contract | Proposed canonical contract | Required tests |
+|---|---|---|
+| API save authorization and UI capability flags request `Task`, which is absent from `SYSTEM_MODULES`. The role policy defines `Schedule_Activities`. | Treat `Task` as a legacy alias of `Schedule_Activities` at a single server-side normalization boundary, or replace all consumers with `Schedule_Activities`. Prefer one canonical key and avoid adding a second permission module. | For Administrator, Project Director, Project Manager, Assistant Project Manager, Management and Project Team Member: verify effective capability flags; verify role ceilings (Management read-only; Team Member create/edit subject to ownership; privileged roles according to ceiling); verify server-side create/edit accepts only permitted actions; verify denied role/action combinations remain denied. Add a static assertion that every module string passed to assertPermission_ or read from ctx.permissions resolves to SYSTEM_MODULES or a documented alias. |
+
+**Approval gate:** confirm that the existing `Schedule_Activities` permission is the intended authorization for Task records. This is a policy mapping decision; no code or Role_Permissions rows are changed by this audit.
