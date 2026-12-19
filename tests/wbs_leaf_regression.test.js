@@ -1713,6 +1713,64 @@ test('automatic weighting methods preserve their distinct bases and legacy fallb
 });
 
 
+test('shared progress projection matches quantity roll-up, zero-basis fallback and parent-chain orphan rules', () => {
+  const normalizer = sourceFunction(database, 'normalizeProgressMethod_', {});
+  const weightBasis = sourceFunction(database, 'getEffectiveProgressWeightBasis_', { normalizeProgressMethod_: normalizer });
+  const effectiveProgress = sourceFunction(database, 'getEffectiveTaskActualProgress_', { normalizeProgressMethod_: normalizer });
+  const validator = sourceFunction(database, 'validateTaskParentChain_', {});
+  const weight = sourceFunction(database, 'getWbsProgressWeight_', { getEffectiveProgressWeightBasis_: weightBasis });
+  const project = sourceFunction(database, 'buildProjectWbsProgressProjection_', {
+    normalizeProgressMethod_: normalizer,
+    getWbsProgressWeight_: weight,
+    getEffectiveTaskActualProgress_: effectiveProgress,
+    getEffectiveProgressWeightBasis_: weightBasis,
+    validateTaskParentChain_: validator
+  });
+  const recordProject = { Project_ID: 'PRJ-PROJECTION', Progress_Method: 'Quantity-Based Accomplishment' };
+  const mains = [
+    { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-PROJECTION', WBS_Weight: 50, Is_Archived: 'FALSE' },
+    { Main_WBS_ID: 'MAIN-2', Project_ID: 'PRJ-PROJECTION', WBS_Weight: 50, Is_Archived: 'FALSE' }
+  ];
+  const subs = [
+    { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-PROJECTION', Parent_Main_WBS_ID: 'MAIN-1', WBS_Weight: 100, Is_Archived: 'FALSE' }
+  ];
+  const tasks = [
+    { Activity_ID: 'TASK-1', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Target_Quantity: 100, Actual_Quantity: 50, Activity_Weight: 0, Actual_Progress: 12, Status: 'In Progress', Is_Archived: 'FALSE' },
+    { Activity_ID: 'TASK-2', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: '', Target_Quantity: 0, Actual_Quantity: 999, Activity_Weight: 0, Actual_Progress: 25, Status: 'In Progress', Is_Archived: 'FALSE' },
+    { Activity_ID: 'TASK-ORPHAN', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-1', Target_Quantity: 100, Actual_Quantity: 100, Activity_Weight: 100, Actual_Progress: 100, Status: 'Completed', Is_Archived: 'FALSE' },
+    { Activity_ID: 'TASK-ARCHIVED-PARENT', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-ARCH', Actual_Progress: 90, Is_Archived: 'FALSE' }
+  ];
+  const projection = project(recordProject, mains, subs, tasks);
+  assert.equal(projection.activityProgressById['TASK-1'], 50);
+  assert.equal(projection.activityProgressById['TASK-2'], 25);
+  assert.equal(projection.activityWeightById['TASK-1'], 50);
+  assert.equal(projection.activityWeightById['TASK-2'], 50);
+  assert.equal(projection.activityWeightById['TASK-ORPHAN'], 0);
+  assert.equal(projection.activityWeightById['TASK-ARCHIVED-PARENT'], 0);
+  assert.deepEqual(Array.from(projection.orphanTaskIds), ['TASK-ORPHAN', 'TASK-ARCHIVED-PARENT']);
+  assert.equal(projection.orphanTasks[0].reason, 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS');
+});
+
+test('Project Overview and Gantt consume server-assigned weights and surface invalid Task parents', () => {
+  const overview = functionSegment(code, 'apiGetProjectOverviewData');
+  const gantt = functionSegment(code, 'apiGetGanttAndBaselines');
+  const overviewUi = functionSegment(html, 'getOverviewWeightedRows_');
+  const ganttUi = functionSegment(html, 'renderInteractiveGantt');
+  const ganttRow = functionSegment(html, 'buildActivityGanttRow');
+  assert.match(overview, /assignedProjectWeight/);
+  assert.match(overview, /effectiveActualProgress/);
+  assert.match(overview, /orphanTaskCount/);
+  assert.match(gantt, /Assigned_Project_Weight/);
+  assert.match(gantt, /Effective_Actual_Progress/);
+  assert.match(gantt, /progressIntegrity/);
+  assert.match(overviewUi, /assignedProjectWeight/);
+  assert.match(overviewUi, /effectiveActualProgress/);
+  assert.match(ganttUi, /validActivities/);
+  assert.match(ganttUi, /orphanActivities/);
+  assert.match(ganttUi, /WBS integrity warning/);
+  assert.match(ganttRow, /Effective_Actual_Progress/);
+});
+
 test('manual WBS weighting calculates nested Activity, direct Module Task and Project allocations without normalization', () => {
   const project = { Project_ID: 'PRJ-MANUAL', Progress_Method: 'Manually Approved WBS Weights' };
   const modules = [
