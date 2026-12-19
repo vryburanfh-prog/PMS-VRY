@@ -292,3 +292,14 @@ This reinforces the template safety hold. No canonical mapping, header change, d
 ### Updated source-level disposition
 
 Newly confirmed cross-consumer findings: Weekly Report Ongoing/Pending narrative loss and raw-row read mismatch; Phase 10 versus legacy portfolio consumer split; Project restore status reset-to-Active behavior; and the detailed assignment/import/reset lifecycle above. All remain source-level findings. WP-SI01 remains In Progress; WP-SI02 remains Not Started.
+
+
+## Phase 14 alert / PMO digest permission parity finding — 2026-12-19
+
+- `Security.gs:getEffectiveRolePermissions_()` builds effective module permissions from `Role_Permissions`; configured module rows can restrict permissions below the role ceiling.
+- `apiGetExecutiveDashboardData()` explicitly checks `Financial_Monitoring.view` and `Procurement_Logistics.view` before loading those datasets.
+- In contrast, `apiGetAlertThresholdsData()` checks the privileged management role, project assignment and `Projects.view`, then reads Financial_Monitoring and Procurement_Logistics rows without calling `assertPermission_()` for either module or checking their effective `view` flags.
+- `apiBuildUnifiedPmoDigest()`, `computePhase19CurrentMetrics_()`, `apiGetSnapshotsAndTemplatesData()`, and `apiCapturePmoSnapshot()` consume the alert result, so restricted module data can influence alert detail/counts and persisted snapshot metrics even when the corresponding module view flag is false.
+- This is a confirmed source-level authorization consistency gap relative to the Executive Dashboard and the documented rule that Role_Permissions can further restrict a role. No live permission configuration was inspected and no API was executed.
+
+**Disposition:** treat as a high-priority source-level security finding. A correction should enforce the effective Procurement_Logistics and Financial_Monitoring view permissions consistently and define whether alert/snapshot outputs should omit restricted categories or provide explicitly permission-safe aggregate behavior. Do not change permission policy or data visibility in this audit without the bounded correction plan and regression coverage.
