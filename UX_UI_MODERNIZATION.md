@@ -1020,3 +1020,13 @@ The uncertain-state message now shows the exact completed and attempted tables, 
 
 The Financial summary card and PMO snapshot views now distinguish a valid zero committed amount from unavailable committed data. The snapshot current-metrics panel includes Current Committed; the report template renders “Unavailable” for null committed values while retaining `0.00` for valid zero; archived snapshot history displays `Total_Committed` and labels blank historical values as unavailable. No historical snapshot was rewritten and no UI schema field was added.
 
+## WP-SI02 UI alignment — 2026-12-19
+
+The approved WP-SI02 remediation pass aligned visible controls with server contracts:
+- Team Workload allocation input maximum changed to 100% per assignment.
+- Project Controls and Team Workload data-derived table values, option labels, titles and status fields are escaped before HTML rendering.
+- Repository links are rendered only for absolute HTTP(S) URLs; unsupported schemes are not clickable.
+- Start Fresh copy now discloses the 19 core operational tables plus present Escalations/PMO_Snapshots/Client_Presentations, token revocation, preserved identity/system/workbook-only tabs, full backup and no-retry partial-failure recovery.
+- Import copy explicitly states that the 25-table import is not a full 28-tab restore.
+- Snapshot capture retains an idempotency request key after uncertain failure and clears it only after confirmed success.
+
