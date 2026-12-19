@@ -257,3 +257,8 @@ The permission catalogue, role ceilings, Management view policy and Task server/
 ## Canonical Task permission key — 2026-12-19
 
 All former module-key references in this document have been replaced with the canonical **Task** key. The source-level SI-D14 mismatch is resolved. No live Role_Permissions data was migrated; inspect deployed workbooks and perform a controlled backed-up migration before deployment if former-key rows exist.
+
+
+## Implementation policy approval — 2026-12-19
+
+The user approved `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as the implementation baseline. SI-D01 is the first approved source-only implementation target; see `WP-SI01_SI-D01_CANONICAL_MAPPING.md`. The approved default for composite endpoints is source-module permission enforcement, with no implicit aggregate-only exception. No live-role impact is claimed. SI-D14 remains source-resolved but regression and deployed permission-row compatibility are pending. WP-SI01 remains In Progress.
