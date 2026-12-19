@@ -89,6 +89,16 @@ function getProjectRollupWeightBasis_(project) {
   return value || PMS_PROGRESS_ROLLUP_BASES_.LEGACY;
 }
 
+function assertValidRollupWeightBasis_(value, legacyProgressMethod) {
+  var basis = String(value || '').trim().toUpperCase();
+  if (!basis) return String(legacyProgressMethod || '').trim() === 'Manually Approved WBS Weights'
+    ? PMS_PROGRESS_ROLLUP_BASES_.MANUAL : PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL;
+  if ([PMS_PROGRESS_ROLLUP_BASES_.LEGACY, PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL, PMS_PROGRESS_ROLLUP_BASES_.MANUAL].indexOf(basis) === -1) {
+    throw new Error('Rollup_Weight_Basis must be LEGACY_COMPATIBILITY, TECHNICAL_WBS_WEIGHT, or MANUAL_WBS_WEIGHT.');
+  }
+  return basis;
+}
+
 function getApprovedTechnicalWbsWeight_(record, isActivity) {
   var raw = record && (isActivity ? record.Activity_Weight : record.WBS_Weight);
   var value = raw === '' || raw == null ? NaN : Number(raw);
