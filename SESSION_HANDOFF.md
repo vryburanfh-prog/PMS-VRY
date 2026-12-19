@@ -1152,3 +1152,15 @@ Gantt parent validation is weaker than the server roll-up: it can attach a Task 
 ## Superseding final checkpoint — 2026-12-19
 
 This section supersedes the immediately preceding 873-ahead checkpoint. Fresh verification before this update found commit `4e129b41231dc9ab7e5a4c3fde239a305f8e473b`, branch **878 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`, and only the two expected branches after full pagination. Defect register is SI-D01–SI-D11 (one Critical, five High, four Medium, one Low). SI-D10 and SI-D11 are both high-priority progress display/hierarchy conformance findings. WP-SI01 remains In Progress and not ready to close.
+
+
+## Latest handoff checkpoint — 2026-12-19
+
+- Repository: `vryburanfh-prog/PMS-VRY`
+- Approved branch only: `pms-modernization/workspace-actions-and-compact-forms`
+- HEAD: `5657087256414efafcd72f4e8955ef6dcbd5004a`; main: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison **883 ahead / 0 behind**. Branch pagination complete; only main and approved branch.
+- WP-SI01 remains In Progress. Fixed six-package scope unchanged. Do not start WP-SI02 until formal WP-SI01 exit decision.
+- Defect register now SI-D01–SI-D12: 1 Critical, 5 High, 5 Medium, 1 Low. New SI-D12: selected-project PMO snapshot may receive portfolio budget/actual totals if that project's own budget and actual are both zero.
+- Latest audit: Executive Dashboard permission gates checked; Alert Thresholds missing Financial/Procurement module view checks; PMO snapshot inherits this and has SI-D08 committed-total omission plus SI-D12 zero-value fallback; reports enforce mapped module view/project scope; CSV exports use dataset export permissions and formula injection mitigation; Weekly Report aliases remain mismatched.
+- No app source/schema changes, no CI, runtime/browser, live Sheets, import/reset, deployment, merge or production mutation in this continuation.
+- Next: complete remaining consumer coverage, then write explicit reconciliation/policy decisions and WP-SI01 exit assessment. Maintain all user-reserved final acceptance checks as pending.
