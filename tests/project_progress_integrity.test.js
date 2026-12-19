@@ -300,6 +300,7 @@ test('Missing project row is distinct from a valid zero-value project and blocks
   const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
     assertPrivilegedManagementRole_: () => ({}),
     assertPermission_: () => ({ userEmail: 'admin@example.test' }),
+    assertPhase19PortfolioSnapshotScope_: () => {},
     computePhase19CurrentMetrics_: () => { throw new Error('selected Project_ID was not found'); },
     ensurePhase19Sheet_: () => { sheetCreated = true; throw new Error('must not create snapshot sheet'); }
   });
