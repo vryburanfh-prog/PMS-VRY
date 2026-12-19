@@ -692,6 +692,7 @@ test('Phase 10 API updates reject cross-project records before any physical writ
     _phase10PhysicalIdColumn: 'Financial_ID', _phase10PhysicalId: 'FIN-1'
   };
   const save = loadFunction('apiSaveFinancialItem', {
+    withPhase10MutationLock_: callback => callback(),
     getPhase10StorageContract_: () => contract,
     findPhase10RecordRowById_: () => existing,
     assertRecordProjectOwnership_: () => { throw new Error('Financial item does not belong to the active project.'); },
@@ -750,6 +751,7 @@ test('sample workbook legacy schemas reject Phase 10 create and update attempts 
     let writes = 0;
     const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
     const save = loadFunction(kind === 'procurement' ? 'apiSaveProcurementItem' : 'apiSaveFinancialItem', {
+      withPhase10MutationLock_: callback => callback(),
       getPhase10StorageContract_: () => contract,
       findPhase10RecordRowById_: id => id ? existing : null,
       buildPhase10PhysicalRecord_: build,
