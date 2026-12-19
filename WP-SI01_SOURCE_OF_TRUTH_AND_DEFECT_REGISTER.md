@@ -337,3 +337,18 @@ The following findings are now **Source-level implementation complete** under th
 
 ### Current remaining SI-D findings
 6 remain: **0 Critical, 1 High, 5 Medium, 0 Low** — SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. WP-SI01 remains In Progress. Next approved work is SI-D04. Runtime/browser/live Sheets acceptance remains pending and excluded.
+
+## Updated defect disposition — SI-D10 / SI-D11 complete (2026-12-19 10:05 UTC)
+
+SI-D10 and SI-D11 are now **Source-level implementation complete** under the approved sequence.
+
+- **SI-D10:** the roll-up engine, Project Overview and Gantt now share effective Task progress and weight-basis helpers. Quantity-derived values are projections only; raw Task.Actual_Progress is not rewritten. Non-manual zero-basis rows use the engine's minimum basis of 1; manual percentage weights retain their existing semantics. See `WP-SI01_SI-D10_EFFECTIVE_PROGRESS_PARITY.md`.
+- **SI-D11:** the engine, Overview and Gantt share one Task parent-chain validator. Blank Sub_WBS_ID remains valid for direct Module→Task. Nonblank invalid/archived/cross-project/mismatched parent links are orphans, excluded from valid progress and surfaced in diagnostic state with no automatic repair. See `WP-SI01_SI-D11_ORPHAN_TASK_PARENT_CHAIN.md`.
+
+### Latest source/test evidence
+- WBS Consumer Parity Regression #6: 103 passed, 0 failed (includes WBS Leaf Regression).
+- Project Progress Integrity Regression #28: 12 passed, 0 failed.
+- Database Schema Regression #106: 49 passed, 0 failed.
+- Composite Permission Regression #25: 16 passed, 0 failed.
+
+**Open SI-D findings:** 6 remain — 0 Critical, 3 High, 3 Medium, 0 Low: SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. WP-SI01 remains In Progress. Next approved sequence: SI-D05, SI-D06, SI-D07 and SI-D08 together. Live/runtime acceptance remains pending and excluded.
