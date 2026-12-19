@@ -3984,7 +3984,7 @@ function phase10CsvCell_(value) {
   let text = String(value == null ? '' : value);
   // Prevent spreadsheet formula execution when a metadata field begins with a formula marker.
   if (/^[\s\u0000-\u001F]*[=+@-]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
+  return '"' + text.split('"').join('""') + '"';
 }
 
 /**
