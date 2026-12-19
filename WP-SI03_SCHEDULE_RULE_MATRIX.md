@@ -80,3 +80,20 @@
 6. Update WP-SI03_SCHEDULING_GANTT_AUDIT.md and this matrix with final rule decisions, unresolved assumptions and evidence.
 
 No application source code has been changed under WP-SI03 at this checkpoint.
+## 7. Additional verified findings
+
+- Gantt timeline tick labels are created from local-midnight Date objects but formatted with toISOString().slice(0, 10). In positive UTC offsets this can show the previous calendar date. Record as SI03-G11 and add a deterministic timezone regression before correction.
+- Gantt bar span uses inclusive calendar-day arithmetic, matching the current calendar-duration helper for ordinary date-only values. DST boundary parity is not established.
+- Explicit Baseline_Duration values in Module, Activity and Task save paths are converted with Number(...) without a visible finite/nonnegative guard in the inspected code. Module and Activity Actual_Duration use the same pattern. Invalid/reversed fallback date ranges return 0. Record as SI03-G12 validation gap candidate pending full writer trace.
+- Task dependency normalization accepts finite decimal and negative lag values; dependency projection rejects non-integer values. Decimal lag can therefore persist and later be diagnosed as invalid. The field contract says whole days, but negative lag range and calendar/working-day meaning remain unapproved.
+- Project Overview returns Project Contract_Start_Date, Contract_Completion_Date and Forecast_Completion_Date. Portfolio late-milestone logic compares Forecast_Date text to a script-timezone date string. Hierarchical WBS print/export shows baseline dates/duration and Task Forecast_Finish_Date but omits Task Forecast_Start_Date and actual dates.
+
+## 8. New gap register rows
+
+| ID | Finding | Status |
+|---|---|---|
+| SI03-G11 | Gantt tick labels may display the previous calendar date in positive UTC offsets because local-midnight dates are formatted as UTC ISO dates. | Confirmed source defect candidate |
+| SI03-G12 | Explicit duration overrides lack visible finite/nonnegative validation in the inspected Module/Activity/Task save paths. | Validation gap candidate; full writer trace required |
+| SI03-G13 | Project Overview, Portfolio and WBS print/export expose different schedule-date subsets and fallback semantics. | Audit in progress |
+
+These findings are source-observed only. No live spreadsheet values or browser behavior were tested; no code change has been made.
