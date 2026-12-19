@@ -219,3 +219,46 @@ Confirmed source-level integrity findings for separate remediation consideration
 6. Project Controls and Team_Workload deletion physically removes rows after attempting an Audit_Logs before-image; retention/restore behavior remains to be reviewed.
 
 These are audit findings, not approved code changes. No fix was implemented. Continue the remaining 8 tabs before prioritizing remediation.
+
+## 13. Complete first-pass field inventory — 2026-12-19
+
+The six field-contract inventories now cover **all 28 of 28 schema-v2 manifest tabs / 421 of 421 fields**. Consolidated coverage and cross-table findings are recorded in `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`.
+
+| Inventory | Tabs | Fields |
+|---|---:|---:|
+| Projects + Module | 2 | 54 |
+| Activity + Task | 2 | 62 |
+| Schedule_Dependencies + Progress_Updates + Project_Baselines | 3 | 33 |
+| Users + Project_Assignments + Auth_Credentials + Auth_Sessions + Role_Permissions | 5 | 51 |
+| Milestones + Deliverables + Permits + Risks + Issues + Repository_Links + Approvals + Team_Workload | 8 | 114 |
+| Weekly_Reports + Procurement_Logistics + Financial_Monitoring + System_Settings + Audit_Logs + Escalations + Client_Presentations + PMO_Snapshots | 8 | 107 |
+| **Total** | **28** | **421** |
+
+### Sample header reconciliation
+
+The supplied sample workbook's 27 shared tabs / 408 headers match the schema-v2 manifest by exact ordered header name, with zero mismatches. Optional PMO_Snapshots is absent; Roles and Import_Export_History remain workbook-only / externally uncertain. Sample-only format anomalies and legacy evidence are preserved in Sections 3 and the dedicated contracts.
+
+### Cross-table findings carried into the next audit
+
+- WBS hierarchy and direct Module→Task exception; Task blank Is_Archived legacy-active behavior.
+- Schedule_Dependencies canonical relation and Task compatibility mirrors; Activity predecessor metadata remains unresolved.
+- Progress_Updates evidence/application separation and three supported target combinations.
+- Immutable baseline snapshots, archived WBS inclusion and active dependency inclusion.
+- Project_Assignments current scope vs Users.Assigned_Project_IDs legacy compatibility and unresolved paired fields.
+- Project Controls generic API validation gaps; Risk Probability/Impact fallback to 3.
+- Team_Workload unvalidated optional WBS references and per-row allocation >100 acceptance.
+- Weekly Report canonical/legacy aliases and snapshot validation.
+- SI-D01 Procurement/Financial no-guessing mapping and fail-closed compatibility.
+- Audit_Logs sensitive-field redaction, Escalations/Snapshot audit identity and optional-tab header reconciliation.
+- Client Presentation rawMetrics/presenter-note exposure and blank-Status publication fail-open behavior.
+- PMO snapshot portfolio-scope assignment filtering.
+- Compatibility/uncertain fields: WBS_Hierarchy_Depth, Task.Actual_Duration, Task.Sub_Sub_WBS_ID, assignment aliases/pairs, heterogeneous Setting_Value and workbook-only/external tabs.
+
+These remain source findings, not approved remediation changes.
+
+### Next bounded action
+
+Complete the cross-consumer writer/reader trace for all 421 fields, prioritizing dynamic registry configuration, import/export/backup/restore, JSON snapshots, Weekly Reports, public Client Presentation, PMO Snapshot/Digest, and external/manual workbook use. Then produce the full relationship matrix and an evidence-backed remediation decision package. Preserve uncertainty where no source evidence exists. No source/schema mutation is authorized by WP-SI02 inventory completion alone.
+
+**WP-SI02 remains In Progress.** No live Sheet/runtime/browser/identity/import/restore/public-token test, migration, deployment, merge, paid service or destructive operation occurred.
+
