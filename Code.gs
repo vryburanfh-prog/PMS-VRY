@@ -1610,7 +1610,7 @@ function apiSaveMainWbsLocked_(payload) {
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', record.Project_ID);
   const progressMethod = String(project && project.Progress_Method || 'Approved Activity Weights').trim();
   const rollupBasis = getProjectRollupWeightBasis_(project);
-  const manualWeighting = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || progressMethod === 'Manually Approved WBS Weights';
+  const manualWeighting = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && progressMethod === 'Manually Approved WBS Weights');
   let rollSummary = null;
 
   // Manual sibling weights are deliberately staged through individual Module edits.
