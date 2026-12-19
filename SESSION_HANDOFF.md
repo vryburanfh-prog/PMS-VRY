@@ -2047,3 +2047,7 @@ Next: obtain explicit approval for the seven proposed fields and compatibility r
 - `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7` — protected baseline; do not modify or merge without explicit authorization.
 - Active development branch: `pms-modernization/workspace-actions-and-compact-forms`; latest verified HEAD: `5e7b263319a129ca592683be64fe5c8d56cdf887`; commit date: `2026-12-19T16:07:27Z`; purpose: sole continuing branch for completed UX/WBS source-level work and the active WP-SI03 Scheduling, Gantt & Integrated Project Controls programme.
 - Branch comparison: active branch is 1,693 commits ahead and 0 behind `main`; no merge performed.
+
+### Schema v3 restore compatibility detail
+
+The seven-field proposal now explicitly defines schema v2 (28 tabs / 421 ordered fields) to schema v3 (28 tabs / 428 ordered fields). All seven fields are appended to existing header arrays. Restore preview must accept only exact schema-v2 or schema-v3 source manifests, map v2 rows by header name with blank defaults for the seven new fields, keep the v3 destination strict, and block mixed/unknown/reordered schemas. The existing migration helper's Drive backup side effect must never be executed against live data in this workstream. Regression coverage is in-memory only.
