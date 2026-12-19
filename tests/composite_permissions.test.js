@@ -118,7 +118,7 @@ test('composite source permission helper denies any missing source module view g
 test('composite endpoints declare their source-module permission requirements', () => {
   const expectations = {
     apiGetProjectOverviewData: ['WBS_Schedule', 'Deliverables', 'Risks', 'Issues', 'Milestones', 'Weekly_Reports'],
-    apiGetExecutiveDashboardData: ['Team_Workload', 'Progress', 'Weekly_Reports'],
+    apiGetExecutiveDashboardData: ['Team_Workload', 'Progress', 'Weekly_Reports', 'WBS_Schedule'],
     apiGetAlertThresholdsData: ['Team_Workload', 'Financial_Monitoring', 'Procurement_Logistics'],
     apiGetScheduleRiskData: ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits'],
     apiGetCrossModuleWorkData: ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits'],
@@ -131,7 +131,7 @@ test('composite endpoints declare their source-module permission requirements', 
     for (const moduleName of required) assert.ok(body.includes("'" + moduleName + "'"), name + ' must gate ' + moduleName);
   }
   const portfolio = extractFunction(code, 'apiGetPortfolioData');
-  for (const moduleName of ['Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']) {
+  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']) {
     assert.ok(portfolio.includes("'" + moduleName + "'"), 'Portfolio must gate ' + moduleName);
   }
 });
