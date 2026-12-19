@@ -590,3 +590,47 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - WBS-LEAF-04 remains Done at source level. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07. Browser/keyboard/mobile acceptance, actual Apps Script runtime, live Sheets, identity/role integration, deployment, merge, paid services, destructive tests and production mutation remain Not Tested / not performed.
 
 **Next bounded action:** complete the remaining WBS-LEAF-05 source/test matrix audit, including direct Module Task edge cases, empty/archived parent behavior and role/permission boundaries; then close WBS-LEAF-05 only if the coverage evidence supports closure. Proceed to WBS-LEAF-06 documentation/closure after that. Keep all work on the single approved branch.
+
+
+## 2026-12-19 — WBS-LEAF-05 source-level closure and WBS-LEAF-06 kickoff
+
+### WBS-LEAF-05 final coverage matrix — Done at source level
+
+The final deterministic suite contains **93 tests, 93 passed, 0 failed, 0 skipped**. Final GitHub Actions run: **50425550417**, exact checkout SHA `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`, Node.js 20.
+
+Coverage evidence now includes:
+
+| Area | Source-level regression coverage |
+|---|---|
+| Execution-mode detection | Active versus archived Tasks; missing, archived, cross-Project and invalid Activity references |
+| First/last Task transitions | Task-bearing versus leaf Activity; preserved final Task-derived snapshot; transition audit |
+| Progress Logs | Evidence-only submission; approval-only application; leaf-only Activity scope; exact Module/Activity/Task parent references; idempotency; older cumulative snapshot rejection; quantity evidence versus Task quantity update |
+| Roll-up and status | Multiple Modules; nested and direct Module Tasks; cross-Module orphans; empty-parent status; Cancelled-child handling |
+| Weighting | Approved Activity Weights; Duration-Based Weighting; Quantity-Based Accomplishment; existing fallbacks; manual nested/direct allocations; no automatic normalization |
+| Archive/restore | Active-child guards; parent restore order; roll-up; execution-mode transition audit |
+| Permanent deletion | Archived child records, Progress Log history and Task dependencies block deletion; unreferenced Task deletion succeeds and recalculates |
+| Reparenting | Child Task Module synchronization; same-Project checks; manual sibling-weight reconciliation; compensation and partial-failure audit |
+| Authorization | Privileged WBS role; assigned Project scope; WBS_Structure permission; Task role ceiling; Project Team Member ownership; central permission action/scope checks |
+| Partial failures | Persistence, audit, roll-up and compensation failures preserve original errors and record reconciliation evidence |
+| UI/API alignment | Leaf Activity editor, Task-bearing read-only behavior, Progress Log selector, Gantt quick edit, capability-property names and review refresh behavior |
+| Reporting | Current Project WBS progress distinguished from historical Progress Log counts/details |
+
+The authorization regression initially exposed a case-sensitive test expectation mismatch, not an application defect. The expected text was aligned with the server's actual denial message. A further deletion-guard test initially had incomplete archived-parent fixture references; those fixtures were corrected. The final CI run passed all 93 tests. No application source code was changed in this final coverage pass.
+
+### WBS-LEAF-06 — In Progress
+
+Begin documentation and closure preparation. Reconcile the execution contract, source audit, roadmap, development status, handoff and continuation prompt; prepare a final user-led acceptance checklist that clearly separates source-level verification from tests requiring the user's browser, Apps Script runtime, live Google Sheets and identity/role environment.
+
+**Operational acceptance still outstanding and explicitly reserved for the user's final stage:** browser rendering and interaction; keyboard navigation; mobile-device acceptance; deployed Apps Script runtime behavior; live Sheets integration and persistence; actual account identity, role and project assignment checks. No live environment has been accessed or changed by this work.
+
+### Current package status
+
+- WBS-LEAF-01 — Done.
+- WBS-LEAF-02 — Done.
+- WBS-LEAF-03 — Done at source level.
+- WBS-LEAF-04 — Done at source level.
+- WBS-LEAF-05 — **Done at source level; 93/93 deterministic tests passing.**
+- WBS-LEAF-06 — **In Progress.**
+- WP-UX01–WP-UX06 — Done and frozen. No WP-UX07.
+
+**Next bounded action:** complete WBS-LEAF-06 documentation reconciliation and produce the final operational acceptance checklist, without deploying, merging, mutating live Sheets or requesting interim user verification. Keep all repository work on `pms-modernization/workspace-actions-and-compact-forms`.
