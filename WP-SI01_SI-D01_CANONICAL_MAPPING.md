@@ -241,3 +241,31 @@ Inspected `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx` from its workbook b
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. Do not start SI-D02.
 - Continue with a final source audit of other Phase 10 read consumers and review compensation edge cases (especially a failure after the primary write but before audit insertion). No live Google Sheets validation, browser acceptance, deployment, merge, or physical schema/data change was performed.
 - Current working branch remains `pms-modernization/workspace-actions-and-compact-forms`; do not create another branch.
+
+
+## SI-D01 continuation checkpoint — downstream consumer lock coverage (2026-12-19)
+
+### Remaining Phase 10 consumer audit completed
+A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `Security.gs`, `Presentation.html`, and `index.html` found no remaining `Schedule_Activities` references. All WBS schedule references use the current `Task` tab configuration.
+- Portfolio dashboard reads Procurement and Financial records together under one Phase 10 read lock and normalizes both before aggregation.
+- Executive dashboard, Phase 12 CSV export, and Phase 14 alerts use the safe Phase 11/12/14 readers; those readers now take the Phase 10 lock when the requested tab is Procurement or Financial Monitoring.
+- The project module report now locks its Procurement/Financial read and normalizes the physical rows before returning report data.
+- The project-scoped Procurement/Financial UI read and redacted reconciliation export were already locked in the prior checkpoint.
+- The Phase 10 safe sheet reader also uses the lock for all downstream callers.
+- All inspected Phase 10 downstream consumers use canonical normalization with original physical fields preserved. `Logistics_Status` remains separate from `Delivery_Status`; legacy stage quantities and financial-only fields are not reinterpreted.
+
+### Transaction and authorization review
+- The CRUD lock spans identity lookup, permission/project checks, physical mutation, and audit write.
+- Reads that can observe Phase 10 records now share the lock, including the portfolio dashboard and project report.
+- Save permission checks precede identity lookup; cross-project ownership checks remain before mutation.
+- Create/update/delete audit-failure compensation remains best-effort with explicit error reporting if rollback cannot be confirmed. This is not an ACID transaction and does not serialize manual/external edits made outside the Apps Script lock.
+
+### Latest verification
+- Database Schema Regression #72 passed on source commit `3b34fc4675a92d667f67d7d15f347359108cdfa3`: 44 tests passed, 0 failed.
+- WBS Leaf Regression #141 passed on the same source commit.
+- Test coverage includes canonical/legacy/mixed adapter round trips, sample workbook write rejection, isolated CRUD round trips, lock ownership, audit-failure rollback and formula restoration, authorization-before-lookup, cross-project rejection, downstream consumer locking, and redacted reconciliation export.
+
+### Current disposition
+- SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
+- Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
+- Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
