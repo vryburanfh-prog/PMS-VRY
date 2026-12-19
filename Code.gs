@@ -3781,12 +3781,16 @@ function apiGetProgressAndWeeklyReports(projectId) {
   const progressMethod = normalizeProgressMethod_(proj.Progress_Method);
   const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({
-      id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name,
-      measurementMethod: s.Progress_Measurement_Method || '', targetQty: Number(s.Target_Quantity) || 0,
-      actualQty: Number(s.Actual_Quantity) || 0, uom: s.Unit_Of_Measure || '',
-      actualPct: getEffectiveExecutionProgress_(s, 'ACTIVITY', progressMethod).progress
-    }));
+    .map(s => {
+      const effective = getEffectiveExecutionProgress_(s, 'ACTIVITY', progressMethod);
+      if (!effective.valid) throw new Error('Activity ' + s.Sub_WBS_ID + ' progress is unavailable: ' + effective.reason);
+      return {
+        id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name,
+        measurementMethod: s.Progress_Measurement_Method || '', targetQty: Number(s.Target_Quantity) || 0,
+        actualQty: Number(s.Actual_Quantity) || 0, uom: s.Unit_Of_Measure || '',
+        actualPct: effective.progress
+      };
+    });
 
   const allActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
