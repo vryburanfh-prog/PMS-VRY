@@ -350,3 +350,8 @@ The Project Register select's first option submits `Approved Task Weights`, whil
 ## 21. Schema version 2 CI evidence — verified against current blobs (2026-12-19)
 
 Correction to the preceding section's provisional wording: the Database Schema Regression run #23 (run ID `50433255326`) tested commit `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`, and that checkout already contained schema version 2 with 28 tabs / 421 headers. A fresh comparison of Git blob SHAs confirms the current branch's `DatabaseSchema.gs`, `tests/database_schema.test.js`, and `.github/workflows/database-schema-regression.yml` are byte-identical to the files at that tested commit. Therefore the recorded **8 passed / 0 failed** run is valid regression evidence for the current manifest/test/workflow content. It is not a fresh run on the latest documentation-only HEAD, but no source/test/workflow changes have invalidated that evidence.
+
+
+## Consolidated audit register reference — 2026-12-19
+
+The consolidated source-of-truth, reader/writer, calculation/data-flow, mutation/recovery, defect and uncertainty register is `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`. This schema audit remains the detailed ordered-header and schema version evidence.
