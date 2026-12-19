@@ -30,13 +30,14 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: 'DatabaseSchema.gs' }));
 });
 
-test('schema defines exactly the 25 configured tabs and preserves WBS physical names', () => {
+test('schema defines exactly the 27 configured tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   assert.equal(schema.version, 1);
   assert.equal(schema.tabs.length, 27);
   assert.deepEqual(
-    ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name)
+    ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name),
+    ['Projects', 'Module', 'Activity']
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers[0], 'Activity_ID');
   assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 408);
