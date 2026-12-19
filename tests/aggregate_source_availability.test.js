@@ -43,6 +43,7 @@ function sheetReader(sheetExists, readRows) {
     getMasterSpreadsheet_: () => ({ getSheetByName: name => sheetExists ? { getLastRow: () => 1 } : null }),
     getTableRecords_: readRows || (() => []),
     resolvePhase10TabName_: kind => kind === 'procurement' ? 'Procurement_Logistics' : 'Financial_Monitoring',
+    resolvePhase14TabName_: kind => kind === 'procurement' ? 'Procurement_Logistics' : 'Financial_Monitoring',
     resolvePhase18TabName_: () => 'Escalations',
     resolvePhase19TabName_: () => 'PMO_Snapshots'
   };
