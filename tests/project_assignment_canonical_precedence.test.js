@@ -65,7 +65,7 @@ test('Authentication context and assignment writers use canonical-first status h
 
 test('Schema migration uses canonical Assignment_Status and fills only missing compatibility mirrors', () => {
   assert.match(extractFunction(database, 'runPMSecurityMigration_'), /isProjectAssignmentActive_\(a\)/);
-  const migration = extractFunction(database, 'migratePmsDatabaseSchema_');
+  const migration = extractFunction(database, 'runPMSecurityMigration_');
   assert.match(migration, /Assigned_Role: a\.Project_Role \|\| u\.Role_Name/);
   assert.match(migration, /Assignment_Date: a\.Assigned_At/);
 });
