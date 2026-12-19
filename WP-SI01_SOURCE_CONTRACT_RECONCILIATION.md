@@ -417,3 +417,16 @@ The current WBS regression suite includes source/extracted-function tests for ev
 ### Current contract disposition
 
 Project_Baselines and Schedule_Dependencies record builders match their manifest headers. Gantt and Project Overview consume the authoritative WBS records and Project roll-up; Progress Logs remain evidence until separately approved/applied. Remaining work is to finish the all-consumer calculation map and the controlled recovery procedure for dual-written dependencies and multi-stage WBS operations.
+
+
+## Project Register direct progress override — confirmed source-of-truth breach (2026-12-19)
+
+The Project Register Add/Edit form exposes editable `Overall_Planned_Progress` and `Overall_Actual_Progress` number inputs. The submit handler includes both fields in the Project payload. The create API accepts them and writes the supplied values to the Projects row. The update API includes both fields in its allowlist and writes them through `updateRecordById_()`.
+
+On update, the API recalculates the WBS engine only when `Progress_Method` changes. If a user changes either overall progress field without changing the method, the submitted values are persisted directly and no WBS roll-up runs. The API does not independently validate/clamp these two fields to 0–100. The UI min/max attributes are client-side only and can be bypassed by direct API calls.
+
+Downstream Portfolio, Project Overview, Gantt, Executive Dashboard and Project Progress report consumers read the Projects overall progress fields as the current Project result. A manually entered value can therefore override the engine-derived result and remain visible until a later WBS operation or explicit recalculation changes it.
+
+**Disposition:** high-priority source-of-truth and validation defect. Current architecture states that Project overall progress is the output of the authoritative WBS roll-up. The Project Register must not silently become a second writer for those derived outputs. A correction plan must decide whether these controls become read-only/removed from the Project Register, or whether a separately governed override field/approval model is required. Server-side validation is required for any retained writable value. Do not implement in this audit; preserve the approved progress calculation contract and historical reporting fields.
+
+Weekly Report `Overall_Planned_Progress` / `Overall_Actual_Progress` fields are separate report snapshots and do not directly update Projects. They must remain clearly classified as historical/reporting evidence, not current execution truth.
