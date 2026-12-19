@@ -306,3 +306,23 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
 - Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
 - Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## Execution checkpoint — SI-D01 source closeout and SI-D03/SI-D13 start (2026-12-19 09:15 UTC)
+
+### SI-D01
+Source-level implementation is complete under the approved adapter boundary. Canonical/legacy/mixed mapping, identity handling, fail-closed legacy form behavior, consumer normalization, redacted reconciliation, formula-safe CSV, lock/compensation paths and primary-write exception recovery are implemented and regression-checked. Unmapped semantic fields remain intentionally unmapped. Live Sheets/runtime/browser acceptance and physical schema migration remain excluded.
+
+### SI-D03 and SI-D13
+Implementation has started on the same approved branch:
+- SI-D03 now checks `Team_Workload.view`, `Financial_Monitoring.view` and `Procurement_Logistics.view` before Alert Thresholds reads.
+- SI-D13 now uses a shared source-module permission guard across composite Project Overview, Portfolio, Executive Dashboard, Schedule Risk, Cross-Module Work, Project Reference Names and Escalations endpoints.
+- Restricted financial/procurement dashboard values are represented as null/Restricted, not zero.
+- Client presentation now has a dedicated `Client_Presentation_Export` permission. It is denied by default for every role, including Administrator, until explicit `Can_View` and `Can_Export` grants exist in `Role_Permissions`. Generation also checks source permissions for the selected presentation scope. No live permission rows were changed.
+- Composite Permission Regression #3 passed 7/7; Database Schema Regression #82 passed 48/48; WBS Leaf Regression #148 passed 93/93.
+
+### Remaining work before SI-D03/SI-D13 closure
+- Add negative integration tests proving denied source permissions stop Alerts, Escalations, Digest and Snapshot paths before data reads.
+- Verify restricted KPI/section rendering in the UI and add any missing unavailable-state labels.
+- Confirm the external-disclosure grant workflow is documented; keep all presentation export grants unset until the user explicitly chooses authorized roles.
+
+**Current work order:** Continue SI-D03 and SI-D13 together. Do not start SI-D02 until the approved sequence reaches it. WP-SI01 remains In Progress.
