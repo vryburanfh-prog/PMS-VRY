@@ -129,12 +129,12 @@ test('Project Register treats the Task/Activity label alias as the same method a
 });
 
 test('Project Register recalculates only when a genuinely different approved method is selected', () => {
-  let patch = null, rollupCalls = 0, wbsPermissionCalls = 0;
+  let patch = null, rollupCalls = 0, wbsPermissionCalls = 0, baselineCalls = 0, requestedAction = '';
   const before = { Project_ID: 'PRJ-1', Project_Name: 'Before', Progress_Method: 'Approved Task Weights' };
   const update = loadFunction(code, 'apiUpdateProjectLocked_', {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
     assertPermission_: (moduleName) => {
-      if (moduleName === 'WBS_Schedule') wbsPermissionCalls++;
+      if (moduleName === 'WBS_Schedule') { wbsPermissionCalls++; requestedAction = arguments[1]; }
       return { role: 'Project Manager' };
     },
     assertNoProjectProgressOverrides_: noOverrides,
@@ -147,13 +147,18 @@ test('Project Register recalculates only when a genuinely different approved met
       return { previous: before, updated: Object.assign({}, before, updates) };
     },
     recalculateProjectProgressEngine_: () => { rollupCalls++; return { overallActual: 12 }; },
-    writeAuditLog_: () => {}
+    writeAuditLog_: () => {},
+    apiCreateProjectBaselineLocked_: (id, name, remarks) => { baselineCalls++; return { success: true, baseline: { Baseline_ID: 'BL-001', Baseline_Name: name } }; }
   });
   const result = update('PRJ-1', { Progress_Method: 'Quantity-Based Accomplishment' }, 'change method');
   assert.equal(result.success, true);
   assert.equal(patch.Progress_Method, 'Quantity-Based Accomplishment');
   assert.equal(wbsPermissionCalls, 1);
+  assert.equal(requestedAction, 'approve');
   assert.equal(rollupCalls, 1);
+  assert.equal(baselineCalls, 1);
+  assert.equal(result.baselineCapture.success, true);
+  assert.equal(result.baselineCapture.baseline.Baseline_ID, 'BL-001');
 });
 
 test('Explicit weighted recalculation accepts the legacy alias without rewriting the stored label', () => {
