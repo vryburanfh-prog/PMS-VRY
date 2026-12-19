@@ -942,3 +942,21 @@ Browser acceptance, Apps Script runtime, live Google Sheets integration, identit
 - Template generation remains header-only and does not reproduce workbook formatting or the three Excel data-validation rules.
 - Import still covers only 25 configured tabs; Start Fresh remains its existing 19-tab allowlist and does not clear ancillary tables. No live DB, import, reset, deployment or runtime operation was performed.
 - WP-SI01 remains In Progress. Continue field-level record-builder/UI/server consumer tracing and define the field-semantic contract. Do not start WP-SI02 until WP-SI01 exit decision is recorded.
+
+## WP-SI01 critical field-contract discovery and template safety hold — 2026-12-19
+
+The Phase 10 Procurement and Financial Monitoring UI/API record contracts materially conflict with the workbook-derived headers. This is not just an order mismatch:
+- Procurement API/UI expects `Main_WBS_ID`, `PO_Or_Reference`, `Vendor_Or_Carrier`, `Quantity`, `Unit_Cost`, `Total_Cost`, and `Delivery_Status`; these are absent from the workbook's `Procurement_Logistics` headers.
+- Financial API/UI expects `Financial_ID`, `Main_WBS_ID`, `Cost_Category`, `Line_Item_Description`, `Budget_Amount`, `Committed_Amount`, `Actual_Spend`, and `Financial_Status`; these are absent from the workbook's `Financial_Monitoring` headers. The workbook's `Financial_Record_ID` is not the API's `Financial_ID`.
+- Older portfolio summary consumers still read workbook-style fields such as `Logistics_Status`, `Approved_Budget`, and `Actual_Expenditure`. The codebase therefore contains competing field contracts for the same physical tables.
+- Generic persistence writes only fields present in the physical header row. With workbook headers, several Phase 10 fields are not persisted; notably Financial_ID is absent even though later Phase 10 lookups use it.
+
+**Safety action:** `PMS_DATABASE_SCHEMA_TEMPLATE_READY_` is now false, and the PMO Tools `apiCreateDatabaseTemplateCopy()` endpoint refuses template creation with a clear error while these contracts remain unresolved. The internal template helper remains unit-tested; no spreadsheet was created. No live headers, record builders, import scope or reset allowlist were changed.
+
+Additional candidate mismatch: Users code contains `Role_ID` and `Department_Or_Team` compatibility aliases not present in the workbook Users headers. Task `Sub_Sub_WBS_ID` and Weekly_Reports `Management_Support_Required` had no direct source references in the static scan. Treat these as audit candidates, not deletions.
+
+Project_Status enum discrepancy also remains open: workbook validation and archive API include `Archived`, while the Project Register dropdown omits it. The separate `Is_Archived` flag is also written.
+
+**CI / regression note:** WBS Leaf Regression run #107 (ID `50433074937`, commit `37b9022626736bf8cbefb04b36b9f092140690a7`) reported 92 passed / 1 failed. The failing test was `Task authorization allows only privileged roles or assigned Project Team Members editing their own Tasks` with `Schedule permission denied`. The change in that commit only added the schema-template safety gate; it did not change WBS authorization code. Keep this suite failure visible and do not mark WBS CI green based on the database-schema workflow.
+
+Continue WP-SI01 by reconciling both procurement/financial contracts and every remaining table's record builders, readers, writers and UI/report consumers. A canonical field contract and any schema migration require an explicit evidence-based decision. WP-SI02 remains Not Started.
