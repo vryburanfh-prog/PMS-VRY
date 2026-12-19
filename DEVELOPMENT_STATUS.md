@@ -2624,3 +2624,33 @@ Client presentation now requires the separate `Client_Presentation_Export` view/
 - SI-D02 and other not-yet-sequenced defects: Not Started.
 
 **Next:** add negative integration tests across Alerts → Escalations/Digest/Snapshot, verify restricted KPI/section UI states, and document the explicit presentation export grant process. Continue only on the existing branch; no merge, deployment, live Sheets mutation, paid service or production operation.
+
+## Structural Integrity checkpoint — 2026-12-19 09:30 UTC
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `c132f38390e803e2f83207941e12f10040c46358`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison at source/test checkpoint:** 1,127 ahead / 0 behind. The remote branch list contained only `main` and the approved development branch.
+
+### Source-level dispositions
+- SI-D01 — Complete: canonical Procurement/Financial adapter, fail-closed legacy schema, reconciliation/export and recovery. See mapping evidence.
+- SI-D02 — Complete: Project overall progress is derived from WBS; Project Register direct progress writes are removed and server-rejected.
+- SI-D03 — Complete: Alert Thresholds and downstream Escalations/Digest/Snapshot paths enforce source-module view permissions.
+- SI-D09 — Complete: Activity is canonical; Task is a legacy alias; persisted legacy values are preserved until migration.
+- SI-D13 — Complete: composite endpoint source permissions and separate default-deny client presentation export entitlement.
+
+### Latest CI evidence
+- Composite Permission Regression #12: 15 passed, 0 failed.
+- Project Progress Integrity Regression #7: 11 passed, 0 failed.
+- Database Schema Regression #91: 48 passed, 0 failed.
+- WBS Leaf Regression #161: 93 passed, 0 failed.
+
+### Remaining SI-D findings
+8 remain: 0 Critical, 3 High, 4 Medium, 1 Low — SI-D04, SI-D05, SI-D06, SI-D07, SI-D08, SI-D10, SI-D11 and SI-D12.
+
+### Next work
+Continue SI-D10 and SI-D11 together, following the approved recovery-plan sequence. Do not jump to later defects. Keep all work on the same branch. No merge, deployment, live Sheets mutation, role/permission grant, paid service or production operation occurred. `Client_Presentation_Export` remains denied for all roles until an explicit role grant is approved and configured.
+
+### Branch safety note
+A test fixture was briefly created on `main` after a branch argument was omitted; it was deleted and the `main` ref restored to the exact pre-session checkpoint SHA above. The final branch comparison is 0 behind `main`; no test fixture or source change remains on `main`.
