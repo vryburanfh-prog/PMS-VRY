@@ -248,3 +248,67 @@ test('Gantt read API uses the shared WBS projection and returns orphan diagnosti
   assert.match(gantt, /Is_Orphan: Boolean\(orphan\)/);
   assert.match(gantt, /progressIntegrity/);
 });
+
+
+function loadSnapshotMetrics(execData) {
+  return loadFunction(code, 'computePhase19CurrentMetrics_', {
+    apiGetExecutiveDashboardData: () => execData,
+    apiGetAlertThresholdsData: () => ({ alerts: [], counts: { high: 0 } }),
+    apiGetScheduleRiskData: () => ({ items: [], counts: { overdue: 0 } }),
+    apiGetEscalationsData: () => ({ escalations: [], counts: { open: 0 } })
+  });
+}
+
+test('Project snapshot preserves legitimate zero budget and actual instead of substituting portfolio totals', () => {
+  const compute = loadSnapshotMetrics({
+    projectRows: [{ Project_ID: 'PRJ-ZERO', Budget_Amount: 0, Actual_Spend: 0 }],
+    summary: { portfolioBudget: 900000, portfolioCommitted: 120000, portfolioActual: 500000, portfolioVariance: 400000 }
+  });
+  const result = compute('PRJ-ZERO');
+  assert.equal(result.totalBudget, 0);
+  assert.equal(result.totalCommitted, 0);
+  assert.equal(result.totalActual, 0);
+  assert.equal(result.budgetVariance, 0);
+});
+
+test('Project snapshot uses the selected project values while portfolio scope uses portfolio summary', () => {
+  const compute = loadSnapshotMetrics({
+    projectRows: [{ Project_ID: 'PRJ-1', Budget_Amount: 120000, Actual_Spend: 45000 }],
+    summary: { portfolioBudget: 900000, portfolioCommitted: 120000, portfolioActual: 500000, portfolioVariance: 400000 }
+  });
+  const project = compute('PRJ-1');
+  assert.equal(project.totalBudget, 120000);
+  assert.equal(project.totalActual, 45000);
+  assert.equal(project.budgetVariance, 75000);
+
+  const portfolio = compute('');
+  assert.equal(portfolio.totalBudget, 900000);
+  assert.equal(portfolio.totalCommitted, 120000);
+  assert.equal(portfolio.totalActual, 500000);
+  assert.equal(portfolio.budgetVariance, 400000);
+});
+
+test('Missing project row is distinct from a valid zero-value project and blocks snapshot capture', () => {
+  const compute = loadSnapshotMetrics({
+    projectRows: [],
+    summary: { portfolioBudget: 900000, portfolioActual: 500000, portfolioVariance: 400000 }
+  });
+  assert.throws(() => compute('PRJ-MISSING'), /was not found in the authorized Executive Dashboard result/);
+
+  let sheetCreated = false;
+  const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
+    assertPrivilegedManagementRole_: () => ({}),
+    assertPermission_: () => ({ userEmail: 'admin@example.test' }),
+    computePhase19CurrentMetrics_: () => { throw new Error('selected Project_ID was not found'); },
+    ensurePhase19Sheet_: () => { sheetCreated = true; throw new Error('must not create snapshot sheet'); }
+  });
+  assert.throws(() => capture({ Project_ID: 'PRJ-MISSING' }, ''), /selected Project_ID was not found/);
+  assert.equal(sheetCreated, false);
+});
+
+test('Project snapshot calculator uses portfolio totals only for explicit portfolio scope', () => {
+  const calculator = extractFunction(code, 'computePhase19CurrentMetrics_');
+  assert.match(calculator, /if \(pid\) \{/);
+  assert.match(calculator, /if \(!pid\) \{/);
+  assert.doesNotMatch(calculator, /budget === 0 && actual === 0/);
+});
