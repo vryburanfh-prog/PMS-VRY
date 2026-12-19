@@ -6805,6 +6805,19 @@ function computePhase19CurrentMetrics_(pid) {
     ? apiGetExecutiveDashboardData(pid)
     : { summary: {}, projectRows: [] };
 
+  // A project-scoped snapshot must resolve that exact authorized project row.
+  // A legitimate zero budget/actual is not a signal to substitute portfolio totals.
+  var projectMatch = null;
+  if (pid) {
+    projectMatch = (execData.projectRows || []).find(function(p) {
+      return String(p.projectId || p.Project_ID || '').trim() === String(pid).trim();
+    }) || null;
+    if (!projectMatch) {
+      throw new Error('Cannot calculate project snapshot metrics: Project_ID "' + String(pid) +
+        '" was not found in the authorized Executive Dashboard result. No portfolio fallback was applied.');
+    }
+  }
+
   var alertData = (typeof apiGetAlertThresholdsData === 'function')
     ? apiGetAlertThresholdsData(pid, { maxAllocPct: 100, budgetWarnPct: 85 })
     : { alerts: [], counts: { high: 0 } };
@@ -6822,19 +6835,12 @@ function computePhase19CurrentMetrics_(pid) {
   var actual = 0;
   var variance = 0;
 
-  if (pid && execData.projectRows && execData.projectRows.length) {
-    var match = execData.projectRows.find(function(p) {
-      return String(p.projectId || p.Project_ID || '').trim() === pid;
-    });
-    if (match) {
-      budget = Number(match.budget || match.Budget_Amount || 0);
-      committed = Number(match.committed || match.Committed_Amount || 0);
-      actual = Number(match.actual || match.Actual_Spend || 0);
-      variance = Number((budget - actual).toFixed(2));
-    }
-  }
-
-  if (!pid || (budget === 0 && actual === 0 && execData.summary)) {
+  if (pid) {
+    budget = Number(projectMatch.budget !== undefined ? projectMatch.budget : (projectMatch.Budget_Amount || 0));
+    committed = Number(projectMatch.committed !== undefined ? projectMatch.committed : (projectMatch.Committed_Amount || 0));
+    actual = Number(projectMatch.actual !== undefined ? projectMatch.actual : (projectMatch.Actual_Spend || 0));
+    variance = Number((budget - actual).toFixed(2));
+  } else {
     var s = execData.summary || {};
     budget = Number(s.portfolioBudget || 0);
     committed = Number(s.portfolioCommitted || 0);
