@@ -968,15 +968,16 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
   const projectBefore = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
   if (!projectBefore) throw new Error('Project not found: ' + projectId);
   const previousMethodRaw = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
-  const requestedMethodRaw = Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')
-    ? String(cleanUpdates.Progress_Method || 'Approved Activity Weights').trim()
+  const hasRequestedMethod = Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method');
+  const requestedMethodRaw = hasRequestedMethod
+    ? String(cleanUpdates.Progress_Method == null ? '' : cleanUpdates.Progress_Method).trim()
     : previousMethodRaw;
   const previousMethod = normalizeProgressMethod_(previousMethodRaw);
-  const requestedMethod = normalizeProgressMethod_(requestedMethodRaw);
+  const requestedMethod = requestedMethodRaw ? normalizeProgressMethod_(requestedMethodRaw) : previousMethod;
   const methodChanged = requestedMethod !== previousMethod;
-  if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Progress_Method')) {
-    if (methodChanged) cleanUpdates.Progress_Method = assertValidProgressMethod_(requestedMethodRaw);
-    else delete cleanUpdates.Progress_Method; // Preserve the persisted historical label; do not trigger a no-op recalculation.
+  if (hasRequestedMethod) {
+    if (requestedMethodRaw && methodChanged) cleanUpdates.Progress_Method = assertValidProgressMethod_(requestedMethodRaw);
+    else delete cleanUpdates.Progress_Method; // Preserve the persisted historical label when the selection is unchanged or blank.
   }
 
   // Enforce the additional WBS permission before persisting any Project Register fields.
