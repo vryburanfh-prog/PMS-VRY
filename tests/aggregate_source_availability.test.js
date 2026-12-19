@@ -40,7 +40,7 @@ function loadFunction(name, globals) {
 
 function sheetReader(sheetExists, readRows) {
   return {
-    getMasterSpreadsheet_: () => ({ getSheetByName: name => sheetExists ? { getLastRow: () => 1 } : null }),
+    getMasterSpreadsheet_: () => ({ getSheetByName: name => sheetExists ? { getLastRow: () => 2 } : null }),
     getTableRecords_: readRows || (() => []),
     resolvePhase10TabName_: kind => kind === 'procurement' ? 'Procurement_Logistics' : 'Financial_Monitoring',
     resolvePhase14TabName_: kind => kind === 'procurement' ? 'Procurement_Logistics' : 'Financial_Monitoring',
