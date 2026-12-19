@@ -168,3 +168,13 @@ Continue SI03-A/SI03-B by tracing the full date/duration writer surface, date/ti
 | ID | Finding | Risk / next verification | Status |
 |---|---|---|---|
 | SI03-G14 | Project Overview uses Asia/Manila, Portfolio uses Session.getScriptTimeZone(), and Schedule Risk uses local Date construction for date-sensitive logic. | Reconcile date-only/business timezone authority and add cross-consumer boundary tests. | Confirmed source divergence; impact to verify |
+### 8.11 Import/restore preflight schedule-field validation
+
+- The shared 28-tab import/restore preflight validates schedule-bearing date fields as strict YYYY-MM-DD calendar dates (or valid Date objects) for Projects, Module, Activity, Task, Project_Baselines, Milestones, Deliverables and Permits.
+- Numeric preflight checks require finite values for Module/Activity/Task duration fields and Task/Schedule_Dependencies lag values, but the inspected generic numeric rules do not reject negative durations or require integer dependency lag. Progress fields have separate 0–100 checks.
+- WBS schedule date pairs are validated field-by-field, but the inspected preflight does not enforce Baseline_Start_Date ≤ Baseline_Finish_Date or Actual_Start_Date ≤ Actual_Finish_Date. Team_Workload assignment dates have an explicit order check; WBS schedule date pairs do not.
+- Dependency import/restore preflight accepts finite decimal lag values, while buildScheduleDependencyProjection_ rejects non-integer lag. This confirms the decimal-lag parity gap across Task save, import/restore and dependency read projection.
+
+| ID | Finding | Risk / next verification | Status |
+|---|---|---|---|
+| SI03-G15 | Import/restore preflight checks WBS schedule dates individually and numeric durations for finiteness, but does not enforce WBS date-pair order or nonnegative durations; dependency lag preflight accepts decimals while projection rejects them. | Define date-pair and duration validation semantics; align Task save, import/restore and read projection. | Confirmed source-level validation parity gap |
