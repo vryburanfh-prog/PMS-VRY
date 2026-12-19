@@ -1101,7 +1101,7 @@ Gantt uses current WBS records and active Schedule_Dependencies. Saved baselines
 
 ### Additional progress source-of-truth finding
 
-Project Register Add/Edit exposes Overall Planned/Actual Progress as editable fields. The API persists these directly and only recalculates when Progress_Method changes; it has no server-side range validation. This allows Project progress to bypass the WBS roll-up even though all major consumers treat the Project fields as current progress. Treat as a high-priority source-of-truth breach; decide read-only calculated outputs versus a separately governed override before implementation.
+Project Register Add/Edit exposes Overall Planned/Actual Progress as editable fields. The API persists these directly and only recalculates when Progress_Method changes; it has no server-side range validation. This allows Project progress to bypass the WBS roll-up even though all major consumers treat the Project fields as current progress. Resolved at source/API level: direct Project progress edits are rejected; Project progress is derived from the WBS roll-up. Regression coverage exists in Project Progress Integrity.
 
 ## Progress-method naming normalization — 2026-12-19
 
@@ -1952,7 +1952,7 @@ Read `WP-SI02_EXIT_GATE_AUDIT.md` before further work. The approved D01–D16 im
 
 ## WP-SI02 follow-up decision package — 2026-12-19
 
-Read `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` before proposing further WP-SI02 source changes. D17 (full 28-tab restore) and D18 (scoped CSV unknown-key/read-availability contract) are draft proposals only and require explicit approval before implementation. D17 must preserve workbook-only Roles and Import_Export_History unless separately adopted; default missing optional source/destination tab behavior is to block, not infer empty/delete. D18 must reject unknown keys rather than fall through to Projects and distinguish valid zero rows from unavailable source data. No code/schema changes were made for either proposal.
+Read `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` before proposing further WP-SI02 source changes. D17 (full 28-tab restore) and D18 (scoped CSV unknown-key/read-availability contract) were approved and implemented at source level. External consumer inventory found no Excel workbooks, external scripts/automations, external dashboards/reports, manual copying/reporting or external Roles/Import_Export_History consumers. WP-SI02 is formally CLOSED; see `WP-SI02_EXIT_GATE_AUDIT.md`.
 
 
 ## WP-SI02 D17 / D18 implementation handoff — 2026-12-19
@@ -2035,11 +2035,11 @@ The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared fo
 
 WBS-LEAF-01–06 are complete at source-level scope. The G11 Gantt date-label correction is already implemented and verified (96/96 WBS Leaf Regression; WBS Consumer Parity and WP-SI01 consolidated regressions succeeded at exact tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090`). Do not duplicate this work.
 
-WP-SI03 is In Progress; findings G01–G36 are in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`. The overall integrated Project Controls standard is approved. The seven-field additive schema/API proposal is `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` and awaits explicit approval before implementation. LOE remains disabled pending time-phased earning/calendar support; EVM remains phased because current financial data is not time-phased or WBS-linked.
+WP-SI03 is In Progress; findings G01–G36 are in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`. The overall integrated Project Controls standard is approved. The seven-field additive schema/API proposal is `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` and was approved on 2026-12-20; coordinated source implementation is in progress. LOE remains disabled pending time-phased earning/calendar support; EVM remains phased because current financial data is not time-phased or WBS-linked.
 
 G36 confirms coordinated changes are required across Project create/update, Activity/Task save, Progress Log save/review/application, forms, schema manifest/migration, baseline capture, 28-tab restore mapping, and every progress consumer. No progress-measurement or schema change has been made. The older `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded.
 
-Next: obtain explicit approval for the seven proposed fields and compatibility rules, then implement in a coordinated, test-first increment. Keep same branch, zero-cost, no live Sheets/Drive/runtime/browser/identity/deployment/merge/trigger/email/destructive actions. WP-SI04 remains blocked.
+Next: complete remaining source-to-consumer reconciliation, baseline failure-path review, final regression checkpoint and formal WP-SI03 exit audit. Do not request the seven-field approval again. Keep same branch, zero-cost, no live Sheets/Drive/runtime/browser/identity/deployment/merge/trigger/email/destructive actions. WP-SI04 remains blocked.
 
 ## Remote branch discovery and repository checkpoint — 2026-12-19/20
 
