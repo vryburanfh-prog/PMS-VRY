@@ -2794,7 +2794,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             bEnd: sBl.end,
             fStart: s.Actual_Start_Date || s.Baseline_Start_Date,
             fEnd: s.Actual_Finish_Date || s.Baseline_Finish_Date,
-            actualPct: Number(s.Actual_Progress) || 0,
+            actualPct: Number(s.Effective_Actual_Progress ?? s.Actual_Progress) || 0,
             assignedWeight: Number(s.Assigned_Project_Weight) || 0,
             status: s.Status,
             isCritical: false,
