@@ -439,3 +439,18 @@ The Project Register select's first option submits `Approved Task Weights`, whil
 ## Consolidated audit register reference — 2026-12-19
 
 Use `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` as the consolidated source-of-truth, reader/writer, calculation/data-flow, mutation/recovery, defect and uncertainty register. This reconciliation file remains the detailed field-level evidence for the specific contracts traced above.
+
+
+## Quantity-Based progress display versus server roll-up — confirmed consumer divergence (2026-12-19)
+
+The authoritative server engine's standard weighting branch derives a Task's actual progress from `Actual_Quantity / Target_Quantity` when the Project method is `Quantity-Based Accomplishment` and both quantities are positive. It uses this derived percentage in Activity, Module and Project roll-up, but does not write that derived percentage back to the Task's stored `Actual_Progress` field.
+
+Two UI consumers display the raw stored Task percentage instead:
+- `apiGetProjectOverviewData()` projects each Task's `Actual_Progress` directly as `activities[].progress`; `getOverviewWeightedRows_()` uses that property for Task earned-weight display and does not recompute quantity ratio.
+- `buildActivityGanttRow()` uses `Number(a.Actual_Progress) || 0` as the Task bar's `actualPct`; it does not apply the Quantity-Based method.
+
+**Confirmed impact:** in Quantity-Based Accomplishment mode, Task-level Gantt bars and Project Overview earned-weight chart can display a percentage different from the percentage used by the authoritative Activity/Module/Project roll-up. The project-level total may therefore not reconcile visually to its Task-level bars/earned-weight detail.
+
+A second, related presentation calculation difference exists in `getOverviewWeightedRows_()`: its basis helper returns zero for a nonpositive quantity/duration and zero WBS/Activity weight, whereas the server engine falls back to WBS_Weight/Activity_Weight and then minimum weight 1. The UI can therefore assign zero displayed weight to rows that the server engine includes with fallback weight 1. This affects displayed earned-weight allocation under standard methods.
+
+**Disposition:** high-priority calculation-consumer conformance defect. A correction must make the UI/Gantt consume a shared server-derived effective Task progress/weight output or reproduce the exact same engine semantics without creating a second divergent calculation. Do not change the server engine or stored Task values during this audit. The current WBS test suite covers quantity-based roll-up outputs but contains no matching UI/Gantt consumer parity assertion for these derived Task values.
