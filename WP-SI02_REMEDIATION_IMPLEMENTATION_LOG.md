@@ -118,3 +118,10 @@ A source-level inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a360
 This closes the external/manual consumer confirmation gate for the current scope. It does not certify external accounts, unprovided workbooks, undocumented integrations, live spreadsheet state, Apps Script runtime or browser behavior. No live Google Sheets/Drive operation occurred.
 
 **Historical-note correction:** any earlier addendum in this file stating that the full 28-tab restore or strict CSV contract remained unimplemented is superseded by the D17/D18 implementation section above and the later D17/D18 checkpoint evidence.
+
+
+## Formal WP-SI02 closure — 2026-12-19
+
+The programme owner explicitly approved formal WP-SI02 closure at the documented source/mock acceptance level. D01–D18, the 28-tab / 421-field schema and relationship inventory, source/mock verification, user-confirmed external-consumer inventory, and bounded application consumer scan form the closure basis. The closure is recorded in WP-SI02_EXIT_GATE_AUDIT.md.
+
+**Status: CLOSED.** Live Sheets/Drive, Apps Script runtime, browser, identity/role and production acceptance remain untested and outside the approved scope. No live mutation, deployment, merge or paid service occurred. WP-SI03 is authorized and In Progress.
