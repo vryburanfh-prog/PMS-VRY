@@ -174,7 +174,9 @@ test('legacy schema write compatibility reports unsupported fields before enabli
   assert.ok(checkProc('procurement').unsupportedFields.includes('Delivery_Status'));
   assert.equal(checkFin('financials').canWrite, false);
   assert.ok(checkFin('financials').unsupportedFields.includes('Financial_Status'));
-  assert.ok(checkFin('financials').unsupportedFields.includes('Line_Item_Description'));
+  assert.ok(checkFin('financials').unsupportedFields.includes('Financial_Status'));
+  assert.equal(checkFin('financials').unsupportedFields.includes('Line_Item_Description'), false,
+    'Optional line-item description must not disable otherwise safe writes.');
 });
 
 test('canonical Phase 10 schema enables both forms and UI consumes compatibility flags', () => {
@@ -196,4 +198,6 @@ test('canonical Phase 10 schema enables both forms and UI consumes compatibility
   assert.match(html, /Create\/edit is disabled to prevent data loss/);
   assert.match(html, /st\.permissions\.procurement\.edit && compatibility\.canWrite !== false/);
   assert.match(html, /st\.permissions\.financials\.edit && compatibility\.canWrite !== false/);
+  assert.match(html, /Schema compatibility report unavailable/);
+  assert.doesNotMatch(html, /schemaCompatibility: res\.schemaCompatibility \|\| \{ procurement: \{ canWrite: true/);
 });
