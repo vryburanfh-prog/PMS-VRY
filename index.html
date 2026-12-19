@@ -5512,7 +5512,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       procurementColumns.push({ key: '__actions', label: 'Actions' });
       const procurementCell = (record, key) => {
         const value = record[key];
-        if (value === undefined || value === null || value === '') return '—';
+        if (value === undefined || value === null || value === '') {
+          return key === 'Delivery_Status' ? 'Not recorded' : '—';
+        }
         if (key === 'Unit_Cost' || key === 'Total_Cost') return escapeHtmlSafe_(formatCurrencyNum(value));
         return escapeHtmlSafe_(value);
       };
