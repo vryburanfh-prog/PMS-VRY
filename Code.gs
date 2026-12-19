@@ -4457,8 +4457,32 @@ function apiGetTeamWorkloadData(projectId) {
  * Creates or updates a Team_Workload assignment row and writes an Audit_Logs entry.
  */
 
+function validateTeamWorkloadAssignment_(record) {
+  const allocation = Number(record.Workload_Allocation_Pct);
+  if (!Number.isFinite(allocation) || !Number.isInteger(allocation) || allocation < 0 || allocation > 100) {
+    throw new Error('Workload Allocation must be a finite whole number between 0 and 100.');
+  }
+  const status = String(record.Assignment_Status || '').trim();
+  if (['Active', 'Planned', 'On Hold', 'Completed'].indexOf(status) === -1) {
+    throw new Error('Unsupported Assignment Status: ' + status);
+  }
+  const start = String(record.Assignment_Start_Date || '').trim();
+  const end = String(record.Assignment_End_Date || '').trim();
+  [ ['Assignment_Start_Date', start], ['Assignment_End_Date', end] ].forEach(function (pair) {
+    if (!pair[1]) return;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(pair[1])) throw new Error(pair[0] + ' must use a valid YYYY-MM-DD date.');
+    const parsed = new Date(pair[1] + 'T00:00:00Z');
+    if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== pair[1]) {
+      throw new Error(pair[0] + ' is not a valid calendar date.');
+    }
+  });
+  if (start && end && end < start) throw new Error('Assignment End Date cannot precede Assignment Start Date.');
+}
+
+
 function apiSaveTeamWorkloadAssignment(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
+  payload = payload || {};
   const pid = String(projectId).trim();
 
   const rawId = String(payload.Assignment_ID || '').trim();
@@ -4473,8 +4497,8 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     throw new Error('Employee Name is required for a workload assignment.');
   }
 
-  const allocPct = payload.Workload_Allocation_Pct !== '' && payload.Workload_Allocation_Pct !== undefined
-    ? Math.max(0, Number(payload.Workload_Allocation_Pct) || 0)
+  const allocPct = payload.Workload_Allocation_Pct !== '' && payload.Workload_Allocation_Pct !== undefined && payload.Workload_Allocation_Pct !== null
+    ? Number(payload.Workload_Allocation_Pct)
     : 0;
 
   const assignmentId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', 'WASG', 4);
@@ -4496,6 +4520,15 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     Assignment_Status: String(payload.Assignment_Status || 'Active').trim(),
     Project_Manager_Remarks: String(payload.Project_Manager_Remarks || '').trim()
   };
+
+  validateTeamWorkloadAssignment_(record);
+  assertProjectControlWbsScope_(pid, {
+    wbsMainCol: 'Main_WBS_ID',
+    wbsSubCol: 'Sub_WBS_ID'
+  }, record, existing ? {
+    Main_WBS_ID: existing.Main_WBS_ID,
+    Sub_WBS_ID: existing.Sub_WBS_ID
+  } : null);
 
   let prevClean = null;
   if (existing) {
