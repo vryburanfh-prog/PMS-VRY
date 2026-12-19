@@ -11,6 +11,7 @@ on:
       - "Presentation.html"
       - "tests/project_progress_integrity.test.js"
       - "tests/client_presentation_public_sanitization.test.js"
+      - "tests/pmo_snapshot_scope.test.js"
       - ".github/workflows/project-progress-integrity.yml"
   workflow_dispatch:
 
@@ -30,5 +31,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Run dependency-free project progress and public presentation security tests
-        run: node --test tests/project_progress_integrity.test.js tests/client_presentation_public_sanitization.test.js
+      - name: Run dependency-free progress, presentation security and PMO snapshot scope tests
+        run: node --test tests/project_progress_integrity.test.js tests/client_presentation_public_sanitization.test.js tests/pmo_snapshot_scope.test.js
