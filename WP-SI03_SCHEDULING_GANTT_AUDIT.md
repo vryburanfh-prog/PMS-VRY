@@ -293,3 +293,13 @@ No migration or restore was executed.
 - WP-SI01 Consolidated Source Regression run `50508489978`: success.
 
 This is deterministic source/mock verification only. Browser rendering and actual Apps Script runtime timezone behavior remain Not Tested for the user's final acceptance stage.
+
+## 16. Progress schema proposal consistency review — 2026-12-19
+
+The field-level recommendation is consolidated in `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` (seven additive fields across Projects, Activity, Task and Progress_Updates). The earlier working draft `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded and retained only as design history.
+
+| ID | Finding | Disposition |
+|---|---|---|
+| SI03-G35 | The initial seven-field proposal described LOE as eligible from baseline start/finish dates, which could be interpreted as simple elapsed-duration earning. The approved standard requires time-phased baseline earning and explicitly warns against a uniform elapsed-days/total-days shortcut where the baseline spread is not uniform. | Design inconsistency resolved: retain `LEVEL_OF_EFFORT` as a reserved value but disable it in the first implementation increment until a time-phased earning profile, status-date contract, calendar rules and regression coverage exist. |
+
+The seven-field proposal remains a recommendation requiring explicit approval before schema or application behavior changes. The approved overall Project Controls standard does not itself authorize automatic migration of existing Project/Activity/Task rows. No schema or progress behavior change has been made.
