@@ -1315,3 +1315,12 @@ CI at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`: Weekly 
 The immediately preceding correction that named SI-D04 as next is stale and is superseded by the later verified programme checkpoint. **SI-D04 is already Source-level implementation complete**, documented in `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md` and the later DEVELOPMENT_STATUS / ROADMAP / SESSION_HANDOFF checkpoints. Do not repeat SI-D04.
 
 The remaining findings are **SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12**: 5 total — **0 Critical, 0 High, 5 Medium, 0 Low**. The next approved slice is **SI-D05 and SI-D06 together** (Section 4, step 5). SI-D07, SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## WP-SI01 progress — SI-D05 / SI-D06 complete (2026-12-19)
+
+SI-D05 and SI-D06 are source-level complete. See the dedicated dependency reconciliation and archive/restore status records. The implementation makes `Schedule_Dependencies` authoritative, adds read-only integrity diagnostics and journaled Task relation synchronization, and restores a Project's recorded pre-archive status or requires an explicit legacy status choice.
+
+CI at source/test checkpoint `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`: 289 passed / 0 failed across seven regression workflows.
+
+3 findings remain: SI-D07, SI-D08 and SI-D12 (all Medium). **Next: SI-D07 only.** SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress. No live Sheet changes, migrations, deployment, merge, paid services or runtime acceptance.
+
