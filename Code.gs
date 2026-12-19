@@ -9234,13 +9234,21 @@ function buildDatabaseImportPreflight_(source, target) {
         ? (recordsByTab[DB_CONFIG.TABS.ACTIVITIES] || []).find(function(task) { return String(task.Activity_ID || '').trim() === String(log.Activity_ID || '').trim(); })
         : (recordsByTab[DB_CONFIG.TABS.SUB_WBS] || []).find(function(activity) { return String(activity.Sub_WBS_ID || '').trim() === String(log.Sub_WBS_ID || '').trim(); });
       if (!target || getProgressMeasurementMethod_(target) === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) return;
-      if (String(target.Progress_Measurement_Method || '').trim().toUpperCase() === 'QUANTITY' &&
-          (blank(log.Quantity_Accomplished) || !Number.isFinite(Number(log.Quantity_Accomplished)) || Number(log.Quantity_Accomplished) < 0)) {
-        addIssue('INVALID_MEASURED_PROGRESS_LOG_QUANTITY', DB_CONFIG.TABS.PROGRESS_UPDATES, log._importRow, 'Quantity_Accomplished', 'Quantity-based Progress Log must contain a finite non-negative quantity.', log.Quantity_Accomplished);
+      var logMethod = getProgressMeasurementMethod_(target);
+      var logType = log.Activity_ID ? 'TASK' : 'ACTIVITY';
+      var logCheck = null;
+      if (logMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY) {
+        logCheck = validateProgressMeasurement_(Object.assign({}, target, { Actual_Quantity: log.Quantity_Accomplished }), logType);
+      } else if (logMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL || logMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE) {
+        logCheck = validateProgressMeasurement_(Object.assign({}, target, { Actual_Progress: log.Reported_Progress_Pct }), logType, {
+          requireEvidence: true, evidenceSubmitted: Boolean(String(log.Evidence_Reference || log.Notes || '').trim()),
+          evidenceReference: log.Evidence_Reference, notes: log.Notes
+        });
       }
-      if (['MANUAL_PERCENT','MILESTONE_BINARY'].indexOf(String(target.Progress_Measurement_Method || '').trim().toUpperCase()) !== -1 &&
-          !String(log.Evidence_Reference || log.Notes || '').trim()) {
-        addIssue('MEASURED_PROGRESS_LOG_EVIDENCE_REQUIRED', DB_CONFIG.TABS.PROGRESS_UPDATES, log._importRow, 'Evidence_Reference', 'Manual and binary milestone Progress Logs require a reason or evidence reference.', log.Log_ID);
+      if (logCheck && !logCheck.valid) {
+        addIssue('INVALID_MEASURED_PROGRESS_LOG', DB_CONFIG.TABS.PROGRESS_UPDATES, log._importRow,
+          logMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY ? 'Quantity_Accomplished' : 'Reported_Progress_Pct',
+          logCheck.message, log.Log_ID);
       }
     });
 
