@@ -261,8 +261,8 @@ function loadSnapshotMetrics(execData) {
 
 test('Project snapshot preserves legitimate zero budget and actual instead of substituting portfolio totals', () => {
   const compute = loadSnapshotMetrics({
-    projectRows: [{ Project_ID: 'PRJ-ZERO', Budget_Amount: 0, Actual_Spend: 0 }],
-    summary: { portfolioBudget: 900000, portfolioCommitted: 120000, portfolioActual: 500000, portfolioVariance: 400000 }
+    projectRows: [{ Project_ID: 'PRJ-ZERO', Budget_Amount: 0, Committed_Amount: 0, Committed_Available: true, Actual_Spend: 0 }],
+    summary: { portfolioBudget: 900000, portfolioCommitted: 120000, committedAvailable: true, portfolioActual: 500000, portfolioVariance: 400000 }
   });
   const result = compute('PRJ-ZERO');
   assert.equal(result.totalBudget, 0);
@@ -273,11 +273,12 @@ test('Project snapshot preserves legitimate zero budget and actual instead of su
 
 test('Project snapshot uses the selected project values while portfolio scope uses portfolio summary', () => {
   const compute = loadSnapshotMetrics({
-    projectRows: [{ Project_ID: 'PRJ-1', Budget_Amount: 120000, Actual_Spend: 45000 }],
+    projectRows: [{ Project_ID: 'PRJ-1', Budget_Amount: 120000, Committed_Amount: 35000, Committed_Available: true, Actual_Spend: 45000 }],
     summary: { portfolioBudget: 900000, portfolioCommitted: 120000, portfolioActual: 500000, portfolioVariance: 400000 }
   });
   const project = compute('PRJ-1');
   assert.equal(project.totalBudget, 120000);
+  assert.equal(project.totalCommitted, 35000);
   assert.equal(project.totalActual, 45000);
   assert.equal(project.budgetVariance, 75000);
 
