@@ -976,3 +976,13 @@ Continue WP-SI01 by reconciling both procurement/financial contracts and every r
 Database Schema Regression run #22, ID `50433078140`, exact tested commit `2d4d92fb5070ca3217d03b5798e76c454a605862`: **7 passed / 0 failed**. This run includes the 28-tab / 421-header manifest, DB_CONFIG and source-header parity checks, optional-tab behavior, and the template-readiness safety flag. The PMO Tools template endpoint is gated while the field-contract conflicts remain open.
 
 WBS Leaf Regression run #107 remains separately failed at the Task authorization test (92 passed / 1 failed); do not treat the database schema workflow as a substitute for WBS regression evidence.
+
+## WP-SI01 latest checkpoint — template gate and Phase 10 persistence risk (2026-12-19)
+
+- Exact-head Database Schema Regression run #23 (`50433255326`, SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`): **8 passed / 0 failed**, including a static assertion that the PMO Tools template endpoint remains gated until the schema contracts are ready.
+- `apiCreateDatabaseTemplateCopy()` now blocks creation while `PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false`. The internal helper remains tested, but no Google spreadsheet was created.
+- The Phase 10 workbook/API mismatch has a concrete conditional impact: `insertRecord_()` silently omits record properties without matching physical headers; `generateNextId_()` does not verify ID-column presence; `findRecordRowById_()` and `updateRecordById_()` throw when the ID column is missing. If the live Financial_Monitoring tab uses the uploaded workbook headers, Phase 10 `Financial_ID` can be generated but not persisted, causing subsequent lookup/update/delete failures and possible repeated IDs. This remains conditional until actual live sheet verification.
+- Procurement's shared `Procurement_ID` can persist, but the Phase 10 quantity/cost/vendor/PO/delivery fields are absent from the workbook layout and would be dropped on insert/update. The UI/API then reads missing fields.
+- Full evidence and field lists are in `WP-SI01_DATABASE_SCHEMA_AUDIT.md`. No physical schema, record builder, import or reset behavior was changed.
+- WBS Leaf Regression run #107 remains failed at one Task authorization test (92 passed / 1 failed); keep this separate from the passing database-schema workflow.
+- Continue WP-SI01 field-level source contract mapping. Do not create templates, modify live tabs, migrate columns, or start WP-SI02 until the source contracts and schema-change boundary are resolved and documented.
