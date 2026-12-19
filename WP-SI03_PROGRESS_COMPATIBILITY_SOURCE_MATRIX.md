@@ -115,3 +115,14 @@ These are technical design tasks, not requests for additional business approval:
 7. Produce a minimal schema/API proposal and legacy compatibility table with explicit no-data-loss/no-reinterpretation rules.
 
 No application source or database schema changes are made by this audit document. No live Sheets, Apps Script runtime, browser, identity/role, deployment, merge or paid service test is claimed.
+
+
+## 8. Additional consumer parity findings
+
+- **Client Presentation:** `apiGenerateClientPresentation` reads raw Project, Module, Activity and Task rows and passes raw Task `Actual_Progress` into the fact packet. It does not call the shared effective progress projection used by Project Overview and Gantt. In Quantity-Based mode this can make presentation Task-level values differ from Overview/Gantt.
+- **Progress Log selector/data API:** `apiGetProgressAndWeeklyReports` filters candidate Tasks using stored `Actual_Progress < 100` and returns raw `Actual_Progress`. A Task whose quantity-derived effective progress is 100% but stored percentage is lower may remain selectable and appear incomplete in this view. It also needs to display the approved measurement method and prevent mixed-method updates.
+- **Project Overview and Gantt:** both use the shared `buildProjectWbsProgressProjection_` / `getEffectiveTaskActualProgress_` path for effective Task progress and assigned project weights. This is the preferred shared source for consistent projections, subject to the approved target contract.
+- **Project Overview weekly narrative:** Module actual progress is persisted from the roll-up engine; assigned and earned project weights are calculated from the shared projection. Preserve this relationship when refactoring.
+- **Client presentation and progress log views are therefore explicit parity targets**, not independent calculation engines.
+
+These source observations are SI03-G28 and SI03-G29. No application source was changed.
