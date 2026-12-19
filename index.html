@@ -2667,6 +2667,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const integrityWarningHtml = Number(progressIntegrity.orphanTaskCount || 0) > 0
         ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(progressIntegrity.orphanTaskCount)} Task(s) excluded from progress</div><p class="mt-1 text-[11px]">Invalid parent references are not treated as direct Module Tasks and have zero assigned/earned weight. No automatic repair was performed.</p><ul class="mt-2 space-y-1">${(progressIntegrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>`
         : '';
+      const dependencyIntegrity = APP_STATE.ganttData.dependencyIntegrity || { issueCount: 0, diagnostics: [] };
+      const dependencyWarningHtml = Number(dependencyIntegrity.issueCount || 0) > 0
+        ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">Dependency reconciliation required — ${Number(dependencyIntegrity.issueCount)} finding(s)</div><p class="mt-1 text-[11px]">Schedule_Dependencies is authoritative. Conflicting legacy Task predecessor mirrors or multiple active relations are not auto-resolved.</p><ul class="mt-2 space-y-1">${(dependencyIntegrity.diagnostics || []).map(item => `<li class="text-[11px]"><span class="font-semibold">${escapeHtmlSafe_(item.code || 'REVIEW')}</span> · ${escapeHtmlSafe_(item.taskId || item.successorId || item.dependencyId || '-')} · ${escapeHtmlSafe_(item.reason || 'Review dependency rows before editing')}</li>`).join('')}</ul></div>`
+        : '';
+      const combinedIntegrityWarningHtml = integrityWarningHtml + dependencyWarningHtml;
       const quantityProgressNoteHtml = APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method === 'Quantity-Based Accomplishment'
         ? '<div class="mb-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900">Task progress is displayed using the same quantity-derived roll-up calculation as the server. Stored Task Actual_Progress values are not overwritten.</div>'
         : '';
@@ -2785,7 +2790,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .reduce((sum, row) => sum + row.earnedWeight, 0).toFixed(2) + '%';
 
       if (!rows.length) {
-        container.innerHTML = integrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">No valid Modules, Activities or Tasks found. Review any WBS integrity warning and add or reconcile items in "2. WBS and Schedule".</div>';
+        container.innerHTML = combinedIntegrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">No valid Modules, Activities or Tasks found. Review any WBS integrity warning and add or reconcile items in "2. WBS and Schedule".</div>';
         return;
       }
 
@@ -2803,7 +2808,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       });
 
       if (!minDate || !maxDate) {
-        container.innerHTML = integrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to valid Modules, Activities or Tasks to render the Gantt timeline.</div>';
+        container.innerHTML = combinedIntegrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to valid Modules, Activities or Tasks to render the Gantt timeline.</div>';
         return;
       }
 
