@@ -434,3 +434,21 @@ Dedicated evidence:
 
 No live Google Sheets read/write, Apps Script runtime/browser acceptance, historical data migration, physical header change, role grant, import execution, deployment, merge, paid service or destructive test occurred. `main` remains unchanged.
 
+## SI-D07 source-level disposition — 2026-12-19 10:43 UTC
+
+**SI-D07 is Source-level implementation complete.** See `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+- Preflight validates all 25 configured core tables, exact ordered schema-v2 headers, duplicate/blank headers and IDs, formulas, source-tab coverage, WBS/User/project/dependency/progress references and dependency cycles.
+- Preview is read-only; import repeats preflight under ScriptLock before full backup and sequential table replacement.
+- Partial failure is explicit and uncertain after mutation, with operation/backup identifiers, completed/attempted tables, persistence stage and DO NOT RETRY instruction. UI exposes when partial-failure journaling was not written.
+- Failure injection covers every configured table boundary and the import audit stages.
+- Fixed the over-escaped spreadsheet-ID matcher in both preview and import APIs.
+
+Regression: Database Import Preflight and Recovery #5 — 9 passed, 0 failed. Existing source correction suites passed: Database Schema 49/49; Composite Permission 16/16; WBS Leaf 95/95; WBS Consumer Parity 103/103; Project Progress Integrity 12/12; Weekly Report Contract 5/5; Dependency and Archive Recovery 9/9.
+
+**Current remaining findings:** SI-D08 and SI-D12 — 2 Medium, 0 Critical/High. SI-D08's SI-D01 dependency is resolved, but the committed-cost aggregation source remains unimplemented. WP-SI01 remains In Progress.
+
+**Next approved sequence:** SI-D12, Section 4, step 7 of the approved recovery plan. SI-D08 must still receive an explicit disposition before WP-SI01 exit; it is not silently closed by SI-D01. Then run the consolidated source-level regression.
+
+No live Sheets import/restore, runtime/browser/identity acceptance, schema migration, deployment, merge, paid service or destructive test occurred.
+
