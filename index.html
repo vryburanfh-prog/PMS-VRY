@@ -4300,7 +4300,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <input type="hidden" id="p8-log-id">
                 <div>
-                  <label for="p8-log-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Log Date *</label>
+                  <label for="p8-log-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Status Date (accomplishment as-of date) *</label>
                   <input type="date" id="p8-log-date" value="${todayStr}" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
@@ -4582,6 +4582,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       }
       document.getElementById('p8-log-notes').value = log.Notes || '';
       document.getElementById('p8-log-evidence').value = log.Evidence_Reference || '';
+      const selectedTask = (APP_STATE.phase8State.activities || []).find(item => String(item.id) === String(log.Activity_ID || ''));
+      const selectedActivity = (APP_STATE.phase8State.subWbs || []).find(item => String(item.id) === String(log.Sub_WBS_ID || ''));
+      updateProgressLogMethodGuidance_(selectedTask ? selectedTask.measurementMethod : (selectedActivity ? selectedActivity.measurementMethod : ''));
       document.getElementById('p8-log-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openProjectFormModal_('p8-log-form');
     }
@@ -4593,6 +4596,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (idEl) idEl.value = '';
       const titleEl = document.getElementById('p8-log-form-title');
       if (titleEl) titleEl.textContent = '+ Submit Daily Progress Log';
+      updateProgressLogMethodGuidance_('');
     }
 
     function submitDailyLogForm(e) {
