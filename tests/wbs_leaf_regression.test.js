@@ -1804,8 +1804,8 @@ test('Task authorization allows only privileged roles or assigned Project Team M
   const ownTask = { Created_By_Email: 'MEMBER@example.test' };
   assert.equal(makeGuard(member)('PRJ-1', 'edit', ownTask), member);
   assert.equal(makeGuard(member)('PRJ-1', 'create', null), member);
-  assert.throws(() => makeGuard(member)('PRJ-1', 'edit', { Created_By_Email: 'other@example.test' }), /Project Team Members may edit only activities assigned to or created by your own account/);
-  assert.throws(() => makeGuard(member)('PRJ-1', 'edit', {}), /Project Team Members may edit only activities assigned to or created by your own account/);
+  assert.throws(() => makeGuard(member)('PRJ-1', 'edit', { Created_By_Email: 'other@example.test' }), /Project Team Members may edit only activities assigned to or created by their own account/);
+  assert.throws(() => makeGuard(member)('PRJ-1', 'edit', {}), /Project Team Members may edit only activities assigned to or created by their own account/);
   assert.throws(() => makeGuard(member)('PRJ-1', 'delete', ownTask), /Permission denied for Task operation/);
   assert.throws(() => makeGuard(Object.assign({}, member, { assignedProjectIds: [] }))('PRJ-1', 'create', null), /Project access denied/);
   assert.throws(() => makeGuard(Object.assign({}, member, { role: 'Management' }))('PRJ-1', 'create', null), /Permission denied for Task operation/);
