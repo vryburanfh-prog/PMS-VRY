@@ -1,3 +1,4 @@
+// WP-SI02 ancillary snapshot test harness updated.
 'use strict';
 
 const assert = require('node:assert/strict');
