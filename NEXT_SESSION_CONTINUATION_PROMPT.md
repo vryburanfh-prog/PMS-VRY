@@ -1480,3 +1480,38 @@ Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actio
 
 ### Next concrete action
 Continue with SI-D10 and SI-D11 together, following the approved recovery-plan sequence. Do not jump to SI-D04/SI-D12 or SI-D05–SI-D08. Re-read the complete updated tracking documents before starting.
+
+## Latest continuation checkpoint — SI-D10 / SI-D11 source-level closeout (2026-12-19 09:43 UTC)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Keep the existing no-merge, no-deployment, no-live-Sheets, no-production-operation, no-paid-service and no-destructive-test boundaries.
+
+### Before the next implementation step
+1. Re-read the complete `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, this continuation prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, and dedicated SI-D01/SI-D02/SI-D09/SI-D10-SI-D11 evidence files.
+2. Re-verify the complete remote branch list, current development HEAD/date, `main` HEAD and branch comparison. Documentation commits may have advanced HEAD beyond the source/test checkpoint below.
+3. Inspect current Weekly Reports source, schema headers, API write/read paths, edit/list/print/export consumers and existing regression fixtures before changing SI-D04.
+
+### Programme position
+- WP-SI01: In Progress.
+- SI-D01, SI-D02, SI-D03, SI-D09, SI-D10 and SI-D11: Source-level implementation complete; live/runtime acceptance pending and excluded.
+- SI-D13: Source-level implementation complete; live/runtime acceptance pending and excluded.
+- SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: Not Started.
+
+### Latest source/test checkpoint
+- Source/test HEAD: `046d98cc73e4ef2af821834fb6b838e360d4543f`.
+- `main` checkpoint: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison: 1,162 ahead / 0 behind.
+- WBS Leaf #184: 95/95.
+- WBS Consumer Parity #2: 102/102.
+- Project Progress Integrity #27: 11/11.
+- Database Schema #105: 48/48.
+- Composite Permission #22: 15/15.
+
+### Important implementation constraints
+- Effective Task progress/weights are derived response values only; do not persist them to Task rows.
+- The existing engine calculation is the source of truth, including its quantity/duration basis, minimum-one fallback, Completed/zero behavior and legacy raw-progress fallback when quantity inputs do not establish a ratio.
+- Orphan Tasks must not be treated as direct Module Tasks; show diagnostic IDs/reasons and exclude them from valid progress weights. Do not auto-repair or reparent.
+- Preserve raw immutable baseline snapshots.
+- No physical header changes, schema migration, historical backfill, or live permission changes.
+
+### Next concrete action
+Continue SI-D04 Weekly Report canonical/legacy field mapping, following the approved plan. Review the current source before editing; update tests and tracking documents as the work progresses. Do not jump to SI-D05–SI-D08 or SI-D12.
