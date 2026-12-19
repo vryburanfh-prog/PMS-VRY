@@ -464,3 +464,55 @@ Regression: Project Progress Integrity 16/16; Composite Permission 16/16; Databa
 
 **Next action:** SI-D08, then consolidated source-level regression. No live Sheets/runtime/browser acceptance or schema migration occurred.
 
+## Superseding defect dispositions and exit status — 2026-12-19
+
+The original register rows above preserve the initial discovery state. They are superseded by the following current disposition:
+
+| Finding | Severity at discovery | Current source-level disposition |
+|---|---|---|
+| SI-D01 | Critical | Complete — canonical Procurement/Financial adapters, identity fallback, fail-closed writes, read normalization, reconciliation and recovery evidence. |
+| SI-D02 | High | Complete — Project overall progress is WBS-derived/read-only; direct API overrides are rejected. |
+| SI-D03 | High | Complete — Alert Thresholds and downstream Escalation/Digest/Snapshot paths enforce source-module view permissions. |
+| SI-D04 | High | Complete — canonical Weekly Report writes, legacy read aliases, UI/edit/print/export parity. |
+| SI-D05 | Medium | Complete — Schedule_Dependencies is authoritative; read-only reconciliation, validated Task sync and partial-failure journal. |
+| SI-D06 | Medium | Complete — restore preserves recoverable pre-archive Project_Status and fails closed when status is unknown. |
+| SI-D07 | Medium | Complete — 25-table preflight, backup-before-mutation, failure injection and controlled uncertain-state recovery. |
+| SI-D08 | Medium | Complete — Financial-only committed aggregation, canonical/legacy field support, permission gating and unavailable-versus-zero semantics. |
+| SI-D09 | Low | Complete — Activity weighting label canonical; Task label retained as legacy alias without historical rewrite. |
+| SI-D10 | High | Complete — shared effective Task progress and weight parity across roll-up, Overview and Gantt. |
+| SI-D11 | High | Complete — shared Task parent-chain validation; orphans remain unchanged and excluded from valid progress. |
+| SI-D12 | Medium | Complete — project snapshot scope preserved for valid zero values; missing project rows fail before capture. |
+| SI-D13 | High | Complete — composite source-module permission matrix and default-deny external presentation export entitlement. |
+| SI-D14 | — | Closed — canonical Task permission key replaces the former mismatched key; deployed Role_Permissions rows remain a live acceptance dependency. |
+
+**Open source-level SI-D findings: 0.** Discovery severity labels remain historical triage and do not imply that a live incident was observed.
+
+## Superseding uncertainty register
+
+| Uncertainty | Current status |
+|---|---|
+| Actual live spreadsheet headers/formulas and historical data coexistence | Not inspected; reserved for user acceptance. |
+| Live Role_Permissions rows and real user/role assignments | Not inspected; source policy is implemented; deployed key migration/verification remains a user acceptance dependency. |
+| Financial identity and canonical/legacy field mapping | Source contract resolved; actual live historical identity coexistence remains unknown. |
+| Project overall progress override policy | Resolved at source level: read-only WBS-derived outputs. |
+| Project restore status policy | Resolved at source level; legacy rows without audit history require explicit status. |
+| Weekly Report alias precedence | Resolved at source level; no historical row rewrite. |
+| Dependency reconciliation rules | Resolved at source level; ambiguous relations remain for manual review. |
+| Import recovery | Resolved at source level; sequential import remains non-atomic and operator-directed restore is not runtime-verified. |
+| Schema v2 current regression | Consolidated CI verified: 215 passed, 0 failed. |
+| Apps Script runtime/browser/identity/live Sheets acceptance | Reserved for user final acceptance. |
+| Full field types/requiredness/protection/manual-use semantics | Partially documented; no live inference. |
+
+## WP-SI01 exit gate status
+
+See `WP-SI01_EXIT_GATE_AUDIT.md`.
+
+- SI-D01–SI-D13 source-level dispositions: complete.
+- Canonical mappings, progress calculation contract and composite permission matrix: complete at source level.
+- Schema v2 consolidated regression: 215/215.
+- Source-owned tab inventory: all 28 tabs have principal API paths, but a complete dynamic reader/writer/consumer call graph is not yet established.
+- Progress Log apply and user multi-tab operator recovery still need a concise crosswalk.
+- Final WP-SI01 exit decision: pending.
+
+**WP-SI01 remains In Progress. WP-SI02 remains Not Started.** Complete exit-gate items 1 and 6 or explicitly document/obtain approval for any residual uncertainty before the final exit decision. Live Sheets/runtime/browser/identity acceptance remains excluded.
+
