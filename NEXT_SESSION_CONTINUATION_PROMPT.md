@@ -2010,3 +2010,14 @@ The programme owner confirmed No for each external/manual consumer category: Exc
 A bounded repository audit at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` inspected `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `Security.gs`, `index.html`, and `Presentation.html`. Spreadsheet I/O is server-side; HTML uses Apps Script APIs; no app reader/writer path for `Roles` or `Import_Export_History` was found. No external account or live workbook was inspected.
 
 D17/D18 are approved and implemented; old text saying D10's 25-tab scope and SI02-F20 remain open is superseded. Next: reconcile and update the WP-SI02 exit audit and present a formal exit recommendation. Do not start WP-SI03 until a formal exit decision is recorded. Continue on `pms-modernization/workspace-actions-and-compact-forms`; free tools only; no live Sheets/Drive, deployment, merge, paid service or destructive operation.
+
+
+## Current continuation state — WP-SI02 closed; WP-SI03 active (2026-12-19)
+
+The programme owner formally approved WP-SI02 closure at the documented source/mock acceptance level. Treat WP-SI02 as **CLOSED**. The closure audit is WP-SI02_EXIT_GATE_AUDIT.md. Do not reopen its completed scope absent new evidence.
+
+Current work package: **WP-SI03 — Scheduling & Gantt Standardization (IN PROGRESS)**. Before further work, read ROADMAP.md, SESSION_HANDOFF.md, DEVELOPMENT_STATUS.md, this continuation prompt, and WP-SI03_SCHEDULING_GANTT_AUDIT.md. Continue on branch pms-modernization/workspace-actions-and-compact-forms only.
+
+Next action: continue SI03-A source inventory across schedule-bearing fields, APIs, Gantt UI, schedule-risk/report consumers and date/duration helpers; build the schedule rule matrix and gap register. Do not change application source until the source-to-consumer matrix and evidence-backed gaps are complete. Preserve all established hierarchy, IDs, headers and compatibility semantics.
+
+Free tools only. No paid services, billing changes, live Sheets/Drive mutation, production data, runtime/browser/identity acceptance, deployment, merge, trigger/email execution or destructive tests. WP-SI04 remains blocked until WP-SI03 formal closure.
