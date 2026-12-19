@@ -1260,3 +1260,14 @@ Source-level implementation is complete for SI-D01, SI-D02, SI-D03, SI-D09 and S
 Latest CI: Composite Permission #12 15/15; Project Progress Integrity #7 11/11; Database Schema #91 48/48; WBS Leaf #161 93/93.
 
 **Next approved work:** SI-D10 and SI-D11 together. 8 SI-D findings remain; WP-SI01 is still In Progress. Live/runtime acceptance, schema migration, deployment and merge remain excluded.
+
+## Structural Integrity update — SI-D10 / SI-D11 complete at source level (2026-12-19)
+
+- SI-D10 and SI-D11 are now source-level complete. Project Overview and Gantt use a shared server-derived progress/weight projection and canonical Task parent-chain validation.
+- Quantity-based effective progress and minimum-one weight fallback match the roll-up engine. Raw Task.Actual_Progress and existing weights remain unchanged.
+- Orphan Tasks are surfaced with IDs/reasons, excluded from valid progress weighting, and never auto-repaired or reparented. Valid direct Module→Task records remain supported.
+- Baseline snapshots retain raw source arrays; derived projection fields are not persisted into immutable baseline JSON.
+
+CI at source/test checkpoint `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 95/95; WBS Consumer Parity #2 102/102; Project Progress Integrity #27 11/11; Database Schema #105 48/48; Composite Permission #22 15/15.
+
+6 findings remain (0 Critical, 1 High, 5 Medium, 0 Low): SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. **Next:** SI-D04 Weekly Report mapping. WP-SI01 remains In Progress; runtime/browser/live Sheets acceptance remains excluded.
