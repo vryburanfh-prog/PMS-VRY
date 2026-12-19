@@ -1,0 +1,192 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+function extractFunction(source, name) {
+  const marker = 'function ' + name + '(';
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false;
+  let i = open + 1;
+  for (; i < source.length && depth > 0; i++) {
+    const c = source[i], n = source[i + 1];
+    if (lineComment) { if (c === '\n') lineComment = false; continue; }
+    if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (c === '/' && n === '/') { lineComment = true; i++; continue; }
+    if (c === '/' && n === '*') { blockComment = true; i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{') depth++;
+    if (c === '}') depth--;
+  }
+  assert.equal(depth, 0, 'Unclosed function: ' + name);
+  return source.slice(start, i);
+}
+
+function loadFunction(source, name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+
+const normalize = loadFunction(database, 'normalizeProgressMethod_', {});
+const effectiveProgress = loadFunction(database, 'getEffectiveTaskActualProgress_', { normalizeProgressMethod_: normalize });
+const weightBasis = loadFunction(database, 'getEffectiveProgressWeightBasis_', { normalizeProgressMethod_: normalize });
+const validateParents = loadFunction(database, 'validateTaskParentChain_', {});
+const getWbsWeight = loadFunction(database, 'getWbsProgressWeight_', { getEffectiveProgressWeightBasis_: weightBasis });
+const buildProjection = loadFunction(database, 'buildProjectWbsProgressProjection_', {
+  normalizeProgressMethod_: normalize,
+  validateTaskParentChain_: validateParents,
+  getWbsProgressWeight_: getWbsWeight,
+  getEffectiveTaskActualProgress_: effectiveProgress
+});
+
+function fixture() {
+  const project = { Project_ID: 'P1', Progress_Method: 'Approved Activity Weights' };
+  const mainWbs = [
+    { Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 0, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Main_WBS_ID: 'M2', WBS_Weight: 0, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Main_WBS_ID: 'M3', WBS_Weight: 100, Is_Archived: 'TRUE' },
+    { Project_ID: 'P2', Main_WBS_ID: 'M4', WBS_Weight: 100, Is_Archived: 'FALSE' }
+  ];
+  const subWbs = [
+    { Project_ID: 'P1', Sub_WBS_ID: 'S1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 0, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Sub_WBS_ID: 'S2', Parent_Main_WBS_ID: 'M1', WBS_Weight: 30, Is_Archived: 'TRUE' },
+    { Project_ID: 'P1', Sub_WBS_ID: 'S3', Parent_Main_WBS_ID: 'M3', WBS_Weight: 20, Is_Archived: 'FALSE' },
+    { Project_ID: 'P2', Sub_WBS_ID: 'S4', Parent_Main_WBS_ID: 'M4', WBS_Weight: 20, Is_Archived: 'FALSE' }
+  ];
+  const activities = [
+    { Project_ID: 'P1', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'S1', Activity_Weight: 0, Actual_Progress: 20, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Activity_ID: 'T2', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Activity_Weight: 0, Actual_Progress: 40, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Activity_ID: 'T3', Main_WBS_ID: 'M1', Sub_WBS_ID: 'S-MISSING', Activity_Weight: 100, Actual_Progress: 50, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Activity_ID: 'T4', Main_WBS_ID: 'M1', Sub_WBS_ID: 'S2', Activity_Weight: 100, Actual_Progress: 60, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Activity_ID: 'T5', Main_WBS_ID: 'M3', Sub_WBS_ID: '', Activity_Weight: 100, Actual_Progress: 70, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Activity_ID: 'T6', Main_WBS_ID: '', Sub_WBS_ID: 'S1', Activity_Weight: 100, Actual_Progress: 80, Is_Archived: 'FALSE' },
+    { Project_ID: 'P1', Activity_ID: 'T7', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Activity_Weight: 100, Actual_Progress: 90, Is_Archived: 'TRUE' },
+    { Project_ID: 'P2', Activity_ID: 'T8', Main_WBS_ID: 'M4', Sub_WBS_ID: 'S4', Activity_Weight: 100, Actual_Progress: 90, Is_Archived: 'FALSE' }
+  ];
+  return { project, mainWbs, subWbs, activities };
+}
+
+test('effective Task progress matches the server roll-up contract without mutating raw values', () => {
+  const quantityTask = { Actual_Progress: 12, Target_Quantity: 200, Actual_Quantity: 100, Status: 'In Progress' };
+  assert.equal(effectiveProgress(quantityTask, 'Quantity-Based Accomplishment'), 50);
+  assert.equal(quantityTask.Actual_Progress, 12);
+  assert.equal(effectiveProgress({ Actual_Progress: 27, Target_Quantity: 200, Actual_Quantity: 0 }, 'Quantity-Based Accomplishment'), 27);
+  assert.equal(effectiveProgress({ Actual_Progress: 0, Status: 'Completed' }, 'Approved Activity Weights'), 100);
+  assert.equal(effectiveProgress({ Actual_Progress: 0, Status: 'Completed' }, 'Manually Approved WBS Weights'), 0);
+  assert.equal(effectiveProgress({ Actual_Progress: 150 }, 'Approved Activity Weights'), 100);
+});
+
+test('effective weight basis retains the engine minimum weight of one except in manual mode', () => {
+  assert.equal(weightBasis({ WBS_Weight: 0 }, false, 'Approved Activity Weights'), 1);
+  assert.equal(weightBasis({ Target_Quantity: 0, WBS_Weight: 0 }, false, 'Quantity-Based Accomplishment'), 1);
+  assert.equal(weightBasis({ Target_Quantity: 12, WBS_Weight: 0 }, false, 'Quantity-Based Accomplishment'), 12);
+  assert.equal(weightBasis({ Baseline_Duration: 0, WBS_Weight: 0 }, false, 'Duration-Based Weighting'), 1);
+  assert.equal(weightBasis({ WBS_Weight: 0 }, false, 'Manually Approved WBS Weights'), 0);
+  assert.equal(weightBasis({ Activity_Weight: 25 }, true, 'Manually Approved WBS Weights'), 25);
+});
+
+test('shared parent validator distinguishes valid direct Tasks from invalid nonblank Sub_WBS references', () => {
+  const f = fixture();
+  const result = validateParents('P1', f.mainWbs, f.subWbs, f.activities);
+  assert.deepEqual(Array.from(result.validTasks, task => task.Activity_ID), ['T1', 'T2']);
+  assert.deepEqual(Array.from(result.orphanTaskIds), ['T3', 'T4', 'T5', 'T6']);
+  assert.equal(result.activeSubRows.length, 1);
+  assert.equal(result.tasksBySubId.S1.length, 1);
+  assert.equal(result.directTasksByMainId.M1.length, 1);
+  assert.equal(result.orphanTasks.find(task => task.Activity_ID === 'T3').Orphan_Reason, 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS');
+  assert.equal(result.orphanTasks.find(task => task.Activity_ID === 'T5').Orphan_Reason, 'MISSING_OR_INACTIVE_MAIN_WBS');
+});
+
+test('shared projection assigns minimum weights and excludes orphan Tasks from earned/assigned weight', () => {
+  const f = fixture();
+  const result = buildProjection(f.project, f.mainWbs, f.subWbs, f.activities);
+  assert.equal(result.mainWeightById.M1, 50);
+  assert.equal(result.mainWeightById.M2, 50);
+  assert.equal(result.subWeightById.S1, 25);
+  assert.equal(result.activityWeightById.T1, 25);
+  assert.equal(result.activityWeightById.T2, 25);
+  assert.equal(result.activityWeightById.T3, 0);
+  assert.deepEqual(Array.from(result.validActivities, task => task.Activity_ID), ['T1', 'T2']);
+  assert.deepEqual(Array.from(result.orphanTaskIds), ['T3', 'T4', 'T5', 'T6']);
+});
+
+test('quantity-derived progress and effective weight are shared with the projection', () => {
+  const project = { Project_ID: 'P1', Progress_Method: 'Quantity-Based Accomplishment' };
+  const mains = [{ Project_ID: 'P1', Main_WBS_ID: 'M1', Target_Quantity: 0, WBS_Weight: 0 }];
+  const subs = [{ Project_ID: 'P1', Sub_WBS_ID: 'S1', Parent_Main_WBS_ID: 'M1', Target_Quantity: 0, WBS_Weight: 0 }];
+  const tasks = [{ Project_ID: 'P1', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'S1', Target_Quantity: 200, Actual_Quantity: 100, Actual_Progress: 12, Activity_Weight: 0 }];
+  const result = buildProjection(project, mains, subs, tasks);
+  assert.equal(result.activityProgressById.T1, 50);
+  assert.equal(result.mainWeightById.M1, 100);
+  assert.equal(result.subWeightById.S1, 100);
+  assert.equal(result.activityWeightById.T1, 100);
+  assert.equal(tasks[0].Actual_Progress, 12);
+});
+
+test('Gantt API returns effective values and full orphan diagnostic state', () => {
+  const f = fixture();
+  const dbConfig = { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', BASELINES: 'Project_Baselines' } };
+  const tables = {
+    Main_WBS: f.mainWbs,
+    Sub_WBS: f.subWbs,
+    Activities: f.activities,
+    Dependencies: [],
+    Project_Baselines: []
+  };
+  const projection = loadFunction(database, 'buildProjectWbsProgressProjection_', {
+    normalizeProgressMethod_: normalize,
+    validateTaskParentChain_: validateParents,
+    getWbsProgressWeight_: getWbsWeight,
+    getEffectiveTaskActualProgress_: effectiveProgress
+  });
+  const endpoint = loadFunction(code, 'apiGetGanttAndBaselines', {
+    DB_CONFIG: dbConfig,
+    assertPermission_: () => ({ role: 'Project Manager', permissions: { WBS_Schedule: { edit: true, approve: true }, WBS_Structure: { edit: true } } }),
+    findRecordRowById_: () => f.project,
+    getTableRecords_: tab => tables[tab] || [],
+    normalizeProgressMethod_: normalize,
+    buildProjectWbsProgressProjection_: projection,
+    getEffectiveProgressWeightBasis_: weightBasis,
+    getEffectiveTaskActualProgress_: effectiveProgress,
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => true
+  });
+  const result = endpoint('P1');
+  assert.equal(result.progressIntegrity.orphanTaskCount, 4);
+  assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Effective_Actual_Progress, 20);
+  assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Assigned_Project_Weight, 25);
+  assert.equal(result.activities.find(task => task.Activity_ID === 'T3').Is_Orphan, true);
+  assert.equal(result.activities.find(task => task.Activity_ID === 'T3').Assigned_Project_Weight, 0);
+  assert.equal(result.progressIntegrity.orphanTasks.find(task => task.Activity_ID === 'T3').Reason, 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS');
+});
+
+test('Overview and Gantt UI consume the same effective progress, weights and orphan diagnostics', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
+  const overviewRows = extractFunction(html, 'getOverviewWeightedRows_');
+  const ganttRows = extractFunction(html, 'renderInteractiveGantt');
+  const ganttTaskRow = extractFunction(html, 'buildActivityGanttRow');
+  assert.match(overview, /buildProjectWbsProgressProjection_/);
+  assert.match(overview, /effectiveActualProgress/);
+  assert.match(overview, /orphanTaskCount/);
+  assert.match(gantt, /progressIntegrity/);
+  assert.match(gantt, /Is_Orphan/);
+  assert.match(ganttRows, /activity.Is_Orphan/);
+  assert.match(ganttRows, /orphanActivities/);
+  assert.match(ganttTaskRow, /Effective_Actual_Progress/);
+  assert.match(overviewRows, /effectiveActualProgress/);
+  assert.match(html, /Task progress in this overview uses the same quantity-derived roll-up calculation/);
+  assert.match(html, /Task progress is displayed using the same quantity-derived roll-up calculation as the server/);
+});
