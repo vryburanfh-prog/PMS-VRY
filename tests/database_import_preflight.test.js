@@ -133,7 +133,7 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
   const target = workbook('TARGET-1234567890123456789012345', { populated: true, failTab: 'Projects' });
   const events = [];
   const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
-  const run = loadFunction(code, 'apiImportDatabaseFromGoogleSheet', {
+  const run = loadFunction(code, 'apiRestoreDatabaseFromGoogleSheet', {
     DB_CONFIG,
     assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
     SpreadsheetApp: { openById: () => source },
@@ -156,8 +156,8 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
   assert.equal(result.attemptedTab, 'Projects');
   assert.equal(result.backupId, 'BACKUP-1');
   assert.ok(result.completedTabs.length > 0);
-  assert.ok(events.indexOf('backup') < events.indexOf('DATABASE_IMPORT_TABLE_STARTED'));
-  assert.ok(events.includes('DATABASE_IMPORT_PARTIAL_FAILURE'));
+  assert.ok(events.indexOf('backup') < events.indexOf('DATABASE_RESTORE_TABLE_STARTED'));
+  assert.ok(events.includes('DATABASE_RESTORE_PARTIAL_FAILURE'));
   assert.equal(events.at(-1), 'unlock');
   assert.match(result.message, /DO NOT RETRY/);
 });
@@ -175,7 +175,7 @@ test('preflight API accepts ordinary spreadsheet IDs and remains read-only', () 
   const target = workbook('TARGET-1234567890123456789012345');
   const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
   let opened = '';
-  const preview = loadFunction(code, 'apiPreviewDatabaseImportFromGoogleSheet', {
+  const preview = loadFunction(code, 'apiPreviewDatabaseRestoreFromGoogleSheet', {
     assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
     SpreadsheetApp: { openById: id => { opened = id; return source; } },
     getMasterSpreadsheet_: () => target,
@@ -218,7 +218,7 @@ function runImportFixture(options = {}) {
     onMutation: event => events.push(event)
   });
   const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
-  const run = loadFunction(code, 'apiImportDatabaseFromGoogleSheet', {
+  const run = loadFunction(code, 'apiRestoreDatabaseFromGoogleSheet', {
     DB_CONFIG,
     assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
     SpreadsheetApp: { openById: () => source },
@@ -250,7 +250,7 @@ test('failure injection at every configured table boundary is reported as uncert
     assert.equal(result.attemptedTab, tab, tab);
     assert.equal(result.backupId, 'BACKUP-1', tab);
     assert.match(result.message, /DO NOT RETRY/, tab);
-    assert.ok(events.includes('audit:DATABASE_IMPORT_PARTIAL_FAILURE'), tab);
+    assert.ok(events.includes('audit:DATABASE_RESTORE_PARTIAL_FAILURE'), tab);
     assert.equal(events.at(-1), 'unlock', tab);
     const firstMutation = events.findIndex(e => e.startsWith('clear:') || e.startsWith('write:'));
     assert.ok(events.indexOf('backup') >= 0 && events.indexOf('backup') < firstMutation, 'backup must precede first mutation: ' + tab);
@@ -258,30 +258,30 @@ test('failure injection at every configured table boundary is reported as uncert
 });
 
 test('audit failures before and after table mutation are distinguished', () => {
-  const beforeMutation = runImportFixture({ failAudit: 'DATABASE_IMPORT_STARTED' });
+  const beforeMutation = runImportFixture({ failAudit: 'DATABASE_RESTORE_STARTED' });
   assert.equal(beforeMutation.result.uncertain, false);
   assert.equal(beforeMutation.result.attemptedTab, '');
   assert.ok(beforeMutation.result.backupId);
   assert.equal(beforeMutation.events.some(e => e.startsWith('clear:') || e.startsWith('write:')), false);
 
-  const tableStart = runImportFixture({ failAudit: 'DATABASE_IMPORT_TABLE_STARTED' });
+  const tableStart = runImportFixture({ failAudit: 'DATABASE_RESTORE_TABLE_STARTED' });
   assert.equal(tableStart.result.uncertain, false);
   assert.equal(tableStart.result.attemptedTab, 'Users');
   assert.equal(tableStart.events.some(e => e.startsWith('clear:') || e.startsWith('write:')), false);
 
-  const afterMutation = runImportFixture({ failAudit: 'DATABASE_IMPORT_TABLE_COMPLETED' });
+  const afterMutation = runImportFixture({ failAudit: 'DATABASE_RESTORE_TABLE_COMPLETED' });
   assert.equal(afterMutation.result.uncertain, true);
   assert.equal(afterMutation.result.attemptedTab, 'Users');
   assert.match(afterMutation.result.message, /DO NOT RETRY/);
 
-  const finalAudit = runImportFixture({ failAudit: 'DATABASE_IMPORT_COMPLETED' });
+  const finalAudit = runImportFixture({ failAudit: 'DATABASE_RESTORE_COMPLETED' });
   assert.equal(finalAudit.result.uncertain, true);
   assert.equal(finalAudit.result.completedTabs.length, 28);
   assert.equal(finalAudit.result.persistenceStage, 'FINAL_AUDIT');
 });
 
 test('partial-failure journal write failure is returned as an explicit recovery warning', () => {
-  const { result } = runImportFixture({ failTab: 'Projects', failAudit: 'DATABASE_IMPORT_PARTIAL_FAILURE' });
+  const { result } = runImportFixture({ failTab: 'Projects', failAudit: 'DATABASE_RESTORE_PARTIAL_FAILURE' });
   assert.equal(result.uncertain, true);
   assert.equal(result.journalWritten, false);
   assert.ok(result.backupUrl);
@@ -327,7 +327,7 @@ test('successful full restore replaces all 28 application-owned tabs and reports
   assert.equal(result.updated.length, 28);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
-  assert.ok(events.indexOf('backup') < events.indexOf('audit:DATABASE_IMPORT_STARTED'));
-  assert.ok(events.includes('audit:DATABASE_IMPORT_COMPLETED'));
+  assert.ok(events.indexOf('backup') < events.indexOf('audit:DATABASE_RESTORE_STARTED'));
+  assert.ok(events.includes('audit:DATABASE_RESTORE_COMPLETED'));
   assert.equal(events.at(-1), 'unlock');
 });
