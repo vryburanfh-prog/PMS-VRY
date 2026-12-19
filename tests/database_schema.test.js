@@ -55,9 +55,14 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
 test('manifest matches DB_CONFIG names and source-owned ancillary/auth header arrays', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
-  const configMatch = databaseSource.match(/const DB_CONFIG = \{\s*TABS:\s*\{([\s\S]*?)\n  \}\n\};/);
-  assert.ok(configMatch, 'DB_CONFIG.TABS block should be present');
-  const configuredTabs = Array.from(configMatch[1].matchAll(/:\s*'([^']+)'/g), match => match[1]);
+  const configStart = databaseSource.indexOf('const DB_CONFIG = {');
+  const configEnd = databaseSource.indexOf('\\n};', configStart);
+  assert.ok(configStart >= 0 && configEnd > configStart, 'DB_CONFIG block should be present');
+  const configBlock = databaseSource.slice(configStart, configEnd);
+  const tabsStart = configBlock.indexOf('TABS: {');
+  const tabsEnd = configBlock.lastIndexOf('}');
+  assert.ok(tabsStart >= 0 && tabsEnd > tabsStart, 'DB_CONFIG.TABS block should be present');
+  const configuredTabs = Array.from(configBlock.slice(tabsStart, tabsEnd).matchAll(/:\\s*'([^']+)'/g), match => match[1]);
   assert.equal(configuredTabs.length, 25);
   configuredTabs.forEach(name => assert.ok(schema.tabs.some(tab => tab.name === name), 'Missing configured tab: ' + name));
 
