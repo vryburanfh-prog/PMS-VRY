@@ -155,3 +155,14 @@ WP-SI01 is **not ready to close** until:
 ## CI evidence update — 2026-12-19
 
 SI-U10 is resolved for source-level schema regression: Database Schema Regression run #23 (ID `50433255326`) at tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0` passed **8 tests / 0 failures**. The current manifest, test file and workflow file have identical Git blob SHAs to that tested checkout. This does not replace runtime/live Sheets acceptance and is not a fresh CI execution on documentation-only HEAD. Update SI-U10 from CI pending to CI verified.
+
+
+## Additional calculation-consumer finding — 2026-12-19
+
+Add the following to the defect register:
+
+| ID | Severity | Finding | Confirmed impact / scope | Required disposition |
+|---|---|---|---|---|
+| SI-D10 | **High** | Quantity-Based Task progress display diverges from authoritative roll-up | Server derives Task progress from Actual_Quantity / Target_Quantity for parent roll-up but leaves stored Task Actual_Progress unchanged. Project Overview and Gantt display the raw stored value. Overview weighting helper also omits the server's minimum weight 1 fallback for zero-basis rows. | Provide one shared server-derived Task progress/weight output or exact calculation parity across Overview/Gantt; add UI consumer regression assertions. |
+
+This is static source evidence; no runtime visual or live data test was performed.
