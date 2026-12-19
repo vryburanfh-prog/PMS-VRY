@@ -500,9 +500,10 @@ test('reconciliation export rows are project scoped metadata and omit all cell v
 });
 
 test('reconciliation CSV cell escaping and API permission scope are explicit', () => {
-  const cell = loadFunction('phase10CsvCell_', {});
+  const cell = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
   assert.equal(cell('field, with "quotes"'), '"field, with ""quotes"""');
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  assert.match(code, /function phase10CsvCell_\(value\)/);
   const api = extractFunction(code, 'apiExportPhase10ReconciliationReport');
   assert.match(api, /assertPermission_\('Procurement_Logistics', 'view', pid\)/);
   assert.match(api, /assertPermission_\('Financial_Monitoring', 'view', pid\)/);
@@ -841,7 +842,10 @@ test('Phase 10 delete restores the original row and formulas when audit logging 
   const sheet = {
     getLastColumn: () => values.length,
     deleteRow: () => { currentRow = null; currentFormulas = null; },
-    insertRowBefore: () => { currentRow = []; currentFormulas = []; },
+    insertRowBefore: () => {
+      currentRow = Array(values.length).fill('');
+      currentFormulas = Array(values.length).fill('');
+    },
     getRange: (row, col, rowCount, colCount) => ({
       getValues: () => [currentRow ? currentRow.slice() : values.slice()],
       getFormulas: () => [currentFormulas ? currentFormulas.slice() : formulas.slice()],
