@@ -1,15 +1,15 @@
-# WP-SI01 — Decision & Recovery Plan (Proposal)
+# WP-SI01 — Approved Decision & Recovery Plan
 
-**Status:** Draft for review — not approved for implementation  
+**Status:** Approved implementation baseline — 2026-12-19  
 **Programme:** Milestone — Structural Integrity & Project Controls  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
 ## 1. Purpose and boundaries
 
-This document converts the WP-SI01 source-level findings SI-D01–SI-D13 into bounded policy decisions, safe remediation proposals, dependencies and regression evidence requirements.
+This document is the approved implementation baseline for WP-SI01 source-level findings SI-D01–SI-D13. The user approved the proposed decisions on 2026-12-19. The decisions below govern source corrections, adapters, authorization, regression evidence and recovery design.
 
-It is an audit/design artifact only. It does not authorize application changes, schema/header changes, data migration, live spreadsheet inspection or mutation, deployment, import/reset, merge, or production operations. The current 28-tab / 421-header schema manifest remains unchanged. Any schema/data change requires a separate change plan, explicit approval, backup/recovery design and controlled validation.
+Approved scope: implement source-level policy corrections, compatibility adapters, read-only reconciliation and regression tests on the approved development branch. The 28-tab / 421-header manifest remains unchanged during this work. This approval does not authorize physical header changes, schema migration/backfill, live spreadsheet inspection or mutation, import/reset, deployment, merge, production operations, or paid services. Any schema/data change still requires a separate change plan, backup/recovery design and explicit approval.
 
 ## 2. Proposed decisions and remediation boundaries
 
@@ -40,7 +40,7 @@ It is an audit/design artifact only. It does not authorize application changes, 
 7. **Preserve history.** Do not delete legacy columns, IDs, Progress Logs, audit events, baseline snapshots or prior status evidence as part of a compatibility fix.
 8. **Permission checks are server-side.** UI hiding and role labels do not substitute for endpoint authorization.
 
-## 4. Implementation sequence proposal (after separate approval)
+## 4. Approved implementation sequence
 
 1. Resolve SI-D01 canonical Procurement/Financial mapping and identity; this gates SI-D08.
 2. Approve the module permission matrix and remediate SI-D03/SI-D13 together, including downstream endpoints.
@@ -51,7 +51,7 @@ It is an audit/design artifact only. It does not authorize application changes, 
 7. Correct SI-D12 project/portfolio snapshot scope.
 8. Run source-level regression suites; only then schedule the user-reserved runtime/browser/live Sheets acceptance stage.
 
-This sequence is a proposal, not an approved work order. It does not change the six-work-package programme or authorize a new work package.
+This sequence is approved as the WP-SI01 implementation order. It does not change the six-work-package programme or authorize a new work package. The source-only and test work may proceed on the approved branch; live data, schema/header and release actions remain separately gated.
 
 ## 5. WP-SI01 exit evidence checklist
 
@@ -74,7 +74,7 @@ No live Google Sheets inspection or mutation, Google identity/role test, Apps Sc
 
 ## 7. Expanded composite endpoint authorization matrix — proposal
 
-The following is a review matrix, not an approved permission policy. "Current guard" describes source code; "review needed" identifies the proposed source-module gates or explicitly bounded exception.
+This is the approved permission policy matrix. "Current guard" describes source code; "required policy" is the target implementation contract.
 
 | Endpoint / surface | Current guard | Data returned or consumed | Required policy decision |
 |---|---|---|---|
@@ -91,7 +91,7 @@ The following is a review matrix, not an approved permission policy. "Current gu
 | WBS Schedule / Gantt / Progress / Team Workload | Primary purpose module view + project scope | Their primary module records, with supporting references | Confirm supporting reference fields are minimum necessary; no blanket additional gate unless they expose another module's protected details. |
 | Published Client Deck by Token | Public bearer token; 32-hex format and PUBLISHED status | Published deck JSON | Intentional public exception. Preserve token secrecy, publish/archive status checks and explicit user-approved content selection. Include token revocation and external-disclosure tests. |
 
-**Default proposed rule:** primary purpose module permission does not automatically grant unrestricted access to every cross-module source. For each endpoint, choose one of: (a) source-module view permission required; (b) explicitly approved aggregate-only output with a fixed allowlist of fields; or (c) a separately authorized export/disclosure permission. Do not use privileged role or Projects.view/edit alone as an implicit substitute.
+**Approved default rule:** primary-purpose module permission does not grant unrestricted access to another module's source data. Require the source-module view permission for cross-module detail and derived counts/alerts. No aggregate-only exception is implied by Portfolio.view; any exception requires a separately documented field allowlist and explicit approval. Client Presentation generation additionally requires source-module view permission and a distinct, explicit external-disclosure entitlement; privileged role or Projects.edit alone is insufficient. Until that entitlement is defined and implemented, deny source sections lacking the required authorization.
 
 Add negative tests per source module and endpoint, including downstream Digest, Escalations and Snapshot paths. Test project-assigned and global viewers, and assert that denied source modules leak neither records nor derived counts/alerts.
 
@@ -106,3 +106,15 @@ The canonical permission module is now `Task` throughout Security.gs, Code.gs an
 The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
 
 Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
+
+
+## 9. Approval record — 2026-12-19
+
+The user explicitly approved adoption of this plan as the implementation baseline. Approval covers the decisions, sequencing, source-level corrections, compatibility adapters and regression requirements in Sections 2–4 and 7. It does **not** waive the explicit boundaries above: no destructive physical schema/header changes, no historical data rewrite, no live Sheets access or mutation, no deployment, no merge, and no paid services. SI-D01 remains first in sequence and is governed by the field classification and identity rules in `WP-SI01_SI-D01_CANONICAL_MAPPING.md`.
+
+## 10. Current execution checkpoint
+
+- WP-SI01: In Progress.
+- SI-D14: source contract closed; all-role regression evidence and deployed permission-row compatibility remain outstanding.
+- SI-D01: first implementation target; canonical/legacy field classification is documented separately. Ambiguous semantics remain unmapped and must not be guessed.
+- WP-SI02–WP-SI06: Not Started; do not begin until WP-SI01 exit is formally recorded.
