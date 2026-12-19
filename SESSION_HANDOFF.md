@@ -1127,3 +1127,11 @@ The last schema regression pass is valid for the current schema version 2 / 28-t
 ### Additional calculation-consumer finding
 
 In Quantity-Based Accomplishment mode, the server roll-up derives Task progress from quantities but does not update stored Task.Actual_Progress. Project Overview and Gantt display that raw stored value, so Task-level visuals can disagree with the Project roll-up. Project Overview also omits the server engine's minimum weight fallback in zero-basis cases. Added SI-D10 to the consolidated register; no code changed.
+
+## Latest continuation checkpoint — 2026-12-19 06:12 UTC
+
+- Latest verified commit: `c19acbb9dccde9f0c5552b8f9ce1486cf5e137c0`.
+- Branch comparison: approved branch is **861 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Paginated branch discovery returned only main and the approved branch.
+- Defect register now includes **SI-D01–SI-D10**. New SI-D10 records Quantity-Based Task progress display divergence: server roll-up derives actual progress from quantities, but Project Overview and Gantt display the unchanged stored Task Actual_Progress; Project Overview also omits the engine's minimum weight fallback for zero-basis rows.
+- Consolidated register: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+- WP-SI01 remains In Progress and not ready to close. No application source/schema changes, CI run, live Sheet, runtime, import/reset, deployment, merge or production mutation in this documentation-only continuation.
