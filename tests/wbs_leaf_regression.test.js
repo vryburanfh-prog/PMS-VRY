@@ -1831,3 +1831,57 @@ test('central permission guard rejects missing project scope and unassigned proj
   assert.throws(() => guard('WBS_Structure', 'invalid', 'PRJ-1'), /Invalid permission request/);
   assert.throws(() => makeGuard({ authenticated: false, error: 'Authentication required.' })('WBS_Structure', 'view', 'PRJ-1'), /Authentication required/);
 });
+
+
+test('permanent WBS deletion protects archived children, Progress Log history and Task dependencies', () => {
+  const invoke = ({ type, record, modules = [], activities = [], tasks = [], logs = [], dependencies = [] }) => {
+    let deleted = 0, rollups = 0;
+    const globals = {
+      DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', PROGRESS_UPDATES: 'Progress_Updates', DEPENDENCIES: 'Dependencies' } },
+      assertPrivilegedWbsRole_: () => ({ role: 'Administrator' }),
+      findRecordRowById_: (table, idCol, id) => {
+        const rows = table === 'Main_WBS' ? modules : table === 'Sub_WBS' ? activities : tasks;
+        return rows.find(row => String(row[idCol]) === String(record[idCol])) || null;
+      },
+      assertRecordProjectOwnership_: found => { if (!found) throw new Error('Record not found'); },
+      getTableRecords_: table => table === 'Main_WBS' ? modules : table === 'Sub_WBS' ? activities :
+        table === 'Activities' ? tasks : table === 'Progress_Updates' ? logs : dependencies,
+      deleteRecordById_: () => { deleted++; return record; },
+      writeAuditLog_: () => {},
+      recalculateProjectProgressEngine_: () => { rollups++; return {}; }
+    };
+    const remove = sourceFunction(code, 'apiDeleteWbsRecordLocked_', globals);
+    try {
+      const result = remove(type, record.Main_WBS_ID || record.Sub_WBS_ID || record.Activity_ID, 'PRJ-1', 'test');
+      return { result, deleted, rollups };
+    } catch (error) { return { error, deleted, rollups }; }
+  };
+
+  const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1' };
+  const activity = { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1' };
+  const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1' };
+  const archivedActivity = { Sub_WBS_ID: 'ACT-OLD', Project_ID: 'PRJ-1', Is_Archived: 'TRUE' };
+  const archivedTask = { Activity_ID: 'TSK-OLD', Project_ID: 'PRJ-1', Is_Archived: 'TRUE' };
+
+  const moduleWithArchivedChild = invoke({ type: 'main', record: module, modules: [module], activities: [archivedActivity] });
+  assert.match(moduleWithArchivedChild.error.message, /child records or Progress Log history/);
+  assert.equal(moduleWithArchivedChild.deleted, 0);
+
+  const activityWithArchivedTask = invoke({ type: 'sub', record: activity, activities: [activity], tasks: [archivedTask] });
+  assert.match(activityWithArchivedTask.error.message, /child Tasks or Progress Log history/);
+  assert.equal(activityWithArchivedTask.deleted, 0);
+
+  const taskWithLog = invoke({ type: 'activity', record: task, tasks: [task], logs: [{ Project_ID: 'PRJ-1', Activity_ID: 'TSK-1' }] });
+  assert.match(taskWithLog.error.message, /Progress Log or schedule dependency history/);
+  assert.equal(taskWithLog.deleted, 0);
+
+  const taskWithDependency = invoke({ type: 'activity', record: task, tasks: [task],
+    dependencies: [{ Project_ID: 'PRJ-1', Predecessor_ID: 'TSK-1', Successor_ID: 'TSK-2' }] });
+  assert.match(taskWithDependency.error.message, /Progress Log or schedule dependency history/);
+  assert.equal(taskWithDependency.deleted, 0);
+
+  const safeTask = invoke({ type: 'activity', record: task, tasks: [task] });
+  assert.equal(safeTask.result.success, true);
+  assert.equal(safeTask.deleted, 1);
+  assert.equal(safeTask.rollups, 1);
+});
