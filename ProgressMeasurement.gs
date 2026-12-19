@@ -127,3 +127,16 @@ function mapSchemaV2RowsToV3_(tabName, sourceHeaders, sourceRows, currentHeaders
   });
   return { valid: true, sourceVersion: 2, destinationVersion: 3, headers: currentHeaders.slice(), rows: mapped, addedFields: additions.slice() };
 }
+
+function getProjectRollupWeight_(item, isActivity, rollupBasis, legacyMethod) {
+  const field = isActivity ? 'Activity_Weight' : 'WBS_Weight';
+  if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL || rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL) {
+    const raw = item && item[field];
+    if (raw === '' || raw === null || raw === undefined || !Number.isFinite(Number(raw)) || Number(raw) < 0) {
+      throw new Error(String(field) + ' must be a finite, non-negative approved weight for ' +
+        String(item && (item.Activity_ID || item.Sub_WBS_ID || item.Main_WBS_ID) || 'the WBS record') + '.');
+    }
+    return Number(raw);
+  }
+  return getEffectiveProgressWeightBasis_(item, isActivity, legacyMethod);
+}
