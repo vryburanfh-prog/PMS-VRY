@@ -6842,7 +6842,7 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
       ctx,
       existingRowIndex > 0 ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
       'Escalations',
-      record.Project_ID,
+      record.Escalation_ID,
       null,
       record,
       (existingRowIndex > 0 ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
@@ -7000,6 +7000,22 @@ function computePhase19CurrentMetrics_(pid) {
  * baseline metrics for comparison.
  */
 
+function isPhase19SnapshotVisibleToContext_(snapshot, ctx, visibleProjectIds) {
+  const projectId = String((snapshot && snapshot.Project_ID) || '').trim();
+  if (!projectId || projectId.toUpperCase() === 'PORTFOLIO') {
+    return Boolean(ctx && ctx.isGlobalViewer);
+  }
+  return Boolean(visibleProjectIds && visibleProjectIds.has(projectId));
+}
+
+
+function assertPhase19PortfolioSnapshotScope_(targetProjectId, ctx) {
+  if (!String(targetProjectId || '').trim() && !(ctx && ctx.isGlobalViewer)) {
+    throw new Error('Portfolio snapshots require global viewer access. Select an assigned Project for a project-scoped snapshot.');
+  }
+}
+
+
 function apiGetSnapshotsAndTemplatesData(activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
@@ -7020,9 +7036,7 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
   });
 
   var rows = readPhase19RowsSafe_().filter(function(r) {
-    var rPid = String(r.Project_ID || '').trim();
-    if (!rPid || rPid === 'PORTFOLIO') return true;
-    return visibleIds.has(rPid);
+    return isPhase19SnapshotVisibleToContext_(r, ctx, visibleIds);
   }).reverse();
 
   return {
@@ -7042,6 +7056,7 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
   assertPrivilegedManagementRole_(targetPid || null);
   var ctx = assertPermission_('Projects', 'edit', targetPid || null);
+  assertPhase19PortfolioSnapshotScope_(targetPid, ctx);
 
   // Validate every source-module permission before creating or mutating the snapshot sheet.
   var metrics = computePhase19CurrentMetrics_(targetPid);
@@ -7080,7 +7095,7 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
       ctx,
       'CAPTURE_SNAPSHOT',
       'PMO_Snapshots',
-      record.Project_ID,
+      record.Snapshot_ID,
       null,
       record,
       'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')'
