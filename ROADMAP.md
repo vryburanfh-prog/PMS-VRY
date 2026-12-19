@@ -719,3 +719,54 @@ The checklist is prepared, not executed. It does not authorize production deploy
 - Repository controls at closeout: active branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD before this documentation closeout `02f27c7bc318963ea13596b19d7d0dacd42661e0`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison before closeout **663 ahead / 0 behind**. The latest 11 commits since the WBS-LEAF-05 test SHA were documentation/checklist changes only. Keep the same single branch; protect `main`.
 
 **Next stage:** no further planned source work packages remain. Wait for the user's final-stage operational acceptance results. When results are provided, record Pass/Fail/Blocked/Not Tested with evidence, triage only confirmed defects, and obtain separate explicit authorization before any release, deployment, live-data operation or merge.
+
+
+---
+
+# PMS-VRY Structural Integrity & Project Controls Standardization Programme
+
+**Approved:** 2026-12-19  
+**Programme charter:** [STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md](STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md)  
+**Scope:** Strict structural hardening; no feature additions.  
+**Database decision:** Complete Google Sheets/source schema audit first; schema changes require evidence and separate user approval.  
+**Only branch:** `pms-modernization/workspace-actions-and-compact-forms`.
+
+This programme is the next bounded stage after the source-level closure of WBS-LEAF-01 through WBS-LEAF-06 and WP-UX01 through WP-UX06. It does not reopen those workstreams. Operational/browser/Apps Script/live Sheets/identity acceptance remains pending and user-owned.
+
+## Binding programme controls
+
+- Preserve Project → Module → Activity → Task and existing direct Module→Task compatibility.
+- Preserve IDs, records, headers, APIs, audit history, permissions, weighting/status semantics and current user workflows.
+- No new features, dashboards, reports, modules, fields, hierarchy levels or paid dependencies.
+- No schema mutation, header/column deletion/renaming/reordering, live Sheets operation, production deployment, account/role changes or destructive test.
+- Use only `pms-modernization/workspace-actions-and-compact-forms`; no parallel branch, merge or modification of `main`.
+- Use zero-cost tools only.
+- Do not normalize manual weights, regenerate Activity IDs, or replace the approved Activity-leaf / Task-bearing execution behavior.
+- Treat historical logs as evidence, not current accomplishment. Treat Gantt as a representation of authoritative schedule records.
+
+## Fixed work-package plan
+
+| ID | Work package | Status | Gate |
+|---|---|---|---|
+| WP-SI01 | System Architecture & Source-of-Truth Audit | **Next — Not Started** | Source map, owners/readers/writers, calculation lineage, mutation paths, documentation/status reconciliation. |
+| WP-SI02 | WBS & Database Structural Integrity | Not Started | Complete field/header and relationship audit; classify every field; no schema change. |
+| WP-SI03 | Scheduling & Gantt Standardization | Not Started | One schedule rule matrix and Gantt/source parity evidence. |
+| WP-SI04 | Progress Measurement & Calculation Governance | Not Started | One calculation specification and cross-consumer parity evidence. |
+| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started | Evidence/current-state distinction and report/portfolio reconciliation. |
+| WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started | Full conformance matrix, residual risks, final handoff. |
+
+The six packages are fixed. No additional package is authorized. Execute sequentially and record a finite exit decision for each.
+
+## Field classification
+
+Every header/field must be classified: **Essential, Operational, Derived, Historical, Compatibility, Redundant, Unused, or Uncertain**. Record data type, requiredness, blank/default behavior, owner, readers, writers, validation, calculation role, API/UI/report consumers and compatibility/history risk. “Unused” is not a deletion instruction. “Redundant” is a candidate for a documented proposal, not an automatic removal.
+
+## Architecture and calculation principles
+
+Google Sheets remains the configured store. Server APIs own validation, authorization and controlled mutations. One calculation contract defines planned/actual progress, weights, fallbacks, dates/status and roll-ups. UI, Gantt, project overview, portfolio, reports and exports must consume consistent authoritative values. Persisted inputs, derived outputs, historical evidence and presentation values must be distinguished.
+
+## Acceptance and approval gates
+
+No package is complete without an evidence register, affected-source/consumer map, test record, limitations, residual risks and updated handoff. Static checks must not be called runtime tests. Any necessary schema change must be presented with field-level evidence, complete impact analysis and migration/rollback proposal, then paused for explicit user approval. No approval means no schema change.
+
+**Immediate next action:** begin WP-SI01 only after the mandatory continuation prompt preflight. Do not make source or database changes during the initial audit unless a separately approved correction is recorded.
