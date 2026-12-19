@@ -139,6 +139,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
   const activities = (activityRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
   const tasks = (taskRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
   const moduleSummary = {};
+  const activitySummary = {};
   let projectActualEarned = 0;
   let projectPlannedEarned = 0;
   let totalProjectWeight = 0;
@@ -164,18 +165,28 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
         return String(task.Sub_WBS_ID || '').trim() === activityId;
       });
       if (childTasks.length) {
+        let taskWeightTotal = 0;
+        let activityActualEarned = 0;
+        let activityPlannedEarned = 0;
         childTasks.forEach(function(task) {
           const taskId = String(task.Activity_ID || '').trim();
           const taskWeight = Number(activityWeightById[taskId] || 0);
           const taskActual = Number(activityProgressById[taskId] || 0);
           const taskPlanned = Number(task.Planned_Progress) || 0;
-          actualEarned += taskWeight * taskActual / 100;
-          plannedEarned += taskWeight * taskPlanned / 100;
+          taskWeightTotal += taskWeight;
+          activityActualEarned += taskWeight * taskActual / 100;
+          activityPlannedEarned += taskWeight * taskPlanned / 100;
         });
+        const activityActual = taskWeightTotal > 0 ? activityActualEarned / taskWeightTotal * 100 : 0;
+        const activityPlanned = taskWeightTotal > 0 ? activityPlannedEarned / taskWeightTotal * 100 : 0;
+        activitySummary[activityId] = { actual: Number(activityActual.toFixed(2)), planned: Number(activityPlanned.toFixed(2)) };
+        actualEarned += activityActualEarned;
+        plannedEarned += activityPlannedEarned;
       } else {
         const actual = subProgressById[activityId] === undefined
           ? (Number(activity.Actual_Progress) || 0) : Number(subProgressById[activityId]);
         const planned = Number(activity.Planned_Progress) || 0;
+        activitySummary[activityId] = { actual: Number(actual.toFixed(2)), planned: Number(planned.toFixed(2)) };
         actualEarned += activityWeight * actual / 100;
         plannedEarned += activityWeight * planned / 100;
       }
@@ -203,6 +214,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
     overallActual: Number((projectActualEarned / totalProjectWeight * 100).toFixed(2)),
     overallPlanned: Number((projectPlannedEarned / totalProjectWeight * 100).toFixed(2)),
     modules: moduleSummary,
+    activities: activitySummary,
     rollupWeightBasis: projection.rollupWeightBasis,
     orphanTaskCount: (projection.orphanTasks || []).length
   };
