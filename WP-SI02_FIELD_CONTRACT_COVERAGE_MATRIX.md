@@ -63,3 +63,31 @@ These are source-audit findings, not approved remediation decisions. Do not alte
 - No migration, template generation, deployment, merge, paid service, or destructive operation performed.
 
 **Disposition:** First-pass field contract inventory is complete at 28/28 tabs and 421/421 fields. WP-SI02 remains In Progress pending the cross-consumer, relationship, import/export/restore and compatibility reconciliation gates.
+
+## 6. Cross-consumer audit — first focused pass (2026-12-19)
+
+### Project Controls / Team_Workload
+
+Source reinspection confirms that the seven generic Project Controls registries and Team_Workload share several unresolved integrity risks:
+
+- WBS parent columns are declared in registry configuration but not enforced by generic save.
+- Generic save copies caller-supplied fields without a server-owned field allowlist; UI form field lists do not constrain direct API callers.
+- Save looks up existing record and checks ownership before permission authorization; delete authorizes first.
+- Generic create/update/delete do not use the Phase 10-style lock/compensation path; delete happens before audit write.
+- Required fields, enums, date/numeric bounds and status semantics are not comprehensively validated server-side; invalid Risk Probability/Impact falls back to 3.
+- Team_Workload allocation accepts values above 100 and lacks finite/integer/date-order/status validation.
+- Registry and Team_Workload table renderers interpolate data fields into HTML without consistent text encoding; Repository URL is inserted directly into href. Treat as static untrusted-data sinks requiring security review.
+- No dedicated Project Controls or Team_Workload regression test file exists in the current test inventory.
+
+See the appended source audit in `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md`. No remediation was implemented.
+
+### Corrections to preliminary Client Presentation / PMO Snapshot findings
+
+The following source-level controls were verified and have regression coverage:
+- Client Presentation payload sanitizer recursively removes rawMetrics and speaker/presenter notes; generation and public token read both sanitize.
+- Public deck lookup rejects blank/non-PUBLISHED states; current Presentation.html has no presenter-notes UI.
+- PMO Snapshot portfolio/blank records are restricted to global viewers; project snapshots are filtered by visible Project_ID.
+- Snapshot and Escalation audit records use their own IDs.
+
+The remaining Client Presentation risks are existing-header validation before positional append, missing generation Audit_Logs entry, and second-resolution Deck_ID collision risk. Snapshot header reconciliation and append/audit partial-failure behavior remain to be traced. See the superseding section in `WP-SI02_REPORTING_FINANCIAL_ANCILLARY_FIELD_CONTRACT.md`.
+
