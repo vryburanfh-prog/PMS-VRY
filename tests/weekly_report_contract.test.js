@@ -9,6 +9,7 @@ const test = require('node:test');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const schema = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
+const progressMeasurement = fs.readFileSync(path.join(__dirname, '..', 'ProgressMeasurement.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -35,6 +36,7 @@ function extractFunction(source, name) {
 function loadFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
+  new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -100,6 +102,10 @@ test('Weekly Report save accepts legacy request aliases but writes canonical fie
     calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
     getTableRecords_: () => [],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
+    getTableRecords_: () => [],
     buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTasks: [] }),
     calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     generateNextId_: () => 'WKR-0001',
@@ -138,7 +144,7 @@ test('Weekly Report API requires both period fields and finite 0–100 progress 
   let writes = 0;
   const save = loadFunction(code, 'apiSaveWeeklyReport', {
     normalizeWeeklyReportRecord_: normalize,
-    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', PROJECTS: 'Projects' } },
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
     findRecordRowById_: table => table === 'Projects'
       ? { Project_ID: 'PRJ-1', Project_Manager: 'PM', Overall_Planned_Progress: 25, Overall_Actual_Progress: 20 }
       : null,
