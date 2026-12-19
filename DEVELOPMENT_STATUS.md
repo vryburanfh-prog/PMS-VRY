@@ -2367,3 +2367,8 @@ A literal cross-check of Code.gs `assertPermission_('...')` arguments and litera
 The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
 
 Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
+
+
+## Approved WP-SI01 decision baseline — 2026-12-19
+
+The user approved `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as the implementation baseline. The former draft/proposal restriction is superseded. WP-SI01 remains In Progress; implement the approved source-level corrections and regression tests in the documented sequence, beginning with SI-D01. Physical schema/header changes, data migration/backfill, live Sheets access or mutation, deployment, merge and paid services remain excluded without separate approval. `WP-SI01_SI-D01_CANONICAL_MAPPING.md` records the approved semantic mapping and explicit no-guess rules. SI-D14 is closed in source; all-role regression and deployed `Role_Permissions` compatibility remain pending.
