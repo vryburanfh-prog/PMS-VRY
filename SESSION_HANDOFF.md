@@ -1944,3 +1944,8 @@ Remaining WP-SI02 work is not another generic CI rerun: reconcile external/manua
 ## WP-SI02 exit-gate reconciliation — 2026-12-19
 
 Read `WP-SI02_EXIT_GATE_AUDIT.md` before further work. The approved D01–D16 implementation and final source/mock cross-suite CI reruns are complete. WP-SI02 remains In Progress for three explicit residuals: (1) external/manual workbook consumers are Unknown because only repository evidence and the supplied sample were inspected; (2) D10 is still a 25-table importer, not a full 28-tab restore; (3) SI02-F20 unknown CSV dataset-key fallback is deferred and unchanged because it was outside D01–D16. The five commits after the CI-tested source checkpoint are documentation-only. Do not implement a full restore or SI02-F20 without separate explicit approval. Do not begin WP-SI03 before a WP-SI02 exit decision or an explicit programme sequence change.
+
+
+## WP-SI02 follow-up decision package — 2026-12-19
+
+Read `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` before proposing further WP-SI02 source changes. D17 (full 28-tab restore) and D18 (scoped CSV unknown-key/read-availability contract) are draft proposals only and require explicit approval before implementation. D17 must preserve workbook-only Roles and Import_Export_History unless separately adopted; default missing optional source/destination tab behavior is to block, not infer empty/delete. D18 must reject unknown keys rather than fall through to Projects and distinguish valid zero rows from unavailable source data. No code/schema changes were made for either proposal.
