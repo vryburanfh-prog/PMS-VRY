@@ -310,3 +310,10 @@ The current manifest reproduces the sample workbook's legacy headers. The Phase 
 - PMO snapshot calculation requests committed amount from the executive project row, but that row does not currently return Committed_Amount; snapshot committed totals therefore resolve to zero through this path.
 
 This is a critical structural data-integrity blocker for Phase 10 against the sample workbook. Do not add headers or migrate records during this audit. A canonical mapping, ID strategy, historical compatibility, downstream consumer reconciliation, regression plan and separate migration approval are required.
+
+
+## 17. Current manifest cardinality and regression-evidence qualification — 2026-12-19
+
+A fresh direct count of the current `DatabaseSchema.gs` source confirms **28 tabs and 421 ordered headers**: 25 configured `DB_CONFIG.TABS` tables plus three source-owned ancillary tabs (`Escalations`, `Client_Presentations`, `PMO_Snapshots`). The manifest is schema version 2. Earlier 27-tab / 408-header references are historical and superseded.
+
+The previously recorded schema workflow result of 8 passed / 0 failed was run against the earlier 27-tab manifest checkout. It is not regression evidence for the current 28-tab / 421-header version 2 manifest. No current-version schema CI run is claimed in this continuation. Template readiness remains false.
