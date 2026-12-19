@@ -394,3 +394,8 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 ## API authorization inventory expansion — 2026-12-19
 
 Static review enumerated 79 Code.gs `api*` endpoints and traced module guards, custom auth/page/admin/transfer guards and locked-wrapper delegation. No additional unguarded endpoint was identified in this pass. SI-D13's expanded examples include Project Reference Names, Project Overview, Portfolio KPI aggregates and Client Presentation options/generation, in addition to Executive Dashboard, Alerts, Schedule Risk and Cross-Module Work. A proposed endpoint-by-endpoint permission matrix is recorded in Section 7 of `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`. Defect count remains 13 (1 Critical, 6 High, 5 Medium, 1 Low); no runtime or live role verification is claimed.
+
+
+## SI-D14 — Task permission catalogue conformance (2026-12-19)
+
+Added High finding: Task save/UI paths use permission key `Task`, but Security.gs defines only `Schedule_Activities` for this capability. Non-Administrator server Task create/edit is denied and UI capability flags are false for every role. Proposed mapping Task → Schedule_Activities is subject to policy approval and all-role regression. Defect total: 14 (1 Critical, 7 High, 5 Medium, 1 Low). No source/schema change.
