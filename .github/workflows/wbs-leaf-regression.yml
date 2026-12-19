@@ -6,6 +6,7 @@ on:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
       - "Code.gs"
+      - "index.html"
       - "Database.gs"
       - "Security.gs"
       - "tests/wbs_leaf_regression.test.js"
