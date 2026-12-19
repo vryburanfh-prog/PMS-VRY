@@ -421,3 +421,13 @@ CI: Database Import Preflight and Recovery #5 — 9/9. The seven existing source
 
 No live import/restore, Apps Script runtime/browser/identity acceptance, schema migration, historical rewrite, role grant, deployment, merge, paid service or destructive test occurred.
 
+## 14. SI-D12 source-level closeout — 2026-12-19
+
+SI-D12 is **Source-level implementation complete**. Dedicated evidence: `WP-SI01_SI-D12_SNAPSHOT_SCOPE.md`.
+
+The PMO snapshot calculator no longer substitutes portfolio totals when a selected project's budget and actual are both zero. Project scope must resolve the exact authorized Executive Dashboard row; missing project rows fail explicitly and block snapshot capture before sheet creation. Portfolio summary values are used only for an explicitly blank Project_ID. No schema or historical snapshot migration occurred.
+
+Regression evidence: Project Progress Integrity 16/16; Composite Permission 16/16; Database Schema 49/49; WBS Leaf 95/95; WBS Consumer Parity 103/103; Dependency and Archive Recovery 9/9; Weekly Report Contract 5/5; Database Import Preflight and Recovery 9/9. Total 302/302.
+
+**Remaining:** SI-D08 only (Medium). Its SI-D01 dependency is resolved; committed-cost aggregation remains unimplemented. Next: SI-D08, followed by consolidated source-level regression. WP-SI01 remains In Progress; live acceptance is still reserved for the user.
+
