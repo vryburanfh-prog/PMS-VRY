@@ -1553,3 +1553,14 @@ WP-SI03 is In Progress. Initial source discovery and the first Schedule Rule & C
 
 
 WP-SI03 source-discovery has expanded through SI03-G17. The rule matrix now includes Project-level date defaults/projections and import/restore preflight parity. Confirmed source observations include project forecast-to-contract fallback, Project Actual date omissions in Overview/Client Presentation, WBS date-pair order not checked by import/restore, negative duration values not rejected by generic preflight, decimal lag accepted by writes/preflight but rejected by read projection, and Gantt timezone-sensitive tick labels. All remain audit findings; no code change authorized yet.
+
+
+## WP-SI03 approved progress-measurement standard — 2026-12-19
+
+The programme owner approved the integrated Project Controls Framework: quantity-based physical progress as preferred default; weighted milestone/step measurement for staged work; evidence-based manual percentage as a controlled exception; Level of Effort (LOE) only for genuine time-phased support work; separate roll-up weighting; weighted WBS aggregation; distinct Planned Progress, Physical Actual Progress, schedule performance and EVM; baseline/status-date/date-calendar governance; and integrated monitoring/reporting controls.
+
+Created `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md` as the binding target design. Important source finding: the current Project `Progress_Method` combines multiple concepts. Quantity-Based Accomplishment derives Task progress from quantities; Manually Approved WBS Weights controls sibling allocation; Approved Activity Weights uses existing WBS weights; Duration-Based Weighting uses Baseline_Duration as a roll-up weight basis and does NOT calculate elapsed-time physical progress. The target design explicitly separates execution-level measurement method from roll-up weight basis and preserves legacy behavior through a compatibility adapter.
+
+Current physical schema constraints: Task has Target_Quantity, Actual_Quantity and Unit_Of_Measure; Activity and Module do not. Task has Activity_Weight; Activity/Module use WBS_Weight. Progress_Updates is an evidence/approval record. Do not imply quantity or milestone measurement is already supported at every hierarchy level, do not add schema fields without a field contract and migration/restore compatibility review, and do not treat Project Milestones as WBS execution children without an explicit relationship design.
+
+**Next:** complete the source-to-consumer and legacy compatibility matrix for measurement methods, weight bases, LOE, Progress_Updates, WBS roll-up, EVM and reports; then define minimum API/schema changes and tests before application source implementation. No WP-SI03 application source change is made by this documentation increment. Continue on the same branch; WP-SI04 remains blocked. No live Sheets/Drive, deployment, merge, paid service, trigger/email execution or destructive test.
