@@ -1,7 +1,7 @@
 /**
  * PMS-VRY database header schema.
  *
- * Scope: ordered header contract for the 25 tabs currently declared in
+ * Scope: ordered header contract for the 27 tabs currently declared in
  * DB_CONFIG.TABS. Header lists are transcribed from the supplied
  * "CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx" and reconciled to the
  * current DB_CONFIG tab names.
