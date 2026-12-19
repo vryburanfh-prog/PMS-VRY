@@ -1,6 +1,10 @@
 # PMS-VRY WBS / Scheduling Roadmap — Activity-Level Execution
 
-**Status:** WBS-LEAF-01 through WBS-LEAF-04 complete at source level; WBS-LEAF-05 regression/reconciliation in progress  
+
+> **AUTHORITATIVE CURRENT STATE — 2026-12-19:** WBS-LEAF-01 through WBS-LEAF-06 are complete at source level; WBS-LEAF-05 has 93/93 deterministic tests passing (run 50425550417 at tested checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`). WP-UX01 through WP-UX06 remain closed/frozen. WP-SI02 is CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — is IN PROGRESS.** The programme owner has approved `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`. Current SI03 source findings are SI03-G01–G27 in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`, with detailed rule and progress compatibility maps in `WP-SI03_SCHEDULE_RULE_MATRIX.md` and `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`. No WP-SI03 application source/schema change has been made. Next: complete remaining report/PMO/financial/EVM consumer trace, design the minimum schema/API compatibility contract, then implement with dependency-free regression coverage. Same single branch only; zero-cost; no live Sheets/Drive, runtime/browser/identity acceptance, deployment, merge, paid service, email/trigger execution or destructive test. WP-SI04 remains blocked until WP-SI03 formal closure.
+
+
+**Status:** WBS-LEAF-01 through WBS-LEAF-06 complete at source level; WP-SI02 CLOSED; WP-SI03 Integrated Scheduling & Project Controls IN PROGRESS  
 **Date:** 2026-12-19  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`
