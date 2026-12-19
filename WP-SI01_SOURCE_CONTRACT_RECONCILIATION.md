@@ -493,3 +493,17 @@ A further server-side permission trace identified SI-D13 (High). Several composi
 - By contrast, Project Module Reports explicitly call assertPermission_ for the selected module before returning its records.
 
 Required decision: define a consistent permission matrix for composite outputs; either enforce each source module's view flag or document and approve a deliberate restricted aggregate-only exception. Add negative tests for denied module permissions. Live Role_Permissions rows remain uninspected, so actual affected accounts are unknown.
+
+
+## Full API entrypoint guard inventory and expanded SI-D13 surface — 2026-12-19
+
+Static review enumerated 79 `api*` functions in Code.gs and checked direct permission helpers plus custom guards/delegation. Auth/session/bootstrap use current-user context; user admin uses Administrator guards; database transfer/reset uses transfer-admin guards; Project Register uses page access; WBS mutation wrappers delegate to locked methods; normal module endpoints use module permission guards; PMO endpoints combine privileged-role and Projects scope. The published client deck token endpoint is an intentional public bearer-link read requiring a valid 32-hex token and PUBLISHED status. No additional endpoint was identified as having no auth/authorization mechanism after custom guards and wrapper delegation were included. This is static coverage only, not runtime authorization proof.
+
+SI-D13 now also covers:
+- Project Reference Names: project-assignment check only, while returning employee IDs/names from Team_Workload without Team_Workload.view.
+- Project Overview: Projects.view only, while returning WBS and Deliverables/Risks/Issues/Milestones/Weekly Report narrative outputs.
+- Portfolio: Portfolio.view plus project scope; Finance/Procurement are separately gated, but Milestones/Risks/Issues/Deliverables/Permits/Approvals/Workload are used for KPI summaries without source-module view checks. The intended meaning of Portfolio.view (including whether it authorizes aggregate-only KPI values) needs explicit policy.
+- Client presentation scope options and generation: privileged role + Projects.view/edit, while reading WBS/Tasks/Permits/Milestones/Deliverables/Risks/Issues without source-module view checks.
+- Existing Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work examples.
+
+Purpose-specific WBS Schedule, Gantt, Progress, Team Workload and Project Module Report endpoints use their primary module permission. The final matrix must distinguish primary-purpose access, cross-module detail, aggregate-only KPI fields and supporting reference labels rather than indiscriminately blocking harmless identifiers.
