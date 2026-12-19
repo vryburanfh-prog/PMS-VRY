@@ -2794,3 +2794,37 @@ Complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D09, SI-D10, SI-D11
 
 No live Sheets access or mutation, Apps Script runtime/browser acceptance, historical migration, physical header change, live role grant, import execution, deployment, merge, paid service or destructive test. `main` remains unchanged. The source/test checkpoint above predates the documentation-only commits in this handoff; verify the current remote HEAD before the next session.
 
+## SI-D07 source-level closeout — 2026-12-19 10:43 UTC
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test HEAD:** `7017fa3f0e700bb063e22a04b335e46a33e81b09`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison before this documentation update:** 1,275 ahead / 0 behind.  
+**Remote branches:** `main` and the approved development branch only; second-page search empty.  
+**Open PRs:** none.
+
+### SI-D07 outcome
+SI-D07 is **Source-level implementation complete**. The 25 configured core tables now have read-only preflight, exact schema/header and table-coverage checks, duplicate-ID/formula/reference validation, pre-mutation full backup, script-lock serialization, per-table journaling, explicit uncertain-state handling, and operator-directed recovery instructions. Three lazy ancillary tables and two workbook-only tabs are explicitly excluded and preserved. Import remains sequential/non-atomic; no automatic restore is claimed.
+
+A standard Google Sheets ID parsing defect was found in both preview and import endpoints and corrected. The uncertain-state UI now explicitly reports when the partial-failure audit event could not be written.
+
+Dedicated evidence: `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+### Regression evidence
+- Database Import Preflight and Recovery #5: **9 passed, 0 failed** (run 50477692435; HEAD 7017fa3f).
+- At the source correction commit, the seven existing suites passed: Database Schema 49/49; Composite Permission 16/16; WBS Leaf 95/95; WBS Consumer Parity 103/103; Project Progress Integrity 12/12; Weekly Report Contract 5/5; Dependency and Archive Recovery 9/9.
+- The subsequent import UI disclosure update also passed its affected regression workflows.
+- The import test injects a failure at every configured table boundary and tests audit failures before mutation, at table start, after mutation, at final audit, and when partial-failure journaling itself fails.
+
+### Current WP-SI01 disposition
+Source-level complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D07, SI-D09, SI-D10, SI-D11 and SI-D13. SI-D14 remains closed as a source permission-key mismatch.
+
+**2 findings remain — both Medium:** SI-D08 (PMO snapshot committed total) and SI-D12 (project snapshot zero-value fallback). SI-D08's SI-D01 dependency is resolved, but its committed-cost source/aggregation remains unimplemented. WP-SI01 remains In Progress.
+
+### Next approved action
+Proceed with **SI-D12** next, following Section 4, step 7 of the approved recovery plan. SI-D08 remains explicitly open and must receive a documented disposition before WP-SI01 exit; do not silently treat it as complete. After the remaining finding work, run the consolidated source-level regression before the user-reserved acceptance stage.
+
+### Boundaries
+No live Google Sheets inspection/import/restore, Apps Script runtime, browser, identity/role, or production acceptance occurred. No schema/header migration, historical rewrite, deployment, merge, paid service, live role grant or destructive test occurred. `main` remains unchanged.
+
