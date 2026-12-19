@@ -5410,8 +5410,8 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Procurement / Open</div>
-              <div class="text-base font-bold text-slate-900 mt-0.5">${sum.procurementCount || 0} <span class="text-xs font-medium text-amber-700">(${sum.openShipmentsCount || 0} open)</span></div>
-              <div class="text-[10px] text-slate-500 mt-1">${sum.unclassifiedDeliveryStatusCount || 0} without delivery status · ${sum.delayedLogisticsCount || 0} logistics delays</div>
+              <div class="text-base font-bold text-slate-900 mt-0.5">${sum.procurementCount || 0} <span class="text-xs font-medium text-amber-700">${sum.deliveryStatusFieldAvailable ? '(' + (sum.openShipmentsCount || 0) + ' open deliveries)' : '(delivery status not in schema)'}</span></div>
+              <div class="text-[10px] text-slate-500 mt-1">${sum.deliveryStatusFieldAvailable ? (sum.unclassifiedDeliveryStatusCount || 0) + ' without delivery status · ' : ''}${sum.delayedLogisticsCount || 0} logistics delays</div>
             </div>
           </div>
 
