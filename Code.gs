@@ -8709,6 +8709,7 @@ function buildDatabaseImportPreflight_(source, target) {
   }
   function blank(value) { return value === '' || value === null || value === undefined; }
   function validIsoDate(value) {
+    if (value instanceof Date) return !isNaN(value.getTime());
     var text = String(value == null ? '' : value).trim();
     if (!text) return true;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
@@ -8892,6 +8893,76 @@ function buildDatabaseImportPreflight_(source, target) {
         if (!sub || !sameProject(row, sub) || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) addIssue('INVALID_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Task Activity must exist in the same Project and belong to the Task Module.', subId);
       }
     });
+    var requiredByTab = {};
+    requiredByTab[DB_CONFIG.TABS.MILESTONES] = ['Milestone_Name'];
+    requiredByTab[DB_CONFIG.TABS.DELIVERABLES] = ['Deliverable_Description'];
+    requiredByTab[DB_CONFIG.TABS.PERMITS] = ['Permit_Name', 'Government_Agency'];
+    requiredByTab[DB_CONFIG.TABS.RISKS] = ['Risk_Description', 'Probability', 'Impact_Level'];
+    requiredByTab[DB_CONFIG.TABS.ISSUES] = ['Issue_Subject'];
+    requiredByTab[DB_CONFIG.TABS.REPOSITORY] = ['Repository_Name', 'Repository_URL'];
+    requiredByTab[DB_CONFIG.TABS.APPROVALS] = ['Approval_Description'];
+    var enumsByTab = {};
+    enumsByTab[DB_CONFIG.TABS.MILESTONES] = { Milestone_Status: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'] };
+    enumsByTab[DB_CONFIG.TABS.DELIVERABLES] = {
+      Approval_Status: ['Not Submitted', 'Under Internal Review', 'Submitted to Client', 'Approved', 'Approved with Comments', 'Rejected'],
+      General_Status: ['Not Started', 'In Progress', 'Submitted', 'Approved', 'Delayed', 'Closed'],
+      Priority: ['Low', 'Medium', 'High', 'Critical']
+    };
+    enumsByTab[DB_CONFIG.TABS.PERMITS] = { Permit_Status: ['Not Started', 'Preparing Docs', 'Submitted', 'Under Review', 'Approved', 'Issued', 'Expired', 'Rejected'] };
+    enumsByTab[DB_CONFIG.TABS.RISKS] = { Current_Status: ['Open', 'Mitigating', 'Monitoring', 'Escalated', 'Closed'] };
+    enumsByTab[DB_CONFIG.TABS.ISSUES] = { Issue_Status: ['Open', 'In Progress', 'Escalated', 'Resolved', 'Closed'], Priority: ['Low', 'Medium', 'High', 'Critical'] };
+    enumsByTab[DB_CONFIG.TABS.REPOSITORY] = {
+      Cloud_Storage_Provider: ['Google Drive', 'SharePoint', 'OneDrive', 'Dropbox', 'Box', 'Other'],
+      Access_Classification: ['Internal Team', 'Client Shared', 'Confidential / Restricted', 'Public / Reference']
+    };
+    enumsByTab[DB_CONFIG.TABS.APPROVALS] = {
+      Approval_Category: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'],
+      Approval_Status: ['Pending Submission', 'Submitted', 'Under Review', 'Approved', 'Approved with Conditions', 'Rejected'],
+      Priority: ['Low', 'Medium', 'High', 'Critical']
+    };
+    var datesByTab = {};
+    datesByTab[DB_CONFIG.TABS.MILESTONES] = ['Baseline_Date', 'Forecast_Date', 'Actual_Date'];
+    datesByTab[DB_CONFIG.TABS.DELIVERABLES] = ['Internal_Submission_Date', 'Client_Submission_Date', 'Actual_Submission_Date'];
+    datesByTab[DB_CONFIG.TABS.PERMITS] = ['Submission_Date', 'Expected_Approval_Date', 'Actual_Approval_Date', 'Validity_Start_Date', 'Expiration_Date'];
+    datesByTab[DB_CONFIG.TABS.RISKS] = ['Target_Resolution_Date'];
+    datesByTab[DB_CONFIG.TABS.ISSUES] = ['Due_Date', 'Resolution_Date'];
+    datesByTab[DB_CONFIG.TABS.APPROVALS] = ['Submission_Date', 'Required_Approval_Date', 'Actual_Approval_Date'];
+    Object.keys(requiredByTab).forEach(function(tabName) {
+      (recordsByTab[tabName] || []).forEach(function(row) {
+        (requiredByTab[tabName] || []).forEach(function(field) {
+          if (blank(row[field])) addIssue('MISSING_REQUIRED_FIELD', tabName, row._importRow, field, 'Required application field is blank.');
+        });
+        Object.keys(enumsByTab[tabName] || {}).forEach(function(field) {
+          var value = String(row[field] == null ? '' : row[field]).trim();
+          var allowed = enumsByTab[tabName][field];
+          if (value && allowed.indexOf(value) === -1) addIssue('INVALID_ENUM_VALUE', tabName, row._importRow, field, 'Field contains a value outside the supported UI/API enumeration.', value);
+        });
+        (datesByTab[tabName] || []).forEach(function(field) {
+          if (!validIsoDate(row[field])) addIssue('INVALID_DATE_VALUE', tabName, row._importRow, field, 'Date must be a valid calendar date.', row[field]);
+        });
+        if (tabName === DB_CONFIG.TABS.RISKS) {
+          ['Probability', 'Impact_Level'].forEach(function(field) {
+            var score = parseInt(row[field], 10);
+            if (!Number.isFinite(score) || score < 1 || score > 5) addIssue('INVALID_RISK_SCORE', tabName, row._importRow, field, 'Risk score must be between 1 and 5.', row[field]);
+          });
+        }
+        if (tabName === DB_CONFIG.TABS.REPOSITORY) {
+          var url = String(row.Repository_URL || '').trim();
+          if (url && !/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:[/?#][^\s]*)?$/i.test(url)) {
+            addIssue('INVALID_REPOSITORY_URL', tabName, row._importRow, 'Repository_URL', 'Repository URL must use HTTP or HTTPS.', url);
+          }
+        }
+      });
+    });
+
+    (recordsByTab[DB_CONFIG.TABS.WEEKLY_REPORTS] || []).forEach(function(row) {
+      if (blank(row.Reporting_Week) || blank(row.Reporting_Period)) {
+        addIssue('MISSING_WEEKLY_REPORT_PERIOD', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Reporting_Week/Reporting_Period', 'Both Reporting Week and Reporting Period are required.');
+      }
+      if (!validPct(row.Overall_Planned_Progress)) addIssue('INVALID_WEEKLY_PLANNED_PROGRESS', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Overall_Planned_Progress', 'Planned progress snapshot must be between 0 and 100.', row.Overall_Planned_Progress);
+      if (!validPct(row.Overall_Actual_Progress)) addIssue('INVALID_WEEKLY_ACTUAL_PROGRESS', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Overall_Actual_Progress', 'Actual progress snapshot must be between 0 and 100.', row.Overall_Actual_Progress);
+    });
+
     Object.keys(recordsByTab).forEach(function(tabName) {
       if ([DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS,
           DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.PROGRESS_UPDATES].indexOf(tabName) !== -1) return;
