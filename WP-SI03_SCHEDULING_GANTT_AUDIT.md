@@ -329,3 +329,14 @@ The seven-field proposal remains a recommendation requiring explicit approval be
 | SI03-G36 | The proposed seven fields are not yet wired through their current Project, Activity, Task and Progress_Updates writer/UI paths; some fields have no current schema column. | Confirmed source/API/UI gap map. Coordinated implementation is required; no partial field-only change is safe. |
 
 No source/schema change or live migration was performed.
+
+## 18. Progress-measurement implementation findings — 2026-12-20
+
+| ID | Finding | Disposition |
+|---|---|---|
+| SI03-G37 | Explicit technical WBS weighting previously inherited the legacy helper's fallback weight of 1 for blank/zero values, which could conceal missing technical allocations. | Corrected: technical weights now use raw approved `WBS_Weight` / `Activity_Weight`, reject blank/invalid/negative values, permit zero only when the sibling group has a positive denominator, and normalize among siblings. Manual percentage weights are constrained to 0–100 and must total 100% at every parent allocation level. |
+| SI03-G38 | Changes to Project weighting policy or WBS weight fields require controlled approval and a new baseline revision. | Implemented at source level: Project policy changes require WBS approval and auto-capture a baseline; WBS weight edits require approval and capture a baseline after successful recalculation. Manual weight changes are staged until explicit weighted recalculation, which captures the revision. Uncertain baseline capture is surfaced as DO NOT RETRY. |
+| SI03-G39 | Progress Log target selection used only incomplete Tasks to decide whether an Activity was a leaf; a Task-bearing Activity with all Tasks complete could be misclassified as a leaf. | Corrected: API returns all active Tasks separately from eligible open Tasks; leaf detection uses all active Tasks. Progress Log target progress uses the effective measurement method, and quantity/manual/binary input controls are method-specific. |
+| SI03-G40 | Project Overview, WBS, Gantt and Client Presentation could expose stored Activity progress rather than the effective quantity/manual/milestone-derived value. | Corrected at source level: shared progress projection supplies effective Activity/Task progress and roll-up weights to these consumers; measured progress is not directly editable in WBS/Gantt quick-edit paths. |
+
+No live migration, baseline capture, spreadsheet restore or Apps Script runtime operation was executed. These findings remain subject to the final single-checkpoint regression and source/consumer exit review.
