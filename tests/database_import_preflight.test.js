@@ -144,6 +144,26 @@ test('exact schema-v2 source maps additively to schema-v3 destination without in
   }
 });
 
+test('restore preflight rejects mixed schema-v2 and schema-v3 source tabs', () => {
+  const source = workbook('SOURCE-MIXED-123456789012345678901234');
+  const task = source.sheets.find(s => s.state.name === 'Task');
+  task.state.headers = schema.tabs.find(x => x.name === 'Task').headers.slice();
+  const result = getPreflight(source, workbook('TARGET-MIXED-123456789012345678901234'));
+  assert.equal(result.report.canImport, false);
+  assert.ok(result.report.issues.some(x => x.code === 'MIXED_SOURCE_SCHEMA_VERSIONS'));
+});
+
+test('restore preflight rejects an explicit technical basis with zero sibling denominator', () => {
+  const source = workbook('SOURCE-WEIGHT-123456789012345678901234');
+  const project = source.sheets.find(s => s.state.name === 'Projects');
+  const module = source.sheets.find(s => s.state.name === 'Module');
+  project.state.rows = [project.state.headers.map(h => h === 'Project_ID' ? 'PRJ-1' : h === 'Rollup_Weight_Basis' ? 'TECHNICAL_WBS_WEIGHT' : '')];
+  module.state.rows = [module.state.headers.map(h => h === 'Main_WBS_ID' ? 'MOD-1' : h === 'Project_ID' ? 'PRJ-1' : h === 'WBS_Weight' ? 0 : '')];
+  const result = getPreflight(source, workbook('TARGET-WEIGHT-123456789012345678901234'));
+  assert.equal(result.report.canImport, false);
+  assert.ok(result.report.issues.some(x => x.code === 'ZERO_TECHNICAL_WEIGHT_DENOMINATOR'));
+});
+
 test('import preflight rejects duplicate primary IDs and broken WBS references', () => {
   const source = workbook('SOURCE-1234567890123456789012345');
   const projects = source.sheets.find(s => s.state.name === 'Projects');
