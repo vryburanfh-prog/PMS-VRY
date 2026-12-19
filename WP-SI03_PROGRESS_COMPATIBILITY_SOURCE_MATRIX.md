@@ -126,3 +126,30 @@ No application source or database schema changes are made by this audit document
 - **Client presentation and progress log views are therefore explicit parity targets**, not independent calculation engines.
 
 These source observations are SI03-G28 and SI03-G29. No application source was changed.
+
+## 8. Portfolio, PMO and historical-report compatibility findings
+
+The source trace adds these consumer constraints to the approved compatibility contract:
+
+| ID | Current behavior | Target compatibility rule |
+|---|---|---|
+| SI03-G28 | Portfolio average progress is the simple arithmetic mean of visible Projects' persisted overall actual percentages. | Preserve as an equal-weighted average-project KPI; do not relabel it as portfolio EV or value-weighted progress. A future weighted portfolio metric requires a comparable approved baseline basis and explicit N/A treatment. |
+| SI03-G29 | Executive Dashboard uses persisted Project overall actual progress; financial totals use normalized budget and actual-spend amounts and calculate budget-minus-actual variance / spend burn. | Retain as operational status and aggregate financial monitoring. Do not label as EVM or derive SPI/CPI without status-dated PV/EV/AC. |
+| SI03-G30 | PMO snapshot stores budget, commitments, actual spend, budget variance and alert counts with capture timestamp. | Keep as an operational snapshot. Add progress/EVM only after its baseline revision, status date, PV/EV/AC and calculation provenance are defined. |
+| SI03-G31 | Schedule baseline snapshot stores capture timestamp, Module, Activity, Task and active dependencies; it omits Project.Progress_Method and a financial performance baseline. | Add a versioned progress policy/weight snapshot through a backward-compatible extension; do not reinterpret old Snapshot_JSON. |
+| SI03-G32 | Weekly Reports accept supplied planned/actual percentages, validate 0–100, default blank values to current Project values and persist the result. | Preserve report-period historical snapshots. Distinguish submitted snapshot values from current WBS-derived actual progress and carry explicit status-date/source metadata in a future contract. |
+| SI03-G33 | Project Overview combines stored Module/Activity/Project percentages with projected Task progress; Gantt shares Task projection but uses stored parent values. | Standardize server-derived projection and parent roll-up refresh behavior across consumers; test stale stored values without mutating data on reads. |
+
+### 8.1 Financial/EVM boundary
+
+The current schema and source support aggregate budget, actual expenditure/spend, commitments, remaining/forecast cost and variance. They do not establish time-phased Planned Value, Earned Value, actual cost by WBS/status date, a complete baseline revision link, or the EVM calculation contract. The existing financial data must not be repurposed or relabelled as PV/EV/AC.
+
+### 8.2 Baseline and historical snapshot boundary
+
+- Existing Project_Baselines remain valid schedule/WBS/dependency snapshots.
+- Weekly Reports remain submitted historical report snapshots.
+- PMO_Snapshots remain operational summary snapshots.
+- These three snapshot types have different purposes and must not be collapsed into one record type.
+- Future measurement-policy and financial baseline metadata must be versioned and additive, with old records readable unchanged.
+
+No application source or schema change is made by this compatibility update.
