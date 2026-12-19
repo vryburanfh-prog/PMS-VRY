@@ -140,10 +140,13 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
     getMasterSpreadsheet_: () => target,
     getMasterSpreadsheetId_: () => target.getId(),
     LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
-    DriveApp: { getFileById: id => ({
-      getId: () => id, getUrl: () => 'https://drive.example/' + id,
-      makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/BACKUP-1' }; }
-    }) },
+    DriveApp: { getFileById: id => {
+      if (options.failBackupVerify && id === 'BACKUP-1') throw new Error('backup verification failed');
+      return {
+        getId: () => id, getUrl: () => 'https://drive.example/' + id,
+        makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/BACKUP-1' }; }
+      };
+    } },
     Utilities: { formatDate: () => '20261219_000000', getUuid: () => 'OP-1' },
     Session: { getScriptTimeZone: () => 'Asia/Manila' },
     writeAuditLog_: (ctx, action) => events.push(action),
@@ -330,4 +333,15 @@ test('successful full restore replaces all 28 application-owned tabs and reports
   assert.ok(events.indexOf('backup') < events.indexOf('audit:DATABASE_RESTORE_STARTED'));
   assert.ok(events.includes('audit:DATABASE_RESTORE_COMPLETED'));
   assert.equal(events.at(-1), 'unlock');
+});
+
+test('restore refuses to mutate destination until the full spreadsheet backup can be re-opened', () => {
+  const { result, events, target } = runImportFixture({ failBackupVerify: true });
+  assert.equal(result.success, false);
+  assert.equal(result.uncertain, false);
+  assert.equal(result.backupId, 'BACKUP-1');
+  assert.match(result.message, /No destination table mutation began/);
+  assert.equal(target.sheets.reduce((n, item) => n + item.state.clears + item.state.writes, 0), 0);
+  assert.equal(events.some(x => x.startsWith('clear:') || x.startsWith('write:')), false);
+  assert.equal(events.includes('audit:DATABASE_RESTORE_STARTED'), false);
 });
