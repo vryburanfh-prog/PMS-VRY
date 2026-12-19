@@ -1869,3 +1869,18 @@ Complete the cross-consumer writer/reader trace for all 421 fields. Prioritize d
 
 No live Sheet, runtime/browser/identity, import/restore, public token, migration, deployment, merge, paid service or destructive test has occurred. Static source/CI evidence is not operational acceptance.
 
+## WP-SI02 cross-consumer audit continuation — 2026-12-19
+
+First-pass inventory is complete: 28/28 manifest tabs / 421/421 fields. The first focused consumer audit covered Project Controls, Team_Workload, Client Presentations and PMO Snapshots. Read the newest sections of `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`, `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`, `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md` and `WP-SI02_REPORTING_FINANCIAL_ANCILLARY_FIELD_CONTRACT.md`.
+
+Preserve these current findings:
+- Project Controls generic save lacks WBS validation, server-side field allowlist and full UI constraints; record lookup/ownership check precedes authorization.
+- Team_Workload has WBS/allocation/date/status validation gaps and the same lookup-before-auth ordering.
+- Generic CRUD lacks Phase 10-style compensation around audit failures; physical delete precedes audit.
+- Registry/workload UI has unescaped database-to-HTML sinks, including Repository URL href.
+- No dedicated Project Controls/Team_Workload CRUD regression suite exists.
+- Client Presentation sanitizer and explicit publication status checks are present and regression-tested; public rawMetrics/notes exposure and blank-status publication claims are superseded.
+- PMO Snapshot assignment-scope filter and own-row audit IDs are present and regression-tested; unconditional portfolio visibility and wrong audit ID claims are superseded.
+
+**Next concrete action:** trace all import/export/backup/restore and JSON snapshot paths against the 421-field inventory, then Weekly Reports/report builders/exports and PMO Digest/Snapshot consumers. Record field-level writer/readers and recovery boundaries. No code/schema remediation is authorized until the full cross-consumer audit and evidence-backed decision package are complete.
+
