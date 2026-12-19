@@ -1521,3 +1521,8 @@ Created `WP-SI02_EXIT_GATE_AUDIT.md` after the approved D01–D16 source impleme
 ## WP-SI02 follow-up proposals — 2026-12-19
 
 Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` for separate decisions D17 (full 28-tab application-owned restore) and D18 (scoped CSV key/read-availability contract, SI02-F20). Both are draft-only and require explicit approval before implementation. WP-SI02 remains In Progress; external/manual workbook consumer usage remains Unknown.
+
+
+## WP-SI02 D17 / D18 implementation checkpoint — 2026-12-19
+
+User approved both D17 (full 28-tab application-owned restore) and D18 (strict scoped CSV dataset/read contract). Both are implemented at source/mock level on `pms-modernization/workspace-actions-and-compact-forms`. Restore now covers all 28 schema-v2 application-owned tabs / 421 ordered fields, blocks missing optional tabs, preserves workbook-only Roles and Import_Export_History, verifies a full backup through Drive before writes, and journals per-tab progress with DO NOT RETRY recovery metadata. CSV accepts only exact portfolio/workload/procurement/financials keys, preserves valid empty datasets, surfaces read/permission failures, and marks audit uncertainty explicitly. CI passed at tested source checkpoint `606693af12dc5ecf1a526373c57b32ac4e19664d` (WP-SI02 126/126, restore preflight 14/14, WP-SI01 230/230, plus the other listed regression workflows). No live Sheet/Drive operations, restore, runtime/browser/identity acceptance, deployment or merge occurred. External/manual workbook consumers remain Unknown; WP-SI02 remains In Progress and WP-SI03 must not start before a formal WP-SI02 exit decision.
