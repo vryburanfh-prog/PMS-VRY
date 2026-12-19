@@ -1336,3 +1336,30 @@ Inspected `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx` from its workbook b
 - Approved branch only: `pms-modernization/workspace-actions-and-compact-forms`.
 - No merge, deployment, paid service, live Google Sheets read/write, browser acceptance test, schema migration, data migration, automatic reconciliation, or physical header changes were performed.
 - Continue next with API permission/identity/transaction consistency review, adapter edge cases against the sample's physical fields, and audit remaining direct Phase 10 consumer reads. Do not infer semantics for stage quantities or map `Logistics_Status` to `Delivery_Status`.
+
+
+## SI-D01 continuation checkpoint — Phase 10 CRUD/audit consistency and authorization (2026-12-19)
+
+### Source-level integrity changes
+- Added `withPhase10MutationLock_` so Procurement/Financial create, update, and delete serialize the identity read, primary row mutation, and audit write under one Apps Script script lock. Database write helpers detect an already-held lock and do not release the caller's lock.
+- The project-scoped Procurement/Financial read API and redacted reconciliation export use the same lock so they do not observe an intermediate Phase 10 mutation while its audit write/compensation is in progress.
+- Create: if audit insertion fails after the data row is inserted, the code attempts to delete the just-created row by its physical identity. If rollback cannot be confirmed, it raises an explicit manual-reconciliation error.
+- Update: captures the prior values only for the physical columns being changed. If audit insertion fails, it attempts to restore those columns; unrelated columns/formulas remain untouched. Rollback uncertainty is surfaced explicitly.
+- Delete: captures the original row values and formulas, deletes under the lock, and restores the row at its original position if audit insertion fails. The restoration helper rewrites the original formulas after values. Rollback uncertainty is surfaced explicitly.
+- These are lock-serialized operations with compensating rollback, not a claim of an ACID transaction across Google Sheets. Manual/external edits outside the Apps Script lock are not serialized by this mechanism.
+- Save endpoints now authorize create/edit permission before looking up a supplied record ID. Unauthorized callers cannot use the endpoint to distinguish an existing ID from a missing one. Project ownership is still checked after the authorized lookup and before mutation.
+- Delete endpoints already authorize before identity lookup and now use the same serialized/compensating mutation path.
+
+### Regression evidence
+- Isolated canonical-schema mocked API tests exercise Procurement and Financial create → update → delete, verify lock ownership remains held through audit writes, and verify lock release afterward.
+- Failure-injection tests verify create rollback, update rollback, delete restoration, and formula restoration when audit insertion fails.
+- Cross-project update protection and permission-before-identity-lookup behavior are tested.
+- Sample legacy physical schemas still reject create and update before any physical write or audit event.
+- Database Schema Regression #66 passed on commit `5f6b576c5698a7981d46d814d406723c038b6794`: 43 tests passed, 0 failed.
+- WBS Leaf Regression #138 passed on commit `fdb0a3563df79393e57d5de15b9648ddaad705cf`.
+- The previous unsuccessful CI attempts were test harness/expectation issues during development; the current head's database and WBS runs are green.
+
+### Current disposition
+- SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. Do not start SI-D02.
+- Continue with a final source audit of other Phase 10 read consumers and review compensation edge cases (especially a failure after the primary write but before audit insertion). No live Google Sheets validation, browser acceptance, deployment, merge, or physical schema/data change was performed.
+- Current working branch remains `pms-modernization/workspace-actions-and-compact-forms`; do not create another branch.
