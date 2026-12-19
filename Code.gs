@@ -1653,8 +1653,11 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
     if (leafMethod === 'QUANTITY' && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress')) {
       throw new Error('Quantity-based Activity progress is derived from approved quantities and cannot be directly assigned.');
     }
-    if (leafMethod === 'MANUAL_PERCENT' && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') && !String(input.Remarks || '').trim()) {
-      throw new Error('A privileged manual progress correction requires a documented reason.');
+    if (leafMethod === 'MANUAL_PERCENT' && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress')) {
+      const manualCorrection = validateProgressMeasurement_(Object.assign({}, activity, { Actual_Progress: input.Actual_Progress }), 'ACTIVITY', {
+        requireEvidence: true, notes: input.Remarks
+      });
+      if (!manualCorrection.valid) throw new Error(manualCorrection.message);
     }
     ['Planned_Progress', 'Actual_Progress'].forEach(function (field) {
       if (input[field] === undefined) return;
