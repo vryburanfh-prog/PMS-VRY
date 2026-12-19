@@ -1181,6 +1181,8 @@ function apiGetProjectWbsAndSchedule(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project) throw new Error('Project not found: ' + pid);
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -1192,6 +1194,12 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const orphanReasonById = Object.create(null);
+  progressProjection.orphanTasks.forEach(function (item) {
+    orphanReasonById[String(item.activityId || '').trim()] = String(item.reason || 'INVALID_PARENT_CHAIN');
+  });
 
   return {
     success: true,
