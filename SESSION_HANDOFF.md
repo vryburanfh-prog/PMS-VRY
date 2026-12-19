@@ -1886,3 +1886,11 @@ Added `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
 
 Finish remaining report/export/JSON snapshot consumers and build the complete field-level relationship matrix. Then prepare a consolidated evidence-backed remediation decision package. Do not implement changes until approved.
 
+## WP-SI02 relationship matrix checkpoint — 2026-12-19
+
+Created `WP-SI02_RELATIONSHIP_MATRIX.md`, consolidating the first-pass relationship edges for all 28 schema-v2 tables / 421 fields.
+
+It covers Project→Module→Activity→Task, direct Module→Task, Schedule_Dependencies, Progress_Updates target combinations, Project_Baselines embedded snapshots, Users/Project_Assignments/Auth, Role_Permissions logical keys, Project Controls and Team_Workload WBS references, Weekly Reports, Procurement/Financial, System_Settings, polymorphic Audit_Logs, Escalations, Client Presentations and PMO Snapshots.
+
+**Still open:** complete every remaining field writer/reader and external/manual consumer trace; reconcile the matrix against all import/export/backup/restore/report/JSON snapshot paths; consolidate source findings into a remediation decision package. Do not implement code/schema changes until decisions are explicitly approved.
+
