@@ -444,6 +444,7 @@ function apiGetProjectOverviewData(projectId) {
   const rawActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const taskValidation = validateTaskParentChain_(pid, mainWbs, rawSubWbs, rawActivities);
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, rawSubWbs, rawActivities);
   const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
@@ -513,14 +514,15 @@ function apiGetProjectOverviewData(projectId) {
   return {
     success: true,
     project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: normalizeProgressMethod_(project.Progress_Method), Overall_Planned_Progress: Number(project.Overall_Planned_Progress) || 0, Overall_Actual_Progress: Number(project.Overall_Actual_Progress) || 0, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
-    mainWbs: taskValidation.activeMainRows.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: Number(w.WBS_Weight) || 0, effectiveWeightBasis: getEffectiveProgressWeightBasis_(w, false, progressMethod), targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
-    subWbs: taskValidation.activeSubRows.map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: Number(w.WBS_Weight) || 0, effectiveWeightBasis: getEffectiveProgressWeightBasis_(w, false, progressMethod), targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
+    mainWbs: taskValidation.activeMainRows.map(function (w) { const id = String(w.Main_WBS_ID || '').trim(); const progress = Number(w.Actual_Progress) || 0; const assigned = Number(progressProjection.mainWeightById[id] || 0); return { id: w.Main_WBS_ID, name: w.Module_Name, weight: Number(w.WBS_Weight) || 0, effectiveWeightBasis: getEffectiveProgressWeightBasis_(w, false, progressMethod), assignedProjectWeight: assigned, earnedProjectWeight: assigned * Math.max(0, Math.min(100, progress)) / 100, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: progress, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
+    subWbs: taskValidation.activeSubRows.map(function (w) { const id = String(w.Sub_WBS_ID || '').trim(); const progress = Number(w.Actual_Progress) || 0; const assigned = Number(progressProjection.subWeightById[id] || 0); return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: Number(w.WBS_Weight) || 0, effectiveWeightBasis: getEffectiveProgressWeightBasis_(w, false, progressMethod), assignedProjectWeight: assigned, earnedProjectWeight: assigned * Math.max(0, Math.min(100, progress)) / 100, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: progress, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
     activities: taskValidation.validTasks.map(function (a) { return {
       id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '',
       weight: Number(a.Activity_Weight) || 0, effectiveWeightBasis: getEffectiveProgressWeightBasis_(a, true, progressMethod),
       targetQuantity: Number(a.Target_Quantity) || 0, actualQuantity: Number(a.Actual_Quantity) || 0,
-      baselineDuration: Number(a.Baseline_Duration) || 0, progress: Number(a.Actual_Progress) || 0,
+      baselineDuration: Number(a.Baseline_Duration) || 0, progress: getEffectiveTaskActualProgress_(a, progressMethod),
       rawActualProgress: Number(a.Actual_Progress) || 0, effectiveActualProgress: getEffectiveTaskActualProgress_(a, progressMethod),
+      assignedProjectWeight: Number(progressProjection.activityWeightById[String(a.Activity_ID || '').trim()] || 0),
       status: a.Status || ''
     }; }),
     orphanTaskCount: taskValidation.orphanTasks.length,
