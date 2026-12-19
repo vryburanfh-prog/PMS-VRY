@@ -541,3 +541,14 @@ Initial source-backed inventory now covers 20/28 manifest tabs / 314/421 fields.
 The audit identified confirmed source-level validation gaps for separate remediation consideration: generic Project Controls save does not validate configured WBS references or enforce UI-required/enum/date/numeric constraints; invalid Risk Probability/Impact defaults to 3; Team_Workload save does not validate WBS parent chains and accepts per-row allocations above 100; Project Controls/Team_Workload deletes physically remove rows after Audit_Logs capture. No fixes were made.
 
 Remaining: 8 tabs / 107 fields — Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots. Continue inventory before remediation prioritization.
+
+## WP-SI02 complete first-pass field inventory checkpoint — 2026-12-19
+
+The six source-backed field-contract inventories now cover **28/28 schema-v2 manifest tabs and 421/421 fields**. Consolidated coverage, sample workbook reconciliation and cross-table findings are in `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`.
+
+The supplied sample workbook has exact ordered-header parity across 27 shared tabs / 408 headers, zero mismatches. Optional `PMO_Snapshots` is absent from the sample; `Roles` and `Import_Export_History` remain workbook-only/externally uncertain.
+
+WP-SI02 is not closed. The next audit gate is a complete cross-consumer writer/reader trace across all fields, including dynamic registry paths, import/export/backup/restore, JSON snapshots, reports, client presentation and PMO digest/snapshot. A relationship matrix and evidence-backed remediation decision package follow. Existing uncertainty must remain explicit; field inventory completion does not authorize code/schema changes.
+
+No live Sheet, runtime/browser/identity, import/restore, public token, migration, deployment, merge, paid service or destructive operation occurred.
+
