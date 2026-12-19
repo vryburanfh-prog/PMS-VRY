@@ -139,6 +139,16 @@ test('validator reports missing required tabs, ordered-header mismatch, duplicat
   assert.ok(report.blankHeaders.some(item => item.tab === 'Projects'));
 });
 
+
+test('PMO Tools template endpoint remains gated until schema contracts are ready', () => {
+  const start = codeSource.indexOf('function apiCreateDatabaseTemplateCopy()');
+  const end = codeSource.indexOf('\n}', start);
+  assert.ok(start >= 0 && end > start, 'Template API should be present');
+  const body = codeSource.slice(start, end + 2);
+  assert.match(body, /PMS_DATABASE_SCHEMA_TEMPLATE_READY_ !== true/);
+  assert.match(body, /No spreadsheet was created/);
+});
+
 test('template generator creates a new spreadsheet from schema without reading active database', () => {
   const sandboxSheets = [];
   const makeSheet = name => ({
