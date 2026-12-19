@@ -153,3 +153,15 @@ Until those data exist, the application may report physical progress and financi
 This is a proposed field/API contract, not an implementation. The overall Project Controls standard is approved, but the seven additive schema fields and their migration/API implications require explicit approval before changing `DatabaseSchema.gs`, schema setup/repair, import/restore preflight or application behavior.
 
 **Recommendation:** approve the seven additive fields and the compatibility rules above as the first implementation increment. Keep full EVM data capture as a later separately scoped increment after the actual-cost and time-phased budget source design is complete.
+
+## 10.1 Source-to-writer implementation map
+
+The source trace confirms the required touchpoints:
+- Project: `apiCreateProject()`, `apiUpdateProjectLocked_()`, Project Register form, schema manifest and migration routine.
+- Activity: `apiSaveSubWbsLocked_()`, leaf execution-mode guard, WBS Activity form, Progress Log apply-to-Activity path and read projection.
+- Task: `apiSaveActivityLocked_()`, Task form, Gantt quick-edit path, shared effective-progress resolver and Progress Log application.
+- Progress_Updates: `apiSaveProgressLogLocked_()`, `apiReviewProgressLogLocked_()`, application helper, Progress Log form, read API, CSV/print export and audit.
+- Baseline/transfer: `apiCreateProjectBaselineLocked_()`, versioned `Snapshot_JSON`, `DatabaseSchema.gs`, `runPMSecurityMigration_()`, schema validator and 28-tab restore preflight/plan.
+- Consumers: WBS, Gantt, Project Overview, Portfolio, Executive Dashboard, PMO snapshots, Weekly Reports, exports and Client Presentation.
+
+All new fields must be implemented end-to-end in one coordinated increment. A schema-only or UI-only partial addition is not acceptable. Existing Progress Log submission remains evidence-only; only the separately permission-checked review/application path can update approved actual progress. The Project Register API's explicit allowed-field list and permission/rollback logic must be extended for roll-up basis changes.
