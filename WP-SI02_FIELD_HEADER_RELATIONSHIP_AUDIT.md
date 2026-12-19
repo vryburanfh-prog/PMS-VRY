@@ -1,0 +1,128 @@
+# WP-SI02 — WBS & Database Structural Integrity
+## Field, Header and Relationship Audit — Baseline and First Findings
+
+**Status:** In Progress — source/sample-workbook audit only  
+**Programme:** PMS-VRY Structural Integrity & Project Controls Standardization Programme  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Baseline branch HEAD:** `29fa2cefa6392848b85ebd0a1e298f02276f8889` (2026-12-19 11:17:26 UTC)  
+**Baseline main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison:** 1,339 ahead / 0 behind  
+**Remote branches:** `main` and the single approved development branch only  
+**Open pull requests:** none
+
+## 1. WP-SI02 objective and boundary
+
+WP-SI02 audits WBS relationships, IDs, database headers, fields, data types, required/optional behavior, blank/default semantics, legacy compatibility and every relevant schema consumer. It must classify each in-scope field as Essential, Operational, Derived, Historical, Compatibility, Redundant, Unused or Uncertain.
+
+This document records the first baseline and confirmed source observations. It is not the completed 421-field classification. No field is approved for deletion, renaming, reordering, migration or backfill by being listed as a candidate.
+
+**No schema mutation is authorized.** Preserve physical headers, IDs, records, history, API contracts, the approved Project → Module → Activity → Task hierarchy and valid direct Module → Task compatibility. Any proposed schema change must stop at a separate evidence/impact/migration/rollback proposal and receive explicit user approval.
+
+## 2. Evidence inspected
+
+1. Current branch source: `DatabaseSchema.gs`, `Database.gs`, `Code.gs`, `Security.gs`, `index.html`, `Presentation.html`, and the ten current regression test files.
+2. Current `DB_CONFIG.TABS` mapping and code-defined schema manifest.
+3. User-provided Library workbook: `CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx` (556,138 bytes).
+4. Current WP-SI01 exit audit, source-tab crosswalk, mutation/recovery crosswalk, source-contract reconciliation, database schema audit and approved programme charter.
+5. Current remote branch inventory, branch commit page, branch/main comparison and open-PR search.
+
+The supplied workbook is a reference sample, not proof of the currently bound/live Google Sheet. The inspection recorded structure and non-empty row counts only; it did not reproduce or disclose row values.
+
+## 3. Repository and schema baseline
+
+### 3.1 Code-defined manifest
+
+- `DB_CONFIG.TABS`: 25 configured core tabs.
+- WBS physical mapping: `MAIN_WBS → Module`, `SUB_WBS → Activity`, `ACTIVITIES → Task`.
+- `DatabaseSchema.gs`: schema version 2; 28 tabs; 421 ordered headers.
+- Three lazy-created/optional application-owned tabs: `Escalations`, `PMO_Snapshots`, `Client_Presentations`.
+- The 25 `DB_CONFIG.TABS` entries are the required core schema; the three ancillary tabs are marked optional in the manifest.
+- `PMS_DATABASE_SCHEMA_TEMPLATE_READY_` is explicitly `false`. The internal template builder exists, but the PMO Tools template endpoint remains gated while field/API contracts are reconciled.
+
+The manifest is a header/order baseline, not yet a complete field contract. It does not itself define per-field types, formats, requiredness, defaults, validation, formula expectations, authoritative owner or consumer lineage.
+
+### 3.2 Supplied sample workbook
+
+- 29 visible worksheets.
+- 424 nonblank header cells across those worksheets.
+- 514 non-empty data rows across the workbook.
+- No formula cells, defined names or external links were found.
+- Three data-validation rules were present (two on `Projects`, one on `Schedule_Dependencies`).
+- No hidden worksheets were found.
+
+Tab coverage:
+- All 25 configured core tabs are present.
+- `Escalations` and `Client_Presentations` are present.
+- `PMO_Snapshots` is absent from the sample; the current code manifest classifies it as optional/lazy-created.
+- `Roles` and `Import_Export_History` are present in the sample but are not in the current 28-tab source manifest or `DB_CONFIG.TABS`. WP-SI01 found no confirmed application reader/writer/creation path for them; preserve them as workbook-only/externally uncertain tabs.
+
+The shared 27 tabs have matching per-tab header counts against the manifest. The total-count difference is explained by the sample's two workbook-only tabs (4 + 12 headers) and its absence of optional `PMO_Snapshots` (13 headers): 421 + 4 + 12 − 13 = 424. **Exact ordered header-name comparison for every shared tab remains an explicit WP-SI02 check**; matching counts alone do not prove exact label/order parity.
+
+## 4. First field-level source observations
+
+These are preliminary classifications or candidate classifications, not deletion decisions.
+
+| Field / field group | Preliminary classification | Source evidence / interpretation | Remaining check |
+|---|---|---|---|
+| Primary IDs (e.g. `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, record IDs) | Essential | Used as record identity in source CRUD, lookups and relationship paths. | Verify uniqueness, blank handling, generation and cross-table constraints table by table. |
+| `Project_ID` across project-owned tables | Essential | Used for project scoping, ownership checks, access control and parent association. | Identify which ancillary/snapshot contexts intentionally allow blank project scope. |
+| `Projects.Overall_Planned_Progress`, `Projects.Overall_Actual_Progress` | Derived | SI-D02 makes these WBS-derived outputs; Project Register direct writes are rejected. | Confirm all remaining readers and historical/report snapshot semantics. |
+| `Task.Target_Quantity`, `Task.Actual_Quantity`, `Task.Unit_Of_Measure` | Operational | Quantity-based progress and task execution inputs. | Confirm numeric bounds, zero/blank behavior and units consistency across forms, API and imports. |
+| `Task.Sub_Sub_WBS_ID` | Uncertain; candidate for Unused | Static literal search found no reference outside `DatabaseSchema.gs` across current application source and regression tests. | Check dynamic/property-name use, historical/import/export/external consumers and prior hierarchy compatibility. Do not remove. |
+| `Projects.WBS_Hierarchy_Depth` | Operational / Uncertain semantics | Created with a 1–3 clamp; defaulted to 2 by legacy migration; Module/Activity creation checks use it. | Reconcile meaning with the approved four-node hierarchy and direct Module→Task path; no behavior change in this audit. |
+| `Module.Parent_WBS_ID`, `Activity.Parent_WBS_ID` | Compatibility / Derived candidate | Current save builders set Module parent blank and Activity parent from `Parent_Main_WBS_ID`; the explicit relationship field remains `Activity.Parent_Main_WBS_ID`. | Trace all consumers and any external generic WBS integrations before final classification. |
+| `Schedule_Dependencies` relation fields | Essential | SI-D05 makes this table authoritative for Task predecessor relations; Task predecessor columns are compatibility mirrors. | Confirm all edge cardinality, ID, project-scope and active/archive constraints. |
+| `Task.Predecessor_ID`, `Task.Dependency_Type`, `Task.Lag_Or_Lead_Days` | Compatibility | Explicitly retained as a legacy mirror of canonical `Schedule_Dependencies`. | Verify mirror update/repair behavior and remaining external readers. |
+| `Activity.Predecessor_Activity`, `Activity.Dependency_Type`, `Activity.Lag_Or_Lead` | Uncertain / Operational candidate | These fields remain in the Activity header; Gantt source still reads `Predecessor_Activity` for Activity display. | Determine whether they represent a separate Activity schedule relation, a legacy model or a stale UI projection. Do not merge with Task dependency semantics by assumption. |
+| `Users.Assigned_Project_IDs` | Compatibility | Database migration backfills normalized `Project_Assignments` only when a user has no active normalized assignment. | Confirm all current fallback readers and define eventual deprecation only through a separate proposal. |
+| `Project_Assignments.Project_Role` / `Assigned_Role`; `Is_Active` / `Assignment_Status`; `Assigned_At` / `Assignment_Date` | Compatibility / Uncertain | Current code writes and backfills both representations; readers combine status and active flags. | Establish canonical precedence, lifecycle differences and all manual/external consumers before any redundancy conclusion. |
+| Weekly Report canonical and historical narrative columns | Operational + Compatibility + Historical | SI-D04 writes canonical fields and reads approved historical aliases through normalization; historical rows are not rewritten. | Complete per-field alias mapping and identify any legacy columns without an approved alias/consumer. |
+| `Project_Baselines.Snapshot_JSON`, `Progress_Updates`, `Audit_Logs`, `PMO_Snapshots` | Historical | Preserve baseline snapshots, submitted evidence, audit history and captured PMO metrics as records distinct from current state. | Confirm immutability/update paths and retention semantics. |
+
+## 5. Initial relationship map
+
+| Child table / record | Observed parent or relation | Current source contract | Audit question |
+|---|---|---|---|
+| `Module` | `Project_ID → Projects.Project_ID` | Main WBS row belongs to a Project. | Verify requiredness and archived-parent behavior. |
+| `Activity` | `Project_ID → Projects.Project_ID`; `Parent_Main_WBS_ID → Module.Main_WBS_ID` | Activity belongs to a Project and one Module. | Verify cross-project mismatch and parent archive handling. |
+| `Task` | `Project_ID → Projects.Project_ID`; `Main_WBS_ID → Module.Main_WBS_ID`; optional `Sub_WBS_ID → Activity.Sub_WBS_ID` | Valid nested Module→Activity→Task or direct Module→Task when Sub_WBS_ID is blank. SI-D11 shared validator rejects nonblank invalid/archived/cross-project/mismatched Activity links as orphans. | Confirm blank-vs-missing semantics, duplicate IDs and whether all CRUD/import/restore paths enforce the same rule. |
+| `Schedule_Dependencies` | `Project_ID → Projects`; `Predecessor_ID` and `Successor_ID → Task.Activity_ID` | Canonical active Task dependency relation; cycles and invalid/multiple relations are diagnosed. | Confirm whether one active predecessor per successor is a business limit or only current UI limitation. |
+| `Progress_Updates` | `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID` | Evidence record targets an execution item; review and application are separate. | Establish which target combinations are valid for Activity-leaf vs Task-bearing execution and how historical orphan logs are handled. |
+| `Project_Baselines` | `Project_ID` | Immutable revision snapshot of WBS and dependency state. | Confirm revision uniqueness, approval requirements and snapshot version compatibility. |
+| Project Controls registries | `Project_ID` plus optional Module/Activity references | Milestones, Deliverables, Approvals, Permits, Risks, Issues, Repository and Procurement records may link to WBS scope. | Field-by-field determine whether each WBS reference is optional, paired, validated and allowed to target archived records. |
+| `Financial_Monitoring`, `Weekly_Reports`, `Team_Workload` | `Project_ID` plus module-specific scope fields | Project-scoped financial/reporting/workload records; committed-cost aggregation is Financial-only. | Confirm all optional WBS links, user/employee identity references and snapshot/report semantics. |
+| `Project_Assignments` | `User_ID` / `User_Email` and `Project_ID` | Normalized assignment table; legacy user assignment list is compatibility input. | Define identity precedence, duplicate active assignments and role/status synchronization. |
+| `Auth_Credentials`, `Auth_Sessions` | `User_ID` | Credentials and sessions reference Users. | Confirm orphan cleanup, session revocation and credential lifecycle without exposing secrets. |
+| `Escalations`, `Client_Presentations`, `PMO_Snapshots` | Project-scoped or explicit portfolio scope | Lazy-created ancillary application tables. | Confirm optional-tab creation, blank Project_ID semantics and retention rules. |
+
+This is a source-observed relationship map, not a declaration that every field is required or that live records satisfy the links.
+
+## 6. Static reference scan
+
+A literal field-name scan across the current application source and regression tests (Code.gs, Database.gs, Security.gs, index.html, Presentation.html and ten test files), excluding the schema declaration itself, found one manifest field with no literal source/test reference: `Task.Sub_Sub_WBS_ID`.
+
+This scan cannot detect every dynamic property access, generic serialization, external spreadsheet formula, Apps Script property lookup, manual user, or third-party integration. The field therefore remains **Uncertain**, not approved Unused or Redundant.
+
+## 7. WP-SI02 work sequence
+
+1. **Header fidelity:** exact ordered-name comparison of all shared sample-workbook tabs against the 28-tab manifest; record missing/extra/duplicate/blank headers and physical positions.
+2. **Field contract inventory:** all 421 manifest fields with table, physical position, data type/format, requiredness, blank/default behavior, authoritative owner, writer(s), reader(s), validation, calculation role, API/UI/report/export consumers, classification, compatibility/history implications and evidence.
+3. **WBS identity/relationship audit:** Module, Activity and Task IDs, parent fields, direct Module→Task compatibility, archive handling, duplicates, cross-project references, Progress_Updates targets and Schedule_Dependencies edges.
+4. **Cross-table relationship audit:** Users/Assignments/Auth, Project Controls registries, Weekly Reports, Procurement/Financial, Baselines, snapshots and ancillary tables.
+5. **Candidate disposition:** prove or reject each suspected duplicate, compatibility alias, derived field, unused field and uncertain field. Keep every unresolved item; do not infer deletion permission.
+6. **Schema proposal gate:** if an additive or corrective schema change is necessary, prepare a separate proposal with exact evidence, all consumers, compatibility impact, migration/validation/backup/rollback and zero-cost test plan. Stop for explicit approval.
+7. **WP-SI02 exit:** publish the complete inventory, relationship rules, findings and regression plan. No schema mutation is part of this package's audit scope.
+
+## 8. Validation and non-claims
+
+- Source-level static inspection only; no Apps Script runtime or browser execution.
+- No active bound spreadsheet or live Google Sheets access.
+- No row values, IDs, credentials or sensitive sample data are reproduced in this report.
+- No headers, rows, formulas, validations, IDs or historical records were changed.
+- No migration, template generation, import, Start Fresh, deployment, merge, paid service or destructive test was performed.
+- All exact ordered-header comparisons, full field contracts and relationship edge-case coverage remain in progress.
+
+## 9. Next concrete action
+
+Complete the exact ordered-header comparison and start the 421-field inventory with the WBS core tables (`Projects`, `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates`, `Project_Baselines`). Keep every ambiguous field classified as Uncertain until its source and compatibility evidence is complete.
