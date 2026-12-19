@@ -1083,3 +1083,8 @@ The latest Security.gs / Code.gs pass found a source-level permission-consumer i
 **Next:** complete remaining downstream report/export/snapshot and Progress Log/approval/apply/WBS calculation consumer tracing; complete source-of-truth, calculation/data-flow and mutation/recovery matrices; then record WP-SI01 exit decision. No WP-SI02 before formal WP-SI01 closure.
 
 **Not performed:** no code/schema edits, CI run, live Sheets, Apps Script runtime, import/reset, deployment, production mutation, merge or paid tool. User-reserved operational acceptance remains pending.
+
+
+### Progress Log / WBS flow checkpoint
+
+Progress Log submission is evidence-only; approval is a separate permission-gated decision; application of an Approved log is separately requested; then the WBS engine recalculates parent and Project progress. The Task/Activity target and parent chain are validated, Activity-only logs are leaf-only, and Audit_Logs provides duplicate/stale snapshot guards. The roll-up supports standard quantity/duration/weight methods and strict manual allocations. Partial failure breadcrumbs exist but do not provide cross-sheet atomicity or automatic rollback. Full trace is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
