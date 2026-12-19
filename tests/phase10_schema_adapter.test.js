@@ -194,4 +194,6 @@ test('canonical Phase 10 schema enables both forms and UI consumes compatibility
   assert.match(html, /st\.schemaCompatibility\?\.procurement/);
   assert.match(html, /st\.schemaCompatibility\?\.financials/);
   assert.match(html, /Create\/edit is disabled to prevent data loss/);
+  assert.match(html, /st\.permissions\.procurement\.edit && compatibility\.canWrite !== false/);
+  assert.match(html, /st\.permissions\.financials\.edit && compatibility\.canWrite !== false/);
 });
