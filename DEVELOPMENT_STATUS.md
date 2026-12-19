@@ -2927,3 +2927,13 @@ Live Sheets, Apps Script runtime, browser, identity/role, operational restore an
 
 ### Next concrete action
 Complete exact ordered-header comparison and begin the 421-field contract inventory with `Projects`, `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates` and `Project_Baselines`. For every field record position, type/format, requiredness, blank/default behavior, authoritative owner, writers, readers, validation, calculation role, UI/report/export consumers, classification and compatibility/history implications. Then extend to all remaining tabs and cross-table relationships. Keep ambiguous fields Uncertain. No schema proposal is implemented without separate explicit approval.
+
+## WP-SI02 sample header and type reconciliation — 2026-12-19
+
+- Exact ordered header comparison against the supplied sample workbook completed: 27 shared tabs / 408 headers / **zero mismatches**. Optional `PMO_Snapshots` is absent; `Roles` and `Import_Export_History` are workbook-only/externally uncertain.
+- Sample type/format findings: `Projects.WBS_Hierarchy_Depth` has two date-typed/date-formatted populated cells and one numeric cell, although current source expects a numeric 1–3 setting; `System_Settings.Setting_Value` has text and boolean types without explicit per-key type metadata; `Deliverables.Revision_Number` is mixed text/numeric but current UI declares text.
+- `Task.Sub_Sub_WBS_ID` has no current literal app/test reference outside the manifest, but the sample's historical `Audit_Logs` before/after JSON snapshots retain it. It is Historical + Compatibility / Uncertain, not Unused.
+- Updated evidence: `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md` (header reconciliation and classification corrections).
+- No application source or test file changed; no live Sheet, template, migration, deployment, merge or paid service used.
+
+**Next:** field-contract inventory for Projects, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Project_Baselines.
