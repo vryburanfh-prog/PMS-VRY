@@ -4226,6 +4226,9 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
   if (!Number.isFinite(pctVal) || pctVal < 0 || pctVal > 100) throw new Error('Approved progress must be a finite value from 0 to 100.');
   const patch = { Actual_Progress: pctVal, Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : targetRecord.Status) };
   if (measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY) patch.Actual_Quantity = qtyDone;
+  else if (targetType === 'TASK' && measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) {
+    patch.Actual_Quantity = qtyDone > 0 ? qtyDone : (Number(targetRecord.Actual_Quantity) || 0);
+  }
   if (!targetRecord.Actual_Start_Date && pctVal > 0) patch.Actual_Start_Date = logDate;
   if (pctVal >= 100 && !targetRecord.Actual_Finish_Date) patch.Actual_Finish_Date = logDate;
 
