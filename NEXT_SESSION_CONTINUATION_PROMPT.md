@@ -1446,3 +1446,37 @@ Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actio
 
 ### Next concrete action
 Add runtime-mocked negative integration tests proving a denied source permission stops Alert Thresholds, Escalations, Unified PMO Digest and Snapshot metric calculation before any restricted data read. Then inspect UI restricted-state messaging and presentation permission handling. Do not start SI-D02 until the approved sequence reaches it.
+
+## Latest continuation checkpoint — SI-D01/SI-D02/SI-D03/SI-D09/SI-D13 source completion (2026-12-19 09:30 UTC)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create/switch branches, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live user accounts/roles, or run destructive tests.
+
+### Mandatory before next work
+1. Re-read complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, `WP-SI01_SI-D01_CANONICAL_MAPPING.md`, `WP-SI01_SI-D02_PROGRESS_OWNERSHIP.md` and `WP-SI01_SI-D09_PROGRESS_METHOD_ALIAS.md`.
+3. Verify the complete remote branch list, current development HEAD/date, `main` HEAD and branch comparison; the checkpoint below may be stale after documentation commits.
+4. Inspect current source and regression tests before any additional change.
+
+### Current programme position
+- WP-SI01: In Progress.
+- SI-D01, SI-D02, SI-D03, SI-D09 and SI-D13: Source-level implementation complete; live/runtime acceptance remains pending and excluded.
+- SI-D04, SI-D05, SI-D06, SI-D07, SI-D08, SI-D10, SI-D11 and SI-D12: Not Started.
+
+### Latest source/test checkpoint
+- Source/test HEAD: `c132f38390e803e2f83207941e12f10040c46358`.
+- `main` checkpoint: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison at source/test checkpoint: 1,127 ahead / 0 behind.
+- Composite Permission #12: 15/15.
+- Project Progress Integrity #7: 11/11.
+- Database Schema #91: 48/48.
+- WBS Leaf #161: 93/93.
+
+### Important implemented boundaries
+- Project overall progress is WBS-derived and read-only in Project Register; direct API overrides fail closed.
+- `Approved Activity Weights` is canonical; `Approved Task Weights` is a legacy alias. Existing stored labels are preserved until migration.
+- Composite endpoints require the source-module view permissions for the data/counts they expose.
+- Client presentation requires `Client_Presentation_Export` view/export grants plus selected source-module view permissions. It is default-deny for all roles, including Administrator; no live grants were made.
+- The published token endpoint remains the documented public exception.
+
+### Next concrete action
+Continue with SI-D10 and SI-D11 together, following the approved recovery-plan sequence. Do not jump to SI-D04/SI-D12 or SI-D05–SI-D08. Re-read the complete updated tracking documents before starting.
