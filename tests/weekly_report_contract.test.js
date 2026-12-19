@@ -43,6 +43,24 @@ function loadFunction(source, name, globals) {
 
 const normalize = loadFunction(code, 'normalizeWeeklyReportRecord_', {});
 
+function weeklyProgressReadModel_() {
+  const tables = {
+    Module: [{ Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE' }],
+    Activity: [{ Project_ID: 'PRJ-1', Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1',
+      Planned_Progress: 25, Actual_Progress: 20, WBS_Weight: 100, Is_Archived: 'FALSE' }],
+    Task: []
+  };
+  return {
+    getTableRecords_: table => tables[table] || [],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    buildProjectWbsProgressProjection_: () => ({
+      rollupWeightBasis: 'LEGACY_COMPATIBILITY',
+      mainWeightById: { 'MOD-1': 100 }, subWeightById: { 'ACT-1': 100 },
+      subProgressById: { 'ACT-1': 20 }, activityWeightById: {}, activityProgressById: {}, orphanTasks: []
+    })
+  };
+}
+
 test('Weekly Report canonical fields win while historical aliases remain readable', () => {
   const both = normalize({
     Ongoing_Activities: 'Canonical ongoing',
@@ -92,22 +110,13 @@ test('Weekly Report save accepts legacy request aliases but writes canonical fie
   const save = loadFunction(code, 'apiSaveWeeklyReport', {
     normalizeWeeklyReportRecord_: normalize,
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
     findRecordRowById_: (table, idColumn, id) => {
       if (table === 'Projects') return { Project_ID: 'PRJ-1', Project_Manager: 'PM' };
       return null;
     },
     assertRecordProjectOwnership_: () => true,
-    getTableRecords_: () => [],
-    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTasks: [] }),
-    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
-    getTableRecords_: () => [],
-    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
-    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
-    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
-    getTableRecords_: () => [],
-    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTasks: [] }),
-    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20, rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     generateNextId_: () => 'WKR-0001',
     getNowTimestamp_: () => '2026-12-19T00:00:00Z',
     insertRecord_: (table, record) => { saved = Object.assign({}, record); },
@@ -145,6 +154,7 @@ test('Weekly Report API requires both period fields and finite 0–100 progress 
   const save = loadFunction(code, 'apiSaveWeeklyReport', {
     normalizeWeeklyReportRecord_: normalize,
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
     findRecordRowById_: table => table === 'Projects'
       ? { Project_ID: 'PRJ-1', Project_Manager: 'PM', Overall_Planned_Progress: 25, Overall_Actual_Progress: 20 }
       : null,
