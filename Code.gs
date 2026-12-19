@@ -7839,7 +7839,7 @@ function apiGenerateClientPresentation(config) {
   const nowIso = new Date().toISOString();
   const actor = ctx.user.email;
 
-  const fullDeckPayload = {
+  const fullDeckPayload = sanitizeClientPresentationPayload_({
     deckId: deckId,
     deckTitle: deckTitle,
     subtitle: aiDeck.subtitle || `${project.Client || 'Client'} | ${focusScope} Briefing`,
@@ -7849,8 +7849,7 @@ function apiGenerateClientPresentation(config) {
     generatedAt: nowIso,
     executiveSummary: aiDeck.executiveSummary || '',
     slides: aiDeck.slides || [],
-    rawMetrics: factPacket
-  };
+  });
 
   sh.appendRow([
     deckId,
@@ -8013,17 +8012,38 @@ function generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt) 
  * Retrieves a published client presentation snapshot by Share_Token.
  */
 
+function sanitizeClientPresentationPayload_(value) {
+  if (Array.isArray(value)) return value.map(sanitizeClientPresentationPayload_);
+  if (!value || typeof value !== 'object') return value;
+
+  const safe = {};
+  Object.keys(value).forEach(function(key) {
+    const normalizedKey = String(key).replace(/[^a-z0-9]/gi, '').toLowerCase();
+    if (normalizedKey === 'rawmetrics' || normalizedKey === 'speakernotes' || normalizedKey === 'presenternotes') return;
+    safe[key] = sanitizeClientPresentationPayload_(value[key]);
+  });
+  return safe;
+}
+
+
+/**
+ * Retrieves a published client presentation snapshot by Share_Token.
+ * Public output is sanitized even for decks created before the sanitizer existed.
+ */
 function apiGetPublishedClientDeckByToken(token) {
   const cleanToken = String(token || '').trim();
   if (!/^[a-f0-9]{32}$/i.test(cleanToken)) return { success: false, error: 'Invalid presentation token.' };
 
   const decks = readSheetObjectsSafe_(CLIENT_DECKS_SHEET_);
-  const found = decks.find(d => String(d.Share_Token) === cleanToken && String(d.Status || 'PUBLISHED') === 'PUBLISHED');
+  const found = decks.find(function(d) {
+    return String(d.Share_Token || '') === cleanToken && String(d.Status || '').trim().toUpperCase() === 'PUBLISHED';
+  });
   if (!found) return { success: false, error: 'Presentation not found or link has been archived.' };
 
+  const storedDeck = JSON.parse(found.Deck_JSON || '{}');
   return {
     success: true,
-    deck: JSON.parse(found.Deck_JSON || '{}')
+    deck: sanitizeClientPresentationPayload_(storedDeck)
   };
 }
 
