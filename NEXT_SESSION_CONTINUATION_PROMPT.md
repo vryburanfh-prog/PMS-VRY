@@ -1669,3 +1669,32 @@ Proceed with **SI-D12 only**, following Section 4, step 7 of the approved recove
 ### Important boundaries
 No live Sheets import/restore, Apps Script runtime/browser/identity acceptance, physical schema migration, historical rewrite, deployment, merge, paid service or destructive test. A backup copy is a recovery source, not proof of rollback. Keep all live acceptance reserved for the user.
 
+## Latest continuation checkpoint — SI-D12 complete; SI-D08 next (2026-12-19)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create another branch, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live accounts/roles, or run destructive tests.
+
+### Mandatory before SI-D08
+1. Re-read the complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, SI-D01 mapping, SI-D07 import/recovery, SI-D12 snapshot scope, and SI-D09/SI-D10/SI-D11 evidence.
+3. Verify complete remote branch inventory (all pages), current branch HEAD/date, `main` HEAD, branch comparison and open PRs.
+4. Inspect current Financial canonical adapter, schema field classification, Executive Dashboard finance aggregation, PMO snapshot consumer and regression tests before editing.
+
+### Programme position
+- WP-SI01: In Progress.
+- Source-level complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D07, SI-D09, SI-D10, SI-D11, SI-D12 and SI-D13.
+- SI-D14: closed as source permission-key mismatch.
+- Remaining: SI-D08 only (Medium).
+- SI-D08's dependency on SI-D01 is resolved; committed-cost aggregation remains incomplete.
+
+### Latest source/test checkpoint
+- Source/test checkpoint: `1ef361da985df730261fc56306f2a4fccaea7fbf`.
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Comparison: 1,289 ahead / 0 behind.
+- Project Progress 16/16; Composite Permission 16/16; Database Schema 49/49; WBS Leaf 95/95; WBS Consumer Parity 103/103; Dependency and Archive Recovery 9/9; Weekly Report Contract 5/5; Database Import Preflight and Recovery 9/9. Total 302/302.
+
+### Next concrete action
+Proceed with **SI-D08**. Add committed totals to the canonical Executive/portfolio financial summary only from the approved Financial mapping. Preserve Financial_Monitoring permission gates; return unavailable distinctly from zero; do not derive committed amounts from Procurement without an approved rule. Test project and portfolio totals, missing/zero values, permission denial and PMO snapshot parity. After SI-D08, run the consolidated source-level regression and prepare the WP-SI01 exit decision; live/runtime acceptance remains user-reserved.
+
+### Boundaries
+No live Sheets, Apps Script runtime/browser/identity acceptance, physical schema migration, historical rewrite, deployment, merge, paid service or destructive test. Do not claim live acceptance from CI.
+
