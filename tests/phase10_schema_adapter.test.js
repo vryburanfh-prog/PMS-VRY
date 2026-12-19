@@ -267,3 +267,17 @@ test('mixed Financial schema rejects pre-existing alias conflicts before synchro
     _phase10AliasConflicts: [{ canonical: 'Budget_Amount', legacy: 'Approved_Budget' }]
   }), /Conflicting canonical\/legacy/);
 });
+
+test('Phase 10 downstream readers normalize aliases for CSV export, alerts and reports', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  assert.match(code, /function safePhase12Rows_\(sheetName\)[\s\S]*?normalizePhase10Record_\(kind, r, contract\)/);
+  assert.match(code, /function safePhase14Rows_\(sheetName\)[\s\S]*?normalizePhase10Record_\(kind, r, contract\)/);
+  assert.match(code, /var phase10Kind = \(key === 'Procurement and Logistics'/);
+  assert.match(code, /phase10Kind \? normalizePhase10Record_\(phase10Kind, r, phase10Contract\) : r/);
+});
+
+test('portfolio financial totals prefer canonical values and preserve valid zero', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  assert.match(code, /const budgetValue = f\.Budget_Amount !== undefined && f\.Budget_Amount !== null && f\.Budget_Amount !== ''[\s\S]*?f\.Approved_Budget/);
+  assert.match(code, /const actualValue = f\.Actual_Spend !== undefined && f\.Actual_Spend !== null && f\.Actual_Spend !== ''[\s\S]*?f\.Actual_Expenditure/);
+});
