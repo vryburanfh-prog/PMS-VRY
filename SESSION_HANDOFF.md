@@ -1031,3 +1031,12 @@ Completed another static source pass across Security.gs, Code.gs, DatabaseSchema
 The detailed matrix and remaining gaps are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md. The seven Project Controls registry forms remain confirmed field/header parity. The Weekly Reports UI/API mismatch, Users aliases, Procurement/Financial conflict, Project_Status Archived discrepancy, and import/Start Fresh policy remain open.
 
 No app source or manifest field was changed; no live Sheet or production data was accessed. No template/import/export/reset/deployment/merge was performed. WP-SI01 remains In Progress; WP-SI02 remains Not Started. This was static inspection and documentation only; no new CI run is claimed.
+
+
+## WP-SI01 Users/authentication mutation-path checkpoint — 2026-12-19
+
+Static inspection of current Code.gs and Security.gs confirms Users, Auth_Credentials and Auth_Sessions use the manifest's canonical fields. The two Users properties `Department_Or_Team` and `Role_ID` are compatibility/response aliases; the persisted canonical fields are `Department` and `Role_Name`. `ensureHybridAuthTables_()` can lazily create Auth_Credentials/Auth_Sessions and append missing headers at runtime; it was not executed.
+
+New mutation-path risk recorded: user create/update/deactivate/delete and password reset span Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs in multiple sequential writes. Script locks serialize selected operations but do not make these cross-tab sequences atomic; no complete compensating rollback path was found for the user create/update/delete sequences. These are source-level partial-state risks, not confirmation of live failures. The detailed flow and boundaries are in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
+
+No app source, schema, live sheet or data was changed. No Apps Script runtime or live integration test was run. WP-SI01 remains In Progress; WP-SI02 remains Not Started. Existing historical Users acceptance cases remain open for final user-led verification.
