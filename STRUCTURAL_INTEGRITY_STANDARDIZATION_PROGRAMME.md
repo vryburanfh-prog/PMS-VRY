@@ -533,3 +533,11 @@ The first source-backed field-contract inventory now covers 12/28 manifest tabs 
 Key findings: Users.Assigned_Project_IDs is legacy compatibility input; Project_Assignments contains paired role/status/timestamp fields with unresolved canonical pairs; Role_ID and Department_Or_Team are API aliases rather than physical Users headers; Auth_Credentials/Auth_Sessions contain sensitive verifier material (not reproduced); Role_Permissions is capped by server ceilings, Task is canonical and Client_Presentation_Export remains default-deny. User deletion is a multi-table destructive path and was only inspected, never executed.
 
 Combined inventory documents: Project/Module (54), Activity/Task (62), dependency/progress/baseline (33), user/auth/permission (51). Remaining: 16 tabs / 221 fields. Next: Project Controls, reporting, finance/procurement and ancillary tables. WP-SI02 remains In Progress.
+
+## WP-SI02 Project Controls and workload inventory checkpoint — 2026-12-19
+
+Initial source-backed inventory now covers 20/28 manifest tabs / 314/421 fields. Eight additional tabs (114 fields) are documented in `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md`: Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Approvals and Team_Workload.
+
+The audit identified confirmed source-level validation gaps for separate remediation consideration: generic Project Controls save does not validate configured WBS references or enforce UI-required/enum/date/numeric constraints; invalid Risk Probability/Impact defaults to 3; Team_Workload save does not validate WBS parent chains and accepts per-row allocations above 100; Project Controls/Team_Workload deletes physically remove rows after Audit_Logs capture. No fixes were made.
+
+Remaining: 8 tabs / 107 fields — Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots. Continue inventory before remediation prioritization.
