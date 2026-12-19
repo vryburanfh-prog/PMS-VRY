@@ -850,3 +850,10 @@ WP-UX01–WP-UX06 remain complete at source-level scope and frozen. WBS-LEAF-01�
 Browser rendering, keyboard/assistive technology, responsive/mobile device, actual Apps Script runtime, live Google Sheets, Google identity/roles/project assignments and end-to-end acceptance remain **Not Tested / Pending User Acceptance**. Do not request interim acceptance; the user reserved these checks for the final stage.
 
 **Start with WP-SI01 only. Do not change the approved plan or scope.**
+
+
+### User-requested WP-SI01 audit focus — database generator and PMO Tools transfer
+
+Inspect the existing PMO Tools Database Import/Export implementation before proposing a dedicated `.gs` schema manifest/generator. Confirmed interim findings: `DB_CONFIG.TABS` defines 25 tab names but not canonical headers/field metadata; current blank-template export copies headers from existing physical tabs; import validates exact headers only for matching tabs, skips missing tabs, then backs up and replaces matched-tab data without explicit multi-tab rollback; full export is a Drive copy; Start Fresh is a separate destructive reset. See the current WP-SI01 interim evidence in `DEVELOPMENT_STATUS.md` and `SESSION_HANDOFF.md`.
+
+Continue source-only. Do not create `DatabaseSchema.gs`, change the template/import APIs, modify headers, run import/export/Start Fresh, or mutate a live sheet during this audit. Evaluate a code-defined ordered schema manifest as the future source of truth only after all 25 tabs, fields, writers/readers, compatibility and row-integrity rules are mapped. Reuse the existing PMO Tools entry rather than adding a parallel UI. Any eventual schema/migration change still requires a complete proposal and separate explicit approval.
