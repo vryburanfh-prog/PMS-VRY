@@ -4075,6 +4075,7 @@ function apiSaveProcurementItem(projectId, payload) {
   const rawId = String(payload.Procurement_ID || '').trim();
   const procTab = contract.tab;
   const existing = rawId ? findPhase10RecordRowById_('procurement', rawId) : null;
+  if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId);
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
 
@@ -4110,6 +4111,9 @@ function apiSaveProcurementItem(projectId, payload) {
   if (existing) {
     prevClean = Object.assign({}, existing);
     delete prevClean._rowIndex;
+    delete prevClean._phase10PhysicalIdColumn;
+    delete prevClean._phase10PhysicalId;
+    delete prevClean._phase10AliasConflicts;
     const physical = buildPhase10PhysicalRecord_('procurement', record, existing);
     updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
     writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
@@ -4158,6 +4162,7 @@ function apiSaveFinancialItem(projectId, payload) {
   const rawId = String(payload.Financial_ID || '').trim();
   const finTab = contract.tab;
   const existing = rawId ? findPhase10RecordRowById_('financials', rawId) : null;
+  if (rawId && !existing) throw new Error('Financial item not found: ' + rawId);
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
 
@@ -4188,6 +4193,9 @@ function apiSaveFinancialItem(projectId, payload) {
   if (existing) {
     prevClean = Object.assign({}, existing);
     delete prevClean._rowIndex;
+    delete prevClean._phase10PhysicalIdColumn;
+    delete prevClean._phase10PhysicalId;
+    delete prevClean._phase10AliasConflicts;
     const physical = buildPhase10PhysicalRecord_('financials', record, existing);
     updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
     writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
