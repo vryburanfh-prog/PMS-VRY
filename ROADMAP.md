@@ -1496,3 +1496,13 @@ Created `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md` (D01–D16). It proposes d
 
 **Status:** Draft for explicit approval only. No source/schema remediation has been implemented. Existing SI01 approvals do not automatically approve WP-SI02 decisions.
 
+## WP-SI02 approved remediation implementation — pass 01 (2026-12-19)
+
+The user approved all D01–D16 in `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md`. Implementation is recorded in `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`.
+
+Implemented source-only controls include schema-v2 Schedule Risk mappings (Activity baseline-only; Task forecast/baseline), strict aggregate source availability, Project Controls allowlists/WBS validation, Team_Workload 0–100/date/status/WBS validation, Progress WBS permission, Weekly Report validation/export parity, server-generated Digest dispatch, recoverable trigger replacement and scheduled audit, ancillary header validation/compensation and Snapshot idempotency, import semantic validation, Start Fresh 22 operational-tab scope with backup/journal/partial-failure outcomes, audit redaction, canonical assignment status, Client Presentation generation audit/UUID identity and HTML output encoding.
+
+**CI:** WP-SI02 Source Integrity Regression passed at `832a2a4b9d10326e5004cf96bde1a377434b133b`. The Project Progress/Client Presentation and WP-SI01 consolidated workflows had earlier failures caused by test harness mocks missing the new ancillary header validator / row index; those mocks have been updated and the full workflow set must be rerun.
+
+**Residual:** D10 remains partial because the existing 25-table import is not a full 28-tab restore. External/manual workbook consumer review and SI02-F20 (not in approved D01–D16) remain open/deferred. No live Sheets, trigger, email, backup, import, restore, Start Fresh, deployment or merge operation occurred.
+
