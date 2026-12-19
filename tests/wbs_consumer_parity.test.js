@@ -190,3 +190,10 @@ test('Overview and Gantt UI consume the same effective progress, weights and orp
   assert.match(html, /Task progress in this overview uses the same quantity-derived roll-up calculation/);
   assert.match(html, /Task progress is displayed using the same quantity-derived roll-up calculation as the server/);
 });
+
+
+test('Overview and Gantt renderer functions remain valid JavaScript', () => {
+  for (const name of ['renderProjectOverview_', 'getOverviewWeightedRows_', 'renderInteractiveGantt', 'buildActivityGanttRow']) {
+    assert.doesNotThrow(() => new vm.Script(extractFunction(html, name), { filename: name + '.js' }));
+  }
+});
