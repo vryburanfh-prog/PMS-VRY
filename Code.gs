@@ -1114,8 +1114,8 @@ function apiGetProjectWbsAndSchedule(projectId) {
     dependencies: dependencies,
     wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
     canManageWbs: isPrivilegedProjectRole_(ctx.role),
-    canCreateActivities: Boolean(ctx.permissions['Schedule_Activities'] && ctx.permissions['Schedule_Activities'].create),
-    canEditActivities: Boolean(ctx.permissions['Schedule_Activities'] && ctx.permissions['Schedule_Activities'].edit),
+    canCreateActivities: Boolean(ctx.permissions['Task'] && ctx.permissions['Task'].create),
+    canEditActivities: Boolean(ctx.permissions['Task'] && ctx.permissions['Task'].edit),
     canCreate: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].create),
     canEdit: isPrivilegedProjectRole_(ctx.role)
   };
@@ -1402,7 +1402,7 @@ function assertScheduleActivityPermission_(projectId, action, existingActivity) 
       throw new Error('Project Team Members may edit only activities assigned to or created by their own account.');
     }
   }
-  return assertPermission_('Schedule_Activities', action, projectId);
+  return assertPermission_('Task', action, projectId);
 }
 
 function apiSaveMainWbs(payload) {
@@ -4655,7 +4655,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
 function resolvePhase15TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'projects') return tabs.PROJECTS || 'Projects';
-  if (kind === 'sub_wbs') return tabs.SUB_WBS || 'Sub_WBS';
+  if (kind === 'sub_wbs') return tabs.SUB_WBS || 'Activityt=';
   if (kind === 'milestones') return tabs.MILESTONES || 'Milestones';
   if (kind === 'deliverables') return tabs.DELIVERABLES || 'Deliverables';
   if (kind === 'permits') return tabs.PERMITS || 'Permits';
@@ -4724,7 +4724,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
 
   const sources = [
     {
-      kind: 'Sub_WBS',
+      kind: 'Activity',
       label: 'WBS Task',
       rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
       idField: 'Sub_WBS_ID',
@@ -5712,7 +5712,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
 
   var specs = [
     {
-      module: 'Sub_WBS',
+      module: 'Activity',
       label: 'WBS Task',
       rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
       idField: 'Sub_WBS_ID',
@@ -5879,7 +5879,7 @@ function apiGetSystemReadinessStatus(activeProjectId) {
 
   var requiredOrRecommendedTabs = [
     { key: 'Projects', label: 'Projects Register', critical: true },
-    { key: 'Sub_WBS', label: 'Sub-WBS / Tasks', critical: true },
+    { key: 'Activity', label: 'Sub-WBS / Tasks', critical: true },
     { key: 'Team_Workload', label: 'Team Workload', critical: true },
     { key: 'Procurement_Logistics', label: 'Procurement & Logistics', critical: false },
     { key: 'Financial_Monitoring', label: 'Financial Monitoring', critical: false },
@@ -5892,7 +5892,7 @@ function apiGetSystemReadinessStatus(activeProjectId) {
     var resolved = item.key;
     if (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) {
       if (item.key === 'Projects' && DB_CONFIG.TABS.PROJECTS) resolved = DB_CONFIG.TABS.PROJECTS;
-      if (item.key === 'Sub_WBS' && DB_CONFIG.TABS.SUB_WBS) resolved = DB_CONFIG.TABS.SUB_WBS;
+      if (item.key === 'Activity' && DB_CONFIG.TABS.SUB_WBS) resolved = DB_CONFIG.TABS.SUB_WBS;
       if (item.key === 'Team_Workload' && DB_CONFIG.TABS.TEAM_WORKLOAD) resolved = DB_CONFIG.TABS.TEAM_WORKLOAD;
       if (item.key === 'Procurement_Logistics' && (DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS)) {
         resolved = DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS;
@@ -6193,8 +6193,8 @@ function apiGetPresentationScopeOptions(projectId) {
   assertPrivilegedManagementRole_(pid || null);
   assertPermission_('Projects', 'view', pid);
   ensureClientPresentationsSheet_();
-  const mainWbs = readSheetObjectsSafe_('Main_WBS').filter(r => String(r.Project_ID) === pid);
-  const subWbs = readSheetObjectsSafe_('Sub_WBS').filter(r => String(r.Project_ID) === pid);
+  const mainWbs = readSheetObjectsSafe_('Module').filter(r => String(r.Project_ID) === pid);
+  const subWbs = readSheetObjectsSafe_('Activity').filter(r => String(r.Project_ID) === pid);
   const permits = readSheetObjectsSafe_('Permits').filter(r => String(r.Project_ID) === pid);
   const milestones = readSheetObjectsSafe_('Milestones').filter(r => String(r.Project_ID) === pid);
   const deliverables = readSheetObjectsSafe_('Deliverables').filter(r => String(r.Project_ID) === pid);
@@ -6262,9 +6262,9 @@ function apiGenerateClientPresentation(config) {
   const project = projects.find(p => String(p.Project_ID) === pid);
   if (!project) throw new Error('Project not found: ' + pid);
 
-  const mainWbs = readSheetObjectsSafe_('Main_WBS').filter(r => String(r.Project_ID) === pid);
-  const subWbs = readSheetObjectsSafe_('Sub_WBS').filter(r => String(r.Project_ID) === pid);
-  const activities = readSheetObjectsSafe_('Activities_Schedule').filter(r => String(r.Project_ID) === pid);
+  const mainWbs = readSheetObjectsSafe_('Module').filter(r => String(r.Project_ID) === pid);
+  const subWbs = readSheetObjectsSafe_('Activity').filter(r => String(r.Project_ID) === pid);
+  const activities = readSheetObjectsSafe_('Task').filter(r => String(r.Project_ID) === pid);
   const permits = readSheetObjectsSafe_('Permits').filter(r => String(r.Project_ID) === pid);
   const milestones = readSheetObjectsSafe_('Milestones').filter(r => String(r.Project_ID) === pid);
   const deliverables = readSheetObjectsSafe_('Deliverables').filter(r => String(r.Project_ID) === pid);
