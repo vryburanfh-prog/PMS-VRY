@@ -654,6 +654,114 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   };
 }
 
+/**
+ * Shared Task progress projection used by the roll-up engine, Project Overview
+ * and Gantt. The persisted Task.Actual_Progress value is never modified here.
+ */
+function getEffectiveTaskActualProgress_(task, method) {
+  const progressMethod = normalizeProgressMethod_(method);
+  let actual = Math.max(0, Math.min(100, parseFloat(task && task.Actual_Progress) || 0));
+  if (progressMethod === 'Manually Approved WBS Weights') return actual;
+  if (progressMethod === 'Quantity-Based Accomplishment') {
+    const targetQuantity = parseFloat(task && task.Target_Quantity) || 0;
+    const actualQuantity = parseFloat(task && task.Actual_Quantity) || 0;
+    if (targetQuantity > 0 && actualQuantity > 0) {
+      actual = Math.min(100, Number(((actualQuantity / targetQuantity) * 100).toFixed(2)));
+    }
+  }
+  if (String((task && task.Status) || '').trim() === 'Completed' && actual === 0) actual = 100;
+  return actual;
+}
+
+function getEffectiveProgressWeightBasis_(item, isActivity, method) {
+  const progressMethod = normalizeProgressMethod_(method);
+  const weight = parseFloat(item && (isActivity ? item.Activity_Weight : item.WBS_Weight)) || 0;
+  if (progressMethod === 'Manually Approved WBS Weights') return Math.max(0, weight);
+  if (progressMethod === 'Quantity-Based Accomplishment') {
+    const quantity = parseFloat(item && item.Target_Quantity);
+    if (!isNaN(quantity) && quantity > 0) return quantity;
+  }
+  if (progressMethod === 'Duration-Based Weighting') {
+    const duration = parseFloat(item && item.Baseline_Duration);
+    if (!isNaN(duration) && duration > 0) return duration;
+  }
+  return weight > 0 ? weight : 1;
+}
+
+/**
+ * One parent-chain validator for roll-up, Overview and Gantt. A blank
+ * Sub_WBS_ID is a valid direct Module->Task link. A nonblank invalid,
+ * archived, cross-project or mismatched Activity parent is always an orphan.
+ */
+function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
+  const pid = String(projectId || '').trim();
+  const activeMainRows = (mainRows || []).filter(function(main) {
+    return String(main.Project_ID || '').trim() === pid &&
+      String(main.Is_Archived || '').toUpperCase() !== 'TRUE';
+  });
+  const activeMainById = Object.create(null);
+  activeMainRows.forEach(function(main) {
+    const id = String(main.Main_WBS_ID || '').trim();
+    if (id) activeMainById[id] = main;
+  });
+  const activeSubRows = (subRows || []).filter(function(sub) {
+    const parentId = String(sub.Parent_Main_WBS_ID || '').trim();
+    return String(sub.Project_ID || '').trim() === pid &&
+      String(sub.Is_Archived || '').toUpperCase() !== 'TRUE' &&
+      Boolean(activeMainById[parentId]);
+  });
+  const activeSubById = Object.create(null);
+  activeSubRows.forEach(function(sub) {
+    const id = String(sub.Sub_WBS_ID || '').trim();
+    if (id) activeSubById[id] = sub;
+  });
+  const activeTasks = (taskRows || []).filter(function(task) {
+    return String(task.Project_ID || '').trim() === pid &&
+      String(task.Is_Archived || '').toUpperCase() !== 'TRUE';
+  });
+  const validTasks = [];
+  const orphanTasks = [];
+  const orphanTaskIds = [];
+  const tasksBySubId = Object.create(null);
+  const directTasksByMainId = Object.create(null);
+  activeTasks.forEach(function(task) {
+    const mainId = String(task.Main_WBS_ID || '').trim();
+    const subId = String(task.Sub_WBS_ID || '').trim();
+    if (!mainId || !activeMainById[mainId]) {
+      orphanTasks.push(Object.assign({}, task, { Orphan_Reason: 'MISSING_OR_INACTIVE_MAIN_WBS' }));
+      orphanTaskIds.push(String(task.Activity_ID || ''));
+      return;
+    }
+    if (!subId) {
+      validTasks.push(task);
+      if (!directTasksByMainId[mainId]) directTasksByMainId[mainId] = [];
+      directTasksByMainId[mainId].push(task);
+      return;
+    }
+    const sub = activeSubById[subId];
+    if (!sub || String(sub.Project_ID || '').trim() !== pid ||
+        String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
+      orphanTasks.push(Object.assign({}, task, { Orphan_Reason: 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS' }));
+      orphanTaskIds.push(String(task.Activity_ID || ''));
+      return;
+    }
+    validTasks.push(task);
+    if (!tasksBySubId[subId]) tasksBySubId[subId] = [];
+    tasksBySubId[subId].push(task);
+  });
+  return {
+    activeMainRows: activeMainRows,
+    activeSubRows: activeSubRows,
+    activeMainById: activeMainById,
+    activeSubById: activeSubById,
+    validTasks: validTasks,
+    orphanTasks: orphanTasks,
+    orphanTaskIds: orphanTaskIds,
+    tasksBySubId: tasksBySubId,
+    directTasksByMainId: directTasksByMainId
+  };
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
@@ -664,42 +772,20 @@ function recalculateProjectProgressEngine_(projectId) {
   // with direct activities also allowed under Main WBS.
   const method = normalizeProgressMethod_(project.Progress_Method);
 
-  const mainWbsList = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID).trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
-  const activeMainIds = new Set(mainWbsList.map(m => String(m.Main_WBS_ID || '').trim()));
-  const subWbsList = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(s => String(s.Project_ID).trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE' &&
-      activeMainIds.has(String(s.Parent_Main_WBS_ID || '').trim()));
-  const activeSubsById = Object.create(null);
-  subWbsList.forEach(s => { activeSubsById[String(s.Sub_WBS_ID || '').trim()] = s; });
-  const activeMainById = Object.create(null);
-  mainWbsList.forEach(m => { activeMainById[String(m.Main_WBS_ID || '').trim()] = m; });
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(a => String(a.Project_ID).trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
-  // A blank Sub_WBS_ID is a deliberate direct Module Task. A nonblank but
-  // invalid, archived, or mismatched Activity reference is an orphan, never
-  // silently reinterpreted as a direct Module Task.
-  const tasksBySubId = Object.create(null);
-  const directTasksByMainId = Object.create(null);
-  const orphanTaskIds = [];
-  activities.forEach(task => {
-    const mainId = String(task.Main_WBS_ID || '').trim();
-    const subId = String(task.Sub_WBS_ID || '').trim();
-    if (!activeMainById[mainId]) { orphanTaskIds.push(String(task.Activity_ID || '')); return; }
-    if (!subId) {
-      if (!directTasksByMainId[mainId]) directTasksByMainId[mainId] = [];
-      directTasksByMainId[mainId].push(task);
-      return;
-    }
-    const sub = activeSubsById[subId];
-    if (!sub || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
-      orphanTaskIds.push(String(task.Activity_ID || ''));
-      return;
-    }
-    if (!tasksBySubId[subId]) tasksBySubId[subId] = [];
-    tasksBySubId[subId].push(task);
-  });
-
+  const parentValidation = validateTaskParentChain_(
+    pid,
+    getTableRecords_(DB_CONFIG.TABS.MAIN_WBS),
+    getTableRecords_(DB_CONFIG.TABS.SUB_WBS),
+    getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  );
+  const mainWbsList = parentValidation.activeMainRows;
+  const subWbsList = parentValidation.activeSubRows;
+  const activeMainById = parentValidation.activeMainById;
+  const activeSubsById = parentValidation.activeSubById;
+  const activities = parentValidation.validTasks;
+  const tasksBySubId = parentValidation.tasksBySubId;
+  const directTasksByMainId = parentValidation.directTasksByMainId;
+  const orphanTaskIds = parentValidation.orphanTaskIds;
   // Manual allocation method follows the BSCS workbook: child weights are
   // percentages of their immediate parent and must total exactly 100%.
   if (method === 'Manually Approved WBS Weights') {
@@ -783,20 +869,9 @@ function recalculateProjectProgressEngine_(projectId) {
   }
 
   // Keep the existing Progress_Method weight basis unchanged for all other methods.
-  const getItemWeight = (item, isActivity) => {
-    if (method === 'Quantity-Based Accomplishment') {
-      const tq = parseFloat(item.Target_Quantity);
-      if (!isNaN(tq) && tq > 0) return tq;
-    }
-    if (method === 'Duration-Based Weighting') {
-      const dur = parseFloat(item.Baseline_Duration);
-      if (!isNaN(dur) && dur > 0) return dur;
-    }
-    const w = isActivity ? parseFloat(item.Activity_Weight) : parseFloat(item.WBS_Weight);
-    return (!isNaN(w) && w > 0) ? w : 1;
-  };
+  const getItemWeight = (item, isActivity) => getEffectiveProgressWeightBasis_(item, isActivity, method);
 
-  const computeWeightedAvg = (items, isActivity) => {
+const computeWeightedAvg = (items, isActivity) => {
     if (!items || !items.length) return null;
     let weightSum = 0;
     let plannedWeighted = 0;
@@ -805,18 +880,10 @@ function recalculateProjectProgressEngine_(projectId) {
     items.forEach(it => {
       const w = getItemWeight(it, isActivity);
       const pPct = Math.min(100, Math.max(0, parseFloat(it.Planned_Progress) || 0));
-      let aPct = Math.min(100, Math.max(0, parseFloat(it.Actual_Progress) || 0));
+      const aPct = isActivity
+        ? getEffectiveTaskActualProgress_(it, method)
+        : Math.min(100, Math.max(0, parseFloat(it.Actual_Progress) || 0));
 
-      // Preserve the configured quantity-based accomplishment calculation.
-      if (isActivity && method === 'Quantity-Based Accomplishment') {
-        const tq = parseFloat(it.Target_Quantity) || 0;
-        const aq = parseFloat(it.Actual_Quantity) || 0;
-        if (tq > 0 && aq > 0) {
-          aPct = Math.min(100, Number(((aq / tq) * 100).toFixed(2)));
-        }
-      }
-
-      if (String(it.Status).trim() === 'Completed' && aPct === 0) aPct = 100;
       weightSum += w;
       plannedWeighted += pPct * w;
       actualWeighted += aPct * w;
