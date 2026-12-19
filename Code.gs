@@ -8524,6 +8524,7 @@ function assertDatabaseTransferAdmin_() {
  * A complete spreadsheet copy is created before any row is cleared.
  */
 
+// WP-SI02 approved D01-D16 source remediation pass 01; see WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md.
 function apiStartFreshDatabase(confirmationText) {
   var ctx = assertDatabaseTransferAdmin_();
   if (String(confirmationText || '').trim() !== 'START FRESH') {
