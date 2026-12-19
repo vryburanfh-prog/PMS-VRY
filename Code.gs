@@ -3659,6 +3659,8 @@ function auditActivitySavePartialFailure_(ctx, activityId, projectId, stage, fla
         Activity_Primary_Audit_Completed: Boolean(flags && flags.activityPrimaryAuditCompleted),
         Dependency_Sync_Started: Boolean(flags && flags.dependencySyncStarted),
         Dependency_Sync_Completed: Boolean(flags && flags.dependencySyncCompleted),
+        Dependency_Sync_Journal_Started: Boolean(flags && flags.dependencySyncJournalStarted),
+        Dependency_Sync_Journal_Completed: Boolean(flags && flags.dependencySyncJournalCompleted),
         Rollup_Completed: Boolean(flags && flags.rollupCompleted),
         Execution_Mode_Transition_Audit_Started: Boolean(flags && flags.executionModeTransitionAuditStarted),
         Execution_Mode_Transition_Audit_Completed: Boolean(flags && flags.executionModeTransitionAuditCompleted),
