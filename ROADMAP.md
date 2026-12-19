@@ -1349,3 +1349,11 @@ Regression: Project Progress Integrity 16/16; Composite Permission 16/16; Databa
 
 **One finding remains:** SI-D08 (Medium), committed-cost aggregation for PMO snapshots. SI-D01's mapping dependency is resolved; the committed-cost source/permission-gated Executive/portfolio aggregation remains outstanding. **Next: SI-D08**, then consolidated source-level regression. WP-SI01 remains In Progress; live acceptance remains reserved for the user.
 
+## SI-D08 complete — WP-SI01 exit evidence in progress (2026-12-19)
+
+SI-D08 is **Source-level implementation complete**. See `WP-SI01_SI-D08_COMMITTED_COST_AGGREGATION.md`. Committed totals now use the shared Financial_Monitoring aggregation, support canonical `Committed_Amount` and legacy `Committed_Cost`, are permission-gated, and distinguish unavailable from valid zero. Executive/portfolio, Phase 10 Financial, PMO Digest, snapshot and UI consumers are aligned. Procurement is not used as a substitute.
+
+**WP-SI01 source-level findings:** SI-D01–SI-D13 complete; SI-D14 closed. No open SI-D finding remains. Consolidated source regression #1 passed **215/215**.
+
+**WP-SI01 is not yet closed.** The exit audit (`WP-SI01_EXIT_GATE_AUDIT.md`) has two partial evidence items: complete dynamic reader/writer/consumer crosswalk for the 28 source-owned tabs, and concise Progress Log apply/user multi-tab recovery crosswalk. Complete these and record the formal source-level exit decision. WP-SI02 remains Not Started until then. Live acceptance remains reserved for the user.
+
