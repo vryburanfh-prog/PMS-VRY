@@ -2755,3 +2755,42 @@ No live Google Sheets inspection/mutation, Apps Script runtime/browser acceptanc
 The immediately preceding correction that named SI-D04 as next is stale and is superseded by the later verified programme checkpoint. **SI-D04 is already Source-level implementation complete**, documented in `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md` and the later DEVELOPMENT_STATUS / ROADMAP / SESSION_HANDOFF checkpoints. Do not repeat SI-D04.
 
 The remaining findings are **SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12**: 5 total — **0 Critical, 0 High, 5 Medium, 0 Low**. The next approved slice is **SI-D05 and SI-D06 together** (Section 4, step 5). SI-D07, SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## WP-SI01 execution checkpoint — SI-D05 / SI-D06 complete (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`  
+**Main checkpoint:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison at source/test checkpoint:** 1,251 ahead / 0 behind. Remote branch inventory: `main` and the approved development branch only. No open PR.
+
+### Source-level dispositions
+
+Complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D09, SI-D10, SI-D11 and SI-D13. SI-D14 remains closed as a source key mismatch.
+
+- SI-D05: `Schedule_Dependencies` authoritative; read-only reconciliation; canonical WBS/Gantt projection; one validated Task relation payload; audit journal stages; no automatic legacy edge migration.
+- SI-D06: Project restore uses audit-recorded pre-archive status; legacy records require explicit status when audit recovery is unavailable; partial failure evidence is preserved.
+- See the dedicated SI-D05 and SI-D06 closeout documents.
+
+### Regression evidence at source/test checkpoint
+
+- Project Progress Integrity #58: 12 passed, 0 failed.
+- WBS Leaf #215: 95 passed, 0 failed.
+- WBS Consumer Parity #35: 103 passed, 0 failed.
+- Database Schema #131: 49 passed, 0 failed.
+- Weekly Report Contract #29: 5 passed, 0 failed.
+- Composite Permission #48: 16 passed, 0 failed.
+- Dependency and Archive Recovery #15: 9 passed, 0 failed.
+
+**Total: 289 passed, 0 failed.** All Apps Script `.gs` files passed syntax parsing. Duplicate top-level Code.gs declarations were consolidated to 178 unique functions.
+
+### Remaining findings and next work
+
+3 remain — **0 Critical, 0 High, 3 Medium:** SI-D07, SI-D08 and SI-D12. SI-D08's SI-D01 dependency is resolved, but SI-D08 remains Not Started.
+
+**Next approved work:** SI-D07 — import preflight, full table coverage and controlled recovery. Do not start SI-D08 or SI-D12 out of sequence. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+### Safety boundaries
+
+No live Sheets access or mutation, Apps Script runtime/browser acceptance, historical migration, physical header change, live role grant, import execution, deployment, merge, paid service or destructive test. `main` remains unchanged. The source/test checkpoint above predates the documentation-only commits in this handoff; verify the current remote HEAD before the next session.
+
