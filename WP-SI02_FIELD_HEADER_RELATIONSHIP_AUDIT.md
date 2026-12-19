@@ -184,3 +184,21 @@ Additional findings:
 - Project Baseline Snapshot_JSON captures all project WBS rows (including archived rows) but only active dependency rows; it currently has no explicit schema-version marker.
 
 **Next:** extend the field-contract inventory to the remaining 21 manifest tabs / 272 fields, starting with Users, Project_Assignments, Auth_Credentials, Auth_Sessions and Role_Permissions, then the Project Controls, Weekly Reports, Procurement/Financial, and ancillary tabs. Keep every unresolved field Uncertain. WP-SI02 remains In Progress.
+
+## 11. User, assignment, authentication and permission inventory checkpoint — 2026-12-19
+
+A first source-backed field-contract inventory is now documented for five additional tabs:
+
+- `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md`: Users (10), Project_Assignments (12), Auth_Credentials (10), Auth_Sessions (9), Role_Permissions (10) — 51 fields.
+
+Combined inventory coverage is now **12 of 28 manifest tabs / 200 of 421 fields**. Remaining scope is 16 tabs / 221 fields.
+
+Key source observations:
+- `Users.Assigned_Project_IDs` is legacy compatibility input; normalized current assignment scope is read from Project_Assignments.
+- Project_Assignments writes paired role, lifecycle and timestamp fields; the current source does not declare one canonical field in each pair. Assignment_Status and Is_Active both participate in active-state checks; blank values are legacy-active.
+- `Role_ID` and `Department_Or_Team` are API compatibility aliases, not physical Users headers.
+- Auth_Credentials and Auth_Sessions contain secret verifier material. The inventory does not reproduce secret values. Session storage keeps Token_Hash, not the raw bearer token.
+- Role_Permissions is capped by server role ceilings; Task is the canonical module key; Client_Presentation_Export remains default-deny unless explicitly granted.
+- User deletion is a multi-table destructive path; it was inspected as source only and was not executed.
+
+**Next:** continue with the remaining Project Controls, reporting, finance/procurement and ancillary tables (16 tabs / 221 fields). WP-SI02 remains In Progress; no live account/role/authentication or workbook operation is authorized.
