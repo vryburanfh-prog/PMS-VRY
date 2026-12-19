@@ -453,6 +453,7 @@ test('Project archive is serialized and blocked until every child WBS record is 
     findRecordRowById_: (tab, key, id) => (tables[tab] || []).find(row => row[key] === id) || null,
     getTableRecords_: tab => tables[tab] || [],
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    getProjectPreArchiveStatusFromAudit_: () => 'Active',
     updateRecordById_: (tab, key, id, patch) => {
       writes++;
       const row = tables[tab].find(item => item[key] === id);
