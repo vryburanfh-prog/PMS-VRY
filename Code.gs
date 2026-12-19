@@ -8539,6 +8539,7 @@ function apiGenerateClientPresentation(config) {
     if (customModules.includes('DELIVERABLES')) requiredPresentationModules.push('Deliverables');
     if (customModules.includes('RISKS')) requiredPresentationModules.push('Risks', 'Issues');
   }
+  if (requiredPresentationModules.indexOf('WBS_Schedule') === -1) requiredPresentationModules.push('WBS_Schedule');
   assertCompositeSourcePermissions_(ctx, requiredPresentationModules);
   if (customPrompt.length > 4000 || String(cfg.deckTitle || '').length > 200) throw new Error('Presentation title or instructions exceed the allowed length.');
 
