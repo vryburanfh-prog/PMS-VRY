@@ -1916,3 +1916,15 @@ Created `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md`, containing 16 proposed de
 
 The package is draft-only. No code/schema change has been made. Do not implement D01–D16 until the user explicitly approves the package or a defined subset. Keep WP-SI02 In Progress until remaining external/manual consumer uncertainty and decision approval are resolved.
 
+## WP-SI02 implementation checkpoint — 2026-12-19
+
+The user approved all D01–D16 in `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md`. Source implementation pass 01 is documented in `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md`.
+
+Implemented D01–D16 source changes: schema-correct Schedule Risk and Task inclusion; strict aggregate reader availability; Project Controls API allowlist/WBS validation; Team_Workload 0–100/date/status/WBS validation; Progress WBS permission; Weekly Report validation/export parity; server-generated Digest dispatch; safe trigger replacement and scheduled audit; ancillary headers/compensation/Snapshot idempotency; import semantic checks and Start Fresh backup/journal/recovery; audit redaction; canonical assignment status; preserved Activity predecessor/legacy WBS semantics; Client Presentation generation audit/UUID; and Project Controls/Workload output encoding.
+
+**Important correction:** Activity has Baseline_Finish_Date and Actual_Finish_Date only; no Activity Forecast_Finish_Date exists. Task has forecast/baseline/actual finish fields. Do not reintroduce a forecast alias for Activity.
+
+WP-SI02 CI passed at `832a2a4b9d10326e5004cf96bde1a377434b133b`. Existing Project Progress/Client Presentation and WP-SI01 Consolidated workflows had test-harness-only failures; mocks are now updated and full workflow rerun is the next step.
+
+**Residual:** D10 remains partial (25-table import is not full 28-tab restore); external/manual consumer review remains open; SI02-F20 is deferred because it was not included in approved D01–D16. No live operations, email, trigger execution, deployment, merge or paid service.
+
