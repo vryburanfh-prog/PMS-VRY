@@ -1385,3 +1385,12 @@ No schema change, header change, migration, historical rewrite, live workbook op
 **New field-format findings:** `Projects.WBS_Hierarchy_Depth` contains two date-typed/date-formatted populated cells and one numeric cell although source expects a numeric depth; `System_Settings.Setting_Value` is heterogeneous text/boolean; `Deliverables.Revision_Number` is mixed text/numeric but UI intentionally declares text; `Task.Sub_Sub_WBS_ID` appears in historical Audit_Logs JSON despite no current literal app/test reference, so it is Historical + Compatibility / Uncertain, not Unused.
 
 See `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. Next: field-by-field WBS core inventory and relationship contract. No schema/header/data change is authorized.
+
+## WP-SI02 WBS field-contract refinement — 2026-12-19
+
+- `Projects.WBS_Hierarchy_Depth`: legacy/compatibility field with unclear semantics (create clamp 1–3; Module/Activity threshold checks; backward-compatible depth endpoint fixed at 2; active dashboard fixed two-tier). Preserve pending explicit contract.
+- `Task.Actual_Duration`: physical Task field with one populated sample cell, but no current Task save writer or Task/Gantt reader identified; preserve as Historical/Compatibility/Uncertain.
+- `Task.Sub_Sub_WBS_ID`: no current literal source/test consumer, but historical Audit_Logs snapshots retain it; Historical + Compatibility/Uncertain, not Unused.
+- Corrected WBS execution contract's physical Task mapping to `Task`.
+
+Next: finish WBS core field-level classification and cross-consumer evidence. No schema mutation.
