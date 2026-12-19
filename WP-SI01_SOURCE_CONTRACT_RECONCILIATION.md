@@ -507,3 +507,15 @@ SI-D13 now also covers:
 - Existing Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work examples.
 
 Purpose-specific WBS Schedule, Gantt, Progress, Team Workload and Project Module Report endpoints use their primary module permission. The final matrix must distinguish primary-purpose access, cross-module detail, aggregate-only KPI fields and supporting reference labels rather than indiscriminately blocking harmless identifiers.
+
+
+## Task permission key and role catalogue mismatch — 2026-12-19
+
+The central permission catalogue in Security.gs lists 22 modules, including `Schedule_Activities`, but not `Task`. Effective permissions are materialized only for `SYSTEM_MODULES`. However, Code.gs calls `assertPermission_('Task', action, projectId)` in `assertScheduleActivityPermission_()`, and `apiGetProjectWbsAndSchedule()` returns UI capability flags from `ctx.permissions['Task']`.
+
+Consequences:
+- For non-Administrator roles, Task create/edit requests reach `assertPermission_` with no Task permission object and are denied, even where `Schedule_Activities` role policy grants create/edit.
+- For every role, including Administrator, the Task UI capability flags evaluate false because no Task key is materialized. The WBS UI hides the Task/schedule-activity editor panel on `canCreateActivities` and uses `canEditActivities` to gate Task edit affordances.
+- Administrator's server-side `assertPermission_` bypass does not repair the missing response flags.
+
+**SI-D14 (High)**. Proposed mapping is legacy `Task` → canonical `Schedule_Activities`; confirm the intended equivalence before implementation. Do not add a separate Task module to SYSTEM_MODULES/Role_Permissions without a business-policy decision. Regression must cover all six roles, API authorization, UI capability booleans and denial cases.
