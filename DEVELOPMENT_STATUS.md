@@ -2201,3 +2201,8 @@ This section supersedes older UX/WBS next-action text earlier in this living log
 2. Trace Progress Logs / approval / apply-to-execution / WBS calculation / Gantt and project roll-up consumers into one authoritative calculation/data-flow map.
 3. Complete source-of-truth, reader/writer, mutation/recovery and uncertainty matrices; reconcile all outstanding high/critical findings.
 4. Record formal WP-SI01 exit decision and its blockers. Do not begin WP-SI02 until that exit record is complete and any required user policy/schema approvals are explicitly captured.
+
+
+### Manifest cardinality correction
+
+A fresh parse/count of current `DatabaseSchema.gs` confirms schema version 2 contains **28 tabs / 421 ordered headers** (25 configured tabs plus Escalations, Client_Presentations and PMO_Snapshots). Older 27-tab / 408-header statements are superseded historical checkpoints. The last 8-pass schema CI evidence predates this 28-tab manifest and must not be represented as validation of version 2. Current-version CI remains pending; template readiness remains blocked.
