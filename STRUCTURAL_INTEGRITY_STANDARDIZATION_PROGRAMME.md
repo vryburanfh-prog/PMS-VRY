@@ -467,3 +467,11 @@ All SI-D01–SI-D13 source-level findings are complete; SI-D14 is closed as the 
 
 WP-SI01 remains In Progress only for exit-gate evidence: exhaustive reader/writer/consumer crosswalk for 28 source-owned tabs and a concise Progress Log apply/User CRUD multi-tab recovery crosswalk. WP-SI02 remains Not Started until the formal WP-SI01 exit decision. Live Sheets/runtime/browser acceptance remains user-reserved.
 
+## WP-SI01 final source-level exit and WP-SI02 kickoff — 2026-12-19
+
+WP-SI01 is **Complete at source level**. The full exit checklist is satisfied by the 28-tab source consumer crosswalk, mutation/recovery crosswalk, SI-D01–SI-D13 dispositions and consolidated CI evidence. SI-D14 is closed. Consolidated Source Regression #2 passed 223/223 (run 50480503649).
+
+WP-SI02 is now the next package in the approved six-package sequence: **WBS & Database Structural Integrity**. Scope: complete field/header/relationship audit and classification only. No schema/header changes, data migration, live workbook mutation, historical rewrite or deployment. Any schema proposal requires separate evidence and explicit approval.
+
+WP-SI03–WP-SI06 remain Not Started. No WP-SI07 is introduced. Live Sheets/runtime/browser/identity/operational acceptance remains user-reserved.
+
