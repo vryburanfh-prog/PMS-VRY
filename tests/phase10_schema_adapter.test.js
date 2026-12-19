@@ -201,3 +201,38 @@ test('canonical Phase 10 schema enables both forms and UI consumes compatibility
   assert.match(html, /Schema compatibility report unavailable/);
   assert.doesNotMatch(html, /schemaCompatibility: res\.schemaCompatibility \|\| \{ procurement: \{ canWrite: true/);
 });
+
+test('schema diagnostics report alias conflicts, conflicting IDs and duplicate IDs without mutating rows', () => {
+  const contract = financialContract(['Financial_ID', 'Financial_Record_ID', 'Project_ID', 'Budget_Amount', 'Approved_Budget']);
+  const build = loadFunction('buildPhase10SchemaDiagnostics_', {
+    normalizePhase10Record_: (kind, row, supplied) => {
+      const conflicts = [];
+      if (row.Budget_Amount !== undefined && row.Approved_Budget !== undefined && row.Budget_Amount !== row.Approved_Budget) {
+        conflicts.push({ canonical: 'Budget_Amount', legacy: 'Approved_Budget' });
+      }
+      return Object.assign({}, row, conflicts.length ? { _phase10AliasConflicts: conflicts } : {});
+    }
+  });
+  const rows = [
+    { _rowIndex: 2, Project_ID: 'PRJ-1', Financial_ID: 'FIN-1', Financial_Record_ID: 'FIN-1', Budget_Amount: 10, Approved_Budget: 20 },
+    { _rowIndex: 3, Project_ID: 'PRJ-1', Financial_ID: 'FIN-1', Budget_Amount: 5 },
+    { _rowIndex: 4, Project_ID: 'PRJ-1', Financial_ID: 'FIN-2', Financial_Record_ID: 'FIN-OLD' },
+    { _rowIndex: 5, Project_ID: 'PRJ-2', Financial_ID: 'FIN-1', Budget_Amount: 1 }
+  ];
+  const result = build('financials', rows, 'PRJ-1', contract);
+  assert.equal(result.aliasConflictCount, 1);
+  assert.equal(result.identityConflictCount, 1);
+  assert.equal(result.duplicateIdentityCount, 1);
+  assert.equal(result.aliasConflicts[0].recordId, 'FIN-1');
+  assert.equal(result.duplicateIdentities[0].recordId, 'FIN-1');
+  assert.equal(rows[0].Budget_Amount, 10, 'diagnostics must not mutate source rows');
+  assert.equal(result.projectId, 'PRJ-1');
+});
+
+test('Procurement and Financial UI render read-only discrepancy warnings', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /st\.schemaDiagnostics\?\.procurement/);
+  assert.match(html, /st\.schemaDiagnostics\?\.financials/);
+  assert.match(html, /Data reconciliation required/);
+  assert.match(html, /No values were automatically changed/);
+});
