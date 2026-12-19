@@ -273,7 +273,7 @@ test('Phase 10 downstream readers normalize aliases for CSV export, alerts and r
   assert.match(code, /function safePhase12Rows_\(sheetName\)[\s\S]*?normalizePhase10Record_\(kind, r, contract\)/);
   assert.match(code, /function safePhase14Rows_\(sheetName\)[\s\S]*?normalizePhase10Record_\(kind, r, contract\)/);
   assert.match(code, /var phase10Kind = \(key === 'Procurement and Logistics'/);
-  assert.match(code, /phase10Kind \? normalizePhase10Record_\(phase10Kind, r, phase10Contract\) : r/);
+  assert.match(code, /var rows = phase10Kind[\s\S]*?withPhase10MutationLock_[\s\S]*?normalizePhase10Record_\(phase10Kind, r, phase10Contract\)/);
 });
 
 test('portfolio financial totals prefer canonical values and preserve valid zero', () => {
