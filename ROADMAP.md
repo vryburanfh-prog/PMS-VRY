@@ -1377,3 +1377,11 @@ Initial baseline:
 - `Projects.WBS_Hierarchy_Depth`, generic WBS parent metadata, dependency mirrors, User assignment aliases and Weekly Report historical aliases require explicit field-level contract classification.
 
 No schema change, header change, migration, historical rewrite, live workbook operation, deployment, merge or paid service is authorized. Next: exact header comparison and core WBS field/relationship inventory. WP-SI03–WP-SI06 remain Not Started; the six-package sequence is unchanged.
+
+## WP-SI02 sample-header reconciliation — 2026-12-19
+
+**Completed:** exact ordered header comparison for the supplied sample workbook: 27 shared tabs / 408 headers / zero mismatches. Optional `PMO_Snapshots` is absent; workbook-only `Roles` and `Import_Export_History` are retained and not in the source manifest.
+
+**New field-format findings:** `Projects.WBS_Hierarchy_Depth` contains two date-typed/date-formatted populated cells and one numeric cell although source expects a numeric depth; `System_Settings.Setting_Value` is heterogeneous text/boolean; `Deliverables.Revision_Number` is mixed text/numeric but UI intentionally declares text; `Task.Sub_Sub_WBS_ID` appears in historical Audit_Logs JSON despite no current literal app/test reference, so it is Historical + Compatibility / Uncertain, not Unused.
+
+See `WP-SI02_FIELD_HEADER_RELATIONSHIP_AUDIT.md`. Next: field-by-field WBS core inventory and relationship contract. No schema/header/data change is authorized.
