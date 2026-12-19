@@ -2289,6 +2289,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           btn.disabled = false;
           btn.textContent = 'Save Module';
           if (res && res.success === false) return alert(res.error || 'Unable to save Module.');
+          showBaselineRevisionResult_(res, 'Module');
           resetMainWbsForm();
           loadProjectWbsSchedule();
         })
@@ -2353,6 +2354,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           btn.disabled = false;
           btn.textContent = 'Save Activity';
           if (res && res.success === false) return alert(res.error || 'Unable to save Activity.');
+          showBaselineRevisionResult_(res, 'Activity');
           resetSubWbsForm();
           loadProjectWbsSchedule();
         })
@@ -2424,6 +2426,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           btn.disabled = false;
           btn.textContent = 'Save Task';
           if (res && res.success === false) return alert(res.error || 'Unable to save Task.');
+          showBaselineRevisionResult_(res, 'Task');
           resetActivityForm();
           loadProjectWbsSchedule();
         })
@@ -2666,6 +2669,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             return;
           }
           if (res.success === true) {
+            showBaselineRevisionResult_(res, 'Weighted progress');
             document.getElementById('gantt-planned-val').textContent = res.summary.overallPlanned + '%';
             document.getElementById('gantt-actual-val').textContent = res.summary.overallActual + '%';
             loadGanttAndBaselines();
@@ -3316,6 +3320,19 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p-desc').value = p.Project_Description || '';
       document.getElementById('p-remarks').value = p.Remarks || '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showBaselineRevisionResult_(response, scope) {
+      const capture = response && response.baselineCapture;
+      if (!capture || !capture.required) return;
+      if (capture.deferredUntilRecalculation) {
+        alert((scope || 'WBS') + ' weight change was approved and saved. Complete the explicit weighted recalculation to validate the sibling allocations and capture the new baseline revision.');
+      } else if (capture.success) {
+        const id = capture.baseline && capture.baseline.Baseline_ID;
+        alert((scope || 'WBS') + ' weight revision saved and a new baseline revision captured.' + (id ? '\\nBaseline ID: ' + id : ''));
+      } else {
+        alert((scope || 'WBS') + ' weight revision was saved, but baseline capture has an uncertain outcome. DO NOT RETRY the weight change. Inspect Project_Baselines and Audit_Logs before taking further action.\\n' + (capture.error || 'No additional error detail.'));
+      }
     }
 
     function resetProjectForm() {
