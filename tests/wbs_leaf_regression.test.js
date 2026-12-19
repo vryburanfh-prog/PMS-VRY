@@ -62,6 +62,8 @@ function loadDatabaseDependency(name, globals) {
 
 function sourceFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   if (typeof sandbox.normalizeProgressMethod_ !== 'function') {
     sandbox.normalizeProgressMethod_ = loadDatabaseDependency('normalizeProgressMethod_');
   }
