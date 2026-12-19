@@ -7912,6 +7912,7 @@ ${!displayedAlertCount
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           APP_STATE.snapshotPhase19Data = res;
+          phase19PendingRequestKey_ = '';
           renderSnapshotsAndTemplatesContent_(res);
         })
         .withFailureHandler(err => {
@@ -8087,12 +8088,20 @@ ${!displayedAlertCount
       `;
     }
 
+    var phase19PendingRequestKey_ = '';
+
     function capturePhase19Snapshot_() {
       const btn = document.getElementById('btn-capture-snapshot');
+      if (!phase19PendingRequestKey_) {
+        phase19PendingRequestKey_ = (window.crypto && typeof window.crypto.randomUUID === 'function')
+          ? window.crypto.randomUUID()
+          : 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+      }
       const payload = {
         Project_ID: APP_STATE.selectedProjectId || '',
         Label: document.getElementById('snp-label-input')?.value || '',
-        Notes: document.getElementById('snp-notes-input')?.value || ''
+        Notes: document.getElementById('snp-notes-input')?.value || '',
+        Idempotency_Key: phase19PendingRequestKey_
       };
 
       if (btn) {
