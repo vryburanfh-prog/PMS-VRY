@@ -1195,3 +1195,7 @@ Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-
 - Task save authorization and WBS UI capability flags use `Task`, but the permission catalogue contains `Schedule_Activities`, not `Task`. Non-Administrator Task create/edit is therefore denied by the missing permission object; UI Task editor flags are false for all roles.
 - Proposed mapping: legacy `Task` → `Schedule_Activities`; confirm before implementation. No code/schema change.
 - Register: 14 findings — 1 Critical, 7 High, 5 Medium, 1 Low. Regression must cover all six roles, ownership restrictions, server API and UI flags.
+
+### SI-D14 static permission-key cross-check — 2026-12-19
+
+A literal cross-check of Code.gs `assertPermission_('...')` arguments and literal `ctx.permissions['...']` reads against Security.gs `SYSTEM_MODULES` found exactly one unresolved key in both sets: `Task`. All other literal keys map to the 22 configured system modules or the documented Procurement/Financial aliases. This strengthens the SI-D14 source finding; it does not replace role/runtime tests. The proposed canonical mapping remains `Task` → `Schedule_Activities`, subject to approval.
