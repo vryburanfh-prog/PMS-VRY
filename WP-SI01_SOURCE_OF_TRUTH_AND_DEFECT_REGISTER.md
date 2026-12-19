@@ -284,3 +284,21 @@ Verified repository checkpoint: branch pms-modernization/workspace-actions-and-c
 - This remains partial SI-D01 remediation. The legacy physical schema is intentionally read-only for full Phase 10 create/edit until a separately approved additive schema plan or a complete, semantically safe mapping exists. Read-only discrepancy reporting, mixed-schema conflict review, and broader consumer parity remain open.
 
 Verified repository checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, HEAD e6f695b245a4b0844619bb2070859196e10fa209 (2026-12-19T06:42:03Z), main 0f1439266b090af71eee4bc06fc8c67f4da7bce7, 976 ahead / 0 behind. Full branch pagination returned only main and the approved branch. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+## SI-D01 / SI-D03 / SI-D13 implementation checkpoint — 2026-12-19 09:15 UTC
+
+### SI-D01 disposition
+SI-D01 is **Source-level implementation complete** under the approved canonical adapter and preserve-rather-than-guess policy. See `WP-SI01_SI-D01_CANONICAL_MAPPING.md` for mapping classifications and closeout evidence. Live spreadsheet/runtime acceptance and any additive migration remain separately gated.
+
+### SI-D03 — Alert Thresholds source permissions
+- Added server-side checks for `Team_Workload.view`, `Financial_Monitoring.view` and `Procurement_Logistics.view` before alert-source reads.
+- Escalations and downstream digest/snapshot calculations call the guarded alert/schedule endpoints and therefore inherit the source checks; additional negative integration coverage remains in progress.
+
+### SI-D13 — composite endpoint source permissions
+- Added a shared `assertCompositeSourcePermissions_` guard and applied it to Project Overview, Portfolio source KPI inputs, Executive Dashboard workload/progress/weekly counts, Schedule Risk, Cross-Module Work, Project Reference Names and Escalations.
+- Portfolio and Executive Dashboard return `null`/Restricted for Financial and Procurement metrics when the caller lacks those source permissions, rather than presenting unauthorized data as zero.
+- Added `Client_Presentation_Export` as a distinct external-disclosure permission. It has a privileged-role ceiling but no default grant; even Administrators require explicit `Role_Permissions` view/export flags. Scope options and generation also require the source-module view permissions appropriate to the selected scope. No live permission rows were changed or seeded.
+- The published bearer-token read remains the documented public exception and continues to validate the token and PUBLISHED status.
+- Composite Permission Regression #3 passed: 7 tests, 0 failures. Database Schema Regression #82 passed: 48/48. WBS Leaf Regression #148 passed: 93/93.
+
+**Disposition:** SI-D03 and SI-D13 remain In Progress pending negative integration tests through Digest/Escalation/Snapshot call paths and UI confirmation of restricted states. WP-SI01 remains In Progress. SI-D02 and the other unstarted defects remain Not Started.
