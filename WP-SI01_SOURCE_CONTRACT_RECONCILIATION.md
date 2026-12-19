@@ -434,3 +434,8 @@ Weekly Report `Overall_Planned_Progress` / `Overall_Actual_Progress` fields are 
 ## Progress-method naming normalization — 2026-12-19
 
 The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
+
+
+## Consolidated audit register reference — 2026-12-19
+
+Use `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md` as the consolidated source-of-truth, reader/writer, calculation/data-flow, mutation/recovery, defect and uncertainty register. This reconciliation file remains the detailed field-level evidence for the specific contracts traced above.
