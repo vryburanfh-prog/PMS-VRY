@@ -544,3 +544,45 @@ Verified repository checkpoint: branch pms-modernization/workspace-actions-and-c
 - This remains partial SI-D01 remediation. The legacy physical schema is intentionally read-only for full Phase 10 create/edit until a separately approved additive schema plan or a complete, semantically safe mapping exists. Read-only discrepancy reporting, mixed-schema conflict review, and broader consumer parity remain open.
 
 Verified repository checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, HEAD e6f695b245a4b0844619bb2070859196e10fa209 (2026-12-19T06:42:03Z), main 0f1439266b090af71eee4bc06fc8c67f4da7bce7, 976 ahead / 0 behind. Full branch pagination returned only main and the approved branch. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+## Superseding source-contract dispositions — 2026-12-19
+
+The earlier findings and “required next audit steps” above are the historical discovery record. The following source-level implementations supersede the unresolved statements in that audit; no physical header or historical data rewrite is implied.
+
+### Procurement / Financial — SI-D01 and SI-D08 complete
+
+- The Phase 10 canonical/legacy adapters and identity strategy are implemented. `Financial_ID` uses the approved `Financial_Record_ID` physical identity fallback; approved aliases are read through canonical projections while preserving physical legacy fields.
+- Financial `Committed_Amount` is canonical; `Committed_Cost` is the approved legacy physical alias. The shared `summarizePhase10CommittedAmounts_` helper checks physical header availability, alias conflicts and nonnumeric values before aggregation.
+- The Phase 10 Financial API and Executive Dashboard use the same Financial_Monitoring-only committed aggregation. Missing field, alias conflict, invalid value or denied Finance view returns unavailable/null, not zero.
+- PMO snapshots now consume project `Committed_Amount` and portfolio `portfolioCommitted`; zero remains zero and unavailable remains null. No value is inferred from Procurement.
+- The earlier “Financial only Project_ID and Remarks overlap” and “Committed_Amount absent” statements describe the pre-adapter state and are superseded by `WP-SI01_SI-D01_CANONICAL_MAPPING.md` and `WP-SI01_SI-D08_COMMITTED_COST_AGGREGATION.md`.
+- Procurement canonical/legacy mappings and fail-closed write behavior are documented in SI-D01. Ambiguous Logistics_Status/Delivery_Status and staged-quantity semantics remain separate; no inference was added.
+
+### Weekly Reports — SI-D04 complete
+
+The earlier UI/API mismatches are resolved through the canonical Weekly Report projection and alias contract in `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md`. The save path writes canonical fields; historical read paths normalize approved aliases; UI submit/edit/display/print/export use canonical fields. Legacy headers remain unchanged and historical rows were not rewritten.
+
+### Project progress and WBS — SI-D02, SI-D09, SI-D10 and SI-D11 complete
+
+- Project Register overall planned/actual progress is derived and read-only. Direct API overrides are rejected; the WBS roll-up is the Project-level writer.
+- `Approved Activity Weights` is canonical; `Approved Task Weights` is a read/comparison/calculation alias. Existing stored labels are preserved.
+- Effective quantity-derived Task progress and effective weight basis are shared by roll-up, Overview and Gantt; raw stored progress is not rewritten.
+- The same Task parent-chain validator classifies valid direct Module→Task rows and orphans; orphan rows remain unchanged and are excluded from valid progress.
+- Dedicated evidence: SI-D02, SI-D09, SI-D10 and SI-D11 files.
+
+### Import and snapshot — SI-D07 and SI-D12 complete
+
+- The earlier Section 7 claims that missing tabs are silently skipped and that import lacks preflight/uncertain-state handling describe the pre-SI-D07 implementation. The current importer validates all 25 configured tables, exact headers, formulas, identifiers and references; backs up before mutation; and reports uncertain partial state with a controlled recovery procedure. See `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+- The earlier SI-D12 snapshot zero-fallback behavior is resolved. A project snapshot uses its exact project row; portfolio values are used only for explicit portfolio scope; missing projects fail before snapshot creation. See `WP-SI01_SI-D12_SNAPSHOT_SCOPE.md`.
+
+### Current source-level defect disposition
+
+SI-D01 through SI-D13 are **Source-level implementation complete**. SI-D14 is closed as the Task permission-key mismatch. There are no open source-level SI-D findings. The unresolved items are exit-gate evidence and explicitly deferred live/runtime uncertainties, not silently assumed to be complete.
+
+### Residual uncertainties / non-claims
+
+- Actual active Google Sheets headers, data coexistence and live Role_Permissions rows remain uninspected; the supplied workbook is structural reference only.
+- External/manual use of workbook-only `Roles` and `Import_Export_History` remains unknown; both are preserved.
+- Full runtime/browser/identity acceptance, operational restore, schema migration and production behavior remain reserved for the user's acceptance stage.
+- Start Fresh still uses its explicit 19-tab allowlist; the policy for optional ancillary tables is not changed by SI-D07 or SI-D08.
+
