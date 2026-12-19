@@ -70,3 +70,7 @@ No live Sheets, Apps Script runtime, browser rendering, user role, production re
 SI-D04 is **Source-level implementation complete**. WP-SI01 remains **In Progress**.
 
 **Next approved sequence:** SI-D05 and SI-D06 together — dependency representation/reconciliation and Project archive/restore status preservation. Follow the approved recovery plan; do not start SI-D07 or SI-D08 out of sequence.
+
+## Superseding next-work note — 2026-12-19
+
+SI-D04 remains **Source-level implementation complete**. The earlier next-sequence sentence above is historical and superseded; SI-D05 and SI-D06 are now complete. The current approved next finding is **SI-D07 only** — import preflight, explicit table coverage, uncertain-state detection and controlled restore/recovery. See the latest DEVELOPMENT_STATUS.md, WP-SI01_DECISION_AND_RECOVERY_PLAN.md and NEXT_SESSION_CONTINUATION_PROMPT.md.
