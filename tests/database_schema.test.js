@@ -34,13 +34,13 @@ test('schema defines exactly the 25 configured tabs and preserves WBS physical n
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   assert.equal(schema.version, 1);
-  assert.equal(schema.tabs.length, 25);
+  assert.equal(schema.tabs.length, 27);
   assert.deepEqual(
     Array.from(schema.tabs.slice(7, 10), tab => tab.name),
     ['Projects', 'Module', 'Activity']
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers[0], 'Activity_ID');
-  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 384);
+  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 408);
   schema.tabs[0].headers.push('MUTATION');
   assert.equal(sandbox.getPMSDatabaseSchema_().tabs[0].headers.includes('MUTATION'), false);
 });
@@ -111,9 +111,9 @@ test('template generator creates a new spreadsheet from schema without reading a
   });
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
-  assert.equal(result.tabCount, 25);
-  assert.equal(result.headerCount, 384);
-  assert.equal(sandboxSheets.length, 25);
+  assert.equal(result.tabCount, 27);
+  assert.equal(result.headerCount, 408);
+  assert.equal(sandboxSheets.length, 27);
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Auth_Credentials');
 });
