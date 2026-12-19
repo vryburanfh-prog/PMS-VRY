@@ -480,3 +480,16 @@ The Gantt row builder uses different rules:
 - Scoped CSV uses module export permissions for Workload, Procurement and Financials, and project view/export permission for portfolio records. Formula-leading values are prefixed to mitigate spreadsheet formula injection.
 - Weekly Reports remain inconsistent between UI aliases (Ongoing_Tasks/Pending_Tasks/Management_Support_Needed) and API/schema canonical fields (Ongoing_Activities/Pending_Activities/Management_Attention_Required). Coordinate all write/read/print/export consumers before correction.
 - No source or schema edits were made. No live spreadsheet, runtime or browser checks were performed.
+
+
+## Composite endpoint permission coverage — 2026-12-19
+
+A further server-side permission trace identified SI-D13 (High). Several composite Project/PMO endpoints authorize Projects.view and project assignment (sometimes also privileged management role), then read source datasets without applying the corresponding module view flags:
+
+- Executive Dashboard reads Team_Workload and returns employee names, allocation totals and affected project IDs without Team_Workload.view. Financial and Procurement data are explicitly gated.
+- Alert Thresholds reads Team_Workload, Financial_Monitoring and Procurement_Logistics without checking those module view flags (the latter two are also tracked in SI-D03).
+- Schedule Risk and Cross-Module Work read WBS Tasks, Milestones, Deliverables and Permits without corresponding source-module view checks.
+- Project Overview reads WBS, Deliverables, Risks, Issues, Milestones and Weekly Reports after Projects.view only.
+- By contrast, Project Module Reports explicitly call assertPermission_ for the selected module before returning its records.
+
+Required decision: define a consistent permission matrix for composite outputs; either enforce each source module's view flag or document and approve a deliberate restricted aggregate-only exception. Add negative tests for denied module permissions. Live Role_Permissions rows remain uninspected, so actual affected accounts are unknown.
