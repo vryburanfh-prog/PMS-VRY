@@ -618,7 +618,39 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
  * Shared Task progress projection used by the roll-up engine, Project Overview
  * and Gantt. The persisted Task.Actual_Progress value is never modified here.
  */
+function hasApprovedProgressEvidenceForTask_(task) {
+  const taskId = String(task && task.Activity_ID || '').trim();
+  if (!taskId) return false;
+  return (getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES) || []).some(function(log) {
+    return String(log.Activity_ID || '').trim() === taskId &&
+      String(log.Project_ID || '').trim() === String(task.Project_ID || '').trim() &&
+      String(log.Approval_Status || '').trim() === 'Approved' &&
+      Boolean(String(log.Evidence_Reference || log.Notes || '').trim()) &&
+      Number(log.Reported_Progress_Pct) === 100;
+  });
+}
+
+function getEffectiveActivityActualProgress_(activity, legacyProgressMethod) {
+  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function(task) {
+    return String(task.Sub_WBS_ID || '').trim() === String(activity && activity.Sub_WBS_ID || '').trim() &&
+      String(task.Project_ID || '').trim() === String(activity && activity.Project_ID || '').trim() &&
+      !isTruthySheetFlag_(task.Is_Archived);
+  });
+  if (tasks.length) return Math.max(0, Math.min(100, Number(activity && activity.Actual_Progress) || 0));
+  const result = getEffectiveExecutionProgress_(activity, 'ACTIVITY', legacyProgressMethod);
+  if (!result.valid) throw new Error('Activity ' + String(activity && activity.Sub_WBS_ID || '') + ' progress is unavailable: ' + result.reason);
+  return result.progress;
+}
+
 function getEffectiveTaskActualProgress_(task, method) {
+  const explicitMethod = String(task && task.Progress_Measurement_Method || '').trim();
+  if (explicitMethod) {
+    const evidenceApproved = explicitMethod === 'MILESTONE_BINARY' &&
+      Number(task && task.Actual_Progress) === 100 && hasApprovedProgressEvidenceForTask_(task);
+    const result = getEffectiveExecutionProgress_(task, 'TASK', method, { evidenceApproved: evidenceApproved });
+    if (!result.valid) throw new Error('Task ' + String(task && task.Activity_ID || '') + ' progress is unavailable: ' + result.reason);
+    return result.progress;
+  }
   const progressMethod = normalizeProgressMethod_(method);
   let actual = Math.max(0, Math.min(100, parseFloat(task && task.Actual_Progress) || 0));
   if (progressMethod === 'Manually Approved WBS Weights') return actual;
