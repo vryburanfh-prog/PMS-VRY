@@ -1648,6 +1648,9 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
 
     const input = updates || {};
     const patch = {};
+    if (String(activity.Progress_Measurement_Method || '').trim() && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress')) {
+      throw new Error('Measured Activity progress is applied only through an approved Progress Log; direct progress edits are blocked.');
+    }
     ['Planned_Progress', 'Actual_Progress'].forEach(function (field) {
       if (input[field] === undefined) return;
       const value = Number(input[field]);
@@ -3236,6 +3239,9 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   if (!existing || isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Active Task not found: ' + activityId);
   const input = updates && typeof updates === 'object' ? updates : {};
+  if (String(existing.Progress_Measurement_Method || '').trim() && Object.prototype.hasOwnProperty.call(input, 'Actual_Progress')) {
+    throw new Error('Measured Task progress is applied only through an approved Progress Log; direct Gantt progress edits are blocked.');
+  }
   const pid = String(existing.Project_ID || '').trim();
   const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
 
