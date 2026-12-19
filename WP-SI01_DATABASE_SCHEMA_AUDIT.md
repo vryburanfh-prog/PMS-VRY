@@ -1,0 +1,195 @@
+# WP-SI01 — Database Schema & Source-to-Sheet Audit
+
+**Status:** In progress — static source and workbook audit  
+**Date:** 2026-12-19  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Scope:** schema ownership, physical tab inventory, header contracts, source readers/writers, migrations, template generation, import/export, and reset boundaries.
+
+## 1. Executive finding
+
+The uploaded sample workbook contains 29 sheets. The current source defines 25 core tabs in `DB_CONFIG.TABS`, plus three additional application-owned tables created lazily by feature code:
+
+1. `Escalations` — Phase 18
+2. `PMO_Snapshots` — Phase 19
+3. `Client_Presentations` — Phase 22
+
+The workbook contains the first and third ancillary tabs but not `PMO_Snapshots`. It also contains two workbook-only tabs, `Roles` and `Import_Export_History`, for which no application reader/writer/creation path was found in the reviewed source files. These two tabs remain unclassified legacy/reference candidates and are not included in the generated schema. They must not be deleted or renamed based on this audit alone.
+
+**Corrected source-owned schema baseline: 28 tabs and 421 ordered headers** (25 configured + 3 application-owned ancillary). The earlier 27-tab baseline omitted Phase 19 `PMO_Snapshots` and is superseded.
+
+## 2. Physical workbook inventory
+
+- Workbook tabs: 29.
+- Tabs with source-owned schema: 28.
+- Workbook-only tabs: `Roles`, `Import_Export_History`.
+- Formula cells found: 0.
+- Data-validation rules found: 3:
+  - `Projects!T2:T500`: Project_Status list `Planning, Active, On Hold, Completed, Delayed, Archived`.
+  - `Projects!U2:U500`: Project_Health list `On Track, At Risk, Critical`.
+  - `Schedule_Dependencies!E2:E500`: Dependency_Type list `FS, SS, FF, SF`.
+- The workbook also contains existing formatting, column widths, and preformatted row ranges. These are not represented in the current header-only manifest.
+
+The workbook contains sample records. This audit uses only structural information and does not reproduce personal or project-sensitive row values.
+
+## 3. Application-owned table inventory and principal source paths
+
+The following table identifies the principal code owners found by static reference scanning. It is an ownership map, not a complete endpoint call graph; dynamic helper calls and UI call sites require continued tracing.
+
+| Physical tab | Source ownership / principal APIs |
+|---|---|
+| `Users` | `apiCreateUser`, `apiUpdateUser`, `apiAdminResetPassword`, `apiAdminDeleteUser`, `apiToggleUserStatus`, `apiGetUsersList`, authentication context |
+| `Auth_Credentials` | `ensureHybridAuthTables_`, `createPasswordCredential_`, password login, user administration |
+| `Auth_Sessions` | `ensureHybridAuthTables_`, `findValidAuthSession_`, login/logout, session revocation |
+| `Role_Permissions` | `seedDefaultPermissions_`, `buildAuthenticatedUserContext_`, management view policy |
+| `Project_Assignments` | `syncUserProjectAssignments_`, `getUserAssignedProjectIds_`, user/project administration, portfolio scoping |
+| `Audit_Logs` | `writeAuditLog_`, progress-log application audit, system readiness |
+| `System_Settings` | bootstrap and system-settings consumers |
+| `Projects` | project create/update/archive, register, portfolio, overview, WBS and roll-up operations |
+| `Module` | Main WBS operations, archive/delete, project WBS, Gantt and baseline snapshot paths |
+| `Activity` | Activity/Sub-WBS operations, execution-mode transitions, parent/child checks, Gantt and baseline paths |
+| `Task` | task/execution saves, activity execution-state checks, archive/delete/re-parent safeguards |
+| `Schedule_Dependencies` | dependency save/delete, cycle checks, schedule/Gantt and baseline paths |
+| `Project_Baselines` | `apiGetGanttAndBaselines`, `apiCreateProjectBaselineLocked_` |
+| `Progress_Updates` | progress-log save/review, WBS delete preflight, weekly reporting |
+| `Milestones` | project overview/portfolio, Gantt quick update, project report |
+| `Deliverables` | project overview/portfolio, Gantt quick update, project report |
+| `Permits` | portfolio, Gantt quick update, project report |
+| `Risks` | project overview/portfolio, Gantt quick update, project report |
+| `Issues` | project overview/portfolio, Gantt quick update, project report |
+| `Repository_Links` | project report, Start Fresh reset |
+| `Weekly_Reports` | weekly report read/save/delete, overview and project report |
+| `Team_Workload` | workload save/delete, employee directory, portfolio, project report |
+| `Approvals` | portfolio, Gantt quick update, project report |
+| `Procurement_Logistics` | portfolio, system readiness, project report |
+| `Financial_Monitoring` | portfolio and project report |
+| `Escalations` | Phase 18 `PHASE18_HEADERS_`, `ensurePhase18Sheet_`, `readPhase18RowsSafe_`, `apiGetEscalationsData`, `apiUpsertEscalationItem` |
+| `PMO_Snapshots` | Phase 19 `PHASE19_HEADERS_`, `ensurePhase19Sheet_`, `readPhase19RowsSafe_`, snapshot capture/read APIs |
+| `Client_Presentations` | Phase 22 `CLIENT_DECKS_HEADERS_`, `ensureClientPresentationsSheet_`, presentation scope/generation/share APIs |
+
+### Workbook-only tabs
+
+- `Roles`: four headers and sample rows are present in the workbook. The reviewed application role model is code-defined through `REQUIRED_SYSTEM_ROLES` and `Role_Permissions`; no reader/writer for a physical `Roles` tab was found in the reviewed files.
+- `Import_Export_History`: twelve headers and no populated records were observed. The reviewed PMO Tools transfer functions write database transfer events to `Audit_Logs`; no source-owned reader/writer for this tab was found.
+
+Both remain visible as `extraTabs` in validator output. Their disposition requires separate compatibility review.
+
+## 4. WBS physical mapping
+
+| Logical constant | Physical tab | Role |
+|---|---|---|
+| `DB_CONFIG.TABS.MAIN_WBS` | `Module` | Main WBS / Module |
+| `DB_CONFIG.TABS.SUB_WBS` | `Activity` | Sub-WBS / Activity |
+| `DB_CONFIG.TABS.ACTIVITIES` | `Task` | Activity execution / Task |
+
+This confirms the current source-to-workbook mapping. The earlier concern that these three physical tabs were missing was based on a stale source snapshot and is superseded.
+
+## 5. Persistence and schema creation behavior
+
+### Generic persistence
+
+- `getTableRecords_(tabName)` reads the physical first row and builds record objects using those header names.
+- `insertRecord_` and `insertRecords_` map object properties to the current physical header order.
+- `updateRecordById_` locates columns by header name and updates the matching columns.
+- Consequently, most generic persistence is header-name-driven rather than hard-coded to a fixed column index.
+- Duplicate or blank physical headers remain hazardous: duplicate keys can overwrite each other in object projection, while blank headers cannot represent meaningful record properties.
+
+### Existing schema/migration paths
+
+- `ensureHybridAuthTables_` creates or additively extends `Auth_Credentials` and `Auth_Sessions`; it appends missing headers and does not reorder existing headers.
+- `runPMSecurityMigration_` is a partial additive migration, not a complete schema manifest. It adds selected headers to Projects, Role_Permissions, Users, Project_Assignments, Module, Activity, Task, Schedule_Dependencies, Progress_Updates and Weekly_Reports. It backfills selected metadata and seeds permissions.
+- The migration checks a subset of existing tabs, creates selected missing tabs, and appends missing headers. It does not reconcile all 28 tabs, enforce a canonical order, or provide automatic rollback after a later failure.
+- Its Users and Project_Assignments header arrays use a different order from the workbook, but the fields are present. Since generic access is header-name-driven, this is not by itself proof of a defect; it does confirm that migration arrays are not a canonical ordered schema.
+- `Role_Permissions` is passed to the additive ensure helper twice in the migration. The operation is idempotent for already-present headers, but the duplicate call is unnecessary.
+
+### Lazy ancillary tables
+
+- Phase 18 creates `Escalations` from `PHASE18_HEADERS_`.
+- Phase 19 creates `PMO_Snapshots` from `PHASE19_HEADERS_`.
+- Phase 22 creates `Client_Presentations` from `CLIENT_DECKS_HEADERS_`.
+- These three tables are classified as optional in an existing database until the corresponding feature first creates them. They are nevertheless included in a newly generated blank template so the template represents all source-owned application tables.
+
+## 6. Code-defined schema implementation
+
+Current implementation in `DatabaseSchema.gs`:
+
+- Schema version 2.
+- 28 source-owned tabs and 421 ordered headers.
+- Includes the 25 `DB_CONFIG.TABS` tables plus the three ancillary tables above.
+- Marks the three lazy-created ancillary tables as optional for existing-database validation.
+- `getPMSDatabaseSchema_()` returns a defensive copy.
+- `validatePMSDatabaseSchema_(spreadsheet)` is read-only and reports required missing tabs, optional missing tabs, extra tabs, ordered-header mismatches, duplicate headers and blank headers.
+- `apiCreateDatabaseTemplateCopy()` generates a new blank spreadsheet from the code-defined manifest. It does not read, copy, clear or mutate the active database.
+
+### Template fidelity limitation
+
+The generator currently writes headers and freezes the first row only. It does not reproduce the workbook's data-validation rules, formatting, column widths, protections, filters, named ranges or sample records. The sample workbook has no formulas, but that does not prove formulas are unnecessary in every supported database. This implementation must therefore be described as a **blank header-structure template**, not a fully formatted or fully validated operational database template.
+
+## 7. PMO Tools transfer and reset boundaries
+
+### Create Database Copy / Export
+
+`apiCreateDatabaseBackupCopy()` makes a full Drive copy of the active spreadsheet. This is a whole-workbook snapshot, not a schema export and not a guaranteed rollback mechanism.
+
+### Create Blank Template
+
+`apiCreateDatabaseTemplateCopy()` now delegates to `createPMSDatabaseTemplateFromSchema_()`. It creates a separate blank spreadsheet using the 28-tab header manifest.
+
+### Import from Google Sheets
+
+`apiImportDatabaseFromGoogleSheet()` iterates only the 25 `DB_CONFIG.TABS` entries. For tabs present in both source and destination, it checks exact header text and order, creates a full backup, clears destination data rows and writes source rows.
+
+Confirmed limitations:
+- Missing source or destination tabs are silently skipped.
+- It does not validate the full expected tab set or reject unconfigured extra tabs.
+- It does not import the three ancillary application-owned tabs (`Escalations`, `PMO_Snapshots`, `Client_Presentations`).
+- It does not validate row-level types, required values, duplicate identifiers, foreign-key ownership or cross-table relationships.
+- It does not have an explicit compensating rollback if a later tab write or the final audit write fails. A full backup is available, but that is not an atomic transaction or automatic recovery.
+- It uses exact source/destination header order, unlike generic record persistence, which maps by header name.
+
+Do not expand import scope or change destructive replacement behavior until the complete transfer plan, preview, validation and failure-recovery design is separately reviewed.
+
+### Start Fresh Database
+
+`apiStartFreshDatabase()` resets an explicit allowlist of 19 operational tabs. It preserves the user/authentication/permission/settings/audit tables. It does not currently clear the three ancillary application-owned tables. Whether escalations, snapshots and published client decks should be preserved or cleared during Start Fresh is an unresolved policy decision; do not change the allowlist without a separate decision and acceptance test.
+
+## 8. Workbook validation and source-consumer gaps
+
+The current header manifest records names and order only. Still to establish for every field:
+
+- semantic type and accepted representation;
+- requiredness and blank/null/zero behavior;
+- default and generated-value ownership;
+- allowed status/enum values and validation rules;
+- date/time and numeric precision conventions;
+- identifier uniqueness and relationship ownership;
+- historical/derived/presentation-only classification;
+- formulas, formatting, protection and filter expectations;
+- whether each field is read, written, migrated, exported, imported, or retained for compatibility.
+
+The three workbook data validations should be compared against UI options and server-side accepted values before any rule is promoted into the schema contract.
+
+## 9. Current safety decisions
+
+- No existing database or workbook record was changed.
+- No schema migration, live import/export, Start Fresh, template creation in Drive, deployment, or Apps Script runtime was executed.
+- No change was made to `DB_CONFIG.TABS`, import scope, or Start Fresh allowlist.
+- `Roles` and `Import_Export_History` were not deleted or renamed.
+- The three ancillary tabs remain outside `DB_CONFIG.TABS` so the current 25-tab import/reset boundaries are not silently expanded.
+- Browser acceptance, Apps Script runtime, live Google Sheets integration, identity/role checks and end-to-end acceptance remain Not Tested / Pending User Acceptance.
+
+## 10. Verification
+
+- Dedicated Database Schema Regression workflow run #12, run ID `50432398661`, commit `52e4e37bb332d5d248c74cad975efbca803c0c7e`: **5 passed, 0 failed** for the 27-tab manifest before Phase 19 was added.
+- The corrected 28-tab / 421-header schema and optional-tab classification require a fresh exact-head CI run before they can be marked verified.
+- CI evidence is source-level Node.js regression evidence only; it is not Apps Script runtime or Google Sheets acceptance.
+
+## 11. Next WP-SI01 actions
+
+1. Verify the 28-tab / 421-header manifest and optional-tab validator changes on exact-head CI.
+2. Complete field-level reader/writer/record-builder/API reconciliation for each table, including the UI field consumers.
+3. Compare all migration arrays and lazy table headers against the schema manifest.
+4. Reconcile the three workbook validation rules with UI/server validation.
+5. Decide whether schema metadata should include field types, requiredness, defaults, enums and relationships.
+6. Design—but do not yet implement—the import preflight/preview and failure-recovery contract.
+7. Resolve the intended Start Fresh policy for ancillary tables and the status of workbook-only tabs.
+8. Record the WP-SI01 exit decision before starting WP-SI02.
