@@ -224,3 +224,24 @@ Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High
 ## Decision and recovery proposal added — 2026-12-19
 
 Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-D01–SI-D13, canonical field/identity mapping, progress ownership, module permission enforcement, dependency/import/archive recovery, snapshot correctness, regression evidence and WP-SI01 exit criteria. It is explicitly **not approved for implementation** and authorizes no schema/data/source change. Use it as the next review artifact; resolve remaining decisions and approval boundaries before WP-SI01 closure.
+
+
+## Expanded API authorization inventory — 2026-12-19
+
+A static inventory of the 79 `api*` entry points in `Code.gs` was compared against Security.gs guard helpers and endpoint bodies. This was a source-text audit, not runtime penetration testing.
+
+- Authenticated context/bootstrap endpoints resolve the current user context and return authentication failure when unavailable.
+- User administration endpoints use Administrator guards; database backup/import/reset/template endpoints use the database-transfer Administrator guard; Project Register data uses page access; project/WBS mutations delegate to locked implementations with project/role checks; normal module endpoints use `assertPermission_`; PMO management endpoints combine privileged-role and Projects scope checks.
+- `apiGetPublishedClientDeckByToken` is the intentional public bearer-link read path: it validates a 32-hex token and requires a PUBLISHED record. It is a designed exception, not an authenticated project endpoint.
+- No additional endpoint was classified as having no authentication/authorization mechanism after accounting for custom guards and locked-wrapper delegation. This does not prove every guard is correct; live identity/role testing remains excluded.
+
+SI-D13 coverage is expanded beyond the initial examples:
+- `apiGetProjectReferenceNames` authenticates and checks project assignment, then returns Employee_ID/Employee_Name from Team_Workload without Team_Workload.view.
+- `apiGetProjectOverviewData` checks Projects.view, then returns WBS plus Deliverables, Risks, Issues, Milestones and selected Weekly Report narrative fields without checking each source-module view permission.
+- `apiGetPortfolioData` checks Portfolio.view and project scope, gates Financial/Procurement on their view flags, but also reads Milestones, Risks, Issues, Deliverables, Permits, Approvals and Team_Workload for KPI summaries without corresponding source-module checks. Whether Portfolio.view is intended to grant these aggregate-only fields is a policy decision; it currently returns aggregate KPI values rather than those full source rows.
+- `apiGetPresentationScopeOptions` checks privileged management role + Projects.view, then returns WBS labels/progress and counts for Permits, Milestones, Deliverables and Risks without source-module view checks.
+- `apiGenerateClientPresentation` checks privileged management role + Projects.edit, then reads WBS, Tasks, Permits, Milestones, Deliverables, Risks and Issues to build the client deck without module-specific view checks.
+- Existing SI-D13 examples remain: Executive Dashboard workload-derived employee allocation detail, Alert Thresholds, Schedule Risk and Cross-Module Work.
+- Purpose-specific endpoints such as WBS Schedule, Gantt, Progress, Team Workload and Project Module Reports do apply their own primary-module permission. Supporting reference labels included in a form/report need a deliberate minimum-data policy; do not automatically treat every lookup label as unrestricted data.
+
+This expands the SI-D13 review surface and the permission matrix required before implementation. It does not establish which live roles lack these permissions.
