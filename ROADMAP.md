@@ -1271,3 +1271,16 @@ Latest CI: Composite Permission #12 15/15; Project Progress Integrity #7 11/11; 
 CI at source/test checkpoint `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 95/95; WBS Consumer Parity #2 102/102; Project Progress Integrity #27 11/11; Database Schema #105 48/48; Composite Permission #22 15/15.
 
 6 findings remain (0 Critical, 1 High, 5 Medium, 0 Low): SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. **Next:** SI-D04 Weekly Report mapping. WP-SI01 remains In Progress; runtime/browser/live Sheets acceptance remains excluded.
+
+## Structural Integrity progress — 2026-12-19 (SI-D10/SI-D11)
+
+Source-level implementation is now complete for SI-D01, SI-D02, SI-D03, SI-D09, SI-D10, SI-D11 and SI-D13.
+
+- Effective Task progress and weight-basis projections are shared by the roll-up engine, Project Overview and Gantt. Quantity-derived values do not overwrite raw Task progress.
+- A single parent-chain validator distinguishes valid direct Module→Task records from orphan Tasks. Orphans are excluded from valid progress and surfaced as diagnostics; no automatic repair occurs.
+- Project Register overall progress remains WBS-derived/read-only; progress method aliases are canonicalized without rewriting historical values.
+- Composite source-module permissions and default-deny Client Presentation export remain enforced.
+
+Latest CI: WBS Consumer Parity #6 103/103; Project Progress Integrity #28 12/12; Database Schema #106 49/49; Composite Permission #25 16/16.
+
+**Next approved work:** SI-D05, SI-D06, SI-D07 and SI-D08 together. SI-D04 and SI-D12 remain final. 6 SI-D findings remain; WP-SI01 is still In Progress. Live/runtime acceptance, schema migration, deployment and merge remain excluded.
