@@ -3541,6 +3541,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   insertRecord_(cfg.tab, cleanRecord);
   writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
   return { success: true, record: cleanRecord };
+}
 
 /**
  * Deletes a record from a Phase 7 Project Controls registry (requires Can_Delete permission)
