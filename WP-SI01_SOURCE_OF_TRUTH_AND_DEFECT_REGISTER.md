@@ -214,3 +214,9 @@ This finding concerns static treatment of malformed/legacy rows; no live orphan 
 - Cross-Module Work returns task/milestone/deliverable/permit owner, progress, date and status details after privileged-role + Projects.view checks.
 - Project Overview returns WBS and project-module records including deliverables, risks, issues, milestones and weekly report narratives after Projects.view only.
 - This is a source-level authorization contract inconsistency. It does not establish that a particular live role is currently denied any of these module permissions; live Role_Permissions and account assignments remain uninspected.
+
+## Superseding repository checkpoint — 2026-12-19 06:19 UTC
+
+This checkpoint supersedes earlier same-day branch counts and defect totals. Verified branch HEAD is `bb8e331c57f718878936125cd396bb0cb31d4d07` (2026-12-19T06:19:36Z); main baseline remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison is **897 ahead / 0 behind**. Branch inventory remains only `main` and the approved `pms-modernization/workspace-actions-and-compact-forms` branch. Comparison from prior verified HEAD `5657087256414efafcd72f4e8955ef6dcbd5004a` shows documentation-only changes; no application source or schema files changed in these continuation commits.
+
+Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High, 5 Medium, 1 Low**. WP-SI01 remains In Progress. WP-SI02–WP-SI06 remain Not Started. No new CI, Apps Script runtime, browser, live Sheets, identity/role, import/reset, deployment, merge or production mutation was performed.
