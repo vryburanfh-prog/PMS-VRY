@@ -9837,6 +9837,7 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   var spec = map[key];
   if (!spec) throw new Error('Report export is not available for this module.');
   var reportCtx = assertPermission_(spec[0], 'view', pid);
+  if (key === 'Project Progress') assertPermission_('WBS_Schedule', 'view', pid);
   var project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project) throw new Error('Project not found.');
   var phase10Kind = (key === 'Procurement and Logistics' || key === 'Procurement & Logistics') ? 'procurement'
@@ -9857,12 +9858,22 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   }
   if (key === 'Weekly Reports') rows = rows.map(normalizeWeeklyReportRecord_);
   rows = rows.map(function(r) { var o = {}; Object.keys(r).forEach(function(k) { if (k !== '_rowIndex') o[k] = r[k]; }); return o; });
-  const currentProgress = key === 'Project Progress' ? {
-    planned: Number(project.Overall_Planned_Progress) || 0,
-    actual: Number(project.Overall_Actual_Progress) || 0,
-    method: normalizeProgressMethod_(project.Progress_Method),
-    source: 'Project WBS roll-up'
-  } : null;
+  let currentProgress = null;
+  if (key === 'Project Progress') {
+    const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+    const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+    const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+    const projection = buildProjectWbsProgressProjection_(project, mainRows, activityRows, taskRows);
+    const summary = calculateProjectProgressSummaryFromProjection_(project, mainRows, activityRows, taskRows, projection);
+    currentProgress = {
+      planned: summary.available ? summary.overallPlanned : null,
+      actual: summary.available ? summary.overallActual : null,
+      method: normalizeProgressMethod_(project.Progress_Method),
+      rollupWeightBasis: summary.rollupWeightBasis,
+      dataQuality: summary.available ? (summary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
+      source: 'Effective Project WBS leaf projection'
+    };
+  }
 
   return {
     success: true,
