@@ -1122,3 +1122,8 @@ The last schema regression pass is valid for the current schema version 2 / 28-t
 **Completed traces:** Progress Log evidence/review/apply/WBS roll-up; Gantt/baseline/dependency; project progress second writer and Progress_Method alias. No app code/schema changed; documentation only. No new CI run, runtime, live Sheets, import/reset, deployment, merge or production mutation. WBS Leaf run #107 remains 92 passed / 1 failed, separate from schema CI.
 
 **Next:** finish remaining Portfolio/Executive/Alert/Digest/Snapshot/report/export consumer trace and full calculation/mutation recovery maps; disposition SI-D/SI-U items; then formal WP-SI01 exit decision. Do not begin WP-SI02 before closure.
+
+
+### Additional calculation-consumer finding
+
+In Quantity-Based Accomplishment mode, the server roll-up derives Task progress from quantities but does not update stored Task.Actual_Progress. Project Overview and Gantt display that raw stored value, so Task-level visuals can disagree with the Project roll-up. Project Overview also omits the server engine's minimum weight fallback in zero-basis cases. Added SI-D10 to the consolidated register; no code changed.
