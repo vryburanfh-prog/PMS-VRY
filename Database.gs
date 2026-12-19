@@ -542,6 +542,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const subWeightById = Object.create(null);
   const activityWeightById = Object.create(null);
   const activityProgressById = Object.create(null);
+  const subProgressById = Object.create(null);
   const basisTotal = mains.reduce(function (sum, item) { return sum + getWbsProgressWeight_(item, false, weightMethod); }, 0);
   mains.forEach(function (main) {
     const mainId = String(main.Main_WBS_ID || '').trim();
@@ -571,6 +572,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
         const subId = String(peer.item.Sub_WBS_ID || '').trim();
         subWeightById[subId] = assigned;
         const childTasks = tasksBySubId[subId] || [];
+        if (!childTasks.length) subProgressById[subId] = getEffectiveActivityActualProgress_(peer.item, method);
         const taskTotal = childTasks.reduce(function (sum, task) {
           return sum + (useManualWeights
             ? Math.max(0, Number(task.Activity_Weight) || 0)
@@ -613,6 +615,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     orphanTaskIds: orphanTasks.map(function (item) { return item.activityId; }),
     mainWeightById: mainWeightById,
     subWeightById: subWeightById,
+    subProgressById: subProgressById,
     activityWeightById: activityWeightById,
     activityProgressById: activityProgressById
   };
@@ -822,7 +825,10 @@ function recalculateProjectProgressEngine_(projectId) {
       });
     });
 
-    const weightedChildren = (items, field) => items.reduce((sum, item) => sum + weight(item, 'Activity_Weight') * pct(item[field]) / 100, 0);
+    const weightedChildren = (items, field) => items.reduce((sum, item) => {
+      const earnedPct = field === 'Actual_Progress' ? getEffectiveTaskActualProgress_(item, method) : pct(item[field]);
+      return sum + weight(item, 'Activity_Weight') * earnedPct / 100;
+    }, 0);
     const subUpdates = [];
     subWbsList.forEach(sub => {
       const childActs = (tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []);
@@ -841,7 +847,7 @@ function recalculateProjectProgressEngine_(projectId) {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
       const directActs = (directTasksByMainId[mid] || []);
-      const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Actual_Progress) / 100, 0)
+      const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method) / 100, 0)
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Actual_Progress) / 100, 0);
       const planned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
@@ -922,7 +928,7 @@ const computeWeightedAvg = (items, isActivity) => {
     const combined = [
       ...childSubs.map(s => ({
         Planned_Progress: s.Planned_Progress,
-        Actual_Progress: s.Actual_Progress,
+        Actual_Progress: getEffectiveActivityActualProgress_(s, method),
         WBS_Weight: s.WBS_Weight,
         Baseline_Duration: s.Baseline_Duration,
         Status: s.Status
