@@ -1868,3 +1868,21 @@ On source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: Consolidated So
 
 Trace Weekly Reports, report builder/export and PMO Digest/Snapshot/JSON snapshot readers and writers. Then finish relationship matrix and remediation decision package. No live operation or source/schema change occurred.
 
+## WP-SI02 consumer audit checkpoint — Weekly Reports / Digest / Snapshot (2026-12-19)
+
+Added `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
+
+### Key findings
+
+- Weekly Report primary reader and Project Overview normalize legacy aliases; generic module-report export does not.
+- Server-side Weekly Report percentage bounds are not enforced; mutation audit-failure recovery is absent.
+- Progress & Weekly Reports endpoint returns WBS lookup rows without explicit WBS_Schedule.view.
+- Digest builder propagates source permission failures, but direct email dispatch accepts arbitrary caller text without source-module revalidation; email precedes audit.
+- Digest trigger config can persist before trigger creation; hour 0 becomes 8; scheduled sends are not audited.
+- Snapshot/Escalation lazy-sheet helpers do not validate existing headers; read errors become empty arrays; append/update before audit lacks compensation; snapshot capture has no idempotency guard.
+- Existing tests cover aliases, scope and digest builder permission propagation but not the identified failure/dispatch/trigger/export gaps.
+
+### Next
+
+Finish remaining report/export/JSON snapshot consumers and build the complete field-level relationship matrix. Then prepare a consolidated evidence-backed remediation decision package. Do not implement changes until approved.
+
