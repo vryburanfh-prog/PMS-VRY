@@ -544,8 +544,10 @@ function apiGetPortfolioData(filters) {
   const workload = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD);
   const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
   const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
-  const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT).map(r => normalizePhase10Record_('procurement', r)) : [];
-  const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL).map(r => normalizePhase10Record_('financials', r)) : [];
+  const procurementContract = canViewProcurement ? getPhase10StorageContract_('procurement') : null;
+  const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT).map(r => normalizePhase10Record_('procurement', r, procurementContract)) : [];
+  const financialContract = canViewFinancial ? getPhase10StorageContract_('financials') : null;
+  const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL).map(r => normalizePhase10Record_('financials', r, financialContract)) : [];
 
   // Filter projects by user access scope first
   let visibleProjects = allProjects.filter(p => {
@@ -3802,6 +3804,14 @@ function getPhase10StorageContract_(kind) {
   const headers = lastCol > 0
     ? sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim())
     : [];
+  const seenHeaders = new Set();
+  const duplicateHeaders = headers.filter(header => {
+    if (!header) return false;
+    if (seenHeaders.has(header)) return true;
+    seenHeaders.add(header);
+    return false;
+  });
+  if (duplicateHeaders.length) throw new Error('Phase 10 schema contract error: duplicate headers in ' + tab + ': ' + duplicateHeaders.join(', '));
   const identityHeaders = kind === 'financials'
     ? ['Financial_ID', 'Financial_Record_ID']
     : ['Procurement_ID'];
@@ -3827,9 +3837,9 @@ function getPhase10StorageContract_(kind) {
 }
 
 /** Add canonical read aliases without removing or rewriting physical legacy fields. */
-function normalizePhase10Record_(kind, physicalRecord) {
+function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
   const record = Object.assign({}, physicalRecord || {});
-  const contract = getPhase10StorageContract_(kind);
+  const contract = suppliedContract || getPhase10StorageContract_(kind);
   const conflicts = [];
   Object.keys(contract.aliases).forEach(canonical => {
     const aliases = contract.aliases[canonical];
@@ -3919,8 +3929,9 @@ function safeGetRecordsBySheetName_(sheetName) {
     if (!ss || !ss.getSheetByName(sheetName)) return [];
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
+    const contract = kind ? getPhase10StorageContract_(kind) : null;
     return getTableRecords_(sheetName).map(r => {
-      const copy = kind ? normalizePhase10Record_(kind, r) : Object.assign({}, r);
+      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
@@ -4235,8 +4246,9 @@ function safePhase11Records_(sheetName) {
     if (!ss || !ss.getSheetByName(sheetName)) return [];
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
+    const contract = kind ? getPhase10StorageContract_(kind) : null;
     return getTableRecords_(sheetName).map(r => {
-      const copy = kind ? normalizePhase10Record_(kind, r) : Object.assign({}, r);
+      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
