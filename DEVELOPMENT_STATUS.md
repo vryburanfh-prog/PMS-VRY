@@ -3032,3 +3032,31 @@ Trace every field across current writers/readers, dynamic registries, import/exp
 
 No source/schema/header change, historical rewrite, live Sheet, Apps Script runtime/browser/identity test, import/restore, public token, migration, deployment, merge, paid service or destructive test occurred. No operational acceptance is claimed.
 
+## WP-SI02 cross-consumer audit — focused pass 01 (2026-12-19)
+
+**First-pass field inventory:** 28/28 schema-v2 tabs / 421/421 fields, complete. See `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`.
+
+### Source paths rechecked
+
+- `Code.gs`: Project Controls registry config/CRUD, Team_Workload read/save/delete, Client Presentation scope/generation/public-token endpoints, PMO Snapshot scope/read/capture.
+- `index.html`: registry schema/forms/table rendering and Team_Workload form/table rendering.
+- `Presentation.html`: public deck rendering.
+- Tests: `client_presentation_public_sanitization.test.js`, `pmo_snapshot_scope.test.js`; current test inventory contains no dedicated Project Controls or Team_Workload CRUD contract suite.
+
+### Confirmed findings
+
+- Project Controls generic save does not enforce configured WBS references or full UI validation, and copies caller-supplied fields without a server-owned field allowlist.
+- Project Controls and Team_Workload save perform record lookup/ownership checks before permission authorization; deletes authorize before lookup.
+- Generic CRUD does not use Phase 10-style lock/compensation for audit failure; physical delete occurs before Audit_Logs write.
+- Team_Workload WBS links, allocation finite/integer/upper bounds, dates and status values are incompletely validated.
+- Registry and workload table renderers contain unescaped database-to-HTML interpolation; Repository URL is inserted into href. This is a static output-sink finding, not a demonstrated exploit.
+- Client Presentation sanitizer recursively strips rawMetrics and speaker/presenter notes; public read requires explicit PUBLISHED; current Presentation.html has no notes UI.
+- PMO Snapshot scope helper limits portfolio/blank snapshots to global viewers and project snapshots to visible Project IDs; Snapshot/Escalation audit records use their own IDs.
+- Remaining ancillary concerns: Client Presentation existing-header reconciliation, missing generation Audit_Logs entry, second-resolution Deck_ID uniqueness; Snapshot header reconciliation and append/audit partial-failure behavior.
+
+### Next concrete action
+
+Trace import/export/backup/restore and JSON snapshot readers/writers against all 421 fields. Then trace Weekly Reports/report builders/exports and PMO Digest/Snapshot consumers. Build the relationship matrix and remediation decision package before any code/schema change.
+
+No source code, schema, live Sheet, account/role, import/restore, public token, migration, deployment, merge, paid service or destructive test occurred.
+
