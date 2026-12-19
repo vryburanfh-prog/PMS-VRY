@@ -7636,44 +7636,6 @@ function apiArchiveProjectLocked_(projectId, archiveFlag, reason, restoreStatus)
 /**
  * Returns full Gantt dataset, saved baselines, and project weighting method.
  */
-function apiGetGanttAndBaselines(projectId) {
-  const ctx = assertPermission_('Gantt_Chart', 'view', projectId);
-  if (!projectId) throw new Error('Project_ID is required.');
-
-  const pid = String(projectId).trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found: ' + pid);
-
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
-
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
-
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
-  const progressMethod = normalizeProgressMethod_(project.Progress_Method);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
-  const orphanById = Object.create(null);
-  progressProjection.orphanTasks.forEach(function(item) {
-    orphanById[String(item.activityId || '')] = item;
-  });
-  const effectiveMainWbs = progressProjection.mainWbs.map(function(item) {
-    const id = String(item.Main_WBS_ID || '').trim();
-    return Object.assign({}, item, {
-      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod),
-      Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
-    });
-  });
-  const effectiveSubWbs = progressProjection.subWbs.map(function(item) {
-    const id = String(item.Sub_WBS_ID || '').trim();
-    return Object.assign({}, item, {
-      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod),
-      Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
-    });
-  });
-
-
 function apiCreateProjectBaseline(projectId, baselineName, remarks) {
   return withWbsExecutionMutationLock_(function () {
     return apiCreateProjectBaselineLocked_(projectId, baselineName, remarks);
