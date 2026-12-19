@@ -1436,3 +1436,15 @@ The complete inventory confirms source-level gaps and compatibility concerns, in
 
 **Next WP-SI02 action:** cross-consumer writer/reader trace for all 421 fields, including dynamic registry, import/export/backup/restore, JSON snapshots, report/export/client presentation, PMO digest/snapshot and manual/external consumers. Then complete relationship matrix and evidence-backed remediation decisions. WP-SI02 remains In Progress; no schema/header/API behavior change is authorized without separate explicit approval.
 
+## WP-SI02 cross-consumer audit — first focused pass (2026-12-19)
+
+Completed a source recheck of Project Controls, Team_Workload, Client Presentations and PMO Snapshots. Findings are documented in the field-contract files and coverage matrix.
+
+- Project Controls generic API does not enforce configured WBS relationships or UI field constraints, accepts caller fields outside the UI schema, performs existing-record lookup before authorization on save, and lacks a compensating audit-failure path.
+- Team_Workload has corresponding WBS, numeric/date/status validation and audit-failure gaps.
+- Registry and workload renderers have unescaped database-to-HTML sinks, including Repository URL href handling.
+- Client Presentation sanitizer/status gates and PMO Snapshot assignment-scope filtering/own-row audit IDs are verified by source tests; earlier preliminary exposure/scope findings are superseded.
+- Remaining ancillary risks include existing-header reconciliation, Client Presentation generation audit/ID collision, and Snapshot append/audit uncertainty.
+
+**Next:** trace import/export/backup/restore and JSON snapshot paths, then report builders/exports and PMO Digest/Snapshot consumers. Audit only; no remediation is authorized yet.
+
