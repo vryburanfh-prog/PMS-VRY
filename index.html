@@ -2181,7 +2181,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function setSubWbsExecutionModeUi_(taskBearing, taskCount) {
-      const ids = ['swbs-planned','swbs-actual','swbs-status','swbs-actual-start','swbs-actual-finish','swbs-remarks'];
+      const ids = ['swbs-planned','swbs-actual','swbs-status','swbs-actual-start','swbs-actual-finish','swbs-remarks','swbs-measurement-method','swbs-target-qty','swbs-actual-qty','swbs-uom'];
       ids.forEach(id => {
         const field = document.getElementById(id);
         if (field) field.disabled = Boolean(taskBearing);
@@ -2203,6 +2203,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       setWbsFormValue_('swbs-name', item.Task_Name);
       setWbsFormValue_('swbs-owner', item.Responsible_Person);
       setWbsFormValue_('swbs-weight', item.WBS_Weight);
+      setWbsFormValue_('swbs-measurement-method', item.Progress_Measurement_Method);
+      setWbsFormValue_('swbs-target-qty', item.Target_Quantity);
+      setWbsFormValue_('swbs-actual-qty', item.Actual_Quantity);
+      setWbsFormValue_('swbs-uom', item.Unit_Of_Measure);
       setWbsFormValue_('swbs-b-start', item.Baseline_Start_Date);
       setWbsFormValue_('swbs-b-end', item.Baseline_Finish_Date);
       setWbsFormValue_('swbs-dep-type', item.Dependency_Type || 'FS');
@@ -2235,6 +2239,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       setWbsFormValue_('act-name', item.Activity_Name);
       setWbsFormValue_('act-owner', item.Responsible_Person);
       setWbsFormValue_('act-weight', item.Activity_Weight);
+      setWbsFormValue_('act-measurement-method', item.Progress_Measurement_Method);
+      setWbsFormValue_('act-actual-qty', item.Actual_Quantity);
       setWbsFormValue_('act-target-qty', item.Target_Quantity);
       setWbsFormValue_('act-uom', item.Unit_Of_Measure);
       setWbsFormValue_('act-b-start', item.Baseline_Start_Date);
@@ -2310,6 +2316,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Task_Name: document.getElementById('swbs-name').value,
         Responsible_Person: document.getElementById('swbs-owner').value,
         WBS_Weight: document.getElementById('swbs-weight').value,
+        Progress_Measurement_Method: document.getElementById('swbs-measurement-method').value,
+        Target_Quantity: document.getElementById('swbs-target-qty').value,
+        Actual_Quantity: document.getElementById('swbs-actual-qty').value,
+        Unit_Of_Measure: document.getElementById('swbs-uom').value,
         Baseline_Start_Date: document.getElementById('swbs-b-start').value,
         Baseline_Finish_Date: document.getElementById('swbs-b-end').value,
         Dependency_Type: document.getElementById('swbs-dep-type').value,
@@ -2380,6 +2390,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Activity_Name: document.getElementById('act-name').value,
         Responsible_Person: document.getElementById('act-owner').value,
         Activity_Weight: document.getElementById('act-weight').value,
+        Progress_Measurement_Method: document.getElementById('act-measurement-method').value,
+        Actual_Quantity: document.getElementById('act-actual-qty').value,
         Target_Quantity: document.getElementById('act-target-qty').value,
         Unit_Of_Measure: document.getElementById('act-uom').value,
         Baseline_Start_Date: document.getElementById('act-b-start').value,
@@ -4517,6 +4529,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         document.getElementById('p8-log-status').value = log.Approval_Status || 'Submitted';
       }
       document.getElementById('p8-log-notes').value = log.Notes || '';
+      document.getElementById('p8-log-evidence').value = log.Evidence_Reference || '';
       document.getElementById('p8-log-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openProjectFormModal_('p8-log-form');
     }
@@ -4542,7 +4555,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Reported_Progress_Pct: document.getElementById('p8-log-pct').value,
         Submitted_By: document.getElementById('p8-log-by').value,
         Approval_Status: document.getElementById('p8-log-status')?.value || 'Submitted',
-        Notes: document.getElementById('p8-log-notes').value
+        Notes: document.getElementById('p8-log-notes').value,
+        Evidence_Reference: document.getElementById('p8-log-evidence').value
       };
       const applyToSchedule = Boolean(document.getElementById('p8-log-apply')?.checked);
 
