@@ -80,3 +80,12 @@ This document authorizes source-only adapter implementation and automated tests 
 ## 8. Source adapter implementation checkpoint — 2026-12-19
 
 The first source-only adapter slice is implemented in Code.gs and covered by tests/phase10_schema_adapter.test.js. It detects headers, normalizes the approved aliases, supports the legacy Financial identity column, rejects duplicate/conflicting identities, and fails closed for unsupported nonblank write fields. The updater receives only mapped fields, leaving untouched legacy columns unchanged. CI passed: Database Schema Regression #29/#30 and WBS Leaf Regression #113. This does not complete SI-D01: legacy UI behavior, reconciliation reporting, mixed/canonical CRUD matrix and downstream consumer parity remain open. The physical 28-tab / 421-header manifest and all workbook data remain unchanged.
+
+## SI-D01 schema-aware UI checkpoint — 2026-12-19 06:42 UTC
+
+- Added a server-side write-compatibility report for Procurement and Financial forms based on the actual physical headers. No headers are created or modified.
+- The module UI now displays a legacy-schema warning and hides create/edit forms and per-row Edit actions when the full form cannot be safely persisted. View and permitted Delete actions remain available. This prevents the UI from inviting writes that the adapter must reject.
+- Added regression assertions for canonical/legacy capability evaluation, warning display and hidden Edit actions. Database Schema Regression #31, #32 and #33 passed; WBS Leaf Regression #114, #115 and #116 passed. The latest validation commit is e6f695b245a4b0844619bb2070859196e10fa209.
+- This remains partial SI-D01 remediation. The legacy physical schema is intentionally read-only for full Phase 10 create/edit until a separately approved additive schema plan or a complete, semantically safe mapping exists. Read-only discrepancy reporting, mixed-schema conflict review, and broader consumer parity remain open.
+
+Verified repository checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, HEAD e6f695b245a4b0844619bb2070859196e10fa209 (2026-12-19T06:42:03Z), main 0f1439266b090af71eee4bc06fc8c67f4da7bce7, 976 ahead / 0 behind. Full branch pagination returned only main and the approved branch. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
