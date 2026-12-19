@@ -119,3 +119,19 @@ test('audit failure after serialization returns an explicit uncertain non-downlo
   assert.equal(Object.prototype.hasOwnProperty.call(result, 'csvContent'), false);
   assert.ok(f.events.indexOf('serialize') < f.events.indexOf('audit'));
 });
+
+test('permission denial is surfaced and never converted to an empty CSV or audited success', () => {
+  const f = fixture();
+  const denied = loadExport({
+    assertPermission_: () => { f.events.push('permission-denied'); throw new Error('Permission denied'); },
+    resolvePhase10PermCtx_: () => { f.events.push('phase10-permission-denied'); throw new Error('Permission denied'); },
+    isPhase12AdminCtx_: () => false,
+    resolvePhase12TabName_: key => key,
+    safePhase12Rows_: () => { f.events.push('read'); return []; },
+    convertRecordsToCsv_: () => { f.events.push('serialize'); return ''; },
+    writeAuditLog_: () => f.events.push('audit')
+  });
+  assert.throws(() => denied('workload', 'PRJ-1'), /Permission denied/);
+  assert.equal(f.events.includes('read'), false);
+  assert.equal(f.events.includes('audit'), false);
+});
