@@ -6456,7 +6456,7 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
 
   const alertData = (typeof apiGetAlertThresholdsData === 'function')
     ? apiGetAlertThresholdsData(pid, { maxAllocPct: maxAllocPct, budgetWarnPct: budgetWarnPct })
-    : { alerts: [], counts: { total: 0, high: 0, medium: 0, openProcurement: 0 } };
+    : { alerts: [], counts: { total: 0, high: 0, medium: 0, openProcurement: null, deliveryStatusAvailable: false } };
 
   const schedData = (typeof apiGetScheduleRiskData === 'function')
     ? apiGetScheduleRiskData(pid, { lookaheadDays: lookaheadDays })
@@ -6485,7 +6485,8 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
     '2. THRESHOLD & OPERATIONAL ALERTS (' + (aCounts.total || 0) + ')',
     '- High Severity: ' + (aCounts.high || 0) +
       ' | Budget Burn Warnings (>= ' + budgetWarnPct + '%): ' + (aCounts.medium || 0) +
-      ' | Open Procurement: ' + (aCounts.openProcurement || 0),
+      ' | Open Procurement: ' + (aCounts.deliveryStatusAvailable === false || aCounts.openProcurement === null || aCounts.openProcurement === undefined
+        ? 'Unavailable (no canonical Delivery_Status field)' : aCounts.openProcurement),
     '',
     '3. SCHEDULE & DEADLINE RISKS (Next ' + lookaheadDays + 'd: ' + (sCounts.total || 0) + ')',
     '- Overdue Items: ' + (sCounts.overdue || 0) + ' | Due Soon: ' + (sCounts.dueSoon || 0),
