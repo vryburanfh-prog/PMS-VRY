@@ -10,8 +10,9 @@
  * - This is a structural/header baseline, not yet a complete field-semantic
  *   contract. Types, requiredness, defaults, validation rules and formula
  *   expectations remain subject to WP-SI01 source/consumer audit.
- * - This file is used to create new blank templates and perform read-only
- *   diagnostics. It does not reconcile or mutate an existing database.
+ * - The internal blank-template builder is present for regression testing,
+ *   but the PMO Tools endpoint is gated while field/API contracts remain
+ *   inconsistent. Read-only diagnostics do not mutate existing databases.
  * - Escalations, PMO_Snapshots, and Client_Presentations are lazy-created by
  *   application code and are optional in an existing database until used.
  * - Roles and Import_Export_History are workbook-only tabs with no confirmed
@@ -21,6 +22,8 @@
 const PMS_DATABASE_SCHEMA_VERSION_ = 2;
 const PMS_DATABASE_SCHEMA_SOURCE_ = 'Sample workbook plus application-owned source headers';
 const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
+// Keep PMO Tools template creation blocked until all API/UI field contracts reconcile.
+var PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false;
 
 const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Users": ["User_ID","Email","Full_Name","Position","Department","Role_Name","Is_Active","Created_At","Updated_At","Assigned_Project_IDs"],
