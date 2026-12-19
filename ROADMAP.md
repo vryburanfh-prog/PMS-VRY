@@ -1506,3 +1506,8 @@ Implemented source-only controls include schema-v2 Schedule Risk mappings (Activ
 
 **Residual:** D10 remains partial because the existing 25-table import is not a full 28-tab restore. External/manual workbook consumer review and SI02-F20 (not in approved D01–D16) remain open/deferred. No live Sheets, trigger, email, backup, import, restore, Start Fresh, deployment or merge operation occurred.
 
+## WP-SI02 cross-suite CI gate closed — 2026-12-19
+
+Final source/mock reruns succeeded: WP-SI01 Consolidated Regression (50490145974), Project Progress and Client Presentation Security Regression (50490146021), and WP-SI02 Source Integrity Regression (50489830696). The earlier harness-only failures are resolved.
+
+WP-SI02 remains In Progress due to external/manual workbook consumer uncertainty, D10's incomplete 28-tab restore design, and deferred SI02-F20. These are explicit residual gates, not a reason to repeat the same CI run.
