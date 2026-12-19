@@ -869,3 +869,14 @@ The user asked to continue the recommended source-of-truth audit and specificall
 
 
 **Next concrete action:** continue WP-SI01 by mapping all database tabs, schema/header declarations, record builders, readers/writers and API consumers. Then trace the core WBS, schedule, progress, Progress Log, reporting and export paths. Keep the generator as an audit-only proposal until the complete field inventory and migration/failure-recovery impact are known.
+
+
+## WP-SI01 — correction and implementation handoff (2026-12-19)
+
+- Re-read current `Database.gs` on the approved branch. Confirmed `DB_CONFIG.TABS.MAIN_WBS = 'Module'`, `SUB_WBS = 'Activity'`, and `ACTIVITIES = 'Task'`. The earlier mismatch report was stale and is superseded.
+- The uploaded workbook has 29 tabs: all 25 configured tabs are present; four additional tabs are not currently configured: `Escalations`, `Client_Presentations`, `Roles`, and `Import_Export_History`.
+- Implemented provisional `DatabaseSchema.gs` manifest for the 25 configured tabs, a read-only validator helper, and updated `apiCreateDatabaseTemplateCopy()` to create blank templates from the manifest.
+- Commits: `9366819abb5cad4083f9cb2bb6f0561784792ba2`; `905a21123a2f1fd3abbc38191feb1ecb0d75d0d6`.
+- The manifest is header-only. Do not infer data types, requiredness, defaults, formulas, or business rules from the header list. Full reader/writer/API audit and migration/import impact remain pending.
+- No active database sheet or record was changed. No import, export, Start Fresh, template generation, runtime, browser, deployment, or production operation was executed.
+- Next: add automated tests for schema validation logic; map all 25 tabs to record builders, readers, writers, APIs, and migration behavior; investigate the four extra workbook tabs. Keep current import replacement behavior unchanged until a separately evidenced validation and recovery design is complete.
