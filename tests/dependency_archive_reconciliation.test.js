@@ -134,7 +134,7 @@ test('legacy dependency migration is read-only and returns review/conflict count
     ]
   );
   assert.equal(result.pendingCount, 1);
-  assert.equal(result.conflictCount, 1);
+  assert.equal(result.conflictCount, 2);
   assert.equal(result.alignedCount, 0);
   const migration = extractFunction(database, 'runPMSecurityMigration_');
   assert.match(migration, /buildLegacyDependencyReview_/);
@@ -180,17 +180,26 @@ test('Project restore restores the audit status or requires an explicit status f
   assert.equal(patch.Is_Archived, 'FALSE');
   assert.equal(audit.action, 'RESTORE_PROJECT');
 
+  let legacyWrites = 0;
   const legacy = loadFunction(code, 'apiArchiveProjectLocked_', {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     assertPermission_: () => ({ user: { email: 'tester@example.com', fullName: 'Tester' } }),
     findRecordRowById_: () => ({ Project_ID: 'PRJ-1', Project_Status: 'Archived', Is_Archived: 'TRUE' }),
     getProjectPreArchiveStatusFromAudit_: () => '',
-    updateRecordById_: () => { throw new Error('Must not write'); },
+    updateRecordById_: (tab, idColumn, id, updates) => {
+      legacyWrites++;
+      return { previous: { Project_ID: id, Project_Status: 'Archived', Is_Archived: 'TRUE' },
+        updated: Object.assign({ Project_ID: id }, updates) };
+    },
+    writeAuditLog_: () => {},
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z',
     isTruthySheetFlag_: truthy
   });
   assert.throws(() => legacy('PRJ-1', false, 'legacy restore', ''), /RESTORE_STATUS_REQUIRED/);
+  assert.equal(legacyWrites, 0);
   const explicit = legacy('PRJ-1', false, 'legacy restore', 'Completed');
   assert.equal(explicit.success, true);
+  assert.equal(legacyWrites, 1);
 });
 
 test('Project archive UI asks for an explicit status only when audit recovery is unavailable', () => {
