@@ -2976,3 +2976,59 @@ First-pass field inventory now covers **20 of 28 manifest tabs / 314 of 421 fiel
 Confirmed source-level findings for later remediation consideration: generic Project Controls save does not validate WBS references or enforce UI-required/enum/date/numeric rules; invalid Risk Probability/Impact falls back to 3; Team_Workload save does not validate WBS parent chains and accepts per-row allocation above 100; Project Controls/Team_Workload deletion is physical with Audit_Logs before-image. No code fix was implemented.
 
 Remaining: 8 tabs / 107 fields — Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots. WP-SI02 remains In Progress.
+
+## WP-SI02 complete first-pass field inventory — 2026-12-19
+
+**Current work package:** WP-SI02 — WBS & Database Structural Integrity.  
+**Status:** In Progress; first-pass field inventory complete, cross-consumer/relationship reconciliation open.
+
+### Repository control checkpoint before this documentation closeout
+
+- Approved branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Branch HEAD at inventory checkpoint: `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad` (2026-12-19T11:55:11Z).
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison: 1,398 ahead / 0 behind at that checkpoint.
+- Complete remote branch list: `main` and the approved development branch only; second page empty.
+- WP-SI01 Consolidated Source Regression #2: 223 passed / 0 failed at tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`.
+
+### First-pass field inventory — complete
+
+Six source-backed contract inventories cover all **28/28 schema-v2 manifest tabs and 421/421 fields**. Consolidated in `WP-SI02_FIELD_CONTRACT_COVERAGE_MATRIX.md`:
+
+| Inventory | Tabs | Fields |
+|---|---:|---:|
+| Projects + Module | 2 | 54 |
+| Activity + Task | 2 | 62 |
+| Schedule_Dependencies + Progress_Updates + Project_Baselines | 3 | 33 |
+| Users + Project_Assignments + Auth_Credentials + Auth_Sessions + Role_Permissions | 5 | 51 |
+| Milestones + Deliverables + Permits + Risks + Issues + Repository_Links + Approvals + Team_Workload | 8 | 114 |
+| Weekly_Reports + Procurement_Logistics + Financial_Monitoring + System_Settings + Audit_Logs + Escalations + Client_Presentations + PMO_Snapshots | 8 | 107 |
+| **Total** | **28** | **421** |
+
+Sample workbook parity: 27 shared tabs / 408 headers, exact ordered-header match, zero mismatches. Optional PMO_Snapshots is absent; Roles and Import_Export_History remain workbook-only/externally uncertain.
+
+### Findings to preserve
+
+- WBS direct Module→Task exception and orphan classification; Task blank Is_Archived is legacy-active.
+- Schedule_Dependencies is canonical; Task dependency fields are mirrors; Activity predecessor semantics remain unresolved.
+- Progress_Updates is evidence until approved application; baseline snapshots are historical and include archived WBS rows plus active dependencies.
+- Project_Assignments is current project scope; Users.Assigned_Project_IDs is legacy compatibility; paired assignment fields need precedence decisions.
+- Generic Project Controls API validation gaps and Risk Probability/Impact fallback to 3.
+- Team_Workload parent-chain validation gaps and per-row allocation >100 acceptance.
+- Weekly Report aliases and snapshot percentage validation.
+- SI-D01 Procurement/Financial no-guessing mapping; unmapped fields remain distinct.
+- Audit_Logs sensitive-field redaction and Escalation/Snapshot audit identity concerns.
+- Client Presentation public rawMetrics/presenter-notes exposure and blank-Status publication fail-open finding.
+- PMO snapshot portfolio-scope assignment filtering.
+- WBS_Hierarchy_Depth, Task.Actual_Duration, Task.Sub_Sub_WBS_ID, assignment aliases/pairs, Setting_Value and workbook-only/external fields remain compatibility/uncertain.
+
+All findings remain audit evidence, not approval for source/schema changes.
+
+### Next authoritative action
+
+Trace every field across current writers/readers, dynamic registries, import/export/backup/restore, JSON snapshots, report builders/exports, Weekly Reports, Client Presentation, PMO Digest/Snapshot and external/manual workbook use. Build the relationship matrix and then prepare an evidence-backed remediation decision package. Do not implement remediation during the inventory phase.
+
+### Boundaries
+
+No source/schema/header change, historical rewrite, live Sheet, Apps Script runtime/browser/identity test, import/restore, public token, migration, deployment, merge, paid service or destructive test occurred. No operational acceptance is claimed.
+
