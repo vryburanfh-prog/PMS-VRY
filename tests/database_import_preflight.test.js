@@ -1,0 +1,163 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+
+function extractFunction(source, name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing function ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 1, quote = '', escaped = false, line = false, block = false;
+  for (let i = open + 1; i < source.length; i++) {
+    const c = source[i], n = source[i + 1];
+    if (line) { if (c === '\n') line = false; continue; }
+    if (block) { if (c === '*' && n === '/') { block = false; i++; } continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (c === '/' && n === '/') { line = true; i++; continue; }
+    if (c === '/' && n === '*') { block = true; i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{') depth++;
+    if (c === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error('Unclosed function ' + name);
+}
+
+function loadFunction(source, name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(source, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+
+function loadConfig() {
+  const start = database.indexOf('const DB_CONFIG = {');
+  const end = database.indexOf('\n};', start);
+  const sandbox = {};
+  vm.createContext(sandbox);
+  new vm.Script(database.slice(start, end + 3) + '\nglobalThis.result = DB_CONFIG;').runInContext(sandbox);
+  return sandbox.result;
+}
+
+const DB_CONFIG = loadConfig();
+const schemaSource = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
+const schemaSandbox = {};
+vm.createContext(schemaSandbox);
+new vm.Script(schemaSource).runInContext(schemaSandbox);
+const schema = schemaSandbox.getPMSDatabaseSchema_();
+const tabs = Object.keys(DB_CONFIG.TABS).map(k => DB_CONFIG.TABS[k]);
+
+function sheet(name, headers, rows = [], failClear = false) {
+  const state = { name, headers: headers.slice(), rows: rows.map(r => r.slice()), clears: 0, writes: 0 };
+  return {
+    state,
+    getName: () => name,
+    getLastColumn: () => state.headers.length,
+    getLastRow: () => state.rows.length + 1,
+    getMaxRows: () => 1000,
+    getRange(r, c, nr, nc) {
+      const offset = r - 2;
+      return {
+        getDisplayValues: () => r === 1 ? [state.headers.slice(c - 1, c - 1 + nc)] : state.rows.slice(offset, offset + nr).map(x => x.slice(c - 1, c - 1 + nc)),
+        getValues: () => state.rows.slice(offset, offset + nr).map(x => x.slice(c - 1, c - 1 + nc)),
+        getFormulas: () => state.rows.slice(offset, offset + nr).map(() => Array(nc).fill('')),
+        clearContent: () => { state.clears++; state.rows = []; if (failClear) throw new Error('injected clear failure'); },
+        setValues: values => { state.writes++; state.rows = values.map(x => x.slice()); }
+      };
+    },
+    insertRowsAfter() {}
+  };
+}
+
+function workbook(id, opts = {}) {
+  const sheets = tabs.filter(n => n !== opts.omit).map(name => {
+    const h = schema.tabs.find(x => x.name === name).headers;
+    const first = h[0];
+    const rows = opts.populated ? [[ 'OLD-' + name, ...h.slice(1).map(() => '') ]] : [];
+    return sheet(name, h, rows, opts.failTab === name);
+  });
+  if (opts.extra) sheets.push(sheet(opts.extra, ['ID']));
+  return {
+    sheets, getId: () => id, getName: () => id,
+    getSheets: () => sheets,
+    getSheetByName: name => sheets.find(x => x.getName() === name) || null
+  };
+}
+
+function getPreflight(source, target) {
+  return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
+}
+
+test('read-only import preflight covers all configured tables and blocks missing coverage', () => {
+  const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
+  const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, true);
+  assert.equal(result.report.requiredTabCount, 25);
+  assert.equal(result.report.importedTabCount, 25);
+  assert.ok(result.report.excludedSourceTabs.includes('Roles'));
+  assert.ok(result.report.destinationExtraTabs.includes('Local_Notes'));
+  assert.equal(target.sheets.reduce((n, s) => n + s.state.clears + s.state.writes, 0), 0);
+  const missing = getPreflight(workbook('SOURCE-1234567890123456789012345', { omit: 'Projects' }), target);
+  assert.equal(missing.report.canImport, false);
+  assert.ok(missing.report.issues.some(x => x.code === 'MISSING_SOURCE_TAB'));
+});
+
+test('import preflight rejects duplicate primary IDs and broken WBS references', () => {
+  const source = workbook('SOURCE-1234567890123456789012345');
+  const projects = source.sheets.find(s => s.state.name === 'Projects');
+  projects.state.rows = [
+    ['PRJ-1', ...projects.state.headers.slice(1).map(() => '')],
+    ['PRJ-1', ...projects.state.headers.slice(1).map(() => '')]
+  ];
+  const task = source.sheets.find(s => s.state.name === 'Task');
+  const taskHeaders = task.state.headers;
+  task.state.rows = [taskHeaders.map(h => h === 'Activity_ID' ? 'TSK-1' : h === 'Project_ID' ? 'PRJ-1' : h === 'Main_WBS_ID' ? 'MISSING-MODULE' : h === 'Sub_WBS_ID' ? 'MISSING-ACTIVITY' : '')];
+  const report = getPreflight(source, workbook('TARGET-1234567890123456789012345')).report;
+  assert.equal(report.canImport, false);
+  assert.ok(report.issues.some(x => x.code === 'DUPLICATE_PRIMARY_KEY' && x.tab === 'Projects'));
+  assert.ok(report.issues.some(x => x.code === 'INVALID_TASK_MODULE'));
+  assert.ok(report.issues.some(x => x.code === 'INVALID_TASK_ACTIVITY'));
+});
+
+test('mid-import table failure returns uncertain state, backup and no-retry instruction', () => {
+  const source = workbook('SOURCE-1234567890123456789012345');
+  const target = workbook('TARGET-1234567890123456789012345', { populated: true, failTab: 'Projects' });
+  const events = [];
+  const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
+  const run = loadFunction(code, 'apiImportDatabaseFromGoogleSheet', {
+    DB_CONFIG,
+    assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
+    SpreadsheetApp: { openById: () => source },
+    getMasterSpreadsheet_: () => target,
+    getMasterSpreadsheetId_: () => target.getId(),
+    LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
+    DriveApp: { getFileById: () => ({ makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/backup' }; } }) },
+    Utilities: { formatDate: () => '20261219_000000', getUuid: () => 'OP-1' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    writeAuditLog_: (ctx, action) => events.push(action),
+    invalidateTableCache_: () => {},
+    buildDatabaseImportPreflight_: preflight
+  });
+  const result = run('SOURCE-1234567890123456789012345');
+  assert.equal(result.success, false);
+  assert.equal(result.uncertain, true);
+  assert.equal(result.attemptedTab, 'Projects');
+  assert.equal(result.backupId, 'BACKUP-1');
+  assert.ok(result.completedTabs.length > 0);
+  assert.ok(events.indexOf('backup') < events.indexOf('DATABASE_IMPORT_TABLE_STARTED'));
+  assert.ok(events.includes('DATABASE_IMPORT_PARTIAL_FAILURE'));
+  assert.equal(events.at(-1), 'unlock');
+  assert.match(result.message, /DO NOT RETRY/);
+});
+
+test('UI discloses exact table coverage, sensitive replacement and uncertain recovery', () => {
+  assert.match(html, /Exact table coverage:/);
+  assert.match(html, /credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs/);
+  assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);
+});
