@@ -7353,9 +7353,13 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   if (!project) throw new Error('Project not found.');
   var phase10Kind = (key === 'Procurement and Logistics' || key === 'Procurement & Logistics') ? 'procurement'
     : (key === 'Financial Monitoring' ? 'financials' : '');
-  var phase10Contract = phase10Kind ? getPhase10StorageContract_(phase10Kind) : null;
-  var rows = getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; })
-    .map(function(r) { return phase10Kind ? normalizePhase10Record_(phase10Kind, r, phase10Contract) : r; });
+  var rows = phase10Kind
+    ? withPhase10MutationLock_(function () {
+        var phase10Contract = getPhase10StorageContract_(phase10Kind);
+        return getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; })
+          .map(function(r) { return normalizePhase10Record_(phase10Kind, r, phase10Contract); });
+      })
+    : getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; });
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
       var owner = String(r.Submitted_By_Email || '').trim().toLowerCase();
