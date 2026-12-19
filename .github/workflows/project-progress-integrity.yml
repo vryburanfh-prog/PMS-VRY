@@ -1,0 +1,32 @@
+name: Project Progress Integrity Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "Code.gs"
+      - "Database.gs"
+      - "index.html"
+      - "tests/project_progress_integrity.test.js"
+      - ".github/workflows/project-progress-integrity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  project-progress-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dependency-free project progress integrity tests
+        run: node --test tests/project_progress_integrity.test.js
