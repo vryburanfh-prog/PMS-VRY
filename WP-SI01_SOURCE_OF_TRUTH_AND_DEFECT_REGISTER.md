@@ -151,3 +151,7 @@ WP-SI01 is **not ready to close** until:
 7. Current schema version 2 tests have fresh CI evidence, or an explicit reason/approval to defer.
 8. Final WP-SI01 exit decision is recorded; WP-SI02 must not start before that decision.
 
+
+## CI evidence update — 2026-12-19
+
+SI-U10 is resolved for source-level schema regression: Database Schema Regression run #23 (ID `50433255326`) at tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0` passed **8 tests / 0 failures**. The current manifest, test file and workflow file have identical Git blob SHAs to that tested checkout. This does not replace runtime/live Sheets acceptance and is not a fresh CI execution on documentation-only HEAD. Update SI-U10 from CI pending to CI verified.
