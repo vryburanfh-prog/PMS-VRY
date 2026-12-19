@@ -1,4 +1,4 @@
-name: Project Progress Integrity Regression
+name: Project Progress and Client Presentation Security Regression
 
 on:
   push:
@@ -8,7 +8,9 @@ on:
       - "Code.gs"
       - "Database.gs"
       - "index.html"
+      - "Presentation.html"
       - "tests/project_progress_integrity.test.js"
+      - "tests/client_presentation_public_sanitization.test.js"
       - ".github/workflows/project-progress-integrity.yml"
   workflow_dispatch:
 
@@ -28,5 +30,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Run dependency-free project progress integrity tests
-        run: node --test tests/project_progress_integrity.test.js
+      - name: Run dependency-free project progress and public presentation security tests
+        run: node --test tests/project_progress_integrity.test.js tests/client_presentation_public_sanitization.test.js
