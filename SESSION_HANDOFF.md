@@ -1088,3 +1088,8 @@ The latest Security.gs / Code.gs pass found a source-level permission-consumer i
 ### Progress Log / WBS flow checkpoint
 
 Progress Log submission is evidence-only; approval is a separate permission-gated decision; application of an Approved log is separately requested; then the WBS engine recalculates parent and Project progress. The Task/Activity target and parent chain are validated, Activity-only logs are leaf-only, and Audit_Logs provides duplicate/stale snapshot guards. The roll-up supports standard quantity/duration/weight methods and strict manual allocations. Partial failure breadcrumbs exist but do not provide cross-sheet atomicity or automatic rollback. Full trace is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
+
+
+### Gantt / baseline / dependency trace
+
+Gantt uses current WBS records and active Schedule_Dependencies. Saved baselines are immutable revisioned snapshots used for baseline date comparison only. Task predecessor fields and Schedule_Dependencies are both persisted; the Task save path synchronizes them, but partial multi-write failure can leave them divergent. Stage-aware audit captures the Task/dependency state; a controlled reconciliation procedure remains to be designed.
