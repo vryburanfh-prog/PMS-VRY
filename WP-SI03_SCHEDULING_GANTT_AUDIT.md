@@ -178,3 +178,13 @@ Continue SI03-A/SI03-B by tracing the full date/duration writer surface, date/ti
 | ID | Finding | Risk / next verification | Status |
 |---|---|---|---|
 | SI03-G15 | Import/restore preflight checks WBS schedule dates individually and numeric durations for finiteness, but does not enforce WBS date-pair order or nonnegative durations; dependency lag preflight accepts decimals while projection rejects them. | Define date-pair and duration validation semantics; align Task save, import/restore and read projection. | Confirmed source-level validation parity gap |
+### 8.12 Project-level date persistence and overview projection
+
+- Project creation defaults Forecast_Completion_Date to Contract_Completion_Date when the forecast is blank. Project update accepts Contract_Start_Date, Contract_Completion_Date, Actual_Start_Date, Forecast_Completion_Date and Actual_Completion_Date independently, but the create fallback can initially conflate contract and forecast dates.
+- Project Overview returns Contract_Start_Date, Contract_Completion_Date and Forecast_Completion_Date, but the inspected response projection does not include Project Actual_Start_Date or Actual_Completion_Date even though both fields exist in the schema and Project update allowlist.
+- Client Presentation project fact packet likewise includes contract start, contract finish and forecast finish, but not Project actual start/completion dates. Whether actual project dates should be included is a reporting/business decision, not an automatic source fix.
+
+| ID | Finding | Risk / next verification | Status |
+|---|---|---|---|
+| SI03-G16 | Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. | Confirm whether forecast should remain distinct/blank until explicitly estimated; trace Project form defaults and update behavior. | Confirmed source behavior; semantics open |
+| SI03-G17 | Project Overview and Client Presentation project fact packet omit schema-defined Project Actual_Start_Date and Actual_Completion_Date. | Determine whether these dates are intentionally excluded or are reporting omissions. | Confirmed response projection gap |
