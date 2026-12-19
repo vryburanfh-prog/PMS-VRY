@@ -328,3 +328,11 @@ Activity-only progress is accepted only while no active Tasks exist. If Tasks ex
 The roll-up engine supports the configured standard methods and strict manually approved immediate-child allocations. Standard methods use quantity, duration or WBS weight basis with the existing minimum-weight fallback; manual weights must total 100% at each applicable sibling group and are never auto-normalized. Project-level planned/actual values are stored on Projects and are the Executive Dashboard's progress source, not latest Progress Log snapshots.
 
 Partial failures are explicitly audited at save, review, target update, roll-up and final application-audit stages. These controls provide reconciliation breadcrumbs but not a transaction across Progress_Updates, execution rows, parent WBS rows, Projects and Audit_Logs. A failed final APPLY_PROGRESS_LOG audit after successful target/roll-up writes leaves an uncertain idempotency marker state that must be reconciled before retry. No live execution was performed.
+
+
+## 19. Gantt, baseline and dependency contract — 2026-12-19
+
+- Project_Baselines API writer uses all eight manifest headers. Baseline capture requires WBS_Schedule.approve and appends revisioned Snapshot_JSON with WBS rows and active dependency records. Gantt reads the snapshot for baseline date comparison only; current WBS progress remains the live authoritative record. Archived WBS rows are included in the snapshot but excluded from current Gantt display.
+- Schedule_Dependencies Task-save writer uses all 12 manifest fields. Task rows also persist predecessor/type/lag fields, while the separate dependency table is the source used by Gantt dependency display, dependency table and print/export. The normal Task-save path synchronizes the two representations and preserves removed links as inactive history.
+- Task row, dependency synchronization, roll-up and transition audit are separate writes under a script lock, with partial-failure audit and related dependency snapshot. The lock is not a transaction; a partial failure can leave Task embedded predecessor fields and Gantt dependency rows inconsistent until reconciled.
+- Gantt quick edits validate the active Task parent chain and call the same project roll-up engine. Saved baseline selection substitutes baseline dates; it does not calculate progress.
