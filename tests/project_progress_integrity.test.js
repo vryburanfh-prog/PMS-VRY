@@ -450,3 +450,31 @@ test('PMO snapshot preserves unavailable committed values and reports them as un
 test('Core Apps Script source parses after Financial committed aggregation changes', () => {
   assert.doesNotThrow(() => new vm.Script(code, { filename: 'Code.gs' }));
 });
+
+
+test('Snapshot capture persists unavailable committed value as blank/null, not zero', () => {
+  let appended = null;
+  const headers = ['Snapshot_ID', 'Project_ID', 'Label', 'Captured_By', 'Captured_At', 'Total_Budget',
+    'Total_Committed', 'Total_Actual', 'Budget_Variance', 'Open_Escalations', 'Overdue_Items', 'High_Alerts', 'Notes'];
+  const sheet = {
+    getLastColumn: () => headers.length,
+    getRange: () => ({ getValues: () => [headers] }),
+    appendRow: row => { appended = row; }
+  };
+  const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
+    assertPrivilegedManagementRole_: () => ({}),
+    assertPermission_: () => ({ userEmail: 'admin@example.test' }),
+    computePhase19CurrentMetrics_: () => ({
+      totalBudget: 100, totalCommitted: null, totalActual: 50, budgetVariance: 50,
+      openEscalations: 0, overdueItems: 0, highAlerts: 0
+    }),
+    ensurePhase19Sheet_: () => sheet,
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    Utilities: { formatDate: () => '2026-12-19 10:00' },
+    writeAuditLog_: () => {},
+    apiGetSnapshotsAndTemplatesData: () => ({ success: true })
+  });
+  capture({ Project_ID: 'PRJ-1', Label: 'No committed field' }, '');
+  assert.ok(Array.isArray(appended));
+  assert.equal(appended[headers.indexOf('Total_Committed')], null);
+});
