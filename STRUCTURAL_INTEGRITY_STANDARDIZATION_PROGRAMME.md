@@ -448,3 +448,10 @@ SI-D04 is source-level complete. Weekly Report writes use canonical fields only;
 Passing CI at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`: Weekly Report Contract #5 5/5; WBS Leaf #189 95/95; WBS Consumer Parity #8 102/102; Project Progress Integrity #33 11/11; Database Schema #109 48/48; Composite Permission #27 15/15.
 
 WP-SI01 remains In Progress. Remaining findings are SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12 (0 Critical, 0 High, 5 Medium, 0 Low). Next approved slice: SI-D05 and SI-D06 together.
+
+## SI-D07 closeout — 2026-12-19
+
+SI-D07 is source-level complete. The import workflow has strict 25-table read-only preflight, explicit exclusions, full pre-mutation backup, sequential per-table journaling, uncertain-state reporting and a controlled operator recovery route. Standard Google Sheets ID parsing was corrected. Regression #5 passed 9/9, including injected failure at every table boundary and audit failure stages. Dedicated evidence is in `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+WP-SI01 remains In Progress. SI-D08 and SI-D12 remain open (both Medium); SI-D12 is the next item in the approved Section 4 sequence. SI-D08 must still be explicitly dispositioned before WP-SI01 exit. Live Sheets/runtime/browser acceptance remains reserved for the user.
+
