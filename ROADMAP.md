@@ -1004,3 +1004,8 @@ Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High
 ## Decision and recovery proposal added — 2026-12-19
 
 Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-D01–SI-D13, canonical field/identity mapping, progress ownership, module permission enforcement, dependency/import/archive recovery, snapshot correctness, regression evidence and WP-SI01 exit criteria. It is explicitly **not approved for implementation** and authorizes no schema/data/source change. Use it as the next review artifact; resolve remaining decisions and approval boundaries before WP-SI01 closure.
+
+
+## SI-D13 authorization coverage expansion — 2026-12-19
+
+The 79-entry API guard inventory was reviewed, including custom auth/page/admin/transfer guards and WBS locked-wrapper delegation. No additional endpoint was found with no authorization mechanism. SI-D13's composite surface now includes Project Reference Names, Project Overview, Portfolio KPI aggregation, Client Presentation options/generation, Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work. A proposed endpoint matrix in `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` separates source details, aggregate-only KPIs, reference labels and external disclosure. No new defect ID/count; runtime/role verification remains pending.
