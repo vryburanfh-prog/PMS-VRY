@@ -1639,3 +1639,33 @@ Proceed with **SI-D07 only**: import preflight, explicit table coverage, uncerta
 
 No live Sheets/runtime/browser acceptance, physical schema migration, historical rewrite, role grant, import execution, deployment, merge, paid service or destructive test. Do not claim live acceptance from source-level CI.
 
+## Latest continuation checkpoint — SI-D07 complete (2026-12-19 10:43 UTC)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create another branch, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live accounts/roles, or run destructive tests.
+
+### Mandatory before the next step
+1. Re-read the complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, and the SI-D01 through SI-D07 evidence files plus SI-D09/SI-D10/SI-D11.
+3. Verify all remote branches (including pagination), current branch HEAD/date, `main` HEAD, branch comparison and open PRs. The checkpoint below may have advanced after documentation commits.
+4. Inspect current snapshot calculation source, finance aggregation source and tests before editing.
+
+### Programme position
+- WP-SI01: In Progress.
+- Source-level complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D07, SI-D09, SI-D10, SI-D11 and SI-D13.
+- SI-D14: closed as source permission-key mismatch.
+- Remaining: SI-D08 and SI-D12 (both Medium).
+- SI-D08's dependency on SI-D01 is resolved; committed-cost aggregation remains incomplete.
+
+### Latest source/test checkpoint
+- HEAD: `7017fa3f0e700bb063e22a04b335e46a33e81b09`.
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Comparison before documentation update: 1,275 ahead / 0 behind.
+- Import Preflight/Recovery #5: 9/9.
+- Seven existing regression suites passed at source correction: Database Schema 49/49; Composite Permission 16/16; WBS Leaf 95/95; WBS Consumer Parity 103/103; Project Progress Integrity 12/12; Weekly Report Contract 5/5; Dependency and Archive Recovery 9/9.
+
+### Next concrete action
+Proceed with **SI-D12 only**, following Section 4, step 7 of the approved recovery plan: remove the project-zero-to-portfolio fallback while preserving legitimate project zero values; distinguish a missing project row from a valid zero-value project; add regression coverage. SI-D08 remains open and must receive a documented disposition before WP-SI01 exit. Do not silently mark it complete or skip the consolidated source regression.
+
+### Important boundaries
+No live Sheets import/restore, Apps Script runtime/browser/identity acceptance, physical schema migration, historical rewrite, deployment, merge, paid service or destructive test. A backup copy is a recovery source, not proof of rollback. Keep all live acceptance reserved for the user.
+
