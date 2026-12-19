@@ -18,6 +18,7 @@ on:
       - "tests/weekly_report_contract.test.js"
       - "tests/dependency_archive_reconciliation.test.js"
       - "tests/database_import_preflight.test.js"
+      - "tests/user_admin_mutation_integrity.test.js"
       - ".github/workflows/wp-si01-consolidated-regression.yml"
   workflow_dispatch:
 
@@ -48,4 +49,5 @@ jobs:
             tests/project_progress_integrity.test.js \
             tests/weekly_report_contract.test.js \
             tests/dependency_archive_reconciliation.test.js \
-            tests/database_import_preflight.test.js
+            tests/database_import_preflight.test.js \
+            tests/user_admin_mutation_integrity.test.js
