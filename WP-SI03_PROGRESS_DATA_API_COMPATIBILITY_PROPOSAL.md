@@ -1,6 +1,6 @@
-# WP-SI03 — Progress Data/API Compatibility Contract Proposal
+# WP-SI03 — Progress Data/API Compatibility Contract Proposal (Superseded Working Draft)
 
-**Status:** Proposed technical contract; no application schema/source change authorized by this document  
+**Status:** Superseded by `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`; retained as working history only  
 **Date:** 2026-12-19  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Governing policy:** `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`  
