@@ -368,3 +368,11 @@ No dedicated Schedule Risk field-mapping/Task-inclusion test or safe-reader unav
 
 No source changes or live operations were performed. Next WP-SI02 step: consolidate all findings into a defect-to-field-to-consumer register and draft decisions; do not implement before approval.
 
+## 19. Consolidated defect-to-field-to-consumer register — 2026-12-19
+
+Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, consolidating 20 provisional source findings, affected fields/tables, consumer endpoints, priority, proposed response and explicit decision boundaries.
+
+Priority findings include: Schedule Risk date/status mapping and missing Task source; silent read-error-to-empty aggregate readers; Project Controls field allowlist/WBS validation and HTML output sinks; digest dispatch bypass; Start Fresh partial-failure recovery; import/restore scope; Progress-to-WBS permission; Weekly Report export/validation parity; Procurement status semantics; ancillary snapshot/audit recovery; audit redaction and compatibility field precedence.
+
+Controls verified and superseded preliminary findings are separately recorded. WP-SI02 remains In Progress; no remediation was implemented or implicitly approved.
+
