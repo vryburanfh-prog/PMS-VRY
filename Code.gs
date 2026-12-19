@@ -2115,9 +2115,14 @@ function apiSaveSubWbsLocked_(payload) {
       throw saveError;
     }
   }
-  let rollSummary;
+  const projectPolicy = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', record.Project_ID);
+  const projectRollupBasis = getProjectRollupWeightBasis_(projectPolicy);
+  const projectProgressMethod = normalizeProgressMethod_(projectPolicy && projectPolicy.Progress_Method);
+  const manualWeighting = projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
+    (projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && projectProgressMethod === 'Manually Approved WBS Weights');
+  let rollSummary = null;
   try {
-    rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+    if (!(weightChanged && manualWeighting)) rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
   } catch (rollupError) {
     try {
       writeAuditLog_(ctx, 'SUB_WBS_ROLLUP_FAILED', 'WBS_Schedule', record.Sub_WBS_ID,
@@ -2128,8 +2133,10 @@ function apiSaveSubWbsLocked_(payload) {
     throw rollupError;
   }
   const baselineCapture = weightChanged
-    ? captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Activity', record.Sub_WBS_ID,
-        existing, record, 'Approved Activity WBS weight change')
+    ? (manualWeighting
+      ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false }
+      : captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Activity', record.Sub_WBS_ID,
+          existing, record, 'Approved Activity WBS weight change'))
     : null;
   return { success: true, subWbs: record, rollSummary: rollSummary, reparentedTaskCount: isReparent ? childTasks.length : 0, baselineCapture: baselineCapture };
 }
@@ -2520,8 +2527,16 @@ function apiSaveActivityLocked_(payload) {
     }
     failureFlags.dependencySyncCompleted = true;
     persistenceStage = 'PROJECT_ROLLUP';
-    const rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
-    failureFlags.rollupCompleted = true;
+    const projectPolicy = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', record.Project_ID);
+    const projectRollupBasis = getProjectRollupWeightBasis_(projectPolicy);
+    const projectProgressMethod = normalizeProgressMethod_(projectPolicy && projectPolicy.Progress_Method);
+    const manualWeighting = projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
+      (projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && projectProgressMethod === 'Manually Approved WBS Weights');
+    let rollSummary = null;
+    if (!(weightChanged && manualWeighting)) {
+      rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+      failureFlags.rollupCompleted = true;
+    }
     persistenceStage = 'EXECUTION_MODE_TRANSITION_AUDIT';
     failureFlags.executionModeTransitionAuditStarted = true;
     affectedExecutionSubIds.forEach(function (subId) {
@@ -2531,8 +2546,10 @@ function apiSaveActivityLocked_(payload) {
     });
     failureFlags.executionModeTransitionAuditCompleted = true;
     const baselineCapture = weightChanged
-      ? captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Task', record.Activity_ID,
-          existing, record, 'Approved Task Activity_Weight change')
+      ? (manualWeighting
+        ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false }
+        : captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Task', record.Activity_ID,
+            existing, record, 'Approved Task Activity_Weight change'))
       : null;
     return { success: true, activity: record, rollSummary: rollSummary, baselineCapture: baselineCapture };
   } catch (saveError) {
