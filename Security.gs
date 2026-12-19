@@ -12,7 +12,7 @@ const SYSTEM_MODULES = [
   'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository',
   'Weekly_Reports', 'Team_Workload', 'Approvals',
   'Procurement_Logistics', 'Financial_Monitoring', 'Excel_Import_Export',
-  'Users_Admin', 'Audit_Logs'
+  'Users_Admin', 'Audit_Logs', 'Client_Presentation_Export'
 ];
 
 const REQUIRED_SYSTEM_ROLES = [
@@ -89,6 +89,11 @@ function getRolePermissionCeiling_(roleName, moduleName) {
   const role = normalizeRoleName_(roleName);
   const mod = String(moduleName || '').trim();
   const no = { view: false, create: false, edit: false, delete: false, approve: false, import: false, export: false };
+  if (mod === 'Client_Presentation_Export') {
+    return isPrivilegedProjectRole_(role)
+      ? { view: true, create: false, edit: false, delete: false, approve: false, import: false, export: true }
+      : no;
+  }
   const full = { view: true, create: true, edit: true, delete: true, approve: true, import: true, export: true };
   const view = { view: true, create: false, edit: false, delete: false, approve: false, import: false, export: false };
 
@@ -171,7 +176,9 @@ function getEffectiveRolePermissions_(roleName, configuredRows) {
       const field = 'Can_' + action.charAt(0).toUpperCase() + action.slice(1);
       // Missing database rows inherit the conservative server-side role policy.
       // Existing rows can reduce access but cannot grant access above the ceiling.
-      const configuredValue = role === 'Administrator' ? true : (row ? isTruthySheetFlag_(row[field]) : true);
+      const configuredValue = moduleName === 'Client_Presentation_Export'
+        ? Boolean(row && isTruthySheetFlag_(row[field]))
+        : (role === 'Administrator' ? true : (row ? isTruthySheetFlag_(row[field]) : true));
       permissions[action] = Boolean(ceiling[action] && configuredValue);
     });
     effective[moduleName] = permissions;
@@ -201,7 +208,10 @@ function seedDefaultPermissions_() {
   REQUIRED_SYSTEM_ROLES.forEach(function (role) {
     SYSTEM_MODULES.forEach(function (moduleName) {
       const key = role + '|' + moduleName;
-      const p = getRolePermissionCeiling_(role, moduleName);
+      const ceiling = getRolePermissionCeiling_(role, moduleName);
+      const p = moduleName === 'Client_Presentation_Export'
+        ? { view: false, create: false, edit: false, delete: false, approve: false, import: false, export: false }
+        : ceiling;
       const patch = {
         Role_Name: role, Module_Name: moduleName,
         Can_View: p.view, Can_Create: p.create, Can_Edit: p.edit,
@@ -547,7 +557,9 @@ function assertAdministrator_(ctx) {
 function assertProjectAssignment_(ctx, projectId) {
   const pid = String(projectId || '').trim();
   if (!pid) throw new Error('Project_ID is required for this operation.');
-  if (ctx.isAdmin) return ctx;
+  // Client presentation is an external-disclosure action: even Administrators
+  // require an explicit Role_Permissions grant for this dedicated module.
+  if (ctx.isAdmin && moduleKey !== 'Client_Presentation_Export') return ctx;
   if (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1) {
     throw new Error('Project access denied: you are not assigned to this project.');
   }
