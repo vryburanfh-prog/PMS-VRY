@@ -389,3 +389,31 @@ No source behavior, header, live Sheet, or production data was changed. The find
 ### Regression coverage found in source
 
 The current WBS regression suite includes source/extracted-function tests for evidence-only submission, approval gating, leaf-only Activity logs, exact parent references, duplicate/stale guards, quantity treatment, strict manual allocations, weighted method results, leaf snapshot retention after final Task archive, and executive progress reading the Project WBS roll-up. This is source-level deterministic test coverage, not Apps Script runtime or live Sheets evidence. No test was run in this continuation.
+
+
+## Gantt, baseline and schedule-dependency source-of-truth trace — 2026-12-19
+
+### Gantt read and edit path
+
+- `apiGetGanttAndBaselines()` reads active Module, Activity and Task rows from the same configured WBS tables, active Schedule_Dependencies, and Project_Baselines ordered by descending Revision_Number.
+- Gantt row dates/progress/status are projected from those WBS records. Selecting a saved baseline parses its Snapshot_JSON and substitutes the saved baseline start/finish dates for matching IDs; it does not replace current progress/status or calculate a second progress roll-up.
+- Quick Gantt Task edits call `apiQuickUpdateGanttActivity()`, validate the Task and active parent Module/Activity chain, write the Task schedule/progress fields, then call the authoritative `recalculateProjectProgressEngine_()`. Leaf Activity progress has a separate controlled endpoint.
+- Executive Dashboard reads the Project's stored Overall_Actual_Progress. Gantt and Project Overview read the WBS/Project stored values. The Gantt does not derive an independent Project progress total.
+
+### Baseline contract
+
+- Baseline capture is protected by `WBS_Schedule.approve`, uses a script lock, calculates next revision as max existing revision + 1, and appends an immutable `Project_Baselines` row containing Baseline_ID, Project_ID, Revision_Number, Baseline_Name, Approved_By, Approved_Date, Snapshot_JSON and Remarks. All eight fields match the current manifest.
+- Snapshot_JSON contains capture timestamp, Module rows, Activity rows, Task rows and active Schedule_Dependencies. The capture currently reads all WBS rows for the Project without filtering archived rows; Gantt's current display filters archived WBS rows and uses the snapshot only for baseline date comparison. This distinction is recorded as snapshot scope, not automatically classified as a defect.
+- Baseline creation and its audit are separate writes. A partial-failure audit records whether insertion and audit completed; it instructs operators to inspect Baseline_ID/revision before retry. No automatic delete/rollback is performed.
+- The Gantt baseline selector changes the date comparison snapshot; no baseline restore/rebase operation was found in the reviewed UI path.
+
+### Schedule_Dependencies contract and duplicate representation
+
+- Task save writes predecessor fields (`Predecessor_ID`, `Dependency_Type`, `Lag_Or_Lead_Days`) into the Task row and separately synchronizes the corresponding active Schedule_Dependencies row. Existing active successor links not matching the selected predecessor are set inactive; a matching row is updated; otherwise a new Dependency_ID row is inserted. Removed links remain as inactive history.
+- The Schedule_Dependencies writer uses all 12 manifest fields. Gantt dependency rendering, dependency table and hierarchy print/export read the separate Schedule_Dependencies collection; the Task edit form is populated from the embedded Task predecessor fields.
+- Thus the predecessor relationship is represented in both the Task row and Schedule_Dependencies. The normal save path attempts to keep them aligned, but the sequence is not transactional. Task persistence, dependency updates, roll-up and execution-mode transition audits have a stage-aware partial-failure record containing the Task and dependency snapshot.
+- A failure between Task write and dependency synchronization can temporarily leave the edit form and Gantt dependency view inconsistent. No general-purpose repair/reconciliation endpoint was identified in the reviewed path; a controlled reconciliation procedure belongs in the WP-SI01 mutation/recovery map.
+
+### Current contract disposition
+
+Project_Baselines and Schedule_Dependencies record builders match their manifest headers. Gantt and Project Overview consume the authoritative WBS records and Project roll-up; Progress Logs remain evidence until separately approved/applied. Remaining work is to finish the all-consumer calculation map and the controlled recovery procedure for dual-written dependencies and multi-stage WBS operations.
