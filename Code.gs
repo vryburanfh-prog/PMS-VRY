@@ -5569,9 +5569,16 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   const totBudget = hasFinancialAccess ? projectRows.reduce((s, r) => s + (Number(r.Budget_Amount) || 0), 0) : null;
   const totActual = hasFinancialAccess ? projectRows.reduce((s, r) => s + (Number(r.Actual_Spend) || 0), 0) : null;
   const totVar = hasFinancialAccess ? (totBudget - totActual).toFixed(2) : null;
+  const hasCommittedAccess = hasFinancialAccess && projectRows.every(r => r.Committed_Available === true);
+  const totCommitted = hasCommittedAccess
+    ? projectRows.reduce((sum, r) => sum + (Number(r.Committed_Amount) || 0), 0)
+    : null;
   lines.push('Portfolio Budget vs. Actual: ' + (hasFinancialAccess
     ? totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')'
     : 'Restricted (Financial_Monitoring.view required)'));
+  lines.push('Portfolio Committed: ' + (!hasFinancialAccess
+    ? 'Restricted (Financial_Monitoring.view required)'
+    : (hasCommittedAccess ? totCommitted.toFixed(2) : 'Unavailable (Committed_Amount / Committed_Cost not present or conflicting)')));
   lines.push('Over-Allocated Team Members (>100%): ' + overallocatedPeople.length);
   lines.push('');
 
@@ -5581,6 +5588,9 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
     lines.push('- Budget / Actual / Variance: ' + (focusProject.Budget_Amount === null
       ? 'Restricted (Financial_Monitoring.view required)'
       : focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + focusProject.Burn_Pct + '% burn)'));
+    lines.push('- Committed: ' + (focusProject.Budget_Amount === null
+      ? 'Restricted (Financial_Monitoring.view required)'
+      : (focusProject.Committed_Available ? Number(focusProject.Committed_Amount).toFixed(2) : 'Unavailable')));
     lines.push('- Procurement Items: ' + (focusProject.Procurement_Count === null ? 'Restricted' : focusProject.Procurement_Count) +
       ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
     lines.push('- Over-Allocated Resources on Project: ' + focusProject.Overallocated_Resources);
@@ -5590,7 +5600,9 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   lines.push('PORTFOLIO BREAKDOWN:');
   projectRows.forEach(r => {
     const spendText = r.Budget_Amount === null ? 'Spend: Restricted' : 'Spend: ' + r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2);
-    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | ' + spendText + ' | Over-Alloc: ' + r.Overallocated_Resources);
+    const committedText = r.Budget_Amount === null ? 'Committed: Restricted' :
+      (r.Committed_Available ? 'Committed: ' + Number(r.Committed_Amount).toFixed(2) : 'Committed: Unavailable');
+    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | ' + spendText + ' | ' + committedText + ' | Over-Alloc: ' + r.Overallocated_Resources);
   });
 
   if (overallocatedPeople.length) {
@@ -6243,8 +6255,10 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
     '',
     '1. PORTFOLIO & FINANCIAL SNAPSHOT',
     '- Accessible Projects: ' + (eSum.visibleProjectsCount || 0),
-    '- Budget / Actual / Variance: ' +
+    '- Budget / Committed / Actual / Variance: ' +
       Number(eSum.portfolioBudget || 0).toFixed(2) + ' / ' +
+      (eSum.committedAvailable === false || eSum.portfolioCommitted === null || eSum.portfolioCommitted === undefined
+        ? 'Unavailable' : Number(eSum.portfolioCommitted).toFixed(2)) + ' / ' +
       Number(eSum.portfolioActual || 0).toFixed(2) + ' / ' +
       Number(eSum.portfolioVariance || 0).toFixed(2),
     '- Over-Allocated Team Members (> ' + maxAllocPct + '%): ' + (eSum.overallocatedCount || 0),
