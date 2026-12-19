@@ -819,6 +819,10 @@ function apiCreateProject(payload) {
   const ctx = assertPermission_('Projects', 'create', null);
   payload = payload || {};
   assertNoProjectProgressOverrides_(payload, 'Project creation');
+  const requestedProgressMethod = assertValidProgressMethod_(payload.Progress_Method);
+  if (requestedProgressMethod !== 'Approved Activity Weights') {
+    assertPermission_('WBS_Schedule', 'edit', null);
+  }
 
   const projectName = String(payload.Project_Name || '').trim();
   const client = String(payload.Client || '').trim();
@@ -855,7 +859,7 @@ function apiCreateProject(payload) {
     Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
     Forecast_Completion_Date: String(payload.Forecast_Completion_Date || payload.Contract_Completion_Date || '').trim(),
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
-    Progress_Method: assertValidProgressMethod_(payload.Progress_Method),
+    Progress_Method: requestedProgressMethod,
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
     Overall_Planned_Progress: Number(payload.Overall_Planned_Progress) || 0,
     Overall_Actual_Progress: Number(payload.Overall_Actual_Progress) || 0,
