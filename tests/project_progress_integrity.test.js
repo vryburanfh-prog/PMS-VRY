@@ -435,6 +435,14 @@ test('PMO snapshot preserves unavailable committed values and reports them as un
   const template = loadFunction(html, 'buildPhase19TemplateText_');
   const text = template('financial', { totalBudget: 100, totalCommitted: null, totalActual: 50, budgetVariance: 50 }, 'PRJ-1');
   assert.match(text, /Committed Spend:\s+Unavailable/);
+  const zeroText = template('financial', { totalBudget: 100, totalCommitted: 0, totalActual: 50, budgetVariance: 50 }, 'PRJ-1');
+  assert.match(zeroText, /Committed Spend:\s+0\.00/);
+  const report = loadFunction(code, 'buildExecutiveReportText_')([
+    { Project_ID: 'PRJ-1', Project_Name: 'Project One', Status: 'Active', Budget_Amount: 100,
+      Committed_Amount: null, Committed_Available: false, Actual_Spend: 50, Variance_Amount: 50,
+      Burn_Pct: 50, Procurement_Count: 0, Progress_Logs_Count: 0, Weekly_Reports_Count: 0, Overallocated_Resources: 0 }
+  ], null, []);
+  assert.match(report, /Portfolio Committed: Unavailable/);
   assert.match(html, /Current Committed/);
   assert.match(html, /s\.Total_Committed === null/);
 });
