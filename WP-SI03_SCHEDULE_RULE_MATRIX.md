@@ -178,3 +178,8 @@ The source audit confirms:
 - No explicit LOE classification or weighted-milestone earning/evidence contract is established.
 
 See SI03-G18 through SI03-G27 in the audit register. These are source-observed gaps; no application source/schema behavior has changed.
+
+
+## 14. Gantt local-date tick correction
+
+SI03-G11 is corrected at source level: Gantt tick labels now use local calendar components through `formatGanttDateLabel_`, avoiding the previous local-midnight-to-UTC date shift. Deterministic test simulates a positive UTC offset boundary. WBS Leaf Regression run 50508489948 passed **96/96**; WBS Consumer Parity run 50508490004 and WP-SI01 Consolidated run 50508489978 succeeded. Browser/runtime acceptance remains Not Tested.
