@@ -2224,3 +2224,13 @@ A fresh parse/count of current `DatabaseSchema.gs` confirms schema version 2 con
 - Confirmed baseline capture is revisioned, approval-permission gated and appends an eight-field Snapshot_JSON record. Archived WBS rows are captured in the snapshot but excluded from current Gantt display.
 - Confirmed Task predecessor fields and Schedule_Dependencies are duplicate persisted representations. Normal Task save synchronizes the dependency row and preserves removed links as inactive history; Gantt dependency display/table/export reads Schedule_Dependencies.
 - Task write, dependency sync, roll-up and audit are multiple writes under a lock, with partial-failure breadcrumbs but no cross-sheet transaction. Reconciliation procedure remains to be documented.
+
+
+### Project progress second-writer finding — 2026-12-19
+
+- Confirmed Project Register Add/Edit UI exposes Overall_Planned_Progress and Overall_Actual_Progress as writable inputs.
+- Project create persists the supplied values. Project update allowlists and writes both fields; it only recalculates if Progress_Method changes. Editing progress alone bypasses the WBS engine.
+- No server-side 0–100 validation/clamp is applied to these Project fields. Client min/max attributes are not an API safeguard.
+- Portfolio, Project Overview, Gantt, Executive Dashboard and Project Progress report consumers read these Project fields as current progress.
+- Classified as a high-priority source-of-truth breach. Need a bounded decision on read-only calculated outputs versus an explicitly governed override. No code changed.
+- Weekly Report progress percentages are historical report snapshots, not the current Project progress source.
