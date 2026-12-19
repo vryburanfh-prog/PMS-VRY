@@ -727,10 +727,10 @@ function apiGetPortfolioData(filters) {
       pendingDeliverables: pendingDeliverables,
       pendingPermitsAndApprovals: pendingPermitsAndApprovals,
       avgResourceUtilization: avgResourceUtilization,
-      totalProcurementItems: totalProcurementItems,
-      delayedProcurementItems: delayedProcurementItems,
-      totalBudget: totalBudget,
-      totalActualSpend: totalActualSpend
+      totalProcurementItems: canViewProcurement ? totalProcurementItems : null,
+      delayedProcurementItems: canViewProcurement ? delayedProcurementItems : null,
+      totalBudget: canViewFinancial ? totalBudget : null,
+      totalActualSpend: canViewFinancial ? totalActualSpend : null
     },
     moduleVisibility: { procurement: canViewProcurement, financials: canViewFinancial }
   };
@@ -4872,11 +4872,11 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Project_ID: pId,
       Project_Name: p.Project_Name || pId,
       Status: p.Status || p.Project_Status || 'Active',
-      Budget_Amount: Number(budget.toFixed(2)),
-      Actual_Spend: Number(actual.toFixed(2)),
-      Variance_Amount: variance,
-      Burn_Pct: burnPct,
-      Procurement_Count: pProc.length,
+      Budget_Amount: canViewFinancial ? Number(budget.toFixed(2)) : null,
+      Actual_Spend: canViewFinancial ? Number(actual.toFixed(2)) : null,
+      Variance_Amount: canViewFinancial ? variance : null,
+      Burn_Pct: canViewFinancial ? burnPct : null,
+      Procurement_Count: canViewProcurement ? pProc.length : null,
       Progress_Logs_Count: pProg.length,
       Weekly_Reports_Count: pWeek.length,
       Latest_Progress: latestProgress,
@@ -4913,11 +4913,12 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     overallocatedPeople: overallocatedPeople,
     auditLogs: filteredAudit,
     reportText: reportText,
+    moduleVisibility: { workload: true, progress: true, weeklyReports: true, financials: canViewFinancial, procurement: canViewProcurement },
     summary: {
       visibleProjectsCount: projectRows.length,
-      portfolioBudget: Number(portfolioBudget.toFixed(2)),
-      portfolioActual: Number(portfolioActual.toFixed(2)),
-      portfolioVariance: Number((portfolioBudget - portfolioActual).toFixed(2)),
+      portfolioBudget: canViewFinancial ? Number(portfolioBudget.toFixed(2)) : null,
+      portfolioActual: canViewFinancial ? Number(portfolioActual.toFixed(2)) : null,
+      portfolioVariance: canViewFinancial ? Number((portfolioBudget - portfolioActual).toFixed(2)) : null,
       overallocatedCount: overallocatedPeople.length,
       auditEventsCount: filteredAudit.length
     }
@@ -4930,25 +4931,32 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   lines.push('==========================================');
   lines.push('Visible Projects: ' + projectRows.length);
 
-  const totBudget = projectRows.reduce((s, r) => s + (Number(r.Budget_Amount) || 0), 0);
-  const totActual = projectRows.reduce((s, r) => s + (Number(r.Actual_Spend) || 0), 0);
-  const totVar = (totBudget - totActual).toFixed(2);
-  lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
+  const hasFinancialAccess = projectRows.every(r => r.Budget_Amount !== null && r.Actual_Spend !== null);
+  const totBudget = hasFinancialAccess ? projectRows.reduce((s, r) => s + (Number(r.Budget_Amount) || 0), 0) : null;
+  const totActual = hasFinancialAccess ? projectRows.reduce((s, r) => s + (Number(r.Actual_Spend) || 0), 0) : null;
+  const totVar = hasFinancialAccess ? (totBudget - totActual).toFixed(2) : null;
+  lines.push('Portfolio Budget vs. Actual: ' + (hasFinancialAccess
+    ? totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')'
+    : 'Restricted (Financial_Monitoring.view required)'));
   lines.push('Over-Allocated Team Members (>100%): ' + overallocatedPeople.length);
   lines.push('');
 
   if (focusProject) {
     lines.push('ACTIVE PROJECT FOCUS: ' + focusProject.Project_ID + ' — ' + focusProject.Project_Name);
     lines.push('- Status: ' + focusProject.Status);
-    lines.push('- Budget / Actual / Variance: ' + focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + focusProject.Burn_Pct + '% burn)');
-    lines.push('- Procurement Items: ' + focusProject.Procurement_Count + ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
+    lines.push('- Budget / Actual / Variance: ' + (focusProject.Budget_Amount === null
+      ? 'Restricted (Financial_Monitoring.view required)'
+      : focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + focusProject.Burn_Pct + '% burn)'));
+    lines.push('- Procurement Items: ' + (focusProject.Procurement_Count === null ? 'Restricted' : focusProject.Procurement_Count) +
+      ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
     lines.push('- Over-Allocated Resources on Project: ' + focusProject.Overallocated_Resources);
     lines.push('');
   }
 
   lines.push('PORTFOLIO BREAKDOWN:');
   projectRows.forEach(r => {
-    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2) + ' | Over-Alloc: ' + r.Overallocated_Resources);
+    const spendText = r.Budget_Amount === null ? 'Spend: Restricted' : 'Spend: ' + r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2);
+    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | ' + spendText + ' | Over-Alloc: ' + r.Overallocated_Resources);
   });
 
   if (overallocatedPeople.length) {
@@ -6379,6 +6387,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
   var lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
 
   var ctx = assertPermission_('Projects', 'view', pid || null);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']);
 
   var allProjs = (typeof safePhase11Records_ === 'function')
     ? safePhase11Records_(resolvePhase11TabName_('projects'))
@@ -6942,7 +6951,7 @@ function apiGenerateClientPresentation(config) {
   if (['OVERALL', 'WBS', 'PERMITTING', 'MILESTONES_DELIVERABLES', 'CUSTOM'].indexOf(focusScope) === -1) throw new Error('Unsupported presentation scope.');
   const selectedWbsIds = Array.isArray(cfg.wbsIds) ? cfg.wbsIds.map(String).slice(0, 200) : [];
   const allowedCustomModules = ['WBS', 'PERMITS', 'MILESTONES', 'DELIVERABLES', 'RISKS'];
-  const customModules = Array.isArray(cfg.customModules) ? cfg.customModules.filter(m => allowedCustomModules.indexOf(String(m).toUpperCase()) !== -1) : [];
+  const customModules = Array.isArray(cfg.customModules) ? cfg.customModules.map(m => String(m).toUpperCase()).filter(m => allowedCustomModules.indexOf(m) !== -1) : [];
   const audienceTone = String(cfg.audienceTone || 'Executive Steering Committee');
   const customPrompt = String(cfg.customPrompt || '').trim();
   assertPrivilegedManagementRole_(pid);
