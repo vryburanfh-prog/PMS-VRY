@@ -8094,52 +8094,317 @@ function apiCreateDatabaseTemplateCopy() {
 }
 
 
+/**
+ * Read-only import preflight. The import scope is deliberately limited to the
+ * 25 configured DB_CONFIG tabs. Lazy ancillary and workbook-only tabs are
+ * reported as excluded; no source or destination data is changed.
+ */
+function buildDatabaseImportPreflight_(source, target) {
+  var schema = getPMSDatabaseSchema_();
+  var schemaByName = {};
+  (schema.tabs || []).forEach(function(tab) { schemaByName[tab.name] = tab; });
+  var requiredTabs = Object.keys(DB_CONFIG.TABS).map(function(key) { return DB_CONFIG.TABS[key]; });
+  var sourceNames = source.getSheets().map(function(sheet) { return sheet.getName(); });
+  var targetNames = target.getSheets().map(function(sheet) { return sheet.getName(); });
+  var optionalAppTabs = (schema.tabs || []).filter(function(tab) { return tab.required === false; }).map(function(tab) { return tab.name; });
+  var workbookOnlyTabs = ['Roles', 'Import_Export_History'];
+  var knownExcluded = optionalAppTabs.concat(workbookOnlyTabs);
+  var sourceExtras = sourceNames.filter(function(name) { return requiredTabs.indexOf(name) === -1; });
+  var unclassifiedSourceTabs = sourceExtras.filter(function(name) { return knownExcluded.indexOf(name) === -1; });
+  var report = {
+    valid: false, canImport: false, schemaVersion: schema.version,
+    sourceId: source.getId(), sourceName: source.getName ? source.getName() : '',
+    destinationId: target.getId(), destinationName: target.getName ? target.getName() : '',
+    requiredTabCount: requiredTabs.length, importedTabCount: 0,
+    totalSourceRows: 0, totalDestinationRows: 0,
+    missingSourceTabs: [], missingDestinationTabs: [],
+    excludedApplicationTabs: optionalAppTabs, excludedWorkbookOnlyTabs: workbookOnlyTabs,
+    excludedSourceTabs: sourceExtras.filter(function(name) { return knownExcluded.indexOf(name) !== -1; }),
+    unclassifiedSourceTabs: unclassifiedSourceTabs,
+    destinationExtraTabs: targetNames.filter(function(name) { return requiredTabs.indexOf(name) === -1; }),
+    sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs'],
+    tables: [], issues: [], warnings: [], issueCount: 0, warningCount: 0
+  };
+  var plan = [], recordsByTab = {};
+  var maxExamples = 100;
+  function addIssue(code, tab, row, field, message, value) {
+    report.issueCount++;
+    if (report.issues.length < maxExamples) report.issues.push({
+      severity: 'ERROR', code: code, tab: tab || '', row: row || 0,
+      field: field || '', message: message || '', value: value == null ? '' : String(value).slice(0, 100)
+    });
+  }
+  function addWarning(code, tab, message, count) {
+    report.warningCount++;
+    if (report.warnings.length < maxExamples) report.warnings.push({
+      severity: 'WARNING', code: code, tab: tab || '', message: message || '', count: Number(count) || 0
+    });
+  }
+  function blank(value) { return value === '' || value === null || value === undefined; }
+  function blankRow(row) { return (row || []).every(blank); }
+  function rowObjects(headers, rows) {
+    return (rows || []).map(function(row, index) {
+      var obj = { _importRow: index + 2 };
+      headers.forEach(function(header, col) { obj[header] = row[col]; });
+      return obj;
+    }).filter(function(obj, index) { return !blankRow(rows[index]); });
+  }
+  function mapById(rows, key) {
+    var map = Object.create(null);
+    (rows || []).forEach(function(row) {
+      var id = String(row[key] == null ? '' : row[key]).trim();
+      if (id) map[id] = row;
+    });
+    return map;
+  }
+  function sameProject(child, parent) {
+    return Boolean(child && parent && String(child.Project_ID || '').trim() === String(parent.Project_ID || '').trim());
+  }
+  if (unclassifiedSourceTabs.length) unclassifiedSourceTabs.forEach(function(name) {
+    addIssue('UNCLASSIFIED_SOURCE_TAB', name, 0, '', 'Source contains a tab outside the approved import scope and known exclusions. Classify it before importing.');
+  });
+  if (report.destinationExtraTabs.length) addWarning('DESTINATION_EXTRA_TABS_PRESERVED', '', 'Destination tabs outside the configured import scope will be left untouched.', report.destinationExtraTabs.length);
+  addWarning('EXPLICITLY_EXCLUDED_TABS', '', 'Import excludes the three lazy ancillary tables and workbook-only Roles / Import_Export_History tabs. They are not imported or cleared.', knownExcluded.length);
+  addWarning('SECURITY_AND_AUDIT_TABLES_INCLUDED', '', 'Import includes Users, credentials, sessions, Role_Permissions, assignments, System_Settings and Audit_Logs. These rows will be replaced from the source.', report.sensitiveTables.length);
+
+  requiredTabs.forEach(function(tabName) {
+    var src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
+    if (!src) { report.missingSourceTabs.push(tabName); addIssue('MISSING_SOURCE_TAB', tabName, 0, '', 'Required configured source tab is missing.'); return; }
+    if (!dst) { report.missingDestinationTabs.push(tabName); addIssue('MISSING_DESTINATION_TAB', tabName, 0, '', 'Required configured destination tab is missing. Import will not create tabs.'); return; }
+    var expected = schemaByName[tabName] && schemaByName[tabName].headers || [];
+    var srcCols = src.getLastColumn(), dstCols = dst.getLastColumn();
+    if (!srcCols || !dstCols || !src.getLastRow() || !dst.getLastRow()) { addIssue('MISSING_HEADER_ROW', tabName, 1, '', 'Source and destination must both contain a header row.'); return; }
+    var srcHeaders = src.getRange(1, 1, 1, srcCols).getDisplayValues()[0].map(function(v) { return String(v == null ? '' : v).trim(); });
+    var dstHeaders = dst.getRange(1, 1, 1, dstCols).getDisplayValues()[0].map(function(v) { return String(v == null ? '' : v).trim(); });
+    function inspectHeaders(headers, side) {
+      var seen = Object.create(null);
+      headers.forEach(function(header, index) {
+        if (!header) addIssue('BLANK_HEADER', tabName, 1, 'Column_' + (index + 1), side + ' header row contains a blank column name.');
+        else if (seen[header]) addIssue('DUPLICATE_HEADER', tabName, 1, header, side + ' header row contains a duplicate column name.');
+        seen[header] = true;
+      });
+      if (!expected.length || headers.length !== expected.length || headers.some(function(header, index) { return header !== expected[index]; })) {
+        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', side + ' headers do not match the approved ordered schema manifest.');
+      }
+    }
+    inspectHeaders(srcHeaders, 'Source'); inspectHeaders(dstHeaders, 'Destination');
+    if (srcCols !== dstCols || srcHeaders.some(function(header, index) { return header !== dstHeaders[index]; })) {
+      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Source and destination headers differ in name, count or order.');
+    }
+    var srcLast = src.getLastRow(), dstLast = dst.getLastRow();
+    var srcCount = Math.max(0, srcLast - 1), dstCount = Math.max(0, dstLast - 1);
+    var rows = srcCount ? src.getRange(2, 1, srcCount, srcCols).getValues() : [];
+    var srcFormulas = srcCount ? src.getRange(2, 1, srcCount, srcCols).getFormulas() : [];
+    var dstFormulas = dstCount ? dst.getRange(2, 1, dstCount, dstCols).getFormulas() : [];
+    var srcFormulaCount = srcFormulas.reduce(function(n, row) { return n + row.filter(Boolean).length; }, 0);
+    var dstFormulaCount = dstFormulas.reduce(function(n, row) { return n + row.filter(Boolean).length; }, 0);
+    if (srcFormulaCount) addIssue('SOURCE_FORMULAS_NOT_SUPPORTED', tabName, 0, '', 'Source contains formulas; the current import contract transfers values only and will not silently convert formulas.', srcFormulaCount);
+    if (dstFormulaCount) addIssue('DESTINATION_FORMULAS_WOULD_BE_CLEARED', tabName, 0, '', 'Destination contains formulas in the data area; import would clear them.', dstFormulaCount);
+    var primaryKey = expected[0] || srcHeaders[0] || '', seenIds = Object.create(null), nonBlankRows = 0;
+    rows.forEach(function(row, index) {
+      if (row.length !== srcCols) addIssue('ROW_WIDTH_MISMATCH', tabName, index + 2, '', 'Source row width differs from its header width.');
+      if (blankRow(row)) return;
+      nonBlankRows++;
+      var id = String(row[0] == null ? '' : row[0]).trim();
+      if (!id) addIssue('BLANK_PRIMARY_KEY', tabName, index + 2, primaryKey, 'Nonblank source row has no primary identifier.');
+      else if (seenIds[id]) addIssue('DUPLICATE_PRIMARY_KEY', tabName, index + 2, primaryKey, 'Duplicate primary identifier in source table.', id);
+      else seenIds[id] = true;
+    });
+    recordsByTab[tabName] = rowObjects(srcHeaders, rows);
+    plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows, primaryKey: primaryKey });
+    report.tables.push({ tab: tabName, primaryKey: primaryKey, columns: srcCols, sourceRows: nonBlankRows,
+      destinationRows: dstCount, sourceFormulaCount: srcFormulaCount, destinationFormulaCount: dstFormulaCount });
+    report.totalSourceRows += nonBlankRows; report.totalDestinationRows += dstCount;
+  });
+
+  if (plan.length === requiredTabs.length) {
+    var projects = recordsByTab[DB_CONFIG.TABS.PROJECTS] || [];
+    var users = recordsByTab[DB_CONFIG.TABS.USERS] || [];
+    var modules = recordsByTab[DB_CONFIG.TABS.MAIN_WBS] || [];
+    var activities = recordsByTab[DB_CONFIG.TABS.SUB_WBS] || [];
+    var tasks = recordsByTab[DB_CONFIG.TABS.ACTIVITIES] || [];
+    var projectById = mapById(projects, 'Project_ID'), userById = mapById(users, 'User_ID');
+    var userEmails = Object.create(null);
+    users.forEach(function(user) { var email = String(user.Email || '').trim().toLowerCase(); if (email) userEmails[email] = true; });
+    var moduleById = mapById(modules, 'Main_WBS_ID'), activityById = mapById(activities, 'Sub_WBS_ID'), taskById = mapById(tasks, 'Activity_ID');
+
+    Object.keys(recordsByTab).forEach(function(tabName) {
+      if (tabName === DB_CONFIG.TABS.PROJECTS) return;
+      (recordsByTab[tabName] || []).forEach(function(row) {
+        var pid = String(row.Project_ID || '').trim();
+        if (pid && !projectById[pid]) addIssue('UNKNOWN_PROJECT_REFERENCE', tabName, row._importRow, 'Project_ID', 'Project reference does not exist in imported Projects.', pid);
+      });
+    });
+    (recordsByTab[DB_CONFIG.TABS.TEAM_WORKLOAD] || []).forEach(function(row) {
+      var pid = String(row.Assigned_Project_ID || '').trim();
+      if (pid && !projectById[pid]) addIssue('UNKNOWN_PROJECT_REFERENCE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Assigned_Project_ID', 'Assigned project does not exist in imported Projects.', pid);
+    });
+    (recordsByTab[DB_CONFIG.TABS.PROJECT_ASSIGNMENTS] || []).forEach(function(row) {
+      var userId = String(row.User_ID || '').trim(), email = String(row.User_Email || '').trim().toLowerCase();
+      if (!userId && !email) addIssue('MISSING_ASSIGNMENT_USER', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_ID', 'Project assignment must identify a user by ID or email.');
+      else if (userId && !userById[userId]) addIssue('UNKNOWN_USER_REFERENCE', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_ID', 'Assignment User_ID does not exist in imported Users.', userId);
+      else if (!userId && email && !userEmails[email]) addIssue('UNKNOWN_USER_REFERENCE', DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, row._importRow, 'User_Email', 'Assignment email does not exist in imported Users.', email);
+    });
+    [DB_CONFIG.TABS.AUTH_CREDENTIALS, DB_CONFIG.TABS.AUTH_SESSIONS].forEach(function(tabName) {
+      (recordsByTab[tabName] || []).forEach(function(row) {
+        var userId = String(row.User_ID || '').trim();
+        if (!userId || !userById[userId]) addIssue('UNKNOWN_USER_REFERENCE', tabName, row._importRow, 'User_ID', 'Authentication record must reference an imported Users row.', userId);
+      });
+    });
+    activities.forEach(function(row) {
+      var parentId = String(row.Parent_Main_WBS_ID || '').trim(), parent = moduleById[parentId];
+      if (!parentId || !parent || !sameProject(row, parent)) addIssue('INVALID_ACTIVITY_PARENT', DB_CONFIG.TABS.SUB_WBS, row._importRow, 'Parent_Main_WBS_ID', 'Activity must reference a Module in the same Project.', parentId);
+    });
+    tasks.forEach(function(row) {
+      var mainId = String(row.Main_WBS_ID || '').trim(), main = moduleById[mainId];
+      if (!mainId || !main || !sameProject(row, main)) addIssue('INVALID_TASK_MODULE', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Main_WBS_ID', 'Task must reference a Module in the same Project.', mainId);
+      var subId = String(row.Sub_WBS_ID || '').trim();
+      if (subId) {
+        var sub = activityById[subId];
+        if (!sub || !sameProject(row, sub) || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) addIssue('INVALID_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Task Activity must exist in the same Project and belong to the Task Module.', subId);
+      }
+    });
+    var edgesBySuccessor = Object.create(null), graph = Object.create(null), indegree = Object.create(null);
+    tasks.forEach(function(task) { indegree[String(task.Activity_ID || '').trim()] = 0; });
+    (recordsByTab[DB_CONFIG.TABS.DEPENDENCIES] || []).forEach(function(row) {
+      var flag = String(row.Is_Active == null ? '' : row.Is_Active).trim().toUpperCase();
+      if (flag === 'FALSE' || flag === '0' || flag === 'NO') return;
+      var predecessorId = String(row.Predecessor_ID || '').trim(), successorId = String(row.Successor_ID || '').trim();
+      var predecessor = taskById[predecessorId], successor = taskById[successorId];
+      if (!predecessor || !successor || !sameProject(row, predecessor) || !sameProject(row, successor) || predecessorId === successorId) {
+        addIssue('INVALID_DEPENDENCY_REFERENCE', DB_CONFIG.TABS.DEPENDENCIES, row._importRow, 'Predecessor_ID/Successor_ID', 'Active dependency must connect two distinct imported Tasks in the same Project.', predecessorId + ' -> ' + successorId);
+        return;
+      }
+      var type = String(row.Dependency_Type || 'FS').trim().toUpperCase(), lag = Number(row.Lag_Or_Lead_Days || 0);
+      if (['FS', 'SS', 'FF', 'SF'].indexOf(type) === -1) addIssue('INVALID_DEPENDENCY_TYPE', DB_CONFIG.TABS.DEPENDENCIES, row._importRow, 'Dependency_Type', 'Active dependency type must be FS, SS, FF or SF.', type);
+      if (!Number.isFinite(lag)) addIssue('INVALID_DEPENDENCY_LAG', DB_CONFIG.TABS.DEPENDENCIES, row._importRow, 'Lag_Or_Lead_Days', 'Active dependency lag must be numeric.', row.Lag_Or_Lead_Days);
+      (edgesBySuccessor[successorId] ||= []).push(row);
+      (graph[predecessorId] ||= []).push(successorId);
+      indegree[successorId] = (indegree[successorId] || 0) + 1;
+    });
+    Object.keys(edgesBySuccessor).forEach(function(successorId) {
+      if (edgesBySuccessor[successorId].length > 1) addIssue('MULTIPLE_ACTIVE_PREDECESSORS', DB_CONFIG.TABS.DEPENDENCIES, 0, 'Successor_ID', 'Task has multiple active predecessor rows; current Task editor supports one relation.', successorId);
+    });
+    var queue = Object.keys(indegree).filter(function(id) { return indegree[id] === 0; }), visited = 0;
+    while (queue.length) {
+      var current = queue.shift(); visited++;
+      (graph[current] || []).forEach(function(next) { indegree[next]--; if (indegree[next] === 0) queue.push(next); });
+    }
+    if (visited < Object.keys(indegree).length) addIssue('DEPENDENCY_CYCLE', DB_CONFIG.TABS.DEPENDENCIES, 0, '', 'Active Schedule_Dependencies contains a cycle.');
+
+    (recordsByTab[DB_CONFIG.TABS.PROGRESS_UPDATES] || []).forEach(function(row) {
+      var pid = String(row.Project_ID || '').trim(), mainId = String(row.Main_WBS_ID || '').trim();
+      var subId = String(row.Sub_WBS_ID || '').trim(), taskId = String(row.Activity_ID || '').trim();
+      if (mainId && (!moduleById[mainId] || String(moduleById[mainId].Project_ID || '').trim() !== pid)) addIssue('INVALID_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress log Module must exist in the same Project.', mainId);
+      if (subId && (!activityById[subId] || String(activityById[subId].Project_ID || '').trim() !== pid || (mainId && String(activityById[subId].Parent_Main_WBS_ID || '').trim() !== mainId))) addIssue('INVALID_PROGRESS_ACTIVITY', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID', 'Progress log Activity must exist in the same Project and match the Module when supplied.', subId);
+      if (taskId && (!taskById[taskId] || String(taskById[taskId].Project_ID || '').trim() !== pid)) addIssue('INVALID_PROGRESS_TASK', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Activity_ID', 'Progress log Task must exist in the same Project.', taskId);
+    });
+    tasks.forEach(function(row) {
+      var legacy = String(row.Predecessor_ID || '').trim();
+      if (!legacy) return;
+      var edges = edgesBySuccessor[String(row.Activity_ID || '').trim()] || [];
+      if (!edges.length) addWarning('LEGACY_DEPENDENCY_MIRROR_ONLY', DB_CONFIG.TABS.ACTIVITIES, 'Task predecessor mirror has no active Schedule_Dependencies edge; no relation will be inferred.', 1);
+      else if (edges.length === 1 && String(edges[0].Predecessor_ID || '').trim() !== legacy) addWarning('LEGACY_DEPENDENCY_MIRROR_MISMATCH', DB_CONFIG.TABS.ACTIVITIES, 'Task predecessor mirror differs from authoritative Schedule_Dependencies; no value will be selected during import.', 1);
+    });
+  }
+  report.importedTabCount = plan.length;
+  report.valid = report.issueCount === 0 && plan.length === requiredTabs.length;
+  report.canImport = report.valid;
+  return { report: report, plan: plan };
+}
+
+function apiPreviewDatabaseImportFromGoogleSheet(sourceSpreadsheetId) {
+  assertDatabaseTransferAdmin_();
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
+  if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
+  var source = SpreadsheetApp.openById(sourceId[0]);
+  var target = getMasterSpreadsheet_();
+  if (source.getId() === target.getId()) throw new Error('The source spreadsheet is already the live database.');
+  return buildDatabaseImportPreflight_(source, target).report;
+}
+
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx = assertDatabaseTransferAdmin_();
-  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
   var target = getMasterSpreadsheet_();
   if (source.getId() === target.getId()) throw new Error('The source spreadsheet is already the live database.');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
+  var backup = null, operationId = 'IMP-' + Utilities.getUuid();
+  var completedTabs = [], attemptedTab = '', persistenceStage = 'PREFLIGHT', mutationStarted = false;
   try {
-    // Validate every matching tab before changing any destination data.
-    var plan = [];
-    Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-      var tabName = DB_CONFIG.TABS[key];
-      var src = source.getSheetByName(tabName);
-      var dst = target.getSheetByName(tabName);
-      if (!src || !dst) return;
-      var srcCols = src.getLastColumn(), dstCols = dst.getLastColumn();
-      if (!srcCols || !dstCols) throw new Error('Missing header row in tab: ' + tabName);
-      var srcHeaders = src.getRange(1, 1, 1, srcCols).getDisplayValues()[0].map(String);
-      var dstHeaders = dst.getRange(1, 1, 1, dstCols).getDisplayValues()[0].map(String);
-      if (srcHeaders.length !== dstHeaders.length || srcHeaders.some(function(h, i) { return h !== dstHeaders[i]; })) {
-        throw new Error('Header mismatch in tab "' + tabName + '". No import was applied.');
-      }
-      var srcLast = src.getLastRow();
-      plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [] });
-    });
-    if (!plan.length) throw new Error('No matching database tabs were found in the source spreadsheet.');
-    // Always create a full backup only after all source headers have passed validation.
-    var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss'));
-    var updated = [];
-    plan.forEach(function(item) {
+    var preflight = buildDatabaseImportPreflight_(source, target);
+    if (!preflight.report.canImport) return {
+      success: false, uncertain: false, message: 'Import preflight blocked. No destination data was changed.',
+      preflight: preflight.report
+    };
+    persistenceStage = 'BACKUP_CREATION';
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + stamp);
+    persistenceStage = 'IMPORT_JOURNAL_START';
+    writeAuditLog_(ctx, 'DATABASE_IMPORT_STARTED', 'Database', operationId, null, {
+      sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(),
+      requiredTabs: preflight.report.requiredTabCount, importedTabs: preflight.report.importedTabCount,
+      totalSourceRows: preflight.report.totalSourceRows,
+      excludedTabs: preflight.report.excludedApplicationTabs.concat(preflight.report.excludedWorkbookOnlyTabs)
+    }, 'Import journal started after successful read-only preflight and full backup');
+    preflight.plan.forEach(function(item, index) {
+      attemptedTab = item.tab;
+      persistenceStage = 'TABLE_JOURNAL_START';
+      writeAuditLog_(ctx, 'DATABASE_IMPORT_TABLE_STARTED', 'Database', operationId, null, {
+        tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, sourceRows: item.rows.length
+      }, 'About to replace destination data rows for this table');
+      persistenceStage = 'DESTINATION_CLEAR';
       var dstLast = item.dst.getLastRow();
-      if (dstLast > 1) item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent();
+      if (dstLast > 1) { mutationStarted = true; item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent(); }
+      persistenceStage = 'DESTINATION_WRITE';
       if (item.rows.length) {
+        mutationStarted = true;
         var requiredLastRow = item.rows.length + 1;
         if (requiredLastRow > item.dst.getMaxRows()) item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLastRow - item.dst.getMaxRows());
         item.dst.getRange(2, 1, item.rows.length, item.cols).setValues(item.rows);
       }
-      updated.push({ tab: item.tab, rows: item.rows.length });
+      completedTabs.push({ tab: item.tab, rows: item.rows.length });
+      if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
+      persistenceStage = 'TABLE_JOURNAL_COMPLETE';
+      writeAuditLog_(ctx, 'DATABASE_IMPORT_TABLE_COMPLETED', 'Database', operationId, null, {
+        tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, rows: item.rows.length
+      }, 'Destination table replacement completed');
     });
-    writeAuditLog_(ctx, 'DATABASE_IMPORT', 'Database', sourceId[0], null, { tabs: updated, backupId: backup.getId() }, 'Imported matching tabs from Google Sheets source');
-    return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId() };
-  } finally { lock.releaseLock(); }
+    persistenceStage = 'FINAL_AUDIT';
+    writeAuditLog_(ctx, 'DATABASE_IMPORT_COMPLETED', 'Database', operationId, null, {
+      sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(), completedTabs: completedTabs
+    }, 'All configured import tables completed');
+    return { success: true, operationId: operationId, updated: completedTabs, backupUrl: backup.getUrl(),
+      backupId: backup.getId(), excludedTabs: preflight.report.excludedApplicationTabs.concat(preflight.report.excludedWorkbookOnlyTabs) };
+  } catch (error) {
+    var partial = {
+      operationId: operationId, sourceId: sourceId[0], destinationId: target.getId(),
+      backupId: backup && backup.getId ? backup.getId() : '', backupUrl: backup && backup.getUrl ? backup.getUrl() : '',
+      completedTabs: completedTabs, attemptedTab: attemptedTab, persistenceStage: persistenceStage,
+      mutationStarted: mutationStarted, uncertain: mutationStarted,
+      error: String(error && error.message || error || 'Unknown import failure'),
+      recoveryInstruction: mutationStarted
+        ? 'DO NOT RETRY. Destination may be partially imported. Verify completed/attempted tabs and use the identified full backup through an authorized recovery procedure.'
+        : 'No destination table mutation began. The backup, if created, is retained for inspection.'
+    };
+    try {
+      writeAuditLog_(ctx, 'DATABASE_IMPORT_PARTIAL_FAILURE', 'Database', operationId, null, partial,
+        'Import stopped after a failure. Review journal and backup before any retry or recovery.');
+    } catch (journalError) {
+      partial.partialFailureAuditWritten = false;
+      partial.journalError = String(journalError && journalError.message || journalError);
+    }
+    return { success: false, uncertain: mutationStarted, operationId: operationId, backupId: partial.backupId,
+      backupUrl: partial.backupUrl, completedTabs: completedTabs, attemptedTab: attemptedTab,
+      persistenceStage: persistenceStage, message: partial.recoveryInstruction + ' Details: ' + partial.error,
+      journalWritten: partial.partialFailureAuditWritten !== false };
+  } finally {
+    lock.releaseLock();
+  }
 }
-
 
 function apiGetProjectModuleReportData(projectId, moduleKey) {
   var pid = String(projectId || '').trim();
