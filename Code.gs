@@ -9145,7 +9145,7 @@ function buildDatabaseImportPreflight_(source, target) {
     var numericFieldsByTab = {
       Projects: ['Contract_Value','Approved_Budget','Overall_Planned_Progress','Overall_Actual_Progress'],
       Module: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence'],
-      Activity: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence'],
+      Activity: ['WBS_Weight','Target_Quantity','Actual_Quantity','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence'],
       Task: ['Activity_Weight','Target_Quantity','Actual_Quantity','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Schedule_Variance_Days','Lag_Or_Lead_Days'],
       Schedule_Dependencies: ['Lag_Or_Lead_Days'],
       Project_Baselines: ['Revision_Number'],
@@ -9157,6 +9157,71 @@ function buildDatabaseImportPreflight_(source, target) {
       Financial_Monitoring: ['Approved_Budget','Actual_Expenditure','Committed_Cost','Remaining_Budget','Forecast_Cost','Cost_Variance'],
       PMO_Snapshots: ['Total_Budget','Total_Committed','Total_Actual','Budget_Variance','Open_Escalations','Overdue_Items','High_Alerts']
     };
+    // Validate schema-v3 progress policy fields after any approved v2->v3 mapping.
+    (recordsByTab[DB_CONFIG.TABS.PROJECTS] || []).forEach(function(project) {
+      var basis = String(project.Rollup_Weight_Basis || '').trim();
+      if (basis) {
+        try { assertValidRollupWeightBasis_(basis, project.Progress_Method); }
+        catch (error) { addIssue('INVALID_ROLLUP_WEIGHT_BASIS', DB_CONFIG.TABS.PROJECTS, project._importRow, 'Rollup_Weight_Basis', error.message, basis); }
+      }
+    });
+    var progressRows = recordsByTab[DB_CONFIG.TABS.PROGRESS_UPDATES] || [];
+    var approvedEvidenceByTarget = Object.create(null);
+    progressRows.forEach(function(log) {
+      if (String(log.Approval_Status || '').trim() !== 'Approved' || !String(log.Evidence_Reference || log.Notes || '').trim()) return;
+      var targetId = String(log.Activity_ID || log.Sub_WBS_ID || '').trim();
+      if (!targetId) return;
+      var targetKey = (log.Activity_ID ? 'TASK:' : 'ACTIVITY:') + targetId;
+      approvedEvidenceByTarget[targetKey] = true;
+    });
+    (recordsByTab[DB_CONFIG.TABS.SUB_WBS] || []).forEach(function(activity) {
+      var method = getProgressMeasurementMethod_(activity);
+      if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) return;
+      var hasTasks = (recordsByTab[DB_CONFIG.TABS.ACTIVITIES] || []).some(function(task) {
+        return String(task.Project_ID || '').trim() === String(activity.Project_ID || '').trim() &&
+          String(task.Sub_WBS_ID || '').trim() === String(activity.Sub_WBS_ID || '').trim() &&
+          String(task.Is_Archived || '').trim().toUpperCase() !== 'TRUE';
+      });
+      if (hasTasks) {
+        addIssue('MEASURED_ACTIVITY_HAS_CHILD_TASKS', DB_CONFIG.TABS.SUB_WBS, activity._importRow, 'Progress_Measurement_Method', 'Only a leaf Activity without active Tasks may own an execution measurement method.', method);
+        return;
+      }
+      var activityEvidence = approvedEvidenceByTarget['ACTIVITY:' + String(activity.Sub_WBS_ID || '').trim()];
+      var activityCheck = validateProgressMeasurement_(activity, 'ACTIVITY', {
+        requireEvidence: true,
+        evidenceApproved: Boolean(activityEvidence),
+        evidenceReference: activityEvidence ? 'approved-log' : '',
+        notes: activityEvidence ? 'approved-log' : ''
+      });
+      if (!activityCheck.valid) addIssue('INVALID_ACTIVITY_MEASUREMENT', DB_CONFIG.TABS.SUB_WBS, activity._importRow, 'Progress_Measurement_Method', activityCheck.message, method);
+    });
+    (recordsByTab[DB_CONFIG.TABS.ACTIVITIES] || []).forEach(function(task) {
+      var method = getProgressMeasurementMethod_(task);
+      if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) return;
+      var taskEvidence = approvedEvidenceByTarget['TASK:' + String(task.Activity_ID || '').trim()];
+      var taskCheck = validateProgressMeasurement_(task, 'TASK', {
+        requireEvidence: true,
+        evidenceApproved: Boolean(taskEvidence),
+        evidenceReference: taskEvidence ? 'approved-log' : '',
+        notes: taskEvidence ? 'approved-log' : ''
+      });
+      if (!taskCheck.valid) addIssue('INVALID_TASK_MEASUREMENT', DB_CONFIG.TABS.ACTIVITIES, task._importRow, 'Progress_Measurement_Method', taskCheck.message, method);
+    });
+    (recordsByTab[DB_CONFIG.TABS.PROGRESS_UPDATES] || []).forEach(function(log) {
+      var target = log.Activity_ID
+        ? (recordsByTab[DB_CONFIG.TABS.ACTIVITIES] || []).find(function(task) { return String(task.Activity_ID || '').trim() === String(log.Activity_ID || '').trim(); })
+        : (recordsByTab[DB_CONFIG.TABS.SUB_WBS] || []).find(function(activity) { return String(activity.Sub_WBS_ID || '').trim() === String(log.Sub_WBS_ID || '').trim(); });
+      if (!target || getProgressMeasurementMethod_(target) === PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY) return;
+      if (String(target.Progress_Measurement_Method || '').trim().toUpperCase() === 'QUANTITY' &&
+          (!Number.isFinite(Number(log.Quantity_Accomplished)) || Number(log.Quantity_Accomplished) < 0)) {
+        addIssue('INVALID_MEASURED_PROGRESS_LOG_QUANTITY', DB_CONFIG.TABS.PROGRESS_UPDATES, log._importRow, 'Quantity_Accomplished', 'Quantity-based Progress Log must contain a finite non-negative quantity.', log.Quantity_Accomplished);
+      }
+      if (['MANUAL_PERCENT','MILESTONE_BINARY'].indexOf(String(target.Progress_Measurement_Method || '').trim().toUpperCase()) !== -1 &&
+          !String(log.Evidence_Reference || log.Notes || '').trim()) {
+        addIssue('MEASURED_PROGRESS_LOG_EVIDENCE_REQUIRED', DB_CONFIG.TABS.PROGRESS_UPDATES, log._importRow, 'Evidence_Reference', 'Manual and binary milestone Progress Logs require a reason or evidence reference.', log.Log_ID);
+      }
+    });
+
     Object.keys(recordsByTab).forEach(function(tabName) {
       (recordsByTab[tabName] || []).forEach(function(row) {
         (dateFieldsByTab[tabName] || []).forEach(function(field) {
