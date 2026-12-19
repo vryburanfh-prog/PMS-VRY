@@ -3244,10 +3244,10 @@ No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps 
 - Created WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md.
 - SI03-A initial mapping covers WBS schedule APIs, Gantt, baseline capture, Task date save/quick edit, duration/variance helpers, Schedule Risk, Project Overview, Portfolio, WBS hierarchy export and Client Presentation.
 - Source-observed gaps SI03-G01–G14 include forecast default/payload mismatch, missing Forecast_Start_Date controls, duration and variance semantics, working-day calendar limitations, decimal dependency lag validation mismatch, Gantt tick timezone formatting, duration override validation and consumer timezone divergence.
-- No WP-SI03 application source changes. Continue source-to-consumer audit before implementation. WP-SI04 remains blocked.
+- WP-SI03 schema/progress source implementation is now underway following explicit 2026-12-20 approval. See the latest implementation checkpoint below. WP-SI04 remains blocked.
 
 
-WP-SI03 gap register updated through SI03-G17. Added import/restore date and duration validation parity, Project forecast-to-contract default, and Project actual-date response omissions. These remain source audit findings; no WP-SI03 source changes. Next continue full writer/reader trace and business-semantic reconciliation before implementation.
+WP-SI03 gap register updated through SI03-G17. Added import/restore date and duration validation parity, Project forecast-to-contract default, and Project actual-date response omissions. These source findings now have an approved implementation contract; source corrections and consumer wiring are in progress. See SI03-G37–G40 and the latest implementation checkpoint.
 
 
 ## WP-SI03 approved progress-measurement standard — 2026-12-19
@@ -3275,7 +3275,7 @@ Current SI03 findings: G01–G29. No application source/schema behavior has chan
 - Confirmed historical snapshot distinction: Weekly_Reports, PMO_Snapshots and Project_Baselines have different purposes and remain separate.
 - Application source/schema changes under WP-SI03: none.
 - Tests: no new SI03 tests run; existing WP-SI02/WBS-LEAF test results remain historical baseline evidence only.
-- Next: define additive measurement/weight/status-date/baseline data contract and test matrix before implementation.
+- The additive measurement/weight/status-date/baseline contract and test matrix are approved and implemented at source level; complete the final cross-consumer and exit review.
 
 
 ## WP-SI03 Gantt tick correction — 2026-12-19
@@ -3290,7 +3290,7 @@ The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared fo
 - WBS-LEAF-01–06: complete at source-level scope. WBS-LEAF-05 evidence is 93/93 tests, Actions run 50425550417 at exact checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`. WBS-LEAF-06 acceptance checklist is prepared, not executed.
 - WP-SI03 target standard: approved. Source audit: SI03-G01–G36.
 - G11 Gantt tick correction: implemented in `index.html`; 96/96 WBS Leaf Regression, WBS Consumer Parity success and WP-SI01 Consolidated Source Regression success at tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090` (run IDs 50508489948, 50508490004, 50508489978 respectively).
-- Seven-field schema/API proposal: `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`; awaits explicit approval. No progress-measurement or schema behavior change has been implemented. LOE is reserved/disabled; full EVM is a later data-model increment.
+- Seven-field schema/API proposal: `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`; approved 2026-12-20 and implemented at source level. LOE is reserved/disabled; full EVM remains a later data-model increment.
 - Latest source map G36 confirms Project, Activity, Task and Progress_Updates writers/forms, baseline capture, schema migration and restore preflight all require coordinated changes. No partial field-only change is safe.
 - Next: continue technical review or request approval for the seven fields. Do not change schema/API/UI/progress behavior before approval. WP-SI04 remains blocked.
 
