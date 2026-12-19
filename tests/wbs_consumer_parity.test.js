@@ -50,6 +50,7 @@ const buildProjection = loadFunction(database, 'buildProjectWbsProgressProjectio
   normalizeProgressMethod_: normalize,
   validateTaskParentChain_: validateParents,
   getWbsProgressWeight_: getWbsWeight,
+  getEffectiveProgressWeightBasis_: weightBasis,
   getEffectiveTaskActualProgress_: effectiveProgress
 });
 
