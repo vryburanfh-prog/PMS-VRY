@@ -1020,3 +1020,8 @@ Added High finding: Task API/UI paths request `Task`, absent from Security.gs SY
 The permission catalogue, role ceilings, Management view policy, Task server authorization and Task UI capability checks now use **Task** as the single canonical module key. The prior SI-D14 key mismatch is resolved in source; SI-D14 is closed as a code-contract defect, while regression validation remains pending. The defect register returns to **13 open findings: 1 Critical, 6 High, 5 Medium, 1 Low**.
 
 Important deployment boundary: no live Google Sheet was inspected or changed. Existing Role_Permissions rows in any deployed workbook may still use the former module key. Those rows would not match the new canonical key and could cause their per-action restrictions to be ignored in favor of role ceilings. Before deployment, inspect the actual rows and perform a controlled, backed-up data-key migration (or confirm no legacy rows exist). Do not assume this repository source change migrated any workbook.
+
+
+## WP-SI01 implementation authorization — 2026-12-19
+
+The user approved the decision and recovery plan as the implementation baseline. Proceed with WP-SI01 source-only corrections and regression tests on the approved branch, in the plan's sequence. SI-D01 is first; its approved field/identity contract is in `WP-SI01_SI-D01_CANONICAL_MAPPING.md`. Do not change physical headers, migrate/backfill data, inspect or mutate live Sheets, deploy, merge, or use paid services. WP-SI02–WP-SI06 remain Not Started until WP-SI01 exit is documented.
