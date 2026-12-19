@@ -3261,18 +3261,39 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     function archiveProject(projectId, archiveFlag) {
       const reason = prompt(archiveFlag ? 'Reason for archiving ' + projectId + ':' : 'Reason for restoring ' + projectId + ':', '');
       if (reason === null) return;
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          const project = res && res.project;
-          const archived = project && String(project.Is_Archived || '').toUpperCase() === 'TRUE';
-          if (!res || res.success !== true || !project || String(project.Project_ID || '') !== String(projectId) || archived !== Boolean(archiveFlag)) {
-            alert((res && res.error) || 'The server did not return a matching project archive/restore confirmation. Refresh the register and inspect the project before retrying.');
-            return;
-          }
-          refreshAll();
-        })
-        .withFailureHandler(err => alert('Error: ' + err.message))
-        .apiArchiveProject(projectId, archiveFlag, reason);
+      const submitArchiveRequest = function (explicitRestoreStatus) {
+        PMS_SERVER_RUN
+          .withSuccessHandler(res => {
+            const project = res && res.project;
+            const archived = project && String(project.Is_Archived || '').toUpperCase() === 'TRUE';
+            const status = String(project && project.Project_Status || '').trim();
+            const statusMatches = archiveFlag ? status === 'Archived'
+              : (status.toLowerCase() !== 'archived' && (!explicitRestoreStatus || status === explicitRestoreStatus));
+            if (!res || res.success !== true || !project || String(project.Project_ID || '') !== String(projectId) ||
+                archived !== Boolean(archiveFlag) || !statusMatches) {
+              alert((res && res.error) || 'The server did not return a matching project archive/restore confirmation. Refresh the register and inspect the project before retrying.');
+              return;
+            }
+            refreshAll();
+          })
+          .withFailureHandler(err => {
+            const message = String(err && err.message || err || 'Unknown error');
+            if (!archiveFlag && message.indexOf('RESTORE_STATUS_REQUIRED') !== -1) {
+              const chosen = prompt('No recoverable pre-archive status exists in the audit history. Enter the Project status to restore (for example Active, On Hold, Completed, or another valid status):', '');
+              if (chosen === null) return;
+              const normalized = String(chosen).trim();
+              if (!normalized || normalized.toLowerCase() === 'archived') {
+                alert('Enter a nonblank Project status other than Archived. No restore was performed.');
+                return;
+              }
+              submitArchiveRequest(normalized);
+              return;
+            }
+            alert('Error: ' + message);
+          })
+          .apiArchiveProject(projectId, archiveFlag, reason, explicitRestoreStatus || '');
+      };
+      submitArchiveRequest('');
     }
 
     document.getElementById('project-form').addEventListener('submit', function(e) {
