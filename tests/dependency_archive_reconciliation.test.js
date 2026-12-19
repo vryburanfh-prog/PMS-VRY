@@ -97,7 +97,7 @@ test('Task dependency payload blocks ambiguous rows and preserves legacy-only mi
 test('WBS schedule and Gantt APIs expose canonical relation and reconciliation diagnostics', () => {
   const schedule = extractFunction(code, 'apiGetProjectWbsAndSchedule');
   const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
-  assert.match(schedule, /buildScheduleDependencyProjection_\(pid, activities, dependencies\)/);
+  assert.match(schedule, /buildScheduleDependencyProjection_\(pid, activities, allDependencyRows\)/);
   assert.match(schedule, /Predecessor_ID: relation \? String\(relation\.Predecessor_ID/);
   assert.match(schedule, /Legacy_Predecessor_ID/);
   assert.match(schedule, /Dependency_Conflict/);
