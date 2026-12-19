@@ -1702,3 +1702,54 @@ test('automatic weighting methods preserve their distinct bases and legacy fallb
   assert.equal(quantity.tasks[2].Actual_Quantity, 999);
   assert.equal(quantity.tasks[2].Actual_Progress, 30);
 });
+
+
+test('manual WBS weighting calculates nested Activity, direct Module Task and Project allocations without normalization', () => {
+  const project = { Project_ID: 'PRJ-MANUAL', Progress_Method: 'Manually Approved WBS Weights' };
+  const modules = [
+    { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-MANUAL', Is_Archived: 'FALSE', WBS_Weight: 60, Status: 'In Progress' },
+    { Main_WBS_ID: 'MOD-2', Project_ID: 'PRJ-MANUAL', Is_Archived: 'FALSE', WBS_Weight: 40, Status: 'In Progress' }
+  ];
+  const activities = [
+    { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-MANUAL', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE',
+      WBS_Weight: 70, Planned_Progress: 0, Actual_Progress: 0, Status: 'In Progress' }
+  ];
+  const tasks = [
+    { Activity_ID: 'TSK-A', Project_ID: 'PRJ-MANUAL', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1',
+      Is_Archived: 'FALSE', Activity_Weight: 25, Planned_Progress: 20, Actual_Progress: 40, Status: 'In Progress' },
+    { Activity_ID: 'TSK-B', Project_ID: 'PRJ-MANUAL', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1',
+      Is_Archived: 'FALSE', Activity_Weight: 75, Planned_Progress: 60, Actual_Progress: 80, Status: 'In Progress' },
+    { Activity_ID: 'TSK-C', Project_ID: 'PRJ-MANUAL', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: '',
+      Is_Archived: 'FALSE', Activity_Weight: 30, Planned_Progress: 100, Actual_Progress: 50, Status: 'In Progress' },
+    { Activity_ID: 'TSK-D', Project_ID: 'PRJ-MANUAL', Main_WBS_ID: 'MOD-2', Sub_WBS_ID: '',
+      Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 20, Actual_Progress: 10, Status: 'In Progress' }
+  ];
+  const tables = { Projects: [project], Main_WBS: modules, Sub_WBS: activities, Activities: tasks, Dependencies: [] };
+  const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+    findRecordRowById_: (tab, idCol, id) => tab === 'Projects' ? project : null,
+    getTableRecords_: tab => tables[tab] || [],
+    deriveWbsRollupStatus_: (items, previous) => items.some(item => item.Status === 'In Progress') ? 'In Progress' : previous,
+    deriveEmptyWbsParentStatus_: previous => previous || 'Not Started',
+    batchUpdateRecordsById_: (tab, idCol, updates) => (tables[tab] || []).forEach(row => {
+      const update = updates.find(item => String(item.id) === String(row[idCol]));
+      if (update) Object.assign(row, update.updates);
+    }),
+    updateRecordById_: (tab, idCol, id, patch) => {
+      const row = (tables[tab] || []).find(item => String(item[idCol]) === String(id));
+      Object.assign(row, patch);
+      return { updated: row };
+    },
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z'
+  });
+
+  const result = rollup('PRJ-MANUAL');
+  assert.equal(activities[0].Actual_Progress, 70);
+  assert.equal(activities[0].Planned_Progress, 50);
+  assert.equal(modules[0].Actual_Progress, 64);
+  assert.equal(modules[0].Planned_Progress, 65);
+  assert.equal(modules[1].Actual_Progress, 10);
+  assert.equal(modules[1].Planned_Progress, 20);
+  assert.equal(result.overallActual, 42.4);
+  assert.equal(result.overallPlanned, 47);
+});
