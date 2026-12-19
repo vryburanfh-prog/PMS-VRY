@@ -2484,10 +2484,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="gantt-progress-banner" class="flex flex-wrap items-center gap-4 text-xs">
               <span class="px-2.5 py-1 rounded bg-slate-100 font-semibold text-slate-700">
-                Planned: <strong id="gantt-planned-val">${proj.Overall_Planned_Progress || 0}%</strong>
+                Planned: <strong id="gantt-planned-val">${formatProjectProgress_(proj.Overall_Planned_Progress)}</strong>
               </span>
               <span class="px-2.5 py-1 rounded bg-indigo-50 font-semibold text-indigo-800">
-                Actual: <strong id="gantt-actual-val">${proj.Overall_Actual_Progress || 0}%</strong>
+                Actual: <strong id="gantt-actual-val">${formatProjectProgress_(proj.Overall_Actual_Progress)}</strong>
               </span>
               <span class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800">Total Earned Weight: <strong id="gantt-earned-weight-val">—</strong></span>
               <span class="flex items-center gap-3 text-[11px] text-slate-500">
@@ -2601,8 +2601,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             methodSel.value = res.project.Progress_Method;
           }
 
-          document.getElementById('gantt-planned-val').textContent = (res.project.Overall_Planned_Progress || 0) + '%';
-          document.getElementById('gantt-actual-val').textContent = (res.project.Overall_Actual_Progress || 0) + '%';
+          document.getElementById('gantt-planned-val').textContent = formatProjectProgress_(res.project.Overall_Planned_Progress);
+          document.getElementById('gantt-actual-val').textContent = formatProjectProgress_(res.project.Overall_Actual_Progress);
 
           const blSel = document.getElementById('gantt-baseline-select');
           blSel.innerHTML = '<option value="CURRENT">Current Schedule Baseline</option>' +
