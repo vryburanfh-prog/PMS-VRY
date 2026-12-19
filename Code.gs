@@ -510,8 +510,6 @@ function apiGetProjectOverviewData(projectId) {
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, rawSubWbs, rawActivities);
   const rollupBasis = progressProjection.rollupWeightBasis;
-  const effectiveWeightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights'
-    : (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ? 'Manually Approved WBS Weights' : progressMethod);
   const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
@@ -2906,8 +2904,6 @@ function apiGetGanttAndBaselines(projectId) {
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
   const rollupBasis = progressProjection.rollupWeightBasis;
-  const effectiveWeightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights'
-    : (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ? 'Manually Approved WBS Weights' : progressMethod);
   const orphanById = Object.create(null);
   progressProjection.orphanTasks.forEach(function(item) {
     orphanById[String(item.activityId || '')] = item;
