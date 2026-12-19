@@ -51,16 +51,30 @@ function extractFunction(source, name) {
   return source.slice(start, i);
 }
 
+function loadDatabaseDependency(name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(database, name) + '\n; globalThis.__tested = ' + name + ';').runInContext(sandbox);
+  return sandbox.__tested;
+}
+
 function sourceFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
-  // Code.gs and Database.gs both consume the shared progress-method projection.
-  // Supply the same pure alias normalization in isolated function tests unless
-  // a test explicitly injects a different dependency.
   if (typeof sandbox.normalizeProgressMethod_ !== 'function') {
-    sandbox.normalizeProgressMethod_ = function(value) {
-      const raw = String(value || 'Approved Activity Weights').trim();
-      return raw.toLowerCase() === 'approved task weights' ? 'Approved Activity Weights' : raw;
-    };
+    sandbox.normalizeProgressMethod_ = loadDatabaseDependency('normalizeProgressMethod_');
+  }
+  if (typeof sandbox.getEffectiveProgressWeightBasis_ !== 'function') {
+    sandbox.getEffectiveProgressWeightBasis_ = loadDatabaseDependency('getEffectiveProgressWeightBasis_', {
+      normalizeProgressMethod_: sandbox.normalizeProgressMethod_
+    });
+  }
+  if (typeof sandbox.getEffectiveTaskActualProgress_ !== 'function') {
+    sandbox.getEffectiveTaskActualProgress_ = loadDatabaseDependency('getEffectiveTaskActualProgress_', {
+      normalizeProgressMethod_: sandbox.normalizeProgressMethod_
+    });
+  }
+  if (typeof sandbox.validateTaskParentChain_ !== 'function') {
+    sandbox.validateTaskParentChain_ = loadDatabaseDependency('validateTaskParentChain_');
   }
   vm.createContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.__tested = ' + name + ';').runInContext(sandbox);
