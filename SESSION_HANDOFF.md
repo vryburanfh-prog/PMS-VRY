@@ -1939,3 +1939,8 @@ All three jobs completed successfully, including the test steps. The previous ha
 
 Remaining WP-SI02 work is not another generic CI rerun: reconcile external/manual workbook consumer uncertainty, document D10's 25-table importer versus 28-tab full restore gap, and keep SI02-F20 deferred unless separately approved. No live or production acceptance is implied.
 
+
+
+## WP-SI02 exit-gate reconciliation — 2026-12-19
+
+Read `WP-SI02_EXIT_GATE_AUDIT.md` before further work. The approved D01–D16 implementation and final source/mock cross-suite CI reruns are complete. WP-SI02 remains In Progress for three explicit residuals: (1) external/manual workbook consumers are Unknown because only repository evidence and the supplied sample were inspected; (2) D10 is still a 25-table importer, not a full 28-tab restore; (3) SI02-F20 unknown CSV dataset-key fallback is deferred and unchanged because it was outside D01–D16. The five commits after the CI-tested source checkpoint are documentation-only. Do not implement a full restore or SI02-F20 without separate explicit approval. Do not begin WP-SI03 before a WP-SI02 exit decision or an explicit programme sequence change.
