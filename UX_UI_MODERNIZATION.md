@@ -997,3 +997,7 @@ Both surfaces use the canonical Task parent-chain validation contract. Invalid, 
 Project Overview and Gantt now consume the same server-side WBS progress projection used by the roll-up engine. Task rows display effective progress (including quantity-derived progress where the configured method and quantities permit) without rewriting raw Task.Actual_Progress. Effective weight bases and assigned project weights follow the engine's zero-basis fallback rules.
 
 The shared parent-chain validator classifies Tasks with missing, archived, cross-project or mismatched parents as orphans. Overview excludes them from valid progress and shows a diagnostic warning. Gantt shows them as diagnostic-only rows with zero assigned/earned weight and an integrity warning. A blank Sub_WBS_ID remains valid for a direct Module→Task relationship. No automatic re-parenting or data repair occurs.
+
+## Weekly Reports canonical field alignment — 2026-12-19
+
+Weekly Report form submission, cards, editing, Project Overview narrative, printing and CSV export now use the canonical `Ongoing_Activities`, `Pending_Activities` and `Management_Attention_Required` fields. Historical aliases are normalized server-side with canonical-first precedence. The UI no longer reads or submits the non-header `Ongoing_Tasks`, `Pending_Tasks` or `Management_Support_Needed` properties. This is source-level alignment only; no live report or browser acceptance was performed.
