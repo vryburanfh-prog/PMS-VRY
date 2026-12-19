@@ -2273,3 +2273,11 @@ This checkpoint supersedes older current-session branch counts and next-action t
 5. Record formal WP-SI01 exit decision and blockers. WP-SI02 must remain Not Started until that exit decision is documented and any required user approvals are captured.
 
 Browser acceptance, Apps Script runtime, live Sheets, Google identity/roles and end-to-end operational checks remain reserved for the user's final stage.
+
+
+### Quantity-Based UI calculation parity finding — 2026-12-19
+
+- Confirmed server WBS roll-up derives Task actual progress from Actual_Quantity / Target_Quantity in Quantity-Based Accomplishment mode but does not persist that derived percentage to Task.Actual_Progress.
+- Project Overview's earned-weight chart and Gantt Task bars read raw Task.Actual_Progress, so task-level visuals can disagree with Activity/Module/Project totals.
+- Project Overview's weight helper also omits the server engine's minimum weight 1 fallback for zero-basis rows.
+- Added SI-D10 to the consolidated defect register. No UI or calculation code changed; current WBS regression tests do not assert UI/Gantt parity for this case.
