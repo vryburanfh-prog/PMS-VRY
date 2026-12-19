@@ -22,6 +22,7 @@ on:
       - "tests/project_controls_output_encoding.test.js"
       - "tests/client_presentation_generation_integrity.test.js"
       - "tests/scoped_csv_contract.test.js"
+      - "tests/database_import_preflight.test.js"
       - "Security.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/wp-si02-source-integrity-regression.yml"
