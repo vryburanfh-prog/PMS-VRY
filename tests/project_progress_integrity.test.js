@@ -309,6 +309,6 @@ test('Missing project row is distinct from a valid zero-value project and blocks
 test('Project snapshot calculator uses portfolio totals only for explicit portfolio scope', () => {
   const calculator = extractFunction(code, 'computePhase19CurrentMetrics_');
   assert.match(calculator, /if \(pid\) \{/);
-  assert.match(calculator, /if \(!pid\) \{/);
+  assert.match(calculator, /\} else \{/);
   assert.doesNotMatch(calculator, /budget === 0 && actual === 0/);
 });
