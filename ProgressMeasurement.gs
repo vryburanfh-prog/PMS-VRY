@@ -61,10 +61,10 @@ function validateProgressMeasurement_(record, entityType, options) {
   if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE && pct !== 0 && pct !== 100) {
     return { valid: false, method: method, code: 'MILESTONE_BINARY_ONLY', message: 'Binary milestone progress must be exactly 0% or 100%.' };
   }
-  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE && pct === 100 && !opts.evidenceApproved) {
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE && pct === 100 && !opts.evidenceApproved && !opts.evidenceSubmitted) {
     return { valid: false, method: method, code: 'MILESTONE_EVIDENCE_REQUIRED', message: 'A binary milestone earns 100% only after supporting evidence has been approved.' };
   }
-  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL && opts.requireEvidence && !String(opts.evidenceReference || '').trim() && !String(opts.notes || '').trim()) {
+  if (method === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL && opts.requireEvidence && pct > 0 && !String(opts.evidenceReference || '').trim() && !String(opts.notes || '').trim()) {
     return { valid: false, method: method, code: 'MANUAL_EVIDENCE_REQUIRED', message: 'Manual progress requires a reason and supporting evidence reference or notes.' };
   }
   return { valid: true, method: method, progress: pct };
