@@ -2341,3 +2341,11 @@ Consolidated source-level defect register: **SI-D01–SI-D13; 1 Critical, 6 High
 ## Decision and recovery proposal added — 2026-12-19
 
 Created `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as a draft proposal covering SI-D01–SI-D13, canonical field/identity mapping, progress ownership, module permission enforcement, dependency/import/archive recovery, snapshot correctness, regression evidence and WP-SI01 exit criteria. It is explicitly **not approved for implementation** and authorizes no schema/data/source change. Use it as the next review artifact; resolve remaining decisions and approval boundaries before WP-SI01 closure.
+
+
+## Expanded API authorization inventory — 2026-12-19
+
+- Static inventory enumerated 79 Code.gs `api*` entry points and traced direct guards, custom guards and locked-wrapper delegation. No additional endpoint was identified as lacking an authentication/authorization mechanism after accounting for those custom paths. The published client deck token endpoint is an intentional public bearer-link exception (valid 32-hex token + PUBLISHED status).
+- Expanded SI-D13 examples: Project Reference Names returns Team_Workload employee IDs/names with project-assignment check only; Project Overview reads WBS and multiple project modules under Projects.view; Portfolio uses several module datasets for KPIs with Portfolio.view (Finance/Procurement separately gated); Client Presentation options/generation read multiple modules under privileged role + Projects.view/edit without source-module gates.
+- Added a detailed proposed endpoint permission matrix to WP-SI01_DECISION_AND_RECOVERY_PLAN.md, distinguishing source detail, aggregate-only KPIs, supporting reference labels and external presentation disclosure.
+- This remains static analysis. No runtime/role test; no additional defect ID or severity count change. SI-D13 remains High; total remains 13 (1 Critical, 6 High, 5 Medium, 1 Low).
