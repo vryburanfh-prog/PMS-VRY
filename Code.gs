@@ -3981,7 +3981,9 @@ function buildPhase10ReconciliationExportRows_(kind, diagnostics, contract, proj
 
 /** Quote one CSV cell; no spreadsheet or external file is written. */
 function phase10CsvCell_(value) {
-  const text = String(value == null ? '' : value);
+  let text = String(value == null ? '' : value);
+  // Prevent spreadsheet formula execution when a metadata field begins with a formula marker.
+  if (/^[\\s\\u0000-\\u001F]*[=+\\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
