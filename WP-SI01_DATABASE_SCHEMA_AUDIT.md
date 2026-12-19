@@ -297,3 +297,16 @@ The latest source pass extends the schema/header audit into the UI, API read mod
 - Start Fresh: 19-tab operational allowlist; clears Project_Assignments and other operational tables, preserves identity/security/settings/audit tabs, and excludes the three ancillary app-owned tables plus workbook-only tabs.
 
 No code, header, live Sheet, import, reset, template or production data was changed. These are static source findings; WP-SI01 remains In Progress.
+
+
+## 16. Phase 10 Procurement / Financial field and identity incompatibility — critical blocker (2026-12-19)
+
+The current manifest reproduces the sample workbook's legacy headers. The Phase 10 API builders use a substantially different schema.
+
+- Procurement manifest has 17 legacy fields; the Phase 10 builder writes 12 properties. Only Procurement_ID, Project_ID, Item_Description, Expected_Delivery_Date and Remarks overlap. The generic header-driven serializer drops nonmatching properties; it does not automatically translate aliases.
+- Financial manifest has 12 legacy fields; the Phase 10 builder writes 10 properties. Only Project_ID and Remarks overlap. Most critically, API `Financial_ID` does not match manifest `Financial_Record_ID`, so the generated identity is not persisted. The category, description, budget, committed, actual, status and WBS values are also not persisted under the current headers.
+- The Phase 10 read path reads raw rows, so absent properties cannot be reconstructed. The Financial UI relies on Financial_ID for edit/delete; the manifest key cannot round-trip that identity.
+- Legacy Portfolio KPIs use Approved_Budget, Actual_Expenditure and Logistics_Status; Executive Dashboard / Alert Thresholds use Budget_Amount, Actual_Spend and Delivery_Status. The latter fields are absent from the legacy manifest. PMO Digest and snapshots inherit the Executive/Alert results.
+- PMO snapshot calculation requests committed amount from the executive project row, but that row does not currently return Committed_Amount; snapshot committed totals therefore resolve to zero through this path.
+
+This is a critical structural data-integrity blocker for Phase 10 against the sample workbook. Do not add headers or migrate records during this audit. A canonical mapping, ID strategy, historical compatibility, downstream consumer reconciliation, regression plan and separate migration approval are required.
