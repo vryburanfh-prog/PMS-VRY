@@ -65,7 +65,7 @@ test('validator reports missing tabs, ordered-header mismatch, duplicates and bl
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   const sheets = schema.tabs.map(tab => mockSheet(tab.name, tab.headers.slice()));
-  sheets.splice(2, 1);
+  sheets.splice(sheets.findIndex(sheet => sheet.getName() === 'Auth_Sessions'), 1);
   const projectIndex = sheets.findIndex(sheet => sheet.getName() === 'Projects');
   sheets[projectIndex] = mockSheet('Projects', ['Project_ID', 'Project_ID', '', 'Client']);
   const ss = {
