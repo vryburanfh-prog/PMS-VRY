@@ -9,10 +9,12 @@ const test = require('node:test');
 const helperSource = fs.readFileSync(path.join(__dirname, '..', 'ProgressMeasurement.gs'), 'utf8');
 const schemaSource = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
 const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const uiSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 const sandbox = {};
 vm.createContext(sandbox);
-new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, getProjectRollupWeightBasis_ };').runInContext(sandbox);
+new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, getProjectRollupWeightBasis_, assertValidRollupWeightBasis_ };').runInContext(sandbox);
 const api = sandbox.api;
 
 function headersFor(tab) {
@@ -84,6 +86,29 @@ test('manual percentage and binary milestone rules fail closed', () => {
   assert.equal(api.validateProgressMeasurement_({...milestone,Actual_Progress:100},'TASK').code,'MILESTONE_EVIDENCE_REQUIRED');
   assert.equal(api.validateProgressMeasurement_({...milestone,Actual_Progress:100},'TASK',{evidenceApproved:true}).valid,true);
   assert.equal(api.validateProgressMeasurement_({...milestone,Actual_Progress:100},'ACTIVITY').code,'MILESTONE_TASK_ONLY');
+});
+
+test('new-project roll-up basis defaults independently from legacy progress method', () => {
+  assert.equal(api.assertValidRollupWeightBasis_('', 'Approved Activity Weights'), 'TECHNICAL_WBS_WEIGHT');
+  assert.equal(api.assertValidRollupWeightBasis_('', 'Manually Approved WBS Weights'), 'MANUAL_WBS_WEIGHT');
+  assert.equal(api.assertValidRollupWeightBasis_('LEGACY_COMPATIBILITY', 'Approved Activity Weights'), 'LEGACY_COMPATIBILITY');
+  assert.equal(api.assertValidRollupWeightBasis_('TECHNICAL_WBS_WEIGHT', 'Quantity-Based Accomplishment'), 'TECHNICAL_WBS_WEIGHT');
+  assert.throws(() => api.assertValidRollupWeightBasis_('BUDGETED_VALUE', 'Approved Activity Weights'), /Rollup_Weight_Basis/);
+});
+
+test('schema migration, APIs, baseline and UI are wired to the approved seven-field contract', () => {
+  for (const field of ['Rollup_Weight_Basis', 'Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure', 'Evidence_Reference']) {
+    assert.ok(databaseSource.includes(field) || codeSource.includes(field) || uiSource.includes(field), 'missing integration reference '+field);
+  }
+  assert.match(codeSource, /Rollup_Weight_Basis: requestedRollupBasis/);
+  assert.match(codeSource, /Evidence_Reference: evidenceReference/);
+  assert.match(codeSource, /progressPolicyVersion: 1/);
+  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V3/);
+  assert.match(databaseSource, /getProjectRollupWeightBasis_\(project\)/);
+  assert.match(uiSource, /id="p-rollup-basis"/);
+  assert.match(uiSource, /id="swbs-measurement-method"/);
+  assert.match(uiSource, /id="act-measurement-method"/);
+  assert.match(uiSource, /id="p8-log-evidence"/);
 });
 
 test('LOE remains disabled and blank method preserves legacy compatibility', () => {
