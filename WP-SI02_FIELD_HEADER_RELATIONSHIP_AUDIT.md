@@ -202,3 +202,20 @@ Key source observations:
 - User deletion is a multi-table destructive path; it was inspected as source only and was not executed.
 
 **Next:** continue with the remaining Project Controls, reporting, finance/procurement and ancillary tables (16 tabs / 221 fields). WP-SI02 remains In Progress; no live account/role/authentication or workbook operation is authorized.
+
+## 12. Project Controls and Team Workload inventory checkpoint — 2026-12-19
+
+The first source-backed field-contract inventory is now documented for eight more tabs / 114 fields:
+- `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md`: Milestones (12), Deliverables (14), Permits (17), Risks (16), Issues (15), Repository_Links (10), Approvals (15), Team_Workload (15).
+
+Combined first-pass inventory coverage: **20 of 28 manifest tabs / 314 of 421 fields**. Remaining: 8 tabs / 107 fields — Weekly_Reports, Procurement_Logistics, Financial_Monitoring, System_Settings, Audit_Logs, Escalations, Client_Presentations and PMO_Snapshots.
+
+Confirmed source-level integrity findings for separate remediation consideration:
+1. The generic Project Controls save API does not use its configured WBS reference columns to validate Main_WBS_ID/Sub_WBS_ID/Related_* references. UI select options do not protect direct API calls.
+2. The generic Project Controls save API does not enforce UI-required fields, enum values, date formats or numeric ranges; only Risk_Rating computation and Repository_URL prefix normalization are server-special-cased.
+3. Invalid/blank Risk Probability and Impact_Level currently fall back to 3 during rating computation.
+4. Team_Workload save does not validate optional Main_WBS_ID/Sub_WBS_ID against active same-Project parent chains.
+5. Team_Workload allocation is clamped only at zero; per-row values above 100 are accepted, with aggregate over-allocation surfaced as a warning.
+6. Project Controls and Team_Workload deletion physically removes rows after attempting an Audit_Logs before-image; retention/restore behavior remains to be reviewed.
+
+These are audit findings, not approved code changes. No fix was implemented. Continue the remaining 8 tabs before prioritizing remediation.
