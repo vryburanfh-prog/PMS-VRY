@@ -1,8 +1,9 @@
 # WP-SI03 — Schedule Rule & Consumer Matrix
 
-**Status:** Draft / source-observed baseline; semantic reconciliation in progress
+**Status:** Source-observed schedule baseline; approved progress/schema implementation is in progress; remaining schedule semantics are tracked separately
 **Branch:** pms-modernization/workspace-actions-and-compact-forms
 **Parent work package:** WP-SI02 CLOSED
+**Current schema:** v3 progress additions; schedule date fields remain based on the inspected schema-v2 baseline unless otherwise noted
 **Current work package:** WP-SI03 — Scheduling & Gantt Standardization
 
 ## 1. Date-field ownership matrix
