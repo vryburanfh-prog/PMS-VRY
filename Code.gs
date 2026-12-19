@@ -9197,6 +9197,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     var backupCopy = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_RESTORE_BACKUP_' + stamp);
     var backupCopyId = backupCopy && typeof backupCopy.getId === 'function' ? backupCopy.getId() : '';
     if (!backupCopyId) throw new Error('Full-spreadsheet backup creation did not return a file ID. No destination table mutation began.');
+    backup = backupCopy;
     // Re-fetch the copy to confirm Drive can resolve the backup before mutation.
     backup = DriveApp.getFileById(backupCopyId);
     if (!backup || typeof backup.getId !== 'function' || backup.getId() !== backupCopyId ||
