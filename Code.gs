@@ -450,7 +450,9 @@ function apiGetProjectOverviewData(projectId) {
   const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
-  const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS).filter(function (r) { return String(r.Project_ID || '').trim() === pid; });
+  const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
+    .filter(function (r) { return String(r.Project_ID || '').trim() === pid; })
+    .map(normalizeWeeklyReportRecord_);
   // Current reporting week is based on the ISO-8601 calendar week in Philippine time,
   // not on whichever reporting week happens to have the latest submitted report.
   const currentLocalDate = Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd');
@@ -551,7 +553,7 @@ function apiGetProjectOverviewData(projectId) {
         Submitted: Boolean(r),
         Key_Accomplishments: r ? (r.Key_Accomplishments || r.Accomplishments || '') : '',
         Ongoing_Activities: r ? (r.Ongoing_Activities || r.Activities_Completed || '') : '',
-        Major_Concerns_Risks: r ? ([r.Major_Concerns, r.Risks_and_Issues].filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' · ') || '') : '',
+        Major_Concerns_Risks: r ? (r.Issues_Encountered || '') : '',
         Management_Attention_Required: r ? (r.Management_Attention_Required || r.Management_Support_Needed || '') : '',
         Next_Steps: r ? (r.Next_Steps || r.Planned_Activities || r.Pending_Activities || '') : '',
         Submission_Date: r ? (r.Submission_Date || r.Created_At || '') : ''
@@ -3058,11 +3060,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
   if (canViewWeekly) {
     weeklyReports = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
       .filter(r => String(r.Project_ID || '').trim() === pid)
-      .map(r => {
-        const copy = Object.assign({}, r);
-        delete copy._rowIndex;
-        return copy;
-      })
+      .map(normalizeWeeklyReportRecord_)
       .sort((a, b) => String(b.Reporting_Week || '').localeCompare(String(a.Reporting_Week || '')) || String(b.Report_ID || '').localeCompare(String(a.Report_ID || '')));
   }
 
@@ -3582,9 +3580,44 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
   return { applied: true, targetType: targetType, targetId: targetId, rollupSummary: rollupSummary };
 }
 
+/**
+ * Projects Weekly_Reports rows and legacy request aliases onto the canonical
+ * UI/API contract. Canonical nonblank values always win; historical aliases
+ * are read only and are never rewritten by this projection.
+ */
+function normalizeWeeklyReportRecord_(record) {
+  const source = record || {};
+  const firstNonBlank = function (values) {
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i];
+      if (value !== null && value !== undefined && String(value).trim() !== '') return String(value);
+    }
+    return '';
+  };
+  const legacyConcerns = [source.Major_Concerns, source.Risks_and_Issues]
+    .map(function (value) { return String(value || '').trim(); })
+    .filter(function (value, index, values) { return value && values.indexOf(value) === index; })
+    .join(' · ');
+  const normalized = Object.assign({}, source);
+  normalized.Accomplishments = firstNonBlank([source.Accomplishments, source.Key_Accomplishments]);
+  normalized.Ongoing_Activities = firstNonBlank([source.Ongoing_Activities, source.Activities_Completed, source.Ongoing_Tasks]);
+  normalized.Pending_Activities = firstNonBlank([source.Pending_Activities, source.Pending_Tasks]);
+  normalized.Issues_Encountered = firstNonBlank([source.Issues_Encountered, legacyConcerns]);
+  normalized.Next_Steps = firstNonBlank([source.Next_Steps, source.Planned_Activities]);
+  normalized.Management_Attention_Required = firstNonBlank([
+    source.Management_Attention_Required,
+    source.Management_Support_Required,
+    source.Management_Support_Needed
+  ]);
+  delete normalized._rowIndex;
+  return normalized;
+}
+
 function apiSaveWeeklyReport(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
+  payload = payload || {};
+  const normalizedPayload = normalizeWeeklyReportRecord_(payload);
 
   const rawId = String(payload.Report_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId) : null;
@@ -3619,23 +3652,17 @@ function apiSaveWeeklyReport(projectId, payload) {
     Reporting_Week: reportingWeek,
     Reporting_Period: reportingPeriod,
     Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
-    Ongoing_Activities: String(payload.Ongoing_Activities || '').trim(),
-    Accomplishments: String(payload.Accomplishments || '').trim(),
-    Pending_Activities: String(payload.Pending_Activities || '').trim(),
-    Issues_Encountered: String(payload.Issues_Encountered || '').trim(),
+    Ongoing_Activities: normalizedPayload.Ongoing_Activities,
+    Accomplishments: normalizedPayload.Accomplishments,
+    Pending_Activities: normalizedPayload.Pending_Activities,
+    Issues_Encountered: normalizedPayload.Issues_Encountered,
     Mitigation_Measures: String(payload.Mitigation_Measures || '').trim(),
-    Next_Steps: String(payload.Next_Steps || '').trim(),
+    Next_Steps: normalizedPayload.Next_Steps,
     Responsible_Team_Lead: String(payload.Responsible_Team_Lead || (proj ? proj.Project_Manager : ctx.user.fullName)).trim(),
     Overall_Planned_Progress: plannedPct,
     Overall_Actual_Progress: actualPct,
-    Management_Support_Needed: String(payload.Management_Support_Needed || '').trim(),
     Project_Status: String((proj && proj.Project_Status) || payload.Project_Status || '').trim(),
-    Key_Accomplishments: String(payload.Key_Accomplishments || payload.Accomplishments || '').trim(),
-    Activities_Completed: String(payload.Activities_Completed || payload.Ongoing_Activities || '').trim(),
-    Planned_Activities: String(payload.Planned_Activities || payload.Next_Steps || payload.Pending_Activities || '').trim(),
-    Major_Concerns: String(payload.Major_Concerns || payload.Issues_Encountered || '').trim(),
-    Risks_and_Issues: String(payload.Risks_and_Issues || payload.Issues_Encountered || '').trim(),
-    Management_Attention_Required: String(payload.Management_Attention_Required || payload.Management_Support_Needed || '').trim(),
+    Management_Attention_Required: normalizedPayload.Management_Attention_Required,
     Submitted_By: ctx.user.fullName + ' (' + ctx.user.email + ')',
     Submission_Date: getNowTimestamp_(),
     Remarks: String(payload.Remarks || '').trim()
