@@ -1596,3 +1596,30 @@ No live Sheets or Apps Script runtime/browser acceptance, schema migration, hist
 The immediately preceding correction that named SI-D04 as next is stale and is superseded by the later verified programme checkpoint. **SI-D04 is already Source-level implementation complete**, documented in `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md` and the later DEVELOPMENT_STATUS / ROADMAP / SESSION_HANDOFF checkpoints. Do not repeat SI-D04.
 
 The remaining findings are **SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12**: 5 total — **0 Critical, 0 High, 5 Medium, 0 Low**. The next approved slice is **SI-D05 and SI-D06 together** (Section 4, step 5). SI-D07, SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## Latest handoff — SI-D05 / SI-D06 complete (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source/test checkpoint:** `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`  
+**WP-SI01:** In Progress
+
+### Completed
+
+- SI-D05: canonical Schedule_Dependencies relation; read-only reconciliation; Task save validation and audit journal; no automatic legacy edge backfill.
+- SI-D06: restore pre-archive Project_Status from audit history; explicit status required for legacy records without recoverable history; partial-failure recovery evidence.
+
+See `WP-SI01_SI-D05_DEPENDENCY_RECONCILIATION.md` and `WP-SI01_SI-D06_PROJECT_ARCHIVE_RESTORE_STATUS.md`.
+
+### CI
+
+Project Progress Integrity 12/12; WBS Leaf 95/95; WBS Consumer Parity 103/103; Database Schema 49/49; Weekly Report Contract 5/5; Composite Permission 16/16; Dependency and Archive Recovery 9/9. Total 289/289.
+
+### Next action
+
+Proceed with SI-D07 — import preflight, coverage and controlled recovery. SI-D08 and SI-D12 remain later. Re-read the tracking documents and inspect current source before editing. Verify the current branch HEAD and remote branches; the source/test checkpoint above predates documentation-only commits.
+
+### Boundaries
+
+No live Sheets/runtime/browser acceptance, physical migration, historical rewrite, role grant, import execution, deployment, merge, paid service or destructive test. `main` remains unchanged.
+
