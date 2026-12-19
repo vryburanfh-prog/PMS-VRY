@@ -3639,7 +3639,8 @@ function getProjectPreArchiveStatusFromAudit_(projectId) {
         previous: parseValue(row.Previous_Value), updated: parseValue(row.Updated_Value), partial: false });
     } else if (action === 'PROJECT_ARCHIVE_PARTIAL_FAILURE') {
       const updated = parseValue(row.Updated_Value);
-      if (updated.Action === 'ARCHIVE_PROJECT' || updated.Action === 'RESTORE_PROJECT') {
+      if ((updated.Action === 'ARCHIVE_PROJECT' || updated.Action === 'RESTORE_PROJECT') &&
+          updated.Write_Outcome === 'REQUESTED_STATE_PERSISTED') {
         events.push({ action: updated.Action, timestamp: String(row.Timestamp || ''), rowIndex: Number(row._rowIndex) || 0,
           previous: {}, updated: updated, partial: true });
       }
