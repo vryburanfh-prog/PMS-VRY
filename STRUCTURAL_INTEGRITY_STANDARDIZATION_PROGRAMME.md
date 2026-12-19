@@ -440,3 +440,11 @@ SI-D10 and SI-D11 are source-level complete. The Project Overview and Gantt cons
 Passing CI at source/test checkpoint `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 95/95; WBS Consumer Parity #2 102/102; Project Progress Integrity #27 11/11; Database Schema #105 48/48; Composite Permission #22 15/15.
 
 WP-SI01 remains In Progress. Next approved work is SI-D04 Weekly Report mapping. Remaining findings: SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12 (0 Critical, 1 High, 5 Medium, 0 Low).
+
+## SI-D04 source-level closeout — 2026-12-19
+
+SI-D04 is source-level complete. Weekly Report writes use canonical fields only; a shared canonical-first dual-read adapter supports historical aliases for API reads and Project Overview narratives. Form submission, cards, editing, print and CSV export use canonical fields. Pending Activities remains distinct from Next Steps. No physical schema change or historical row rewrite occurred.
+
+Passing CI at source/test checkpoint `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`: Weekly Report Contract #5 5/5; WBS Leaf #189 95/95; WBS Consumer Parity #8 102/102; Project Progress Integrity #33 11/11; Database Schema #109 48/48; Composite Permission #27 15/15.
+
+WP-SI01 remains In Progress. Remaining findings are SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12 (0 Critical, 0 High, 5 Medium, 0 Low). Next approved slice: SI-D05 and SI-D06 together.
