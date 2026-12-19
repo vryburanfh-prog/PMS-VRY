@@ -2021,3 +2021,10 @@ Current work package: **WP-SI03 — Scheduling & Gantt Standardization (IN PROGR
 Next action: continue SI03-A source inventory across schedule-bearing fields, APIs, Gantt UI, schedule-risk/report consumers and date/duration helpers; build the schedule rule matrix and gap register. Do not change application source until the source-to-consumer matrix and evidence-backed gaps are complete. Preserve all established hierarchy, IDs, headers and compatibility semantics.
 
 Free tools only. No paid services, billing changes, live Sheets/Drive mutation, production data, runtime/browser/identity acceptance, deployment, merge, trigger/email execution or destructive tests. WP-SI04 remains blocked until WP-SI03 formal closure.
+
+
+## WP-SI03 continuation details — 2026-12-19
+
+WP-SI03 is active. Read WP-SI03_SCHEDULING_GANTT_AUDIT.md and WP-SI03_SCHEDULE_RULE_MATRIX.md. SI03-A initial source mapping is complete for the primary APIs/UI/report consumers listed in those files, but the complete writer/reader and import/restore trace remains open.
+
+Current gap register: SI03-G01–G14. Do not treat source observations as business decisions. Do not change forecast fallback, duration validation, lag precision/range, timezone/date parsing or Gantt tick formatting until the intended contract and cross-consumer impact are documented. Next trace import/restore date validation and all report/presentation paths, then complete Gantt date axis/dependency mapping and propose evidence-backed resolutions. No application source change has been made under WP-SI03. WP-SI02 is CLOSED; WP-SI04 remains blocked.
