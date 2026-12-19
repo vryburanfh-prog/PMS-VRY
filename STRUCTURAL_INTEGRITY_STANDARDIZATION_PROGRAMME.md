@@ -308,3 +308,8 @@ The latest audit has extended beyond record-builder/header parity to downstream 
 - Project_Assignments synchronization, user deactivation/deletion, import and Start Fresh boundaries have been traced. Import is limited to 25 configured tabs and sequential writes have no compensating multi-tab rollback. Start Fresh clears 19 operational tabs and leaves three ancillary application-owned tables untouched.
 
 The detailed source evidence and impact are appended to WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md and WP-SI01_DATABASE_SCHEMA_AUDIT.md. No code or schema behavior changed. WP-SI01 remains In Progress; WP-SI02 remains Not Started.
+
+
+## WP-SI01 permission-consumer parity finding — 2026-12-19
+
+A further static security trace found that `apiGetExecutiveDashboardData()` respects effective Financial_Monitoring and Procurement_Logistics view permissions, but `apiGetAlertThresholdsData()` reads both datasets after only privileged-role / project / Projects.view checks. Because Role_Permissions can further restrict a role, the alert API and its PMO digest/snapshot consumers may expose information that the Executive Dashboard correctly withholds. This is a high-priority source-level authorization consistency gap; no runtime permission configuration was inspected and no code was changed. Detailed evidence is in WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md.
