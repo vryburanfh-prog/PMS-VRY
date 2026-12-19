@@ -1187,3 +1187,18 @@ Important deployment boundary: no live Google Sheet was inspected or changed. Ex
 ## Superseding approval instruction — 2026-12-19
 
 The user has approved `WP-SI01_DECISION_AND_RECOVERY_PLAN.md` as the implementation baseline. The earlier statement that it was a draft/not approved is superseded. Continue WP-SI01 source-only implementation and regression tests on `pms-modernization/workspace-actions-and-compact-forms`, beginning with SI-D01. Read `WP-SI01_SI-D01_CANONICAL_MAPPING.md` before changing Procurement/Financial code. Preserve physical headers, historical rows and identifiers; fail closed for semantically unmapped fields. No live Sheets access/mutation, schema/header migration, import/reset, deployment, merge or paid services. WP-SI02–WP-SI06 remain Not Started.
+## SI-D01 source adapter checkpoint — 2026-12-19 06:39 UTC
+
+Implemented on the approved development branch:
+- Added schema-aware Phase 10 header contract detection without creating or changing headers.
+- Added canonical read normalization for the approved Financial legacy aliases (Financial_Record_ID, Budget_Category, Approved_Budget, Committed_Cost, Actual_Expenditure) and the limited Procurement aliases (Purchase_Order_Number, Supplier_Or_Vendor). Physical legacy fields remain available in the returned object.
+- Financial create/read/update/delete now resolve the actual physical identity header; legacy Financial_Record_ID is supported when Financial_ID is absent. Duplicate identity rows and conflicting dual identity values fail closed.
+- Canonical writes map only approved aliases. Unsupported nonblank fields fail before the row write; updates omit untouched legacy-only columns so the generic updater does not rewrite them (including formulas/date cells). A supplied ID that does not exist no longer silently becomes a new create.
+- Added tests/phase10_schema_adapter.test.js; extended Database Schema Regression workflow to execute it.
+- GitHub Actions: Database Schema Regression #29 and #30 passed; WBS Leaf Regression #113 passed. #30 ran on HEAD 2b5a50553ad06d3d2c1bac2b6389897b1d6ded80.
+
+This is **partial SI-D01 remediation**, not closure. The current legacy workbook contract cannot safely store Phase 10 Procurement Quantity, Unit_Cost, Total_Cost, Delivery_Status, or Financial Main_WBS_ID, Line_Item_Description, Financial_Status; writes containing these unsupported values intentionally fail closed. UI handling for the detected legacy schema, read-only discrepancy reporting, full CRUD round-trip coverage for canonical-only and mixed schemas, and downstream consumer parity remain to be completed. No live Sheets test or physical schema/data change occurred.
+
+Verified repository checkpoint: branch pms-modernization/workspace-actions-and-compact-forms, HEAD 2b5a50553ad06d3d2c1bac2b6389897b1d6ded80 (2026-12-19T06:39:19Z), main 0f1439266b090af71eee4bc06fc8c67f4da7bce7, 960 ahead / 0 behind; complete branch pagination returned only main and the approved branch. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+Resume by reading this checkpoint and the SI-D01 mapping. Continue only WP-SI01; first address the legacy-schema UI path so users are not presented with save actions that the safe adapter must reject. Keep physical headers/data untouched.
