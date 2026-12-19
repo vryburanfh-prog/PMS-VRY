@@ -2074,3 +2074,12 @@ WBS Leaf Regression run #107 remains separately failed at the Task authorization
 Static record-builder comparison has now confirmed exact manifest-key parity for Module, Activity, Task, Progress_Updates, Project_Baselines, and Team_Workload. It also identified a further Weekly_Reports mismatch: the API/UI uses `Management_Support_Needed`, while the workbook-derived header is `Management_Support_Required`. The Users create builder also supplies `Department_Or_Team` and `Role_ID`, which are absent from the workbook-derived Users headers. Procurement and Financial Monitoring conflicts remain as previously recorded.
 
 Detailed field counts, exact absent keys, conditional persistence effects, and next audit steps are recorded in [WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md](WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md). This is source-level evidence only. No record builder, schema header, live database, or production behavior was changed. Template creation remains gated; WP-SI01 remains In Progress and WP-SI02 remains Not Started.
+
+
+## Repository checkpoint — 2026-12-19 (field-contract audit)
+
+- Active branch remains `pms-modernization/workspace-actions-and-compact-forms`; no other development branch exists. Remote branch listing returned `main` and the approved branch only (pagination complete; second page empty).
+- Before this tracking update, branch HEAD was `97c6b3434fb04b8f135bd787dffa022f85d69c62`, compared with `main` `0f1439266b090af71eee4bc06fc8c67f4da7bce7`: 771 ahead / 0 behind.
+- Database Schema Regression run #23 (`50433255326`, tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`) completed successfully: 8 passed / 0 failed.
+- WBS Leaf Regression run #107 (`50433074937`) remains failed at its test step; prior recorded result is 92 passed / 1 failed.
+- WP-SI01 remains In Progress. No app source or schema fields were changed in this field-contract audit step; no live Sheet operation, template generation, deployment, merge, or destructive operation was performed.
