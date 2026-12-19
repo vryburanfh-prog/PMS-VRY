@@ -193,3 +193,16 @@ The three workbook data validations should be compared against UI options and se
 6. Design—but do not yet implement—the import preflight/preview and failure-recovery contract.
 7. Resolve the intended Start Fresh policy for ancillary tables and the status of workbook-only tabs.
 8. Record the WP-SI01 exit decision before starting WP-SI02.
+
+
+## 12. Cross-layer enum discrepancy — Project_Status
+
+The workbook validation list for `Projects!T2:T500` includes `Archived`. The Project Register UI `p-status` dropdown currently offers only `Planning`, `Active`, `On Hold`, `Delayed`, and `Completed`. However, `apiArchiveProjectLocked_()` explicitly writes `Project_Status: 'Archived'` when archiving a Project and writes `'Active'` when restoring it. The separate `Is_Archived` flag is also maintained.
+
+This is a confirmed source/workbook/UI enum mismatch. The current `apiCreateProject()` and `apiUpdateProjectLocked_()` paths pass the supplied status string through; they do not enforce a canonical allowed-value set. For an archived record, the current edit-form assignment can attempt to select a value that is absent from the dropdown. Whether that can be reached in normal UI operation and its exact browser behavior remains untested.
+
+By contrast:
+- The workbook Project_Health validation values match the Project Register UI options.
+- The workbook Schedule_Dependencies.Dependency_Type validation values match the WBS Activity and Task dependency dropdown options.
+
+**Decision required before correction:** determine whether `Archived` remains a valid Project_Status enum value (and should be represented in the UI) or whether archive state should be represented solely by `Is_Archived` with a separate display treatment. Do not silently remove the workbook value or change archive behavior in this audit.
