@@ -1247,3 +1247,16 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - Validation: Composite Permission Regression #3 7/7; Database Schema Regression #82 48/48; WBS Leaf Regression #148 93/93.
 
 **Next work:** SI-D03/SI-D13 negative integration coverage for Digest/Escalation/Snapshot and UI restricted states. SI-D02 remains Not Started. WP-SI01 remains In Progress.
+
+## Structural Integrity progress — 2026-12-19
+
+Source-level implementation is complete for SI-D01, SI-D02, SI-D03, SI-D09 and SI-D13. Evidence is recorded in the dedicated SI-D01, SI-D02 and SI-D09 files and the source-of-truth defect register.
+
+- Project overall planned/actual progress is now derived from WBS and read-only in the Project Register. Direct create/update overrides are validated and rejected.
+- `Approved Activity Weights` is canonical; `Approved Task Weights` is accepted as a legacy alias without rewriting existing stored labels.
+- Alert, schedule-risk, cross-module, Project Overview, Portfolio, Executive Dashboard, reference-name, Escalation, Digest and Snapshot paths enforce source-module view permissions.
+- Client presentation uses a separate default-deny `Client_Presentation_Export` entitlement plus selected source-module permissions. No live role grants were changed.
+
+Latest CI: Composite Permission #12 15/15; Project Progress Integrity #7 11/11; Database Schema #91 48/48; WBS Leaf #161 93/93.
+
+**Next approved work:** SI-D10 and SI-D11 together. 8 SI-D findings remain; WP-SI01 is still In Progress. Live/runtime acceptance, schema migration, deployment and merge remain excluded.
