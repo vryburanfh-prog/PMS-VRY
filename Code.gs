@@ -3018,6 +3018,8 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
+  const projectRecord = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!projectRecord) throw new Error('Project not found: ' + pid);
   const existingBaselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
     .filter(b => String(b.Project_ID).trim() === pid);
 
@@ -3031,7 +3033,14 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
 
   const snapshot = {
+    snapshotSchemaVersion: 2,
+    progressPolicyVersion: 1,
     capturedAt: getNowTimestamp_(),
+    statusDate: todayStr,
+    projectPolicy: {
+      Progress_Method: String(projectRecord.Progress_Method || ''),
+      Rollup_Weight_Basis: getProjectRollupWeightBasis_(projectRecord)
+    },
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
