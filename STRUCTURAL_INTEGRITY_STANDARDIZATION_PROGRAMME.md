@@ -552,3 +552,10 @@ WP-SI02 is not closed. The next audit gate is a complete cross-consumer writer/r
 
 No live Sheet, runtime/browser/identity, import/restore, public token, migration, deployment, merge, paid service or destructive operation occurred.
 
+
+
+## 2026-12-19 — WP-SI02 formal exit and WP-SI03 kickoff
+
+The programme owner approved formal WP-SI02 closure at the documented source/mock acceptance level. WP-SI02 is **CLOSED**; the exit evidence and acceptance boundary are recorded in WP-SI02_EXIT_GATE_AUDIT.md. Live Sheets/Drive, Apps Script runtime, browser, identity/role and production acceptance are not implied.
+
+WP-SI03 — Scheduling & Gantt Standardization is now **IN PROGRESS**. Its kickoff source map, fixed scope, initial verified observations, unresolved semantic questions and work sequence are recorded in WP-SI03_SCHEDULING_GANTT_AUDIT.md. Initial work is source discovery and rule mapping only. Do not begin implementation until the cross-consumer schedule rule matrix and evidence-backed gap register are prepared. WP-SI04 remains blocked until WP-SI03 formal exit. The fixed six-package programme sequence and single approved branch remain unchanged.
