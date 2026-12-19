@@ -22,11 +22,11 @@ const PMS_DATABASE_SCHEMA_VERSION_ = 1;
 const PMS_DATABASE_SCHEMA_SOURCE_ = 'CENTRAL PROJECT REPORTING DATABASE - SAMPLE.xlsx';
 
 const PMS_DATABASE_SCHEMA_HEADERS_ = {
-    "Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At"],
-    "Client_Presentations": ["Deck_ID","Project_ID","Deck_Title","Focus_Scope","Selected_WBS_JSON","Audience_Tone","Custom_Prompt","Deck_JSON","Share_Token","Created_By","Created_At","Updated_At","Status"],
     "Users": ["User_ID","Email","Full_Name","Position","Department","Role_Name","Is_Active","Created_At","Updated_At","Assigned_Project_IDs"],
+    "Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At"],
     "Auth_Credentials": ["Credential_ID","User_ID","Username","Password_Salt","Password_Hash","Is_Active","Failed_Attempts","Locked_Until","Created_At","Updated_At"],
     "Auth_Sessions": ["Session_ID","Token_Hash","User_ID","Username","Identity_Email","Auth_Method","Created_At","Expires_At","Revoked_At"],
+    "Client_Presentations": ["Deck_ID","Project_ID","Deck_Title","Focus_Scope","Selected_WBS_JSON","Audience_Tone","Custom_Prompt","Deck_JSON","Share_Token","Created_By","Created_At","Updated_At","Status"],
     "Role_Permissions": ["Permission_ID","Role_Name","Module_Name","Can_View","Can_Create","Can_Edit","Can_Delete","Can_Approve","Can_Import","Can_Export"],
     "Project_Assignments": ["Assignment_ID","Project_ID","User_Email","Project_Role","Assigned_At","Is_Active","User_ID","Assigned_Role","Assignment_Status","Assigned_By","Assignment_Date","Last_Updated"],
     "Audit_Logs": ["Audit_ID","Timestamp","User_Email","User_Name","Action","Module_Name","Record_ID","Previous_Value","Updated_Value","Reason_For_Change"],
