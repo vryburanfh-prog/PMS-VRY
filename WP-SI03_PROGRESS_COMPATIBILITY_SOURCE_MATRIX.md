@@ -175,7 +175,7 @@ The recommended additive contract is in `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md
 
 LOE is a reserved method only. It must remain disabled until a time-phased baseline earning profile, status-date contract, calendar rules and deterministic tests exist; baseline start/finish dates alone must not be treated as a linear elapsed-time progress formula. The earlier `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded working history.
 
-The seven-field schema/API proposal requires explicit programme-owner approval before implementation. No application schema or progress behavior has changed.
+The seven-field schema/API proposal was approved by the programme owner on 2026-12-20 and is implemented at source level. Remaining gates are final regression and source-to-consumer exit review.
 
 ## 11. Proposed field writer/UI coverage
 
