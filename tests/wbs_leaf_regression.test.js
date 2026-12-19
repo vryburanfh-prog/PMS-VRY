@@ -53,9 +53,10 @@ function extractFunction(source, name) {
 
 function sourceFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
-  // Database.gs roll-up now uses the shared method alias normalizer. Supply the
-  // same pure projection in isolated function tests when no dependency is passed.
-  if (source === database && typeof sandbox.normalizeProgressMethod_ !== 'function') {
+  // Code.gs and Database.gs both consume the shared progress-method projection.
+  // Supply the same pure alias normalization in isolated function tests unless
+  // a test explicitly injects a different dependency.
+  if (typeof sandbox.normalizeProgressMethod_ !== 'function') {
     sandbox.normalizeProgressMethod_ = function(value) {
       const raw = String(value || 'Approved Activity Weights').trim();
       return raw.toLowerCase() === 'approved task weights' ? 'Approved Activity Weights' : raw;
