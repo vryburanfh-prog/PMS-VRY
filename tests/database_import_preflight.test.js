@@ -8,6 +8,7 @@ const test = require('node:test');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const progressMeasurement = fs.readFileSync(path.join(__dirname, '..', 'ProgressMeasurement.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const start = source.indexOf('function ' + name + '(');
@@ -31,6 +32,7 @@ function extractFunction(source, name) {
 function loadFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
+  new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -100,7 +102,7 @@ test('read-only full-restore preflight covers all 28 application tabs / 428 head
   assert.equal(result.report.canImport, true);
   assert.equal(result.report.requiredTabCount, 28);
   assert.equal(result.report.schemaTabCount, 28);
-  assert.equal(result.report.expectedHeaderCount, 421);
+  assert.equal(result.report.expectedHeaderCount, 428);
   assert.equal(result.report.importedTabCount, 28);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.equal(result.report.excludedApplicationTabs.length, 0);
