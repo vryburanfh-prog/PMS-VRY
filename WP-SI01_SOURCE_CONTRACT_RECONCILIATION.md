@@ -308,3 +308,52 @@ Newly confirmed cross-consumer findings: Weekly Report Ongoing/Pending narrative
 ## Phase 10 permission alias parity — verified (2026-12-19)
 
 The Security.gs alias map resolves `Procurement` and `Procurement & Logistics` to canonical `Procurement_Logistics`, and `Financials` and `Financial Monitoring` to canonical `Financial_Monitoring`. The Phase 10 save endpoints use the short aliases; read endpoints, UI module permissions and scoped exports use canonical names. This alias difference is intentional and resolves to the same effective module keys; it is not a permission-name mismatch. The outstanding Phase 10 security finding is specifically the missing module-view checks in Alert Thresholds and its downstream consumers.
+
+
+## Critical Phase 10 persistence and financial identity reconciliation — 2026-12-19
+
+A direct comparison of the current Phase 10 API record builders, the ordered schema manifest, the generic row serializer, and all major portfolio consumers confirms a more severe contract break than the earlier consumer-only summary.
+
+### Current ordered workbook/schema contract versus Phase 10 record builders
+
+| Table | Manifest / sample-workbook fields | Phase 10 API record fields | Persisted overlap |
+|---|---|---|---|
+| Procurement_Logistics | Procurement_ID, Project_ID, Related_Main_WBS_ID, Related_Sub_WBS_ID, Item_Description, Item_Category, Supplier_Or_Vendor, Purchase_Order_Number, Required_Quantity, Ordered_Quantity, Delivered_Quantity, Outstanding_Quantity, Manufacturing_Status, Expected_Delivery_Date, Actual_Delivery_Date, Logistics_Status, Remarks | Procurement_ID, Project_ID, Main_WBS_ID, PO_Or_Reference, Item_Description, Vendor_Or_Carrier, Quantity, Unit_Cost, Total_Cost, Expected_Delivery_Date, Delivery_Status, Remarks | Procurement_ID, Project_ID, Item_Description, Expected_Delivery_Date, Remarks |
+| Financial_Monitoring | Financial_Record_ID, Project_ID, Budget_Category, Approved_Budget, Actual_Expenditure, Committed_Cost, Remaining_Budget, Forecast_Cost, Cost_Variance, Payment_Milestone, Payment_Status, Remarks | Financial_ID, Project_ID, Main_WBS_ID, Cost_Category, Line_Item_Description, Budget_Amount, Committed_Amount, Actual_Spend, Financial_Status, Remarks | Project_ID, Remarks |
+
+The generic `insertRecord_()` builds a row exclusively from existing physical header names and silently writes blank cells for record properties whose keys are not headers. It returns the original input object, which does not prove those fields persisted. The generic update path likewise only updates existing header keys.
+
+### Confirmed source-level impact
+
+**Procurement**
+- The Phase 10 save builder's quantity, unit cost, total cost, vendor/carrier, PO/reference, WBS link and Delivery_Status do not map to the current legacy headers.
+- Existing `Logistics_Status`, ordered/delivered/outstanding quantities, supplier/vendor and purchase-order fields are not populated by this Phase 10 builder.
+- The Phase 10 reader consumes the raw physical rows and therefore cannot return the newer fields from a workbook that only has the manifest headers.
+- Procurement_ID is a shared key, so the ID can persist, but most of the Phase 10 form's business data cannot round-trip.
+
+**Financial**
+- `Financial_ID` is not a manifest header; the schema uses `Financial_Record_ID`.
+- The API's Financial_ID, Main_WBS_ID, Cost_Category, Line_Item_Description, Budget_Amount, Committed_Amount, Actual_Spend and Financial_Status do not map to the current financial headers.
+- Only Project_ID and Remarks overlap. The generated Financial_ID and the monetary/category/description values are therefore not persisted by the generic header-based row writer.
+- The raw-row reader cannot reconstruct the Phase 10 financial line item. The UI's edit/delete path depends on Financial_ID, so the current physical schema cannot support reliable Phase 10 record identity round-trip.
+
+**Downstream consumers**
+- `apiGetPortfolioData()` sums legacy `Approved_Budget` / `Actual_Expenditure` and counts delayed items by `Logistics_Status`.
+- `apiGetExecutiveDashboardData()` and `apiGetAlertThresholdsData()` read newer `Budget_Amount` / `Actual_Spend` and `Delivery_Status` fields, which are absent from the legacy schema and cannot be populated by the current serializer.
+- `apiBuildUnifiedPmoDigest()` consumes Executive Dashboard and Alert Thresholds. `computePhase19CurrentMetrics_()` uses the Executive Dashboard result for snapshot financial totals.
+- The executive project-row object includes Budget_Amount and Actual_Spend but does not include Committed_Amount; the snapshot calculator looks for Committed_Amount / committed on that object. Consequently the PMO snapshot committed total resolves to zero from this path even if a compatible source value were otherwise available.
+- Scoped CSV export returns raw physical rows under the Phase 10 permission gates; it does not translate legacy columns to Phase 10 names. Project module report export also returns raw rows.
+
+**Conclusion:** Phase 10 Procurement/Financial is not merely a dashboard alias inconsistency. Against the current code-defined/sample workbook schema, the Phase 10 save/read contract cannot persist or round-trip most of its record payload. Financial identity is additionally incompatible. The legacy Portfolio and newer Executive/Alert surfaces therefore operate on different, mutually incomplete field contracts.
+
+### Severity and decision boundary
+
+Classify this as a **critical structural data-integrity blocker** for any claim that Phase 10 Procurement/Financial is operational against the current workbook schema. Do not silently add aliases/columns or migrate data. WP-SI01 must produce a canonical field-mapping and compatibility proposal covering:
+1. authoritative field semantics and ID choice for each table;
+2. mapping from legacy workbook fields to Phase 10 UI/API fields and vice versa;
+3. preservation of existing workbook rows, formulas, historical values and exports;
+4. portfolio, executive, alert, digest and snapshot calculation reconciliation;
+5. uniqueness, update/delete behavior, and backward-compatible read/write tests;
+6. a separately approved schema/data migration and rollback/recovery plan, if needed.
+
+No source behavior, header, live Sheet, or production data was changed. The finding is based on static source and manifest comparison only.
