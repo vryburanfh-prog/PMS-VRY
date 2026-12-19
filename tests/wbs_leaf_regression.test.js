@@ -1634,3 +1634,71 @@ test('Manual sibling weights are validated against both Modules before an Activi
   });
   assert.throws(() => helper('PRJ-1', 'ACT-1', 'MOD-2'), /Children of Module MOD-1.*40\.00%/);
 });
+
+
+test('automatic weighting methods preserve their distinct bases and legacy fallback behavior', () => {
+  const execute = method => {
+    const project = { Project_ID: 'PRJ-WEIGHT', Progress_Method: method };
+    const module = {
+      Main_WBS_ID: 'MOD-WEIGHT', Project_ID: 'PRJ-WEIGHT', Is_Archived: 'FALSE',
+      WBS_Weight: 100, Status: 'In Progress'
+    };
+    const activity = {
+      Sub_WBS_ID: 'ACT-WEIGHT', Project_ID: 'PRJ-WEIGHT',
+      Parent_Main_WBS_ID: 'MOD-WEIGHT', Is_Archived: 'FALSE',
+      WBS_Weight: 100, Status: 'In Progress'
+    };
+    const tasks = [
+      { Activity_ID: 'TSK-A', Project_ID: 'PRJ-WEIGHT', Main_WBS_ID: 'MOD-WEIGHT', Sub_WBS_ID: 'ACT-WEIGHT',
+        Is_Archived: 'FALSE', Activity_Weight: 20, Baseline_Duration: 10,
+        Target_Quantity: 100, Actual_Quantity: 50, Planned_Progress: 20, Actual_Progress: 10, Status: 'In Progress' },
+      { Activity_ID: 'TSK-B', Project_ID: 'PRJ-WEIGHT', Main_WBS_ID: 'MOD-WEIGHT', Sub_WBS_ID: 'ACT-WEIGHT',
+        Is_Archived: 'FALSE', Activity_Weight: 80, Baseline_Duration: 30,
+        Target_Quantity: 300, Actual_Quantity: 150, Planned_Progress: 60, Actual_Progress: 80, Status: 'In Progress' },
+      { Activity_ID: 'TSK-C', Project_ID: 'PRJ-WEIGHT', Main_WBS_ID: 'MOD-WEIGHT', Sub_WBS_ID: 'ACT-WEIGHT',
+        Is_Archived: 'FALSE', Activity_Weight: 0, Baseline_Duration: 0,
+        Target_Quantity: 0, Actual_Quantity: 999, Planned_Progress: 40, Actual_Progress: 30, Status: 'In Progress' }
+    ];
+    const tables = { Projects: [project], Main_WBS: [module], Sub_WBS: [activity], Activities: tasks, Dependencies: [] };
+    const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
+      DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+      findRecordRowById_: (tab, idCol, id) => tab === 'Projects' ? project : null,
+      getTableRecords_: tab => tables[tab] || [],
+      deriveWbsRollupStatus_: (items, previous) => items.some(item => item.Status === 'In Progress') ? 'In Progress' : previous,
+      deriveEmptyWbsParentStatus_: previous => previous || 'Not Started',
+      batchUpdateRecordsById_: (tab, idCol, updates) => (tables[tab] || []).forEach(row => {
+        const update = updates.find(item => String(item.id) === String(row[idCol]));
+        if (update) Object.assign(row, update.updates);
+      }),
+      updateRecordById_: (tab, idCol, id, patch) => {
+        const row = (tables[tab] || []).find(item => String(item[idCol]) === String(id));
+        Object.assign(row, patch);
+        return { updated: row };
+      },
+      getNowTimestamp_: () => '2026-12-19T00:00:00Z'
+    });
+    const result = rollup('PRJ-WEIGHT');
+    return { result, project, module, activity, tasks };
+  };
+
+  const approved = execute('Approved Activity Weights');
+  assert.equal(approved.result.overallActual, 65.35);
+  assert.equal(approved.result.overallPlanned, 51.49);
+  assert.equal(approved.activity.Actual_Progress, 65.35);
+
+  const duration = execute('Duration-Based Weighting');
+  assert.equal(duration.result.overallActual, 61.71);
+  assert.equal(duration.result.overallPlanned, 49.76);
+  assert.equal(duration.activity.Actual_Progress, 61.71);
+
+  const quantity = execute('Quantity-Based Accomplishment');
+  assert.equal(quantity.result.overallActual, 49.95);
+  assert.equal(quantity.result.overallPlanned, 49.98);
+  assert.equal(quantity.activity.Actual_Progress, 49.95);
+
+  // Task C has zero quantity and duration: all three methods retain the
+  // existing Activity_Weight fallback, then the existing minimum weight of 1.
+  // Its nonzero Actual_Quantity must not override progress when Target_Quantity is zero.
+  assert.equal(quantity.tasks[2].Actual_Quantity, 999);
+  assert.equal(quantity.tasks[2].Actual_Progress, 30);
+});
