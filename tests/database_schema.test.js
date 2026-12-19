@@ -211,7 +211,7 @@ test('WBS roll-up, Overview and Gantt share the same effective progress and pare
 
   assert.match(engine, /validateTaskParentChain_/);
   assert.match(engine, /getEffectiveTaskActualProgress_/);
-  assert.match(engine, /getEffectiveProgressWeightBasis_/);
+  assert.match(engine, /getProjectRollupWeight_/);
   assert.match(projection, /validateTaskParentChain_/);
   assert.match(projection, /getEffectiveTaskActualProgress_/);
   assert.match(overview, /buildProjectWbsProgressProjection_/);
