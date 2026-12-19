@@ -225,3 +225,15 @@ No application source or schema change was made by this source trace. No live fi
 4. Define weighted milestone representation and LOE separation without overloading Project Milestones.
 5. Define phased EVM enablement only after time-phased budget/value and actual-cost source availability are proven.
 6. Add deterministic regression cases before changing source behavior.
+
+
+## 8.14 Additional progress consumer parity — 2026-12-19
+
+| ID | Finding | Status / next action |
+|---|---|---|
+| SI03-G28 | Client Presentation generation reads Project, Module, Activity and Task rows directly through `readSheetObjectsSafe_`; the Task fact packet includes raw Task `Actual_Progress` rather than the shared effective Task progress projection used by Project Overview and Gantt. | Confirmed source consumer divergence. Align presentation fact packet with the authoritative shared server-side projection while preserving presentation scope filtering and permission controls. |
+| SI03-G29 | Progress Log API returns Task rows filtered and populated from raw `Actual_Progress`; it does not use effective quantity-derived progress. A quantity-derived 100% Task with raw percentage below 100 can remain selectable, and the UI may display a different percentage from Overview/Gantt. | Confirmed source consumer divergence. Map effective progress and completion eligibility consistently without allowing a log to overwrite a different measurement method. |
+
+Evidence: `apiGenerateClientPresentation` (Code.gs) loads raw Project/Module/Activity/Task records and constructs the WBS fact packet; `apiGetProgressAndWeeklyReports` filters Task candidates by stored `Actual_Progress` and returns that raw field; Project Overview and Gantt use `buildProjectWbsProgressProjection_` / `getEffectiveTaskActualProgress_`.
+
+No source change was made. Next: add both consumers to the progress parity test matrix and keep all user-facing progress values consistent with the same server-derived projection.
