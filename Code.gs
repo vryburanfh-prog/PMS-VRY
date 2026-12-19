@@ -417,8 +417,25 @@ function assertPrivilegedManagementRole_(projectId) {
   return ctx;
 }
 
+/**
+ * Enforce source-module view permissions for composite endpoints.
+ * The primary endpoint permission already establishes authentication and project scope;
+ * this helper prevents it from implicitly granting access to other modules' data.
+ */
+function assertCompositeSourcePermissions_(ctx, moduleNames) {
+  const permissions = (ctx && ctx.permissions) || {};
+  const missing = (moduleNames || []).filter(moduleName =>
+    !(permissions[moduleName] && permissions[moduleName].view === true)
+  );
+  if (missing.length) {
+    throw new Error('Permission denied: view access is required for source module(s): ' + missing.join(', ') + '.');
+  }
+  return true;
+}
+
 function apiGetProjectOverviewData(projectId) {
   const ctx = assertPermission_('Projects', 'view', projectId);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Deliverables', 'Risks', 'Issues', 'Milestones', 'Weekly_Reports']);
   const pid = String(projectId || '').trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project || (isTruthySheetFlag_(project.Is_Archived) && !isPrivilegedProjectRole_(ctx.role))) throw new Error('Project not found or archived.');
@@ -530,6 +547,7 @@ function apiGetProjectOverviewData(projectId) {
 
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
+  assertCompositeSourcePermissions_(ctx, ['Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']);
   filters = filters || {};
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
@@ -3549,6 +3567,7 @@ function apiGetProjectReferenceNames(projectId) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
   assertProjectAssignment_(ctx, pid);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Team_Workload']);
   const main = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
   const sub = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
   const acts = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
@@ -4761,6 +4780,7 @@ function safePhase11Records_(sheetName) {
 function apiGetExecutiveDashboardData(activeProjectId) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   const ctx = assertPermission_('Projects', 'view', pid || null);
+  assertCompositeSourcePermissions_(ctx, ['Team_Workload', 'Progress', 'Weekly_Reports']);
 
   const projectsAll = safePhase11Records_(resolvePhase11TabName_('projects'));
   const visibleProjects = projectsAll.filter(p => {
@@ -5150,6 +5170,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   const budgetWarnPct = Math.max(1, Number(opts.budgetWarnPct) || 85);
 
   const ctx = assertPermission_('Projects', 'view', pid || null);
+  assertCompositeSourcePermissions_(ctx, ['Team_Workload', 'Financial_Monitoring', 'Procurement_Logistics']);
 
   const projectsAll = safePhase14Rows_(resolvePhase14TabName_('projects'));
   const projectMap = {};
@@ -5370,6 +5391,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   const lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
 
   const ctx = assertPermission_('Projects', 'view', pid || null);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']);
 
   const projectsAll = safePhase15Rows_(resolvePhase15TabName_('projects'));
   const projectMap = {};
@@ -5942,6 +5964,7 @@ function apiGetEscalationsData(activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
   var ctx = assertPermission_('Projects', 'view', pid || null);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']);
 
   var allProjs = (typeof safePhase11Records_ === 'function')
     ? safePhase11Records_(resolvePhase11TabName_('projects'))
@@ -6857,7 +6880,9 @@ function apiGetPresentationScopeOptions(projectId) {
   if (!projectId) throw new Error('Project ID is required.');
   const pid = String(projectId).trim();
   assertPrivilegedManagementRole_(pid || null);
-  assertPermission_('Projects', 'view', pid);
+  const ctx = assertPermission_('Projects', 'view', pid);
+  assertPermission_('Client_Presentation_Export', 'view', pid);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Permits', 'Milestones', 'Deliverables', 'Risks']);
   ensureClientPresentationsSheet_();
   const mainWbs = readSheetObjectsSafe_('Module').filter(r => String(r.Project_ID) === pid);
   const subWbs = readSheetObjectsSafe_('Activity').filter(r => String(r.Project_ID) === pid);
@@ -6922,6 +6947,20 @@ function apiGenerateClientPresentation(config) {
   const customPrompt = String(cfg.customPrompt || '').trim();
   assertPrivilegedManagementRole_(pid);
   const ctx = assertPermission_('Projects', 'edit', pid);
+  assertPermission_('Client_Presentation_Export', 'export', pid);
+  const requiredPresentationModules = [];
+  if (focusScope === 'OVERALL') requiredPresentationModules.push('WBS_Schedule', 'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues');
+  else if (focusScope === 'WBS') requiredPresentationModules.push('WBS_Schedule', 'Deliverables', 'Milestones', 'Risks');
+  else if (focusScope === 'PERMITTING') requiredPresentationModules.push('Permits');
+  else if (focusScope === 'MILESTONES_DELIVERABLES') requiredPresentationModules.push('Milestones', 'Deliverables');
+  else {
+    if (customModules.includes('WBS')) requiredPresentationModules.push('WBS_Schedule');
+    if (customModules.includes('PERMITS')) requiredPresentationModules.push('Permits');
+    if (customModules.includes('MILESTONES')) requiredPresentationModules.push('Milestones');
+    if (customModules.includes('DELIVERABLES')) requiredPresentationModules.push('Deliverables');
+    if (customModules.includes('RISKS')) requiredPresentationModules.push('Risks', 'Issues');
+  }
+  assertCompositeSourcePermissions_(ctx, requiredPresentationModules);
   if (customPrompt.length > 4000 || String(cfg.deckTitle || '').length > 200) throw new Error('Presentation title or instructions exceed the allowed length.');
 
   const projects = readSheetObjectsSafe_('Projects');
