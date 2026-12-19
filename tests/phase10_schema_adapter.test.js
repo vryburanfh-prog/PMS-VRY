@@ -236,3 +236,34 @@ test('Procurement and Financial UI render read-only discrepancy warnings', () =>
   assert.match(html, /Data reconciliation required/);
   assert.match(html, /No values were automatically changed/);
 });
+
+test('mixed Financial schema keeps approved canonical and legacy alias columns synchronized', () => {
+  const contract = financialContract([
+    'Financial_ID', 'Financial_Record_ID', 'Project_ID',
+    'Cost_Category', 'Budget_Category', 'Budget_Amount', 'Approved_Budget',
+    'Committed_Amount', 'Committed_Cost', 'Actual_Spend', 'Actual_Expenditure'
+  ]);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const result = build('financials', {
+    Financial_ID: 'FIN-1', Project_ID: 'PRJ-1',
+    Cost_Category: 'Capex', Budget_Amount: 200,
+    Committed_Amount: 80, Actual_Spend: 40
+  }, null);
+  assert.equal(result.physicalRecord.Cost_Category, 'Capex');
+  assert.equal(result.physicalRecord.Budget_Category, 'Capex');
+  assert.equal(result.physicalRecord.Budget_Amount, 200);
+  assert.equal(result.physicalRecord.Approved_Budget, 200);
+  assert.equal(result.physicalRecord.Committed_Amount, 80);
+  assert.equal(result.physicalRecord.Committed_Cost, 80);
+  assert.equal(result.physicalRecord.Actual_Spend, 40);
+  assert.equal(result.physicalRecord.Actual_Expenditure, 40);
+});
+
+test('mixed Financial schema rejects pre-existing alias conflicts before synchronization', () => {
+  const contract = financialContract(['Financial_ID', 'Project_ID', 'Budget_Amount', 'Approved_Budget']);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  assert.throws(() => build('financials', { Financial_ID: 'FIN-1', Budget_Amount: 200 }, {
+    Financial_ID: 'FIN-1', Budget_Amount: 100, Approved_Budget: 90,
+    _phase10AliasConflicts: [{ canonical: 'Budget_Amount', legacy: 'Approved_Budget' }]
+  }), /Conflicting canonical\/legacy/);
+});
