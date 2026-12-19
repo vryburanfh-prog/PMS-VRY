@@ -3068,6 +3068,29 @@ function auditProjectBaselinePartialFailure_(ctx, baselineId, projectId, stage, 
 }
 
 
+function captureApprovedWbsWeightBaselineRevision_(approvalCtx, projectId, scope, recordId, previousRecord, updatedRecord, reason) {
+  const result = { required: true, success: false, uncertain: false, baseline: null, error: '' };
+  try {
+    const captured = apiCreateProjectBaselineLocked_(String(projectId).trim(),
+      'WBS Weight Revision — ' + String(scope || 'WBS') + ' ' + String(recordId || ''),
+      String(reason || 'Approved WBS weight revision') + ' Previous: ' + JSON.stringify(previousRecord || {}) +
+        ' Updated: ' + JSON.stringify(updatedRecord || {}));
+    result.success = true;
+    result.baseline = captured && captured.baseline ? captured.baseline : null;
+  } catch (error) {
+    result.uncertain = true;
+    result.error = String(error && error.message || error);
+    try {
+      writeAuditLog_(approvalCtx, 'WBS_WEIGHT_BASELINE_CAPTURE_FAILED', 'WBS_Schedule', projectId,
+        previousRecord || null, updatedRecord || null,
+        'WBS weight change was approved and saved, but baseline revision capture has an uncertain outcome. Inspect Project_Baselines and Audit_Logs before retrying. ' + result.error);
+    } catch (auditError) {
+      result.auditUncertain = true;
+    }
+  }
+  return result;
+}
+
 function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
   const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
