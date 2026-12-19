@@ -1970,3 +1970,17 @@ test('permanent WBS deletion protects archived children, Progress Log history an
   assert.equal(safeTask.deleted, 1);
   assert.equal(safeTask.rollups, 1);
 });
+
+
+test('Gantt tick labels preserve the local calendar date in positive UTC offsets', () => {
+  const format = sourceFunction(html, 'formatGanttDateLabel_');
+  const localMidnight = {
+    getFullYear: () => 2026,
+    getMonth: () => 0,
+    getDate: () => 1,
+    // In a positive UTC offset, local midnight can serialize to the prior UTC date.
+    toISOString: () => '2025-12-31T16:00:00.000Z'
+  };
+  assert.equal(format(localMidnight), '2026-01-01');
+  assert.equal(format(null), '');
+});
