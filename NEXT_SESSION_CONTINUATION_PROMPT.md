@@ -1,7 +1,7 @@
 # Next Session Continuation Prompt — PMS-VRY WP-SI03 Scheduling & Integrated Project Controls
 
 
-> **AUTHORITATIVE CURRENT STATE — 2026-12-19:** WBS-LEAF-01 through WBS-LEAF-06 are complete at source level; WBS-LEAF-05 has 93/93 deterministic tests passing (run 50425550417 at tested checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`). WP-UX01 through WP-UX06 remain closed/frozen. WP-SI02 is CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — is IN PROGRESS.** The programme owner approved `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`. SI03-G01–G35 are tracked in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`. The Gantt tick timezone defect (G11) is corrected in `index.html` with 96/96 WBS Leaf Regression tests passing at exact tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090`; WBS Consumer Parity and WP-SI01 consolidated regressions also succeeded. No progress-measurement or schema change has been implemented. The seven-field proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` awaits explicit approval before implementation; LOE is disabled until time-phased earning/calendar support exists, and full EVM remains a later data-model increment. Same single branch only; zero-cost; no live Sheets/Drive, runtime/browser/identity acceptance, deployment, merge, paid service, email/trigger execution or destructive test. WP-SI04 remains blocked until WP-SI03 formal closure.
+> **AUTHORITATIVE CURRENT STATE — 2026-12-19:** WBS-LEAF-01 through WBS-LEAF-06 are complete at source level; WBS-LEAF-05 has 93/93 deterministic tests passing (run 50425550417 at tested checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`). WP-UX01 through WP-UX06 remain closed/frozen. WP-SI02 is CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — is IN PROGRESS.** The programme owner approved `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`. SI03-G01–G36 are tracked in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`. The Gantt tick timezone defect (G11) is corrected in `index.html` with 96/96 WBS Leaf Regression tests passing at exact tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090`; WBS Consumer Parity and WP-SI01 consolidated regressions also succeeded. No progress-measurement or schema change has been implemented. The seven-field proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` awaits explicit approval before implementation; LOE is disabled until time-phased earning/calendar support exists, and full EVM remains a later data-model increment. Same single branch only; zero-cost; no live Sheets/Drive, runtime/browser/identity acceptance, deployment, merge, paid service, email/trigger execution or destructive test. WP-SI04 remains blocked until WP-SI03 formal closure.
 
 
 Continue the PMS-VRY WBS/Scheduling workstream in:
@@ -51,8 +51,8 @@ The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is ret
 | WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
 | WBS-LEAF-03 | Backend persistence and roll-up | **Done — source-level implementation and consumer audit** |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | **Done — source-level targeted alignment** |
-| WBS-LEAF-05 | Regression and reconciliation | **In Progress — 89 tests pass; final mutation-path and source-consumer reconciliation remains** |
-| WBS-LEAF-06 | Documentation and closure | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | **Done — 93/93 deterministic tests passed; source-level scope closed** |
+| WBS-LEAF-06 | Documentation and closure | **Done — handoff and final-stage acceptance checklist prepared** |
 
 ### Completed design documents
 
@@ -107,7 +107,7 @@ Browser acceptance, keyboard/mobile acceptance, actual Apps Script runtime and l
 - Activity values remain authoritative when no valid active Tasks exist. Empty Modules resolve to 0% planned/actual in manual and standard weighting paths; explicit On Hold/Cancelled/Closed statuses are preserved, otherwise Not Started. Projects with no active Modules resolve to 0% planned/actual.
 - Existing weighting methods, manual allocation validation, Task quantity calculations, IDs and sheet headers are unchanged. No application UI or database schema changes were made.
 - Static checks passed for the targeted routing/empty-parent conditions and balanced source delimiters. No runtime, browser, Apps Script or live Sheets tests were run.
-- Current WBS-LEAF-03 status: **In Progress**. WBS-LEAF-04 through WBS-LEAF-06 remain not started. WP-UX01 through WP-UX06 remain closed/frozen.
+- WBS-LEAF-01 through WBS-LEAF-06 are complete at their documented/source-level scope. Do not reopen unless a confirmed critical/high-severity structural defect is found. WP-UX01 through WP-UX06 remain closed/frozen.
 
 **Next action:** implement the authoritative Activity execution-mode helper, then integrate it into guarded Task create/archive/restore and preserve first/last-Task progress snapshots. Next implement Activity-leaf progress update and Activity-only Progress Log review/application, idempotency and out-of-order protection. Continue source-only and zero-cost; do not start UI.
 
@@ -2066,3 +2066,11 @@ Before implementation, define a backward-compatible additive contract separating
 SI03-G11 has been corrected at source level in `index.html`: Gantt tick labels now format local year/month/day components rather than converting local midnight to a UTC ISO date. Added a deterministic positive-UTC-offset boundary regression. CI on exact tested checkout `0e8d4e61439572353d2df237f1b5224af45e4090`: WBS Leaf Regression run 50508489948 **96/96 passed**; WBS Consumer Parity run 50508490004 success; WP-SI01 Consolidated Source Regression run 50508489978 success. Browser and actual Apps Script runtime timezone acceptance remain Not Tested.
 
 The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared for review. No schema change or progress-method behavior change has been made. The next implementation gate is approval of the seven proposed additive fields and compatibility rules; full EVM remains separately phased because time-phased PV and WBS-linked dated actual-cost data are not present in the current schema.
+
+## Latest WP-SI03 continuation instructions — 2026-12-19
+
+- The G11 Gantt tick timezone correction is already implemented and verified by WBS Leaf Regression 96/96 at tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090`, plus successful WBS Consumer Parity and WP-SI01 consolidated regressions. Do not duplicate it.
+- SI03 source findings are G01–G36. Read `WP-SI03_SCHEDULING_GANTT_AUDIT.md`, `WP-SI03_SCHEDULE_RULE_MATRIX.md`, `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`, `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md` and `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` before the next change.
+- The seven-field schema/API proposal requires explicit programme-owner approval. Until approved, do not change `DatabaseSchema.gs`, schema migration, import/restore, Project/Activity/Task/Progress_Updates APIs, UI or progress calculations. LOE remains disabled until a real time-phased earning profile/calendar is defined; full EVM remains phased because PV/EV/AC sources are not present.
+- The earlier `WP-SI03_PROGRESS_DATA_API_COMPATIBILITY_PROPOSAL.md` is superseded by `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`.
+- WBS-LEAF-01–06 and WP-UX01–06 remain closed/frozen. Keep WP-SI04 blocked. Same single branch, zero-cost, no merge/deployment/live Sheets/Drive/browser/identity/trigger/email/destructive tests.
