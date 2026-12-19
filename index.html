@@ -2694,6 +2694,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           fStart: m.Actual_Start_Date || m.Baseline_Start_Date,
           fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
           actualPct: Number(m.Actual_Progress) || 0,
+          assignedWeight: Number(m.Assigned_Project_Weight) || 0,
           status: m.Status,
           isCritical: false,
           depText: ''
@@ -2712,6 +2713,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             fStart: s.Actual_Start_Date || s.Baseline_Start_Date,
             fEnd: s.Actual_Finish_Date || s.Baseline_Finish_Date,
             actualPct: Number(s.Actual_Progress) || 0,
+            assignedWeight: Number(s.Assigned_Project_Weight) || 0,
             status: s.Status,
             isCritical: false,
             canQuickEdit: subActs.length === 0,
@@ -2817,8 +2819,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-4 font-medium text-slate-800' : r.type === 'ORPHAN' ? 'pl-12 text-amber-900' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-700';
         const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'ORPHAN' ? 'bg-amber-50/70' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
 
-        let barColor = r.type === 'ORPHAN' ? 'bg-amber-500' : 'bg-indigo-500';
-        if (String(r.status) === 'Completed' || r.actualPct >= 100) barColor = 'bg-emerald-500';
+        let barColor = r.isOrphan ? 'bg-amber-500' : 'bg-indigo-500';
+        if (!r.isOrphan && (String(r.status) === 'Completed' || r.actualPct >= 100)) barColor = 'bg-emerald-500';
         else if (r.isCritical) barColor = 'bg-rose-500';
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
@@ -2884,7 +2886,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         bEnd: bl.end,
         fStart: a.Actual_Start_Date || a.Forecast_Start_Date || a.Baseline_Start_Date,
         fEnd: a.Actual_Finish_Date || a.Forecast_Finish_Date || a.Baseline_Finish_Date,
-        actualPct: Number(a.Actual_Progress) || 0,
+        actualPct: Number(a.Effective_Actual_Progress ?? a.Actual_Progress) || 0,
+        assignedWeight: Number(a.Assigned_Project_Weight) || 0,
         status: a.Status,
         isCritical: String(a.Is_Critical).toUpperCase() === 'TRUE',
         depText: depText
