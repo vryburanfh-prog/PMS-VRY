@@ -4584,7 +4584,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <input type="text" id="p8-wk-next" placeholder="Planned actions for next reporting period" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label for="p8-wk-support" class="block text-[11px] font-semibold text-slate-600 mb-1">Management Support Needed</label>
+                  <label for="p8-wk-support" class="block text-[11px] font-semibold text-slate-600 mb-1">Management Attention Required / Support Needed</label>
                   <input type="text" id="p8-wk-support" placeholder="Escalations, approvals, or resource decisions required" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
@@ -4627,7 +4627,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <div><strong>Next Steps:</strong> ${escapeHtmlSafe_(r.Next_Steps || '-')}</div>
                   <div><strong>Issues:</strong> ${escapeHtmlSafe_(r.Issues_Encountered || '-')}</div>
                   <div><strong>Mitigation:</strong> ${escapeHtmlSafe_(r.Mitigation_Measures || '-')}</div>
-                  <div class="md:col-span-2"><strong>Management Support Needed:</strong> ${escapeHtmlSafe_(r.Management_Attention_Required || '-')}</div>
+                  <div class="md:col-span-2"><strong>Management Attention Required:</strong> ${escapeHtmlSafe_(r.Management_Attention_Required || '-')}</div>
                 </div>
                 <div class="text-[11px] text-slate-400">Lead: ${escapeHtmlSafe_(r.Responsible_Team_Lead || '-')}${r.Remarks ? ' • Remarks: ' + escapeHtmlSafe_(r.Remarks) : ''}</div>
               </div>
@@ -4813,7 +4813,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <p><strong>Issues Encountered:</strong> ${r.Issues_Encountered || '-'}</p>
               <p><strong>Mitigation Measures:</strong> ${r.Mitigation_Measures || '-'}</p>
               <p><strong>Next Steps:</strong> ${r.Next_Steps || '-'}</p>
-              <p><strong>Management Support Needed:</strong> ${r.Management_Attention_Required || '-'}</p>
+              <p><strong>Management Attention Required:</strong> ${r.Management_Attention_Required || '-'}</p>
               <p style="color:#64748b;"><strong>Lead:</strong> ${r.Responsible_Team_Lead || '-'} | <strong>Remarks:</strong> ${r.Remarks || '-'}</p>
             </div>
           `).join('')}
