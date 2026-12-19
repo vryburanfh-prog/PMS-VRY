@@ -2206,3 +2206,13 @@ This section supersedes older UX/WBS next-action text earlier in this living log
 ### Manifest cardinality correction
 
 A fresh parse/count of current `DatabaseSchema.gs` confirms schema version 2 contains **28 tabs / 421 ordered headers** (25 configured tabs plus Escalations, Client_Presentations and PMO_Snapshots). Older 27-tab / 408-header statements are superseded historical checkpoints. The last 8-pass schema CI evidence predates this 28-tab manifest and must not be represented as validation of version 2. Current-version CI remains pending; template readiness remains blocked.
+
+
+### Progress Log and WBS calculation/data-flow trace — 2026-12-19
+
+- Completed source trace of evidence submission, approval decision, optional application, idempotency/order guards, execution target selection, and Project roll-up.
+- Confirmed Progress Log save is evidence-only; approval requires Progress.approve; applying an Approved log is separately requested. Application validates target and parent chain and updates Task or leaf Activity only; Activity-only logs on Task-bearing Activities remain historical.
+- Confirmed duplicate Log_ID and older cumulative snapshot guards rely on successful APPLY_PROGRESS_LOG Audit_Logs events.
+- Confirmed standard roll-up methods use quantity/duration/WBS weights with minimum fallback weight 1; manual mode enforces 100% immediate-child allocations without auto-normalization. Project planned/actual values are authoritative output; Executive Dashboard reads Project.Overall_Actual_Progress, not the latest log.
+- Recorded partial-failure recovery boundaries: stage-specific audit breadcrumbs exist, but no multi-sheet transaction/automatic rollback. If final APPLY_PROGRESS_LOG audit fails after target and roll-up writes, reconcile before retry.
+- Regression test source contains deterministic coverage for these contracts; no test was run in this continuation.
