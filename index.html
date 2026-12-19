@@ -5527,7 +5527,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   ? `<tr><td colspan="9" class="py-4 text-center text-slate-400">No procurement or logistics items recorded for this project yet.</td></tr>`
                   : st.procurementItems.map(p => {
                       const viewBtn = `<button onclick="viewProcurementItem(${safeJsArg_(p.Procurement_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
-                      const editBtn = st.permissions.procurement.edit
+                      const editBtn = st.permissions.procurement.edit && compatibility.canWrite !== false
                         ? `<button onclick="editProcurementItem(${safeJsArg_(p.Procurement_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
                         : '';
                       const delBtn = st.permissions.procurement.delete
@@ -5648,7 +5648,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                       const v = Number(f.Variance_Amount || 0);
                       const vCls = v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
                       const viewBtn = `<button onclick="viewFinancialItem(${safeJsArg_(f.Financial_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
-                      const editBtn = st.permissions.financials.edit
+                      const editBtn = st.permissions.financials.edit && compatibility.canWrite !== false
                         ? `<button onclick="editFinancialItem(${safeJsArg_(f.Financial_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
                         : '';
                       const delBtn = st.permissions.financials.delete
