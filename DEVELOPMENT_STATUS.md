@@ -3085,3 +3085,20 @@ No backup, import, restore, Start Fresh, export, live Sheet, runtime/browser/ide
 
 Continue with Weekly Reports/report builders/exports and PMO Digest/Snapshot/JSON snapshot readers/writers. Then complete the full field-level relationship matrix and evidence-backed remediation decision package.
 
+## WP-SI02 cross-consumer audit — pass 03: Weekly Reports / Digest / Snapshots (2026-12-19)
+
+Created `WP-SI02_WEEKLY_REPORT_DIGEST_SNAPSHOT_CONSUMER_AUDIT.md`.
+
+- Weekly Report primary reader and Project Overview normalize legacy aliases; generic module-report export returns raw rows.
+- Weekly Report percentage bounds are not enforced server-side; generic mutation audit-failure recovery is absent.
+- Progress & Weekly Reports returns Module/Activity/Task lookup rows without an explicit WBS_Schedule.view gate.
+- Digest builder propagates source permission denials; direct dispatch accepts caller-supplied digest body without source-module revalidation and sends before audit.
+- Trigger config can be persisted before trigger creation; hour 0 becomes 8; scheduled send lacks the expected audit event.
+- PMO Snapshot/Escalation header validation, read-error handling, append/audit recovery and snapshot idempotency remain open.
+
+Existing test evidence at source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: Consolidated Source Regression #11 223/223; Composite Permission #63 16/16. No digest email, trigger, snapshot, escalation or Weekly Report mutation was executed.
+
+### Next
+
+Finish remaining report/export and JSON snapshot consumers, then complete the field-level relationship matrix and consolidated remediation decision package. No code/schema remediation during audit.
+
