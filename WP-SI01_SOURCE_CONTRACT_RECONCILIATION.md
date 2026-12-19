@@ -91,3 +91,63 @@ The reviewed Module, Activity, Task, Progress Log, Project Baseline, and Team Wo
 ## Safety and verification status
 
 No source record builder or physical schema was changed during this audit step. No live Google Sheet was inspected or mutated. No template was created. All live-runtime implications remain **Not Tested / Pending User Acceptance**.
+
+
+## Further UI/API/header reconciliation — Project Controls and Weekly Reports
+
+### Seven Project Controls registries — UI/header parity confirmed
+
+A direct comparison of the actual `REGISTRY_SCHEMAS` in `index.html`, the `CONTROLS_REGISTRY_CONFIG` server routing, and the code-defined manifest corrects an earlier incomplete audit assumption: there are **seven** generic registries, not six.
+
+| Registry | Physical tab | UI form fields | UI display columns | Manifest parity |
+|---|---|---:|---:|---|
+| Milestones | `Milestones` | 10 | 8 | Exact |
+| Deliverables | `Deliverables` | 12 | 8 | Exact |
+| Permits | `Permits` | 15 | 7 | Exact |
+| Risks | `Risks` | 13 | 8 | Exact |
+| Issues | `Issues` | 13 | 7 | Exact |
+| Repository | `Repository_Links` | 8 | 7 | Exact |
+| Approvals | `Approvals` | 13 | 7 | Exact |
+
+Every field used by these seven UI forms and every configured display-column key exists in the corresponding manifest headers. The server registry configuration maps each registry to the matching physical tab and its ID column. The generic save API copies the submitted form payload, then sets the configured ID and `Project_ID`; the delete path uses the configured ID column and project ownership check.
+
+The manifest contains additional retained fields not exposed by the current forms (for example historical, operational, or future-consumer fields). Their lack of presence in the Add/Edit form is not evidence that they are safe to remove. No changes are proposed to these seven registry contracts from this comparison.
+
+### Projects — create record parity confirmed
+
+The `apiCreateProject()` Project record contains 27 keys, matching all 27 `Projects` manifest headers. Its initial creator assignment contains 12 keys, matching all 12 `Project_Assignments` manifest headers. This confirms literal record-object/header parity for these create paths only; it does not validate every update, assignment-sync, archive, or import path.
+
+### Users — two response/compatibility aliases are not persisted
+
+The canonical Users manifest has 10 fields. `apiCreateUser()` constructs 11 properties, with two extra aliases:
+- `Department_Or_Team` duplicates the canonical `Department` value.
+- `Role_ID` duplicates the canonical `Role_Name` value.
+
+The generic persistence helper does not write those two extra keys because there are no corresponding Users headers. `apiGetBootstrapData()` nevertheless includes both aliases in its response shape, while deriving the canonical `Department` and `Role_Name` from persisted columns. `apiUpdateUser()` also includes both aliases in its patch. The aliases therefore appear to be compatibility/response-shape fields rather than persisted Users columns. Do not add them to the Users sheet without proving a separate reader or migration requirement.
+
+### Weekly Reports — UI/API field-name mismatch is broader than one header
+
+The direct comparison confirms three distinct problems:
+
+1. **Ongoing field mismatch:** the UI submit payload sends `Ongoing_Tasks`, and the UI edit/display paths read `Ongoing_Tasks`; `apiSaveWeeklyReport()` reads `Ongoing_Activities` and persists that name. Against the current form, the server receives no `Ongoing_Activities` value and stores an empty string. The manifest header is `Ongoing_Activities`.
+2. **Pending field mismatch:** the UI submit payload sends `Pending_Tasks`, and UI edit/display reads `Pending_Tasks`; the API reads and persists `Pending_Activities`. The server therefore stores an empty `Pending_Activities` value from this form. The manifest header is `Pending_Activities`.
+3. **Management-support header mismatch:** the UI sends `Management_Support_Needed`, and the API record includes it, but the manifest has `Management_Support_Required`. The generic serializer drops `Management_Support_Needed`. The API also copies the same submitted value into `Management_Attention_Required`, which is a manifest column, but current Weekly Report UI display/edit reads `Management_Support_Needed` rather than using that retained field as a fallback.
+
+The API builder also derives `Activities_Completed`, `Planned_Activities`, `Major_Concerns`, `Risks_and_Issues`, and `Management_Attention_Required` from the canonical API payload fields or legacy aliases. The UI form does not submit all of those derived fields directly. These are separate from the two UI/API name mismatches above.
+
+**Disposition:** this is a confirmed source-level UI/API contract defect in addition to the workbook/API header mismatch. Preserve both historical and current field names while defining a canonical mapping. A correction must update submit, edit, display, server normalization, export and historical-read paths together; changing only the server or only the UI would leave records inconsistent. No source behavior was changed during this audit.
+
+### Other retained findings
+
+- Project create and initial assignment record/header parity is exact.
+- The Project_Status `Archived` option discrepancy remains open; do not change archive state or dropdown semantics without an explicit policy decision.
+- The Phase 10 Procurement/Financial contract conflict and conditional Financial_ID persistence failure remain high-priority blockers.
+- The schema manifest is not ready to be treated as an operational template. `PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false` remains in force.
+
+### Next audit actions
+
+1. Finish reader/writer and UI/report/export mapping for all remaining tables and update paths, especially Users, Project_Assignments, Role_Permissions, Audit_Logs, System_Settings, Schedule_Dependencies, and the three ancillary tables.
+2. Trace all Weekly Report list, edit, display, project-overview narrative, report export, and CSV paths; define one canonical field map that preserves historical columns.
+3. Trace Project Status archive/restore and UI filtering/display semantics.
+4. Complete Procurement/Financial legacy and Phase 10 consumer reconciliation, then define compatibility mapping and schema-change proposal.
+5. Review import and Start Fresh coverage and failure recovery. No migration, header edits, or template unblocking until the WP-SI01 exit decision and separate approval boundary are documented.
