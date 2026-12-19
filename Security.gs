@@ -8,7 +8,7 @@
  */
 
 const SYSTEM_MODULES = [
-  'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure', 'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress', 'Milestones',
+  'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure', 'Task', 'Dependencies', 'Gantt_Chart', 'Progress', 'Milestones',
   'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository',
   'Weekly_Reports', 'Team_Workload', 'Approvals',
   'Procurement_Logistics', 'Financial_Monitoring', 'Excel_Import_Export',
@@ -104,7 +104,7 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     // It cannot modify records or access administration/import-export tools.
     const managementViewModules = [
       'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
-      'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+      'Task', 'Dependencies', 'Gantt_Chart', 'Progress',
       'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
       'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
       'Procurement_Logistics', 'Financial_Monitoring'
@@ -114,7 +114,7 @@ function getRolePermissionCeiling_(roleName, moduleName) {
   }
   if (role === 'Project Team Member') {
     if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
-    if (['Schedule_Activities', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
+    if (['Task', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
     if (mod === 'Progress') return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
     if (['Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'].indexOf(mod) !== -1) return full;
     return no;
@@ -247,7 +247,7 @@ function applyManagementViewAllPagesPolicy_() {
 
   const viewModules = [
     'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
-    'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+    'Task', 'Dependencies', 'Gantt_Chart', 'Progress',
     'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
     'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
     'Procurement_Logistics', 'Financial_Monitoring'
