@@ -3025,6 +3025,7 @@ function apiGetGanttAndBaselines(projectId) {
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, subWbs, activities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
   const orphanById = Object.create(null);
   progressProjection.orphanTasks.forEach(function(item) {
@@ -3034,6 +3035,8 @@ function apiGetGanttAndBaselines(projectId) {
     const id = String(item.Main_WBS_ID || '').trim();
     return Object.assign({}, item, {
       Effective_Weight_Basis: getProjectRollupWeight_(item, false, rollupBasis, progressMethod),
+      Effective_Actual_Progress: progressSummary.modules[id] ? progressSummary.modules[id].actual : (Number(item.Actual_Progress) || 0),
+      Effective_Planned_Progress: progressSummary.modules[id] ? progressSummary.modules[id].planned : (Number(item.Planned_Progress) || 0),
       Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
     });
   });
@@ -3041,7 +3044,8 @@ function apiGetGanttAndBaselines(projectId) {
     const id = String(item.Sub_WBS_ID || '').trim();
     return Object.assign({}, item, {
       Effective_Weight_Basis: getProjectRollupWeight_(item, false, rollupBasis, progressMethod),
-      Effective_Actual_Progress: progressProjection.subProgressById[id] === undefined ? (Number(item.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id]),
+      Effective_Actual_Progress: progressSummary.activities[id] ? progressSummary.activities[id].actual : (progressProjection.subProgressById[id] === undefined ? (Number(item.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id])),
+      Effective_Planned_Progress: progressSummary.activities[id] ? progressSummary.activities[id].planned : (Number(item.Planned_Progress) || 0),
       Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
     });
   });
@@ -3087,7 +3091,10 @@ function apiGetGanttAndBaselines(projectId) {
 
   return {
     success: true,
-    project: Object.assign({}, project, { Progress_Method: progressMethod, Rollup_Weight_Basis: rollupBasis }),
+    project: Object.assign({}, project, { Progress_Method: progressMethod, Rollup_Weight_Basis: rollupBasis,
+      Overall_Planned_Progress: progressSummary.available ? progressSummary.overallPlanned : null,
+      Overall_Actual_Progress: progressSummary.available ? progressSummary.overallActual : null,
+      Progress_Data_Quality: progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE' }),
     mainWbs: effectiveMainWbs,
     subWbs: effectiveSubWbs,
     activities: effectiveActivities,
