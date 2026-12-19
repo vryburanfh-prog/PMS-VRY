@@ -46,7 +46,7 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers[0], 'Activity_ID');
   assert.ok(schema.tabs.find(tab => tab.name === 'Projects').headers.includes('Rollup_Weight_Basis'));
   assert.deepEqual(
-    schema.tabs.find(tab => tab.name === 'Activity').headers.slice(-4),
+    Array.from(schema.tabs.find(tab => tab.name === 'Activity').headers.slice(-4)),
     ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure']
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers.at(-1), 'Progress_Measurement_Method');
