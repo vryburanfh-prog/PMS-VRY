@@ -3118,3 +3118,15 @@ The matrix consolidates the core WBS tree and direct Module→Task exception, ca
 
 No code/schema/data change, live Sheet/runtime/browser/identity, import/restore/Start Fresh, public token, migration, deployment, merge, paid service or destructive test occurred.
 
+## WP-SI02 cross-consumer audit — pass 04: Portfolio / Schedule Risk / aggregate readers (2026-12-19)
+
+Created `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
+- Project Overview and Portfolio use current schema-v2 field names and source-module permission gates; Project Overview/Gantt use the shared WBS progress and parent validation projection.
+- Schedule Risk searches date/status fields that do not match current Activity, Milestones, Deliverables and Permits schema fields. It reads Activity but not Task, so Task-level deadline risks are absent. This can produce false zero overdue/due-soon results.
+- Alert Thresholds checks Delivery_Status for open Procurement while the schema retains distinct Manufacturing_Status and Logistics_Status; no alias is approved.
+- Phase 11/14/15/18/19/12 safe readers convert source/schema errors into empty arrays; aggregate endpoints may report zero alerts/risks/escalations/snapshots or empty exports when source data is unavailable.
+- No dedicated Schedule Risk date/status mapping, Task inclusion or safe-reader error-state regression tests exist.
+
+No source changes or live operations occurred. Next: create consolidated defect-to-field-to-consumer register and evidence-backed decision package before remediation.
+
