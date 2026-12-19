@@ -22,7 +22,7 @@ Internal source mapping:
 | Project | `Projects` |
 | Module | `Main_WBS` |
 | Activity | `Sub_WBS` |
-| Task | `Activities_Schedule` (`Activity_ID`) |
+| Task | `Task` (`Activity_ID`) |
 
 The existing direct Module→Task compatibility path remains supported. A Task with blank `Sub_WBS_ID` is a direct Module child; it is not an Activity and must not be silently converted, deleted, or reparented.
 
