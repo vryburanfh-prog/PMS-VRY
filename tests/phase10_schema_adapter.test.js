@@ -465,8 +465,8 @@ test('procurement status summary distinguishes unknown delivery status from dela
   assert.match(code, /category: 'Logistics Delay'/);
   assert.doesNotMatch(code, /Delivery_Status \|\| pr\.Status \|\| 'Pending'/);
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(html, /Delivery Status/);
-  assert.match(html, /Logistics Status/);
+  assert.match(html, /Delivery_Status/);
+  assert.match(html, /Logistics_Status/);
   assert.match(html, /Not recorded/);
   assert.match(html, /unclassifiedDeliveryStatusCount/);
 });
