@@ -5909,63 +5909,79 @@ function apiGetRoleAccessAdminData(projectId) {
  */
 
 function apiExportScopedDatasetCsv(datasetKey, projectId) {
-  const key = String(datasetKey || '').trim().toLowerCase();
+  const rawKey = String(datasetKey == null ? '' : datasetKey);
+  const allowedKeys = ['portfolio', 'workload', 'procurement', 'financials'];
+  if (rawKey !== rawKey.trim() || allowedKeys.indexOf(rawKey) === -1) {
+    throw new Error('Unsupported CSV dataset key. Choose exactly one of: portfolio, workload, procurement, financials.');
+  }
+  const key = rawKey;
   const pid = projectId ? String(projectId).trim() : '';
 
-  let moduleName = 'Projects';
+  let moduleName = '';
   let rows = [];
   let filename = 'export.csv';
+  let auditContext = null;
+  let auditModule = '';
+  let auditRecordId = '';
+  let auditReason = '';
 
   if (key === 'workload') {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
     moduleName = 'Team_Workload';
-    const ctx = assertPermission_('Team_Workload', 'export', pid);
+    auditContext = assertPermission_('Team_Workload', 'export', pid);
+    auditModule = 'Team_Workload'; auditRecordId = pid; auditReason = 'Exported team workload CSV';
     rows = safePhase12Rows_(resolvePhase12TabName_('workload'))
       .filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
     filename = 'team_workload_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Team_Workload', pid, null, { count: rows.length }, 'Exported team workload CSV');
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
     moduleName = 'Procurement';
-    const ctx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
+    auditContext = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
+    auditModule = 'Procurement'; auditRecordId = pid; auditReason = 'Exported procurement CSV';
     rows = safePhase12Rows_(resolvePhase12TabName_('procurement'))
       .filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'procurement_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Procurement', pid, null, { count: rows.length }, 'Exported procurement CSV');
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
     moduleName = 'Financials';
-    const ctx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
+    auditContext = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
+    auditModule = 'Financials'; auditRecordId = pid; auditReason = 'Exported financials CSV';
     rows = safePhase12Rows_(resolvePhase12TabName_('financials'))
       .filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'financials_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Financials', pid, null, { count: rows.length }, 'Exported financials CSV');
   } else {
     moduleName = 'Projects';
-    const ctx = assertPermission_('Projects', 'view', pid || null);
-    const p = ctx.permissions['Projects'] || {};
-    if (!isPhase12AdminCtx_(ctx) && p.export === false) {
+    auditContext = assertPermission_('Projects', 'view', pid || null);
+    const p = auditContext.permissions['Projects'] || {};
+    if (!isPhase12AdminCtx_(auditContext) && p.export === false) {
       throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     }
     const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
     rows = allProjs.filter(r => {
       const pKey = String(r.Project_ID || '').trim();
       if (!pKey) return false;
-      return ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey);
+      return auditContext.isGlobalViewer || auditContext.assignedProjectIds.includes(pKey);
     });
     filename = 'portfolio_projects_summary.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Projects', pid || 'PORTFOLIO', null, { count: rows.length }, 'Exported portfolio projects CSV');
+    auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditReason = 'Exported portfolio projects CSV';
   }
 
+  // Complete the read and CSV serialization before recording a successful export.
+  // A valid zero-row result is still a successful export; read failures throw above.
   const csvText = convertRecordsToCsv_(rows);
-  return {
-    success: true,
-    dataset: key,
-    module: moduleName,
-    rowCount: rows.length,
-    filename: filename,
-    csvContent: csvText
-  };
+  try {
+    writeAuditLog_(auditContext, 'EXPORT_CSV', auditModule, auditRecordId, null,
+      { count: rows.length, dataset: key }, auditReason);
+  } catch (auditError) {
+    return {
+      success: false, uncertain: true, dataset: key, module: moduleName,
+      rowCount: rows.length, filename: filename,
+      error: 'CSV data was prepared but export audit persistence could not be confirmed. Do not treat this as a verified export. ' +
+        String(auditError && auditError.message || auditError)
+    };
+  }
+  return { success: true, dataset: key, module: moduleName, rowCount: rows.length,
+    filename: filename, csvContent: csvText };
 }
 
 
@@ -8714,19 +8730,23 @@ function buildDatabaseImportPreflight_(source, target) {
   var schema = getPMSDatabaseSchema_();
   var schemaByName = {};
   (schema.tabs || []).forEach(function(tab) { schemaByName[tab.name] = tab; });
-  var requiredTabs = Object.keys(DB_CONFIG.TABS).map(function(key) { return DB_CONFIG.TABS[key]; });
+  // Full restore scope is the complete schema-v2 application manifest (28 tabs).
+  // Lazy-created application tabs are required for restore; absence never means empty.
+  var requiredTabs = (schema.tabs || []).map(function(tab) { return tab.name; });
   var sourceNames = source.getSheets().map(function(sheet) { return sheet.getName(); });
   var targetNames = target.getSheets().map(function(sheet) { return sheet.getName(); });
-  var optionalAppTabs = (schema.tabs || []).filter(function(tab) { return tab.required === false; }).map(function(tab) { return tab.name; });
+  var optionalAppTabs = [];
   var workbookOnlyTabs = ['Roles', 'Import_Export_History'];
-  var knownExcluded = optionalAppTabs.concat(workbookOnlyTabs);
+  var knownExcluded = workbookOnlyTabs;
   var sourceExtras = sourceNames.filter(function(name) { return requiredTabs.indexOf(name) === -1; });
   var unclassifiedSourceTabs = sourceExtras.filter(function(name) { return knownExcluded.indexOf(name) === -1; });
   var report = {
     valid: false, canImport: false, schemaVersion: schema.version,
     sourceId: source.getId(), sourceName: source.getName ? source.getName() : '',
     destinationId: target.getId(), destinationName: target.getName ? target.getName() : '',
-    requiredTabCount: requiredTabs.length, importedTabCount: 0,
+    requiredTabCount: requiredTabs.length, schemaTabCount: requiredTabs.length,
+    expectedHeaderCount: (schema.tabs || []).reduce(function(total, tab) { return total + (tab.headers || []).length; }, 0),
+    importedTabCount: 0,
     totalSourceRows: 0, totalDestinationRows: 0,
     missingSourceTabs: [], missingDestinationTabs: [],
     excludedApplicationTabs: optionalAppTabs, excludedWorkbookOnlyTabs: workbookOnlyTabs,
@@ -8788,7 +8808,8 @@ function buildDatabaseImportPreflight_(source, target) {
     addIssue('UNCLASSIFIED_SOURCE_TAB', name, 0, '', 'Source contains a tab outside the approved import scope and known exclusions. Classify it before importing.');
   });
   if (report.destinationExtraTabs.length) addWarning('DESTINATION_EXTRA_TABS_PRESERVED', '', 'Destination tabs outside the configured import scope will be left untouched.', report.destinationExtraTabs.length);
-  addWarning('EXPLICITLY_EXCLUDED_TABS', '', 'Import excludes the three lazy ancillary tables and workbook-only Roles / Import_Export_History tabs. They are not imported or cleared.', knownExcluded.length);
+  addWarning('WORKBOOK_ONLY_TABS_PRESERVED', '', 'Workbook-only Roles and Import_Export_History are outside the 28-tab application schema and will be preserved unchanged.', workbookOnlyTabs.length);
+  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 28 schema-v2 application-owned tabs are included. Missing optional/lazy application tabs block the operation; absence is never interpreted as an empty table.', requiredTabs.length);
   addWarning('SECURITY_AND_AUDIT_TABLES_INCLUDED', '', 'Import includes Users, credentials, sessions, Role_Permissions, assignments, System_Settings and Audit_Logs. These rows will be replaced from the source.', report.sensitiveTables.length);
 
   requiredTabs.forEach(function(tabName) {
@@ -8937,6 +8958,55 @@ function buildDatabaseImportPreflight_(source, target) {
         if (!sub || !sameProject(row, sub) || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) addIssue('INVALID_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Task Activity must exist in the same Project and belong to the Task Module.', subId);
       }
     });
+    // Validate all date/numeric fields for which the schema has an unambiguous
+    // machine-checkable representation. Blank optional values remain valid.
+    var dateFieldsByTab = {
+      Projects: ['Contract_Start_Date','Contract_Completion_Date','Actual_Start_Date','Forecast_Completion_Date','Actual_Completion_Date','Created_At','Updated_At'],
+      Module: ['Baseline_Start_Date','Baseline_Finish_Date','Actual_Start_Date','Actual_Finish_Date','Created_Date','Updated_Date'],
+      Activity: ['Baseline_Start_Date','Baseline_Finish_Date','Actual_Start_Date','Actual_Finish_Date','Created_Date','Updated_Date'],
+      Task: ['Baseline_Start_Date','Baseline_Finish_Date','Forecast_Start_Date','Forecast_Finish_Date','Actual_Start_Date','Actual_Finish_Date'],
+      Schedule_Dependencies: ['Created_At','Updated_At'],
+      Project_Baselines: ['Approved_Date'],
+      Progress_Updates: ['Log_Date'],
+      Milestones: ['Baseline_Date','Forecast_Date','Actual_Date'],
+      Deliverables: ['Internal_Submission_Date','Client_Submission_Date','Actual_Submission_Date'],
+      Permits: ['Submission_Date','Expected_Approval_Date','Actual_Approval_Date','Validity_Start_Date','Expiration_Date'],
+      Risks: ['Target_Resolution_Date'],
+      Issues: ['Due_Date','Resolution_Date'],
+      Weekly_Reports: ['Submission_Date'],
+      Team_Workload: ['Assignment_Start_Date','Assignment_End_Date'],
+      Approvals: ['Submission_Date','Required_Approval_Date','Actual_Approval_Date'],
+      Procurement_Logistics: ['Expected_Delivery_Date','Actual_Delivery_Date']
+    };
+    var numericFieldsByTab = {
+      Projects: ['Contract_Value','Approved_Budget','Overall_Planned_Progress','Overall_Actual_Progress'],
+      Module: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence'],
+      Activity: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence','Lag_Or_Lead'],
+      Task: ['Activity_Weight','Target_Quantity','Actual_Quantity','Baseline_Duration','Forecast_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Schedule_Variance_Days','Lag_Or_Lead_Days'],
+      Schedule_Dependencies: ['Lag_Or_Lead_Days'],
+      Project_Baselines: ['Revision_Number'],
+      Progress_Updates: ['Quantity_Accomplished','Reported_Progress_Pct'],
+      Deliverables: ['Revision_Number'],
+      Risks: ['Probability','Impact_Level','Risk_Rating'],
+      Team_Workload: ['Workload_Allocation_Pct'],
+      PMO_Snapshots: ['Total_Budget','Total_Committed','Total_Actual','Budget_Variance','Open_Escalations','Overdue_Items','High_Alerts']
+    };
+    Object.keys(recordsByTab).forEach(function(tabName) {
+      (recordsByTab[tabName] || []).forEach(function(row) {
+        (dateFieldsByTab[tabName] || []).forEach(function(field) {
+          if (!validIsoDate(row[field])) addIssue('INVALID_DATE_VALUE', tabName, row._importRow, field, 'Date must be a valid calendar date.', row[field]);
+        });
+        (numericFieldsByTab[tabName] || []).forEach(function(field) {
+          if (blank(row[field])) return;
+          var numeric = Number(row[field]);
+          if (!Number.isFinite(numeric)) addIssue('INVALID_NUMERIC_VALUE', tabName, row._importRow, field, 'Field must contain a finite numeric value.', row[field]);
+          else if (/Progress$|Progress_Pct$|Workload_Allocation_Pct$/.test(field) && (numeric < 0 || numeric > 100)) {
+            addIssue('NUMERIC_VALUE_OUT_OF_RANGE', tabName, row._importRow, field, 'Percentage value must be between 0 and 100.', row[field]);
+          }
+        });
+      });
+    });
+
     var requiredByTab = {};
     requiredByTab[DB_CONFIG.TABS.MILESTONES] = ['Milestone_Name'];
     requiredByTab[DB_CONFIG.TABS.DELIVERABLES] = ['Deliverable_Description'];
@@ -9131,14 +9201,19 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     };
     persistenceStage = 'BACKUP_CREATION';
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + stamp);
+    backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_RESTORE_BACKUP_' + stamp);
+    if (!backup || typeof backup.getId !== 'function' || !backup.getId() ||
+        typeof backup.getUrl !== 'function' || !backup.getUrl()) {
+      throw new Error('A verifiable full-spreadsheet backup reference could not be confirmed. No destination table mutation began.');
+    }
     persistenceStage = 'IMPORT_JOURNAL_START';
     writeAuditLog_(ctx, 'DATABASE_IMPORT_STARTED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(),
       requiredTabs: preflight.report.requiredTabCount, importedTabs: preflight.report.importedTabCount,
+      schemaTabCount: preflight.report.schemaTabCount, expectedHeaderCount: preflight.report.expectedHeaderCount,
       totalSourceRows: preflight.report.totalSourceRows,
-      excludedTabs: preflight.report.excludedApplicationTabs.concat(preflight.report.excludedWorkbookOnlyTabs)
-    }, 'Import journal started after successful read-only preflight and full backup');
+      preservedWorkbookOnlyTabs: preflight.report.excludedWorkbookOnlyTabs
+    }, 'Full 28-tab application restore journal started after successful read-only preflight and backup');
     preflight.plan.forEach(function(item, index) {
       attemptedTab = item.tab;
       persistenceStage = 'TABLE_JOURNAL_START';
@@ -9166,8 +9241,10 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     writeAuditLog_(ctx, 'DATABASE_IMPORT_COMPLETED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(), completedTabs: completedTabs
     }, 'All configured import tables completed');
-    return { success: true, operationId: operationId, updated: completedTabs, backupUrl: backup.getUrl(),
-      backupId: backup.getId(), excludedTabs: preflight.report.excludedApplicationTabs.concat(preflight.report.excludedWorkbookOnlyTabs) };
+    return { success: true, operationId: operationId, restoredTabCount: completedTabs.length,
+      schemaTabCount: preflight.report.schemaTabCount, headerCount: preflight.report.expectedHeaderCount,
+      updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(),
+      preservedWorkbookOnlyTabs: preflight.report.excludedWorkbookOnlyTabs };
   } catch (error) {
     var partial = {
       operationId: operationId, sourceId: sourceId[0], destinationId: target.getId(),
