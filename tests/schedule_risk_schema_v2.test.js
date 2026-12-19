@@ -53,12 +53,12 @@ function makeScheduleRisk(rows) {
   return endpoint;
 }
 
-test('Schedule Risk reads schema-v2 Activity and Task forecast dates, including direct Module Tasks', () => {
+test('Schedule Risk reads schema-v2 Activity baseline and Task forecast dates, including direct Module Tasks', () => {
   const today = new Date();
   const due = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const rows = {
     Projects: [{ Project_ID: 'P1', Project_Name: 'Project One' }],
-    Activity: [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Activity_Name: 'Activity A', Forecast_Finish_Date: due, Status: 'In Progress' }],
+    Activity: [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Task_Name: 'Activity A', Baseline_Finish_Date: due, Status: 'In Progress' }],
     Task: [{ Project_ID: 'P1', Activity_ID: 'T1', Activity_Name: 'Direct Module Task', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Forecast_Finish_Date: due, Status: 'In Progress' }],
     Milestones: [], Deliverables: [], Permits: []
   };
