@@ -3138,3 +3138,20 @@ Created `WP-SI02_DEFECT_TO_FIELD_CONSUMER_REGISTER.md`, mapping 20 provisional f
 
 Prepare a separate evidence-backed remediation decision package. No application source/schema changes are authorized until the user explicitly approves the decisions. WP-SI02 remains In Progress; no live acceptance or data operation occurred.
 
+## WP-SI02 remediation decision package — draft for approval (2026-12-19)
+
+Created `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md` with 16 proposed decisions (D01–D16), recommended sequence and a deterministic source-only regression plan.
+
+**Approval state:** Not approved. No application source/schema change has been made for these proposals. Existing SI01 approval does not automatically authorize WP-SI02 remediation.
+
+### Current WP-SI02 position
+
+- First-pass inventory: 28/28 schema-v2 tabs / 421/421 fields complete.
+- Sample workbook: 27 shared tabs / 408 headers, exact ordered-header parity, zero mismatches.
+- Relationship matrix: complete first-pass 28-table matrix.
+- Focused consumer audits: Project Controls/Team_Workload/Client Presentation/PMO Snapshot; import/export/backup/restore; Weekly Reports/Digest/Snapshot; Portfolio/Schedule Risk/aggregate readers.
+- Consolidated provisional defect register: 20 findings.
+- Remaining: external/manual consumer uncertainty and approval of D01–D16 before remediation.
+
+No live Sheet/runtime/browser/identity, backup/import/restore/Start Fresh, digest email/trigger, snapshot, migration, deployment, merge, paid service or destructive test occurred.
+
