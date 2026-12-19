@@ -8057,6 +8057,7 @@ ${!displayedAlertCount
                   <th class="py-2 px-3">Scope</th>
                   <th class="py-2 px-3">Label</th>
                   <th class="py-2 px-3">Variance</th>
+                  <th class="py-2 px-3">Committed</th>
                   <th class="py-2 px-3">Open Esc.</th>
                   <th class="py-2 px-3">Overdue</th>
                   <th class="py-2 px-3">Captured At</th>
@@ -8064,13 +8065,14 @@ ${!displayedAlertCount
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${!snaps.length
-                  ? `<tr><td colspan="7" class="py-5 text-center text-slate-400">No snapshots captured yet.</td></tr>`
+                  ? `<tr><td colspan="8" class="py-5 text-center text-slate-400">No snapshots captured yet.</td></tr>`
                   : snaps.map(s => `
                       <tr class="hover:bg-slate-50">
                         <td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap">${escapeHtmlSafe_(s.Snapshot_ID || '')}</td>
                         <td class="py-2 px-3 font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(s.Project_ID || '')}</td>
                         <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(s.Label || '')}</td>
                         <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(String(s.Budget_Variance ?? '0.00'))}</td>
+                        <td class="py-2 px-3 font-mono text-[11px]">${s.Total_Committed === null || s.Total_Committed === undefined || s.Total_Committed === '' ? 'Unavailable' : escapeHtmlSafe_(String(s.Total_Committed))}</td>
                         <td class="py-2 px-3">${escapeHtmlSafe_(String(s.Open_Escalations ?? 0))}</td>
                         <td class="py-2 px-3">${escapeHtmlSafe_(String(s.Overdue_Items ?? 0))}</td>
                         <td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap">${escapeHtmlSafe_(s.Captured_At || '')}</td>
