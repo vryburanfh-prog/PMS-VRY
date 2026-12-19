@@ -5984,34 +5984,37 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
-  // 3. Delivery and logistics checks remain distinct; unknown delivery state is not "Pending".
+  // Manufacturing and logistics remain distinct. No Delivery_Status alias is inferred.
+  let manufacturingDelayCount = 0;
+  let logisticsDelayCount = 0;
   procurementRows.forEach(pr => {
     const prPid = String(pr.Project_ID || '').trim();
     const desc = (pr.Procurement_ID ? pr.Procurement_ID + ': ' : '') + (pr.Item_Description || pr.PO_Or_Reference || 'Procurement Item');
-    const deliveryStatus = String(pr.Delivery_Status || '').trim();
-    const normalizedDeliveryStatus = deliveryStatus.toLowerCase();
-    const isClosedDelivery = ['delivered', 'received', 'completed', 'closed', 'cancelled'].includes(normalizedDeliveryStatus);
+    const detail = 'Project ' + prPid + (pr.Expected_Delivery_Date ? ' | ETA: ' + pr.Expected_Delivery_Date : '') + (pr.Vendor_Or_Carrier ? ' | Vendor: ' + pr.Vendor_Or_Carrier : '');
 
-    if (deliveryStatus && !isClosedDelivery) {
+    const manufacturingStatus = String(pr.Manufacturing_Status || '').trim();
+    if (manufacturingStatus.toLowerCase().includes('delay')) {
+      manufacturingDelayCount++;
       alerts.push({
         severity: 'LOW',
-        category: 'Open Procurement',
+        category: 'Manufacturing Delay',
         projectId: prPid,
         isFocus: Boolean(pid && prPid === pid),
-        title: desc + ' [' + deliveryStatus + ']',
-        detail: 'Project ' + prPid + (pr.Expected_Delivery_Date ? ' | ETA: ' + pr.Expected_Delivery_Date : '') + (pr.Vendor_Or_Carrier ? ' | Vendor: ' + pr.Vendor_Or_Carrier : '')
+        title: desc + ' [Manufacturing: ' + manufacturingStatus + ']',
+        detail: detail
       });
     }
 
     const logisticsStatus = String(pr.Logistics_Status || '').trim();
     if (logisticsStatus.toLowerCase().includes('delay')) {
+      logisticsDelayCount++;
       alerts.push({
         severity: 'LOW',
         category: 'Logistics Delay',
         projectId: prPid,
         isFocus: Boolean(pid && prPid === pid),
         title: desc + ' [Logistics: ' + logisticsStatus + ']',
-        detail: 'Project ' + prPid + (pr.Expected_Delivery_Date ? ' | ETA: ' + pr.Expected_Delivery_Date : '') + (pr.Vendor_Or_Carrier ? ' | Vendor: ' + pr.Vendor_Or_Carrier : '')
+        detail: detail
       });
     }
   });
@@ -6022,7 +6025,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     'Thresholds: Max Allocation ' + maxAllocPct + '% | Budget Burn Warning ' + budgetWarnPct + '%',
     'Total Alerts: ' + alerts.length + ' (High: ' + alerts.filter(a => a.severity === 'HIGH').length +
       ', Medium: ' + alerts.filter(a => a.severity === 'MEDIUM').length +
-      ', Open Procurement: ' + alerts.filter(a => a.severity === 'LOW').length + ')',
+      ', Open Procurement: Unavailable — no canonical Delivery_Status field' + ')',
     ''
   ];
 
@@ -6043,7 +6046,10 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
       total: alerts.length,
       high: alerts.filter(a => a.severity === 'HIGH').length,
       medium: alerts.filter(a => a.severity === 'MEDIUM').length,
-      openProcurement: alerts.filter(a => a.severity === 'LOW').length
+      openProcurement: null,
+      deliveryStatusAvailable: false,
+      manufacturingDelay: manufacturingDelayCount,
+      logisticsDelay: logisticsDelayCount
     },
     digestText: digestLines.join('\n')
   };
