@@ -3731,15 +3731,23 @@ function apiSaveActivityLocked_(payload) {
   const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
     return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
   });
-  if (payload.Predecessor_ID || currentActivityDependencies.length || (isUpdate && existing.Predecessor_ID)) {
+  const dependencyRelation = normalizeTaskDependencyPayload_(inputPayload, existing, currentActivityDependencies);
+  const dependencyMutationRequested = Boolean(dependencyRelation.shouldSync &&
+    (currentActivityDependencies.length > 0 || dependencyRelation.predecessorId));
+  payload.Predecessor_ID = dependencyRelation.predecessorId;
+  payload.Dependency_Type = dependencyRelation.dependencyType;
+  payload.Lag_Or_Lead_Days = dependencyRelation.lagDays;
+  if (dependencyRelation.shouldSync || currentActivityDependencies.length > 0) {
     assertPermission_('Dependencies', isUpdate ? 'edit' : 'create', payload.Project_ID);
   }
-  if (payload.Predecessor_ID) {
-    const predecessorId = String(payload.Predecessor_ID).trim();
-    assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId), payload.Project_ID, 'Predecessor activity');
+  if (dependencyRelation.predecessorId) {
+    const predecessorId = dependencyRelation.predecessorId;
+    const predecessorRecord = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId);
+    assertRecordProjectOwnership_(predecessorRecord, payload.Project_ID, 'Predecessor activity');
+    if (isTruthySheetFlag_(predecessorRecord.Is_Archived)) throw new Error('Archived Tasks cannot be selected as predecessors.');
     const successorIdForCycle = isUpdate ? String(existing.Activity_ID) : 'PENDING_NEW_ACTIVITY';
     if (isUpdate && wouldCreateDependencyCycle_(payload.Project_ID, predecessorId, successorIdForCycle)) throw new Error('This dependency would create a circular schedule relationship.');
-    if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');
+    if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('A Task cannot be its own predecessor.');
   }
 
   const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
