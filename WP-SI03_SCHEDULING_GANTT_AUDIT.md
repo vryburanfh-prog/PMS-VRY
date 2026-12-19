@@ -1,9 +1,9 @@
 # WP-SI03 — Scheduling & Gantt Standardization Audit
 
-**Status:** In Progress — source discovery and baseline mapping
+**Status:** In Progress — source implementation, schedule consumer reconciliation and exit audit
 **Programme:** Structural Integrity & Project Controls
 **Branch:** pms-modernization/workspace-actions-and-compact-forms
-**Kickoff approval:** WP-SI02 formally closed by programme-owner approval on 2026-12-19.
+**Kickoff approval:** WP-SI02 formally closed on 2026-12-19; integrated progress standard and seven-field schema/API contract approved on 2026-12-20.
 **Audit checkpoint:** branch source HEAD before this kickoff documentation: 1ac37f62f2287c7c640a8e8213b430ef1d189076.
 
 ## 1. Purpose and fixed scope
