@@ -10,6 +10,7 @@ on:
       - "Security.gs"
       - "Database.gs"
       - "tests/database_schema.test.js"
+      - "tests/phase10_schema_adapter.test.js"
       - ".github/workflows/database-schema-regression.yml"
   workflow_dispatch:
 
@@ -30,6 +31,6 @@ jobs:
         with:
           node-version: "20"
       - name: Run dependency-free database schema tests
-        run: node --test tests/database_schema.test.js
+        run: node --test tests/database_schema.test.js tests/phase10_schema_adapter.test.js
 
-# Regression coverage for the current provisional 27-tab header manifest.
+# Regression coverage for the 28-tab schema manifest and Phase 10 canonical/legacy storage adapter.
