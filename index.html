@@ -5329,7 +5329,11 @@ button, input, select, textarea { min-height: 2.25rem; }
       mainWbs: [],
       summary: {},
       permissions: { procurement: {}, financials: {} },
-      schemaCompatibility: { procurement: { canWrite: true }, financials: { canWrite: true } }
+      schemaCompatibility: {
+        procurement: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] },
+        financials: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] }
+      },
+      schemaDiagnostics: { procurement: null, financials: null }
     };
 
     function formatCurrencyNum(val) {
@@ -5359,7 +5363,8 @@ button, input, select, textarea { min-height: 2.25rem; }
             schemaCompatibility: res.schemaCompatibility || {
               procurement: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] },
               financials: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] }
-            }
+            },
+            schemaDiagnostics: res.schemaDiagnostics || { procurement: null, financials: null }
           };
           renderProcurementAndFinancialsView();
         })
@@ -5437,12 +5442,17 @@ button, input, select, textarea { min-height: 2.25rem; }
       const schemaWarning = (st.permissions.procurement.create || st.permissions.procurement.edit) && compatibility.canWrite === false
         ? '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900">This database uses a legacy Procurement schema. Create/edit is disabled to prevent data loss. Unsupported fields: ' + escapeHtmlSafe_((compatibility.unsupportedFields || []).join(', ')) + '. Existing records remain available for viewing and deletion.</div>'
         : '';
+      const diagnostics = st.schemaDiagnostics?.procurement;
+      const discrepancyWarning = diagnostics && diagnostics.aliasConflictCount + diagnostics.identityConflictCount + diagnostics.duplicateIdentityCount > 0
+        ? '<div class="p-3 rounded border border-rose-200 bg-rose-50 text-rose-900">Data reconciliation required: ' + diagnostics.aliasConflictCount + ' canonical/legacy field conflicts, ' + diagnostics.identityConflictCount + ' conflicting identities, and ' + diagnostics.duplicateIdentityCount + ' duplicate identity groups found in this project. No values were automatically changed.</div>'
+        : '';
       const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
         <div class="space-y-4">
           ${schemaWarning}
+          ${discrepancyWarning}
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
@@ -5567,12 +5577,17 @@ button, input, select, textarea { min-height: 2.25rem; }
       const schemaWarning = (st.permissions.financials.create || st.permissions.financials.edit) && compatibility.canWrite === false
         ? '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900">This database uses a legacy Financial schema. Create/edit is disabled to prevent data loss. Unsupported fields: ' + escapeHtmlSafe_((compatibility.unsupportedFields || []).join(', ')) + '. Existing records remain available for viewing and deletion.</div>'
         : '';
+      const diagnostics = st.schemaDiagnostics?.financials;
+      const discrepancyWarning = diagnostics && diagnostics.aliasConflictCount + diagnostics.identityConflictCount + diagnostics.duplicateIdentityCount > 0
+        ? '<div class="p-3 rounded border border-rose-200 bg-rose-50 text-rose-900">Data reconciliation required: ' + diagnostics.aliasConflictCount + ' canonical/legacy field conflicts, ' + diagnostics.identityConflictCount + ' conflicting identities, and ' + diagnostics.duplicateIdentityCount + ' duplicate identity groups found in this project. No values were automatically changed.</div>'
+        : '';
       const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
         <div class="space-y-4">
           ${schemaWarning}
+          ${discrepancyWarning}
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
