@@ -237,3 +237,58 @@ These are confirmed source-level partial-state exposure points, not proof that a
 ### Disposition
 
 The Users, Auth_Credentials and Auth_Sessions header contracts are represented in the manifest. The open concern is not a missing header in the canonical user/auth tables; it is cross-sheet sequencing, alias clarity, and recovery/confirmation semantics. Actual Apps Script runtime and live Sheets behavior remain untested.
+
+
+## Cross-consumer reconciliation — Weekly Reports, Phase 10, archive, assignments and transfer paths (2026-12-19)
+
+### Weekly Reports: confirmed UI/API/read-model contract break
+
+Current source trace:
+- `index.html` Weekly Report submit handler sends `Ongoing_Tasks`, `Pending_Tasks`, and `Management_Support_Needed`.
+- The same UI's list, edit-population and print paths read those same three properties.
+- `apiSaveWeeklyReport()` reads `Ongoing_Activities` and `Pending_Activities`, not the two task-named payload keys. It does not normalize the UI keys.
+- The saved record's canonical derived fields are `Activities_Completed` (from `Ongoing_Activities`) and `Planned_Activities` (from `Next_Steps` before `Pending_Activities`). Consequently the UI's ongoing/pending text is not transferred to either canonical field by the current form.
+- `apiGetProgressAndWeeklyReports()` returns raw sheet rows without compatibility mapping. The Weekly Reports list/edit/print UI therefore continues reading the task-named properties and does not fall back to persisted canonical fields.
+- `apiGetProjectOverviewData()` separately builds the weekly narrative with fallbacks to `Activities_Completed`, `Management_Attention_Required`, and `Planned_Activities` / `Pending_Activities`. This read model can display the management-attention field, but it cannot recover the UI's missing `Ongoing_Tasks` / `Pending_Tasks` payload values.
+- The API also places `Management_Support_Needed` in its record object, but that property is not a workbook header. It duplicates the value into `Management_Attention_Required`, which is a persisted header. Thus the support value is not wholly lost on new saves; the defect is that raw Weekly Reports UI consumers do not read the persisted canonical field.
+
+**Confirmed impact:** current Weekly Report submissions can lose the Ongoing and Pending narrative values at the server boundary; list/edit/print consumers are also not aligned with the canonical persisted columns. The project overview's management-attention narrative has a working canonical fallback. Do not describe all management-support data as lost.
+
+**Correction boundary:** coordinate UI payload, API normalization, canonical record builder, raw-row compatibility/read model, project overview, print, module report and CSV/export paths. Preserve legacy historical values and define precedence for old/new columns before changing code.
+
+### Phase 10 Procurement / Financial: competing consumers confirmed
+
+- Phase 10 forms and APIs use the newer fields (`Delivery_Status`, `Quantity`, `Unit_Cost`, `Total_Cost`, `Financial_ID`, `Budget_Amount`, `Committed_Amount`, `Actual_Spend`, etc.).
+- `apiGetPortfolioData()` still calculates delayed procurement from `Logistics_Status` and financial totals from `Approved_Budget` / `Actual_Expenditure` (the sample-workbook contract).
+- `apiGetExecutiveDashboardData()` and `apiGetAlertThresholdsData()` calculate from the Phase 10 fields `Budget_Amount` / `Actual_Spend`, and read procurement status from `Delivery_Status` / `Status`.
+- Therefore the Project Portfolio feed and executive/alert surfaces are not using one financial/procurement field contract. Against the sample workbook layout, the former reads populated legacy fields while the latter reads absent Phase 10 fields (which resolve to zero/empty); conversely, Phase 10 writes can be dropped by the workbook-header serializer.
+- `apiGetProjectModuleReportData()` and the scoped CSV export return physical row properties rather than normalizing the competing contracts. They do not reconcile the values.
+
+This reinforces the template safety hold. No canonical mapping, header change, data migration, or calculation change was made.
+
+### Project archive / restore semantics
+
+- `apiArchiveProjectLocked_()` refuses Project archive while any Module, Activity, or Task child remains unarchived; it does not cascade child archive changes.
+- Project archive writes both `Is_Archived=TRUE` and `Project_Status='Archived'`. Restore writes `Is_Archived=FALSE` and unconditionally sets `Project_Status='Active'`; the pre-archive status is not retained by this function.
+- Portfolio and Project Register visibility use `Is_Archived` as the primary hide/show flag. Status filtering still uses `Project_Status`.
+- The workbook validation includes `Archived`, while the Project Register edit dropdown omits it.
+
+**Open policy question:** should restore always set Active, or should the pre-archive status be retained/restored? No behavior changed pending an explicit lifecycle decision.
+
+### Project_Assignments lifecycle
+
+- `syncUserProjectAssignments_()` validates desired project IDs, marks removed active assignments Inactive / FALSE, updates still-active assignments, and inserts a new assignment row when a desired project has no active row (including when only historical inactive rows exist).
+- User deactivation updates `Users.Is_Active` and revokes sessions but does not deactivate `Project_Assignments`; account state and project assignment state are separate.
+- Permanent user deletion removes the user's assignment rows. Import includes Project_Assignments through the 25 configured tabs; Start Fresh clears that tab.
+- User profile and assignment changes span multiple sheet writes; the script lock does not make the sequence atomic. This is a source-level recovery risk, not proof of live failure.
+
+### Import / Start Fresh boundary and failure recovery
+
+- Import iterates only the 25 `DB_CONFIG.TABS` entries. A missing source or destination tab is skipped; exact header count/order is checked only for tabs present on both sides. It does not preflight row semantics, key uniqueness, relationships, duplicate/blank headers beyond the direct order comparison, or the three ancillary application-owned tabs.
+- After the header preflight it creates a full backup, then clears and rewrites matched destination tabs sequentially. The audit write occurs after table writes. There is no compensating multi-tab rollback if a later write or audit fails; the backup is not automatically restored.
+- Start Fresh clears its 19-tab operational allowlist, including Project_Assignments, but excludes the three ancillary application-owned tabs (`Escalations`, `PMO_Snapshots`, `Client_Presentations`) and the workbook-only `Roles` / `Import_Export_History` tabs.
+- These are explicit scope/recovery boundaries. No import, reset, backup creation, template generation, live spreadsheet operation or production mutation was performed.
+
+### Updated source-level disposition
+
+Newly confirmed cross-consumer findings: Weekly Report Ongoing/Pending narrative loss and raw-row read mismatch; Phase 10 versus legacy portfolio consumer split; Project restore status reset-to-Active behavior; and the detailed assignment/import/reset lifecycle above. All remain source-level findings. WP-SI01 remains In Progress; WP-SI02 remains Not Started.
