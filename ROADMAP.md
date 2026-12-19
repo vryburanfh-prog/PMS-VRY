@@ -1590,3 +1590,20 @@ New findings SI03-G28–G33 are recorded in `WP-SI03_SCHEDULING_GANTT_AUDIT.md` 
 SI03-G11 has been corrected at source level in `index.html`: Gantt tick labels now format local year/month/day components rather than converting local midnight to a UTC ISO date. Added a deterministic positive-UTC-offset boundary regression. CI on exact tested checkout `0e8d4e61439572353d2df237f1b5224af45e4090`: WBS Leaf Regression run 50508489948 **96/96 passed**; WBS Consumer Parity run 50508490004 success; WP-SI01 Consolidated Source Regression run 50508489978 success. Browser and actual Apps Script runtime timezone acceptance remain Not Tested.
 
 The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared for review. No schema change or progress-method behavior change has been made. The next implementation gate is approval of the seven proposed additive fields and compatibility rules; full EVM remains separately phased because time-phased PV and WBS-linked dated actual-cost data are not present in the current schema.
+
+## WP-SI03 approved implementation checkpoint — 2026-12-20
+
+**Status:** Approved seven-field schema/API contract is implemented at source level; WP-SI03 remains In Progress pending final source-to-consumer reconciliation and formal exit gate.
+
+- Schema v3: 28 application-owned tabs / 428 ordered fields; seven additive fields are appended.
+- Migration and restore: additive migration source plus exact schema-v2→v3 mapping; mixed/unknown schemas blocked. No live migration/restore.
+- Progress: Activity/Task QUANTITY, MANUAL_PERCENT and Task MILESTONE_BINARY; LOE disabled. Progress Updates remain evidence-only until approval; Log_Date is the accomplishment status date.
+- Roll-up: separate Project Rollup_Weight_Basis; existing blank values remain legacy. Technical sibling weights are normalized with a positive denominator; manual weights must total 100% at each parent.
+- Controls: Project policy changes require approval and capture a baseline revision. WBS weight edits require approval; manual allocations are staged until explicit weighted recalculation and baseline capture.
+- Consumers: Project Overview, WBS, Gantt, Progress Log target lists and Client Presentation use effective progress. Measured progress cannot be directly edited in ordinary WBS/Gantt quick edit.
+- EVM remains unavailable until WBS-linked time-phased PV/EV/AC sources exist.
+- Findings SI03-G01–G40 are documented in the scheduling audit.
+
+**Regression evidence:** WBS Leaf 98/98 (50514767429); WBS Consumer Parity 106/106 (50514767423); WP-SI01 Consolidated 236/236 (50514767413); WP-SI02 Source Integrity 126/126 (50514566768); WP-SI03 Progress Measurement 9/9 (50514753806); Database Import Preflight 17/17 (50514359967); Database Schema 49/49 (50514360011); Project Progress/Presentation 36/36 (50514360014); Weekly Report 7/7 (50514359962); Composite Permission 16/16 (50514359992); Dependency/Archive 9/9 (50514360076). All are dependency-free source tests across the same source checkpoint; no live runtime acceptance.
+
+**Next:** finish the cross-consumer audit for raw/stale progress and weight semantics, verify every weight/policy baseline failure path and test, then formalize WP-SI03 exit. WP-SI04 remains blocked.
