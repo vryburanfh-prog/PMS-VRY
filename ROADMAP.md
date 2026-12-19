@@ -1227,3 +1227,13 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
 - Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
 - Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## SI-D01 continuation checkpoint — primary-write compensation and reconciliation review (2026-12-19)
+
+- Phase 10 CRUD recovery now covers primary write helpers that throw after a write may already have been applied, in addition to the existing audit-write failure compensation.
+- Create recovery reads back the generated identity and removes only one uniquely matched row. Update recovery restores only known before/after field states and refuses to overwrite unexpected values. Delete recovery reads back the identity and restores the captured values/formulas if the row has disappeared.
+- Four new isolated regression tests cover these paths and endpoint wiring. Database Schema Regression #75 passed: 48 tests, 0 failures, commit `1f88042434161f6a53b966575227ba3622f77e91`.
+- Reconciliation CSV review confirms dual server-side view permission checks, selected-project scoping, metadata-only output, no cell/record identity values or financial amounts, 50 examples per issue type per module, and a surfaced truncation notice.
+- This does not provide ACID semantics or serialize manual/external spreadsheet edits. Live Sheets, Apps Script runtime, browser, and operational acceptance remain untested.
+
+**Disposition:** SI-D01 remains In Progress; WP-SI01 remains In Progress. SI-D02–SI-D06 remain Not Started. **Next:** final SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`; do not begin SI-D02.
