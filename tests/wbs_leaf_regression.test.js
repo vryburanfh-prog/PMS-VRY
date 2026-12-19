@@ -1753,3 +1753,81 @@ test('manual WBS weighting calculates nested Activity, direct Module Task and Pr
   assert.equal(result.overallActual, 42.4);
   assert.equal(result.overallPlanned, 47);
 });
+
+
+test('WBS structure authorization requires a privileged role, project assignment and WBS permission', () => {
+  const makeGuard = ctx => {
+    const calls = [];
+    const guard = sourceFunction(code, 'assertPrivilegedWbsRole_', {
+      getCurrentUserContext_: () => ctx,
+      assertProjectAssignment_: (user, projectId) => {
+        calls.push(['assignment', projectId]);
+        if (!user.isAdmin && !(user.assignedProjectIds || []).includes(projectId)) throw new Error('Project access denied');
+      },
+      isPrivilegedProjectRole_: role => ['Administrator', 'Project Director', 'Project Manager', 'Assistant Project Manager'].includes(role),
+      assertPermission_: (moduleName, action, projectId) => {
+        calls.push(['permission', moduleName, action, projectId]);
+        if (!ctx.permissions || !ctx.permissions[moduleName] || ctx.permissions[moduleName][action] !== true) throw new Error('WBS permission denied');
+        return ctx;
+      }
+    });
+    return { guard, calls };
+  };
+  const manager = { authenticated: true, role: 'Project Manager', assignedProjectIds: ['PRJ-1'], permissions: { WBS_Structure: { edit: true, create: true } } };
+  const allowed = makeGuard(manager);
+  assert.equal(allowed.guard('PRJ-1', 'edit'), manager);
+  assert.deepEqual(allowed.calls, [['assignment', 'PRJ-1'], ['permission', 'WBS_Structure', 'edit', 'PRJ-1']]);
+
+  assert.throws(() => makeGuard(Object.assign({}, manager, { role: 'Management' })).guard('PRJ-1', 'edit'), /only Administrator/);
+  assert.throws(() => makeGuard(Object.assign({}, manager, { assignedProjectIds: ['PRJ-2'] })).guard('PRJ-1', 'edit'), /Project access denied/);
+  assert.throws(() => makeGuard(Object.assign({}, manager, { permissions: { WBS_Structure: { edit: false } } })).guard('PRJ-1', 'edit'), /WBS permission denied/);
+  assert.throws(() => makeGuard({ authenticated: false, error: 'Authentication required.' }).guard('PRJ-1', 'edit'), /Authentication required/);
+});
+
+test('Task authorization allows only privileged roles or assigned Project Team Members editing their own Tasks', () => {
+  const makeGuard = ctx => sourceFunction(code, 'assertScheduleActivityPermission_', {
+    getCurrentUserContext_: () => ctx,
+    assertProjectAssignment_: (user, projectId) => {
+      if (!user.isAdmin && !(user.assignedProjectIds || []).includes(projectId)) throw new Error('Project access denied');
+    },
+    isPrivilegedProjectRole_: role => ['Administrator', 'Project Director', 'Project Manager', 'Assistant Project Manager'].includes(role),
+    normalizeRoleName_: role => role,
+    assertPermission_: (moduleName, action, projectId) => {
+      if (!ctx.permissions || !ctx.permissions[moduleName] || ctx.permissions[moduleName][action] !== true) throw new Error('Schedule permission denied');
+      return ctx;
+    }
+  });
+  const member = {
+    authenticated: true, role: 'Project Team Member', email: 'member@example.test',
+    assignedProjectIds: ['PRJ-1'], permissions: { Schedule_Activities: { create: true, edit: true, delete: false } }
+  };
+  const ownTask = { Created_By_Email: 'MEMBER@example.test' };
+  assert.equal(makeGuard(member)('PRJ-1', 'edit', ownTask), member);
+  assert.equal(makeGuard(member)('PRJ-1', 'create', null), member);
+  assert.throws(() => makeGuard(member)('PRJ-1', 'edit', { Created_By_Email: 'other@example.test' }), /only activities assigned to or created by your own account/);
+  assert.throws(() => makeGuard(member)('PRJ-1', 'edit', {}), /only activities assigned to or created by your own account/);
+  assert.throws(() => makeGuard(member)('PRJ-1', 'delete', ownTask), /Permission denied for Task operation/);
+  assert.throws(() => makeGuard(Object.assign({}, member, { assignedProjectIds: [] }))('PRJ-1', 'create', null), /Project access denied/);
+  assert.throws(() => makeGuard(Object.assign({}, member, { role: 'Management' }))('PRJ-1', 'create', null), /Permission denied for Task operation/);
+});
+
+test('central permission guard rejects missing project scope and unassigned projects before allowing module access', () => {
+  const makeGuard = ctx => sourceFunction(security, 'assertPermission_', {
+    getCurrentUserContext_: () => ctx,
+    PERMISSION_ACTIONS_: ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'],
+    assertProjectAssignment_: (user, projectId) => {
+      if (!user.isAdmin && !(user.assignedProjectIds || []).includes(projectId)) throw new Error('Project access denied');
+    }
+  });
+  const manager = {
+    authenticated: true, isAdmin: false, assignedProjectIds: ['PRJ-1'],
+    permissions: { WBS_Structure: { view: true, create: true, edit: true, delete: false } }
+  };
+  const guard = makeGuard(manager);
+  assert.equal(guard('WBS_Structure', 'edit', 'PRJ-1'), manager);
+  assert.throws(() => guard('WBS_Structure', 'edit', ''), /Project_ID is required/);
+  assert.throws(() => guard('WBS_Structure', 'edit', 'PRJ-2'), /Project access denied/);
+  assert.throws(() => guard('WBS_Structure', 'delete', 'PRJ-1'), /not authorized to delete/);
+  assert.throws(() => guard('WBS_Structure', 'invalid', 'PRJ-1'), /Invalid permission request/);
+  assert.throws(() => makeGuard({ authenticated: false, error: 'Authentication required.' })('WBS_Structure', 'view', 'PRJ-1'), /Authentication required/);
+});
