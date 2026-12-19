@@ -1847,3 +1847,24 @@ Continue only on the approved branch. No new branch, main modification, merge, d
 
 Continue import/export/backup/restore and JSON snapshot writer/reader trace, then Weekly Reports/report exports and PMO Digest/Snapshot. Do not implement fixes until the cross-consumer audit and remediation decision package are complete.
 
+## WP-SI02 cross-consumer audit checkpoint — import/export/backup/restore pass (2026-12-19)
+
+Added `WP-SI02_IMPORT_EXPORT_BACKUP_RESTORE_AUDIT.md`.
+
+### Confirmed source findings
+
+- 25-tab import scope excludes optional Escalations, PMO_Snapshots and Client_Presentations plus workbook-only Roles / Import_Export_History.
+- Preflight is read-only and validates ordered headers, duplicate primary IDs, formulas and selected relationships; it is not a full field validation or full Progress_Updates tuple validator.
+- Import backs up and journals 25 sequential writes; it is non-atomic and has a DO NOT RETRY uncertain response after mutation failure, but no automatic restore.
+- Full backup copies all tabs; import-based restore does not restore excluded optional/workbook-only tabs.
+- Start Fresh clears 19 tabs but leaves optional ancillary data untouched and has no per-table partial-failure journal/compensation.
+- CSV export formula-escapes values; Phase 10 reconciliation output is metadata-only; safePhase12Rows_ can mask read failures as empty exports; unknown export keys fall through to Projects.
+
+### CI evidence
+
+On source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3c85ad`: Consolidated Source Regression #11 223 passed / 0 failed; Composite Permission #63 16 passed / 0 failed.
+
+### Next
+
+Trace Weekly Reports, report builder/export and PMO Digest/Snapshot/JSON snapshot readers and writers. Then finish relationship matrix and remediation decision package. No live operation or source/schema change occurred.
+
