@@ -1140,3 +1140,11 @@ In Quantity-Based Accomplishment mode, the server roll-up derives Task progress 
 ### Additional hierarchy finding
 
 Gantt parent validation is weaker than the server roll-up: it can attach a Task by Sub_WBS_ID without validating Main_WBS_ID against the Activity parent, or render an invalid nonblank Sub_WBS_ID Task as an unlinked/direct Task. The server roll-up excludes those rows as orphans. Gantt can therefore show work that is not included in Project progress. Added SI-D11; no code changed.
+
+## Latest continuation checkpoint — 2026-12-19 06:14 UTC
+
+- Latest verified commit: `6a4bc5a2e7b80012486ebce3b0fde2563bc6094f`.
+- Approved branch comparison: **873 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Paginated branch discovery returned only `main` and the approved branch.
+- Consolidated defect register now contains **SI-D01–SI-D11**: one Critical, five High, four Medium and one Low source-level findings. SI-D10 covers Quantity-Based Task display/weight divergence; SI-D11 covers Gantt rendering/weighting of orphan or mismatched Task parent references that the server roll-up excludes.
+- Consolidated audit: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+- WP-SI01 remains In Progress and not ready to close. No source/schema change, CI run, live Sheets/runtime operation, import/reset, deployment, merge or production mutation in this documentation-only continuation.
