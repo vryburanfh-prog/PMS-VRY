@@ -3883,43 +3883,44 @@ function apiGetProgressAndWeeklyReports(projectId) {
       .sort((a, b) => String(b.Reporting_Week || '').localeCompare(String(a.Reporting_Week || '')) || String(b.Report_ID || '').localeCompare(String(a.Report_ID || '')));
   }
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
-
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!proj) throw new Error('Project not found: ' + pid);
   const progressMethod = normalizeProgressMethod_(proj.Progress_Method);
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => {
-      const effective = getEffectiveExecutionProgress_(s, 'ACTIVITY', progressMethod);
-      if (!effective.valid) throw new Error('Activity ' + s.Sub_WBS_ID + ' progress is unavailable: ' + effective.reason);
-      return {
-        id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name,
-        measurementMethod: s.Progress_Measurement_Method || '', targetQty: Number(s.Target_Quantity) || 0,
-        actualQty: Number(s.Actual_Quantity) || 0, uom: s.Unit_Of_Measure || '',
-        actualPct: effective.progress
-      };
-    });
+  const mainWbsRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const subWbsRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+    .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const progressProjection = buildProjectWbsProgressProjection_(proj, mainWbsRows, subWbsRows, taskRows);
+  const progressSummary = calculateProjectProgressSummaryFromProjection_(proj, mainWbsRows, subWbsRows, taskRows, progressProjection);
+  const mainWbs = mainWbsRows.map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
+  const subWbs = subWbsRows.map(s => {
+    const effective = progressSummary.activities[String(s.Sub_WBS_ID || '').trim()];
+    const leafProgress = progressProjection.subProgressById[String(s.Sub_WBS_ID || '').trim()];
+    return {
+      id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name,
+      measurementMethod: s.Progress_Measurement_Method || '', targetQty: Number(s.Target_Quantity) || 0,
+      actualQty: Number(s.Actual_Quantity) || 0, uom: s.Unit_Of_Measure || '',
+      actualPct: effective ? effective.actual : (leafProgress === undefined ? Number(s.Actual_Progress) || 0 : Number(leafProgress))
+    };
+  });
 
-  const allActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(a => {
-      const effectiveProgress = getEffectiveTaskActualProgress_(a, progressMethod);
-      return {
-        id: a.Activity_ID,
-        name: a.Activity_Name,
-        mainWbsId: a.Main_WBS_ID,
-        subWbsId: a.Sub_WBS_ID,
-        targetQty: Number(a.Target_Quantity) || 0,
-        actualQty: Number(a.Actual_Quantity) || 0,
-        uom: a.Unit_Of_Measure || '',
-        measurementMethod: a.Progress_Measurement_Method || '',
-        actualPct: effectiveProgress,
-        status: a.Status || 'Not Started'
-      };
-    });
+  const allActivities = taskRows.map(a => {
+    const effectiveProgress = getEffectiveTaskActualProgress_(a, progressMethod);
+    return {
+      id: a.Activity_ID,
+      name: a.Activity_Name,
+      mainWbsId: a.Main_WBS_ID,
+      subWbsId: a.Sub_WBS_ID,
+      targetQty: Number(a.Target_Quantity) || 0,
+      actualQty: Number(a.Actual_Quantity) || 0,
+      uom: a.Unit_Of_Measure || '',
+      measurementMethod: a.Progress_Measurement_Method || '',
+      actualPct: effectiveProgress,
+      status: a.Status || 'Not Started'
+    };
+  });
   const activities = allActivities.filter(a =>
     ['Not Started', 'In Progress'].indexOf(String(a.status).trim()) !== -1 && Number(a.actualPct) < 100);
 
@@ -3933,8 +3934,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
       Project_Name: proj.Project_Name,
       Client: proj.Client,
       Project_Manager: proj.Project_Manager,
-      Overall_Planned_Progress: Number(proj.Overall_Planned_Progress) || 0,
-      Overall_Actual_Progress: Number(proj.Overall_Actual_Progress) || 0,
+      Overall_Planned_Progress: progressSummary.available ? progressSummary.overallPlanned : null,
+      Overall_Actual_Progress: progressSummary.available ? progressSummary.overallActual : null,
+      Progress_Data_Quality: progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
       Project_Status: proj.Project_Status,
       Project_Health: proj.Project_Health,
       Progress_Method: progressMethod,
