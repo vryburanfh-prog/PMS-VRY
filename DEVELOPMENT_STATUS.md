@@ -2238,3 +2238,10 @@ A fresh parse/count of current `DatabaseSchema.gs` confirms schema version 2 con
 ## Progress-method naming normalization — 2026-12-19
 
 The Project Register select's first option submits `Approved Task Weights`, while server defaults and several API/read-model fallbacks use `Approved Activity Weights`. The roll-up engine treats both values through the same default WBS/Activity-weight branch (only Quantity-Based, Duration-Based and Manually Approved are explicit branches), so this is currently a stored-label/contract inconsistency rather than a distinct calculation formula. It can nevertheless cause unnecessary `methodChanged` detection and recalculation when a project changes between the two strings. A canonical enum/legacy alias decision belongs in the progress-method contract; do not rewrite historical Project values silently.
+
+
+## CI evidence correction and latest audit register — 2026-12-19
+
+The Database Schema Regression run #23 (ID `50433255326`) at tested SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0` already tested schema version 2 (28 tabs / 421 headers) and reported **8 passed / 0 failed**. A fresh blob-SHA comparison confirms current `DatabaseSchema.gs`, `tests/database_schema.test.js`, and the schema workflow are identical to that tested checkout. The prior notes claiming this CI predates version 2 are superseded. This is valid regression evidence for current schema/test/workflow files, though no new CI run was triggered by the latest documentation-only commits.
+
+A consolidated source-of-truth, reader/writer, calculation flow, mutation/recovery, defect and uncertainty register has been created: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`. It consolidates SI-D01 through SI-D09 and SI-U01 through SI-U12. WP-SI01 remains In Progress and is not ready to close.
