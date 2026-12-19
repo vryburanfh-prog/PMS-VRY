@@ -1511,3 +1511,8 @@ Implemented source-only controls include schema-v2 Schedule Risk mappings (Activ
 Final source/mock reruns succeeded: WP-SI01 Consolidated Regression (50490145974), Project Progress and Client Presentation Security Regression (50490146021), and WP-SI02 Source Integrity Regression (50489830696). The earlier harness-only failures are resolved.
 
 WP-SI02 remains In Progress due to external/manual workbook consumer uncertainty, D10's incomplete 28-tab restore design, and deferred SI02-F20. These are explicit residual gates, not a reason to repeat the same CI run.
+
+
+## WP-SI02 exit-gate audit — 2026-12-19
+
+Created `WP-SI02_EXIT_GATE_AUDIT.md` after the approved D01–D16 source implementation and successful cross-suite CI reruns. WP-SI02 remains In Progress: external/manual workbook consumers are Unknown; D10 remains a 25-table importer rather than a full 28-tab restore; SI02-F20 remains deferred and unchanged. Do not start WP-SI03 or expand restore/export behavior until the residual decision gates are resolved or the programme owner explicitly changes the sequence. No live or production acceptance is implied.
