@@ -3241,3 +3241,6 @@ No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps 
 - SI03-A initial mapping covers WBS schedule APIs, Gantt, baseline capture, Task date save/quick edit, duration/variance helpers, Schedule Risk, Project Overview, Portfolio, WBS hierarchy export and Client Presentation.
 - Source-observed gaps SI03-G01–G14 include forecast default/payload mismatch, missing Forecast_Start_Date controls, duration and variance semantics, working-day calendar limitations, decimal dependency lag validation mismatch, Gantt tick timezone formatting, duration override validation and consumer timezone divergence.
 - No WP-SI03 application source changes. Continue source-to-consumer audit before implementation. WP-SI04 remains blocked.
+
+
+WP-SI03 gap register updated through SI03-G17. Added import/restore date and duration validation parity, Project forecast-to-contract default, and Project actual-date response omissions. These remain source audit findings; no WP-SI03 source changes. Next continue full writer/reader trace and business-semantic reconciliation before implementation.
