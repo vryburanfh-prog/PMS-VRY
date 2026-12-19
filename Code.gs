@@ -3874,12 +3874,20 @@ function apiGetGanttAndBaselines(projectId) {
   const effectiveActivities = progressProjection.activities.map(function(item) {
     const id = String(item.Activity_ID || '').trim();
     const orphan = orphanById[id] || null;
+    const relation = dependencyProjection.relationBySuccessor[id] || null;
     return Object.assign({}, item, {
       Effective_Actual_Progress: Number(progressProjection.activityProgressById[id] || 0),
       Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, true, progressMethod),
       Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0),
       Is_Orphan: Boolean(orphan),
-      Orphan_Reason: orphan ? String(orphan.reason || 'INVALID_PARENT_CHAIN') : ''
+      Orphan_Reason: orphan ? String(orphan.reason || 'INVALID_PARENT_CHAIN') : '',
+      Legacy_Predecessor_ID: String(item.Predecessor_ID || ''),
+      Predecessor_ID: relation ? String(relation.Predecessor_ID || '') : '',
+      Dependency_Type: relation ? String(relation.Dependency_Type || 'FS') : '',
+      Lag_Or_Lead_Days: relation ? Number(relation.Lag_Or_Lead_Days) || 0 : 0,
+      Dependency_Integrity_Status: dependencyProjection.statusBySuccessor[id] || 'OK',
+      Dependency_Integrity_Reason: dependencyProjection.reasonBySuccessor[id] || '',
+      Dependency_Conflict: Boolean(dependencyProjection.conflictBySuccessor[id])
     });
   });
   const orphanTasks = progressProjection.orphanTasks.map(function(item) {
@@ -3896,6 +3904,7 @@ function apiGetGanttAndBaselines(projectId) {
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, dependencies);
 
   const baselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
     .filter(r => String(r.Project_ID).trim() === pid)
@@ -3912,6 +3921,11 @@ function apiGetGanttAndBaselines(projectId) {
     orphanTaskIds: progressProjection.orphanTaskIds,
     orphanTasks: orphanTasks,
     dependencies: dependencies,
+    dependencyIntegrity: {
+      issueCount: dependencyProjection.issueCount,
+      conflictCount: dependencyProjection.conflictCount,
+      diagnostics: dependencyProjection.diagnostics
+    },
     baselines: baselines,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
     canEditLeafActivity: Boolean(isPrivilegedProjectRole_(ctx.role) &&
