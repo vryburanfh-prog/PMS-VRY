@@ -1195,9 +1195,40 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   return {
     success: true,
-    mainWbs: mainWbs,
-    subWbs: subWbs,
-    activities: activities,
+    mainWbs: taskValidation.activeMainRows.map(function (row) {
+      const id = String(row.Main_WBS_ID || '').trim();
+      return Object.assign({}, row, {
+        Effective_Weight_Basis: getEffectiveProgressWeightBasis_(row, false, project.Progress_Method),
+        Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
+      });
+    }),
+    subWbs: taskValidation.activeSubRows.map(function (row) {
+      const id = String(row.Sub_WBS_ID || '').trim();
+      return Object.assign({}, row, {
+        Effective_Weight_Basis: getEffectiveProgressWeightBasis_(row, false, project.Progress_Method),
+        Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
+      });
+    }),
+    activities: activities.map(function (row) {
+      const id = String(row.Activity_ID || '').trim();
+      const isOrphan = Object.prototype.hasOwnProperty.call(orphanReasonById, id);
+      return Object.assign({}, row, {
+        Effective_Weight_Basis: getEffectiveProgressWeightBasis_(row, true, project.Progress_Method),
+        Effective_Actual_Progress: getEffectiveTaskActualProgress_(row, project.Progress_Method),
+        Assigned_Project_Weight: isOrphan ? 0 : Number(progressProjection.activityWeightById[id] || 0),
+        Is_Orphan: isOrphan,
+        Orphan_Reason: orphanReasonById[id] || ''
+      });
+    }),
+    progressIntegrity: {
+      orphanTaskCount: taskValidation.orphanTasks.length,
+      orphanTaskIds: taskValidation.orphanTaskIds,
+      orphanTasks: taskValidation.orphanTasks.map(function (row) {
+        return { Activity_ID: String(row.Activity_ID || ''), Activity_Name: String(row.Activity_Name || ''),
+          Main_WBS_ID: String(row.Main_WBS_ID || ''), Sub_WBS_ID: String(row.Sub_WBS_ID || ''),
+          Reason: String(row.Orphan_Reason || '') };
+      })
+    },
     dependencies: dependencies,
     wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
     canManageWbs: isPrivilegedProjectRole_(ctx.role),
@@ -2383,6 +2414,12 @@ function apiGetGanttAndBaselines(projectId) {
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const orphanReasonById = Object.create(null);
+  taskValidation.orphanTasks.forEach(function (task) {
+    orphanReasonById[String(task.Activity_ID || '').trim()] = task.Orphan_Reason || 'INVALID_PARENT_CHAIN';
+  });
   const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const effectiveMainWbs = taskValidation.activeMainRows.map(function(item) {
