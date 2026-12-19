@@ -1419,3 +1419,11 @@ New inventory: `WP-SI02_USER_AUTH_PERMISSION_FIELD_CONTRACT.md`.
 Important findings: normalized assignments are authoritative over legacy Users.Assigned_Project_IDs; assignment role/status/timestamp pairs still need canonical precedence; API aliases Role_ID and Department_Or_Team are not physical headers; credential/session verifier values are sensitive and were not reproduced; Role_Permissions is constrained by role ceilings and canonical Task key.
 
 Remaining: 16 tabs / 221 fields. Next: Project Controls, Weekly Reports, Team Workload, Procurement/Financial and ancillary tables. WP-SI02 remains In Progress; no source/schema/live data changes.
+
+## WP-SI02 Project Controls and workload inventory — 2026-12-19
+
+Coverage is now 20/28 tabs / 314/421 fields. New document: `WP-SI02_PROJECT_CONTROLS_WORKLOAD_FIELD_CONTRACT.md` (114 fields across Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Approvals and Team_Workload).
+
+Confirmed audit findings: generic Project Controls save does not enforce WBS reference, required-field, enum, date or numeric constraints server-side; Risk rating defaults invalid inputs to 3; Team_Workload save does not validate WBS parent chains and accepts >100 per-row allocation; registry/workload deletes are physical with Audit_Logs before-images. No remediation implemented.
+
+Remaining: 8 tabs / 107 fields — Weekly Reports, Procurement, Financial, System Settings, Audit Logs and ancillary app tabs. WP-SI02 remains In Progress.
