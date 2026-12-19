@@ -93,14 +93,17 @@ function getPreflight(source, target) {
   return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
 }
 
-test('read-only import preflight covers all configured tables and blocks missing coverage', () => {
+test('read-only full-restore preflight covers all 28 application tabs / 421 headers and blocks missing coverage', () => {
   const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
-  assert.equal(result.report.requiredTabCount, 25);
-  assert.equal(result.report.importedTabCount, 25);
-  assert.ok(result.report.excludedSourceTabs.includes('Roles'));
+  assert.equal(result.report.requiredTabCount, 28);
+  assert.equal(result.report.schemaTabCount, 28);
+  assert.equal(result.report.expectedHeaderCount, 421);
+  assert.equal(result.report.importedTabCount, 28);
+  assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
+  assert.deepEqual(result.report.excludedApplicationTabs, []);
   assert.ok(result.report.destinationExtraTabs.includes('Local_Notes'));
   assert.equal(target.sheets.reduce((n, s) => n + s.state.clears + s.state.writes, 0), 0);
   const missing = getPreflight(workbook('SOURCE-1234567890123456789012345', { omit: 'Projects' }), target);
@@ -267,7 +270,7 @@ test('audit failures before and after table mutation are distinguished', () => {
 
   const finalAudit = runImportFixture({ failAudit: 'DATABASE_IMPORT_COMPLETED' });
   assert.equal(finalAudit.result.uncertain, true);
-  assert.equal(finalAudit.result.completedTabs.length, 25);
+  assert.equal(finalAudit.result.completedTabs.length, 28);
   assert.equal(finalAudit.result.persistenceStage, 'FINAL_AUDIT');
 });
 
@@ -276,4 +279,35 @@ test('partial-failure journal write failure is returned as an explicit recovery 
   assert.equal(result.uncertain, true);
   assert.equal(result.journalWritten, false);
   assert.ok(result.backupUrl);
+});
+
+test('full restore blocks an absent lazy application tab on either source or destination', () => {
+  const sourceMissing = getPreflight(workbook('SOURCE-1234567890123456789012345', { omit: 'PMO_Snapshots' }), workbook('TARGET-1234567890123456789012345'));
+  assert.equal(sourceMissing.report.canImport, false);
+  assert.ok(sourceMissing.report.issues.some(x => x.code === 'MISSING_SOURCE_TAB' && x.tab === 'PMO_Snapshots'));
+
+  const destinationMissing = getPreflight(workbook('SOURCE-1234567890123456789012345'), workbook('TARGET-1234567890123456789012345', { omit: 'Client_Presentations' }));
+  assert.equal(destinationMissing.report.canImport, false);
+  assert.ok(destinationMissing.report.issues.some(x => x.code === 'MISSING_DESTINATION_TAB' && x.tab === 'Client_Presentations'));
+});
+
+test('full restore includes all three lazy application tabs and preserves workbook-only tabs', () => {
+  const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
+  const target = workbook('TARGET-1234567890123456789012345', { extra: 'Import_Export_History' });
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, true);
+  assert.deepEqual(result.plan.map(x => x.tab).filter(x => ['Escalations','PMO_Snapshots','Client_Presentations'].includes(x)).sort(),
+    ['Client_Presentations','Escalations','PMO_Snapshots']);
+  assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
+  assert.ok(result.report.destinationExtraTabs.includes('Import_Export_History'));
+  assert.ok(result.report.warnings.some(x => x.code === 'FULL_APPLICATION_SCHEMA_RESTORE'));
+});
+
+test('preflight validates machine-checkable numeric and date fields across schema tabs', () => {
+  const source = workbook('SOURCE-1234567890123456789012345');
+  const project = source.sheets.find(x => x.state.name === 'Projects');
+  project.state.rows = [project.state.headers.map(h => h === 'Project_ID' ? 'PRJ-1' : h === 'Contract_Value' ? 'not-a-number' : h === 'Contract_Start_Date' ? '2026-02-30' : '')];
+  const report = getPreflight(source, workbook('TARGET-1234567890123456789012345')).report;
+  assert.ok(report.issues.some(x => x.code === 'INVALID_NUMERIC_VALUE' && x.field === 'Contract_Value'));
+  assert.ok(report.issues.some(x => x.code === 'INVALID_DATE_VALUE' && x.field === 'Contract_Start_Date'));
 });
