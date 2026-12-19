@@ -555,7 +555,7 @@ function apiGetProjectOverviewData(projectId) {
         Ongoing_Activities: r ? (r.Ongoing_Activities || r.Activities_Completed || '') : '',
         Major_Concerns_Risks: r ? (r.Issues_Encountered || '') : '',
         Management_Attention_Required: r ? (r.Management_Attention_Required || r.Management_Support_Needed || '') : '',
-        Next_Steps: r ? (r.Next_Steps || r.Planned_Activities || r.Pending_Activities || '') : '',
+        Next_Steps: r ? (r.Next_Steps || r.Planned_Activities || '') : '',
         Submission_Date: r ? (r.Submission_Date || r.Created_At || '') : ''
       };
     })
