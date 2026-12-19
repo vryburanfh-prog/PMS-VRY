@@ -140,13 +140,10 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
     getMasterSpreadsheet_: () => target,
     getMasterSpreadsheetId_: () => target.getId(),
     LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
-    DriveApp: { getFileById: id => {
-      if (options.failBackupVerify && id === 'BACKUP-1') throw new Error('backup verification failed');
-      return {
-        getId: () => id, getUrl: () => 'https://drive.example/' + id,
-        makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/BACKUP-1' }; }
-      };
-    } },
+    DriveApp: { getFileById: id => ({
+      getId: () => id, getUrl: () => 'https://drive.example/' + id,
+      makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/BACKUP-1' }; }
+    }) },
     Utilities: { formatDate: () => '20261219_000000', getUuid: () => 'OP-1' },
     Session: { getScriptTimeZone: () => 'Asia/Manila' },
     writeAuditLog_: (ctx, action) => events.push(action),
@@ -228,10 +225,13 @@ function runImportFixture(options = {}) {
     getMasterSpreadsheet_: () => target,
     getMasterSpreadsheetId_: () => target.getId(),
     LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
-    DriveApp: { getFileById: id => ({
-      getId: () => id, getUrl: () => 'https://drive.example/' + id,
-      makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/BACKUP-1' }; }
-    }) },
+    DriveApp: { getFileById: id => {
+      if (options.failBackupVerify && id === 'BACKUP-1') throw new Error('backup verification failed');
+      return {
+        getId: () => id, getUrl: () => 'https://drive.example/' + id,
+        makeCopy: () => { events.push('backup'); return { getId: () => 'BACKUP-1', getUrl: () => 'https://drive.example/BACKUP-1' }; }
+      };
+    } },
     Utilities: { formatDate: () => '20261219_000000', getUuid: () => 'OP-LOOP' },
     Session: { getScriptTimeZone: () => 'Asia/Manila' },
     writeAuditLog_: (ctx, action) => {
