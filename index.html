@@ -647,6 +647,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               </select>
               <p id="p-method-note" class="mt-1 text-[11px] text-amber-700" aria-live="polite"></p>
             </div>
+            <div>
+              <label for="p-rollup-basis" class="block font-semibold text-slate-600 mb-1">WBS Roll-up Weight Basis</label>
+              <select id="p-rollup-basis" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                <option value="TECHNICAL_WBS_WEIGHT">Approved Technical WBS Weights</option>
+                <option value="MANUAL_WBS_WEIGHT">Manually Approved WBS Percentages</option>
+                <option value="LEGACY_COMPATIBILITY">Legacy Compatibility (preserve historical calculation)</option>
+              </select>
+              <p class="mt-1 text-[11px] text-slate-500">This controls how child work is weighted. It is separate from how each Activity or Task earns physical progress.</p>
+            </div>
 
             <div class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
               Overall planned and actual progress are calculated from the approved WBS. Update schedule activities or approved progress records; these project-level values are read-only.
@@ -1766,6 +1775,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <input type="text" id="swbs-name" aria-label="Activity name (required)" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="swbs-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" min="0" id="swbs-weight" aria-label="Activity weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="swbs-measurement-method" aria-label="Activity progress measurement method" class="border rounded px-2.5 py-1.5 bg-white">
+                <option value="">Legacy measurement (existing Project method)</option>
+                <option value="QUANTITY">Quantity Based</option>
+                <option value="MANUAL_PERCENT">Evidence-based Manual Percentage</option>
+                <option value="LEVEL_OF_EFFORT" disabled>Level of Effort (not yet enabled)</option>
+              </select>
+              <input type="number" step="0.01" min="0" id="swbs-target-qty" aria-label="Activity target quantity" placeholder="Target Quantity" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" min="0" id="swbs-actual-qty" aria-label="Activity actual quantity" placeholder="Actual Quantity" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="swbs-uom" aria-label="Activity unit of measure" placeholder="Unit (e.g. km, m3)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="swbs-b-start" aria-label="Activity baseline start date" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="swbs-b-end" aria-label="Activity baseline finish date" class="border rounded px-2.5 py-1.5 bg-white">
               <select id="swbs-dep-type" aria-label="Activity dependency type" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1826,6 +1844,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <input type="text" id="act-name" aria-label="Task name (required)" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="act-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" min="0" id="act-weight" aria-label="Task weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-measurement-method" aria-label="Task progress measurement method" class="border rounded px-2.5 py-1.5 bg-white">
+                <option value="">Legacy measurement (existing Project method)</option>
+                <option value="QUANTITY">Quantity Based</option>
+                <option value="MANUAL_PERCENT">Evidence-based Manual Percentage</option>
+                <option value="MILESTONE_BINARY">Binary Milestone / Step</option>
+                <option value="LEVEL_OF_EFFORT" disabled>Level of Effort (not yet enabled)</option>
+              </select>
+              <input type="number" step="0.01" min="0" id="act-actual-qty" aria-label="Task actual quantity" placeholder="Actual Qty (approved)" readonly class="border rounded px-2.5 py-1.5 bg-slate-100">
               <input type="number" step="0.01" min="0" id="act-target-qty" aria-label="Task target quantity" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="text" id="act-uom" aria-label="Task unit of measure" placeholder="Unit (e.g. km, m3)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-b-start" aria-label="Task baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
@@ -3245,6 +3271,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
       const methodSelect = document.getElementById('p-method');
+      const rollupBasisSelect = document.getElementById('p-rollup-basis');
+      if (rollupBasisSelect) rollupBasisSelect.value = p.Rollup_Weight_Basis || 'LEGACY_COMPATIBILITY';
       const storedMethod = p.Progress_Method || 'Approved Activity Weights';
       methodSelect.value = storedMethod;
       const methodNote = document.getElementById('p-method-note');
@@ -3261,6 +3289,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('project-form').reset();
       const methodNote = document.getElementById('p-method-note');
       if (methodNote) methodNote.textContent = '';
+      const rollupBasis = document.getElementById('p-rollup-basis');
+      if (rollupBasis) rollupBasis.value = 'TECHNICAL_WBS_WEIGHT';
       document.getElementById('editing-project-id').value = '';
       document.getElementById('p-id').disabled = false;
       document.getElementById('project-form-title').textContent = '+ Register New Project';
@@ -3331,6 +3361,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       };
       const selectedProgressMethod = document.getElementById('p-method').value;
       if (selectedProgressMethod) payload.Progress_Method = selectedProgressMethod;
+      payload.Rollup_Weight_Basis = document.getElementById('p-rollup-basis').value;
 
       const btn = document.getElementById('btn-save-project');
       btn.disabled = true;
@@ -4276,6 +4307,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 <div class="sm:col-span-2 lg:col-span-3">
                   <label for="p8-log-notes" class="block text-[11px] font-semibold text-slate-600 mb-1">Work Accomplished / Field Notes</label>
                   <input type="text" id="p8-log-notes" placeholder="Summary of daily work completed, site conditions, or blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div class="sm:col-span-2 lg:col-span-3">
+                  <label for="p8-log-evidence" class="block text-[11px] font-semibold text-slate-600 mb-1">Evidence Reference (document ID or URL)</label>
+                  <input type="text" id="p8-log-evidence" placeholder="Optional file/document reference or evidence URL" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="flex items-end">
                   <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded px-2.5 py-1.5 w-full">
