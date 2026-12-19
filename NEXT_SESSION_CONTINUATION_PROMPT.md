@@ -1982,3 +1982,8 @@ Before continuing, read `WP-SI02_EXIT_GATE_AUDIT.md`, `WP-SI02_REMEDIATION_IMPLE
 Current position: approved D01–D16 source implementation is complete; final source/mock cross-suite CI reruns passed (runs 50490145974, 50490146021 and 50489830696). WP-SI02 remains In Progress for three residual gates: external/manual workbook consumers are Unknown; D10's 25-table importer is not a full 28-tab restore; SI02-F20 is deferred and unchanged because it was not included in D01–D16 approval.
 
 Keep all work on `pms-modernization/workspace-actions-and-compact-forms`, free tools only. Do not change the 28-tab/421-field manifest, extend restore scope, alter unknown dataset-key behavior, rewrite historical data, access or mutate live Sheets, run backup/import/restore/Start Fresh, send email, execute triggers, deploy or merge without the applicable explicit approval. Do not start WP-SI03 until WP-SI02 receives a recorded exit decision or the programme owner explicitly changes the sequence. Treat unverified external/manual consumers as Unknown, not absent.
+
+
+## WP-SI02 D17/D18 proposal review — 2026-12-19
+
+Read `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` and `WP-SI02_EXIT_GATE_AUDIT.md`. D17 (full 28-tab application-owned restore) and D18 (scoped CSV unknown-key/read-availability contract) are proposals only. Do not implement until explicit user approval. Preserve workbook-only Roles and Import_Export_History; do not infer missing optional tabs mean empty/delete; unknown dataset keys must not be silently redirected to Projects. External/manual workbook consumers remain Unknown. Keep WP-SI02 In Progress and do not start WP-SI03 until a formal WP-SI02 exit decision or explicit programme sequence change.
