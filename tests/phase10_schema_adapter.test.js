@@ -464,3 +464,42 @@ test('procurement status summary distinguishes unknown delivery status from dela
   assert.match(html, /Not recorded/);
   assert.match(html, /unclassifiedDeliveryStatusCount/);
 });
+
+
+test('reconciliation export rows are project scoped metadata and omit all cell values', () => {
+  const build = loadFunction('buildPhase10ReconciliationExportRows_', {});
+  const diagnostics = {
+    aliasConflicts: [{ recordId: 'FIN-SENSITIVE-ID', row: 12, fields: ['Budget_Amount / Approved_Budget'] }],
+    identityConflicts: [{ recordId: 'FIN-OTHER-ID', row: 13, values: [
+      { header: 'Financial_ID', value: 'FIN-SECRET-A' },
+      { header: 'Financial_Record_ID', value: 'FIN-SECRET-B' }
+    ] }],
+    duplicateIdentities: [{ recordId: 'FIN-DUPLICATE-ID', rows: [14, 15] }]
+  };
+  const contract = {
+    tab: 'Financial_Monitoring',
+    preferredIdentityHeader: 'Financial_ID',
+    identityHeaders: ['Financial_ID', 'Financial_Record_ID']
+  };
+  const rows = build('financials', diagnostics, contract, 'PRJ-1');
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].rowNumber, 12);
+  assert.equal(rows[1].fields, 'Financial_ID / Financial_Record_ID');
+  assert.equal(rows[2].rowNumber, '14 / 15');
+  const serialized = JSON.stringify(rows);
+  for (const secret of ['FIN-SENSITIVE-ID', 'FIN-OTHER-ID', 'FIN-SECRET-A', 'FIN-SECRET-B', 'FIN-DUPLICATE-ID']) {
+    assert.equal(serialized.includes(secret), false, 'export metadata must not expose ' + secret);
+  }
+  assert.equal(rows.every(row => row.projectId === 'PRJ-1'), true);
+});
+
+test('reconciliation CSV cell escaping and API permission scope are explicit', () => {
+  const cell = loadFunction('phase10CsvCell_', {});
+  assert.equal(cell('field, with "quotes"'), '"field, with ""quotes"""');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const api = extractFunction(code, 'apiExportPhase10ReconciliationReport');
+  assert.match(api, /assertPermission_\('Procurement_Logistics', 'view', pid\)/);
+  assert.match(api, /assertPermission_\('Financial_Monitoring', 'view', pid\)/);
+  assert.match(api, /includesCellValues: false/);
+  assert.match(api, /buildPhase10ReconciliationExportRows_/);
+});
