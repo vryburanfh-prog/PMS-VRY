@@ -4149,18 +4149,21 @@ function resolvePhase10PermCtx_(action, pid, preferredKeys) {
  * Summarize procurement statuses without conflating delivery and logistics states.
  * Missing Delivery_Status is unclassified, not implicitly Pending.
  */
-function summarizePhase10ProcurementStatus_(records) {
+function summarizePhase10ProcurementStatus_(records, availableHeaders) {
   const closedDeliveryStates = ['delivered', 'received', 'completed', 'closed', 'cancelled'];
+  const deliveryStatusFieldAvailable = (availableHeaders || []).indexOf('Delivery_Status') >= 0;
   let openShipmentsCount = 0;
   let unclassifiedDeliveryStatusCount = 0;
   let delayedLogisticsCount = 0;
 
   (records || []).forEach(record => {
-    const deliveryStatus = String(record.Delivery_Status || '').trim().toLowerCase();
-    if (!deliveryStatus) {
-      unclassifiedDeliveryStatusCount++;
-    } else if (!closedDeliveryStates.includes(deliveryStatus)) {
-      openShipmentsCount++;
+    if (deliveryStatusFieldAvailable) {
+      const deliveryStatus = String(record.Delivery_Status || '').trim().toLowerCase();
+      if (!deliveryStatus) {
+        unclassifiedDeliveryStatusCount++;
+      } else if (!closedDeliveryStates.includes(deliveryStatus)) {
+        openShipmentsCount++;
+      }
     }
 
     if (String(record.Logistics_Status || '').toLowerCase().includes('delay')) {
@@ -4169,6 +4172,7 @@ function summarizePhase10ProcurementStatus_(records) {
   });
 
   return {
+    deliveryStatusFieldAvailable: deliveryStatusFieldAvailable,
     openShipmentsCount: openShipmentsCount,
     unclassifiedDeliveryStatusCount: unclassifiedDeliveryStatusCount,
     delayedLogisticsCount: delayedLogisticsCount
@@ -4229,7 +4233,11 @@ function apiGetProcurementFinancialData(projectId) {
     return sum + (qty * unit);
   }, 0);
 
-  const procurementStatusSummary = summarizePhase10ProcurementStatus_(procurementItems);
+  const procurementSchemaCompatibility = getPhase10WriteCompatibility_('procurement');
+  const financialSchemaCompatibility = getPhase10WriteCompatibility_('financials');
+  const procurementStatusSummary = summarizePhase10ProcurementStatus_(
+    procurementItems, procurementSchemaCompatibility.availableHeaders
+  );
 
   const totalVariance = Number((totalBudget - totalActual).toFixed(2));
   const overallBurnPct = totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0;
@@ -4257,8 +4265,8 @@ function apiGetProcurementFinancialData(projectId) {
       overallBurnPct: overallBurnPct
     },
     schemaCompatibility: {
-      procurement: getPhase10WriteCompatibility_('procurement'),
-      financials: getPhase10WriteCompatibility_('financials')
+      procurement: procurementSchemaCompatibility,
+      financials: financialSchemaCompatibility
     },
     schemaDiagnostics: {
       procurement: buildPhase10SchemaDiagnostics_('procurement', getTableRecords_(procTab), pid),
