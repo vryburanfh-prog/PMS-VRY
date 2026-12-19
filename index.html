@@ -3137,6 +3137,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         { label: 'Completed', val: formatPortfolioKpiValue_(k.completedProjects, { maximumFractionDigits: 0 }), color: 'text-emerald-700' },
         { label: 'On Hold / Delayed', val: pair(k.onHoldProjects, k.delayedProjects), color: 'text-amber-700' },
         { label: 'Avg Progress', val: `${formatPortfolioKpiValue_(k.avgPortfolioProgress)}${k.avgPortfolioProgress === null || k.avgPortfolioProgress === undefined || k.avgPortfolioProgress === '' ? '' : '%'}`, color: 'text-blue-700' },
+        { label: 'Progress Unavailable', val: formatPortfolioKpiValue_(k.progressUnavailableProjects, { maximumFractionDigits: 0 }), color: 'text-amber-700' },
         { label: 'Ahead / Behind', val: pair(k.projectsAhead, k.projectsBehind), color: 'text-slate-800' },
         { label: 'Delayed Milestones', val: formatPortfolioKpiValue_(k.delayedMilestones, { maximumFractionDigits: 0 }), color: 'text-rose-700' },
         { label: 'Critical Risks', val: formatPortfolioKpiValue_(k.criticalRisks, { maximumFractionDigits: 0 }), color: 'text-rose-700' },
