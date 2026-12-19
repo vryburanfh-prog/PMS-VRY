@@ -65,3 +65,7 @@ Coverage includes quantity ratio vs raw progress, zero quantity/weight fallback,
 SI-D10 and SI-D11 are **Source-level implementation complete**. WP-SI01 remains **In Progress** because other approved findings and final acceptance evidence remain.
 
 **Next approved finding:** SI-D04 — Weekly Report canonical/legacy field mapping across submit, API normalization, historical read, edit, display, print and export. Do not skip ahead to SI-D05–SI-D08 or SI-D12.
+
+## Superseding next-work note — 2026-12-19
+
+SI-D10 and SI-D11 remain **Source-level implementation complete**. The earlier next-finding sentence above is historical and superseded; SI-D04, SI-D05 and SI-D06 are now complete. The current approved next finding is **SI-D07 only** — import preflight, explicit table coverage, uncertain-state detection and controlled restore/recovery. See the latest DEVELOPMENT_STATUS.md, WP-SI01_DECISION_AND_RECOVERY_PLAN.md and NEXT_SESSION_CONTINUATION_PROMPT.md.
