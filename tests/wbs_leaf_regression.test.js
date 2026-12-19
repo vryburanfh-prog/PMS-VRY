@@ -665,7 +665,7 @@ test('Module save partial persistence is audited and manual-weight staging remai
   assert.match(save, /persistenceStage = isUpdate \? 'MODULE_UPDATE' : 'MODULE_INSERT'/);
   assert.match(save, /auditMainWbsSavePartialFailure_\(ctx, record\.Main_WBS_ID, record\.Project_ID/);
   assert.match(save, /throw saveError/);
-  assert.match(save, /if (!manualWeighting)/);
+  assert.match(save, /if \(!manualWeighting\)/);
 
   const audits = [];
   const audit = sourceFunction(code, 'auditMainWbsSavePartialFailure_', {
