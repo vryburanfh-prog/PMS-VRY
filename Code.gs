@@ -7962,6 +7962,7 @@ function ensureClientPresentationsSheet_() {
     sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
     sh.setFrozenRows(1);
   }
+  assertAncillarySheetHeaders_(sh, CLIENT_DECKS_HEADERS_, CLIENT_DECKS_SHEET_);
   return sh;
 }
 
@@ -8196,11 +8197,14 @@ function apiGenerateClientPresentation(config) {
     }
   }
 
+  // Validate the destination schema before invoking any external AI generation service.
+  const sh = ensureClientPresentationsSheet_();
   const aiDeck = generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt);
   const deckTitle = String(cfg.deckTitle || aiDeck.deckTitle || `${project.Project_Name} — Client Status Update`).trim();
 
-  const sh = ensureClientPresentationsSheet_();
-  const deckId = 'DECK-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+  const existingDeckIds = new Set(readSheetObjectsSafe_(CLIENT_DECKS_SHEET_).map(function (row) { return String(row.Deck_ID || '').trim(); }));
+  const deckId = 'DECK-' + Utilities.getUuid().replace(/-/g, '');
+  if (existingDeckIds.has(deckId)) throw new Error('Deck_ID collision detected. No presentation was published.');
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
   const actor = ctx.user.email;
@@ -8217,21 +8221,38 @@ function apiGenerateClientPresentation(config) {
     slides: aiDeck.slides || [],
   });
 
-  sh.appendRow([
-    deckId,
-    pid,
-    deckTitle,
-    focusScope,
-    JSON.stringify(selectedWbsIds),
-    audienceTone,
-    customPrompt,
-    JSON.stringify(fullDeckPayload),
-    shareToken,
-    actor,
-    nowIso,
-    nowIso,
-    'PUBLISHED'
-  ]);
+  const deckRecord = {
+    Deck_ID: deckId, Project_ID: pid, Deck_Title: deckTitle, Focus_Scope: focusScope,
+    Selected_WBS_JSON: JSON.stringify(selectedWbsIds), Audience_Tone: audienceTone,
+    Custom_Prompt: customPrompt, Deck_JSON: JSON.stringify(fullDeckPayload),
+    Share_Token: shareToken, Created_By: actor, Created_At: nowIso,
+    Updated_At: nowIso, Status: 'PUBLISHED'
+  };
+  const deckRow = CLIENT_DECKS_HEADERS_.map(function (header) { return deckRecord[header] !== undefined ? deckRecord[header] : ''; });
+  try {
+    sh.appendRow(deckRow);
+    writeAuditLog_(ctx, 'GENERATE_CLIENT_PRESENTATION', 'Client_Presentations', deckId, null,
+      deckRecord, 'Generated and published client presentation ' + deckId);
+  } catch (publishError) {
+    let rollbackCompleted = false;
+    try {
+      const currentLastRow = sh.getLastRow();
+      const idColumn = CLIENT_DECKS_HEADERS_.indexOf('Deck_ID') + 1;
+      if (currentLastRow >= 2 && idColumn > 0) {
+        const ids = sh.getRange(2, idColumn, currentLastRow - 1, 1).getValues();
+        for (let i = ids.length - 1; i >= 0; i--) {
+          if (String(ids[i][0] || '').trim() === deckId) sh.deleteRow(i + 2);
+        }
+      }
+      const remaining = sh.getLastRow() >= 2
+        ? sh.getRange(2, idColumn, sh.getLastRow() - 1, 1).getValues().some(function (row) { return String(row[0] || '').trim() === deckId; })
+        : false;
+      rollbackCompleted = !remaining;
+    } catch (rollbackError) {}
+    throw new Error((rollbackCompleted ? 'PUBLISH_ROLLED_BACK' : 'UNKNOWN_DO_NOT_RETRY') +
+      ': Client Presentation ' + deckId + ' could not complete its generation audit. Inspect the deck table and audit history before retrying. ' +
+      String(publishError && publishError.message || publishError));
+  }
 
   return {
     success: true,
@@ -8400,6 +8421,9 @@ function apiGetPublishedClientDeckByToken(token) {
   const cleanToken = String(token || '').trim();
   if (!/^[a-f0-9]{32}$/i.test(cleanToken)) return { success: false, error: 'Invalid presentation token.' };
 
+  const publicSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CLIENT_DECKS_SHEET_);
+  if (!publicSheet) return { success: false, error: 'Presentation store is unavailable.' };
+  assertAncillarySheetHeaders_(publicSheet, CLIENT_DECKS_HEADERS_, CLIENT_DECKS_SHEET_);
   const decks = readSheetObjectsSafe_(CLIENT_DECKS_SHEET_);
   const found = decks.find(function(d) {
     return String(d.Share_Token || '') === cleanToken && String(d.Status || '').trim().toUpperCase() === 'PUBLISHED';
