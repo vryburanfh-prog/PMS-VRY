@@ -8337,7 +8337,7 @@ function buildDatabaseImportPreflight_(source, target) {
 
 function apiPreviewDatabaseImportFromGoogleSheet(sourceSpreadsheetId) {
   assertDatabaseTransferAdmin_();
-  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
   var target = getMasterSpreadsheet_();
@@ -8347,7 +8347,7 @@ function apiPreviewDatabaseImportFromGoogleSheet(sourceSpreadsheetId) {
 
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx = assertDatabaseTransferAdmin_();
-  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
   var target = getMasterSpreadsheet_();
