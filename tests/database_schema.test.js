@@ -30,17 +30,20 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: 'DatabaseSchema.gs' }));
 });
 
-test('schema defines 27 application-owned tabs and preserves WBS physical names', () => {
+test('schema defines 28 application-owned tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
-  assert.equal(schema.version, 1);
-  assert.equal(schema.tabs.length, 27);
+  assert.equal(schema.version, 2);
+  assert.equal(schema.tabs.length, 28);
   assert.deepEqual(
     ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name),
     ['Projects', 'Module', 'Activity']
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers[0], 'Activity_ID');
-  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 408);
+  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 421);
+  assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').headers.length, 13);
+  assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').required, false);
+  assert.equal(schema.tabs.find(tab => tab.name === 'Escalations').required, false);
   schema.tabs[0].headers.push('MUTATION');
   assert.equal(sandbox.getPMSDatabaseSchema_().tabs[0].headers.includes('MUTATION'), false);
 });
@@ -61,7 +64,22 @@ test('validator accepts all configured headers and reports unconfigured tabs wit
   assert.deepEqual(Array.from(report.extraTabs), ['Roles']);
 });
 
-test('validator reports missing tabs, ordered-header mismatch, duplicates and blanks', () => {
+test('validator treats missing lazy-created ancillary tabs as optional', () => {
+  const sandbox = loadSchema();
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const optionalNames = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
+  const sheets = schema.tabs.filter(tab => !optionalNames.includes(tab.name)).map(tab => mockSheet(tab.name, tab.headers.slice()));
+  const ss = {
+    getSheets: () => sheets,
+    getSheetByName: name => sheets.find(sheet => sheet.getName() === name) || null
+  };
+  const report = sandbox.validatePMSDatabaseSchema_(ss);
+  assert.equal(report.valid, true);
+  assert.equal(report.missingTabs.length, 0);
+  assert.deepEqual(Array.from(report.missingOptionalTabs), optionalNames);
+});
+
+test('validator reports missing required tabs, ordered-header mismatch, duplicates and blanks', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   const sheets = schema.tabs
@@ -76,6 +94,7 @@ test('validator reports missing tabs, ordered-header mismatch, duplicates and bl
   const report = sandbox.validatePMSDatabaseSchema_(ss);
   assert.equal(report.valid, false);
   assert.deepEqual(Array.from(report.missingTabs), ['Auth_Sessions']);
+  assert.equal(report.missingOptionalTabs.length, 0);
   assert.ok(report.headerMismatches.some(item => item.tab === 'Projects'));
   assert.ok(report.duplicateHeaders.some(item => item.tab === 'Projects'));
   assert.ok(report.blankHeaders.some(item => item.tab === 'Projects'));
@@ -112,9 +131,9 @@ test('template generator creates a new spreadsheet from schema without reading a
   });
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
-  assert.equal(result.tabCount, 27);
-  assert.equal(result.headerCount, 408);
-  assert.equal(sandboxSheets.length, 27);
+  assert.equal(result.tabCount, 28);
+  assert.equal(result.headerCount, 421);
+  assert.equal(sandboxSheets.length, 28);
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Escalations');
 });
