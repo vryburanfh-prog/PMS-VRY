@@ -8864,7 +8864,7 @@ function buildDatabaseImportPreflight_(source, target) {
     } else {
       addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v3 or the approved schema-v2 ordered manifest.');
     }
-    sourceSchemaVersions[sourceVersion] = true;
+    if (typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName]) sourceSchemaVersions[sourceVersion] = true;
     if (sourceVersion === 3 && srcCols !== dstCols) {
       addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v3 source and destination headers differ in count or order.');
     }
@@ -8884,6 +8884,16 @@ function buildDatabaseImportPreflight_(source, target) {
       destinationRows: dstCount, sourceFormulaCount: srcFormulaCount, destinationFormulaCount: dstFormulaCount });
     report.totalSourceRows += nonBlankRows; report.totalDestinationRows += dstCount;
   });
+
+  var detectedVersions = Object.keys(sourceSchemaVersions);
+  if (detectedVersions.length > 1) {
+    addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The four progress-schema tabs must all use one exact source version. Mixed schema-v2/schema-v3 sources are blocked.');
+  }
+  report.sourceSchemaVersion = detectedVersions.length === 1 ? Number(detectedVersions[0]) : null;
+  report.destinationSchemaVersion = schema.version;
+  if (report.sourceSchemaVersion === 2) {
+    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v3 by appending blank values for the seven new fields. Existing progress method and historical values were not inferred or rewritten.', 7);
+  }
 
   if (plan.length === requiredTabs.length) {
     var projects = recordsByTab[DB_CONFIG.TABS.PROJECTS] || [];
