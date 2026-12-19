@@ -768,3 +768,99 @@ test('sample workbook legacy schemas reject Phase 10 create and update attempts 
     assert.equal(writes, 0, kind + ' legacy schema must not receive a physical write or audit event');
   }
 });
+
+
+test('Phase 10 create and update restore prior state when audit logging fails', () => {
+  const contract = financialContract([
+    'Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
+    'Committed_Amount', 'Actual_Spend', 'Financial_Status'
+  ]);
+  const rows = [];
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const create = loadFunction('apiSaveFinancialItem', {
+    withPhase10MutationLock_: callback => callback(),
+    getPhase10StorageContract_: () => contract,
+    findPhase10RecordRowById_: () => null,
+    buildPhase10PhysicalRecord_: build,
+    assertPermission_: () => ({}),
+    generateNextId_: () => 'FIN-NEW',
+    insertRecord_: (tab, record) => rows.push(Object.assign({}, record)),
+    deletePhase10RowByIdentity_: (tab, idColumn, id) => {
+      const index = rows.findIndex(row => row[idColumn] === id);
+      if (index < 0) throw new Error('rollback row not found');
+      rows.splice(index, 1);
+    },
+    writeAuditLog_: () => { throw new Error('audit unavailable'); }
+  });
+  assert.throws(() => create('PRJ-1', {
+    Cost_Category: 'Capex', Budget_Amount: 100,
+    Committed_Amount: 20, Actual_Spend: 10, Financial_Status: 'On Track'
+  }), /creation was rolled back/);
+  assert.equal(rows.length, 0);
+
+  const existing = {
+    Financial_ID: 'FIN-1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
+    Budget_Amount: 100, Committed_Amount: 20, Actual_Spend: 10,
+    Financial_Status: 'On Track', _phase10PhysicalIdColumn: 'Financial_ID',
+    _phase10PhysicalId: 'FIN-1'
+  };
+  rows.push(Object.assign({}, existing));
+  const update = loadFunction('apiSaveFinancialItem', {
+    withPhase10MutationLock_: callback => callback(),
+    getPhase10StorageContract_: () => contract,
+    findPhase10RecordRowById_: () => Object.assign({}, rows[0]),
+    buildPhase10PhysicalRecord_: () => ({ physicalRecord: {
+      Financial_ID: 'FIN-1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
+      Budget_Amount: 200, Committed_Amount: 20, Actual_Spend: 10,
+      Financial_Status: 'On Track'
+    }}),
+    assertPermission_: () => ({}),
+    assertRecordProjectOwnership_: () => {},
+    updateRecordById_: (tab, idColumn, id, patch) => {
+      Object.assign(rows.find(row => row[idColumn] === id), patch);
+    },
+    writeAuditLog_: () => { throw new Error('audit unavailable'); }
+  });
+  assert.throws(() => update('PRJ-1', {
+    Financial_ID: 'FIN-1', Cost_Category: 'Capex',
+    Budget_Amount: 200, Committed_Amount: 20, Actual_Spend: 10
+  }), /update was rolled back/);
+  assert.equal(rows[0].Budget_Amount, 100);
+});
+
+test('Phase 10 delete restores the original row and formulas when audit logging fails', () => {
+  const values = ['FIN-1', 'PRJ-1', 'Capex', 100, 20, 10, 'On Track'];
+  const formulas = ['', '', '', '=A1', '', '', ''];
+  let currentRow = values.slice();
+  const sheet = {
+    getLastColumn: () => values.length,
+    deleteRow: () => { currentRow = null; },
+    insertRowBefore: () => { currentRow = []; },
+    getRange: (row, col, rowCount, colCount) => ({
+      getValues: () => [currentRow ? currentRow.slice() : values.slice()],
+      getFormulas: () => [formulas.slice()],
+      setValues: rows => { currentRow = rows[0].slice(); },
+      setFormula: (formula) => { currentRow[3] = formula; }
+    })
+  };
+  const restore = loadFunction('restorePhase10DeletedRow_', {
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  });
+  const remove = loadFunction('apiDeleteFinancialItem', {
+    withPhase10MutationLock_: callback => callback(),
+    assertPermission_: () => ({}),
+    resolvePhase10TabName_: () => 'Financial_Monitoring',
+    findPhase10RecordRowById_: () => ({
+      Financial_ID: 'FIN-1', Project_ID: 'PRJ-1', _rowIndex: 2,
+      _phase10PhysicalIdColumn: 'Financial_ID', _phase10PhysicalId: 'FIN-1'
+    }),
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {},
+    restorePhase10DeletedRow_: restore,
+    writeAuditLog_: () => { throw new Error('audit unavailable'); }
+  });
+  assert.throws(() => remove('PRJ-1', 'FIN-1'), /deletion was rolled back/);
+  assert.deepEqual(currentRow, values);
+  assert.equal(currentRow[3], '=A1');
+});
