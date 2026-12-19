@@ -1414,3 +1414,27 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
 - Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
 - Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## Latest handoff — WP-SI01 / SI-D01 primary-write recovery (2026-12-19)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Latest HEAD:** `1f88042434161f6a53b966575227ba3622f77e91`  
+**Comparison:** 1,084 ahead / 0 behind `main`  
+**Work package:** WP-SI01 — In Progress  
+**Defect:** SI-D01 — In Progress
+
+### Completed in this increment
+- Re-read authoritative tracking documents and the approved SI-01 decision/recovery plan before source work.
+- Inspected the Phase 10 Procurement/Financial CRUD APIs and found primary-write exceptions were not compensated if the underlying Sheets helper threw after a partial/persisted write (audit-write failures already had compensation).
+- Added read-back and compensating recovery for create, update, and delete failures across both Procurement and Financial APIs. Updates only restore fields whose current values match known before/after values; unexpected third-party values fail closed for manual reconciliation.
+- Reviewed the reconciliation CSV endpoint and UI: both module view permissions are required server-side; export is project-scoped and excludes cell values, record identity values, and financial amounts; examples are capped and truncation is disclosed.
+- Added four isolated regression tests. Database Schema Regression #75 passed with 48/48 tests; the preceding #74 test-fixture failure was corrected before the successful run.
+
+### Important boundaries
+- Compensation is best-effort under the Apps Script script lock, not ACID. Manual/external edits are outside the lock and may cause a fail-closed manual-reconciliation outcome.
+- No live Google Sheets access or mutation, physical header/schema change, data migration, deployment, merge, PR, or paid service occurred.
+- Apps Script runtime, browser, user identity/role, and operational acceptance remain Not Tested and reserved for the user's final stage.
+
+### Next concrete action
+Complete the SI-D01 exit-evidence review against `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`. Verify the source/test evidence and all SI-D01 acceptance checklist items, record any residual uncertainty explicitly, and do not start SI-D02 until SI-D01 and WP-SI01 closure decisions are documented.
