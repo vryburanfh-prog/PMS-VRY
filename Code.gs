@@ -5972,7 +5972,7 @@ function apiGetEscalationsData(activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
   var ctx = assertPermission_('Projects', 'view', pid || null);
-  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits', 'Team_Workload', 'Financial_Monitoring', 'Procurement_Logistics']);
 
   var allProjs = (typeof safePhase11Records_ === 'function')
     ? safePhase11Records_(resolvePhase11TabName_('projects'))
@@ -6265,6 +6265,9 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
   assertPrivilegedManagementRole_(pid || null);
   var ctx = assertPermission_('Projects', 'view', pid || null);
 
+  // Validate all downstream source permissions before reading saved snapshots.
+  var current = computePhase19CurrentMetrics_(pid);
+
   var allProjs = (typeof safePhase11Records_ === 'function')
     ? safePhase11Records_(resolvePhase11TabName_('projects'))
     : [];
@@ -6281,8 +6284,6 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
     if (!rPid || rPid === 'PORTFOLIO') return true;
     return visibleIds.has(rPid);
   }).reverse();
-
-  var current = computePhase19CurrentMetrics_(pid);
 
   return {
     success: true,
