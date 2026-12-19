@@ -1047,3 +1047,8 @@ Latest source-level audit additions:
 - Assignment synchronization, Import and Start Fresh coverage/recovery boundaries are documented in the WP-SI01 reconciliation files.
 
 Next action: finish WP-SI01 permission/module-name parity and trace remaining PMO snapshot/digest, alert, executive, portfolio and report/export consumers; complete the source-of-truth, calculation/data-flow and mutation/recovery maps; record explicit WP-SI01 exit decision before starting WP-SI02.
+
+
+### Additional high-priority security finding — 2026-12-19
+
+Alert Thresholds does not enforce the effective Procurement_Logistics and Financial_Monitoring view permissions that Executive Dashboard enforces. Unified PMO Digest and PMO snapshot metrics consume the alert output. Continue the source audit and define permission-safe output behavior before implementing any correction; no live permission rows or runtime behavior have been tested.
