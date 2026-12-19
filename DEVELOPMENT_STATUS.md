@@ -3102,3 +3102,19 @@ Existing test evidence at source checkpoint `a62e9a53c86ca9c516fc04cb565cb508cb3
 
 Finish remaining report/export and JSON snapshot consumers, then complete the field-level relationship matrix and consolidated remediation decision package. No code/schema remediation during audit.
 
+## WP-SI02 first-pass relationship matrix — 2026-12-19
+
+Created `WP-SI02_RELATIONSHIP_MATRIX.md`, covering all 28 schema-v2 tables / 421 fields with primary identity, parent/reference fields, semantics, source enforcement, import/export/report/snapshot parity and unresolved compatibility questions.
+
+The matrix consolidates the core WBS tree and direct Module→Task exception, canonical Task dependency edges, three Progress_Updates target modes, baseline embedded snapshots, normalized user/project assignments and legacy aliases, Project Controls/Team_Workload optional WBS links, Weekly Reports aliases, SI-D01 Procurement/Financial mappings, polymorphic Audit_Logs references and ancillary Project/PORTFOLIO scopes.
+
+### Remaining WP-SI02 gates
+
+- Complete every remaining field-level writer/reader trace and dynamic consumer review.
+- Verify report-builder/module export and JSON snapshot parity against the matrix.
+- Resolve external/manual workbook consumer questions where evidence exists; retain Uncertain where it does not.
+- Reconcile import/backup/restore/Start Fresh scope with the matrix.
+- Publish a consolidated defect-to-field-to-consumer register and evidence-backed remediation decision package.
+
+No code/schema/data change, live Sheet/runtime/browser/identity, import/restore/Start Fresh, public token, migration, deployment, merge, paid service or destructive test occurred.
+
