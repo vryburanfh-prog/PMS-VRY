@@ -188,6 +188,18 @@ test('dedicated weighted recalculation restores prior method when roll-up fails'
   assert.match(body, /auditProgressMethodRollbackFailure_/);
 });
 
+test('WBS weight revisions require approval and a controlled baseline checkpoint', () => {
+  for (const name of ['apiSaveMainWbsLocked_', 'apiSaveSubWbsLocked_', 'apiSaveActivityLocked_']) {
+    const body = extractFunction(code, name);
+    assert.match(body, /weightChanged/);
+    assert.match(body, /assertPermission_\('WBS_Schedule', 'approve'/);
+    assert.match(body, /captureApprovedWbsWeightBaselineRevision_/);
+  }
+  const recalc = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
+  assert.match(recalc, /assertPermission_\('WBS_Schedule', 'approve'/);
+  assert.match(recalc, /captureApprovedWbsWeightBaselineRevision_/);
+});
+
 test('manual WBS weighting validates each immediate-child allocation without normalization', () => {
   assert.match(database, /assert100\(mainWbsList, 'WBS_Weight', 'Module allocation', true\)/);
   assert.match(database, /directTotal \+ subTotal - 100/);
