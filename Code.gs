@@ -8961,11 +8961,11 @@ function buildDatabaseImportPreflight_(source, target) {
     // Validate all date/numeric fields for which the schema has an unambiguous
     // machine-checkable representation. Blank optional values remain valid.
     var dateFieldsByTab = {
-      Projects: ['Contract_Start_Date','Contract_Completion_Date','Actual_Start_Date','Forecast_Completion_Date','Actual_Completion_Date','Created_At','Updated_At'],
-      Module: ['Baseline_Start_Date','Baseline_Finish_Date','Actual_Start_Date','Actual_Finish_Date','Created_Date','Updated_Date'],
-      Activity: ['Baseline_Start_Date','Baseline_Finish_Date','Actual_Start_Date','Actual_Finish_Date','Created_Date','Updated_Date'],
+      Projects: ['Contract_Start_Date','Contract_Completion_Date','Actual_Start_Date','Forecast_Completion_Date','Actual_Completion_Date'],
+      Module: ['Baseline_Start_Date','Baseline_Finish_Date','Actual_Start_Date','Actual_Finish_Date'],
+      Activity: ['Baseline_Start_Date','Baseline_Finish_Date','Actual_Start_Date','Actual_Finish_Date'],
       Task: ['Baseline_Start_Date','Baseline_Finish_Date','Forecast_Start_Date','Forecast_Finish_Date','Actual_Start_Date','Actual_Finish_Date'],
-      Schedule_Dependencies: ['Created_At','Updated_At'],
+      
       Project_Baselines: ['Approved_Date'],
       Progress_Updates: ['Log_Date'],
       Milestones: ['Baseline_Date','Forecast_Date','Actual_Date'],
@@ -8973,7 +8973,7 @@ function buildDatabaseImportPreflight_(source, target) {
       Permits: ['Submission_Date','Expected_Approval_Date','Actual_Approval_Date','Validity_Start_Date','Expiration_Date'],
       Risks: ['Target_Resolution_Date'],
       Issues: ['Due_Date','Resolution_Date'],
-      Weekly_Reports: ['Submission_Date'],
+      
       Team_Workload: ['Assignment_Start_Date','Assignment_End_Date'],
       Approvals: ['Submission_Date','Required_Approval_Date','Actual_Approval_Date'],
       Procurement_Logistics: ['Expected_Delivery_Date','Actual_Delivery_Date']
@@ -8981,14 +8981,16 @@ function buildDatabaseImportPreflight_(source, target) {
     var numericFieldsByTab = {
       Projects: ['Contract_Value','Approved_Budget','Overall_Planned_Progress','Overall_Actual_Progress'],
       Module: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence'],
-      Activity: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence','Lag_Or_Lead'],
-      Task: ['Activity_Weight','Target_Quantity','Actual_Quantity','Baseline_Duration','Forecast_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Schedule_Variance_Days','Lag_Or_Lead_Days'],
+      Activity: ['WBS_Weight','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Sequence'],
+      Task: ['Activity_Weight','Target_Quantity','Actual_Quantity','Baseline_Duration','Actual_Duration','Planned_Progress','Actual_Progress','Schedule_Variance_Days','Lag_Or_Lead_Days'],
       Schedule_Dependencies: ['Lag_Or_Lead_Days'],
       Project_Baselines: ['Revision_Number'],
       Progress_Updates: ['Quantity_Accomplished','Reported_Progress_Pct'],
       Deliverables: ['Revision_Number'],
-      Risks: ['Probability','Impact_Level','Risk_Rating'],
+      Risks: ['Probability','Impact_Level'],
       Team_Workload: ['Workload_Allocation_Pct'],
+      Procurement_Logistics: ['Required_Quantity','Ordered_Quantity','Delivered_Quantity','Outstanding_Quantity'],
+      Financial_Monitoring: ['Approved_Budget','Actual_Expenditure','Committed_Cost','Remaining_Budget','Forecast_Cost','Cost_Variance'],
       PMO_Snapshots: ['Total_Budget','Total_Committed','Total_Actual','Budget_Variance','Open_Escalations','Overdue_Items','High_Alerts']
     };
     Object.keys(recordsByTab).forEach(function(tabName) {
