@@ -2067,3 +2067,10 @@ WBS Leaf Regression run #107 remains separately failed at the Task authorization
 - Verified development branch before this status checkpoint: `9a25d0d3e7ffbd95d9c621638509a2867b66b5c8`; comparison 763 ahead / 0 behind.
 - Latest schema CI: run #23 `50433255326`, 8 passed / 0 failed, exact test SHA `827be5896d39b92aa4c08652f5eb68e24ca6b7f0`.
 - WP-SI01 remains In Progress; WP-SI02 remains Not Started. No merge, deployment, live Sheet operation, template creation, import, export, or Start Fresh was performed.
+
+
+## WP-SI01 field-contract reconciliation checkpoint — 2026-12-19
+
+Static record-builder comparison has now confirmed exact manifest-key parity for Module, Activity, Task, Progress_Updates, Project_Baselines, and Team_Workload. It also identified a further Weekly_Reports mismatch: the API/UI uses `Management_Support_Needed`, while the workbook-derived header is `Management_Support_Required`. The Users create builder also supplies `Department_Or_Team` and `Role_ID`, which are absent from the workbook-derived Users headers. Procurement and Financial Monitoring conflicts remain as previously recorded.
+
+Detailed field counts, exact absent keys, conditional persistence effects, and next audit steps are recorded in [WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md](WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md). This is source-level evidence only. No record builder, schema header, live database, or production behavior was changed. Template creation remains gated; WP-SI01 remains In Progress and WP-SI02 remains Not Started.
