@@ -1921,3 +1921,15 @@ Preserve the approved rules: Project→Module→Activity→Task with direct Modu
 
 **Next concrete action:** complete the remaining field-level writer/reader trace and external/manual consumer review across every tab, reconcile against import/export/backup/restore/report/digest/snapshot paths, then prepare a consolidated evidence-backed remediation decision package. No code/schema remediation until approved.
 
+## WP-SI02 Schedule Risk and aggregate consumer audit — 2026-12-19
+
+Read `WP-SI02_PORTFOLIO_REPORT_SCHEDULE_RISK_CONSUMER_AUDIT.md`.
+
+Critical items to preserve:
+- Schedule Risk date/status names do not match schema-v2 fields for Activity, Milestones, Deliverables and Permits; it reads Activity but not Task. It can produce false zero overdue/due-soon counts and omit Task deadlines.
+- Alert Thresholds reads Delivery_Status while physical Procurement fields retain distinct Manufacturing_Status and Logistics_Status. No alias is approved.
+- Phase 11/14/15/18/19/12 safe readers swallow read/schema failures as empty arrays, causing possible false zero dashboards/alerts/digest/snapshot/exports.
+- Project Overview and Portfolio are better aligned to current schema fields and generally propagate direct read failures.
+
+**Next concrete action:** prepare a consolidated defect-to-field-to-consumer register and evidence-backed decision package. Do not implement fixes until the complete audit and decisions are reviewed.
+
