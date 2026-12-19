@@ -947,6 +947,56 @@ const computeWeightedAvg = (items, isActivity) => {
  * enhancement. Run manually from the Apps Script editor after reviewing the
  * backup copy created by this function. Existing headers and records are kept.
  */
+function buildLegacyDependencyReview_(activityRows, dependencyRows) {
+  const tasks = activityRows || [];
+  const dependencies = dependencyRows || [];
+  const taskById = Object.create(null);
+  tasks.forEach(function (task) { taskById[String(task.Activity_ID || '').trim()] = task; });
+  const pending = [];
+  const conflicts = [];
+  const aligned = [];
+  tasks.forEach(function (task) {
+    const taskId = String(task.Activity_ID || '').trim();
+    const legacyPredecessorId = String(task.Predecessor_ID || '').trim();
+    if (!legacyPredecessorId) return;
+    const activeEdges = dependencies.filter(function (edge) {
+      const active = edge.Is_Active === undefined || edge.Is_Active === '' || isTruthySheetFlag_(edge.Is_Active);
+      return active && String(edge.Project_ID || '').trim() === String(task.Project_ID || '').trim() &&
+        String(edge.Successor_ID || '').trim() === taskId;
+    });
+    if (!activeEdges.length) {
+      pending.push({ Task_ID: taskId, Legacy_Predecessor_ID: legacyPredecessorId, Reason: 'LEGACY_MIRROR_WITHOUT_NORMALIZED_EDGE' });
+    } else if (activeEdges.length > 1) {
+      conflicts.push({ Task_ID: taskId, Legacy_Predecessor_ID: legacyPredecessorId,
+        Dependency_IDs: activeEdges.map(function (edge) { return String(edge.Dependency_ID || ''); }),
+        Reason: 'MULTIPLE_ACTIVE_RELATIONS' });
+    } else if (String(activeEdges[0].Predecessor_ID || '').trim() !== legacyPredecessorId) {
+      conflicts.push({ Task_ID: taskId, Legacy_Predecessor_ID: legacyPredecessorId,
+        Normalized_Predecessor_ID: String(activeEdges[0].Predecessor_ID || '').trim(),
+        Dependency_ID: String(activeEdges[0].Dependency_ID || ''), Reason: 'TASK_MIRROR_MISMATCH' });
+    } else {
+      aligned.push(taskId);
+    }
+  });
+  dependencies.forEach(function (edge) {
+    const active = edge.Is_Active === undefined || edge.Is_Active === '' || isTruthySheetFlag_(edge.Is_Active);
+    if (!active) return;
+    const predecessorId = String(edge.Predecessor_ID || '').trim();
+    const successorId = String(edge.Successor_ID || '').trim();
+    const predecessor = taskById[predecessorId];
+    const successor = taskById[successorId];
+    if (!predecessor || !successor ||
+        String(predecessor.Project_ID || '').trim() !== String(edge.Project_ID || '').trim() ||
+        String(successor.Project_ID || '').trim() !== String(edge.Project_ID || '').trim() ||
+        predecessorId === successorId) {
+      conflicts.push({ Task_ID: successorId, Predecessor_ID: predecessorId,
+        Dependency_ID: String(edge.Dependency_ID || ''), Reason: 'INVALID_ORPHAN_OR_CROSS_PROJECT_EDGE' });
+    }
+  });
+  return { pendingReview: pending, conflicts: conflicts, alignedTaskIds: aligned,
+    pendingCount: pending.length, conflictCount: conflicts.length, alignedCount: aligned.length };
+}
+
 function runPMSecurityMigration_() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -955,7 +1005,7 @@ function runPMSecurityMigration_() {
     const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
     const backupName = ss.getName() + '_PRE_RBAC_MIGRATION_' + stamp;
     const backupFile = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy(backupName);
-    const report = { backupName: backupName, backupId: backupFile.getId(), createdSheets: [], addedColumns: {}, permissionSeed: '', trustedAdminAllowlistSeeded: false, legacyDependenciesMigrated: 0 };
+    const report = { backupName: backupName, backupId: backupFile.getId(), createdSheets: [], addedColumns: {}, permissionSeed: '', trustedAdminAllowlistSeeded: false, legacyDependenciesMigrated: 0, legacyDependenciesPendingReview: 0, legacyDependencyConflicts: 0 };
     const requiredExistingTabs = [DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.USERS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.PROGRESS_UPDATES, DB_CONFIG.TABS.WEEKLY_REPORTS];
     const missingExistingTabs = requiredExistingTabs.filter(function (name) { return !ss.getSheetByName(name); });
     if (missingExistingTabs.length) throw new Error('Migration preflight failed. Required existing sheets are missing: ' + missingExistingTabs.join(', ') + '. No schema changes were applied.');
@@ -1137,47 +1187,25 @@ function runPMSecurityMigration_() {
       fillBlankFields(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', r, { Submitted_By_Email: match ? match[1].toLowerCase() : '' });
     });
 
-    // Migrate legacy predecessor fields into the normalized dependency table without duplicating active links.
+    // Read-only reconciliation only. Do not create normalized dependency rows
+    // from legacy Task.Predecessor_ID mirrors without explicit review/approval.
     const dependencyRows = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
     const activityRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [];
-    const activityById = {};
-    activityRows.forEach(function (a) { activityById[String(a.Activity_ID)] = a; });
-    activityRows.forEach(function (a) {
-      const predecessorId = String(a.Predecessor_ID || '').trim();
-      if (!predecessorId) return;
-      const predecessor = activityById[predecessorId];
-      if (!predecessor || String(predecessor.Project_ID) !== String(a.Project_ID)) return;
-      const hasActive = dependencyRows.some(function (d) {
-        const active = d.Is_Active === undefined || d.Is_Active === '' || isTruthySheetFlag_(d.Is_Active);
-        return active && String(d.Project_ID) === String(a.Project_ID) && String(d.Predecessor_ID) === predecessorId && String(d.Successor_ID) === String(a.Activity_ID);
-      });
-      if (hasActive) return;
-      insertRecord_(DB_CONFIG.TABS.DEPENDENCIES, {
-        Dependency_ID: generateNextId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4),
-        Project_ID: a.Project_ID, Predecessor_ID: predecessorId, Successor_ID: a.Activity_ID,
-        Dependency_Type: a.Dependency_Type || 'FS', Lag_Or_Lead_Days: Number(a.Lag_Or_Lead_Days) || 0,
-        Is_Active: 'TRUE', Created_By: a.Created_By_Email || '', Created_At: a.Created_Date || getNowTimestamp_(),
-        Updated_By: a.Updated_By_Email || '', Updated_At: a.Updated_Date || getNowTimestamp_(),
-        Remarks: 'Migrated from legacy Schedule Activity predecessor field'
-      });
-      report.legacyDependenciesMigrated++;
-    });
+    const dependencyReview = buildLegacyDependencyReview_(activityRows, dependencyRows);
+    report.legacyDependenciesMigrated = 0;
+    report.legacyDependenciesPendingReview = dependencyReview.pendingCount;
+    report.legacyDependencyConflicts = dependencyReview.conflictCount;
+    report.legacyDependencyReview = dependencyReview;
 
-    const projectStatusById = {};
-    projectRows.forEach(function (r) { projectStatusById[String(r.Project_ID)] = r.Project_Status || ''; });
-    (getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS) || []).forEach(function (r) {
-      fillBlankFields(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', r, {
-        Project_Status: projectStatusById[String(r.Project_ID)] || '',
-        Key_Accomplishments: r.Accomplishments || '',
-        Activities_Completed: r.Ongoing_Activities || '',
-        Planned_Activities: r.Next_Steps || r.Pending_Activities || '',
-        Major_Concerns: r.Issues_Encountered || '',
-        Risks_and_Issues: r.Issues_Encountered || '',
-        Management_Attention_Required: r.Management_Support_Needed || '',
-        Submitted_By: r.Responsible_Team_Lead || '',
-        Submission_Date: r.Created_At || r.Updated_At || ''
-      });
-    });
+    // Weekly Report historical aliases are read through normalizeWeeklyReportRecord_.
+    // Do not bulk backfill canonical or legacy narrative columns from this migration.
+    const weeklyRowsForReview = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS) || [];
+    report.weeklyReportAliasRowsForReview = weeklyRowsForReview.filter(function (row) {
+      return (!String(row.Ongoing_Activities || '').trim() && String(row.Activities_Completed || '').trim()) ||
+        (!String(row.Pending_Activities || '').trim() && String(row.Pending_Tasks || '').trim()) ||
+        (!String(row.Management_Attention_Required || '').trim() &&
+          (String(row.Management_Support_Required || '').trim() || String(row.Management_Support_Needed || '').trim()));
+    }).length;
 
     if (typeof seedDefaultPermissions_ === 'function') {
       report.permissionSeed = seedDefaultPermissions_();
