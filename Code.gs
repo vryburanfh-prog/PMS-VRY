@@ -3739,7 +3739,7 @@ function apiSaveActivityLocked_(payload) {
   payload.Predecessor_ID = dependencyRelation.predecessorId;
   payload.Dependency_Type = dependencyRelation.dependencyType;
   payload.Lag_Or_Lead_Days = dependencyRelation.lagDays;
-  if (dependencyRelation.shouldSync || currentActivityDependencies.length > 0) {
+  if (dependencyMutationRequested) {
     assertPermission_('Dependencies', isUpdate ? 'edit' : 'create', payload.Project_ID);
   }
   if (dependencyRelation.predecessorId) {
