@@ -407,3 +407,17 @@ Validation at source/test checkpoint `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`:
 
 **Next approved sequence:** SI-D07 only. Continue to defer SI-D08 and SI-D12 until the approved sequence reaches them. WP-SI01 remains In Progress. Live/runtime/browser acceptance, physical schema migration, deployment, merge and paid services remain excluded.
 
+## 13. SI-D07 source-level closeout — 2026-12-19 10:43 UTC
+
+SI-D07 is **Source-level implementation complete**. Evidence: `WP-SI01_SI-D07_IMPORT_PREFLIGHT_AND_RECOVERY.md`.
+
+The importer now performs read-only 25-table preflight, strict ordered-header and formula checks, duplicate identifier and cross-table reference validation, unknown source-tab classification, full backup before mutation, ScriptLock serialization, sequential table journaling and explicit uncertain-state reporting. It excludes and preserves the three optional ancillary tables and two workbook-only tabs. The import remains non-atomic; no automatic rollback is claimed.
+
+A spreadsheet-ID parsing defect in both preview and import APIs was corrected. The uncertain-state UI now discloses whether the partial-failure audit event was written.
+
+CI: Database Import Preflight and Recovery #5 — 9/9. The seven existing source regression workflows also passed at the Code.gs correction checkpoint: Database Schema 49/49; Composite Permission 16/16; WBS Leaf 95/95; WBS Consumer Parity 103/103; Project Progress Integrity 12/12; Weekly Report Contract 5/5; Dependency and Archive Recovery 9/9.
+
+**Current remaining findings:** SI-D08 and SI-D12 (both Medium). SI-D08's dependency on SI-D01 is resolved, but committed-cost aggregation is still not implemented. **Next approved sequence:** SI-D12, Section 4, step 7. SI-D08 remains open and requires an explicit disposition before WP-SI01 exit; do not silently mark it complete. Follow with the consolidated source-level regression.
+
+No live import/restore, Apps Script runtime/browser/identity acceptance, schema migration, historical rewrite, role grant, deployment, merge, paid service or destructive test occurred.
+
