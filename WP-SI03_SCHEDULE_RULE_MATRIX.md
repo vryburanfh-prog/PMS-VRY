@@ -162,3 +162,19 @@ Key architectural distinction: **measurement method** (how a leaf earns progress
 ### 12.3 Next audit/implementation gate
 
 Complete source and consumer mapping for Project create/update, Task/Activity save, quantity projection, manual weight validation, Progress_Updates submission/review/application, parent roll-up, WBS/Gantt/Overview/Portfolio/report/export/Client Presentation, import/restore preflight and financial/EVM fields. Then document minimum schema/API requirements and regression tests. No source behavior change is authorized merely by a source observation; the target standard is approved, but implementation must preserve compatibility and follow the documented gate.
+
+
+## 13. Progress measurement, weighting and EVM consumer findings
+
+The approved target standard and detailed current/target compatibility table are in `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md` and `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`.
+
+The source audit confirms:
+- `Progress_Method` is project-global and combines how Task progress is measured with how children are weighted.
+- Quantity mode can fall back to stored Task percentage when target/actual quantity is missing or zero, and quantity also acts as a Task weighting basis. Module/Activity have no quantity/UOM fields.
+- Progress_Updates accepts both quantity and percentage, currently coerces invalid/missing values to zero, clamps percentages, and applies a cumulative snapshot only after approval. Task quantity is updated only for positive quantity; Activity-leaf quantity is retained as evidence only.
+- Project_Baselines captures WBS rows and dependencies but not a distinct time-phased financial baseline or explicit versioned measurement/weight policy.
+- Financial_Monitoring has aggregate budget/actual/commitment/forecast fields but no schema-level date/status period or WBS linkage for PV/EV/AC; no complete EVM calculation is established.
+- Planned_Progress is stored on WBS records; a time-phased status-date planned progress curve was not found in the current roll-up engine.
+- No explicit LOE classification or weighted-milestone earning/evidence contract is established.
+
+See SI03-G18 through SI03-G27 in the audit register. These are source-observed gaps; no application source/schema behavior has changed.
