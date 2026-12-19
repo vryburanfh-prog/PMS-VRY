@@ -899,3 +899,17 @@ test('Phase 10 UI data read shares the mutation lock for a consistent snapshot',
   assert.match(api, /schemaCompatibility/);
   assert.match(api, /schemaDiagnostics/);
 });
+
+
+test('downstream Phase 10 consumer readers serialize snapshots with the mutation lock', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  for (const name of [
+    'safeGetRecordsBySheetName_', 'safePhase11Records_',
+    'safePhase12Rows_', 'safePhase14Rows_'
+  ]) {
+    const reader = extractFunction(code, name);
+    assert.match(reader, /withPhase10MutationLock_\(readRows\)/, name + ' must serialize Phase 10 reads');
+  }
+  const portfolio = extractFunction(code, 'apiGetPortfolioData');
+  assert.match(portfolio, /phase10PortfolioRows[\s\S]*?withPhase10MutationLock_/);
+});
