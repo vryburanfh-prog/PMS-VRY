@@ -1,7 +1,7 @@
 # PMS-VRY WBS / Scheduling Roadmap — Activity-Level Execution
 
 
-> **AUTHORITATIVE CURRENT STATE — 2026-12-19:** WBS-LEAF-01 through WBS-LEAF-06 are complete at source level; WBS-LEAF-05 has 93/93 deterministic tests passing (run 50425550417 at tested checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`). WP-UX01 through WP-UX06 remain closed/frozen. WP-SI02 is CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — is IN PROGRESS.** The programme owner approved `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`. SI03-G01–G35 are tracked in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`. The Gantt tick timezone defect (G11) is corrected in `index.html` with 96/96 WBS Leaf Regression tests passing at exact tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090`; WBS Consumer Parity and WP-SI01 consolidated regressions also succeeded. No progress-measurement or schema change has been implemented. The seven-field proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` awaits explicit approval before implementation; LOE is disabled until time-phased earning/calendar support exists, and full EVM remains a later data-model increment. Same single branch only; zero-cost; no live Sheets/Drive, runtime/browser/identity acceptance, deployment, merge, paid service, email/trigger execution or destructive test. WP-SI04 remains blocked until WP-SI03 formal closure.
+> **AUTHORITATIVE CURRENT STATE — 2026-12-19:** WBS-LEAF-01 through WBS-LEAF-06 are complete at source level; WBS-LEAF-05 has 93/93 deterministic tests passing (run 50425550417 at tested checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`). WP-UX01 through WP-UX06 remain closed/frozen. WP-SI02 is CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — is IN PROGRESS.** The programme owner approved `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`. SI03-G01–G36 are tracked in `WP-SI03_SCHEDULING_GANTT_AUDIT.md`. The Gantt tick timezone defect (G11) is corrected in `index.html` with 96/96 WBS Leaf Regression tests passing at exact tested checkpoint `0e8d4e61439572353d2df237f1b5224af45e4090`; WBS Consumer Parity and WP-SI01 consolidated regressions also succeeded. No progress-measurement or schema change has been implemented. The seven-field proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` awaits explicit approval before implementation; LOE is disabled until time-phased earning/calendar support exists, and full EVM remains a later data-model increment. Same single branch only; zero-cost; no live Sheets/Drive, runtime/browser/identity acceptance, deployment, merge, paid service, email/trigger execution or destructive test. WP-SI04 remains blocked until WP-SI03 formal closure.
 
 
 **Status:** WBS-LEAF-01 through WBS-LEAF-06 complete at source level; WP-SI02 CLOSED; WP-SI03 Integrated Scheduling & Project Controls IN PROGRESS  
@@ -69,10 +69,10 @@ The binding rules are documented in [WBS_LEAF_EXECUTION_CONTRACT.md](WBS_LEAF_EX
 | WBS-LEAF-02 | Define execution-mode contract | Binding execution-mode, log, transition, archive, weighting, authorization, audit and UI/API contract recorded in `WBS_LEAF_EXECUTION_CONTRACT.md`. | **Done — contract baseline** |
 | WBS-LEAF-03 | Backend persistence and roll-up | Execution-mode transitions, Activity-leaf progress/log application, archive/reparent integrity, mutation locking, recalculation and partial-failure audit coverage implemented and source-audited. | **Done — source-level implementation and consumer audit** |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | Align Activity editor, Daily Progress Log, Gantt and progress report presentation with the execution-mode contract. | **Done — source-level alignment** |
-| WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **In Progress — 89 passed; final mutation-path and source-consumer reconciliation remains** |
-| WBS-LEAF-06 | Documentation and closure | Final evidence, residual risk, handoff and user-led acceptance record. | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | Dependency-free source regression suite and broader weighting, roll-up, transition, audit, permission and reconciliation scenarios. | **Done — 93/93 deterministic tests passed; source-level scope closed** |
+| WBS-LEAF-06 | Documentation and closure | Final evidence, residual risk, handoff and user-led acceptance record. | **Done — documentation and final-stage acceptance checklist prepared** |
 
-Work sequentially. WBS-LEAF-01 through WBS-LEAF-04 are complete at source level. WBS-LEAF-05 continues regression and reconciliation coverage; WBS-LEAF-06 follows for documentation and closure.
+WBS-LEAF-01 through WBS-LEAF-06 are complete at their documented/source-level scope. Final browser, Apps Script runtime, live Sheets and identity/role acceptance remains reserved for the user's final stage.
 
 ## 6. Required source audit coverage
 
@@ -119,7 +119,7 @@ Produce a source map and a gap matrix before editing. Do not infer runtime behav
 
 ## 9. Next action
 
-WBS-LEAF-01 through WBS-LEAF-03 are complete at source level. WBS-LEAF-04 is now in progress for only the contract-required Activity editor, Daily Progress Log, Gantt and report presentation alignment. WBS-LEAF-05 remains in progress; latest zero-cost GitHub Actions run 50333096759 passed 67/67 tests. Final browser, Apps Script runtime and live Sheets/identity acceptance remain reserved for the user's final stage.
+WBS-LEAF-01 through WBS-LEAF-06 are complete at source level. The final operational acceptance checklist is prepared but not executed; browser, Apps Script runtime and live Sheets/identity acceptance remain user-owned final-stage checks.
 
 
 ## WBS-LEAF-03 implementation increment — roll-up integrity (2026-12-18)
@@ -601,7 +601,7 @@ Added three bounded failure-audit controls. (1) A failed initial `Progress_Metho
 - WBS-LEAF-04 is now **Done — source-level targeted alignment**. WBS-LEAF-05 remains In Progress for broader regression/reconciliation. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07.
 - Browser/keyboard/mobile acceptance, Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid service, destructive test and production mutation were not performed. User-reserved operational acceptance remains Not Tested.
 
-**Next concrete action:** continue WBS-LEAF-05 by checking the remaining Progress Log application and cross-module reconciliation scenarios against the execution contract, then close WBS-LEAF-06 documentation only after source-level evidence is complete. Keep all work on the approved branch.
+**Next concrete action:** obtain explicit approval for the seven additive fields and compatibility rules in `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md`; until then, continue design review only and do not change schema or progress behavior.
 
 
 ## 2026-12-19 — WBS-LEAF-05 Progress Log parent integrity and cross-Module reconciliation
@@ -620,7 +620,7 @@ Added three bounded failure-audit controls. (1) A failed initial `Progress_Metho
 - WBS-LEAF-05 remains In Progress: the targeted Progress Log application and multi-Module reconciliation cases now have executable coverage, but the full mutation-path/weighting/status/restore/reparent and final source-consumer matrix still requires reconciliation before closure. WBS-LEAF-06 remains Not Started.
 - WBS-LEAF-04 remains Done at source level. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07. Browser/keyboard/mobile acceptance, actual Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid services, destructive tests and production mutation remain Not Tested / not performed.
 
-**Next bounded action:** continue WBS-LEAF-05 by reconciling the remaining archive/restore/reparent and weighted/status scenarios against the contract, then inspect the remaining Project/Portfolio/report consumers for stale Activity leaf values. Do not close WBS-LEAF-05 until that matrix is covered and the final test run passes. Keep all work on the single approved branch.
+**WBS-LEAF status:** source-level work is closed; do not reopen WBS-LEAF-01–06 unless a confirmed critical/high-severity defect is identified. Continue WP-SI03 only, on the same branch.
 
 
 ## 2026-12-19 — WBS-LEAF-05 archive/restore, status and reparent-weight coverage
