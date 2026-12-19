@@ -2154,3 +2154,12 @@ No app source, schema, live sheet or data was changed. No Apps Script runtime or
 1. Continue WP-SI01 by tracing Phase 10 permission/module-name parity and the remaining financial/procurement consumers, including PMO snapshot/digest, alert, executive, portfolio and report/export paths.
 2. Complete Project_Status archive/restore/filter policy and Project_Assignments reconciliation semantics; distinguish confirmed behavior from decisions requiring user policy.
 3. Finish the calculation/data-flow and mutation/recovery maps, then record WP-SI01 exit criteria and explicit disposition. Do not start WP-SI02 until WP-SI01 exit is documented.
+
+
+### Additional WP-SI01 security finding — 2026-12-19
+
+- Reviewed Security.gs effective permission resolution and Phase 11/14/19 reporting consumers.
+- Confirmed Executive Dashboard gates Procurement and Financial records on their effective module `view` flags.
+- Confirmed Alert Thresholds reads Procurement and Financial rows without equivalent module-level permission checks after privileged-role / project / Projects.view validation. Unified PMO Digest and snapshot metrics consume this alert output.
+- Classified as a high-priority source-level authorization consistency gap; no live permission rows were inspected and no code change was made.
+- Next action must include permission-safe alert/digest/snapshot contract design and regression scope before any correction.
