@@ -8264,6 +8264,28 @@ function buildDatabaseImportPreflight_(source, target) {
         if (!sub || !sameProject(row, sub) || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) addIssue('INVALID_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Task Activity must exist in the same Project and belong to the Task Module.', subId);
       }
     });
+    Object.keys(recordsByTab).forEach(function(tabName) {
+      if ([DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS,
+          DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.PROGRESS_UPDATES].indexOf(tabName) !== -1) return;
+      (recordsByTab[tabName] || []).forEach(function(row) {
+        var pid = String(row.Project_ID || '').trim();
+        var mainId = String(row.Main_WBS_ID || row.Related_Main_WBS_ID || '').trim();
+        var subId = String(row.Sub_WBS_ID || row.Related_Sub_WBS_ID || '').trim();
+        if (mainId) {
+          var main = moduleById[mainId];
+          if (!main || (pid && String(main.Project_ID || '').trim() !== pid)) {
+            addIssue('INVALID_MODULE_REFERENCE', tabName, row._importRow, 'Main_WBS_ID/Related_Main_WBS_ID', 'Referenced Module must exist in the same Project.', mainId);
+          }
+        }
+        if (subId) {
+          var sub = activityById[subId];
+          if (!sub || (pid && String(sub.Project_ID || '').trim() !== pid) ||
+              (mainId && String(sub.Parent_Main_WBS_ID || '').trim() !== mainId)) {
+            addIssue('INVALID_ACTIVITY_REFERENCE', tabName, row._importRow, 'Sub_WBS_ID/Related_Sub_WBS_ID', 'Referenced Activity must exist in the same Project and match the Module when supplied.', subId);
+          }
+        }
+      });
+    });
     var edgesBySuccessor = Object.create(null), graph = Object.create(null), indegree = Object.create(null);
     tasks.forEach(function(task) { indegree[String(task.Activity_ID || '').trim()] = 0; });
     (recordsByTab[DB_CONFIG.TABS.DEPENDENCIES] || []).forEach(function(row) {
