@@ -8730,7 +8730,7 @@ function buildDatabaseImportPreflight_(source, target) {
   var schema = getPMSDatabaseSchema_();
   var schemaByName = {};
   (schema.tabs || []).forEach(function(tab) { schemaByName[tab.name] = tab; });
-  // Full restore scope is the complete schema-v2 application manifest (28 tabs).
+  // Full restore scope is the complete schema-v3 application manifest (28 tabs).
   // Lazy-created application tabs are required for restore; absence never means empty.
   var requiredTabs = (schema.tabs || []).map(function(tab) { return tab.name; });
   var sourceNames = source.getSheets().map(function(sheet) { return sheet.getName(); });
@@ -8756,7 +8756,7 @@ function buildDatabaseImportPreflight_(source, target) {
     sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs'],
     tables: [], issues: [], warnings: [], issueCount: 0, warningCount: 0
   };
-  var plan = [], recordsByTab = {};
+  var plan = [], recordsByTab = {}, sourceSchemaVersions = Object.create(null);
   var maxExamples = 100;
   function addIssue(code, tab, row, field, message, value) {
     report.issueCount++;
@@ -8809,7 +8809,7 @@ function buildDatabaseImportPreflight_(source, target) {
   });
   if (report.destinationExtraTabs.length) addWarning('DESTINATION_EXTRA_TABS_PRESERVED', '', 'Destination tabs outside the configured import scope will be left untouched.', report.destinationExtraTabs.length);
   addWarning('WORKBOOK_ONLY_TABS_PRESERVED', '', 'Workbook-only Roles and Import_Export_History are outside the 28-tab application schema and will be preserved unchanged.', workbookOnlyTabs.length);
-  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 28 schema-v2 application-owned tabs are included. Missing optional/lazy application tabs block the operation; absence is never interpreted as an empty table.', requiredTabs.length);
+  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 28 schema-v3 application-owned tabs are included. Exact schema-v2 sources are mapped additively; missing optional/lazy application tabs block the operation.', requiredTabs.length);
   addWarning('SECURITY_AND_AUDIT_TABLES_INCLUDED', '', 'Import includes Users, credentials, sessions, Role_Permissions, assignments, System_Settings and Audit_Logs. These rows will be replaced from the source.', report.sensitiveTables.length);
 
   requiredTabs.forEach(function(tabName) {
@@ -8821,33 +8821,56 @@ function buildDatabaseImportPreflight_(source, target) {
     if (!srcCols || !dstCols || !src.getLastRow() || !dst.getLastRow()) { addIssue('MISSING_HEADER_ROW', tabName, 1, '', 'Source and destination must both contain a header row.'); return; }
     var srcHeaders = src.getRange(1, 1, 1, srcCols).getDisplayValues()[0].map(function(v) { return String(v == null ? '' : v).trim(); });
     var dstHeaders = dst.getRange(1, 1, 1, dstCols).getDisplayValues()[0].map(function(v) { return String(v == null ? '' : v).trim(); });
-    function inspectHeaders(headers, side) {
+    function inspectHeaderQuality(headers, side) {
       var seen = Object.create(null);
       headers.forEach(function(header, index) {
         if (!header) addIssue('BLANK_HEADER', tabName, 1, 'Column_' + (index + 1), side + ' header row contains a blank column name.');
         else if (seen[header]) addIssue('DUPLICATE_HEADER', tabName, 1, header, side + ' header row contains a duplicate column name.');
         seen[header] = true;
       });
-      if (!expected.length || headers.length !== expected.length || headers.some(function(header, index) { return header !== expected[index]; })) {
-        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', side + ' headers do not match the approved ordered schema manifest.');
-      }
     }
-    inspectHeaders(srcHeaders, 'Source'); inspectHeaders(dstHeaders, 'Destination');
-    if (srcCols !== dstCols || srcHeaders.some(function(header, index) { return header !== dstHeaders[index]; })) {
-      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Source and destination headers differ in name, count or order.');
+    inspectHeaderQuality(srcHeaders, 'Source');
+    inspectHeaderQuality(dstHeaders, 'Destination');
+    if (!expected.length || dstHeaders.length !== expected.length || dstHeaders.some(function(header, index) { return header !== expected[index]; })) {
+      addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match the exact current schema-v3 ordered manifest.');
     }
     var srcLast = src.getLastRow(), dstLast = dst.getLastRow();
     var srcCount = Math.max(0, srcLast - 1), dstCount = Math.max(0, dstLast - 1);
-    var rows = srcCount ? src.getRange(2, 1, srcCount, srcCols).getValues() : [];
+    var rawRows = srcCount ? src.getRange(2, 1, srcCount, srcCols).getValues() : [];
     var srcFormulas = srcCount ? src.getRange(2, 1, srcCount, srcCols).getFormulas() : [];
-    var dstFormulas = dstCount ? dst.getRange(2, 1, dstCount, dstCols).getFormulas() : [];
+    var dstFormulas = dstCount ? dst.getRange(2, 1, 1, dstCols).getFormulas() : [];
+    // Scan the complete destination data range for formulas before restore.
+    dstFormulas = dstCount ? dst.getRange(2, 1, dstCount, dstCols).getFormulas() : [];
     var srcFormulaCount = srcFormulas.reduce(function(n, row) { return n + row.filter(Boolean).length; }, 0);
     var dstFormulaCount = dstFormulas.reduce(function(n, row) { return n + row.filter(Boolean).length; }, 0);
     if (srcFormulaCount) addIssue('SOURCE_FORMULAS_NOT_SUPPORTED', tabName, 0, '', 'Source contains formulas; the current import contract transfers values only and will not silently convert formulas.', srcFormulaCount);
     if (dstFormulaCount) addIssue('DESTINATION_FORMULAS_WOULD_BE_CLEARED', tabName, 0, '', 'Destination contains formulas in the data area; import would clear them.', dstFormulaCount);
-    var primaryKey = expected[0] || srcHeaders[0] || '', seenIds = Object.create(null), nonBlankRows = 0;
+
+    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 3;
+    if (srcHeaders.length === expected.length && srcHeaders.every(function(header, index) { return header === expected[index]; })) {
+      sourceVersion = 3;
+    } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
+      var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, expected);
+      if (mappedV2 && mappedV2.valid) {
+        sourceVersion = 2;
+        rows = mappedV2.rows;
+        effectiveHeaders = expected.slice();
+        effectiveCols = expected.length;
+        addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V3', tabName,
+          'Exact schema-v2 source headers were mapped by field name; new v3 fields were left blank to preserve legacy progress behavior.', mappedV2.addedFields.length);
+      } else {
+        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v3 or the approved schema-v2 ordered manifest.');
+      }
+    } else {
+      addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v3 or the approved schema-v2 ordered manifest.');
+    }
+    sourceSchemaVersions[sourceVersion] = true;
+    if (sourceVersion === 3 && srcCols !== dstCols) {
+      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v3 source and destination headers differ in count or order.');
+    }
+    var primaryKey = expected[0] || effectiveHeaders[0] || '', seenIds = Object.create(null), nonBlankRows = 0;
     rows.forEach(function(row, index) {
-      if (row.length !== srcCols) addIssue('ROW_WIDTH_MISMATCH', tabName, index + 2, '', 'Source row width differs from its header width.');
+      if (row.length !== effectiveCols) addIssue('ROW_WIDTH_MISMATCH', tabName, index + 2, '', 'Source row width differs from its normalized header width.');
       if (blankRow(row)) return;
       nonBlankRows++;
       var id = String(row[0] == null ? '' : row[0]).trim();
@@ -8855,9 +8878,9 @@ function buildDatabaseImportPreflight_(source, target) {
       else if (seenIds[id]) addIssue('DUPLICATE_PRIMARY_KEY', tabName, index + 2, primaryKey, 'Duplicate primary identifier in source table.', id);
       else seenIds[id] = true;
     });
-    recordsByTab[tabName] = rowObjects(srcHeaders, rows);
-    plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows, primaryKey: primaryKey });
-    report.tables.push({ tab: tabName, primaryKey: primaryKey, columns: srcCols, sourceRows: nonBlankRows,
+    recordsByTab[tabName] = rowObjects(effectiveHeaders, rows);
+    plan.push({ tab: tabName, src: src, dst: dst, cols: effectiveCols, rows: rows, primaryKey: primaryKey, sourceSchemaVersion: sourceVersion });
+    report.tables.push({ tab: tabName, primaryKey: primaryKey, columns: effectiveCols, sourceColumns: srcCols, sourceSchemaVersion: sourceVersion, sourceRows: nonBlankRows,
       destinationRows: dstCount, sourceFormulaCount: srcFormulaCount, destinationFormulaCount: dstFormulaCount });
     report.totalSourceRows += nonBlankRows; report.totalDestinationRows += dstCount;
   });
