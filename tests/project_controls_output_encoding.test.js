@@ -55,7 +55,7 @@ test('Team Workload assignment and rollup renderers escape all database-derived 
     'escapeHtmlSafe_(w.Assignment_Status ||', 'escapeHtmlSafe_(dateStr)'
   ]) assert.ok(projectRows.includes(token), 'Missing workload escape: ' + token);
   for (const token of [
-    'escapeHtmlSafe_(r.employeeName)', 'escapeHtmlSafe_(r.activeProjectsSummary)',
+    'escapeHtmlSafe_(r.employeeName)', 'escapeHtmlSafe_(r.activeProjectsSummary ||',
     'escapeHtmlSafe_([r.position, r.department]'
   ]) assert.ok(rollup.includes(token), 'Missing rollup escape: ' + token);
 });
