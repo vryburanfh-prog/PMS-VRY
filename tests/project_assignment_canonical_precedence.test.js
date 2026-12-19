@@ -54,6 +54,7 @@ test('Assignment_Status is canonical; Is_Active is only a legacy fallback', () =
 test('Authentication context and assignment writers use canonical-first status helper', () => {
   assert.ok(extractFunction(security, 'buildAuthenticatedUserContext_').includes('isProjectAssignmentActive_(a)'));
   assert.ok(extractFunction(code, 'syncUserProjectAssignments_').includes('isProjectAssignmentActive_(a)'));
+  assert.ok(extractFunction(code, 'apiGetUsersList').includes('isProjectAssignmentActive_(a)'));
   const writer = extractFunction(code, 'syncUserProjectAssignments_');
   assert.match(writer, /Assigned_Role:role/);
   assert.match(writer, /Project_Role:role/);
