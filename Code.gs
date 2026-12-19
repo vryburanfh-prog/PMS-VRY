@@ -9169,7 +9169,7 @@ function buildDatabaseImportPreflight_(source, target) {
       validateGroup(projectModules, 'WBS_Weight', 'Project ' + pid + ' Modules', basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL);
       projectModules.forEach(function(main) {
         var mid = String(main.Main_WBS_ID || '').trim();
-        var childActivities = subWbs.filter(function(row) {
+        var childActivities = activities.filter(function(row) {
           return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '').trim() === mid && String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
         });
         var directTasks = tasks.filter(function(row) {
