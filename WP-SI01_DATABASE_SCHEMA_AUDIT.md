@@ -276,3 +276,10 @@ For `Financial_Monitoring`, the workbook has `Financial_Record_ID`, while Phase 
 For `Procurement_Logistics`, `Procurement_ID` is shared and can persist, but the API's WBS link, PO reference, vendor/carrier, quantity, cost and delivery-status fields are absent from the workbook header list. On that layout, those fields are dropped during insert/update; Phase 10 list rendering and procurement totals then read missing values. Older portfolio summaries still use workbook-style `Logistics_Status`.
 
 No live sheet was inspected or changed, so the actual production impact remains Not Tested / Pending User Acceptance. The PMO Tools template endpoint remains gated to prevent creation of another workbook-shaped schema that is incompatible with the Phase 10 APIs.
+
+
+## WP-SI01 field-contract reconciliation checkpoint — 2026-12-19
+
+Static record-builder comparison has now confirmed exact manifest-key parity for Module, Activity, Task, Progress_Updates, Project_Baselines, and Team_Workload. It also identified a further Weekly_Reports mismatch: the API/UI uses `Management_Support_Needed`, while the workbook-derived header is `Management_Support_Required`. The Users create builder also supplies `Department_Or_Team` and `Role_ID`, which are absent from the workbook-derived Users headers. Procurement and Financial Monitoring conflicts remain as previously recorded.
+
+Detailed field counts, exact absent keys, conditional persistence effects, and next audit steps are recorded in [WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md](WP-SI01_SOURCE_CONTRACT_RECONCILIATION.md). This is source-level evidence only. No record builder, schema header, live database, or production behavior was changed. Template creation remains gated; WP-SI01 remains In Progress and WP-SI02 remains Not Started.
