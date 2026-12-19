@@ -1604,3 +1604,38 @@ No live spreadsheet/runtime/browser acceptance, physical header change, historic
 The immediately preceding correction that named SI-D04 as next is stale and is superseded by the later verified programme checkpoint. **SI-D04 is already Source-level implementation complete**, documented in `WP-SI01_SI-D04_WEEKLY_REPORT_CANONICAL_MAPPING.md` and the later DEVELOPMENT_STATUS / ROADMAP / SESSION_HANDOFF checkpoints. Do not repeat SI-D04.
 
 The remaining findings are **SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12**: 5 total — **0 Critical, 0 High, 5 Medium, 0 Low**. The next approved slice is **SI-D05 and SI-D06 together** (Section 4, step 5). SI-D07, SI-D08 and SI-D12 remain later work. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## Superseding continuation checkpoint — SI-D05 / SI-D06 complete (2026-12-19)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create/switch branches, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live accounts/roles, or run destructive tests.
+
+### Mandatory before next work
+
+1. Re-read the complete `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`.
+2. Re-read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`, `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`, and the dedicated SI-D01 through SI-D06 records, plus SI-D09 and SI-D10/SI-D11 evidence.
+3. Verify the complete remote branch inventory, current development HEAD/date, `main` HEAD and branch comparison. The source/test checkpoint below predates documentation-only commits and may be stale.
+4. Inspect current source and regression tests before editing.
+
+### Current programme position
+
+- WP-SI01: In Progress.
+- Source-level complete: SI-D01, SI-D02, SI-D03, SI-D04, SI-D05, SI-D06, SI-D09, SI-D10, SI-D11 and SI-D13.
+- SI-D14: closed as source key mismatch.
+- Remaining: SI-D07, SI-D08 and SI-D12 (all Medium).
+- SI-D08's SI-D01 dependency is resolved; SI-D08 itself remains Not Started.
+
+### Latest source/test checkpoint
+
+- Source/test HEAD: `9d10ef5b3cf7f1bc7801be3f9cc9fb0f3d7baf81`.
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Branch comparison: 1,251 ahead / 0 behind.
+- Regression: Project Progress 12/12; WBS Leaf 95/95; WBS Consumer Parity 103/103; Database Schema 49/49; Weekly Report Contract 5/5; Composite Permission 16/16; Dependency and Archive Recovery 9/9. Total 289/289.
+
+### Next concrete action
+
+Proceed with **SI-D07 only**: import preflight, explicit table coverage, uncertain-state detection and controlled restore/recovery. Do not begin SI-D08 or SI-D12 out of sequence. WP-SI01 remains In Progress; WP-SI02–WP-SI06 remain Not Started.
+
+### Boundaries
+
+No live Sheets/runtime/browser acceptance, physical schema migration, historical rewrite, role grant, import execution, deployment, merge, paid service or destructive test. Do not claim live acceptance from source-level CI.
+
