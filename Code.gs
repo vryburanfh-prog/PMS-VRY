@@ -544,10 +544,21 @@ function apiGetPortfolioData(filters) {
   const workload = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD);
   const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
   const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
-  const procurementContract = canViewProcurement ? getPhase10StorageContract_('procurement') : null;
-  const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT).map(r => normalizePhase10Record_('procurement', r, procurementContract)) : [];
-  const financialContract = canViewFinancial ? getPhase10StorageContract_('financials') : null;
-  const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL).map(r => normalizePhase10Record_('financials', r, financialContract)) : [];
+  const phase10PortfolioRows = (canViewProcurement || canViewFinancial)
+    ? withPhase10MutationLock_(function () {
+        const procurementContract = canViewProcurement ? getPhase10StorageContract_('procurement') : null;
+        const procurementRows = canViewProcurement
+          ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT).map(r => normalizePhase10Record_('procurement', r, procurementContract))
+          : [];
+        const financialContract = canViewFinancial ? getPhase10StorageContract_('financials') : null;
+        const financialRows = canViewFinancial
+          ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL).map(r => normalizePhase10Record_('financials', r, financialContract))
+          : [];
+        return { procurement: procurementRows, financials: financialRows };
+      })
+    : { procurement: [], financials: [] };
+  const procurement = phase10PortfolioRows.procurement;
+  const financials = phase10PortfolioRows.financials;
 
   // Filter projects by user access scope first
   let visibleProjects = allProjects.filter(p => {
@@ -4111,21 +4122,20 @@ function safeGetRecordsBySheetName_(sheetName) {
     if (!ss || !ss.getSheetByName(sheetName)) return [];
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
-    const contract = kind ? getPhase10StorageContract_(kind) : null;
-    return getTableRecords_(sheetName).map(r => {
-      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
-      delete copy._rowIndex;
-      return copy;
-    });
+    const readRows = function () {
+      const contract = kind ? getPhase10StorageContract_(kind) : null;
+      return getTableRecords_(sheetName).map(r => {
+        const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
+        delete copy._rowIndex;
+        return copy;
+      });
+    };
+    return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
     return [];
   }
 }
 
-/**
- * Fetches project-scoped Procurement & Logistics records and Financial Monitoring
- * records, plus variance and budget burn summaries.
- */
 function resolvePhase10PermCtx_(action, pid, preferredKeys) {
   const keys = preferredKeys || ['Financials', 'Financial Monitoring', 'Budget & Financials', 'Procurement & Financials', 'Procurement'];
   let lastErr = null;
@@ -4616,21 +4626,20 @@ function safePhase11Records_(sheetName) {
     if (!ss || !ss.getSheetByName(sheetName)) return [];
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
-    const contract = kind ? getPhase10StorageContract_(kind) : null;
-    return getTableRecords_(sheetName).map(r => {
-      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
-      delete copy._rowIndex;
-      return copy;
-    });
+    const readRows = function () {
+      const contract = kind ? getPhase10StorageContract_(kind) : null;
+      return getTableRecords_(sheetName).map(r => {
+        const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
+        delete copy._rowIndex;
+        return copy;
+      });
+    };
+    return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
     return [];
   }
 }
 
-/**
- * Builds the Executive Portfolio Dashboard roll-up, active project executive report
- * payload, and permission-scoped Audit_Logs entries.
- */
 function apiGetExecutiveDashboardData(activeProjectId) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   const ctx = assertPermission_('Projects', 'view', pid || null);
@@ -4836,12 +4845,15 @@ function safePhase12Rows_(sheetName) {
     if (!ss || !ss.getSheetByName(sheetName)) return [];
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
-    const contract = kind ? getPhase10StorageContract_(kind) : null;
-    return getTableRecords_(sheetName).map(r => {
-      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
-      delete copy._rowIndex;
-      return copy;
-    });
+    const readRows = function () {
+      const contract = kind ? getPhase10StorageContract_(kind) : null;
+      return getTableRecords_(sheetName).map(r => {
+        const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
+        delete copy._rowIndex;
+        return copy;
+      });
+    };
+    return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
     return [];
   }
@@ -4996,21 +5008,20 @@ function safePhase14Rows_(sheetName) {
     if (!ss || !ss.getSheetByName(sheetName)) return [];
     const kind = sheetName === resolvePhase14TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase14TabName_('financials') ? 'financials' : '');
-    const contract = kind ? getPhase10StorageContract_(kind) : null;
-    return getTableRecords_(sheetName).map(r => {
-      const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
-      delete copy._rowIndex;
-      return copy;
-    });
+    const readRows = function () {
+      const contract = kind ? getPhase10StorageContract_(kind) : null;
+      return getTableRecords_(sheetName).map(r => {
+        const copy = kind ? normalizePhase10Record_(kind, r, contract) : Object.assign({}, r);
+        delete copy._rowIndex;
+        return copy;
+      });
+    };
+    return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
     return [];
   }
 }
 
-/**
- * Evaluates resource allocation caps, budget burn/overrun thresholds, and open
- * procurement items across accessible projects (optionally focused on activeProjectId).
- */
 function apiGetAlertThresholdsData(activeProjectId, options) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
