@@ -2857,3 +2857,25 @@ Proceed with **SI-D08**: inspect the canonical Financial mapping/adapter, Execut
 
 No live Sheets, Apps Script runtime/browser/identity acceptance, migration, historical rewrite, role grant, import/restore, deployment, merge, paid service or destructive test occurred. `main` remains unchanged.
 
+## SI-D08 complete — WP-SI01 exit-gate audit remains open (2026-12-19)
+
+**Source/test checkpoint:** `0ae095d76ed2ee71c57766631781115e2c542b72`  
+**Consolidated CI:** WP-SI01 Consolidated Source Regression #1 — **215 passed, 0 failed**.
+
+### SI-D08 outcome
+Committed totals now come from the canonical Financial_Monitoring source only. `Committed_Amount` uses the approved `Committed_Cost` legacy alias when present. The shared aggregation helper returns null/unavailable for missing headers, alias conflicts, invalid values or denied Finance view, and preserves valid zero. Executive project/portfolio summaries, Phase 10 Financial API, PMO Digest, snapshots and UI use the same contract. Procurement values are not substituted. See `WP-SI01_SI-D08_COMMITTED_COST_AGGREGATION.md`.
+
+### WP-SI01 findings
+SI-D01 through SI-D13 are source-level complete. SI-D14 is closed as the Task permission-key mismatch. **Open source-level SI-D findings: 0.**
+
+### WP-SI01 exit gate
+WP-SI01 remains **In Progress**; WP-SI02 remains **Not Started**. The formal checklist is `WP-SI01_EXIT_GATE_AUDIT.md`. Two evidence items remain partial:
+1. The 28-tab source inventory lists principal APIs but does not yet establish a complete dynamic reader/writer/consumer call graph.
+2. Progress Log apply and user multi-tab operator recovery need a concise crosswalk of audit markers, uncertain states and safe retry/no-retry rules.
+
+### Next action
+Complete the two exit-gate evidence items, update the exit audit and defect register, then record the WP-SI01 source-level exit decision. Re-run the consolidated suite if source/test files change. Do not start WP-SI02 before that decision.
+
+### Boundaries
+No live Google Sheets read/write/import/restore, Apps Script runtime, browser, identity/role or production acceptance. No physical schema/header migration, historical rewrite, deployment, merge, paid service or destructive test. `main` remains unchanged.
+
