@@ -1729,3 +1729,32 @@ Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actio
 ### Boundaries
 No live Sheets, Apps Script runtime/browser/identity acceptance, migration, historical rewrite, deployment, merge, paid service or destructive test. Do not start WP-SI02 before the documented WP-SI01 exit decision.
 
+## Latest continuation checkpoint — WP-SI01 source-level exit; WP-SI02 next (2026-12-19)
+
+Continue only in `vryburanfh-prog/PMS-VRY` on `pms-modernization/workspace-actions-and-compact-forms`. Do not create another branch, modify `main`, merge, deploy, use paid services, inspect/mutate live Google Sheets, change live accounts/roles, or run destructive tests.
+
+### Mandatory before WP-SI02
+1. Re-read the complete `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md`, `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, and this prompt.
+2. Re-read the WP-SI01 exit audit, source tab crosswalk, mutation/recovery crosswalk, defect register, source contract reconciliation and database schema audit.
+3. Verify the full remote branch inventory (all pages), current branch HEAD/date, `main` HEAD, branch comparison and open PRs.
+4. Locate and inspect the sample workbook from the prior user upload through Files if it is not attached in this conversation. Do not infer its unseen headers from old summaries.
+5. Inspect `DatabaseSchema.gs`, `DB_CONFIG.TABS`, actual header/field consumers in Code.gs/Database.gs/Security.gs/index.html/Presentation.html, and tests before changing anything.
+
+### Programme position
+- WP-SI01: **Complete at source level**; live/runtime acceptance remains user-reserved.
+- WP-SI02: **Next / ready to start** — WBS & Database Structural Integrity.
+- WP-SI03–WP-SI06: Not Started.
+- Fixed six-package sequence remains WP-SI01 → WP-SI02 → WP-SI03 → WP-SI04 → WP-SI05 → WP-SI06. No WP-SI07.
+
+### WP-SI01 final evidence
+- Consolidated Source Regression #2: **223 passed, 0 failed**.
+- Run ID `50480503649`; tested commit `ee23be38ca7f38dc4f7202e514891170be8fdb58`.
+- SI-D01–SI-D13 complete; SI-D14 closed.
+- Exit evidence: `WP-SI01_EXIT_GATE_AUDIT.md`.
+
+### WP-SI02 scope and boundaries
+Perform a source/sample-workbook field, header and relationship audit; classify every in-scope field and record physical position, type/format, requiredness, blank/default behavior, owner, readers, writers, validations, calculations and UI/report/export consumers. Identify duplicate/orphan/uncertain relationships. Preserve all existing headers, IDs, records, history and compatibility paths. Do not make schema changes, generate a new live template, migrate/backfill, rename/delete/reorder columns or mutate live Sheets. Any schema proposal must include evidence, consumer impact, compatibility, migration/rollback and explicit user approval.
+
+### Boundaries
+No live Sheets, Apps Script runtime/browser/identity acceptance, migration, historical rewrite, deployment, merge, paid service or destructive test. Do not treat source/CI evidence as operational acceptance.
+
