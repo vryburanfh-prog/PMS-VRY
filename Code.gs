@@ -5414,7 +5414,8 @@ function resolvePhase11TabName_(kind) {
 function safePhase11Records_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
-    if (!ss || !ss.getSheetByName(sheetName)) return [];
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
+    if (!ss.getSheetByName(sheetName)) throw new Error('Required database table is missing.');
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
     const readRows = function () {
@@ -5427,7 +5428,7 @@ function safePhase11Records_(sheetName) {
     };
     return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
-    return [];
+    throw new Error('Executive Dashboard source unavailable [' + sheetName + ']: ' + String(e && e.message || e));
   }
 }
 
@@ -5684,7 +5685,8 @@ function resolvePhase12TabName_(kind) {
 function safePhase12Rows_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
-    if (!ss || !ss.getSheetByName(sheetName)) return [];
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
+    if (!ss.getSheetByName(sheetName)) throw new Error('Required database table is missing.');
     const kind = sheetName === resolvePhase10TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase10TabName_('financials') ? 'financials' : '');
     const readRows = function () {
@@ -5697,7 +5699,7 @@ function safePhase12Rows_(sheetName) {
     };
     return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
-    return [];
+    throw new Error('Scoped export/admin source unavailable [' + sheetName + ']: ' + String(e && e.message || e));
   }
 }
 
@@ -5854,7 +5856,8 @@ function resolvePhase14TabName_(kind) {
 function safePhase14Rows_(sheetName) {
   try {
     const ss = getMasterSpreadsheet_();
-    if (!ss || !ss.getSheetByName(sheetName)) return [];
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
+    if (!ss.getSheetByName(sheetName)) throw new Error('Required database table is missing.');
     const kind = sheetName === resolvePhase14TabName_('procurement') ? 'procurement'
       : (sheetName === resolvePhase14TabName_('financials') ? 'financials' : '');
     const readRows = function () {
@@ -5867,7 +5870,7 @@ function safePhase14Rows_(sheetName) {
     };
     return kind ? withPhase10MutationLock_(readRows) : readRows();
   } catch (e) {
-    return [];
+    throw new Error('Alert Thresholds source unavailable [' + sheetName + ']: ' + String(e && e.message || e));
   }
 }
 
@@ -6667,16 +6670,18 @@ function ensurePhase18Sheet_() {
 function readPhase18RowsSafe_() {
   try {
     var ss = getMasterSpreadsheet_();
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
     var tabName = resolvePhase18TabName_();
     var sheet = ss.getSheetByName(tabName);
-    if (!sheet || sheet.getLastRow() < 2) return [];
+    if (!sheet) return [];
+    if (sheet.getLastRow() < 2) return [];
     return getTableRecords_(tabName).map(function(r) {
       var copy = Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
     });
   } catch (e) {
-    return [];
+    throw new Error('Escalations source unavailable: ' + String(e && e.message || e));
   }
 }
 
@@ -6892,8 +6897,10 @@ function ensurePhase19Sheet_() {
 function readPhase19RowsSafe_() {
   try {
     var ss = getMasterSpreadsheet_();
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
     var tabName = resolvePhase19TabName_();
     var sheet = ss.getSheetByName(tabName);
+    // These lazy ancillary tabs may legitimately not exist before first use.
     if (!sheet || sheet.getLastRow() < 2) return [];
     return getTableRecords_(tabName).map(function(r) {
       var copy = Object.assign({}, r);
@@ -6901,7 +6908,7 @@ function readPhase19RowsSafe_() {
       return copy;
     });
   } catch (e) {
-    return [];
+    throw new Error('PMO Snapshots source unavailable: ' + String(e && e.message || e));
   }
 }
 
