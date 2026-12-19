@@ -2574,3 +2574,18 @@ A repository-wide source scan of `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, 
 - SI-D01 remains **In Progress**; WP-SI01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**.
 - Remaining SI-D01 work is acceptance/evidence review of the source-level safeguards and a final check of reconciliation export limits/permissions. No live spreadsheet, browser, or production acceptance was performed; no schema/data changes, merge, deployment, or paid service occurred.
 - Continue on the existing single branch `pms-modernization/workspace-actions-and-compact-forms` only.
+
+## SI-D01 continuation — uncertain primary-write compensation (2026-12-19)
+
+- Re-read the current status, UX/UI plan, roadmap, handoff, continuation prompt, approved SI-01 decision plan, and current Phase 10 source before continuing. Verified only `main` and the approved development branch exist; `main` was not changed.
+- Found a recovery gap: Phase 10 create/update/delete APIs compensated when audit insertion failed, but a primary Sheets write helper that threw after partially/persistently applying its write could escape without a read-back/recovery attempt.
+- Added read-back-based compensation for Procurement and Financial create, update, and delete primary-write exceptions. Create removes only a uniquely identified generated row; update restores only when affected fields still match either the before-value or requested after-value and refuses to overwrite unexpected third-party values; delete restores the captured row values/formulas if the target identity disappeared.
+- Ambiguous identities, unexpected values, or unverified compensation return explicit manual-reconciliation errors. This remains best-effort compensation under the Apps Script script lock, not an ACID transaction; manual/external edits are not serialized by that lock.
+- Added four regression tests covering persisted-then-thrown create, partial update restoration, protection of unexpected third-party values, delete-after-removal restoration, and endpoint wiring.
+- CI Database Schema Regression #74 initially exposed missing helper bindings in the new isolated test fixtures; the fixtures were corrected. Database Schema Regression #75 passed on `1f88042434161f6a53b966575227ba3622f77e91`: **48 passed, 0 failed**.
+- Final source review of the redacted reconciliation CSV confirmed both `Procurement_Logistics.view` and `Financial_Monitoring.view` are required server-side for the selected project; exported rows contain project/tab/row references, issue type, identity-column names, field names, and recommended actions only. Cell values, record identity values, and financial amounts are excluded. Output is capped at 50 examples per issue type per module, and truncation is surfaced to the user.
+- No physical headers/schema/data, IDs, or live Sheets were changed. No deployment, merge, PR, paid service, or production operation occurred. Browser and Apps Script runtime acceptance remain untested/reserved.
+
+**Latest source/test HEAD:** `1f88042434161f6a53b966575227ba3622f77e91` (2026-12-19 09:04:40 UTC). **Branch comparison:** 1,084 ahead / 0 behind `main` at this checkpoint.
+
+**Current disposition:** WP-SI01 / SI-D01 remains **In Progress**. SI-D02–SI-D06 remain **Not Started**. Do not start SI-D02. Next: complete the SI-D01 exit-evidence review against the approved checklist, verify all current source/test references and reconciliation-export permission boundaries, then record a bounded SI-D01 disposition. Any remaining uncertainty must stay explicit; do not claim live spreadsheet acceptance.
