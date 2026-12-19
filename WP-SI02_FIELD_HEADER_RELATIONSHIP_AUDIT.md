@@ -27,7 +27,7 @@ This document records the first baseline and confirmed source observations. It i
 4. Current WP-SI01 exit audit, source-tab crosswalk, mutation/recovery crosswalk, source-contract reconciliation, database schema audit and approved programme charter.
 5. Current remote branch inventory, branch commit page, branch/main comparison and open-PR search.
 
-The supplied workbook is a reference sample, not proof of the currently bound/live Google Sheet. The inspection recorded structure and non-empty row counts only; it did not reproduce or disclose row values.
+The supplied workbook is a reference sample, not proof of the currently bound/live Google Sheet. The inspection recorded structure, non-empty row counts and cell type/format metadata; no row values were reproduced in this audit record.
 
 ## 3. Repository and schema baseline
 
@@ -57,7 +57,7 @@ Tab coverage:
 - `PMO_Snapshots` is absent from the sample; the current code manifest classifies it as optional/lazy-created.
 - `Roles` and `Import_Export_History` are present in the sample but are not in the current 28-tab source manifest or `DB_CONFIG.TABS`. WP-SI01 found no confirmed application reader/writer/creation path for them; preserve them as workbook-only/externally uncertain tabs.
 
-The shared 27 tabs have matching per-tab header counts against the manifest. The total-count difference is explained by the sample's two workbook-only tabs (4 + 12 headers) and its absence of optional `PMO_Snapshots` (13 headers): 421 + 4 + 12 − 13 = 424. **Exact ordered header-name comparison for every shared tab remains an explicit WP-SI02 check**; matching counts alone do not prove exact label/order parity.
+The 27 shared tabs have matching per-tab header counts. The total-count difference is explained by the sample's two workbook-only tabs (4 + 12 headers) and its absence of optional `PMO_Snapshots` (13 headers): 421 + 4 + 12 − 13 = 424. Exact ordered-name comparison is recorded in Section 3.3 and passed with zero mismatches.
 
 
 
@@ -132,7 +132,7 @@ This scan cannot detect every dynamic property access, generic serialization, ex
 
 ## 7. WP-SI02 work sequence
 
-1. **Header fidelity:** exact ordered-name comparison of all shared sample-workbook tabs against the 28-tab manifest; record missing/extra/duplicate/blank headers and physical positions.
+1. **Header fidelity — complete for supplied sample:** exact ordered-name comparison passed for all 27 shared tabs. Retain the result as a reference-only baseline; re-check only if the source manifest or sample workbook changes.
 2. **Field contract inventory:** all 421 manifest fields with table, physical position, data type/format, requiredness, blank/default behavior, authoritative owner, writer(s), reader(s), validation, calculation role, API/UI/report/export consumers, classification, compatibility/history implications and evidence.
 3. **WBS identity/relationship audit:** Module, Activity and Task IDs, parent fields, direct Module→Task compatibility, archive handling, duplicates, cross-project references, Progress_Updates targets and Schedule_Dependencies edges.
 4. **Cross-table relationship audit:** Users/Assignments/Auth, Project Controls registries, Weekly Reports, Procurement/Financial, Baselines, snapshots and ancillary tables.
@@ -147,7 +147,7 @@ This scan cannot detect every dynamic property access, generic serialization, ex
 - No row values, IDs, credentials or sensitive sample data are reproduced in this report.
 - No headers, rows, formulas, validations, IDs or historical records were changed.
 - No migration, template generation, import, Start Fresh, deployment, merge, paid service or destructive test was performed.
-- All exact ordered-header comparisons, full field contracts and relationship edge-case coverage remain in progress.
+- Exact ordered-header comparison against the supplied sample is complete (27 shared tabs, 408 headers, zero mismatches). Full field contracts and relationship edge-case coverage remain in progress.
 
 ## 9. Next concrete action
 
