@@ -20,6 +20,7 @@ on:
       - "tests/start_fresh_scope_recovery.test.js"
       - "tests/project_assignment_canonical_precedence.test.js"
       - "tests/project_controls_output_encoding.test.js"
+      - "tests/client_presentation_generation_integrity.test.js"
       - "Security.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/wp-si02-source-integrity-regression.yml"
@@ -55,6 +56,7 @@ jobs:
             tests/start_fresh_scope_recovery.test.js \
             tests/project_assignment_canonical_precedence.test.js \
             tests/project_controls_output_encoding.test.js \
+            tests/client_presentation_generation_integrity.test.js \
             tests/composite_permissions.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/wbs_consumer_parity.test.js \
