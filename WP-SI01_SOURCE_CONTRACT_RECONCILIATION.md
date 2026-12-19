@@ -517,3 +517,8 @@ The permission catalogue, role ceilings, Management view policy and Task server/
 ## Canonical Task permission key — 2026-12-19
 
 All former module-key references in this document have been replaced with the canonical **Task** key. The source-level SI-D14 mismatch is resolved. No live Role_Permissions data was migrated; inspect deployed workbooks and perform a controlled backed-up migration before deployment if former-key rows exist.
+
+
+## SI-D01 decision approval — 2026-12-19
+
+The user approved the SI-D01 canonical API/storage-adapter approach. Preserve physical legacy fields and IDs; normalize only semantically supported aliases; use `Financial_Record_ID` as the physical identity fallback when `Financial_ID` is absent; fail closed for unsupported required fields. See `WP-SI01_SI-D01_CANONICAL_MAPPING.md`. No physical header changes or data migration are authorized.
