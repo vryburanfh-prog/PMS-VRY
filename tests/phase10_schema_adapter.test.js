@@ -1,0 +1,156 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+
+function extractFunction(source, name) {
+  const marker = 'function ' + name + '(';
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false;
+  let i = open + 1;
+  for (; i < source.length && depth > 0; i++) {
+    const c = source[i], n = source[i + 1];
+    if (lineComment) { if (c === '\n') lineComment = false; continue; }
+    if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (c === '/' && n === '/') { lineComment = true; i++; continue; }
+    if (c === '/' && n === '*') { blockComment = true; i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{') depth++;
+    if (c === '}') depth--;
+  }
+  assert.equal(depth, 0, 'Unclosed function: ' + name);
+  return source.slice(start, i);
+}
+
+function loadFunction(name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+
+function financialContract(headers) {
+  return {
+    kind: 'financials', tab: 'Financial_Monitoring', headers,
+    identityHeaders: headers.filter(h => ['Financial_ID', 'Financial_Record_ID'].includes(h)),
+    preferredIdentityHeader: headers.includes('Financial_ID') ? 'Financial_ID' : 'Financial_Record_ID',
+    aliases: {
+      Financial_ID: ['Financial_Record_ID'],
+      Cost_Category: ['Budget_Category'],
+      Budget_Amount: ['Approved_Budget'],
+      Committed_Amount: ['Committed_Cost'],
+      Actual_Spend: ['Actual_Expenditure']
+    }
+  };
+}
+
+test('legacy Financial fields normalize to canonical API fields without deleting raw fields', () => {
+  const contract = financialContract(['Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget', 'Committed_Cost', 'Actual_Expenditure', 'Payment_Status']);
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
+  const result = normalize('financials', {
+    Financial_Record_ID: 'FIN-0007', Project_ID: 'PRJ-1', Budget_Category: 'Capex',
+    Approved_Budget: 1200, Committed_Cost: 300, Actual_Expenditure: 100, Payment_Status: 'Partially Paid'
+  });
+  assert.equal(result.Financial_ID, 'FIN-0007');
+  assert.equal(result.Cost_Category, 'Capex');
+  assert.equal(result.Budget_Amount, 1200);
+  assert.equal(result.Committed_Amount, 300);
+  assert.equal(result.Actual_Spend, 100);
+  assert.equal(result.Payment_Status, 'Partially Paid');
+  assert.equal(result.Financial_Record_ID, 'FIN-0007');
+});
+
+test('canonical/legacy conflicts are surfaced and block an update', () => {
+  const contract = financialContract(['Financial_ID', 'Financial_Record_ID', 'Project_ID', 'Budget_Amount', 'Approved_Budget']);
+  const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
+  const result = normalize('financials', { Financial_ID: 'FIN-1', Financial_Record_ID: 'FIN-OLD', Budget_Amount: 10, Approved_Budget: 20 });
+  assert.equal(result._phase10AliasConflicts.length, 2);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  assert.throws(() => build('financials', { Financial_ID: 'FIN-1' }, result), /Conflicting canonical\/legacy/);
+});
+
+test('Financial legacy identity is selected for row updates and normalized for the API', () => {
+  const contract = financialContract(['Financial_Record_ID', 'Project_ID', 'Budget_Category']);
+  const physical = { _rowIndex: 4, Financial_Record_ID: 'FIN-0042', Project_ID: 'PRJ-1', Budget_Category: 'Opex' };
+  const find = loadFunction('findPhase10RecordRowById_', {
+    getPhase10StorageContract_: () => contract,
+    getTableRecords_: () => [physical],
+    normalizePhase10Record_: (_kind, row) => Object.assign({}, row, { Financial_ID: row.Financial_Record_ID })
+  });
+  const result = find('financials', 'FIN-0042');
+  assert.equal(result.Financial_ID, 'FIN-0042');
+  assert.equal(result._phase10PhysicalIdColumn, 'Financial_Record_ID');
+  assert.equal(result._phase10PhysicalId, 'FIN-0042');
+});
+
+test('duplicate Financial identities fail closed rather than selecting the first row', () => {
+  const contract = financialContract(['Financial_Record_ID', 'Project_ID']);
+  const find = loadFunction('findPhase10RecordRowById_', {
+    getPhase10StorageContract_: () => contract,
+    getTableRecords_: () => [
+      { _rowIndex: 2, Financial_Record_ID: 'FIN-1' },
+      { _rowIndex: 8, Financial_Record_ID: 'FIN-1' }
+    ],
+    normalizePhase10Record_: (_kind, row) => row
+  });
+  assert.throws(() => find('financials', 'FIN-1'), /Duplicate Phase 10 identity/);
+});
+
+test('legacy Financial update maps only approved aliases and preserves legacy-only fields', () => {
+  const contract = financialContract([
+    'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
+    'Actual_Expenditure', 'Committed_Cost', 'Payment_Status', 'Payment_Milestone', 'Remarks'
+  ]);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  const existing = {
+    Financial_Record_ID: 'FIN-1', Project_ID: 'PRJ-1', Budget_Category: 'Old',
+    Approved_Budget: 50, Actual_Expenditure: 5, Committed_Cost: 10,
+    Payment_Status: 'Paid', Payment_Milestone: 'Advance', Remarks: 'Keep'
+  };
+  const result = build('financials', {
+    Financial_ID: 'FIN-1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
+    Budget_Amount: 100, Committed_Amount: 20, Actual_Spend: 10, Remarks: 'Updated'
+  }, existing);
+  assert.equal(result.physicalRecord.Financial_Record_ID, 'FIN-1');
+  assert.equal(result.physicalRecord.Budget_Category, 'Capex');
+  assert.equal(result.physicalRecord.Approved_Budget, 100);
+  assert.equal(result.physicalRecord.Committed_Cost, 20);
+  assert.equal(result.physicalRecord.Actual_Expenditure, 10);
+  assert.equal(result.physicalRecord.Payment_Status, 'Paid');
+  assert.equal(result.physicalRecord.Payment_Milestone, 'Advance');
+  assert.equal(result.physicalRecord.Remarks, 'Updated');
+});
+
+test('unmapped procurement quantity, cost and status fields fail closed', () => {
+  const contract = {
+    kind: 'procurement', tab: 'Procurement_Logistics',
+    headers: ['Procurement_ID', 'Project_ID', 'Item_Description', 'Purchase_Order_Number', 'Supplier_Or_Vendor', 'Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity', 'Logistics_Status', 'Remarks'],
+    aliases: { PO_Or_Reference: ['Purchase_Order_Number'], Vendor_Or_Carrier: ['Supplier_Or_Vendor'] }
+  };
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  assert.throws(() => build('procurement', {
+    Procurement_ID: 'PRC-1', Project_ID: 'PRJ-1', Item_Description: 'Cable',
+    Quantity: 0, Unit_Cost: 0, Total_Cost: 0, Delivery_Status: 'Pending'
+  }, null), /cannot safely store.*Quantity.*Unit_Cost.*Total_Cost.*Delivery_Status/);
+});
+
+test('Phase 10 save and delete paths use schema-aware identity and physical storage adapters', () => {
+  const procurementSave = extractFunction(code, 'apiSaveProcurementItem');
+  const procurementDelete = extractFunction(code, 'apiDeleteProcurementItem');
+  const financialSave = extractFunction(code, 'apiSaveFinancialItem');
+  const financialDelete = extractFunction(code, 'apiDeleteFinancialItem');
+  assert.match(procurementSave, /findPhase10RecordRowById_\('procurement'/);
+  assert.match(procurementSave, /buildPhase10PhysicalRecord_\('procurement'/);
+  assert.match(procurementDelete, /findPhase10RecordRowById_\('procurement'/);
+  assert.match(financialSave, /findPhase10RecordRowById_\('financials'/);
+  assert.match(financialSave, /buildPhase10PhysicalRecord_\('financials'/);
+  assert.match(financialDelete, /findPhase10RecordRowById_\('financials'/);
+});
