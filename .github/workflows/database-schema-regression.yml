@@ -6,6 +6,8 @@ on:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
       - "DatabaseSchema.gs"
+      - "Code.gs"
+      - "Security.gs"
       - "Database.gs"
       - "tests/database_schema.test.js"
       - ".github/workflows/database-schema-regression.yml"
