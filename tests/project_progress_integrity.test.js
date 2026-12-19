@@ -133,8 +133,8 @@ test('Project Register recalculates only when a genuinely different approved met
   const before = { Project_ID: 'PRJ-1', Project_Name: 'Before', Progress_Method: 'Approved Task Weights' };
   const update = loadFunction(code, 'apiUpdateProjectLocked_', {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
-    assertPermission_: (moduleName) => {
-      if (moduleName === 'WBS_Schedule') { wbsPermissionCalls++; requestedAction = arguments[1]; }
+    assertPermission_: (moduleName, action) => {
+      if (moduleName === 'WBS_Schedule') { wbsPermissionCalls++; requestedAction = action; }
       return { role: 'Project Manager' };
     },
     assertNoProjectProgressOverrides_: noOverrides,
