@@ -6887,13 +6887,18 @@ function computePhase19CurrentMetrics_(pid) {
 
   if (pid) {
     budget = Number(projectMatch.budget !== undefined ? projectMatch.budget : (projectMatch.Budget_Amount || 0));
-    committed = Number(projectMatch.committed !== undefined ? projectMatch.committed : (projectMatch.Committed_Amount || 0));
+    committed = (projectMatch.Committed_Available === false ||
+      projectMatch.Committed_Amount === null || projectMatch.Committed_Amount === undefined)
+      ? null
+      : Number(projectMatch.committed !== undefined ? projectMatch.committed : projectMatch.Committed_Amount);
     actual = Number(projectMatch.actual !== undefined ? projectMatch.actual : (projectMatch.Actual_Spend || 0));
     variance = Number((budget - actual).toFixed(2));
   } else {
     var s = execData.summary || {};
     budget = Number(s.portfolioBudget || 0);
-    committed = Number(s.portfolioCommitted || 0);
+    committed = (s.committedAvailable === false || s.portfolioCommitted === null || s.portfolioCommitted === undefined)
+      ? null
+      : Number(s.portfolioCommitted);
     actual = Number(s.portfolioActual || 0);
     variance = Number(s.portfolioVariance !== undefined ? s.portfolioVariance : (budget - actual)).toFixed(2);
     variance = Number(variance);
@@ -6919,7 +6924,7 @@ function computePhase19CurrentMetrics_(pid) {
 
   return {
     totalBudget: Number(budget.toFixed(2)),
-    totalCommitted: Number(committed.toFixed(2)),
+    totalCommitted: committed === null ? null : Number(committed.toFixed(2)),
     totalActual: Number(actual.toFixed(2)),
     budgetVariance: Number(variance.toFixed(2)),
     openEscalations: openEscCount,
