@@ -159,7 +159,8 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
 test('UI discloses exact table coverage, sensitive replacement and uncertain recovery', () => {
   assert.match(html, /Exact table coverage:/);
   assert.match(html, /credentials, sessions, Role_Permissions, project assignments, System_Settings and Audit_Logs/);
-  assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);\n  assert.match(html, /Partial-failure audit:/);
+  assert.match(html, /IMPORT STATE UNCERTAIN — DO NOT RETRY/);
+  assert.match(html, /Partial-failure audit:/);
 });
 
 
