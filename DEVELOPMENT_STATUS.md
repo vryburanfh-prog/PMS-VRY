@@ -3155,3 +3155,28 @@ Created `WP-SI02_DECISION_AND_REMEDIATION_PACKAGE.md` with 16 proposed decisions
 
 No live Sheet/runtime/browser/identity, backup/import/restore/Start Fresh, digest email/trigger, snapshot, migration, deployment, merge, paid service or destructive test occurred.
 
+## WP-SI02 approved remediation implementation — pass 01 (2026-12-19)
+
+User approval received for the complete D01–D16 remediation decision package. See `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md` for the decision-by-decision status and source/mock test coverage.
+
+### Implemented
+
+- Schedule Risk now uses the actual schema-v2 Activity/Task/Milestone/Deliverable/Permit fields. Activity has Baseline_Finish_Date and Actual_Finish_Date only; no Activity Forecast_Finish_Date exists. Task uses Forecast_Finish_Date and Baseline_Finish_Date. Task-level schedule risk is included.
+- Aggregate readers surface missing/schema-invalid/read-error states instead of false empty datasets.
+- Project Controls and Team_Workload server-side validation, WBS parent checks and output escaping/link protocol allowlist.
+- Progress WBS lookup permission; Weekly Report validation and export parity.
+- Server-generated Digest dispatch, safe trigger replacement, hour-zero support and scheduled dispatch audit.
+- Escalation/Snapshot header validation, write compensation, snapshot idempotency.
+- Import field-semantic validation and Start Fresh scope/recovery journal.
+- Recursive audit redaction; canonical Project_Assignments status precedence; Client Presentation header/audit/UUID; Procurement unavailable status preserved in Digest.
+
+### CI / verification
+
+- WP-SI02 Source Integrity Regression passed at `832a2a4b9d10326e5004cf96bde1a377434b133b`.
+- Dependency and Archive Recovery, WBS Consumer Parity, Weekly Report Contract, Database Schema, Database Import Preflight, WBS Leaf and Composite Permission workflows passed at the immediately preceding source checkpoint.
+- Project Progress/Client Presentation and WP-SI01 Consolidated workflows initially failed only because their old mocks did not provide the new ancillary header validator / appended row index. The test harnesses are updated; final complete rerun remains required.
+
+### Residual / status
+
+WP-SI02 remains In Progress. D10 is partial: the existing 25-table import is not a full 28-tab restore. External/manual workbook consumers remain uncertain. SI02-F20 is outside approved D01–D16 and remains deferred. No live Sheet/runtime/browser/identity, email, trigger, backup/import/restore/Start Fresh, deployment, merge, paid service or destructive test occurred.
+
