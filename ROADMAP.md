@@ -1526,3 +1526,13 @@ Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md` for separate decisions D1
 ## WP-SI02 D17 / D18 implementation checkpoint — 2026-12-19
 
 User approved both D17 (full 28-tab application-owned restore) and D18 (strict scoped CSV dataset/read contract). Both are implemented at source/mock level on `pms-modernization/workspace-actions-and-compact-forms`. Restore now covers all 28 schema-v2 application-owned tabs / 421 ordered fields, blocks missing optional tabs, preserves workbook-only Roles and Import_Export_History, verifies a full backup through Drive before writes, and journals per-tab progress with DO NOT RETRY recovery metadata. CSV accepts only exact portfolio/workload/procurement/financials keys, preserves valid empty datasets, surfaces read/permission failures, and marks audit uncertainty explicitly. CI passed at tested source checkpoint `606693af12dc5ecf1a526373c57b32ac4e19664d` (WP-SI02 126/126, restore preflight 14/14, WP-SI01 230/230, plus the other listed regression workflows). No live Sheet/Drive operations, restore, runtime/browser/identity acceptance, deployment or merge occurred. External/manual workbook consumers remain Unknown; WP-SI02 remains In Progress and WP-SI03 must not start before a formal WP-SI02 exit decision.
+
+
+
+## WP-SI02 external consumer-integrity review — 2026-12-19
+
+The programme owner confirmed no external Excel workbooks, scripts/automations, dashboards/reports, manual copying/reporting, or external use of workbook-only `Roles` / `Import_Export_History`. No additional details were supplied. The external/manual inventory is therefore recorded as **user-confirmed: no known external consumers**.
+
+A bounded repository source scan at `e7db6403234b67733bb28f17f6a6dd4374a36032` inspected `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `Security.gs`, `index.html`, and `Presentation.html`. Spreadsheet I/O resides in Apps Script server files; browser HTML delegates to server APIs. No application reader/writer path for workbook-only `Roles` or `Import_Export_History` was found. This is not an external-account or live-workbook audit.
+
+D17/D18 are approved and implemented at source/mock level: full 28-tab / 421-field application-owned restore and strict `portfolio` / `workload` / `procurement` / `financials` CSV contract. Earlier roadmap statements describing D10 or SI02-F20 as still open are superseded by the D17/D18 implementation checkpoint. WP-SI02 is ready for formal exit-gate reconciliation; do not begin WP-SI03 until that decision is recorded.
