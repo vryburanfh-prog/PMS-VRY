@@ -2065,3 +2065,12 @@ The seven-field proposal now explicitly defines schema v2 (28 tabs / 421 ordered
 **Next actions:** complete raw/stale progress consumer audit across remaining reports/exports/portfolio/PMO; review policy and WBS-weight baseline revision failure paths; verify test harnesses for all changed APIs; run the complete relevant regression set after the last source edit; update the SI03 exit audit. Do not close WP-SI03 until these steps are complete.
 
 **Operating boundary:** same single branch `pms-modernization/workspace-actions-and-compact-forms`; zero-cost; no merge/deployment, paid services, live Sheets/Drive, live triggers/email or destructive tests. WP-SI04 remains blocked.
+
+## Remote branch discovery and source checkpoint — 2026-12-20
+
+- Remote branch discovery was paginated to completion: page 1 returned `main` and `pms-modernization/workspace-actions-and-compact-forms`; page 2 returned no additional branches.
+- Protected baseline `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Active development branch: `pms-modernization/workspace-actions-and-compact-forms`; verified pre-handoff HEAD: `4d7ee5244fce17f8383c4f94b1afa512cc08226f`; commit date: `2026-12-19T17:08:00Z`; purpose: sole continuing branch for closed UX/WBS source work and the active WP-SI03 integrated Project Controls implementation.
+- Branch comparison at this checkpoint: 1,829 commits ahead and 0 behind `main`. No merge was performed.
+- Latest application-source checkpoint (no application-source edits after this point): `1aff8c6b9a9f95509f11949a19f3e9e670e454b3`; subsequent commits through this handoff are test/documentation updates.
+- The full regression evidence and test run IDs are listed in the authoritative current-state banner and `ROADMAP.md`. All listed suites passed; no live Apps Script/Sheets/Drive/runtime acceptance was run.
