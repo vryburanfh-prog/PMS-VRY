@@ -23,6 +23,46 @@ function headersFor(tab) {
   return JSON.parse('[' + line.slice(line.indexOf('[')+1, line.lastIndexOf(']')).replace(/\s+/g,'') .split(',').map(x=>x).join(',') + ']');
 }
 
+test('read-only progress summary aggregates Activity leaves and Task children without double counting', () => {
+  const project = { Project_ID: 'P1' };
+  const mainRows = [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }];
+  const activityRows = [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 100, Planned_Progress: 0 }];
+  const taskRows = [
+    { Project_ID: 'P1', Activity_ID: 'T1', Sub_WBS_ID: 'A1', Planned_Progress: 60 },
+    { Project_ID: 'P1', Activity_ID: 'T2', Sub_WBS_ID: 'A1', Planned_Progress: 100 }
+  ];
+  const projection = {
+    mainWeightById: { M1: 1 },
+    subWeightById: { A1: 1 },
+    subProgressById: {},
+    activityWeightById: { T1: 0.4, T2: 0.6 },
+    activityProgressById: { T1: 50, T2: 100 },
+    rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT',
+    orphanTasks: []
+  };
+  const result = api.calculateProjectProgressSummaryFromProjection_(project, mainRows, activityRows, taskRows, projection);
+  assert.equal(result.available, true);
+  assert.equal(result.overallActual, 80);
+  assert.equal(result.overallPlanned, 84);
+  assert.equal(result.activities.A1.actual, 80);
+  assert.equal(result.activities.A1.planned, 84);
+  assert.equal(result.modules.M1.actual, 80);
+});
+
+test('read-only progress summary calculates a Task-less Activity as the execution leaf', () => {
+  const result = api.calculateProjectProgressSummaryFromProjection_(
+    { Project_ID: 'P1' },
+    [{ Project_ID: 'P1', Main_WBS_ID: 'M1' }],
+    [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', Planned_Progress: 55 }],
+    [],
+    { mainWeightById: { M1: 1 }, subWeightById: { A1: 1 }, subProgressById: { A1: 35 },
+      activityWeightById: {}, activityProgressById: {}, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] }
+  );
+  assert.equal(result.available, true);
+  assert.equal(result.overallActual, 35);
+  assert.equal(result.overallPlanned, 55);
+});
+
 test('schema-v3 manifest adds exactly seven fields without replacing existing field names', () => {
   assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 3/);
   assert.match(schemaSource, /"Rollup_Weight_Basis"/);
