@@ -513,7 +513,7 @@ function getWbsProgressWeight_(item, isActivity, method) {
 function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities) {
   const method = normalizeProgressMethod_(project && project.Progress_Method);
   const rollupBasis = getProjectRollupWeightBasis_(project);
-  const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && useManualWeights);
+  const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
   const weightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights' : method;
   const validation = validateTaskParentChain_(
     String(project && project.Project_ID || '').trim(),
@@ -545,9 +545,9 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const basisTotal = mains.reduce(function (sum, item) { return sum + getWbsProgressWeight_(item, false, weightMethod); }, 0);
   mains.forEach(function (main) {
     const mainId = String(main.Main_WBS_ID || '').trim();
-    const mainWeight = method === 'Manually Approved WBS Weights'
+    const mainWeight = useManualWeights
       ? Math.max(0, Number(main.WBS_Weight) || 0)
-      : (basisTotal > 0 ? getWbsProgressWeight_(main, false, method) / basisTotal * 100 : 0);
+      : (basisTotal > 0 ? getWbsProgressWeight_(main, false, weightMethod) / basisTotal * 100 : 0);
     mainWeightById[mainId] = mainWeight;
 
     const childSubs = subs.filter(function (sub) { return String(sub.Parent_Main_WBS_ID || '').trim() === mainId; });
@@ -555,15 +555,15 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     const peers = childSubs.map(function (item) { return { item: item, isActivity: false }; })
       .concat(directTasks.map(function (item) { return { item: item, isActivity: true }; }));
     const peerTotal = peers.reduce(function (sum, peer) {
-      return sum + (method === 'Manually Approved WBS Weights'
+      return sum + (useManualWeights
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
         : getWbsProgressWeight_(peer.item, peer.isActivity, weightMethod));
     }, 0);
     peers.forEach(function (peer) {
-      const rawWeight = method === 'Manually Approved WBS Weights'
+      const rawWeight = useManualWeights
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
-        : getWbsProgressWeight_(peer.item, peer.isActivity, method);
-      const share = method === 'Manually Approved WBS Weights'
+        : getWbsProgressWeight_(peer.item, peer.isActivity, weightMethod);
+      const share = useManualWeights
         ? rawWeight / 100
         : (peerTotal > 0 ? rawWeight / peerTotal : 0);
       const assigned = mainWeight * share;
@@ -572,16 +572,16 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
         subWeightById[subId] = assigned;
         const childTasks = tasksBySubId[subId] || [];
         const taskTotal = childTasks.reduce(function (sum, task) {
-          return sum + (method === 'Manually Approved WBS Weights'
+          return sum + (useManualWeights
             ? Math.max(0, Number(task.Activity_Weight) || 0)
             : getWbsProgressWeight_(task, true, weightMethod));
         }, 0);
         childTasks.forEach(function (task) {
           const taskId = String(task.Activity_ID || '').trim();
-          const taskWeight = method === 'Manually Approved WBS Weights'
+          const taskWeight = useManualWeights
             ? Math.max(0, Number(task.Activity_Weight) || 0)
-            : getWbsProgressWeight_(task, true, method);
-          const taskShare = method === 'Manually Approved WBS Weights'
+            : getWbsProgressWeight_(task, true, weightMethod);
+          const taskShare = useManualWeights
             ? taskWeight / 100
             : (taskTotal > 0 ? taskWeight / taskTotal : 0);
           activityWeightById[taskId] = assigned * taskShare;
@@ -768,7 +768,7 @@ function recalculateProjectProgressEngine_(projectId) {
   // with direct activities also allowed under Main WBS.
   const method = normalizeProgressMethod_(project.Progress_Method);
   const rollupBasis = getProjectRollupWeightBasis_(project);
-  const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && useManualWeights);
+  const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
   const weightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights' : method;
 
   const parentValidation = validateTaskParentChain_(
