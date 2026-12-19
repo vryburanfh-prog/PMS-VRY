@@ -6289,15 +6289,44 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
   } else {
     moduleName = 'Projects';
     auditContext = assertPermission_('Projects', 'view', pid || null);
+    assertPermission_('WBS_Schedule', 'view', pid || null);
     const p = auditContext.permissions['Projects'] || {};
     if (!isPhase12AdminCtx_(auditContext) && p.export === false) {
       throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     }
     const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
+    const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
+    const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
+    const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
     rows = allProjs.filter(r => {
       const pKey = String(r.Project_ID || '').trim();
       if (!pKey) return false;
       return auditContext.isGlobalViewer || auditContext.assignedProjectIds.includes(pKey);
+    }).map(function(project) {
+      const projectId = String(project.Project_ID || '').trim();
+      try {
+        const mains = mainRows.filter(function(row) { return String(row.Project_ID || '').trim() === projectId && !isTruthySheetFlag_(row.Is_Archived); });
+        const activities = activityRows.filter(function(row) { return String(row.Project_ID || '').trim() === projectId && !isTruthySheetFlag_(row.Is_Archived); });
+        const tasks = taskRows.filter(function(row) { return String(row.Project_ID || '').trim() === projectId && !isTruthySheetFlag_(row.Is_Archived); });
+        const projection = buildProjectWbsProgressProjection_(project, mains, activities, tasks);
+        const summary = calculateProjectProgressSummaryFromProjection_(project, mains, activities, tasks, projection);
+        if (!summary.available) throw new Error(summary.reason || 'Project WBS progress unavailable.');
+        return Object.assign({}, project, {
+          Effective_Overall_Planned_Progress: summary.overallPlanned,
+          Effective_Overall_Actual_Progress: summary.overallActual,
+          Rollup_Weight_Basis: summary.rollupWeightBasis,
+          Progress_Data_Quality: summary.orphanTaskCount ? 'DEGRADED' : 'VALID',
+          Progress_Unavailable_Reason: ''
+        });
+      } catch (error) {
+        return Object.assign({}, project, {
+          Effective_Overall_Planned_Progress: '',
+          Effective_Overall_Actual_Progress: '',
+          Rollup_Weight_Basis: getProjectRollupWeightBasis_(project),
+          Progress_Data_Quality: 'UNAVAILABLE',
+          Progress_Unavailable_Reason: String(error && error.message || error)
+        });
+      }
     });
     filename = 'portfolio_projects_summary.csv';
     auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditReason = 'Exported portfolio projects CSV';
