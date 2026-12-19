@@ -750,3 +750,103 @@ The checklist is prepared, not executed. It does not authorize production deploy
 - Repository controls at closeout: active branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD before this documentation closeout `02f27c7bc318963ea13596b19d7d0dacd42661e0`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison before closeout **663 ahead / 0 behind**. The latest 11 commits since the WBS-LEAF-05 test SHA were documentation/checklist changes only. Keep the same single branch; protect `main`.
 
 **Next stage:** no further planned source work packages remain. Wait for the user's final-stage operational acceptance results. When results are provided, record Pass/Fail/Blocked/Not Tested with evidence, triage only confirmed defects, and obtain separate explicit authorization before any release, deployment, live-data operation or merge.
+
+
+---
+
+# CURRENT AUTHORITATIVE CONTINUATION — Structural Integrity & Project Controls Standardization Programme
+
+Continue PMS-VRY in repository https://github.com/vryburanfh-prog/PMS-VRY.
+
+**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`. This is the existing UX/UI modernization branch. Do not create or switch to another development branch. Do not merge into or modify `main`.
+
+## User-approved scope decisions
+
+- **Strict structural hardening only. No feature additions.**
+- **Google Sheets: complete audit first.** Schema/header/column changes are prohibited unless WP-SI02 supplies field-level evidence, impact and migration/rollback plan and the user gives separate explicit approval.
+- Maintain zero-cost tooling and dependencies. No paid services, hosting, subscriptions, billing changes or infrastructure.
+- No deployment, production/live Sheets mutation, account/role changes, destructive tests or production-data rollback.
+- User reserves browser acceptance, actual Apps Script runtime verification, live Google Sheets integration, identity/role checks and end-to-end acceptance for the final stage. Keep these Not Tested/Pending until the user performs them.
+
+## Mandatory preflight before every continuation/development step
+
+1. Read the complete current `DEVELOPMENT_STATUS.md`.
+2. Read the complete current `UX_UI_MODERNIZATION.md`.
+3. Read `ROADMAP.md`, `SESSION_HANDOFF.md`, this prompt, `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md`, and relevant WBS source/contract documents.
+4. Verify the actual branch, latest HEAD SHA and commit date, complete available branch list (paginate until no cursor), and comparison with `main`. Do not rely on SHAs or branch counts in historical notes.
+5. Inspect all current relevant source files and their callers/readers/writers before making any change.
+6. Reconcile with the latest authoritative checkpoint in `DEVELOPMENT_STATUS.md` and the final handoff section. Historical notes are evidence, not current instructions.
+
+Repeat the mandatory document reread and branch/HEAD check before the next substantive development increment. Update all tracking/handoff documents after each substantive session.
+
+## Programme objective
+
+Create one reliable structural contract across WBS, scheduling, Gantt, progress calculations, Progress Logs, reporting, UI/UX and the Google Sheets schema. Remove neither fields nor records merely because they appear excessive. Determine each field's purpose and usage from evidence; identify gaps, duplication, stale parallel logic and ambiguous ownership. Make only the smallest justified corrections within strict structural-hardening scope.
+
+Preserve:
+- Project → Module → Activity → Task and existing direct Module→Task compatibility.
+- Activity with zero active Tasks is the executable progress-owning leaf; with active Tasks, its progress is Task-derived.
+- Existing IDs, records, headers, history, API contracts, role ceilings, project scope, audit behavior, weighting methods, fallbacks, status semantics and user workflows.
+- Manually Approved WBS Weights without auto-normalization; existing Duration-Based and Quantity-Based behavior unless a proven inconsistency requires a separately approved correction.
+- Progress Logs as evidence/history; review/approval distinct from application; repeated application controlled/idempotent.
+- Gantt as a representation of authoritative schedule records, not a second calculation engine.
+
+Do not add new features, dashboards, reports, modules, hierarchy levels, columns or fields. Do not regenerate Activity IDs. Do not silently change calculation rules, statuses or permission ceilings. Do not claim transaction guarantees that Apps Script/Sheets do not provide.
+
+## Fixed work packages — execute sequentially
+
+| ID | Work package | Current status |
+|---|---|---|
+| WP-SI01 | System Architecture & Source-of-Truth Audit | **Next — Not Started** |
+| WP-SI02 | WBS & Database Structural Integrity | Not Started |
+| WP-SI03 | Scheduling & Gantt Standardization | Not Started |
+| WP-SI04 | Progress Measurement & Calculation Governance | Not Started |
+| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started |
+| WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started |
+
+These six packages are fixed. Do not add WP-SI07, split work merely to extend the programme, or reopen WP-UX01 through WP-UX06. The WBS-LEAF-01 through WBS-LEAF-06 source-level workstream is closed; do not reopen it unless WP-SI01 identifies a confirmed critical/high-severity structural defect that must be dispositioned within the approved scope.
+
+### WP-SI01 — immediate next action
+
+Perform a source-only, end-to-end system-of-record audit:
+- Map physical sheets/tabs, configuration, headers, field builders, schema checks/migrations and compatibility code.
+- Map every authoritative record owner and all API/function readers and writers.
+- Trace WBS parent-child relationships, IDs, active/archive/restore/reparent/delete paths and direct Module→Task compatibility.
+- Trace planned/actual progress, weighting, duration/quantity/manual methods, fallbacks, rounding, status and roll-up callers.
+- Trace schedule dates, durations, dependencies, Gantt rows/edits and baseline/forecast/actual meanings.
+- Trace Progress Log submission, approval, rejection, application, audit history and idempotency.
+- Trace Project Overview, portfolio, dashboard, reports, exports and UI field consumers.
+- Reconcile conflicting documentation/status entries; preserve historical notes and mark one current authoritative status.
+- Produce source-of-truth matrix, reader/writer matrix, calculation/data-flow map, mutation-path map, confirmed defect register and uncertain-item register.
+
+Do not edit application source or schema during the initial audit. If a source defect is confirmed, document its smallest safe correction and affected contracts; do not implement until the evidence and change boundary are recorded.
+
+## Field classification required in WP-SI02
+
+Classify every in-scope header/field as one of:
+- Essential
+- Operational
+- Derived
+- Historical
+- Compatibility
+- Redundant
+- Unused
+- Uncertain
+
+For each record the type, requiredness, blank/default behavior, authoritative owner, writers, readers, validation, calculation role, API/UI/report consumers and history/compatibility risk. Unused is not a deletion instruction; uncertain means retain and investigate. Do not inspect or mutate live production rows.
+
+## Evidence, testing and change control
+
+For each package: baseline → evidence → findings → target contract → minimal approved correction (if any) → zero-cost tests → regression results → limitations → updated documents. Distinguish static source checks, unit/regression checks, browser tests, Apps Script runtime tests and live Sheets tests. Never describe one as another.
+
+For a schema candidate, stop and submit the complete evidence/impact/migration/rollback proposal for user approval. No explicit approval means no schema change.
+
+At session end update `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md` and this prompt with actual branch/HEAD, work package status, files changed, commit, tests/results, limitations, risks and one concrete next action.
+
+## Prior acceptance boundary
+
+WP-UX01–WP-UX06 remain complete at source-level scope and frozen. WBS-LEAF-01–06 remain complete at source-level scope. The recorded final WBS-LEAF regression result is 93 passed / 0 failed / 0 skipped (Actions run 50425550417, checkout SHA `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`). These results do not establish operational acceptance.
+
+Browser rendering, keyboard/assistive technology, responsive/mobile device, actual Apps Script runtime, live Google Sheets, Google identity/roles/project assignments and end-to-end acceptance remain **Not Tested / Pending User Acceptance**. Do not request interim acceptance; the user reserved these checks for the final stage.
+
+**Start with WP-SI01 only. Do not change the approved plan or scope.**
