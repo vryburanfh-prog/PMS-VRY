@@ -321,8 +321,8 @@ test('global viewers do not bypass source permissions, while fully authorized gl
 test('Overview and Gantt retain their primary-module permission gates while sharing WBS diagnostics', () => {
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
   const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
-  assert.match(overview, /assertPageAccess_\('Project_Overview'\)/);
-  assert.match(overview, /assertPermission_\('WBS_Schedule', 'view'/);
+  assert.match(overview, /assertPermission_\('Projects', 'view'/);
+  assert.match(overview, /assertCompositeSourcePermissions_\(ctx, \[.*'WBS_Schedule'/);
   assert.match(overview, /validateTaskParentChain_/);
   assert.match(gantt, /assertPermission_\('Gantt_Chart', 'view'/);
   assert.match(gantt, /buildProjectWbsProgressProjection_/);
