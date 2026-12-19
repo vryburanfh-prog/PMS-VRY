@@ -6139,8 +6139,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   const sources = [
     {
       kind: 'Activity', label: 'Activity', rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
-      idField: 'Sub_WBS_ID', titleField: 'Activity_Name',
-      dateEvents: [{ field: 'Forecast_Finish_Date', type: 'Forecast Finish' }, { field: 'Baseline_Finish_Date', type: 'Baseline Finish', fallback: true }],
+      idField: 'Sub_WBS_ID', titleField: 'Task_Name',
+      dateEvents: [{ field: 'Baseline_Finish_Date', type: 'Baseline Finish' }],
       actualField: 'Actual_Finish_Date', statusField: 'Status'
     },
     {
@@ -6157,7 +6157,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     },
     {
       kind: 'Deliverables', label: 'Deliverable', rows: safePhase15Rows_(resolvePhase15TabName_('deliverables')),
-      idField: 'Deliverable_ID', titleField: 'Deliverable_Name',
+      idField: 'Deliverable_ID', titleField: 'Deliverable_Description',
       dateEvents: [
         { field: 'Internal_Submission_Date', type: 'Internal Submission' },
         { field: 'Client_Submission_Date', type: 'Client Submission' }
