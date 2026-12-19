@@ -2051,3 +2051,17 @@ Next: obtain explicit approval for the seven proposed fields and compatibility r
 ### Schema v3 restore compatibility detail
 
 The seven-field proposal now explicitly defines schema v2 (28 tabs / 421 ordered fields) to schema v3 (28 tabs / 428 ordered fields). All seven fields are appended to existing header arrays. Restore preview must accept only exact schema-v2 or schema-v3 source manifests, map v2 rows by header name with blank defaults for the seven new fields, keep the v3 destination strict, and block mixed/unknown/reordered schemas. The existing migration helper's Drive backup side effect must never be executed against live data in this workstream. Regression coverage is in-memory only.
+
+## Latest session handoff — 2026-12-20
+
+**Current programme:** WP-SI03 — Scheduling, Gantt & Integrated Project Controls — In Progress. WP-SI01 and WP-SI02 are closed; WP-UX01–06 and WBS-LEAF-01–06 remain closed/frozen.
+
+**Approval:** The programme owner approved `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` on 2026-12-20. Do not ask for this approval again. The seven-field schema/API contract is implemented at source level.
+
+**Implementation:** schema v3 (28 tabs / 428 ordered fields); additive migration; exact schema-v2→v3 restore mapping; method-specific Activity/Task measurement; evidence-backed Progress Updates; separate roll-up weight basis; technical/manual weight validation; approval-controlled weight revisions and baseline capture; effective progress in Project Overview/WBS/Gantt/Progress Log/Client Presentation. LOE disabled; full EVM deferred until WBS-linked time-phased PV/EV/AC exists. No live migration or restore was executed.
+
+**Regression evidence:** WBS Leaf 98/98 run 50514767429; WBS Consumer Parity 106/106 run 50514767423; WP-SI01 Consolidated 236/236 run 50514767413; WP-SI02 Source Integrity 126/126 run 50514566768; WP-SI03 Progress Measurement 9/9 run 50514753806; DB Import Preflight 17/17 run 50514359967; DB Schema 49/49 run 50514360011; Project Progress/Presentation 36/36 run 50514360014; Weekly Report 7/7 run 50514359962; Composite Permission 16/16 run 50514359992; Dependency/Archive 9/9 run 50514360076. All passed as dependency-free source tests. No live Apps Script runtime/browser/identity acceptance.
+
+**Next actions:** complete raw/stale progress consumer audit across remaining reports/exports/portfolio/PMO; review policy and WBS-weight baseline revision failure paths; verify test harnesses for all changed APIs; run the complete relevant regression set after the last source edit; update the SI03 exit audit. Do not close WP-SI03 until these steps are complete.
+
+**Operating boundary:** same single branch `pms-modernization/workspace-actions-and-compact-forms`; zero-cost; no merge/deployment, paid services, live Sheets/Drive, live triggers/email or destructive tests. WP-SI04 remains blocked.
