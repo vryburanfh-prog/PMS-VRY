@@ -962,3 +962,11 @@ Database Schema Regression run #23 (ID `50433255326`) at `827be5896d39b92aa4c086
 - WP-SI01 remains blocked from closure by the critical Phase 10 Procurement/Financial persistence/identity mismatch and high-priority Project progress second-writer, Alert Thresholds permission and Weekly Report payload/read defects, plus unresolved lifecycle/recovery decisions.
 - Progress Log approval/application/roll-up and Gantt/baseline/dependency source maps are documented. No source/schema changes, live data operation or new CI run occurred in the latest documentation-only continuation.
 - Next: complete all-consumer reader/writer/permission and report/export/snapshot trace; finalize calculation/data-flow and mutation/recovery maps; resolve or disposition all SI-D/SI-U items; then record explicit WP-SI01 exit. Do not start WP-SI02 before formal closure.
+
+## Latest continuation checkpoint — 2026-12-19 06:12 UTC
+
+- Latest verified commit: `c19acbb9dccde9f0c5552b8f9ce1486cf5e137c0`.
+- Branch comparison: approved branch is **861 ahead / 0 behind** main `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. Paginated branch discovery returned only main and the approved branch.
+- Defect register now includes **SI-D01–SI-D10**. New SI-D10 records Quantity-Based Task progress display divergence: server roll-up derives actual progress from quantities, but Project Overview and Gantt display the unchanged stored Task Actual_Progress; Project Overview also omits the engine's minimum weight fallback for zero-basis rows.
+- Consolidated register: `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`.
+- WP-SI01 remains In Progress and not ready to close. No application source/schema changes, CI run, live Sheet, runtime, import/reset, deployment, merge or production mutation in this documentation-only continuation.
