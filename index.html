@@ -640,20 +640,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div>
               <label for="p-method" class="block font-semibold text-slate-600 mb-1">Progress Weighting Method</label>
               <select id="p-method" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="Approved Task Weights">Approved Task Weights</option>
+                <option value="Approved Activity Weights">Approved Activity Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
             </div>
 
-            <div>
-              <label for="p-planned" class="block font-semibold text-slate-600 mb-1">Planned Progress (%)</label>
-              <input type="number" step="0.01" min="0" max="100" id="p-planned" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
-            </div>
-            <div>
-              <label for="p-actual" class="block font-semibold text-slate-600 mb-1">Actual Progress (%)</label>
-              <input type="number" step="0.01" min="0" max="100" id="p-actual" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+            <div class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              Overall planned and actual progress are calculated from the approved WBS. Update schedule activities or approved progress records; these project-level values are read-only.
             </div>
             <div>
               <label for="p-status" class="block font-semibold text-slate-600 mb-1">Project Status</label>
@@ -1385,7 +1380,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         data: { labels: ['Actual output', 'Remaining to 100%'], datasets: [{ data: [actual, 100 - actual], backgroundColor: ['#4f46e5', '#e8edf4'], borderWidth: 0, hoverOffset: 3 }] },
         options: { maintainAspectRatio: false, responsive: true, cutout: '76%', layout: { padding: 8 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 18 } }, tooltip: { callbacks: { label: c => c.label + ': ' + Number(c.raw || 0).toFixed(1) + '%' } } } }
       });
-      const method = String(p.Progress_Method || 'Approved Task Weights');
+      const method = String(p.Progress_Method || 'Approved Activity Weights');
       const manualMode = method === 'Manually Approved WBS Weights';
       const earnedRows = getOverviewWeightedRows_('ALL_MAIN');
       const earnedTotal = Math.max(0, Math.min(100, earnedRows.reduce((sum, row) => sum + (Number(row.earned) || 0), 0)));
@@ -1401,7 +1396,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const activities = data.activities || [];
       const byId = new Map(main.map(x => [String(x.id), x]));
       const subById = new Map(subs.map(x => [String(x.id), x]));
-      const method = String((data.project || {}).Progress_Method || 'Approved Task Weights');
+      const method = String((data.project || {}).Progress_Method || 'Approved Activity Weights');
       const basis = (item, isActivity) => {
         if (method === 'Quantity-Based Accomplishment') return Math.max(0, Number(item.targetQuantity ?? item.Target_Quantity) || 0);
         if (method === 'Duration-Based Weighting') return Math.max(0, Number(item.baselineDuration ?? item.Baseline_Duration) || 0);
@@ -2448,7 +2443,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div id="gantt-rollup-controls" class="flex flex-wrap items-center gap-2">
               <label class="font-semibold text-slate-700">Weighting Method:</label>
               <select id="gantt-weight-method" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="Approved Task Weights">Approved Task Weights</option>
+                <option value="Approved Activity Weights">Approved Activity Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
@@ -2790,7 +2785,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       // Any remaining unlinked activities
       activities.forEach(a => { if (!usedActIds.has(a.Activity_ID)) rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor)); });
 
-      const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Task Weights');
+      const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Activity Weights');
       const mainById = new Map(mainWbs.map(m => [String(m.Main_WBS_ID), m]));
       const subById = new Map(subWbs.map(s => [String(s.Sub_WBS_ID), s]));
       const basis = (item, isActivity) => {
@@ -3295,9 +3290,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
-      document.getElementById('p-method').value = p.Progress_Method || 'Approved Task Weights';
-      document.getElementById('p-planned').value = p.Overall_Planned_Progress || 0;
-      document.getElementById('p-actual').value = p.Overall_Actual_Progress || 0;
+      document.getElementById('p-method').value = p.Progress_Method || 'Approved Activity Weights';
       document.getElementById('p-status').value = p.Project_Status || 'Planning';
       document.getElementById('p-health').value = p.Project_Health || 'On Track';
       document.getElementById('p-priority').value = p.Priority || 'Medium';
@@ -3350,8 +3343,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Forecast_Completion_Date: document.getElementById('p-f-end').value,
         Actual_Completion_Date: document.getElementById('p-a-end').value,
         Progress_Method: document.getElementById('p-method').value,
-        Overall_Planned_Progress: document.getElementById('p-planned').value,
-        Overall_Actual_Progress: document.getElementById('p-actual').value,
         Project_Status: document.getElementById('p-status').value,
         Project_Health: document.getElementById('p-health').value,
         Priority: document.getElementById('p-priority').value,
