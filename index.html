@@ -2645,9 +2645,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!container) return;
 
       const { mainWbs, subWbs, activities, dependencies, baselines } = APP_STATE.ganttData;
-      const progressIntegrity = APP_STATE.ganttData.progressIntegrity || { orphanTaskCount: 0, orphanTasks: [] };
+      const progressIntegrity = {
+        orphanTaskCount: Number(APP_STATE.ganttData.orphanTaskCount || 0),
+        orphanTasks: APP_STATE.ganttData.orphanTasks || []
+      };
       const validActivities = (activities || []).filter(activity => !activity.Is_Orphan);
-      const orphanActivities = (activities || []).filter(activity => activity.Is_Orphan);
+      const orphanActivities = progressIntegrity.orphanTasks;
       const integrityWarningHtml = Number(progressIntegrity.orphanTaskCount || 0) > 0
         ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(progressIntegrity.orphanTaskCount)} Task(s) excluded from progress</div><p class="mt-1 text-[11px]">Invalid parent references are not treated as direct Module Tasks and have zero assigned/earned weight. No automatic repair was performed.</p><ul class="mt-2 space-y-1">${(progressIntegrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>`
         : '';
@@ -2738,14 +2741,22 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       validActivities.forEach(a => { if (!usedActIds.has(a.Activity_ID)) rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor)); });
 
       orphanActivities.forEach(a => {
-        const orphanRow = buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor);
-        orphanRow.type = 'ORPHAN';
-        orphanRow.isOrphan = true;
-        orphanRow.assignedWeight = 0;
-        orphanRow.earnedWeight = 0;
-        orphanRow.equivalentProgress = Number(a.Effective_Actual_Progress ?? a.Actual_Progress) || 0;
-        orphanRow.orphanReason = a.Orphan_Reason || 'Invalid parent chain';
-        rows.push(orphanRow);
+        rows.push({
+          type: 'ORPHAN',
+          id: a.Activity_ID,
+          label: a.Activity_Name || 'Unnamed Task',
+          bStart: baselineLookup[a.Activity_ID]?.start || a.Baseline_Start_Date || '',
+          bEnd: baselineLookup[a.Activity_ID]?.end || a.Baseline_Finish_Date || '',
+          fStart: a.Actual_Start_Date || a.Forecast_Start_Date || a.Baseline_Start_Date || '',
+          fEnd: a.Actual_Finish_Date || a.Forecast_Finish_Date || a.Baseline_Finish_Date || '',
+          actualPct: Number(a.Effective_Actual_Progress ?? a.Actual_Progress) || 0,
+          assignedWeight: 0,
+          status: a.Status || 'Orphan',
+          isCritical: false,
+          isOrphan: true,
+          orphanReason: a.Orphan_Reason || 'Invalid parent chain',
+          depText: ''
+        });
       });
 
       rows.forEach(r => {
