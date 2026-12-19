@@ -255,6 +255,11 @@ test('audit failures before and after table mutation are distinguished', () => {
   assert.ok(beforeMutation.result.backupId);
   assert.equal(beforeMutation.events.some(e => e.startsWith('clear:') || e.startsWith('write:')), false);
 
+  const tableStart = runImportFixture({ failAudit: 'DATABASE_IMPORT_TABLE_STARTED' });
+  assert.equal(tableStart.result.uncertain, false);
+  assert.equal(tableStart.result.attemptedTab, 'Users');
+  assert.equal(tableStart.events.some(e => e.startsWith('clear:') || e.startsWith('write:')), false);
+
   const afterMutation = runImportFixture({ failAudit: 'DATABASE_IMPORT_TABLE_COMPLETED' });
   assert.equal(afterMutation.result.uncertain, true);
   assert.equal(afterMutation.result.attemptedTab, 'Users');
