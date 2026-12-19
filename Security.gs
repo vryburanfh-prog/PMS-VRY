@@ -557,9 +557,7 @@ function assertAdministrator_(ctx) {
 function assertProjectAssignment_(ctx, projectId) {
   const pid = String(projectId || '').trim();
   if (!pid) throw new Error('Project_ID is required for this operation.');
-  // Client presentation is an external-disclosure action: even Administrators
-  // require an explicit Role_Permissions grant for this dedicated module.
-  if (ctx.isAdmin && moduleKey !== 'Client_Presentation_Export') return ctx;
+  if (ctx.isAdmin) return ctx;
   if (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1) {
     throw new Error('Project access denied: you are not assigned to this project.');
   }
@@ -593,7 +591,9 @@ function assertPermission_(moduleName, action, projectId) {
   const moduleKey = aliases[requestedModule] || requestedModule;
   const actionKey = String(action || '').trim().toLowerCase();
   if (!moduleKey || PERMISSION_ACTIONS_.indexOf(actionKey) === -1) throw new Error('Invalid permission request.');
-  if (ctx.isAdmin) return ctx;
+  // Client presentation is an external-disclosure action: even Administrators
+  // require an explicit Role_Permissions grant for this dedicated module.
+  if (ctx.isAdmin && moduleKey !== 'Client_Presentation_Export') return ctx;
 
   const modPerms = ctx.permissions && (ctx.permissions[moduleKey] || ctx.permissions[requestedModule]);
   if (!modPerms || modPerms[actionKey] !== true) {
