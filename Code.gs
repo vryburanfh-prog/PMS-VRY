@@ -3841,11 +3841,10 @@ function getPhase10StorageContract_(kind) {
 function getPhase10WriteCompatibility_(kind) {
   const contract = getPhase10StorageContract_(kind);
   const required = kind === 'financials'
-    ? ['Financial_ID', 'Project_ID', 'Cost_Category', 'Main_WBS_ID', 'Line_Item_Description',
-       'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks']
-    : ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description',
-       'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Expected_Delivery_Date',
-       'Delivery_Status', 'Remarks'];
+    ? ['Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
+       'Committed_Amount', 'Actual_Spend', 'Financial_Status']
+    : ['Procurement_ID', 'Project_ID', 'PO_Or_Reference', 'Item_Description',
+       'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Delivery_Status'];
   const unsupported = required.filter(field =>
     contract.headers.indexOf(field) < 0 &&
     !(contract.aliases[field] || []).some(alias => contract.headers.indexOf(alias) >= 0)
