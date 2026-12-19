@@ -2721,3 +2721,31 @@ This correction supersedes any immediately preceding checkpoint text that says t
 8. consolidated source-level regression
 
 The remaining findings are SI-D04, SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12: **6 total — 0 Critical, 1 High, 5 Medium, 0 Low**. SI-D04 is High; SI-D05–SI-D08 and SI-D12 are Medium. Do not start SI-D05–SI-D08 until SI-D04 is completed. WP-SI01 remains In Progress; live/runtime acceptance remains excluded.
+
+## Structural Integrity checkpoint — SI-D04 source-level closeout (2026-12-19 09:50 UTC)
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Approved branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Current documentation HEAD at verification:** `0935e9e338a8a5fae750176f4c28220821957098`  
+**Source/test checkpoint:** `dd8c2ecb9503b9a5b16333406ba0b01ed81688ea`  
+**Main:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Branch comparison at verification:** 1,193 ahead / 0 behind; only two remote branches; no open PR.
+
+### Source-level dispositions
+SI-D01, SI-D02, SI-D03, SI-D04, SI-D09, SI-D10, SI-D11 and SI-D13 are source-level implementation complete. SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12 remain open.
+
+### SI-D04 outcome
+Weekly Reports now use canonical fields for writes and UI consumers, with a canonical-first dual-read adapter for historical aliases. Project Overview narratives, edit/list/display, print and CSV export use normalized canonical fields. No physical headers or historical records were changed.
+
+### Passing CI evidence at source/test checkpoint
+- Weekly Report Contract Regression #5: 5 passed, 0 failed.
+- WBS Leaf Regression #189: 95 passed, 0 failed.
+- WBS Consumer Parity Regression #8: 102 passed, 0 failed.
+- Project Progress Integrity Regression #33: 11 passed, 0 failed.
+- Database Schema Regression #109: 48 passed, 0 failed.
+- Composite Permission Regression #27: 15 passed, 0 failed.
+
+### Remaining findings and next work
+5 SI-D findings remain: 0 Critical, 0 High, 5 Medium, 0 Low — SI-D05, SI-D06, SI-D07, SI-D08 and SI-D12. **Next:** SI-D05 and SI-D06 together, following Section 4, step 5 of the approved recovery plan. Do not bundle SI-D07/SI-D08 into this slice. WP-SI01 remains In Progress.
+
+No live Google Sheets inspection/mutation, Apps Script runtime/browser acceptance, schema migration, production role change, deployment, merge, paid service or destructive test occurred.
