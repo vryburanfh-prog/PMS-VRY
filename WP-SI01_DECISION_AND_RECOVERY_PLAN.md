@@ -431,3 +431,23 @@ Regression evidence: Project Progress Integrity 16/16; Composite Permission 16/1
 
 **Remaining:** SI-D08 only (Medium). Its SI-D01 dependency is resolved; committed-cost aggregation remains unimplemented. Next: SI-D08, followed by consolidated source-level regression. WP-SI01 remains In Progress; live acceptance is still reserved for the user.
 
+## 15. SI-D08 source-level closeout — 2026-12-19
+
+SI-D08 is **Source-level implementation complete**. Evidence: `WP-SI01_SI-D08_COMMITTED_COST_AGGREGATION.md`.
+
+The shared `summarizePhase10CommittedAmounts_` helper now reads only Financial_Monitoring records and supports canonical `Committed_Amount` plus the SI-D01-approved legacy physical alias `Committed_Cost`. Missing fields, alias conflicts, nonnumeric values and denied Financial_Monitoring.view return unavailable/null; valid zero remains zero. Executive project/portfolio summaries, the Phase 10 Financial API, PMO Digest and snapshot consumers use the same committed-value contract. Procurement values are not used as a substitute.
+
+PMO snapshots preserve null/unavailable rather than coercing it to zero; the UI labels unavailable values and shows archived Total_Committed. No schema/header or historical snapshot migration occurred.
+
+**WP-SI01 Consolidated Source Regression #1:** 215 passed, 0 failed (run 50479434574; tested commit `0ae095d76ed2ee71c57766631781115e2c542b72`).
+
+## 16. WP-SI01 exit-gate audit — 2026-12-19
+
+All SI-D01–SI-D13 source-level findings are complete; SI-D14 is closed as the Task permission-key mismatch. No open source-level SI-D finding remains.
+
+The formal WP-SI01 exit checklist is tracked in `WP-SI01_EXIT_GATE_AUDIT.md`. Two evidence items remain partial:
+1. The 28-tab inventory identifies principal APIs but does not yet claim a complete dynamic reader/writer/consumer call graph.
+2. Progress Log apply and user multi-tab operator recovery need a concise crosswalk of audit markers, uncertain states and safe retry/no-retry rules.
+
+The final WP-SI01 exit decision is therefore **Pending**. WP-SI01 remains In Progress and WP-SI02 remains Not Started. Complete those exit-gate items or obtain explicit approval for their documented residual uncertainties, then record the final decision. No live Sheets/runtime/browser/identity acceptance is included.
+
