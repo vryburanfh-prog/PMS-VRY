@@ -55,3 +55,38 @@ This is not a live Google Sheets, Apps Script runtime, browser, identity or prod
 ## 5. Next action
 
 Complete a static source-only reader/writer/consumer call-graph crosswalk for all 28 source-owned tabs and a concise recovery procedure crosswalk for Progress Log apply and user multi-tab operations. Then re-run the consolidated source regression if any source/test changes occur, update this checklist, and record the WP-SI01 source-level exit decision. Do not start WP-SI02 before that decision.
+
+## Final WP-SI01 source-level exit decision — 2026-12-19
+
+**Decision: WP-SI01 source-level exit approved and complete.** This decision closes the source-only audit/implementation package. It does not claim live operational acceptance.
+
+| Exit item | Final status | Evidence |
+|---:|---|---|
+| 1. Source-owned tab reader/writer/consumer inventory and external/manual-use uncertainties | **Complete at static source level** | `WP-SI01_SOURCE_TAB_CONSUMER_CROSSWALK.md` covers all 28 source-owned tabs, dynamic resolver paths, generic persistence, UI consumers and explicit workbook-only/external uncertainties. |
+| 2. SI-D01–SI-D13 owner/disposition/dependency/severity/approval boundaries | **Complete at source level** | Current disposition table in `WP-SI01_SOURCE_OF_TRUTH_AND_DEFECT_REGISTER.md`; SI-D14 closed as the Task permission-key mismatch. |
+| 3. Procurement, Financial and Weekly Report canonical field/identity proposals | **Complete at source level** | SI-D01 and SI-D04 canonical mapping evidence; SI-D08 committed alias/aggregation evidence. |
+| 4. Progress ownership, method enum, quantity-derived display and orphan treatment | **Complete at source level** | SI-D02, SI-D09, SI-D10 and SI-D11 evidence. |
+| 5. Composite endpoint permission matrix | **Complete at source level** | Approved matrix and SI-D13 implementation; default-deny external presentation entitlement remains deliberate. |
+| 6. Mutation/recovery procedures | **Complete at source level** | `WP-SI01_MUTATION_RECOVERY_CROSSWALK.md` covers Progress Log save/review/apply, User Admin multi-tab operations, and references dependency, archive/reparent, import and snapshot recovery procedures. |
+| 7. Schema-v2 CI evidence | **Complete** | Consolidated Source Regression #2: 223 passed, 0 failed. |
+| 8. User approval for decisions and boundaries | **Complete** | User-approved `WP-SI01_DECISION_AND_RECOVERY_PLAN.md`; explicit exclusions preserved. |
+| 9. Final exit decision | **Complete** | This record. |
+
+### Final source/test evidence
+
+- Consolidated workflow run: `50480503649`.
+- Tested commit: `ee23be38ca7f38dc4f7202e514891170be8fdb58`.
+- Result: **223 passed, 0 failed** across all 10 test files.
+- The run includes the User Admin Mutation Integrity suite: shared lock release, all five multi-tab mutation wrappers, last active trusted Administrator deletion/deactivation/demotion guards, and Code.gs syntax.
+
+### Final disposition
+
+- SI-D01–SI-D13: Source-level implementation complete.
+- SI-D14: Closed as the Task permission-key mismatch.
+- Open source-level SI-D findings: **0**.
+- WP-SI01: **Complete at source level**.
+- Runtime/browser/identity/live Sheets/restore/production acceptance: **Pending User Acceptance**, explicitly not included in this exit.
+- WP-SI02: eligible to start under the fixed six-package sequence; no schema change is authorized by this exit.
+
+Residual operational uncertainties (actual live headers/rows, external workbook-only consumers, live Role_Permissions, Start Fresh ancillary policy, manual spreadsheet edits and production behavior) remain documented and are not treated as passed. They do not prevent the source-level exit because no live/schema mutation is authorized in this package; any schema proposal remains separately gated by explicit approval.
+
