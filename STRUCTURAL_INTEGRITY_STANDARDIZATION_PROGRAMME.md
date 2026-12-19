@@ -461,3 +461,9 @@ SI-D12 is source-level complete: project snapshot zero values remain project-sco
 
 SI-D08 is the only remaining SI-D finding. Its SI-D01 dependency is resolved, but the permission-gated committed-cost aggregation from the canonical Financial source remains outstanding. Next: SI-D08, then consolidated source-level regression. WP-SI01 remains In Progress; runtime/browser/live Sheets acceptance remains user-reserved.
 
+## SI-D08 complete — source-level finding closure (2026-12-19)
+
+All SI-D01–SI-D13 source-level findings are complete; SI-D14 is closed as the Task permission-key mismatch. Consolidated WP-SI01 regression passed 215/215. SI-D08 now provides canonical/legacy Financial committed aggregation, permission gating and unavailable-versus-zero semantics across Executive, Financial, PMO Digest and snapshot consumers.
+
+WP-SI01 remains In Progress only for exit-gate evidence: exhaustive reader/writer/consumer crosswalk for 28 source-owned tabs and a concise Progress Log apply/User CRUD multi-tab recovery crosswalk. WP-SI02 remains Not Started until the formal WP-SI01 exit decision. Live Sheets/runtime/browser acceptance remains user-reserved.
+
