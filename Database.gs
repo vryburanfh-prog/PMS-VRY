@@ -516,6 +516,15 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
   const weightMethod = method;
   const projectWeight = function(item, isActivity) { return getProjectRollupWeight_(item, isActivity, rollupBasis, weightMethod); };
+  const assertManualAllocation = function(items, getWeight, label) {
+    if (!items.length) return;
+    const total = items.reduce(function(sum, item) {
+      const weight = Number(getWeight(item));
+      if (!Number.isFinite(weight) || weight < 0 || weight > 100) throw new Error(label + ' contains an invalid manual percentage weight.');
+      return sum + weight;
+    }, 0);
+    if (Math.abs(total - 100) > 0.01) throw new Error(label + ' manual sibling weights must total exactly 100%. Current total: ' + total + '%.');
+  };
   const validation = validateTaskParentChain_(
     String(project && project.Project_ID || '').trim(),
     mainWbsList || [],
@@ -545,6 +554,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const activityProgressById = Object.create(null);
   const subProgressById = Object.create(null);
   const basisTotal = mains.reduce(function (sum, item) { return sum + projectWeight(item, false); }, 0);
+  if (useManualWeights) assertManualAllocation(mains, function(item) { return projectWeight(item, false); }, 'Project Modules');
   if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && mains.length && basisTotal <= 0) throw new Error('Project has no positive total technical Module weight. Assign comparable positive WBS_Weight values before recalculation.');
   mains.forEach(function (main) {
     const mainId = String(main.Main_WBS_ID || '').trim();
@@ -562,6 +572,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
         : projectWeight(peer.item, peer.isActivity));
     }, 0);
+    if (useManualWeights) assertManualAllocation(peers, function(peer) { return projectWeight(peer.item, peer.isActivity); }, 'Module ' + mainId + ' child WBS/Tasks');
     if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && peers.length && peerTotal <= 0) throw new Error('Module ' + mainId + ' has no positive total technical WBS weight. Assign comparable positive sibling weights before recalculation.');
     peers.forEach(function (peer) {
       const rawWeight = useManualWeights
@@ -585,6 +596,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
             ? Math.max(0, Number(task.Activity_Weight) || 0)
             : projectWeight(task, true));
         }, 0);
+        if (useManualWeights) assertManualAllocation(childTasks, function(task) { return projectWeight(task, true); }, 'Activity ' + subId + ' Tasks');
         if (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL && childTasks.length && taskTotal <= 0) throw new Error('Activity ' + subId + ' has no positive total technical Task weight. Assign comparable positive Activity_Weight values before recalculation.');
         childTasks.forEach(function (task) {
           const taskId = String(task.Activity_ID || '').trim();
