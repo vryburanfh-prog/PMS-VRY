@@ -340,3 +340,16 @@ Key outcomes: Project overall progress is derived/read-only in the Project Regis
 Latest passing CI: Composite Permission #12 (15/15), Project Progress Integrity #7 (11/11), Database Schema #91 (48/48), WBS Leaf #161 (93/93).
 
 **Next approved sequence:** SI-D10 and SI-D11 together. SI-D04/SI-D12 and SI-D05–SI-D08 remain later in the approved order. Do not start them out of sequence. WP-SI01 remains In Progress; live Sheets/runtime/browser acceptance and schema migrations remain excluded.
+
+## Execution checkpoint — SI-D10 / SI-D11 source-level closeout (2026-12-19 09:43 UTC)
+
+SI-D10 and SI-D11 are now **Source-level implementation complete** under the approved decisions. Detailed implementation and regression evidence: `WP-SI01_SI-D10_SI-D11_PROGRESS_CONSUMER_PARITY.md`.
+
+- One shared read-only progress projection supplies effective Task progress and assigned project weights to Project Overview and Gantt.
+- The projection reuses the roll-up engine's effective progress/weight helpers, including quantity/duration basis and minimum-one fallback. No derived progress or weight is persisted.
+- Project Overview and Gantt use the canonical Task parent-chain validator. Valid direct Module→Task references remain supported; invalid parent-chain Tasks are visible only as diagnostics and excluded from valid weighting.
+- Immutable baseline JSON remains raw source data; no projection fields or integrity diagnostics are stored in baseline snapshots.
+
+Passing CI at source/test HEAD `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 (95/95), WBS Consumer Parity #2 (102/102), Project Progress Integrity #27 (11/11), Database Schema #105 (48/48), Composite Permission #22 (15/15).
+
+**Next approved sequence:** SI-D04 — Weekly Report canonical/legacy field mapping. After SI-D04, continue the approved order; do not jump to SI-D05–SI-D08 or SI-D12. WP-SI01 remains In Progress. Live Sheets/runtime/browser acceptance, physical schema migration, deployment and merge remain excluded.
