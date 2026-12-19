@@ -931,3 +931,14 @@ This checkpoint supersedes the preceding 27-tab / 408-header baseline. A deeper 
 **Current status:** WP-SI01 remains In Progress. Next: complete field-level readers/writers/record-builder/UI consumer reconciliation; compare migration arrays and workbook validations with actual server/UI accepted values; decide field metadata and import failure-recovery contract; resolve ancillary Start Fresh policy and workbook-only tabs. Do not begin WP-SI02 until WP-SI01 exit criteria and decision are recorded.
 
 Browser acceptance, Apps Script runtime, live Google Sheets integration, identity/role checks and end-to-end acceptance remain Not Tested / Pending User Acceptance.
+
+## WP-SI01 source-contract verification and enum finding — 2026-12-19
+
+- The source inventory is now 28 application-owned tables / 421 ordered headers: 25 `DB_CONFIG.TABS` tables plus lazy-created `Escalations`, `PMO_Snapshots`, and `Client_Presentations`. These three ancillary tabs are optional in existing databases but included in new blank templates.
+- `WP-SI01_DATABASE_SCHEMA_AUDIT.md` contains the detailed source-to-sheet matrix, migration/transfer/reset boundaries and workbook metadata.
+- Added a source-contract regression that verifies all 25 configured table names and exact ordered header parity for Phase 18, Phase 19, Phase 22, Auth_Credentials and Auth_Sessions.
+- Exact-head Database Schema Regression run #19 (`50432857138`, SHA `27110a767e24b336f7c9e40af9d5bf1881aba5ba`): **7 passed / 0 failed**.
+- Cross-layer discrepancy recorded: workbook Project_Status validation includes `Archived`; archive API writes `Project_Status='Archived'`; Project Register dropdown omits it. Project_Health and dependency-type options match. Server project create/update paths do not enforce a canonical enum. Decision is pending; no status or archive behavior changed.
+- Template generation remains header-only and does not reproduce workbook formatting or the three Excel data-validation rules.
+- Import still covers only 25 configured tabs; Start Fresh remains its existing 19-tab allowlist and does not clear ancillary tables. No live DB, import, reset, deployment or runtime operation was performed.
+- WP-SI01 remains In Progress. Continue field-level record-builder/UI/server consumer tracing and define the field-semantic contract. Do not start WP-SI02 until WP-SI01 exit decision is recorded.
