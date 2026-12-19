@@ -336,3 +336,8 @@ Partial failures are explicitly audited at save, review, target update, roll-up 
 - Schedule_Dependencies Task-save writer uses all 12 manifest fields. Task rows also persist predecessor/type/lag fields, while the separate dependency table is the source used by Gantt dependency display, dependency table and print/export. The normal Task-save path synchronizes the two representations and preserves removed links as inactive history.
 - Task row, dependency synchronization, roll-up and transition audit are separate writes under a script lock, with partial-failure audit and related dependency snapshot. The lock is not a transaction; a partial failure can leave Task embedded predecessor fields and Gantt dependency rows inconsistent until reconciled.
 - Gantt quick edits validate the active Task parent chain and call the same project roll-up engine. Saved baseline selection substitutes baseline dates; it does not calculate progress.
+
+
+## 20. Project overall progress has a second write path — 2026-12-19
+
+The Project Register UI exposes editable Overall Planned/Actual Progress fields. Project create persists the submitted values; Project update allows both fields and writes them without recalculation unless Progress_Method also changes. The update API does not server-validate or clamp these values. Portfolio, Project Overview, Gantt, Executive Dashboard and Project Progress exports read these fields as current Project progress. This bypasses the authoritative WBS roll-up and can leave dashboards showing a manually overridden value until a later recalculation. Treat as a high-priority source-of-truth defect. Weekly Report progress fields are historical report snapshots and remain separate.
