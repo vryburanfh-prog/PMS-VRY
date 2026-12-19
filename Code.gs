@@ -2415,29 +2415,29 @@ function apiGetGanttAndBaselines(projectId) {
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
   const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
-  const orphanReasonById = Object.create(null);
-  taskValidation.orphanTasks.forEach(function (task) {
-    orphanReasonById[String(task.Activity_ID || '').trim()] = task.Orphan_Reason || 'INVALID_PARENT_CHAIN';
-  });
-  const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
-  const orphanReasonById = Object.create(null);
-  taskValidation.orphanTasks.forEach(function (task) {
-    orphanReasonById[String(task.Activity_ID || '').trim()] = task.Orphan_Reason || 'INVALID_PARENT_CHAIN';
-  });
-  const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
   const effectiveMainWbs = taskValidation.activeMainRows.map(function(item) {
-    return Object.assign({}, item, { Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod) });
+    const id = String(item.Main_WBS_ID || '').trim();
+    return Object.assign({}, item, {
+      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod),
+      Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
+    });
   });
   const effectiveSubWbs = taskValidation.activeSubRows.map(function(item) {
-    return Object.assign({}, item, { Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod) });
+    const id = String(item.Sub_WBS_ID || '').trim();
+    return Object.assign({}, item, {
+      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, false, progressMethod),
+      Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
+    });
   });
   const effectiveActivities = taskValidation.validTasks.map(function(item) {
+    const id = String(item.Activity_ID || '').trim();
     return Object.assign({}, item, {
       Effective_Actual_Progress: getEffectiveTaskActualProgress_(item, progressMethod),
-      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, true, progressMethod)
+      Effective_Weight_Basis: getEffectiveProgressWeightBasis_(item, true, progressMethod),
+      Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0),
+      Is_Orphan: false
     });
   });
   const orphanTasks = taskValidation.orphanTasks.map(function(item) {
