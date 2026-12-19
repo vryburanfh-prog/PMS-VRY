@@ -177,7 +177,7 @@ This is a high-risk archive consistency gap.
 |---|---|
 | Read WBS and schedule | `WBS_Schedule` view permission and Project assignment |
 | Create/update Module or Activity WBS node | Privileged WBS role, Project assignment, `WBS_Structure` create/edit permission |
-| Create/update Task | `assertScheduleActivityPermission_()`, Project assignment, `Schedule_Activities` permission; Project Team Member edits are limited to their own created/assigned Task |
+| Create/update Task | `assertScheduleActivityPermission_()`, Project assignment, `Task` permission; Project Team Member edits are limited to their own created/assigned Task |
 | Gantt Task quick edit | Authenticated API plus `WBS_Schedule` edit permission and Project scope |
 | Submit/edit Daily Progress Log | `Progress` create/edit permission; Project Team Member can edit only their own unreviewed log |
 | Apply log to schedule | Only privileged project roles may apply during save; review requires `Progress` approve permission |
@@ -656,3 +656,7 @@ The checklist is prepared, not executed. It does not authorize production deploy
 - Repository controls at closeout: active branch `pms-modernization/workspace-actions-and-compact-forms`; HEAD before this documentation closeout `02f27c7bc318963ea13596b19d7d0dacd42661e0`; `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison before closeout **663 ahead / 0 behind**. The latest 11 commits since the WBS-LEAF-05 test SHA were documentation/checklist changes only. Keep the same single branch; protect `main`.
 
 **Next stage:** no further planned source work packages remain. Wait for the user's final-stage operational acceptance results. When results are provided, record Pass/Fail/Blocked/Not Tested with evidence, triage only confirmed defects, and obtain separate explicit authorization before any release, deployment, live-data operation or merge.
+
+## Canonical Task permission key — 2026-12-19
+
+All former module-key references in this document have been replaced with the canonical **Task** key. The source-level SI-D14 mismatch is resolved. No live Role_Permissions data was migrated; inspect deployed workbooks and perform a controlled backed-up migration before deployment if former-key rows exist.
