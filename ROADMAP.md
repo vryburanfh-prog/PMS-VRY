@@ -989,3 +989,8 @@ This section supersedes the immediately preceding 873-ahead checkpoint. Fresh ve
 The latest source audit completed the Executive Dashboard, Alert Thresholds, PMO Snapshot, Project Module Report and scoped CSV paths. It confirmed SI-D03, SI-D08 and SI-D04 impacts, and added SI-D12 (project snapshot falls back to portfolio totals for a selected project whose budget and actual are both zero). Current defect count is 12: 1 Critical, 5 High, 5 Medium, 1 Low.
 
 Executive Dashboard and CSV/report permission controls were also checked: Executive gates Financial/Procurement rows by module view flags; report endpoints apply module view plus project scope; CSV uses dataset export permissions and formula-injection-safe serialization. Alert Thresholds remains the exception: it reads Financial and Procurement records without their module view checks. No source/schema changes were made. WP-SI01 remains In Progress; WP-SI02 is not authorized to start.
+
+
+## WP-SI01 permission-consumer finding — 2026-12-19
+
+Added SI-D13 (High): composite Project/PMO endpoints have weaker module-level authorization than Project Module Reports. Executive Dashboard exposes Team_Workload-derived employee allocation details without Team_Workload.view; Alert Thresholds, Schedule Risk and Cross-Module Work read source modules without corresponding module view gates; Project Overview reads several module datasets under Projects.view only. The actual affected live role assignments are unknown pending final-stage review of Role_Permissions. Current defect count: 13 (1 Critical, 6 High, 5 Medium, 1 Low). No source changes made; WP-SI01 remains in progress.
