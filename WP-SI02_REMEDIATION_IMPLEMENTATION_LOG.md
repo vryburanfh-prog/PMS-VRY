@@ -106,3 +106,15 @@ The user explicitly approved both D17 and D18. Both are implemented on the exist
 - Weekly Report Contract run 50493238473: success.
 
 Tested application source checkpoint: `606693af12dc5ecf1a526373c57b32ac4e19664d`. All checks are source/mock-only. No live Google Sheets/Drive operation, backup, import, restore, Start Fresh, Apps Script runtime/browser/identity acceptance, trigger, email, deployment or merge occurred. External/manual workbook consumers remain Unknown; WP-SI02 remains In Progress.
+
+
+
+## External consumer-integrity review addendum — 2026-12-19
+
+The programme owner confirmed No for all external/manual consumer categories: external Excel workbooks, external scripts/automations, external dashboards/reports, manual copying/reporting, and external use of workbook-only `Roles` / `Import_Export_History`. Additional details were blank. This is recorded as user-confirmed no known external consumers.
+
+A source-level inspection at branch HEAD `e7db6403234b67733bb28f17f6a6dd4374a36032` covered `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `Security.gs`, `index.html`, and `Presentation.html`. Spreadsheet I/O calls were found in Apps Script server-side files; the HTML pages contain no direct sheet I/O. No application read/write path was found for workbook-only `Roles` or `Import_Export_History`. Internal consumers remain within the PMS-VRY server API/UI surface documented in the WP-SI02 audits.
+
+This closes the external/manual consumer confirmation gate for the current scope. It does not certify external accounts, unprovided workbooks, undocumented integrations, live spreadsheet state, Apps Script runtime or browser behavior. No live Google Sheets/Drive operation occurred.
+
+**Historical-note correction:** any earlier addendum in this file stating that the full 28-tab restore or strict CSV contract remained unimplemented is superseded by the D17/D18 implementation section above and the later D17/D18 checkpoint evidence.
