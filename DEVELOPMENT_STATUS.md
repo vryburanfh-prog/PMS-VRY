@@ -3201,3 +3201,16 @@ Added `WP-SI02_EXIT_GATE_AUDIT.md`. D01–D16 source implementation and the fina
 ## WP-SI02 follow-up proposals drafted — 2026-12-19
 
 Created `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md`. D17 proposes a separately designed 28-tab application-owned restore; D18 proposes rejection of unsupported scoped CSV keys and explicit read-availability errors. Both are draft-only and not approved for implementation. WP-SI02 remains In Progress; external/manual workbook consumers remain Unknown. No application source, schema, data or workflow changes were made for these proposals.
+
+
+## WP-SI02 D17 / D18 implementation handoff — 2026-12-19
+
+The user explicitly approved both D17 and D18. Read `WP-SI02_EXIT_GATE_AUDIT.md`, `WP-SI02_RESTORE_AND_CSV_FOLLOWUP_PROPOSAL.md`, and `WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md` before the next step.
+
+**D17 source implementation:** full restore now covers all 28 schema-v2 application-owned tabs / 421 ordered fields. Escalations, PMO_Snapshots and Client_Presentations are included; a missing optional application tab on source or destination blocks. Workbook-only Roles and Import_Export_History and unrelated destination tabs are preserved. Full backup is re-opened through Drive before writes. Per-tab start/completion audit events, RST operation IDs, backup references, exact completed/attempted tab, stage and DO NOT RETRY response are provided. The restore is sequential/non-atomic. New explicit Restore API endpoints exist; former Import API names remain compatibility aliases.
+
+**D18 source implementation:** only exact `portfolio`, `workload`, `procurement`, `financials` dataset keys are accepted. Unknown/padded/case-mismatched keys are rejected before reads. Valid empty exports remain successful. Read/schema/permission errors are surfaced. CSV serialization precedes success audit; audit failure returns explicit uncertain non-download status.
+
+**Source/mock verification at checkpoint `606693af12dc5ecf1a526373c57b32ac4e19664d`:** WP-SI02 run 50493238453 (126/126); Database Import Preflight run 50493238509 (14/14); WP-SI01 Consolidated run 50493238477 (230/230); Project Progress/Client Presentation Security 50493238441; WBS Consumer Parity 50493238408; WBS Leaf 50493238375; Dependency/Archive Recovery 50493238366; Weekly Report Contract 50493238473 — all successful.
+
+No live Google Sheets/Drive operations, backup/import/restore/Start Fresh, Apps Script runtime, browser/identity acceptance, triggers, email, deployment or merge occurred. External/manual workbook consumers remain Unknown. Keep WP-SI02 In Progress and do not start WP-SI03 until a formal WP-SI02 exit decision or explicit sequence change. Continue on `pms-modernization/workspace-actions-and-compact-forms`, free tools only.
