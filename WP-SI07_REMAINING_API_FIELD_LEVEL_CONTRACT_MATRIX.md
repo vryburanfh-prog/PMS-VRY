@@ -384,3 +384,24 @@ Therefore documentation-only commits after the tested source checkpoint do not i
 | Weekly Report Contract (pull request) | 50628923914 | 21 passed / 0 failed |
 
 API Dispatcher Contract Regression run `50622653847` passed 46/46 on `f1c738157751a5a1c94a05c791e98c8866b2795e`. This is source/mock verification only; it does not establish live Apps Script, browser, Google Sheets, identity, Drive, email or trigger acceptance.
+
+
+## 17. Project Controls UI form-to-schema crosswalk — tranche B4
+
+The current `REGISTRY_SCHEMAS` in `index.html` was compared field-by-field with `PMS_DATABASE_SCHEMA_HEADERS_` in `DatabaseSchema.gs` and the server registry configuration/validator in `Code.gs`.
+
+| Registry | UI form fields | Required fields in UI and server | Schema result |
+|---|---:|---|---|
+| Milestones | 10 | `Milestone_Name` | All UI fields map to ordered schema headers; no unexplained non-ID header omitted. |
+| Deliverables | 12 | `Deliverable_Description` | All UI fields map to ordered schema headers; no unexplained non-ID header omitted. |
+| Permits | 15 | `Permit_Name`, `Government_Agency` | All UI fields map to ordered schema headers; no unexplained non-ID header omitted. |
+| Risks | 13 | `Risk_Description`, `Probability`, `Impact_Level` | All UI fields map to ordered schema headers. `Risk_Rating` is intentionally not a user input; server derives it from Probability × Impact. |
+| Issues | 13 | `Issue_Subject` | All UI fields map to ordered schema headers; no unexplained non-ID header omitted. |
+| Repository | 8 | `Repository_Name`, `Repository_URL` | UI maps to `Repository_Links`; all UI fields map to schema headers. |
+| Approvals | 13 | `Approval_Description` | All UI fields map to ordered schema headers; no unexplained non-ID header omitted. |
+
+**Crosswalk result:** 7/7 registry forms have zero UI fields absent from the canonical schema headers. The only non-ID schema field not exposed as an editable form field is `Risks.Risk_Rating`, which is calculated by the server. UI-required fields match the server's `requiredByRegistry` rules for all seven registries. No unnecessary form-required fields or server/UI requiredness mismatch was found in these registries.
+
+**WBS reference controls:** Registry UI exposes optional Module and Activity selectors; server validates the selected Module and Activity are active and belong to the same Project, and the Activity belongs to the selected Module. The Repository registry exposes only a Module selector, matching its configured scope. System ID and Project ID are server-generated/controlled, not user-editable fields.
+
+**Disposition:** Project Controls registry form-to-schema reconciliation is complete at source level. This does not establish browser rendering, interactive validation behavior or live spreadsheet header conformance.
