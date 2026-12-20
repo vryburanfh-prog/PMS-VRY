@@ -2261,3 +2261,19 @@ F02–F05 source remediation implemented. Progress Log governance suite 8/8 pass
 - Documentation/status follow-ups were committed after the tested checkout; no executable application/test logic changed after it.
 - `main` remains at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. PR #109 remains Open/Draft/Unmerged. No deployment, live Sheets/Drive mutation, schema migration, paid service or merge.
 - WP-SI05 remains OPEN. Next work is to reconcile the outstanding F07 retention policy and F08/F13 reporting calendar, snapshot provenance and duplicate-report identity/tie-break policy. Do not add headers or change retention/calendar policy without the required owner decisions. Continue on this same branch only.
+
+
+## Session handoff — WP-SI05 F07 Weekly Report retention (2026-12-20)
+
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**PR:** #109 remains Draft/open/unmerged. `main` remains untouched.
+
+**Owner-approved policy:** Draft-only hard deletion; Submitted/Approved reports retained and voided only with a mandatory reason; voided history retained and excluded from active Project Overview; legacy blank status treated as Submitted.
+
+**Implemented files:** `Code.gs`, `DatabaseSchema.gs`, `Database.gs`, `ProgressMeasurement.gs`, `index.html`, Weekly Report/schema/import regression tests, WP-SI05 audit and status documentation.
+
+**Schema v4:** Adds `Report_Status`, `Voided_At`, `Voided_By`, `Void_Reason`. Header additions append without reordering or rewriting existing rows. New reports are Submitted. Approved and Voided reports are immutable. The delete API permits only Draft; `apiVoidWeeklyReport` retains row and audits actor/time/reason. Legacy blank status is Submitted. Import adapters support schema-v2/v3 to v4.
+
+**Important verification issue at handoff:** Earlier exact runs exposed stale tests and fixture assumptions tied to schema v3 / 428 headers, plus test harnesses that did not stub the new header migration helper. These were corrected in follow-up commits; latest CI runs must be inspected before declaring F07 verified. A broader WP-SI01 suite still needs all affected schema/import checks green. Do not represent initial failures as final results.
+
+**No live operation:** No Sheets/Drive migration, runtime/browser/identity test, deployment, merge, paid service or main-branch change.
