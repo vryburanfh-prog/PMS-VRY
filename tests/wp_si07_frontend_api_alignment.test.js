@@ -247,7 +247,7 @@ test('F36: Cross-Module Work uses canonical Activity baseline dates and actual f
     isPhase20DoneStatus_: status => String(status).toLowerCase() === 'completed',
     parsePhase20DateSafe_: value => {
       if (!value) return null;
-      const match = String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+      const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!match) return null;
       return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
     },
