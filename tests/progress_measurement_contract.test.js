@@ -12,7 +12,7 @@ const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'
 const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const uiSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-const sandbox = { getEffectiveProgressWeightBasis_: () => 123 };
+const sandbox = { getEffectiveProgressWeightBasis_: () => 123, isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) };
 vm.createContext(sandbox);
 new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, mapSchemaV3RowsToV4_, getProjectRollupWeightBasis_, assertValidRollupWeightBasis_, getProjectRollupWeight_, calculateProjectProgressSummaryFromProjection_ };').runInContext(sandbox);
 const api = sandbox.api;
