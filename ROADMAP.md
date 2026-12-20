@@ -1,4 +1,4 @@
-> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 and WP-UX01–06 are complete/closed at their documented source-level boundaries; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — is CLOSED at source-level completion, with operational validation outstanding as accepted residual risks. WP-SI04 — Progress Measurement & Calculation Governance — is IN PROGRESS.** SI03 source-level schedule rules G01–G17, approved progress measurement, consumer parity, baseline failure/reconciliation controls and exit-gate audit are complete; latest regression evidence: WBS Leaf 101/101, WBS Consumer Parity 122/122, WP-SI01 Consolidated 252/252. These are dependency-free source/mock tests only, not Apps Script runtime/browser/live Sheets/Drive/identity/trigger/email/production acceptance. Those validations remain explicitly outstanding and require a separately authorized acceptance session. Continue on the single branch `pms-modernization/workspace-actions-and-compact-forms`; zero-cost tools only; no deployment, merge to `main`, live data mutation, destructive testing or paid services without separate explicit authorization.
+> **AUTHORITATIVE CURRENT STATE — 2026-12-20 (OWNER APPROVED):** WBS-LEAF-01–06, WP-UX01–06, and WP-SI01–WP-SI04 are closed at their documented source-level boundaries. **WP-SI04 — Progress Measurement & Calculation Governance — is formally CLOSED at source-development level by owner approval on 2026-12-20. WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — is the next authorized work package and is now the active source-audit workstream.** SI04 operational validation (Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/notifications/email and production acceptance) remains explicitly untested residual risk. Continue on the single branch `pms-modernization/workspace-actions-and-compact-forms`; zero-cost tools only; no deployment, merge to `main`, live data mutation, destructive testing or paid services.
 
 **Status:** WBS-LEAF-01 through WBS-LEAF-06 complete at source level; WP-SI02 CLOSED; WP-SI03 Integrated Scheduling & Project Controls IN PROGRESS  
 **Date:** 2026-12-20  
@@ -751,8 +751,8 @@ This programme is the next bounded stage after the source-level closure of WBS-L
 | WP-SI01 | System Architecture & Source-of-Truth Audit | **CLOSED — Source-Level Completion** | Source map, owners/readers/writers, calculation lineage, mutation paths, documentation/status reconciliation. |
 | WP-SI02 | WBS & Database Structural Integrity | **CLOSED — Source-Level Completion** | Complete field/header and relationship audit; classify every field; no schema change. |
 | WP-SI03 | Scheduling & Gantt Standardization | **CLOSED — Source-Level Completion; Operational Validation Outstanding** | One schedule rule matrix and Gantt/source parity evidence. |
-| WP-SI04 | Progress Measurement & Calculation Governance | **IN PROGRESS — kickoff/source review** | One calculation specification and cross-consumer parity evidence; kickoff audit: WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md. |
-| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started | Evidence/current-state distinction and report/portfolio reconciliation. |
+| WP-SI04 | Progress Measurement & Calculation Governance | **CLOSED — source-level; owner approved 2026-12-20** | Exit gate passed at source level; operational validation limitations retained as residual risks in WP-SI04_EXIT_GATE_AUDIT.md. |
+| WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | **IN PROGRESS — source audit kickoff** | Audit evidence/current-state distinction, Progress Log lifecycle, report/portfolio/PMO reconciliation and historical snapshot semantics before implementation. |
 | WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started | Full conformance matrix, residual risks, final handoff. |
 
 The six packages are fixed. No additional package is authorized. Execute sequentially and record a finite exit decision for each.
@@ -769,7 +769,7 @@ Google Sheets remains the configured store. Server APIs own validation, authoriz
 
 No package is complete without an evidence register, affected-source/consumer map, test record, limitations, residual risks and updated handoff. Static checks must not be called runtime tests. Any necessary schema change must be presented with field-level evidence, complete impact analysis and migration/rollback proposal, then paused for explicit user approval. No approval means no schema change.
 
-**Current execution:** WP-SI01–WP-SI03 are closed at their documented source-level boundaries; WP-SI04 is the active package. Continue with its calculation source-of-truth, rule/edge-case and consumer parity audits. Do not assume WP-SI03's operational residual risks have been tested or closed.
+**Current execution:** WP-SI01–WP-SI04 are closed at their documented source-level boundaries; WP-SI05 is active. Begin with a complete source-to-consumer audit of Progress Logs, reporting, portfolio/PMO summaries and performance reconciliation. WP-SI04 operational residual risks remain open and must not be represented as passed.
 
 
 ### WP-SI01 audit extension — code-defined schema and existing PMO Tools transfer
@@ -1910,3 +1910,11 @@ Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
 - WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
 
 Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
+
+
+## 2026-12-20 — WP-SI04 formal owner-approved closure / WP-SI05 kickoff
+
+- Owner explicitly approved formal closure of WP-SI04 with Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/notification/email and production acceptance limitations retained as residual risks.
+- WP-SI04 is **CLOSED at source-development level only**. This is not production acceptance and does not claim operational validation passed.
+- WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — is the next fixed package and is authorized to begin with source audit/discovery. Do not change its scope or jump to implementation before the audit and evidence-backed gap register are complete.
+- Keep PR #109 Draft/open/unmerged, `main` untouched, the same single branch, and zero-cost/no-live-operation constraints.
