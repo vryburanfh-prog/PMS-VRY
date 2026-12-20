@@ -1,0 +1,132 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+
+function extractFunction(source, name) {
+  const marker = 'function ' + name + '(';
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false;
+  let i = open + 1;
+  for (; i < source.length && depth > 0; i++) {
+    const c = source[i], n = source[i + 1];
+    if (lineComment) { if (c === '\\n') lineComment = false; continue; }
+    if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (c === '/' && n === '/') { lineComment = true; i++; continue; }
+    if (c === '/' && n === '*') { blockComment = true; i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{') depth++;
+    if (c === '}') depth--;
+  }
+  assert.equal(depth, 0, 'Unclosed function: ' + name);
+  return source.slice(start, i);
+}
+
+function loadFunction(name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, name) + '\\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+
+test('Weekly Report mutation lock is acquired and always released', () => {
+  const calls = [];
+  const lock = {
+    hasLock: () => false,
+    waitLock: ms => calls.push(['wait', ms]),
+    releaseLock: () => calls.push(['release'])
+  };
+  const withLock = loadFunction('withWeeklyReportMutationLock_', { LockService: { getScriptLock: () => lock } });
+  assert.equal(withLock(() => 'done'), 'done');
+  assert.deepEqual(calls, [['wait', 30000], ['release']]);
+});
+
+test('Weekly Report partial-failure audit captures stage and persistence without masking secondary audit errors', () => {
+  const audit = loadFunction('auditWeeklyReportMutationPartialFailure_', {
+    writeAuditLog_: () => { throw new Error('secondary audit unavailable'); }
+  });
+  assert.doesNotThrow(() => audit(
+    { user: { fullName: 'Tester' } }, 'UPDATE', 'WKR-1', 'WEEKLY_REPORT_PRIMARY_AUDIT',
+    true, true, false, { Report_ID: 'WKR-1', _rowIndex: 4 },
+    { Report_ID: 'WKR-1', Remarks: 'attempted' },
+    { Report_ID: 'WKR-1', Remarks: 'persisted', _rowIndex: 4 }, true,
+    new Error('primary audit unavailable')
+  ));
+});
+
+test('Weekly Report create audits persisted row after primary audit failure and rethrows original error', () => {
+  let saved = null, secondary = null, auditCalls = 0;
+  const ctx = { user: { fullName: 'Tester', email: 'tester@example.invalid' } };
+  const save = loadFunction('apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: x => x || {},
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    findRecordRowById_: (table, column, id) => {
+      if (table === 'Projects') return { Project_ID: 'P1', Project_Manager: 'PM' };
+      if (table === 'Weekly_Reports' && saved && saved.Report_ID === id) return Object.assign({}, saved, { _rowIndex: 7 });
+      return null;
+    },
+    assertRecordProjectOwnership_: () => {},
+    assertPermission_: () => ctx,
+    getTableRecords_: () => [],
+    isTruthySheetFlag_: () => false,
+    buildProjectWbsProgressProjection_: () => ({}),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 25, overallActual: 20 }),
+    generateNextId_: () => 'WKR-1',
+    getNowTimestamp_: () => '2026-12-20T00:00:00Z',
+    insertRecord_: (table, record) => { saved = Object.assign({}, record); },
+    writeAuditLog_: () => { auditCalls++; if (auditCalls === 1) throw new Error('primary audit unavailable'); },
+    auditWeeklyReportMutationPartialFailure_: (...args) => { secondary = args; }
+  });
+  assert.throws(() => save('P1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Overall_Planned_Progress: 25, Overall_Actual_Progress: 20
+  }), /primary audit unavailable/);
+  assert.equal(saved.Report_ID, 'WKR-1');
+  assert.equal(secondary[1], 'CREATE');
+  assert.equal(secondary[3], 'WEEKLY_REPORT_PRIMARY_AUDIT');
+  assert.equal(secondary[5], true);
+  assert.equal(secondary[6], false);
+  assert.equal(secondary[8].Report_ID, 'WKR-1');
+  assert.equal(secondary[9].Report_ID, 'WKR-1');
+  assert.equal(secondary[10], true);
+});
+
+test('Weekly Report delete records the post-delete missing row when its primary audit fails', () => {
+  let row = { Report_ID: 'WKR-2', Project_ID: 'P1', _rowIndex: 8 };
+  let secondary = null;
+  const del = loadFunction('apiDeleteWeeklyReportLocked_', {
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.invalid' } }),
+    findRecordRowById_: () => row ? Object.assign({}, row) : null,
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({ deleteRow: () => { row = null; } }) }),
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => { throw new Error('delete audit unavailable'); },
+    auditWeeklyReportMutationPartialFailure_: (...args) => { secondary = args; }
+  });
+  assert.throws(() => del('P1', 'WKR-2'), /delete audit unavailable/);
+  assert.equal(row, null);
+  assert.equal(secondary[1], 'DELETE');
+  assert.equal(secondary[3], 'WEEKLY_REPORT_PRIMARY_AUDIT');
+  assert.equal(secondary[5], true);
+  assert.equal(secondary[8], null);
+  assert.equal(secondary[9], null);
+  assert.equal(secondary[10], true);
+});
+
+test('Public Weekly Report endpoints serialize save and delete through the same lock', () => {
+  const save = extractFunction(code, 'apiSaveWeeklyReport');
+  const del = extractFunction(code, 'apiDeleteWeeklyReport');
+  assert.match(save, /withWeeklyReportMutationLock_/);
+  assert.match(save, /apiSaveWeeklyReportLocked_/);
+  assert.match(del, /withWeeklyReportMutationLock_/);
+  assert.match(del, /apiDeleteWeeklyReportLocked_/);
+  assert.match(del, /invalidateTableCache_/);
+});
