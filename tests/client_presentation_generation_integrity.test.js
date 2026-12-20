@@ -40,6 +40,18 @@ test('Client Presentation validates destination before AI generation and uses co
   assert.match(body, /existingDeckIds\.has\(deckId\)/);
 });
 
+test('Client Presentation uses effective WBS progress for OVERALL, WBS and CUSTOM scopes', () => {
+  const body = extractFunction(code, 'apiGenerateClientPresentation');
+  assert.match(body, /const effectiveMainWbs = activeMainWbs\.map/);
+  assert.match(body, /const effectiveSubWbs = activeSubWbs\.map/);
+  assert.match(body, /const effectiveActivities = activeTasks\.map/);
+  assert.match(body, /actualPct: progressSummary\.modules\[String\(m\.Main_WBS_ID \|\| ''\)\.trim\(\)\] \? progressSummary\.modules\[String\(m\.Main_WBS_ID \|\| ''\)\.trim\(\)\]\.actual/);
+  assert.match(body, /factPacket\.selectedMainWbs = effectiveMainWbs\.filter/);
+  assert.match(body, /factPacket\.selectedSubWbs = effectiveSubWbs\.filter/);
+  assert.match(body, /factPacket\.activities = effectiveActivities\.filter/);
+  assert.doesNotMatch(body, /factPacket\.selectedMainWbs = mainWbs\.filter/);
+});
+
 test('Client Presentation generation is audited and compensates append/audit failure', () => {
   const body = extractFunction(code, 'apiGenerateClientPresentation');
   assert.match(body, /GENERATE_CLIENT_PRESENTATION/);
