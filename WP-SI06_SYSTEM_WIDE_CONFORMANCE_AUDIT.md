@@ -287,3 +287,26 @@ The regression workflow was added and automatically queued on push. Its final re
 All listed runs are free GitHub Actions source/mock checks. These results do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role, or production acceptance.
 
 **Updated disposition:** SI06-F01, F02 and F03 are implemented and source/mock regression-verified. Their operational acceptance limitations remain outstanding.
+
+
+## 13. Financial and procurement consumer contract — additional finding
+
+### SI06-F04 — Medium: procurement delivery-status availability omitted from API summary
+
+**Evidence:** `Code.gs` `summarizePhase10ProcurementStatus_` returns `deliveryStatusFieldAvailable`, `openShipmentsCount`, `unclassifiedDeliveryStatusCount` and `delayedLogisticsCount`. `apiGetProcurementFinancialData` places the latter three values into its returned `summary`, but does not include `deliveryStatusFieldAvailable`. `index.html` `renderProcurementAndFinancialsView` reads `sum.deliveryStatusFieldAvailable` to decide whether to display the open-delivery count or the message “delivery status not in schema”. Because the API omits the property, it is always undefined/false in the UI, even when the physical Procurement_Logistics sheet has a Delivery_Status column.
+
+**Impact:** In a database whose physical schema contains Delivery_Status, the KPI incorrectly reports that the field is unavailable and suppresses the open-delivery count. The detailed procurement table may still show Delivery_Status where physically present. The current schema-v5 manifest does not include Delivery_Status, so the current standard schema happens to show the unavailable message correctly; the defect appears in supported/dynamic physical layouts where that field is present.
+
+**Existing coverage:** `tests/phase10_schema_adapter.test.js` tests the helper's availability detection and counts, but does not assert that `apiGetProcurementFinancialData` propagates `deliveryStatusFieldAvailable` into the response consumed by the UI. No test currently protects this API-to-UI summary property contract.
+
+**Proposed bounded correction:** Add `deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable` to the API `summary` object and add a regression asserting the helper-derived value is included in the response contract. Do not change delivery-state classification, schema headers, procurement data, or historical rows.
+
+**Disposition:** Confirmed source-level API/UI contract mismatch. Remains audit-only pending separate programme-owner approval; no implementation has been made.
+
+### 13.1 Procurement and financial legacy-schema handling — conformant with accepted limitation
+
+- The current schema-v5 physical Procurement_Logistics headers retain legacy procurement fields (including `Required_Quantity`, `Ordered_Quantity`, `Delivered_Quantity`, `Outstanding_Quantity`, `Manufacturing_Status`, `Logistics_Status`) and do not provide the newer canonical `Quantity`, `Unit_Cost`, `Total_Cost`, `Delivery_Status` form fields.
+- The current Financial_Monitoring headers retain legacy physical fields (`Financial_Record_ID`, `Budget_Category`, `Approved_Budget`, `Actual_Expenditure`, `Committed_Cost`) rather than all canonical UI fields.
+- `getPhase10StorageContract_`, `normalizePhase10Record_` and `buildPhase10PhysicalRecord_` map only explicitly approved aliases. Unsupported nonblank values fail closed. Canonical/legacy conflicts, duplicate identities and conflicting identity values are reported and block mutation rather than selecting a winner silently.
+- The UI uses `getPhase10WriteCompatibility_` to disable create/edit when the physical layout cannot safely persist all required form fields; it keeps existing records visible and allows separately permission-gated deletion. The read-only legacy state is disclosed with unsupported field names.
+- This preserves data rather than pretending that legacy procurement quantity/status fields are equivalent to newer quantity/cost/delivery fields. Resolving the field-contract gap requires a separately approved schema/semantic decision; no schema or data migration is proposed by this audit.
