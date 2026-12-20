@@ -985,3 +985,12 @@ Owner approved bounded partial-failure recovery for Team Workload create, update
 Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/update/delete paths: stage tracking before each write attempt; preserve normal success envelopes; return an explicit rejected result before writes and an uncertain partial-failure result after a write attempt; attempt an existing Audit_Logs journal entry with registry key, Project_ID, record ID, completed stages and failed stage; set journaled:false if that journal also fails; and refresh the registry UI after uncertain results or transport failures with inspect-before-retry guidance. Do not add schema, do not claim atomicity, and do not attempt automatic rollback of registry rows.
 
 **Owner decision required:** approve or narrow SI07-F34 before implementation. No code, schema, live data, permission or operational behavior has been changed for this finding.
+
+
+## 41. B27 — SI07-F34 approved implementation and exact-head verification
+
+SI07-F34 is **APPROVED / IMPLEMENTED / SOURCE-REGRESSION VERIFIED**; this section supersedes the pending-disposition record in B26. The Project Controls registry create/update/delete APIs now stage-track primary record and audit writes, return rejected vs uncertain outcomes according to whether a write was attempted, and best-effort journal uncertain outcomes through existing Audit_Logs action `PROJECT_CONTROLS_REGISTRY_PARTIAL_FAILURE`. The journal reports `journaled:false` if its own write fails. Successful response shapes remain unchanged; no schema changes, automatic rollback, atomicity or exactly-once guarantee is claimed.
+
+Frontend handlers refresh registry/broader state and instruct inspect-before-retry after uncertain or transport failures. Failure-injection and UI regressions pass **9/9**. Exact tested commit `5a78fddbed626f9369bcfb2580ae61708782028f`: **7/7** associated push/PR workflow runs successful, 0 failed (focused Project Controls runs 50647067602 and 50647071807; Progress Log Lifecycle 50647067635 and 50647071776; Weekly Report Mutation Recovery 50647071777; Weekly Report Contract 50647071795; WP-SI02 Source Integrity 50647067727).
+
+Source/mock CI only. Apps Script runtime, browser, live Sheets/Drive and identity/role acceptance remain deferred. WP-SI07 stays ACTIVE pending remaining nested response/schema and conditional process-flow reconciliation and final exit review.
