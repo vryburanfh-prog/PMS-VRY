@@ -140,3 +140,20 @@ These are Node.js source/mock regression results only. No Apps Script runtime, l
 ## Next owner decision package
 
 F09–F13 recommendations are consolidated in [`WP-SI07_F09_F13_OWNER_DECISION_PROPOSAL.md`](./WP-SI07_F09_F13_OWNER_DECISION_PROPOSAL.md). This is a decision proposal only; no source or schema changes for F09–F13 are authorized until the owner records a disposition. The recommended F13 model is a portfolio-level escalation with a normalized `Escalation_Project_Links` child tab, not a synthetic single-Project scope.
+
+
+## 2026-12-20 — Owner approval and implementation checkpoint
+
+The owner approved all recommended F09–F13 dispositions, including F13 Option B. Approval is limited to zero-cost source/mock work on the existing development branch; it does not authorize merge, deployment or live data operations.
+
+Implemented to date:
+- F09 typed identity-bound delete outcomes and matching frontend confirmation for Project Controls and Team Workload.
+- F10 serialized Project Controls and Team Workload save/delete workflows using the shared re-entrant WBS mutation lock.
+- F12 serialized escalation upsert using the same lock convention.
+
+Still to implement:
+- F11 exact raw Request_Key idempotency, scope conflict handling, schema migration and operation-specific rollback.
+- F13 Scope_Type plus normalized Escalation_Project_Links, reader/writer/resource-capacity/UI/authorization integration, schema-v7 import/backup/restore/Start Fresh support.
+- Required exact-head tests across all findings.
+
+WP-SI07 remains IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED.
