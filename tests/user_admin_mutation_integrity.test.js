@@ -177,3 +177,9 @@ test('Changing the last active trusted Administrator role is blocked before prof
 test('Code.gs parses after user-admin mutation serialization changes', () => {
   assert.doesNotThrow(() => new vm.Script(code, { filename: 'Code.gs' }));
 });
+
+
+test('Admin password reset returns the exact target User_ID for frontend confirmation', () => {
+  const reset = extractFunction(code, 'apiAdminResetPasswordLocked_');
+  assert.match(reset, /return \{ success: true, userId: String\(userId\) \}/);
+});
