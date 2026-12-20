@@ -1518,3 +1518,10 @@ Ten preflight checks now use the shared helper for active Module/Activity/Task s
 Shared helper now governs Project Controls WBS references, WBS projection, Task parent-chain validation and progress summary. Test harnesses now explicitly load the shared helper. The F37 nullable earned-weight expectation in WBS consumer tests was brought into line with the already-implemented source contract. Exact final tested head `dcd048654a92667c5699a33a1b872306290db98a`: API 79/79, Progress Measurement 12/12, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, preflight 24/24, and PR workflows successful.
 
 The common archive semantics are now consistent across the identified Portfolio, Gantt, WBS/Schedule, Project Overview, Progress/Weekly Reports, Team Workload, Controls Registry, Procurement/Financial, import-preflight, and core progress-calculation paths. F40–F43 closed at source level only. WP-SI07 remains ACTIVE; no live runtime/browser/Sheets/Drive acceptance.
+
+
+## SI07-F44 — Frontend archive-flag parity (2026-12-21)
+
+The frontend contained five remaining literal-TRUE archive checks in `index.html`: two Activity editor active-Task checks, the Gantt Activity progress guard, Project Register archive display, and archive/restore confirmation. Added `isArchivedFlag_` in the client and replaced all five checks. The helper recognizes boolean true and normalized `TRUE`, `YES`, or `1`; false/blank remain active. Added a focused source-contract regression. No API shape, schema, permission, or feature change. `Presentation.html` had no archive flag comparisons.
+
+Exact tested source/test head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80; WBS Leaf 105/105; WBS Consumer Parity 141/141; WP-SI01 307/307; WP-SI02 182/182; Progress Reporting Output Security 7/7; all 12/12 triggered push workflows succeeded. F44 closed at source level only.
