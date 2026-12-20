@@ -9836,7 +9836,7 @@ function buildDatabaseImportPreflight_(source, target) {
     sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs'],
     tables: [], issues: [], warnings: [], issueCount: 0, warningCount: 0
   };
-  var plan = [], recordsByTab = {}, progressSourceVersions = Object.create(null), weeklySourceVersion = null;
+  var plan = [], recordsByTab = {}, weeklySourceVersion = null;
   var maxExamples = 100;
   function addIssue(code, tab, row, field, message, value) {
     report.issueCount++;
@@ -9957,9 +9957,6 @@ function buildDatabaseImportPreflight_(source, target) {
       addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v4 or the approved legacy schema manifests.');
     }
     if (tabName === 'Weekly_Reports') weeklySourceVersion = sourceVersion;
-    if (tabName !== 'Weekly_Reports' && typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName]) {
-      progressSourceVersions[sourceVersion] = true;
-    }
     if (sourceVersion === 4 && srcCols !== dstCols) {
       addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v4 source and destination headers differ in count or order.');
     }
