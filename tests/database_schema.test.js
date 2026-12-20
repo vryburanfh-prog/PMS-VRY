@@ -189,7 +189,7 @@ test('template generator creates a new spreadsheet from schema without reading a
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
   assert.equal(result.tabCount, 28);
-  assert.equal(result.headerCount, 428);
+  assert.equal(result.headerCount, 432);
   assert.equal(sandboxSheets.length, 28);
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Escalations');
