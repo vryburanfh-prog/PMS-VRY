@@ -522,3 +522,43 @@ test('Task-bearing Activity rounding matches persisted Module and Project roll-u
   assert.equal(result.overallActual, 0.01);
   assert.equal(result.overallPlanned, 0.01);
 });
+
+
+test('empty Project scope is unavailable while empty Modules and zero technical denominators are explicit', () => {
+  const summarize = loadFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_', {});
+  const project = { Project_ID: 'P-EMPTY', Progress_Method: 'Approved Activity Weights', Rollup_Weight_Basis: 'TECHNICAL_WBS_WEIGHT' };
+
+  const emptyProjection = buildProjection(project, [], [], []);
+  const emptyProject = summarize(project, [], [], [], emptyProjection);
+  assert.equal(emptyProject.available, false);
+  assert.equal(emptyProject.reason, 'NO_ACTIVE_MODULES');
+  assert.equal(emptyProject.overallActual, null);
+  assert.equal(emptyProject.overallPlanned, null);
+
+  const emptyModules = [{ Project_ID: 'P-EMPTY', Main_WBS_ID: 'M-EMPTY', WBS_Weight: 100, Is_Archived: 'FALSE' }];
+  const emptyModuleProjection = buildProjection(project, emptyModules, [], []);
+  const emptyModule = summarize(project, emptyModules, [], [], emptyModuleProjection);
+  assert.equal(emptyModule.available, true);
+  assert.equal(emptyModule.overallActual, 0);
+  assert.equal(emptyModule.overallPlanned, 0);
+  assert.equal(emptyModule.modules['M-EMPTY'].actual, 0);
+  assert.equal(emptyModule.modules['M-EMPTY'].planned, 0);
+
+  assert.throws(() => buildProjection(project, [
+    { Project_ID: 'P-EMPTY', Main_WBS_ID: 'M-ZERO', WBS_Weight: 0, Is_Archived: 'FALSE' }
+  ], [], []), /no positive total technical Module weight/);
+
+  assert.throws(() => buildProjection(project, [
+    { Project_ID: 'P-EMPTY', Main_WBS_ID: 'M1', WBS_Weight: 100, Is_Archived: 'FALSE' }
+  ], [
+    { Project_ID: 'P-EMPTY', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 0, Is_Archived: 'FALSE' }
+  ], []), /Module M1 has no positive total technical WBS weight/);
+
+  assert.throws(() => buildProjection(project, [
+    { Project_ID: 'P-EMPTY', Main_WBS_ID: 'M1', WBS_Weight: 100, Is_Archived: 'FALSE' }
+  ], [
+    { Project_ID: 'P-EMPTY', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 100, Is_Archived: 'FALSE' }
+  ], [
+    { Project_ID: 'P-EMPTY', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1', Activity_Weight: 0, Is_Archived: 'FALSE' }
+  ]), /Activity A1 has no positive total technical Task weight/);
+});
