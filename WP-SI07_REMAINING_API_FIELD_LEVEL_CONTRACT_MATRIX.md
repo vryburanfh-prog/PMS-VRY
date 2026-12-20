@@ -1123,6 +1123,13 @@ F48 regression and updated composite-permission/Phase 10 tests. Exact tested hea
 Two focused source-contract tests were added/expanded. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful. Source-level closure only.
 
 
-## 58. B45 — SI07-F49 Progress Log all-Task response consumer — IMPLEMENTED; CI pending
+## 58. B45 — SI07-F49 Progress Log all-Task response consumer — CLOSED
 
 The API returns both filtered `activities` for new log choices and `allActivities` for existing log edit resolution. The module loader now stores `res.allActivities` in `APP_STATE.phase8State`, with a fallback to `activities`, and the default state initializes the array. The edit handler reads the all-Task cache. Regression added; exact-head CI pending.
+
+
+## SI07-F49 — CLOSED at source level (2026-12-21)
+
+Exact-head verification completed. `apiGetProgressAndWeeklyReports` retains both arrays with distinct purposes: filtered `activities` for new Progress Log choices and `allActivities` for existing log edit resolution. `openProgressAndWeeklyReportsModule` now stores both in `APP_STATE.phase8State`, and the default state initializes `allActivities: []`. `editDailyLog` resolves an existing log's Task from the all-active-Task cache. This fixes the missing loader assignment without changing new-log eligibility or backend progress rules.
+
+Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Dispatcher Contract 88/88 (50655385379), Progress Log Lifecycle Governance 22/22 (50655385497); associated PR workflows 4/4 successful — Progress Log Lifecycle 22/22 (50655348969), Weekly Report Contract 21/21 (50655348948), Weekly Report Mutation Recovery 11/11 (50655348991), Project Controls Registry Mutation Recovery 9/9 (50655348932). F49 closed at source level only.
