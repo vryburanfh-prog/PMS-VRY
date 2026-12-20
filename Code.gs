@@ -9952,7 +9952,7 @@ function buildDatabaseImportPreflight_(source, target) {
         effectiveHeaders = expected.slice();
         effectiveCols = expected.length;
         addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V4', tabName,
-          'Exact schema-v3 Weekly Report headers were mapped by field name; the four retention fields were left blank and legacy reports remain Submitted by default.', mappedV3.addedFields.length);
+          'Exact schema-v3 Weekly Report headers were mapped by field name; the five retention fields were left blank and legacy reports remain Submitted by default.', mappedV3.addedFields.length);
       } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
         var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, expected);
         if (mappedV2 && mappedV2.valid) {
@@ -10014,9 +10014,9 @@ function buildDatabaseImportPreflight_(source, target) {
   }
   report.destinationSchemaVersion = schema.version;
   if (report.sourceSchemaVersion === 2) {
-    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v4 by appending blank values for the eleven post-v2 fields. Existing progress method, Weekly Report history and lifecycle state were not inferred or rewritten.', 11);
+    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v4 by appending blank values for the twelve post-v2 fields. Existing progress method, Weekly Report history and lifecycle state were not inferred or rewritten.', 12);
   } else if (report.sourceSchemaVersion === 3) {
-    addWarning('SCHEMA_V3_RESTORE_COMPATIBILITY', '', 'The exact schema-v3 source was mapped to schema-v4 by appending blank Weekly Report retention fields. Legacy Weekly Reports default to Submitted; no existing report was classified as Draft.', 4);
+    addWarning('SCHEMA_V3_RESTORE_COMPATIBILITY', '', 'The exact schema-v3 source was mapped to schema-v4 by appending blank Weekly Report retention fields. Legacy Weekly Reports default to Submitted; no existing report was classified as Draft.', 5);
   }
 
   if (plan.length === requiredTabs.length) {
