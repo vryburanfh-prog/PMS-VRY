@@ -127,7 +127,7 @@ test('read-only full-restore preflight covers all 28 application tabs / 435 head
 
 test('exact schema-v2 source maps additively to schema-v5 destination without inferring new policy values', () => {
   const source = workbook('SOURCE-V2-123456789012345678901234', { schemaVersion: 2 });
-  const target = workbook('TARGET-V4-123456789012345678901234');
+  const target = workbook('TARGET-V5-123456789012345678901234');
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 2);
@@ -405,13 +405,13 @@ test('restore refuses to mutate destination until the full spreadsheet backup ca
 });
 
 
-test('exact schema-v3 Weekly Reports map additively to schema-v4 retention fields', () => {
+test('exact schema-v3 Weekly Reports map additively to schema-v5 with retention and provenance fields', () => {
   const source = workbook('SOURCE-V3-123456789012345678901234', { schemaVersion: 3 });
   const result = getPreflight(source, workbook('TARGET-V4-123456789012345678901234'));
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 3);
-  assert.equal(result.report.destinationSchemaVersion, 4);
-  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V4'));
+  assert.equal(result.report.destinationSchemaVersion, 5);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V5'));
   const weekly = result.plan.find(x => x.tab === 'Weekly_Reports');
   assert.equal(weekly.cols, schema.tabs.find(x => x.name === 'Weekly_Reports').headers.length);
   assert.equal(weekly.sourceSchemaVersion, 3);
