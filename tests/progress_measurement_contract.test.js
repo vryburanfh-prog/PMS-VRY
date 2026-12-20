@@ -65,14 +65,14 @@ test('read-only progress summary calculates a Task-less Activity as the executio
   assert.equal(result.overallPlanned, 55);
 });
 
-test('schema-v4 manifest preserves seven progress fields and adds five retention fields without replacing existing field names', () => {
-  assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 4/);
+test('schema-v5 manifest preserves seven progress fields, five retention fields and two snapshot provenance fields without replacing existing field names', () => {
+  assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 5/);
   assert.match(schemaSource, /"Rollup_Weight_Basis"/);
   assert.match(schemaSource, /"Progress_Measurement_Method","Target_Quantity","Actual_Quantity","Unit_Of_Measure"/);
   assert.match(schemaSource, /"Progress_Measurement_Method"/);
   assert.match(schemaSource, /"Evidence_Reference"/);
-  assert.match(schemaSource, /"Report_Status","Voided_At","Voided_By","Void_Reason","Corrects_Report_ID"/);
-  assert.match(codeSource, /mapSchemaV2RowsToV3_\(tabName, srcHeaders, rawRows, expected\)/);
+  assert.match(schemaSource, /"Report_Status","Voided_At","Voided_By","Void_Reason","Corrects_Report_ID","Snapshot_Source","Snapshot_As_Of"/);
+  assert.match(codeSource, /mapSchemaV2RowsToV3_\(tabName, srcHeaders, rawRows, schemaV4Headers\)/);
   assert.match(codeSource, /MIXED_SOURCE_SCHEMA_VERSIONS/);
   assert.match(codeSource, /mapSchemaV3RowsToV4_/);
   assert.match(codeSource, /DESTINATION_SCHEMA_HEADER_MISMATCH/);
@@ -169,7 +169,7 @@ test('schema migration, APIs, baseline and UI are wired to the approved seven-fi
   assert.match(codeSource, /Rollup_Weight_Basis: requestedRollupBasis/);
   assert.match(codeSource, /Evidence_Reference: evidenceReference/);
   assert.match(codeSource, /progressPolicyVersion: 1/);
-  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V4/);
+  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V5/);
   assert.match(databaseSource, /getProjectRollupWeightBasis_\(project\)/);
   assert.match(uiSource, /id="p-rollup-basis"/);
   assert.match(uiSource, /id="swbs-measurement-method"/);
