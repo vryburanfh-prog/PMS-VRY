@@ -10051,7 +10051,7 @@ function buildDatabaseImportPreflight_(source, target) {
         addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V5', tabName,
           'Exact schema-v4 Weekly Report headers were mapped by appending blank Snapshot_Source and Snapshot_As_Of values. Historical provenance remains unknown.', mappedV4.addedFields.length);
       } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
-        var schemaV4Headers = expected.slice(0, expected.length - 2);
+        var schemaV4Headers = tabName === 'Weekly_Reports' ? expected.slice(0, expected.length - 2) : expected;
         var mappedV3 = mapSchemaV3RowsToV4_(tabName, srcHeaders, rawRows, schemaV4Headers);
         if (mappedV3 && mappedV3.valid) {
           sourceVersion = 3;
