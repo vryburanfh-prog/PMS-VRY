@@ -8197,6 +8197,7 @@ function apiGetEscalationsData(activeProjectId) {
       if (!portfolioAuthority && !visibleLinks.length) return null;
       copy.Linked_Project_IDs = portfolioAuthority ? allLinks : visibleLinks;
       copy.Linked_Project_Count = allLinks.length;
+      copy.Can_Manage = portfolioAuthority;
       return copy;
     }
     var rPid = String(copy.Project_ID || '').trim();
