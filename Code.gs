@@ -8641,11 +8641,8 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
   var ctx = assertPermission_('Projects', 'edit', targetPid || null);
   assertPhase19PortfolioSnapshotScope_(targetPid, ctx);
 
-  // Ensure the v7 ancillary contract before looking up an idempotency key.
-  var sheet = ensurePhase19Sheet_();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
-  assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, resolvePhase19TabName_());
-
+  // Look up the exact key before creating the optional snapshot tab. A retry
+  // can resolve an existing record without recalculating or creating anything.
   var requestKey = String(p.Idempotency_Key == null ? '' : p.Idempotency_Key);
   if (requestKey.length > 200) throw new Error('Idempotency_Key must not exceed 200 characters.');
   var snapshotId = '';
@@ -8679,6 +8676,9 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
   // Calculate source metrics only for a genuinely new request. A same-key retry
   // must return the original snapshot even if downstream source data has changed.
   var metrics = computePhase19CurrentMetrics_(targetPid);
+  var sheet = ensurePhase19Sheet_();
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
+  assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, resolvePhase19TabName_());
 
   var now = new Date();
   var tz = Session.getScriptTimeZone() || 'UTC';
