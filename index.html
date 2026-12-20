@@ -4848,6 +4848,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                     ${st.permissions.weeklyCreate && String(r.Report_Status || 'Submitted') === 'Voided' ? `<button onclick="createWeeklyReportCorrection(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Create correction</button>` : ''}
                   </div>
                 </div>
+                <div class="text-[11px] text-slate-500">Snapshot source: <strong>${escapeHtmlSafe_(r.Snapshot_Source || 'Unknown (legacy)')}</strong> · As of: ${escapeHtmlSafe_(r.Snapshot_As_Of || 'Not recorded (legacy)')}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-slate-700">
                   <div><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</div>
                   <div><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</div>
@@ -5030,7 +5031,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         'Ongoing_Activities', 'Accomplishments', 'Pending_Activities', 'Issues_Encountered',
         'Mitigation_Measures', 'Next_Steps', 'Responsible_Team_Lead',
         'Overall_Planned_Progress', 'Overall_Actual_Progress', 'Management_Attention_Required',
-        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date', 'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'
+        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date', 'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'
       ];
       const progressExportColumns = [
         'Log_ID', 'Project_ID', 'Main_WBS_ID', 'Sub_WBS_ID', 'Activity_ID', 'Log_Date',
