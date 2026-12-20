@@ -3992,3 +3992,13 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Current source/test files Code.gs, index.html, tests/pmo_snapshot_idempotency.test.js and tests/wp_si07_frontend_api_alignment.test.js are byte-identical to tested head `fd28927658728e2475eb066c72e0e0ae59c51fba`; later commit `c91897c4b5bbed50301872ea174d19bd4e782170` is documentation-only.
 - PR #109 remains Draft/open/unmerged; branch 2,647 ahead / 0 behind main. No merge, deployment, live Sheets/Drive operation, email/trigger execution or paid service.
 - WP-SI07 remains **IN PROGRESS**. Remaining exit work: finish field-to-schema crosswalks for residual domains, verify remaining mutation response consumers, and prepare final exit/residual-risk recommendation. F02/F03 remain WP-FIN01 dependencies; WP-SI08 remains deferred.
+
+
+## 2026-12-20 — WP-FIN01 Workstream B policy baseline approved
+
+- Programme owner approved all proposed Workstream B policy directions: budget/cost-account governance; WBS-to-cost-account relationships; project/portfolio currency controls; separation of commitments, incurred actuals, invoices, payments and forecasts; time-phased/version-controlled financial baselines; EV earning methods and calculations; common status-date/period governance; and explicit financial data-quality/unavailable states.
+- Recorded the approved design baseline in `WP-FIN01_WORKSTREAM_B_APPROVED_POLICY_BASELINE.md`.
+- The approval authorizes policy design progression only. It does not authorize source implementation, physical Google Sheets header/schema changes, historical financial-data mutation, live workbook migration, merge, deployment or production operation. Each later implementation/schema increment requires its own evidence and approval.
+- Key controls: keep WBS physical progress separate from monetary EV; do not coerce missing/invalid amounts to zero; do not aggregate incompatible currencies; distinguish commitment, incurred AC, invoice, payment and forecast; require periodized AC and time-phased approved baseline before authoritative EVM; use explicit not-ready/unavailable states where prerequisites are absent.
+- Next: WP-FIN01 B2 — cost-account/WBS ownership and budget-authority model, design-only. Define permitted WBS granularity, accountable ownership, indirect/shared cost treatment, budget authority, reconciliation and change control. No physical schema proposal or code change until the subsequent design gates are reviewed.
+- WP-SI07 remains paused in its original scope; WP-SI08 remains deferred. Existing branch and PR #109 Draft/open/unmerged controls remain unchanged. Zero-cost only; main untouched; no live Sheets/Drive operations, triggers/email, deployment or paid service.
