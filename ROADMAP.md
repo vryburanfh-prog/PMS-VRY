@@ -1965,3 +1965,8 @@ The initial UI-to-server audit recorded three source-level findings in `WP-SI06_
 ## 2026-12-20 — WP-SI06 programme status reconciliation
 
 Reconciled the latest dated status across WP-SI01–WP-SI06 and WP-UX01–WP-UX06 against the individual exit audits. WP-SI01–WP-SI05 are closed at their documented source-level boundaries; WP-UX01–WP-UX06 are source-level complete; WP-SI06 remains active for audit/discovery. Older in-progress/blocked statements remain historical checkpoints where superseded by later formal closure decisions. Details and operational boundaries are recorded in `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`, Section 10. The three SI06 findings remain pending owner approval; no application source/schema changes were made.
+
+
+## 2026-12-20 — WP-SI06 database transfer conformance trace
+
+The SI06 audit now records the schema-v5 restore compatibility path: exact v5 headers; additive exact v2/v3/v4 legacy mapping; fail-closed mixed/inexact source headers; and unknown historical snapshot provenance left blank. Existing tests explicitly cover v2, v3, v4 mapping and mixed-version rejection. Restore remains sequential/non-atomic with uncertain-state recovery; no destructive or live restore was performed. See Section 11 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. The standard UI restore path remains affected by pending SI06-F01 dispatcher allowlist parity; no code/schema change was made.
