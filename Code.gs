@@ -517,9 +517,9 @@ function apiGetProjectOverviewData(projectId) {
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, rawSubWbs, rawActivities);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, rawSubWbs, rawActivities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
-  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
   const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
   const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
@@ -651,7 +651,6 @@ function apiGetPortfolioData(filters) {
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
   const allProjects = getTableRecords_(DB_CONFIG.TABS.PROJECTS);
-  const assignments = ctx.isAdmin ? getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) : [];
   const milestones = getTableRecords_(DB_CONFIG.TABS.MILESTONES);
   const risks = getTableRecords_(DB_CONFIG.TABS.RISKS);
   const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES);
@@ -786,11 +785,11 @@ function apiGetPortfolioData(filters) {
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
   const clients = [...new Set(visibleProjects.map(p => String(p.Client || '').trim()).filter(Boolean))];
 
+  const responseProjects = visibleProjects.map(function (project) { const copy = Object.assign({}, project); delete copy._rowIndex; return copy; });
+
   return {
     success: true,
-    context: { email: ctx.email, role: ctx.role, user: ctx.user, isAdmin: ctx.isAdmin, isGlobalViewer: ctx.isGlobalViewer, assignedProjectIds: ctx.assignedProjectIds, permissions: ctx.permissions, pageAccess: ctx.pageAccess },
-    projects: visibleProjects,
-    assignments: ctx.isAdmin ? assignments.filter(a => visibleIds.has(String(a.Project_ID).trim())) : [],
+    projects: responseProjects,
     filterOptions: { managers: managers, clients: clients },
     kpis: {
       totalProjects: totalProjects,
