@@ -417,3 +417,17 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
   assert.match(renderer, /const \{ mainWbs, subWbs, activities, dependencies, baselines \} = APP_STATE\.ganttData/);
   assert.match(renderer, /APP_STATE\.ganttData\.canEditLeafActivity/);
 });
+
+test('F45: Project Overview weighted rows preserve unavailable progress separately from numeric zero', () => {
+  const rows = extractFunction(html, 'getOverviewWeightedRows_');
+  const chart = extractFunction(html, 'updateProjectMainWbsChart_');
+  const overview = extractFunction(html, 'renderProjectOverview_');
+  assert.match(rows, /progress === null \|\| progress === undefined \|\| progress === '' \? null/);
+  assert.match(rows, /rawProgress === null \|\| rawProgress === undefined \|\| rawProgress === '' \? null/);
+  assert.match(chart, /x\.progress === null \|\| x\.progress === undefined \? null : Number\(x\.progress\)/);
+  assert.match(chart, /x\.earned === null \|\| x\.earned === undefined \? null : Number\(x\.earned\)/);
+  assert.match(chart, /displayPercent\(row\.progress, 1\)/);
+  assert.match(chart, /displayPercent\(row\.earned, 2\)/);
+  assert.match(overview, /earnedTotalAvailable = earnedRows\.length > 0 && earnedRows\.every\(row => row\.earned !== null && row\.earned !== undefined/);
+  assert.match(overview, /earnedTotal === null \? 'N\/A' : earnedTotal\.toFixed\(2\)/);
+});
