@@ -3780,3 +3780,8 @@ The dedicated API dispatcher regression and relevant existing source/mock suites
 ## 2026-12-20 — WP-SI06 SI06-F04 identified
 
 Source trace found a Medium-severity API/UI summary mismatch: the procurement status helper returns deliveryStatusFieldAvailable, but apiGetProcurementFinancialData omits it from summary while the UI consumes it. The UI therefore suppresses the open-delivery count for physical layouts that contain Delivery_Status. The current schema-v5 manifest does not contain that field, so the default legacy display remains accurate. Proposed one-field propagation and regression are pending owner approval; no code change made. Legacy Procurement/Financial schema compatibility is otherwise fail-closed and read-only where required. See audit Section 13.
+
+
+## 2026-12-20 — WP-SI06 reporting/export review
+
+Source/mock cross-check completed for scoped CSV exports, redacted Phase 10 reconciliation export, Portfolio/Executive Dashboard, PMO digest/trigger logic and report consumers. Existing regression evidence and WP-SI04/WP-SI05 closure artifacts cover the reviewed contracts; no additional defect confirmed in this bounded pass. Actual email/trigger, browser, visual report and live export acceptance remain outstanding. SI06-F04 is still pending owner disposition.
