@@ -1,0 +1,39 @@
+# WP-SI04 — Calculation Rule & Edge-Case Matrix
+
+**Status:** Initial rule inventory — audit in progress  
+**Date:** 2026-12-20  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms
+
+| ID | Rule area | Current source contract / required verification | Status |
+|---|---|---|---|
+| R01 | Execution method | Explicit QUANTITY, MANUAL_PERCENT and MILESTONE_BINARY methods are validated by ProgressMeasurement.gs; blank method follows legacy compatibility; LOE is rejected as disabled. | Source-observed; verify every writer and consumer. |
+| R02 | Quantity | Target > 0; actual >= 0; unit required; actual cannot exceed target; effective progress is actual/target × 100. | Source-observed; test edge cases and all entry paths. |
+| R03 | Manual percentage | Finite percentage from 0 to 100; reason/evidence controls must be traced through submission and approval. | Source-observed; approval/evidence parity pending. |
+| R04 | Binary milestone | Task-only; 0% or 100%; 100% requires approved evidence. | Source-observed; verify all status and UI paths. |
+| R05 | LOE | Not enabled until time-phased earning and calendar contract exist. | Explicitly disabled. |
+| R06 | Leaf ownership | Activity owns progress only when it has no active Tasks; otherwise Tasks own progress. Direct Module→Task compatibility remains supported. | Source contract; verify all calculations and status roll-up. |
+| R07 | Roll-up weights | LEGACY_COMPATIBILITY, TECHNICAL_WBS_WEIGHT and MANUAL_WBS_WEIGHT; manual sibling groups must total 100% within 0.01 tolerance; technical denominators require positive total weight where children exist. | Source-observed; full path parity pending. |
+| R08 | Empty scope | Empty Project/Module/Activity and zero denominators must not imply completion; unavailable vs zero must be explicit and consistent. | Audit pending. |
+| R09 | Invalid hierarchy | Parent-chain validator classifies orphan/invalid records; invalid records must not silently enter valid earned weight. | Source-observed; parity pending. |
+| R10 | Planned vs actual | Planned_Progress and physical actual progress remain separate; Weekly Reports are historical submitted snapshots. | Source-observed; consumer semantics pending. |
+| R11 | Status effects | Legacy Task Completed/0% promotion differs by legacy weighting mode; explicit methods have their own validation. | Compatibility behavior; requires explicit edge-case tests. |
+| R12 | EVM | Aggregate budget/spend/commitments/forecast are not PV/EV/AC. No EVM indices without WBS-linked time-phased source data. | Capability boundary; verify labels and outputs. |
+| R13 | Rounding | Effective quantity progress and roll-up summaries round to two decimals at defined stages. | Audit exact intermediate/final rounding and consumer consistency. |
+| R14 | Direct Module Task | Read-side projection uses effective Task progress. Persisted roll-up previously used raw Actual_Progress in both manual and non-manual paths. | **Corrected in source; regression added; CI pending.** |
+
+## SI04-F01 — direct Module-to-Task mismatch
+
+Persisted recalculateProjectProgressEngine_ previously bypassed effective Task measurement for direct Module Tasks. The manual-weight branch used raw Actual_Progress; the non-manual branch copied raw Actual_Progress into a synthetic WBS child before averaging. This differed from buildProjectWbsProgressProjection_, which uses getEffectiveTaskActualProgress_.
+
+Correction applied in Database.gs: both persisted roll-up paths now obtain direct Task actual progress through getEffectiveTaskActualProgress_(task, method). The correction preserves legacy compatibility through that helper and does not change nested Activity→Task handling.
+
+Regression added to tests/wbs_leaf_regression.test.js for explicit QUANTITY measurement under both manual and technical roll-up bases. Test execution is not yet verified; do not report it as passed until a matching CI result is available.
+
+## Next rule-audit sequence
+
+1. Compare projection vs persisted roll-up for every weight basis and hierarchy shape (nested Task, Activity leaf, direct Module Task, empty parents, archived/orphan/cross-project records).
+2. Verify manual weight exact-total behavior, zero-weight children and technical weight fallback/denominator semantics.
+3. Verify Completed/Cancelled/On Hold behavior against progress values and roll-up status derivation.
+4. Verify planned progress, status date and historical report snapshots remain distinct from current actual state.
+5. Verify unavailable/invalid measurement data propagates consistently to every API/report/export.
+6. Add deterministic tests only for confirmed gaps; run the applicable source regression workflows and record exact commit SHAs.
