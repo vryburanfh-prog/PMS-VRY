@@ -1078,3 +1078,10 @@ Two focused regressions added. Exact tested head `2da562266fc5f3a3ce3ea13b445a95
 - **F43:** Project Controls WBS scope, WBS projection, parent-chain validation, and progress summary use shared archive semantics. Exact final source/test head `dcd048654a92667c5699a33a1b872306290db98a`: API 79/79; Progress Measurement 12/12; WBS Leaf 105/105; WBS Consumer Parity 141/141; WP-SI01 307/307; WP-SI02 182/182; preflight 24/24; associated PR workflows successful (9/9, 21/21, 11/11, 22/22).
 
 All F40–F43 changes use the existing archive helper; no schema, permission model, hierarchy, progress formula, or feature change. Source-level closure only; WP-SI07 remains active.
+
+
+## 52. B38 — SI07-F44 Frontend archive flag parity — CLOSED
+
+The five remaining `index.html` archive checks (Activity editor active-Task checks ×2, Gantt progress guard, Project Register archived display, archive/restore confirmation) now use `isArchivedFlag_`, matching server semantics for boolean true and TRUE/YES/1. Added a focused regression. `Presentation.html` had no archive comparisons. No API/schema/permission/feature change.
+
+Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, Progress Reporting Output Security 7/7; all 12/12 triggered push workflows successful. F44 source-level closure only.
