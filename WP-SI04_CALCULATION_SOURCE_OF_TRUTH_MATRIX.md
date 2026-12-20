@@ -1,6 +1,6 @@
 # WP-SI04 — Calculation Source-of-Truth Matrix
 
-**Status:** Source-callsite map updated; detailed consumer field review in progress  
+**Status:** Source-callsite and unavailable-state consumer review complete; WP-SI04 exit gate remains open for baseline checkpoint policy decision  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Related kickoff:** WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md
