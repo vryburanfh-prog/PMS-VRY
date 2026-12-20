@@ -1,0 +1,73 @@
+# WP-SI07 — Remaining API Field-Level Contract Matrix
+
+**Status:** IN PROGRESS — first read-only/reporting contract tranche reviewed; full API inventory reconciliation remains open  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**PR:** #109 — Draft / Open / Unmerged  
+**Source baseline reviewed:** branch head `7ee34caeb87f8e0311771a497a66082f7c78a7b1`  
+**Scope:** Source-only review. No runtime, browser, live spreadsheet, or production behavior is inferred.
+
+## 1. Owner decision — dormant API lifecycle (approved 2026-12-20)
+
+The programme owner approved retaining both unreferenced allowlisted APIs as guarded, non-UI compatibility endpoints:
+
+- `apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId)`: retain as a compatibility alias to `apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId)`; do not add a separate import workflow or frontend invocation.
+- `apiSaveProjectWbsDepth(projectId, depth)`: retain as a guarded fixed-depth compatibility response; do not expose in the frontend or treat it as a supported variable-depth configuration.
+
+Neither endpoint is to be removed or formally deprecated in this work package. Any future removal/deprecation requires a separate owner decision and compatibility impact review.
+
+## 2. Contract interpretation rules
+
+- “Required” below means the source explicitly rejects an absent/blank value or requires it for a valid lookup. “Optional” means source supplies a default or permits an empty value.
+- Permission checks are server-side and remain authoritative; client visibility is not an authorization boundary.
+- Read APIs listed here do not imply that all underlying source columns are mandatory. The canonical required/ordered headers remain governed by the schema contract and source-specific validators.
+- Error behavior is reported only where directly visible in the reviewed method. Many methods throw errors through shared permission, table-read, or validation helpers; exact serialized client envelopes must be verified in the dispatcher/frontend path.
+- Date values read from Sheets may be normalized by shared helpers. No API-specific date format is asserted unless the method itself validates or formats it.
+
+## 3. Read-only and reporting API matrix — tranche A
+
+| API | Request contract | Permission / scope | Source tables / data domains | Response contract evidenced in source |
+|---|---|---|---|---|
+| `apiGetProjectReferenceNames(projectId)` | Required nonblank project ID (trimmed). | Authenticated user; project assignment; composite `WBS_Schedule` and `Team_Workload` source permissions. | Projects, Module, Activity, Task, Team_Workload. | `project`, `mainWbs`, `subWbs`, `activities`, `employees` maps keyed by record IDs and labelled with names. Archived WBS rows excluded. |
+| `apiGetProjectEmployeeDirectory(projectId)` | Required nonblank project ID. | `Team_Workload.view` for project. | Team_Workload. | `{success, employees[]}`; employee entries expose `name`, `employeeId`, `position`. Excludes Cancelled, Released, Inactive assignments; deduplicates by case-insensitive name. |
+| `apiGetProjectModuleReportData(projectId,moduleKey)` | Project ID and module key required by lookup/permission path. Module key must match supported report module map; unsupported key throws. | Per-module view permission; Project Progress additionally requires `WBS_Schedule.view`. | Progress, Milestones, Deliverables, Permits, Risks, Issues, Repository, Weekly_Reports, Team_Workload, Approvals, Procurement_Logistics, Financial_Monitoring; Projects lookup. | `{success, project:{id,name}, module, generatedAt, currentProgress, records[]}`. Team Workload is scoped by `Assigned_Project_ID`; other listed domains use `Project_ID`. |
+| `apiGetSystemReadinessStatus(activeProjectId)` | Optional project ID; blank means global management context. | Privileged management role plus `Projects.view`. | Spreadsheet metadata, sheet-name inventory, Apps Script trigger inventory; checks critical/recommended tab presence. | `{success, spreadsheetName, spreadsheetId, userEmail, role, isGlobalViewer, assignedProjectsCount, totalSheetsInWorkbook, activeProjectTriggers, missingCriticalTabs, tabChecks[]}`; each tab check includes key, resolved tabName, label, critical, present. |
+| `apiGetPresentationScopeOptions(projectId)` | Required project ID. | Privileged management role, `Projects.view`, `Client_Presentation_Export.view`, composite WBS_Schedule / Permits / Milestones / Deliverables / Risks. | Projects, Module, Activity, Task, Permits, Milestones, Risks; Client_Presentations sheet is ensured by source. | `{success, mainWbs[], subWbs[], progressSummary, ...}`; WBS options include IDs, parent IDs where applicable, names, status, actual/planned progress and assigned project weight. Progress availability is explicit. |
+| `apiGetUsersList()` | No payload. | `Users_Admin.view`. | Users, Auth_Credentials, Project_Assignments. | `{success, users[], actor}`; user projection includes User_ID, Email, Full_Name, Role_Name, Position, Department, Department_Or_Team, Assigned_Project_IDs, Has_Password_Login, Is_Active, Created_At, Updated_At. Password/credential material is not returned. |
+| `apiGetProjectOverviewData(projectId)` | Project ID required by permission and record lookup. | `Projects.view` plus composite WBS_Schedule, Deliverables, Risks, Issues, Milestones, Weekly_Reports. | Projects, Module, Activity, Task, Deliverables, Risks, Issues, Milestones, Weekly_Reports and progress projection inputs. | Returns project overview projection, including WBS/progress and related project-domain summaries. Archived/missing project is rejected for non-privileged context. Exact complete response object remains to be transcribed from the full return block in tranche B. |
+| `apiGetPortfolioData(filters)` | Optional object; `includeArchived` defaults false. | `Portfolio.view`; composite WBS_Schedule, Milestones, Risks, Issues, Deliverables, Permits, Approvals, Team_Workload. Archived inclusion is restricted to privileged project roles. Financial/procurement content is conditional on corresponding view permission. | Projects, Project_Assignments (admin path), Milestones, Risks, Issues, Deliverables, Permits, Approvals, Team_Workload, conditional Financial_Monitoring and Procurement_Logistics. | Portfolio project collection with source-domain summaries; financial/procurement rows are permission-gated. Exact full response field list remains for tranche B. |
+| `apiGetProjectRegisterData(filters)` | Optional object; `includeArchived` interpreted as a sheet flag and defaults false. | Project Register page access; non-admin rows restricted to assigned project IDs; WBS projection attempted only with WBS view permission. | Projects, Module, Activity, Task. | Project register collection with computed WBS progress summary. Per-project projection errors are handled within row mapping; exact full response field list remains for tranche B. |
+| `apiGetExecutiveDashboardData(activeProjectId)` | Optional project ID; blank means accessible portfolio. | `Projects.view` plus composite Team_Workload, Progress, Weekly_Reports, WBS_Schedule; financial/procurement aggregates conditional on those permissions. | Projects, Module, Activity, Task, Team_Workload, Progress_Updates, Weekly_Reports, conditional Financial_Monitoring and Procurement_Logistics. | `{success, activeProjectId, projectRows, overallocatedPeople, ...}`; financial fields are null/omitted or permission-gated when inaccessible. Project rows include project identity/status, budget/spend/variance/burn and counts where authorized. |
+| `apiGetRoleAccessAdminData(projectId)` | Optional project ID; blank means global context. | `Projects.view`; administrative detail returned only when phase-specific admin context is true. | Roles, Users (sensitive password/secret/token/hash keys stripped). | `{success, isAdmin, currentUser, currentRole, rolePermissions, userAssignments}`; non-admin receives empty rolePermissions and userAssignments. |
+| `apiGetAlertThresholdsData(activeProjectId,options)` | Optional project ID; optional `maxAllocPct` default 100, minimum effective value 1; optional `budgetWarnPct` default 85, minimum effective value 1. Values are numeric-coerced. | Privileged management role; `Projects.view`; composite Team_Workload, Financial_Monitoring, Procurement_Logistics. | Projects, Team_Workload, Financial_Monitoring, Procurement_Logistics. | `{success, activeProjectId, thresholds:{maxAllocPct,budgetWarnPct}, alerts[], counts}`; counts include total/high/medium and operational availability/count indicators. |
+| `apiGetScheduleRiskData(activeProjectId,options)` | Optional project ID; optional `lookaheadDays`, numeric-coerced and clamped to 1–90, default 7. | Privileged management role; `Projects.view`; composite WBS_Schedule, Milestones, Deliverables, Permits. | Projects, Activity, Task, Milestones, Deliverables, Permits. | `{success, activeProjectId, lookaheadDays, items[], counts:{total,overdue,dueSoon}, digestText}`. Date window is based on script timezone and formatted local calendar date. |
+| `apiGetCrossModuleWorkData(activeProjectId,options)` | Optional project ID; optional `lookaheadDays`, numeric-coerced and clamped to 1–90, default 7. | Privileged management role; `Projects.view`; composite WBS_Schedule, Milestones, Deliverables, Permits. | Projects, Activity, Task, Milestones, Deliverables, Permits. | `{success, activeProjectId, lookaheadDays, items[], counts:{total,overdue,dueSoon,done}}`. Item projections normalize source-specific dates, owners, progress and status fields. |
+| `apiGetSnapshotsAndTemplatesData(activeProjectId)` | Optional project ID; blank means portfolio view constrained to caller visibility. | Privileged management role; `Projects.view`; current metrics helper enforces downstream source permissions. | Projects, PMO_Snapshots plus source domains used by current metric calculation. | `{success, activeProjectId, current, snapshots[]}`; snapshots filtered by caller visibility and limited to latest 30. |
+| `apiGetEscalationsData(activeProjectId)` | Optional project ID; blank means permitted portfolio scope. | Lock-protected read wrapper; inner reader applies escalation scope/role permissions. | Escalations, Escalation_Project_Links, Projects (for scope/link validation and projection). | Lock-protected scoped escalation projection. Exact response fields are defined by `apiGetEscalationsDataLocked_` and remain for tranche B. |
+| `apiGetGanttAndBaselines(projectId)` | Required project ID. | `Gantt_Chart.view`; project existence check. | Projects, Module, Activity, Task, Baselines and progress projection inputs. | Gantt WBS projection, measured/effective progress and baseline information; orphan Task diagnostics are explicitly represented. Full return-object field list remains for tranche B. |
+| `apiGetProjectWbsAndSchedule(projectId)` | Required project ID. | `WBS_Schedule.view`; project existence check. | Projects, Module, Activity, Task, Schedule_Dependencies, progress projection inputs. | WBS/schedule projection, dependencies, `dependencyIntegrity:{issueCount,conflictCount,diagnostics,readOnly:true}`, orphan-chain diagnostics, `wbsHierarchyDepth:2`, and capability flags. |
+| `apiGetProgressAndWeeklyReports(projectId)` | Required project ID. | `Progress.view`; composite WBS_Schedule. Weekly Reports returned only if caller also has Weekly_Reports.view. Team Member progress logs are restricted to own submitter identity. | Progress_Updates, Weekly_Reports (conditional), Module, Activity, Task for reference/progress projections. | Progress logs plus WBS measurement projections; weeklyReports may be empty when not authorized. Log records omit internal `_rowIndex`; sorted newest-first. |
+
+## 4. Shared validation and failure contract observations
+
+- Project identifiers are generally converted to trimmed strings before lookup. A blank ID is explicitly rejected by methods that require a single-project scope; portfolio-capable methods accept blank to mean the caller's permitted portfolio.
+- `includeArchived` is a boolean-like sheet flag, not an unrestricted truthy string. Archived data access is role-restricted.
+- `lookaheadDays` is clamped to 1–90; alert thresholds are numeric-coerced and have a minimum effective value of 1.
+- Read methods use server-side permission helpers and composite-source permission checks. A view permission on one module does not automatically grant access to its joined source domains.
+- Methods may throw on authentication, permission, missing project, invalid module key, or unavailable schema. The exact public dispatcher failure serialization is shared infrastructure and is not normalized by every method individually.
+- These read APIs do not mutate business rows. Some setup/readiness methods may inspect metadata or ensure a presentation-support sheet; that distinction must be retained in operational acceptance.
+
+## 5. Remaining field-level work
+
+This is tranche A, not a declaration that the complete 71-method API inventory is closed. The following work remains:
+
+1. Transcribe full response shapes and field-level validation for the remaining read/report APIs whose return objects are larger than the excerpts captured here, including Overview, Portfolio, Project Register, Gantt/Baselines, Escalations and Executive Dashboard.
+2. Complete field-level contracts for mutation APIs: Users/Administration, Project lifecycle, WBS/Task, Baseline, Project Controls, Progress Logs, Weekly Reports, Team Workload, Procurement/Finance, Digest/Triggers, Snapshots, Escalations, Client Presentation and Database Transfer.
+3. Reconcile all request fields to exact schema headers and identify fields that are merely optional legacy aliases versus canonical fields.
+4. Verify dispatcher error envelope and frontend handling for each API family, including uncertain outcomes and identity-bound success.
+5. Add contract tests only where a source-level gap is demonstrated; do not expand schema or add features merely to complete documentation.
+
+## 6. Validation boundary and work-package status
+
+All statements above are based on source inspection of the development branch. They are not evidence of Apps Script runtime behavior, live Google Sheets headers/data, browser rendering, real identity/role enforcement, concurrent users, triggers, email delivery, or production acceptance.
+
+WP-SI07 remains **IN PROGRESS** pending the complete field-level matrix, WP-FIN01 dependencies F02/F03, exact-head regression reconciliation and residual-risk disposition. WP-SI08 remains **DEFERRED / NOT STARTED**. No merge, deployment, live spreadsheet/Drive operation or paid service is authorized by this document.
