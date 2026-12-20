@@ -10277,7 +10277,7 @@ function buildDatabaseImportPreflight_(source, target) {
         rows = mappedV4.rows;
         effectiveHeaders = expected.slice();
         effectiveCols = expected.length;
-        addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V6', tabName,
+        addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V7', tabName,
           'Exact schema-v4 Weekly Report headers were mapped by appending blank Snapshot_Source and Snapshot_As_Of values. Historical provenance remains unknown.', mappedV4.addedFields.length);
       } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
         var schemaV4Headers = tabName === 'Weekly_Reports' ? expected.slice(0, expected.length - 2) : expected;
@@ -10287,7 +10287,7 @@ function buildDatabaseImportPreflight_(source, target) {
           rows = mappedV3.rows.map(function(row) { return row.concat(['', '']); });
           effectiveHeaders = expected.slice();
           effectiveCols = expected.length;
-          addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V6', tabName,
+          addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V7', tabName,
             'Exact schema-v3 Weekly Report headers were mapped by field name; post-v3 fields and snapshot provenance were left blank, and legacy reports remain Submitted by default.', mappedV3.addedFields.length + 2);
         } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
           var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, schemaV4Headers);
@@ -10296,7 +10296,7 @@ function buildDatabaseImportPreflight_(source, target) {
             rows = mappedV2.rows.map(function(row) { return row.concat(['', '']); });
             effectiveHeaders = expected.slice();
             effectiveCols = expected.length;
-            addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V6', tabName,
+            addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V7', tabName,
               'Exact schema-v2 source headers were mapped by field name; post-v2 fields and snapshot provenance were left blank to preserve historical reporting behavior.', mappedV2.addedFields.length + 2);
           } else {
             addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v7, schema-v6 ancillary, or an approved schema-v2/v3/v4 legacy manifest.');
