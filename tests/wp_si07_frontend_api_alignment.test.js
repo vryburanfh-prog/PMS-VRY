@@ -483,7 +483,7 @@ test('B40: Project Overview response summary fields align with overview renderer
   const rows = extractFunction(html, 'getOverviewWeightedRows_');
   const chart = extractFunction(html, 'updateProjectMainWbsChart_');
   [
-    /project: project/, /mainWbs:/, /subWbs:/, /activities:/,
+    /project:\s*\{/, /mainWbs:/, /subWbs:/, /activities:/,
     /deliverables:/, /risks:/, /issues:/, /milestones:/,
     /weeklyNarratives:/, /currentReportingWeek:/, /milestoneSummary:/,
     /progressSummary:/, /orphanTaskCount:/, /orphanTasks:/
