@@ -358,11 +358,26 @@ function calculateDurationDays_(startDateStr, endDateStr, workingDaysOnly, workw
  * Negative means ahead of baseline.
  */
 function calculateScheduleVarianceDays_(baselineFinishStr, currentOrActualFinishStr) {
-  if (!baselineFinishStr || !currentOrActualFinishStr) return 0;
-  const baseDate = new Date(String(baselineFinishStr).slice(0, 10) + 'T00:00:00');
-  const compDate = new Date(String(currentOrActualFinishStr).slice(0, 10) + 'T00:00:00');
-  if (isNaN(baseDate.getTime()) || isNaN(compDate.getTime())) return 0;
-  return Math.round((compDate.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24));
+  function toCalendarDay_(value) {
+    if (value === null || value === undefined || value === '') return null;
+    let text = '';
+    if (Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())) {
+      text = Utilities.formatDate(value, Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd');
+    } else {
+      text = String(value).trim().slice(0, 10);
+    }
+    const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+    const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+    const epoch = Date.UTC(year, month - 1, day);
+    const date = new Date(epoch);
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+    return epoch;
+  }
+  const baselineDay = toCalendarDay_(baselineFinishStr);
+  const comparisonDay = toCalendarDay_(currentOrActualFinishStr);
+  if (baselineDay === null || comparisonDay === null) return null;
+  return (comparisonDay - baselineDay) / 86400000;
 }
 
 /**
