@@ -1824,3 +1824,13 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - WP-SI01 Consolidated Source Regression run `50566342598`: **261/261 passed**.
 - Empty Project, empty Module and technical zero-denominator regression cases are included.
 - No Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance is claimed.
+
+
+## WP-SI04 continuation — SI04-F09 historical snapshot presentation (2026-12-20)
+
+- Project Overview Weekly Narrative previously displayed current WBS-derived Module actual progress beside narrative content from the current week's Weekly Report without exposing the report's own saved progress snapshot.
+- API now returns the Weekly Report's stored planned/actual snapshot and submission date separately from current WBS progress. UI labels the values **Current WBS Actual** and **Submitted Snapshot**.
+- Weekly Report save defaults omitted progress values from current WBS; explicit submitted values are range-validated. Authorized edits replace the same report row, refresh Submission_Date and record before/after Audit_Logs. Reports are auditable but not strictly immutable/versioned; any immutable revision ledger requires a separate approval and design.
+- Daily Progress Log submission remains evidence-only; approval and application are separate and application is ordering/idempotency controlled.
+- CI: WBS Consumer 132/132 and WP-SI01 Consolidated 262/262 on `919398d5dea2bf41533e204d046ed2ffb99197fb`; Weekly Report Contract 7/7; Project Progress/Security 36/36; Database Import 17/17; Dependency/Archive 9/9; WBS Leaf 104/104. WP-SI02 Source Integrity 147/147 on `7bde940c16237a71bd46afc31e6f4ab44c488a9e`.
+- Operational acceptance remains outstanding; no merge, deployment or live-data mutation.
