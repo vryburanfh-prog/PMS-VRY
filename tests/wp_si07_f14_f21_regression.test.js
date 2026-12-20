@@ -73,7 +73,8 @@ test('F18: Gantt quick update requires exact success, record identity, Project a
   assert.match(html, /res\.success !== true \|\| !returnedRecord/);
   assert.match(html, /returnedRecord\.Sub_WBS_ID : returnedRecord\.Activity_ID/);
   assert.match(html, /returnedRecord\.Project_ID/);
-  assert.match(html, /!res\.rollupSummary/);
+  assert.match(html, /const returnedRollup = isLeafActivity \? \(res && res\.rollSummary\) : \(res && res\.rollupSummary\)/);
+  assert.match(html, /!returnedRollup/);
 });
 test('F19: WBS archive/delete responses include Project scope and all UI confirmations compare it', () => {
   assert.match(extractFunction(code, 'apiSetWbsRecordArchivedLocked_'), /projectId: pid/);
@@ -92,6 +93,7 @@ test('F21: migration and Start Fresh UIs fail closed on untyped or incomplete su
   assert.match(extractFunction(html, 'migrateDatabaseSchemaV7_'), /r\.success !== true/);
   assert.match(html, /\['ALREADY_CURRENT', 'MIGRATED'\]\.includes/);
   assert.match(extractFunction(html, 'startFreshDatabase_'), /r\.success !== true/);
+  assert.match(extractFunction(code, 'apiStartFreshDatabase'), /backupId: backup\.getId\(\)/);
   assert.match(html, /Array\.isArray\(r\.clearedTabs\)/);
   assert.match(html, /Array\.isArray\(r\.optionalTabsNotPresent\)/);
   assert.match(html, /do not retry blindly/i);

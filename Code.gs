@@ -7806,7 +7806,6 @@ function apiGetDigestTriggerStatus(activeProjectId) {
       enabled: cfg.enabled,
       frequency: cfg.frequency,
       hourOfDay: cfg.hourOfDay,
-      triggerUid: cfg.triggerUid,
       recipients: isAdmin ? cfg.recipients : '',
       projectId: cfg.projectId
     },
@@ -10231,6 +10230,7 @@ function apiStartFreshDatabase(confirmationText) {
       success: true,
       operationId: operationId,
       backupName: backup.getName(),
+      backupId: backup.getId(),
       backupUrl: backup.getUrl(),
       clearedTabs: cleared,
       optionalTabsNotPresent: missingOptional,

@@ -3113,8 +3113,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           const expectedRecordId = String(actId || '').trim();
           const returnedRecord = res && res.activity;
           const returnedId = returnedRecord && (isLeafActivity ? returnedRecord.Sub_WBS_ID : returnedRecord.Activity_ID);
+          const returnedRollup = isLeafActivity ? (res && res.rollSummary) : (res && res.rollupSummary);
           if (!res || res.success !== true || !returnedRecord || String(returnedId || '').trim() !== expectedRecordId ||
-              String(returnedRecord.Project_ID || '').trim() !== String(APP_STATE.selectedProjectId || '').trim() || !res.rollupSummary) {
+              String(returnedRecord.Project_ID || '').trim() !== String(APP_STATE.selectedProjectId || '').trim() || !returnedRollup) {
             btn.disabled = false;
             btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
             alert('The schedule update was not confirmed with the expected record, Project and roll-up. Refresh and inspect the schedule before retrying.');
