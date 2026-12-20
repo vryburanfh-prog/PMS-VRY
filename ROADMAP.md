@@ -1775,3 +1775,14 @@ Status and measurement semantics are now documented in the calculation rule matr
 ## 2026-12-20 — WP-SI04 fifth parity checkpoint
 
 SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Module summary now normalizes against the Module's own child weights, while overall Project progress continues to use assigned Project weights. Focused pure-function verification passed for both manual and technical weighting fixtures (75% Module actual, 60% planned, 0% Project contribution). Full regression CI remains pending/not claimed. See the updated calculation matrices.
+
+
+## WP-SI04 continuation — SI04-F06 validated hierarchy parity (2026-12-20)
+
+- **Finding:** read-side progress summary independently grouped raw Tasks by `Sub_WBS_ID` and raw direct Tasks by `Main_WBS_ID`, instead of consuming the parent-chain validator's groups. An orphan Task with a valid Activity ID but a mismatched Module parent could falsely switch an Activity from leaf-owned to Task-derived progress.
+- **Correction:** `ProgressMeasurement.gs` now uses `projection.tasksBySubId` and `projection.directTasksByMainId` for both Project aggregation and Module-local progress.
+- **Regression:** wrong-parent orphan Task fixture verifies that an Activity with no valid Tasks retains its 75% actual / 60% planned progress and that its Module and Project summaries remain 75%.
+- **Verification:** actual current-branch pure helper source executed in an isolated V8 environment; expected orphan classification and all progress values confirmed. This does not constitute full Node/CI, Apps Script runtime, browser or live Sheets acceptance.
+- **Commits:** source `de1532bc810fb416603b6a8bcccf8b8b04795d62`; regression `f383cd258d3fd4d6988e4fff70654721223c2107`.
+- **CI:** no exact-commit Actions run or combined status returned; pending/not claimed.
+- **Controls:** active branch only; no main change, merge, deployment, live data mutation, paid service or destructive test.
