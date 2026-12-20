@@ -900,3 +900,49 @@ refreshUsersList() is called after handleToggleUserActive() reports that the use
 ### B13 disposition and remaining response work
 
 No API definition/allowlist mismatch was found in the 71-method dashboard inventory. F17 is a new source-level UI failure-path finding and awaits owner disposition. The complete top-level/nested response contract for all 71 methods is still not closed; B13 is an inventory and failure-callback sweep, not a claim that every nested response property has been transcribed. No source, test, schema, permission, live data, deployment or operational action changed.
+## WP-SI07 B14 — Remaining mutation-response identity and destructive-operation confirmation sweep (2026-12-20)
+
+Current index.html mutation callbacks were compared with their exact server return contracts. Four additional response-contract gaps were confirmed:
+
+### SI07-F18 — Gantt quick-update accepts missing or malformed success responses
+
+**Severity:** Medium — false-positive confirmation of schedule/progress mutations.
+
+The shared callback for apiUpdateLeafActivityProgress and apiQuickUpdateGanttActivity rejects only the explicit case res.success === false. A null response or object without success:true passes through, closes the edit modal and refreshes the Gantt as if the mutation succeeded. Both server methods return a typed success object containing the updated Activity/Task record and roll-up summary, so the UI can require success === true and the exact returned record ID/Project scope.
+
+**Recommended disposition:** Require success === true, the expected Activity_ID or Sub_WBS_ID, matching Project_ID, and the expected roll-up response before treating the edit as confirmed. Preserve uncertain-outcome messaging and refresh/inspect behavior. Add malformed/null/wrong-identity response tests for both API branches.
+
+### SI07-F19 — Several Project-scoped mutation confirmations do not verify Project scope
+
+**Severity:** Low–Medium — cross-Project response confirmation consistency.
+
+- WBS archive and delete APIs return recordType and recordId but omit Project_ID; their UI callbacks verify success, record ID/type and archive state, but cannot verify the returned Project scope.
+- Progress Log review returns the updated log record including Project_ID, but the UI verifies Log_ID only.
+- Baseline capture returns the baseline record including Project_ID, but the UI verifies Baseline_ID only.
+
+The server methods enforce Project ownership before mutation; this finding concerns the frontend's ability to confirm that the returned mutation belongs to the currently selected Project, consistent with the other hardened forms.
+
+**Recommended disposition:** Add Project_ID to the WBS archive/delete typed results and verify it in the UI. For Progress Log review and baseline capture, compare the returned record's Project_ID to the active Project as well as the record ID. Add wrong-Project response regressions.
+
+### SI07-F20 — Digest dispatch reconciliation accepts success without matching the requested resolution
+
+**Severity:** Low–Medium — governance confirmation integrity.
+
+apiReconcilePmoDigestDispatch returns success, status and dispatchId. The UI callback checks only success === true, then displays result.status. It does not verify that the returned status equals the requested resolution, that dispatchId is nonblank, or that the result corresponds to the pending Request_Key.
+
+**Recommended disposition:** Return the exact Request_Key in the response and require it to match the request; require status to equal the selected resolution and dispatchId to be nonblank before confirming reconciliation. Add mismatch/null response tests.
+
+### SI07-F21 — Schema migration and Start Fresh UI callbacks accept untyped success payloads
+
+**Severity:** Medium — high-impact database operation confirmation.
+
+- The schema-v7 migration UI treats every response other than status ALREADY_CURRENT as a completed migration; it does not require success === true or status === MIGRATED before displaying completion.
+- The Start Fresh UI displays “Reset complete” from any resolved response without requiring success === true, a nonblank operationId, a verified backup reference or a clearedTabs array.
+
+The backend returns typed success objects and throws on NOT_APPLIED/PARTIAL_UNKNOWN or Start Fresh uncertain outcomes. The UI should still fail closed on a malformed or unexpected success payload rather than present completion.
+
+**Recommended disposition:** Require success === true and the exact allowed status/required operation, backup and tab fields before presenting completion. Any malformed/unknown response must instruct inspection of the operation journal and backup and must not offer blind retry. Add null, empty, wrong-status and valid-response regressions for both workflows.
+
+### B14 disposition and boundaries
+
+F18–F21 are source-level findings awaiting owner disposition. No source, test, schema, permission, live database, trigger, email, deployment or merge changed in this review. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
