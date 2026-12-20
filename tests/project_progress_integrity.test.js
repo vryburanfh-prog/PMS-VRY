@@ -499,7 +499,7 @@ test('Snapshot capture persists unavailable committed value as blank/null, not z
     getRange: () => ({ getValues: () => [headers] }),
     appendRow: row => { appended = row; }
   };
-  const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
+  const capture = loadFunction(code, 'apiCapturePmoSnapshotLocked_', {
     assertPrivilegedManagementRole_: () => ({}),
     assertPermission_: () => ({ userEmail: 'admin@example.test' }),
     assertPhase19PortfolioSnapshotScope_: () => {},
