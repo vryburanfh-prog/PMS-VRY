@@ -447,3 +447,27 @@ test('read-side planned progress is clamped to the same 0-to-100 range as persis
   assert.equal(result.modules.M1.planned, 50);
   assert.equal(result.overallPlanned, 50);
 });
+
+
+test('zero-weight Modules retain their local progress while contributing zero to Project progress', () => {
+  const summarize = loadFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_', {});
+  for (const basis of ['MANUAL_WBS_WEIGHT', 'TECHNICAL_WBS_WEIGHT']) {
+    const project = { Project_ID: 'P-ZERO-MODULE', Progress_Method: 'Approved Activity Weights', Rollup_Weight_Basis: basis };
+    const modules = [
+      { Project_ID: 'P-ZERO-MODULE', Main_WBS_ID: 'M-ZERO', WBS_Weight: 0, Is_Archived: 'FALSE' },
+      { Project_ID: 'P-ZERO-MODULE', Main_WBS_ID: 'M-WEIGHTED', WBS_Weight: 100, Is_Archived: 'FALSE' }
+    ];
+    const activities = [{ Project_ID: 'P-ZERO-MODULE', Sub_WBS_ID: 'A-ZERO', Parent_Main_WBS_ID: 'M-ZERO', WBS_Weight: 100, Planned_Progress: 60, Actual_Progress: 75, Is_Archived: 'FALSE' }];
+    const projection = {
+      mainWeightById: { 'M-ZERO': 0, 'M-WEIGHTED': 100 },
+      subWeightById: { 'A-ZERO': 0 }, subProgressById: { 'A-ZERO': 75 },
+      activityWeightById: {}, activityProgressById: {},
+      rollupWeightBasis: basis, method: 'Approved Activity Weights', orphanTasks: []
+    };
+    const result = summarize(project, modules, activities, [], projection);
+    assert.equal(result.modules['M-ZERO'].assignedWeight, 0);
+    assert.equal(result.modules['M-ZERO'].actual, 75, basis + ' Module local actual progress');
+    assert.equal(result.modules['M-ZERO'].planned, 60, basis + ' Module local planned progress');
+    assert.equal(result.overallActual, 0, basis + ' zero-weight Module must not earn Project progress');
+  }
+});
