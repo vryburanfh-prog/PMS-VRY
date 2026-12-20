@@ -3726,3 +3726,10 @@ Weekly Report snapshot provenance now flows through Project Overview separately 
 Added an Executive Dashboard parity regression proving current progress comes from the effective WBS leaf projection while Progress Logs and Weekly Reports supply counts only. Duplicate same-week reports remain allowed; selection is deterministic by immutable submission chronology and Report_ID tie-break, with no hard-block policy introduced.
 
 Green zero-cost evidence: Database Import Preflight 50579791026; Weekly Report Contract 50579771106; WP-SI01 50580008054; Project Progress/Presentation Security 50580008071; WP-SI02 50579791016; WP-SI03 50579771247. Schema v5 (28 tabs / 435 headers) verified by Database Schema run 50579771194. Progress Log Lifecycle run 50580008047. All successful source/mock regressions; live Apps Script/browser/Sheets/Drive and production acceptance remain excluded.
+
+
+## WP-SI05 source-level completion checkpoint
+
+WP-SI05 findings F01–F15 have been addressed or explicitly bounded at source level. The remaining F13 duplicate policy is non-blocking: same-week submissions remain allowed and latest narrative selection is deterministic by immutable submission chronology and Report_ID tie-break; no duplicate hard-block was approved. Current code/test head: e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17.
+
+Latest green evidence: Weekly Report Contract 50580196458; WP-SI01 50580196362; WP-SI02 50580196192; Project Progress/Presentation Security 50580166010; Database Import Preflight 50580166053; Database Schema v5 50579771194; WP-SI03 50579771247; Weekly Report Mutation Recovery 50579771145. These are source/mock regressions only. Apps Script runtime/browser/live Sheets/Drive, Google identity/role, and production acceptance remain residual operational limitations. PR #109 remains draft/open/unmerged.
