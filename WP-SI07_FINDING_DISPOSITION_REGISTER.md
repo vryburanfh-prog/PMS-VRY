@@ -8,7 +8,7 @@
 
 ## 1. Purpose and decision boundary
 
-This register consolidates the 17 source-level findings identified during WP-SI07. It is a decision aid, not authorization to change application behavior. The status labels below distinguish previously approved remediation, cross-workstream dependency, and findings that still require the programme owner's decision.
+This register consolidates the 21 source-level findings identified during WP-SI07. It is a decision aid, not authorization to change application behavior. The status labels below distinguish previously approved remediation, cross-workstream dependency, and findings that still require the programme owner's decision.
 
 No source code, tests, schema, permissions, live data, workflow, trigger, or production configuration is changed by this register. Do not infer that a source-level risk has been reproduced in the live Apps Script deployment.
 
@@ -33,6 +33,10 @@ No source code, tests, schema, permissions, live data, workflow, trigger, or pro
 | F15 — Blank digest trigger hour becomes 00:00 | Medium | Newly identified; awaiting owner disposition | Normalize blank to the documented 08:00 default while preserving explicit 00:00. Add blank/0/8/bounds tests. |
 | F16 — Client Presentation silently truncates WBS selections above 200 | Medium | Newly identified; awaiting owner disposition | Enforce the 200-selection cap visibly in UI and reject oversized server payloads rather than silently slicing. Add 200/201 and fact-packet scope tests. |
 | F17 — User-list refresh has no failure callback | Low–Medium | Newly identified; awaiting owner disposition | Add a failure state to refreshUsersList() that distinguishes a confirmed user-status mutation from a failed apiGetBootstrapData refresh; add a focused regression. |
+| F18 — Gantt quick-update accepts malformed success response | Medium | Newly identified; awaiting owner disposition | Require positive success, exact Activity/Task identity and Project scope for both leaf-Activity and Task quick-update branches; test malformed and mismatched responses. |
+| F19 — Project-scoped mutation confirmations omit or skip Project identity | Low–Medium | Newly identified; awaiting owner disposition | Return Project_ID for WBS archive/delete and validate Project_ID for WBS, Progress Log review and baseline capture confirmations. |
+| F20 — Digest reconciliation accepts untyped/mismatched success | Low–Medium | Newly identified; awaiting owner disposition | Return Request_Key and require exact key, requested status and dispatch identity before confirming reconciliation. |
+| F21 — Schema migration and Start Fresh accept untyped success payloads | Medium | Newly identified; awaiting owner disposition | Require success:true, recognized status, operation ID, backup reference and expected result fields before presenting high-impact database operation completion. |
 
 ## 3. Owner decision groups
 
@@ -210,3 +214,8 @@ The current digest-trigger and Client Presentation UI/API contracts were recheck
 ## 2026-12-20 — B13 API parity and failure-callback sweep / F17
 
 A current-branch scan confirmed 75 direct private API call expressions across 71 distinct methods; all 71 have server definitions and are allowlisted. One UI callsite lacks a failure callback: refreshUsersList() → apiGetBootstrapData() after user-status changes. F17 is recorded in the alignment audit and matrix and awaits owner disposition. The full per-method nested response crosswalk remains open. No source/test/schema/live operation changed.
+
+
+## 2026-12-20 — B14 mutation response confirmation sweep / F18–F21
+
+A fresh comparison of the remaining mutation callbacks with their exact server returns found F18–F21: Gantt quick-update false-positive success; missing/skipped Project scope confirmation for WBS/Progress Log/baseline mutations; digest reconciliation lacking exact key/status confirmation; and weak success-envelope checks for schema migration and Start Fresh. All are documented in the alignment audit and matrix and await owner disposition. No source/test/schema/live operation changed.
