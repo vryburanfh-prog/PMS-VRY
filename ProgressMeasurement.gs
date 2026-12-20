@@ -137,7 +137,10 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
   const activityWeightById = projection && projection.activityWeightById || {};
   const activityProgressById = projection && projection.activityProgressById || {};
   const activities = (activityRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
-  const tasks = (taskRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  // Only validated parent-chain Tasks may own Activity progress or enter a Module roll-up.
+  // Raw Task rows can include orphan/cross-parent records that reuse a valid Sub_WBS_ID.
+  const validatedTasksBySubId = projection && projection.tasksBySubId || {};
+  const validatedDirectTasksByMainId = projection && projection.directTasksByMainId || {};
   const normalizePercent = function(value) { return Math.min(100, Math.max(0, Number(value) || 0)); };
   const moduleSummary = {};
   const activitySummary = {};
@@ -155,16 +158,12 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
     const childActivities = activities.filter(function(row) {
       return String(row.Parent_Main_WBS_ID || '').trim() === mainId;
     });
-    const directTasks = tasks.filter(function(row) {
-      return String(row.Main_WBS_ID || '').trim() === mainId && !String(row.Sub_WBS_ID || '').trim();
-    });
+    const directTasks = validatedDirectTasksByMainId[mainId] || [];
 
     childActivities.forEach(function(activity) {
       const activityId = String(activity.Sub_WBS_ID || '').trim();
       const activityWeight = Number(subWeightById[activityId] || 0);
-      const childTasks = tasks.filter(function(task) {
-        return String(task.Sub_WBS_ID || '').trim() === activityId;
-      });
+      const childTasks = validatedTasksBySubId[activityId] || [];
       if (childTasks.length) {
         let taskWeightTotal = 0;
         let activityActualEarned = 0;
@@ -214,9 +213,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
     childActivities.forEach(function(activity) {
       const activityId = String(activity.Sub_WBS_ID || '').trim();
       const activityWeight = localWeight(activity, false);
-      const childTasks = tasks.filter(function(task) {
-        return String(task.Sub_WBS_ID || '').trim() === activityId;
-      });
+      const childTasks = validatedTasksBySubId[activityId] || [];
       let activityActual = 0;
       let activityPlanned = 0;
       if (childTasks.length) {
