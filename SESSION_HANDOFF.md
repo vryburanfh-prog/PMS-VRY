@@ -2464,3 +2464,8 @@ The owner directed this order on 2026-12-20. It supersedes the older charter's f
 - Preserve operational residual risks: Apps Script runtime, browser/accessibility, live spreadsheet data, identity/permissions, import/restore, triggers/email, live export/report rendering and production/operator acceptance.
 
 No application source, schema, test behavior or live system was changed in this audit checkpoint. No CI run is claimed.
+
+
+### WP-SI07 static call signature check — 2026-12-20
+
+The final .api*() call-expression scan counted **77 frontend invocations**, including dispatcher calls; these cover **69 distinct private dashboard API methods**. All 69 methods match a backend definition and are on the dispatcher allowlist. No required-argument arity mismatch was found. Two callers omit only optional trailing values (Progress Log applyToSchedule; user-status audit reason). Continue the field-by-field contract trace; method availability and argument count alone do not prove payload/schema/permission/process correctness. Full details: WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
