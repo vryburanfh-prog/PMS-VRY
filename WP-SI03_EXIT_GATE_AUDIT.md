@@ -3,8 +3,8 @@
 **Review date:** 2026-12-20  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Disposition:** **SOURCE-LEVEL EXIT CRITERIA MET — OWNER CLOSURE SIGN-OFF PENDING**  
-**WP-SI04:** Blocked until WP-SI03 is formally closed.
+**Disposition:** **CLOSED — SOURCE-LEVEL COMPLETION; OPERATIONAL VALIDATION OUTSTANDING**  
+**WP-SI04:** Authorized to proceed following programme-owner approval on 2026-12-20.
 
 ## 1. Scope and decision
 
@@ -12,7 +12,7 @@ This audit consolidates the approved WP-SI03 progress-measurement implementation
 
 The source-level implementation and dependency-free regression evidence meet the currently documented engineering scope. This is not a claim of Apps Script runtime, browser, live Sheets/Drive, Google identity/role, trigger/email, or production acceptance. Those checks were not performed and remain explicit residual limitations.
 
-**Do not mark WP-SI03 formally Closed or start WP-SI04 solely from this source-level audit.** The programme owner must first accept or schedule the remaining operational validation limitations and record an explicit closure decision.
+**Programme-owner decision (2026-12-20): APPROVED.** WP-SI03 is formally closed at the source-level completion boundary, with the operational validation limitations in Section 6 retained as residual risks. WP-SI04 is authorized to proceed. This approval does not certify live operational acceptance.
 
 ## 2. Schedule rule register G01–G17
 
@@ -105,7 +105,7 @@ These are zero-cost dependency-free Node source/mock regression tests. They do n
 
 **Exit recommendation:** approve the WP-SI03 source-level scope as technically complete, retain the above operational limitations as residual risk, and record an explicit owner decision on whether the package may close with those limitations or must remain open until a later authorized acceptance session.
 
-Until that owner decision is recorded, WP-SI03 remains **In Progress — Source-Level Criteria Met; Formal Closure Pending**, and WP-SI04 remains blocked.
+The programme owner approved conditional closure on 2026-12-20. WP-SI03 is **Closed — Source-Level Completion; Operational Validation Outstanding**. The residual limitations remain open for a future separately authorized operational acceptance session. WP-SI04 is authorized to proceed.
 
 ## 7. Continuation controls
 
@@ -113,3 +113,13 @@ Until that owner decision is recorded, WP-SI03 remains **In Progress — Source-
 - Do not merge to `main`, deploy, modify live Sheets, alter user/role settings, run destructive tests, or incur paid services.
 - Do not rewrite historical forecast, variance or baseline rows automatically.
 - Any future CPM, project working-calendar, holiday, automated date-propagation or lag/lead range enhancement requires a separately approved rule and schema/API impact assessment.
+
+
+## 8. Formal closure record
+
+- **Decision date:** 2026-12-20.
+- **Decision authority:** Programme owner.
+- **Decision:** Approved conditional closure of WP-SI03 as **Closed — Source-Level Completion; Operational Validation Outstanding**.
+- **Accepted residual risks:** Apps Script runtime/deployment execution; browser/Gantt interaction and visual acceptance; live Google Sheets persistence and import/restore rehearsal; Google identity/roles/project assignment; email/trigger execution; and production operational acceptance remain Not Tested or Not Authorized.
+- **Authorization effect:** WP-SI04 may commence on the same approved development branch. This is not authorization to deploy, merge, mutate live data, execute destructive tests, or incur paid costs.
+- **Reopening rule:** Any material WP-SI03 defect discovered in later work must be logged, assessed and corrected through controlled change management; operational validation remains outstanding until separately authorized and evidenced.
