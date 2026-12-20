@@ -65,7 +65,7 @@ test('read-only progress summary calculates a Task-less Activity as the executio
   assert.equal(result.overallPlanned, 55);
 });
 
-test('schema-v4 manifest preserves seven progress fields and adds four retention fields without replacing existing field names', () => {
+test('schema-v4 manifest preserves seven progress fields and adds five retention fields without replacing existing field names', () => {
   assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 4/);
   assert.match(schemaSource, /"Rollup_Weight_Basis"/);
   assert.match(schemaSource, /"Progress_Measurement_Method","Target_Quantity","Actual_Quantity","Unit_Of_Measure"/);
