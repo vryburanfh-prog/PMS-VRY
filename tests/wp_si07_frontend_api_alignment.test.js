@@ -342,3 +342,9 @@ test('F41: Portfolio hides archived Projects using shared archive flag semantics
   assert.match(body, /if \(!filters\.includeArchived\)\s*\{\s*visibleProjects = visibleProjects\.filter\(p => !isTruthySheetFlag_\(p\.Is_Archived\)\);/);
   assert.match(body, /if \(filters\.includeArchived && !isPrivilegedProjectRole_\(ctx\.role\)\)/);
 });
+
+test('F42: Database import preflight uses shared archive semantics for active hierarchy validation', () => {
+  const body = extractFunction(code, 'buildDatabaseImportPreflight_');
+  assert.equal((body.match(/isTruthySheetFlag_\(/g) || []).length, 10);
+  assert.doesNotMatch(body, /Is_Archived[^\n]*(?:toUpperCase\(\)|trim\(\)\.toUpperCase\(\))/);
+});
