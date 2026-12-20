@@ -269,3 +269,21 @@ test('Project Overview and Schedule Risk use the configured Apps Script timezone
   assert.match(scheduleRisk, /Utilities\.formatDate\(now, businessTimeZone, 'yyyy-MM-dd'\)/);
   assert.match(scheduleRisk, /parsePhase15Date_\(todayText\)/);
 });
+
+
+test('Dependency lag/lead uses signed whole calendar days consistently on write and read', () => {
+  const normalizeDependency = loadFunction(code, 'normalizeTaskDependencyPayload_', {});
+  const lead = normalizeDependency({
+    Dependency_Relation: { Predecessor_ID: 'TSK-0001', Dependency_Type: 'FS', Lag_Or_Lead_Days: '-2' }
+  }, null, []);
+  assert.equal(lead.lagDays, -2);
+  assert.equal(lead.shouldSync, true);
+  assert.throws(() => normalizeDependency({
+    Dependency_Relation: { Predecessor_ID: 'TSK-0001', Dependency_Type: 'FS', Lag_Or_Lead_Days: '0.5' }
+  }, null, []), /whole calendar-day/);
+  assert.throws(() => normalizeDependency({
+    Dependency_Relation: { Predecessor_ID: 'TSK-0001', Dependency_Type: 'FS', Lag_Or_Lead_Days: '9007199254740992' }
+  }, null, []), /whole calendar-day/);
+  assert.match(code, /Number\.isSafeInteger\(lag\)/);
+  assert.match(code, /field === 'Lag_Or_Lead_Days' && !Number\.isSafeInteger\(numeric\)/);
+});
