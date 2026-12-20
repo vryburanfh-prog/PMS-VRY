@@ -2233,7 +2233,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       setWbsFormValue_('swbs-actual-finish', item.Actual_Finish_Date);
       setWbsFormValue_('swbs-remarks', item.Remarks);
       const activeTasks = (APP_STATE.wbsData.activities || []).filter(x =>
-        String(x.Sub_WBS_ID || '') === String(id) && String(x.Is_Archived || '').toUpperCase() !== 'TRUE');
+        String(x.Sub_WBS_ID || '') === String(id) && !isArchivedFlag_(x.Is_Archived));
       setSubWbsExecutionModeUi_(activeTasks.length > 0, activeTasks.length);
       onSubActivityMeasurementMethodChange();
       setWbsEditMode_('swbs', id, 'Edit Activity: ' + id, 'Update Activity');
@@ -2324,7 +2324,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const activityId = document.getElementById('swbs-id').value;
       const activeTasks = activityId
         ? (APP_STATE.wbsData && APP_STATE.wbsData.activities || []).filter(x =>
-            String(x.Sub_WBS_ID || '') === String(activityId) && String(x.Is_Archived || '').toUpperCase() !== 'TRUE')
+            String(x.Sub_WBS_ID || '') === String(activityId) && !isArchivedFlag_(x.Is_Archived))
         : [];
       const taskBearing = activeTasks.length > 0;
       const payload = {
@@ -3059,7 +3059,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!activity) return;
       const activeTasks = (APP_STATE.ganttData.activities || []).filter(task =>
         String(task.Sub_WBS_ID || '') === String(subWbsId) &&
-        String(task.Is_Archived || '').toUpperCase() !== 'TRUE');
+        !isArchivedFlag_(task.Is_Archived));
       if (activeTasks.length) {
         alert('This Activity has active Tasks. Its progress is calculated from Tasks and is read-only.');
         return;
@@ -3293,7 +3293,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         return;
       }
       tbody.innerHTML = projects.map(p => {
-        const archived = String(p.Is_Archived).toUpperCase() === 'TRUE';
+        const archived = isArchivedFlag_(p.Is_Archived);
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 font-mono whitespace-nowrap">${escapeHtmlSafe_(p.Project_ID)}</td>
@@ -3403,7 +3403,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         PMS_SERVER_RUN
           .withSuccessHandler(res => {
             const project = res && res.project;
-            const archived = project && String(project.Is_Archived || '').toUpperCase() === 'TRUE';
+            const archived = project && isArchivedFlag_(project.Is_Archived);
             const status = String(project && project.Project_Status || '').trim();
             const statusMatches = archiveFlag ? status === 'Archived'
               : (status.toLowerCase() !== 'archived' && (!explicitRestoreStatus || status === explicitRestoreStatus));
@@ -6897,6 +6897,12 @@ button, input, select, textarea { min-height: 2.25rem; }
     // ========================================================================
     // PHASE 12: ROLE & ACCESS ADMIN, SCOPED CSV EXPORT & HARDENING UI
     // ========================================================================
+
+    function isArchivedFlag_(value) {
+      if (value === true) return true;
+      const normalized = String(value === undefined || value === null ? '' : value).trim().toUpperCase();
+      return normalized === 'TRUE' || normalized === 'YES' || normalized === '1';
+    }
 
     function escapeHtmlSafe_(val) {
       return String(val ?? '')
