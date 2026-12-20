@@ -31,7 +31,7 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(name, globals) {
-  const sandbox = Object.assign({}, globals || {});
+  const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
@@ -99,8 +99,8 @@ test('Weekly Report create audits persisted row after primary audit failure and 
   assert.equal(secondary[10], true);
 });
 
-test('Weekly Report delete records the post-delete missing row when its primary audit fails', () => {
-  let row = { Report_ID: 'WKR-2', Project_ID: 'P1', _rowIndex: 8 };
+test('Draft Weekly Report delete records the post-delete missing row when its primary audit fails', () => {
+  let row = { Report_ID: 'WKR-2', Project_ID: 'P1', Report_Status: 'Draft', _rowIndex: 8 };
   let secondary = null;
   const del = loadFunction('apiDeleteWeeklyReportLocked_', {
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
@@ -166,4 +166,56 @@ test('Weekly Report update audits the persisted replacement after primary audit 
   assert.equal(secondary[8].Report_ID, 'WKR-3');
   assert.equal(secondary[9].Remarks, 'corrected narrative');
   assert.equal(secondary[10], true);
+});
+
+
+test('Submitted and legacy Weekly Reports cannot be hard-deleted', () => {
+  for (const state of ['Submitted', '']) {
+    const del = loadFunction('apiDeleteWeeklyReportLocked_', {
+      DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
+      assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.invalid' } }),
+      findRecordRowById_: () => ({ Report_ID: 'WKR-LOCK', Project_ID: 'P1', Report_Status: state, _rowIndex: 4 }),
+      getMasterSpreadsheet_: () => ({ getSheetByName: () => ({ deleteRow: () => { throw new Error('must not delete'); } }) }),
+      invalidateTableCache_: () => {},
+      writeAuditLog_: () => {}
+    });
+    assert.throws(() => del('P1', 'WKR-LOCK'), /Only Draft Weekly Reports/);
+  }
+});
+
+test('Voiding requires a reason and retains the record with actor, timestamp and audit event', () => {
+  let row = { Report_ID: 'WKR-VOID', Project_ID: 'P1', Report_Status: 'Submitted', _rowIndex: 5 };
+  let audit = null, update = null;
+  const globals = {
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
+    assertPermission_: () => ({ user: { fullName: 'Reviewer', email: 'reviewer@example.invalid' } }),
+    findRecordRowById_: () => Object.assign({}, row),
+    getNowTimestamp_: () => '2026-12-20T08:00:00Z',
+    updateRecordById_: (table, key, id, values) => { update = values; row = Object.assign({}, row, values); },
+    invalidateTableCache_: () => {},
+    writeAuditLog_: (...args) => { audit = args; },
+    auditWeeklyReportMutationPartialFailure_: () => {}
+  };
+  const voidReport = loadFunction('apiVoidWeeklyReportLocked_', globals);
+  assert.throws(() => voidReport('P1', 'WKR-VOID', '  '), /reason is required/);
+  const result = voidReport('P1', 'WKR-VOID', 'Superseded by corrected report WKR-NEW');
+  assert.equal(result.success, true);
+  assert.equal(row.Report_Status, 'Voided');
+  assert.equal(row.Void_Reason, 'Superseded by corrected report WKR-NEW');
+  assert.equal(row.Voided_By, 'Reviewer');
+  assert.equal(row.Voided_At, '2026-12-20T08:00:00Z');
+  assert.equal(audit[1], 'VOID_WEEKLY_REPORT');
+});
+
+test('Approved and already-voided Weekly Reports cannot be voided again', () => {
+  for (const state of ['Draft', 'Voided']) {
+    const voidReport = loadFunction('apiVoidWeeklyReportLocked_', {
+      DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
+      assertPermission_: () => ({ user: { fullName: 'Reviewer', email: 'reviewer@example.invalid' } }),
+      findRecordRowById_: () => ({ Report_ID: 'WKR-X', Project_ID: 'P1', Report_Status: state }),
+      getNowTimestamp_: () => '2026-12-20T08:00:00Z'
+    });
+    if (state === 'Draft') assert.throws(() => voidReport('P1', 'WKR-X', 'Reason'), /Draft reports should be deleted/);
+    else assert.throws(() => voidReport('P1', 'WKR-X', 'Reason'), /already voided/);
+  }
 });
