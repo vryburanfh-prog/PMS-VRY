@@ -184,3 +184,20 @@ See SI03-G18 through SI03-G27 in the audit register. These are source-observed g
 ## 14. Gantt local-date tick correction
 
 SI03-G11 is corrected at source level: Gantt tick labels now use local calendar components through `formatGanttDateLabel_`, avoiding the previous local-midnight-to-UTC date shift. Deterministic test simulates a positive UTC offset boundary. WBS Leaf Regression run 50508489948 passed **96/96**; WBS Consumer Parity run 50508490004 and WP-SI01 Consolidated run 50508489978 succeeded. Browser/runtime acceptance remains Not Tested.
+
+## 15. Progress measurement implementation is source-complete; schedule rule gate remains open — 2026-12-20
+
+The approved seven-field progress-measurement increment has been implemented and source-tested. The latest source now supplies effective WBS progress/weights consistently to Project Overview narratives, Project Register, Portfolio, Executive Dashboard, WBS, Gantt, Progress Log target reads, Project Progress report, Client Presentation scopes and hierarchical WBS print/export. The remaining consumer corrections are SI03-G41–G43 in the scheduling audit.
+
+This does not close the schedule rule review. Do not silently alter the business meaning of:
+- blank Task forecast start/finish values and forecast-to-baseline fallback;
+- whether Forecast_Start_Date must be exposed in UI and reports;
+- baseline/actual/forecast date precedence by record type;
+- calendar-day versus working-day duration and project holiday calendars;
+- invalid/missing schedule variance representation;
+- explicit duration override validation and date-pair ordering;
+- dependency lag whole-day precision, permitted lead/lag range and calendar interpretation;
+- business timezone authority across Project Overview, Portfolio, Schedule Risk and Gantt;
+- Project Actual_Start_Date and Actual_Completion_Date reporting.
+
+SI03-G11 Gantt tick date-label formatting was corrected earlier and tested. G01–G10 and G12–G17 remain subject to the decisions and verification recorded in the audit and this matrix. WP-SI03 remains In Progress; WP-SI04 remains blocked.
