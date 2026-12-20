@@ -37,6 +37,8 @@ test('read-only progress summary aggregates Activity leaves and Task children wi
     subProgressById: {},
     activityWeightById: { T1: 0.4, T2: 0.6 },
     activityProgressById: { T1: 50, T2: 100 },
+    tasksBySubId: { A1: taskRows },
+    directTasksByMainId: {},
     rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT',
     orphanTasks: []
   };
