@@ -13,15 +13,15 @@
  * - The internal blank-template builder is present for regression testing,
  *   but the PMO Tools endpoint is gated while field/API contracts remain
  *   inconsistent. Read-only diagnostics do not mutate existing databases.
- * - Escalations, PMO_Snapshots, and Client_Presentations are lazy-created by
+ * - Escalations, PMO_Snapshots, Client_Presentations, and PMO_Digest_Dispatches are lazy-created by
  *   application code and are optional in an existing database until used.
  * - Roles and Import_Export_History are workbook-only tabs with no confirmed
  *   application reader/writer/creation path; they remain excluded.
  */
 
-const PMS_DATABASE_SCHEMA_VERSION_ = 5;
+const PMS_DATABASE_SCHEMA_VERSION_ = 6;
 const PMS_DATABASE_SCHEMA_SOURCE_ = 'Sample workbook plus application-owned source headers';
-const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
+const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'PMO_Snapshots', 'Client_Presentations', 'PMO_Digest_Dispatches'];
 // Keep PMO Tools template creation blocked until all API/UI field contracts reconcile.
 var PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false;
 
@@ -53,7 +53,8 @@ const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Approvals": ["Approval_ID","Project_ID","Approval_Category","Approval_Description","Related_Main_WBS_ID","Related_Sub_WBS_ID","Requesting_Person","Approving_Person_Or_Authority","Submission_Date","Required_Approval_Date","Actual_Approval_Date","Approval_Status","Priority","Pending_Requirements","Remarks"],
     "Procurement_Logistics": ["Procurement_ID","Project_ID","Related_Main_WBS_ID","Related_Sub_WBS_ID","Item_Description","Item_Category","Supplier_Or_Vendor","Purchase_Order_Number","Required_Quantity","Ordered_Quantity","Delivered_Quantity","Outstanding_Quantity","Manufacturing_Status","Expected_Delivery_Date","Actual_Delivery_Date","Logistics_Status","Remarks"],
     "Financial_Monitoring": ["Financial_Record_ID","Project_ID","Budget_Category","Approved_Budget","Actual_Expenditure","Committed_Cost","Remaining_Budget","Forecast_Cost","Cost_Variance","Payment_Milestone","Payment_Status","Remarks"],
-    "PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes"]
+    "PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes"],
+    "PMO_Digest_Dispatches": ["Request_Key","Dispatch_ID","Dispatch_Type","Project_ID","Status","Recipients_Count","Recipients_Fingerprint","Subject","Actor_Identity","Trigger_UID","Scheduled_Occurrence","Created_At","Updated_At","Send_Started_At","Sent_At","Error_Code","Reconciled_By","Reconciled_At","Reconciliation_Notes"]
 };
 
 /** Return a defensive copy of the ordered schema definition. */

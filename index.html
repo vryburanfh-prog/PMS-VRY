@@ -7654,6 +7654,16 @@ ${!displayedAlertCount
         lookaheadDays: Number(preview.dataset.lookaheadDays) || 7
       } : { maxAllocPct: 100, budgetWarnPct: 85, lookaheadDays: 7 };
       const btn = document.getElementById('btn-send-pmo-digest');
+      const requestKeyStore = 'pmo_digest_manual_request_key';
+      let requestKey = sessionStorage.getItem(requestKeyStore) || '';
+      if (!requestKey) {
+        if (!window.crypto || typeof window.crypto.randomUUID !== 'function') {
+          alert('A secure browser UUID generator is unavailable. No digest was sent.');
+          return;
+        }
+        requestKey = window.crypto.randomUUID();
+        sessionStorage.setItem(requestKeyStore, requestKey);
+      }
 
       if (btn) {
         btn.disabled = true;
@@ -7666,13 +7676,19 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = '✉ Send Digest Email';
           }
-          if (!res || res.success !== true || res.status !== 'SENT' ||
+          if (!res || res.success !== true ||
               typeof res.dispatchId !== 'string' || !res.dispatchId.trim()) {
             alert('The server did not return a verified SENT confirmation. Check dispatch history and email delivery before attempting another send.');
             return;
           }
-          alert('PMO digest email sent and recorded. Dispatch ID: ' + res.dispatchId +
-            '. Recipients: ' + (Number(res.recipientsCount) || 0) + '.');
+          if (res.status === 'SENT' || res.status === 'ALREADY_SENT') {
+            sessionStorage.removeItem(requestKeyStore);
+            alert((res.status === 'SENT' ? 'PMO digest email sent and recorded. ' : 'This request was already sent; no additional email was sent. ') +
+              'Dispatch ID: ' + res.dispatchId + '. Recipients: ' + (Number(res.recipientsCount) || 0) + '.');
+            return;
+          }
+          alert('Dispatch is ' + String(res.status || 'UNKNOWN') +
+            '. No second send was attempted. Review the dispatch ledger and reconcile before a new intentional request. Dispatch ID: ' + res.dispatchId);
         })
         .withFailureHandler(err => {
           if (btn) {
@@ -7680,9 +7696,9 @@ ${!displayedAlertCount
             btn.textContent = '✉ Send Digest Email';
           }
           const message = err && err.message ? err.message : String(err || 'Unknown dispatch error');
-          alert('Dispatch outcome requires verification before retrying: ' + message);
+          alert('Dispatch outcome requires verification before retrying. The same request key has been retained; do not create a new send intent until this attempt is reconciled. ' + message);
         })
-        .apiDispatchPmoDigestEmail(toVal, subjVal, '', APP_STATE.selectedProjectId || '', digestOptions);
+        .apiDispatchPmoDigestEmail(toVal, subjVal, '', APP_STATE.selectedProjectId || '', digestOptions, requestKey);
     }
 
     // ========================================================================

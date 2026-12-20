@@ -7652,76 +7652,23 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
  * and logs a governance audit event.
  */
 
-function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions) {
-  const pid = activeProjectId ? String(activeProjectId).trim() : '';
+function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions, requestKey) {
+  var pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
-  const ctx = assertPermission_('Projects', 'view', pid || null);
-
-  const toList = String(recipientEmail || '')
-    .split(/[,;\s]+/)
-    .map(s => s.trim())
-    .filter(Boolean);
+  var ctx = assertPermission_('Projects', 'view', pid || null);
+  var key = String(requestKey || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error('A valid client-generated request key is required.');
+  var toList = String(recipientEmail || '').split(/[,;\\s]+/).map(function(s){return s.trim();}).filter(Boolean);
   if (!toList.length) throw new Error('Please enter at least one recipient email address.');
   if (toList.length > 50) throw new Error('A PMO digest may be sent to no more than 50 recipients.');
-  toList.forEach(function (email) {
-    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
-      throw new Error('Invalid digest recipient email address: ' + email);
-    }
-  });
-
-  // Never trust browser-supplied digest text. Rebuild immediately before dispatch;
-  // the builder rechecks every underlying source-module permission.
-  if (typeof apiBuildUnifiedPmoDigest !== 'function') {
-    throw new Error('UNKNOWN: server-side PMO digest builder is unavailable. Do not retry until the source is checked.');
-  }
-  const dispatchOptions = digestOptions && typeof digestOptions === 'object' && !Array.isArray(digestOptions)
-    ? digestOptions
-    : {};
-  const digestResult = apiBuildUnifiedPmoDigest(pid, dispatchOptions);
-  const bodyText = String(digestResult && digestResult.digestText || '').trim();
-  if (!bodyText) throw new Error('UNKNOWN: server-side PMO digest content is empty. No email was sent.');
-
-  const subj = String(subjectLine || '').trim().slice(0, 200) ||
-    ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
-  const dispatchId = 'DIG-' + Utilities.getUuid();
-
-  try {
-    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
-      MailApp.sendEmail(toList.join(','), subj, bodyText);
-    } else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') {
-      GmailApp.sendEmail(toList.join(','), subj, bodyText);
-    } else {
-      throw new Error('Mail service is not available in this Apps Script environment.');
-    }
-  } catch (err) {
-    throw new Error('UNKNOWN: mail service did not confirm the dispatch outcome for ' + dispatchId +
-      '. Verify delivery before retrying. ' + String(err && err.message || err));
-  }
-
-  try {
-    writeAuditLog_(
-      ctx,
-      'SEND_PMO_DIGEST',
-      'PMO_Digest',
-      pid || 'PORTFOLIO',
-      null,
-      { Dispatch_ID: dispatchId, Recipients_Count: toList.length, Subject: subj, Outcome: 'SENT' },
-      'Dispatched server-generated PMO health & escalation digest'
-    );
-  } catch (auditError) {
-    throw new Error('SENT_AUDIT_FAILED: PMO digest ' + dispatchId +
-      ' was sent, but its audit record failed. Do not resend; inspect audit history.');
-  }
-
-  return {
-    success: true,
-    status: 'SENT',
-    dispatchId: dispatchId,
-    recipientsCount: toList.length,
-    subject: subj
-  };
+  toList.forEach(function(email){if(!/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(email))throw new Error('Invalid digest recipient email address: '+email);});
+  if (typeof apiBuildUnifiedPmoDigest !== 'function') throw new Error('Server-side PMO digest builder is unavailable.');
+  var options = digestOptions && typeof digestOptions === 'object' && !Array.isArray(digestOptions) ? digestOptions : {};
+  var digest = apiBuildUnifiedPmoDigest(pid, options), body = String(digest && digest.digestText || '').trim();
+  if (!body) throw new Error('Server-side PMO digest content is empty. No email was sent.');
+  var subject = String(subjectLine || '').trim().slice(0,200) || ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
+  return dispatchPmoDigestWithLedger_({requestKey:key,dispatchType:'MANUAL',projectId:pid||'PORTFOLIO',actorIdentity:String(ctx.userEmail||ctx.email||'UNKNOWN').trim().toLowerCase(),triggerUid:'',scheduledOccurrence:''},toList,subject,body,ctx,false);
 }
-
 // ============================================================================
 // PHASE 17: AUTOMATED TIME-DRIVEN DIGEST TRIGGERS & RUN HISTORY
 // ============================================================================
@@ -7945,62 +7892,28 @@ function apiSaveDigestTriggerConfig(payload, activeProjectId) {
  */
 
 function runScheduledPmoDigestTrigger(e) {
-  // This public trigger handler is callable by Apps Script time-driven
-  // triggers, but must not become an unauthenticated browser/API endpoint.
-  var triggerUid = String(e && e.triggerUid || '');
-  if (!triggerUid) throw new Error('This function can only be executed by its installed time-driven trigger.');
-  var validTrigger = ScriptApp.getProjectTriggers().some(function (trigger) {
-    return trigger.getHandlerFunction && trigger.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_ &&
-      trigger.getUniqueId && String(trigger.getUniqueId()) === triggerUid;
-  });
-  if (!validTrigger) throw new Error('Invalid or unrecognized scheduled trigger event.');
-  return runScheduledPmoDigestTrigger_(triggerUid);
+  var triggerUid=String(e&&e.triggerUid||'');
+  if(!triggerUid)throw new Error('This function can only be executed by its installed time-driven trigger.');
+  var valid=ScriptApp.getProjectTriggers().some(function(t){return t.getHandlerFunction&&t.getHandlerFunction()===PHASE17_TRIGGER_HANDLER_&&t.getUniqueId&&String(t.getUniqueId())===triggerUid;});
+  if(!valid)throw new Error('Invalid or unrecognized scheduled trigger event.');
+  return runScheduledPmoDigestTrigger_(triggerUid,e);
 }
 
-
-function runScheduledPmoDigestTrigger_(triggerUid) {
-  var cfg = readPhase17Config_();
-  if (!cfg.enabled || !cfg.recipients) return { success: true, status: 'DISABLED' };
-  if (cfg.triggerUid && String(triggerUid || '') !== cfg.triggerUid) {
-    return { success: true, status: 'STALE_TRIGGER_IGNORED' };
-  }
-
-  var toList = cfg.recipients.split(/[,;\s]+/).map(function(s) { return s.trim(); }).filter(Boolean);
-  if (!toList.length) return { success: true, status: 'NO_RECIPIENTS' };
-  if (toList.length > 50 || toList.some(function(email) { return !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email); })) {
-    throw new Error('SCHEDULED_DISPATCH_REJECTED: Recipient configuration is invalid; no email was sent.');
-  }
-
-  var digestRes = apiBuildUnifiedPmoDigest(cfg.projectId || '', {});
-  var body = String(digestRes && digestRes.digestText || '').trim();
-  if (!body) throw new Error('SCHEDULED_DISPATCH_REJECTED: Server-generated digest is empty; no email was sent.');
-  var subj = 'Scheduled PMO Health Digest (' + cfg.frequency + ')' + (cfg.projectId ? ' — ' + cfg.projectId : '');
-  var dispatchId = 'DIG-' + Utilities.getUuid();
-
-  try {
-    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
-      MailApp.sendEmail(toList.join(','), subj, body);
-    } else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') {
-      GmailApp.sendEmail(toList.join(','), subj, body);
-    } else {
-      throw new Error('Mail service is not available in this Apps Script environment.');
-    }
-  } catch (sendError) {
-    throw new Error('UNKNOWN: scheduled digest dispatch outcome is uncertain for ' + dispatchId + '. Verify delivery before retrying. ' + String(sendError && sendError.message || sendError));
-  }
-
-  var actorEmail = (typeof getSafeActiveUserEmail_ === 'function' && getSafeActiveUserEmail_()) || 'scheduled-trigger';
-  var auditCtx = { userEmail: actorEmail, email: actorEmail, role: 'Administrator', user: { email: actorEmail, fullName: 'Scheduled PMO Digest' } };
-  try {
-    writeAuditLog_(auditCtx, 'SEND_PMO_DIGEST', 'PMO_Digest', cfg.projectId || 'PORTFOLIO', null,
-      { Dispatch_ID: dispatchId, Recipients_Count: toList.length, Subject: subj, Outcome: 'SENT', Scheduled: true },
-      'Dispatched scheduled server-generated PMO digest');
-  } catch (auditError) {
-    throw new Error('SENT_AUDIT_FAILED: Scheduled PMO digest ' + dispatchId + ' was sent, but its audit record failed. Do not resend.');
-  }
-  return { success: true, status: 'SENT', dispatchId: dispatchId, recipientsCount: toList.length };
+function runScheduledPmoDigestTrigger_(triggerUid,eventObject) {
+  var cfg=readPhase17Config_();
+  if(!cfg.enabled||!cfg.recipients)return{success:true,status:'DISABLED'};
+  if(cfg.triggerUid&&String(triggerUid||'')!==cfg.triggerUid)return{success:true,status:'STALE_TRIGGER_IGNORED'};
+  var occurrence=getPmoDigestScheduledOccurrence_(eventObject);
+  var toList=cfg.recipients.split(/[,;\\s]+/).map(function(s){return s.trim();}).filter(Boolean);
+  if(!toList.length)return{success:true,status:'NO_RECIPIENTS'};
+  if(toList.length>50||toList.some(function(email){return !/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(email);}))throw new Error('SCHEDULED_DISPATCH_REJECTED: Recipient configuration is invalid.');
+  var digest=apiBuildUnifiedPmoDigest(cfg.projectId||'',{}),body=String(digest&&digest.digestText||'').trim();
+  if(!body)throw new Error('SCHEDULED_DISPATCH_REJECTED: Server-generated digest is empty.');
+  var subject='Scheduled PMO Health Digest ('+cfg.frequency+')'+(cfg.projectId?' — '+cfg.projectId:'');
+  var actor=(typeof getSafeActiveUserEmail_==='function'&&getSafeActiveUserEmail_())||'scheduled-trigger';
+  var auditCtx={userEmail:actor,email:actor,role:'Administrator',user:{email:actor,fullName:'Scheduled PMO Digest'}};
+  return dispatchPmoDigestWithLedger_({requestKey:'SCHEDULED:'+String(triggerUid)+':'+occurrence.key,dispatchType:'SCHEDULED',projectId:cfg.projectId||'PORTFOLIO',actorIdentity:'scheduled-trigger',triggerUid:String(triggerUid),scheduledOccurrence:occurrence.key},toList,subject,body,auditCtx,true);
 }
-
 // ============================================================================
 // PHASE 18: EXCEPTION & ESCALATION WORKFLOW RULES
 // ============================================================================
@@ -9749,7 +9662,7 @@ function apiStartFreshDatabase(confirmationText) {
   var optionalResetTabs = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
   var preservedTabs = [
     'Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions',
-    'System_Settings', 'Audit_Logs', 'Roles', 'Import_Export_History'
+    'System_Settings', 'Audit_Logs', 'PMO_Digest_Dispatches', 'Roles', 'Import_Export_History'
   ];
 
   var lock = LockService.getScriptLock();
@@ -9961,7 +9874,7 @@ function buildDatabaseImportPreflight_(source, target) {
     excludedSourceTabs: sourceExtras.filter(function(name) { return knownExcluded.indexOf(name) !== -1; }),
     unclassifiedSourceTabs: unclassifiedSourceTabs,
     destinationExtraTabs: targetNames.filter(function(name) { return requiredTabs.indexOf(name) === -1; }),
-    sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs'],
+    sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs', 'PMO_Digest_Dispatches'],
     tables: [], issues: [], warnings: [], issueCount: 0, warningCount: 0
   };
   var plan = [], recordsByTab = {}, weeklySourceVersion = null;
@@ -10688,7 +10601,7 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       schemaTabCount: preflight.report.schemaTabCount, expectedHeaderCount: preflight.report.expectedHeaderCount,
       totalSourceRows: preflight.report.totalSourceRows,
       preservedWorkbookOnlyTabs: preflight.report.excludedWorkbookOnlyTabs
-    }, 'Full 28-tab application restore journal started after successful read-only preflight and backup');
+    }, 'Full schema application restore journal started after successful read-only preflight and backup');
     preflight.plan.forEach(function(item, index) {
       attemptedTab = item.tab;
       persistenceStage = 'TABLE_JOURNAL_START';
@@ -10715,7 +10628,7 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     persistenceStage = 'FINAL_AUDIT';
     writeAuditLog_(ctx, 'DATABASE_RESTORE_COMPLETED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(), completedTabs: completedTabs
-    }, 'All 28 application-owned restore tables completed');
+    }, 'All schema-defined application-owned restore tables completed');
     return { success: true, operationId: operationId, restoredTabCount: completedTabs.length,
       schemaTabCount: preflight.report.schemaTabCount, headerCount: preflight.report.expectedHeaderCount,
       updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(),
