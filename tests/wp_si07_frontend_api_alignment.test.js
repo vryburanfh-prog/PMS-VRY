@@ -500,13 +500,14 @@ test('B40: Project Overview response summary fields align with overview renderer
   assert.match(renderer, /getOverviewWeightedRows_\('ALL_MAIN'\)/);
 });
 
-test('F49: Progress and Weekly Reports API omits the unused allActivities response duplicate', () => {
+test('F49: Progress API supplies all active Tasks to the edit-log consumer while filtering new-log choices', () => {
   const api = extractFunction(code, 'apiGetProgressAndWeeklyReports');
   const loader = extractFunction(html, 'openProgressAndWeeklyReportsModule');
-  assert.match(api, /const allActivities = taskRows\.map/);
-  assert.match(api, /const activities = allActivities\.filter/);
-  assert.doesNotMatch(api, /allActivities: allActivities/);
-  assert.match(loader, /activities: res\.activities \|\| \[\]/);
-  assert.doesNotMatch(loader, /allActivities/);
-  assert.equal((html.match(/allActivities/g) || []).length, 0);
+  const editHandler = extractFunction(html, 'editProgressLog');
+  assert.match(api, /const allActivities = taskRows\\.map/);
+  assert.match(api, /const activities = allActivities\\.filter/);
+  assert.match(api, /activities: activities,[\\s\\S]*?allActivities: allActivities/);
+  assert.match(loader, /activities: res\\.activities \\|\\| \\[\\]/);
+  assert.match(loader, /allActivities: res\\.allActivities \\|\\| res\\.activities \\|\\| \\[\\]/);
+  assert.match(editHandler, /APP_STATE\\.phase8State\\.allActivities \\|\\| APP_STATE\\.phase8State\\.activities/);
 });
