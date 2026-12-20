@@ -191,3 +191,8 @@ Snapshot capture and escalation upsert now return additive typed mutation metada
 
 
 F05 follow-through completed at source level across snapshot, escalation, Team Workload, Procurement/Financial delete, Weekly Report delete/void and Administrator password reset. Typed responses now carry record identity and scope/lifecycle; UI handlers require matching confirmation. Exact source/mock regression evidence: API Dispatcher 53/53, WP-SI01 294/294, Progress Log 8/8, Weekly Report Mutation Recovery 11/11 and Weekly Report Contract 21/21. Operational/browser/live-account acceptance remains residual.
+
+
+### Field-level matrix tranches B2–B11
+
+The authoritative matrix now covers 71 private frontend API methods; Project Controls, Project Register, WBS, Progress Logs, Weekly Reports, Workload, Finance/Procurement, PMO digest, snapshots, escalations, presentation, database transfer and user-admin response contracts. UI-to-schema crosswalks completed for all seven Project Controls registries and UI-to-API crosswalks for the main Project/WBS, Progress/Weekly, Finance/Procurement and PMO/presentation workflows. Remaining exit work is final full form-to-canonical-header crosswalk for residual data forms, final source test reconciliation and risk disposition.
