@@ -2999,3 +2999,10 @@ Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Di
 B41 reconciled Team Workload API response fields against the active loader and renderer. Current-project assignments, accessible-project resource rollup, nested assignment fields, Module/Activity dropdown references, and permission flags align. No application source change. Exact tested head `f28950d8c5938433a4221f50bee24c519c5bbf25`: API 89/89, Progress Log 22/22, Weekly Report Mutation Recovery 11/11 successful. Source-level closure only.
 
 Continue remaining API family response/mutation crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F50 completion — 2026-12-21
+
+F50 is CLOSED at source level. Project Controls Registry API records now omit internal `_rowIndex`, which the frontend does not consume. Stable record-ID behavior is unchanged. Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90, Database Schema 48/48, WP-SI02 181/181, WBS Consumer 141/141, WP-SI01 306/306, Progress Measurement 12/12, Project Controls Registry Recovery 9/9, Import Preflight 24/24; all 15/15 push workflows succeeded.
+
+Continue remaining API data projection and mutation response crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
