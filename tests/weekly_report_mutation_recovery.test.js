@@ -66,7 +66,7 @@ test('Weekly Report create audits persisted row after primary audit failure and 
   let saved = null, secondary = null, auditCalls = 0;
   const ctx = { user: { fullName: 'Tester', email: 'tester@example.invalid' } };
   const save = loadFunction('apiSaveWeeklyReportLocked_', {
-    normalizeWeeklyReportRecord_: x => x || {},
+    normalizeWeeklyReportRecord_: x => Object.assign({}, x || {}, { Report_Status: String(x && x.Report_Status || 'Submitted') }),
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
     findRecordRowById_: (table, column, id) => {
       if (table === 'Projects') return { Project_ID: 'P1', Project_Manager: 'PM' };
