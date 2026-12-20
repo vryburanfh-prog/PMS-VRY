@@ -657,3 +657,30 @@ test('Client Presentation scope and deck facts use effective progress and preser
   assert.match(html, /Progress unavailable/);
   assert.match(html, /progressLabel\(m\.progress\)/);
 });
+
+
+test('WBS, Gantt, Overview and Progress Log consumers do not substitute raw progress when summary is unavailable', () => {
+  const wbs = extractFunction(code, 'apiGetProjectWbsAndSchedule');
+  const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  const progressLog = extractFunction(code, 'apiGetProgressAndWeeklyReports');
+
+  assert.match(wbs, /Actual_Progress: progressSummary\.available \? row\.Actual_Progress : null/);
+  assert.match(wbs, /Effective_Actual_Progress: progressSummary\.available && progressSummary\.modules\[id\]/);
+  assert.match(wbs, /Effective_Actual_Progress: progressSummary\.available \? getEffectiveTaskActualProgress_/);
+
+  assert.match(gantt, /Actual_Progress: progressSummary\.available \? item\.Actual_Progress : null/);
+  assert.match(gantt, /Effective_Actual_Progress: progressSummary\.available && progressSummary\.modules\[id\]/);
+  assert.match(gantt, /Effective_Actual_Progress: progressSummary\.available \? Number\(progressProjection\.activityProgressById/);
+  assert.match(gantt, /Progress_Data_Quality: progressSummary\.available/);
+
+  assert.match(overview, /const moduleSummary = progressSummary\.available \? progressSummary\.modules\[id\] : null/);
+  assert.match(overview, /earnedProjectWeight: progress === null \? null/);
+  assert.match(overview, /const effectiveActual = progressSummary\.available && moduleSummary/);
+  assert.match(overview, /activitySummary \? Number\(activitySummary\.planned\)/);
+
+  assert.match(progressLog, /actualPct: progressSummary\.available/);
+  assert.match(progressLog, /Progress_Unavailable_Reason: progressSummary\.available/);
+  assert.match(html, /Project progress unavailable/);
+  assert.match(html, /gantt-progress-quality-note/);
+});
