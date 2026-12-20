@@ -4255,3 +4255,20 @@ Owner approved bounded partial-failure recovery for Team Workload create, update
 Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/update/delete paths: stage tracking before each write attempt; preserve normal success envelopes; return an explicit rejected result before writes and an uncertain partial-failure result after a write attempt; attempt an existing Audit_Logs journal entry with registry key, Project_ID, record ID, completed stages and failed stage; set journaled:false if that journal also fails; and refresh the registry UI after uncertain results or transport failures with inspect-before-retry guidance. Do not add schema, do not claim atomicity, and do not attempt automatic rollback of registry rows.
 
 **Owner decision required:** approve or narrow SI07-F34 before implementation. No code, schema, live data, permission or operational behavior has been changed for this finding.
+
+
+## SI07-F34 implementation and exact-head verification — 2026-12-20
+
+**Disposition: APPROVED / IMPLEMENTED / SOURCE-REGRESSION VERIFIED.** This entry supersedes the earlier pending-owner-disposition statement for SI07-F34.
+
+- Server mutation handling now tracks the Project Controls registry create, update and delete write stages separately from their primary audit stages. A failure before any write attempt returns `success:false`, `partialFailure:false`, `outcome:'rejected'`. A failure after a write attempt returns `success:false`, `partialFailure:true`, `outcome:'uncertain'`, operation, Project_ID, registry key, record ID, completed stages, failed stage, journaled flag and original error.
+- The best-effort recovery journal uses existing `Audit_Logs` action `PROJECT_CONTROLS_REGISTRY_PARTIAL_FAILURE`. If the journal write also fails, `journaled:false` is returned. The API makes no atomicity/exactly-once claim and performs no speculative rollback.
+- Normal successful save and typed-delete response envelopes remain unchanged. Delete invalidates the affected registry cache after row deletion.
+- Frontend save/delete handlers now recognize uncertain outcomes, refresh the relevant registry and broader data after uncertain/transport failures, and direct operators to inspect the registry and `Audit_Logs` before retrying.
+- Added deterministic failure-injection coverage for create, update and delete audit failures, pre-write rejection, and frontend uncertain/transport recovery. Focused suite: **9/9 passed, 0 failed**.
+- Exact tested commit: `5a78fddbed626f9369bcfb2580ae61708782028f`. Focused workflow push run **50647067602** and pull-request run **50647071807** both completed successfully. Other exact-head workflows also passed: Progress Log Lifecycle push **50647067635** and PR **50647071776**; Weekly Report Mutation Recovery **50647071777**; Weekly Report Contract **50647071795**; WP-SI02 Source Integrity **50647067727**. Total: **7/7 workflow runs successful, 0 failed** across push and pull_request events.
+- The first focused CI attempt exposed two test-harness integration issues (legacy direct-helper stubs and missing ownership stub); these were corrected. The subsequent exact-head rerun passed 9/9. No production source defect was indicated by those harness failures.
+- No database schema, tab, header, permission, financial policy, live workbook, deployment or production configuration change was made. No automatic rollback is claimed.
+- **Verification boundary:** source/mock regression and GitHub Actions only. Apps Script runtime, browser, live Google Sheets/Drive, identity/role and operational acceptance remain deferred to the owner's planned post-WP-SI07 live validation.
+
+**WP-SI07 remains ACTIVE / IN PROGRESS.** Continue the remaining nested API response/schema-field crosswalk and conditional success/failure process-flow reconciliation, then prepare the source-level exit review and owner-led live-validation checklist. Do not close WP-SI07 or merge/deploy based solely on this finding's verification.
