@@ -2576,3 +2576,7 @@ Schema v7 is 30 tabs / 462 ordered headers. Schema-v6 source/destination restore
 **Next:** consolidate the complete WP-SI07 field/schema/permission/process matrix, inspect the latest exact PR head, run the final combined source regression set, then prepare a WP-SI07 exit assessment. Do not start WP-SI08 or close WP-SI07 prematurely.
 
 **Hard limits remain:** zero-cost only; no merge, deployment, production test, live Google Sheets/Drive mutation, real multi-user concurrency rehearsal, browser acceptance, account/role operation, email/trigger execution or paid service. Operational validation limitations remain explicit residual risks.
+
+### Explicit live-database migration safeguard — 2026-12-20
+
+A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
