@@ -845,3 +845,41 @@ Completed source-level identity/scope confirmation for remaining active UI mutat
 ### B11 — Digest trigger and Client Presentation crosswalk (2026-12-20)
 
 Scheduled digest configuration and Client Presentation request/response contracts are now reconciled to their current UI submitters and server validators. Digest configuration bounds enabled recipient list to 50 valid emails and hour 0–23; response requires success/config/activeTriggerCount. Client Presentation scope includes Project, focusScope, WBS IDs (max 200), custom modules, audience tone, deck title (max 200), custom prompt (max 4,000); UI requires deck ID, slides array and HTTPS share URL. Trigger execution, email, AI/deck generation and Drive publishing remain unverified. No operational action was taken.
+
+## WP-SI07 B12 — Digest-trigger state and Client Presentation boundary review (2026-12-20)
+
+**Review basis:** current Code.gs and index.html on the active branch, including apiSaveDigestTriggerConfig, apiGetDigestTriggerStatus, runScheduledPmoDigestTrigger_, renderDigestScheduleContent_, saveDigestScheduleConfig_, renderDeckWbsCheckboxes_, submitGenerateClientDeck and apiGenerateClientPresentation. This is source-only evidence; no Apps Script trigger, email, AI generation, Drive publish or live spreadsheet action was performed.
+
+### SI07-F14 — Scheduled digest trigger status can conceal stale-trigger cleanup state
+
+**Severity:** Low–Medium — administrative state visibility and cleanup integrity.
+
+- apiSaveDigestTriggerConfig collects old-trigger deletion failures in cleanupWarnings and returns a cleanupWarning property after the new trigger/configuration has been committed.
+- renderDigestScheduleContent_ does not read or display cleanupWarning.
+- apiGetDigestTriggerStatus sets activeTriggerCount to the count of every trigger with the digest handler, rather than counting only the trigger whose unique ID matches the currently persisted config.triggerUid.
+- The scheduled handler compares the incoming trigger UID with the persisted UID and returns STALE_TRIGGER_IGNORED for old trigger IDs. Therefore stale triggers are prevented from dispatching, but the UI can still label them as active and does not surface the cleanup warning.
+
+**Recommended disposition:** Return the exact configured-trigger state separately from stale matching-trigger count; display cleanup warnings in the schedule modal and on subsequent status refresh; preserve the existing stale-UID no-dispatch guard. Do not automatically resend or reinstall a trigger as a response to a warning. Add tests for successful replacement, failed old-trigger cleanup, status refresh and stale-trigger no-dispatch.
+
+### SI07-F15 — Empty digest hour input is coerced to midnight instead of using the documented default
+
+**Severity:** Medium — unintended schedule timing.
+
+- The schedule UI builds hourOfDay using Number(input.value ?? 8). An empty string is not nullish, and Number('') is 0.
+- The server explicitly defaults an absent, null or empty-string hourOfDay to 8, and accepts 0 as a valid hour. Because the UI sends numeric zero, clearing the field bypasses the server default and silently schedules at 00:00.
+
+**Recommended disposition:** Preserve an empty value for server defaulting or explicitly normalize blank input to 8; retain 0 as a valid intentional hour. Add UI/API contract tests for blank, 0, 8, and out-of-range input.
+
+### SI07-F16 — Client Presentation silently truncates WBS selections above 200
+
+**Severity:** Medium — published presentation scope completeness.
+
+- renderDeckWbsCheckboxes_ renders the complete Module and Activity option lists, and submitGenerateClientDeck collects every checked WBS ID without enforcing a 200-selection limit or warning.
+- apiGenerateClientPresentation applies .slice(0, 200) to the submitted WBS IDs. It therefore silently drops selections after the first 200 instead of rejecting an oversized request or asking the user to reduce the selection.
+- The published deck can be reported as successful even though the UI-selected scope was not fully honored.
+
+**Recommended disposition:** Enforce the same 200-item limit in the UI with a visible selection count/limit and reject more than 200 IDs server-side rather than silently truncating. Add 200/201 boundary tests and verify the selected IDs in the generated fact packet.
+
+### B12 disposition and boundaries
+
+F14–F16 are newly identified source-level findings and are **awaiting owner disposition**. No application source, tests, schema, workflow, permission, live data, trigger, email or deployment was changed in this review. Existing F01/F04/F05 and F06–F13 implementations remain unchanged. F02/F03 remain WP-FIN01 dependencies. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
