@@ -4410,9 +4410,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <input type="text" id="p8-log-evidence" placeholder="Optional file/document reference or evidence URL" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="flex items-end">
-                  <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded px-2.5 py-1.5 w-full">
-                    <input type="checkbox" id="p8-log-apply" checked> Apply approved progress to selected execution item
-                  </label>
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
@@ -4583,9 +4580,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const status = String(l.Approval_Status || 'Submitted');
         const badgeCls = status === 'Approved' ? 'bg-emerald-100 text-emerald-800'
           : status === 'Rejected' ? 'bg-rose-100 text-rose-800'
-          : 'bg-amber-100 text-amber-800';
+          : status === 'Submitted' ? 'bg-amber-100 text-amber-800'
+          : 'bg-slate-100 text-slate-700';
 
-        const scopeLabel = [l.Activity_ID, l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / ') || '-';
+        const scopeLabel = [l.Activity_ID, l.Main_WBS_ID, l.Sub_WBS_ID]
+          .filter(Boolean).map(escapeHtmlSafe_).join(' / ') || '-';
         const viewBtn = `<button onclick="viewDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
         const editBtn = st.permissions.progressEdit
           ? `<button onclick="editDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
@@ -4599,14 +4598,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
         rows.push(`
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(l.Log_ID)}</td>
-            <td class="py-2 px-3 whitespace-nowrap">${l.Log_Date || '-'}</td>
+            <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(l.Log_ID || '')}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(l.Log_Date || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${scopeLabel}</td>
-            <td class="py-2 px-3">${l.Quantity_Accomplished || 0}</td>
-            <td class="py-2 px-3 font-bold text-indigo-700">${l.Reported_Progress_Pct || 0}%</td>
-            <td class="py-2 px-3">${l.Submitted_By || '-'}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${status}</span></td>
-            <td class="py-2 px-3 max-w-xs truncate" title="${l.Notes || ''}">${l.Notes || '-'}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished ?? 0)}</td>
+            <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtmlSafe_(l.Reported_Progress_Pct ?? 0)}%</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(l.Submitted_By || '-')}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${escapeHtmlSafe_(status)}</span></td>
+            <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(l.Notes || '')}">${escapeHtmlSafe_(l.Notes || '-')}</td>
             <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${approveBtns}${rejectBtn}</td>
           </tr>
         `);
@@ -4678,8 +4677,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Notes: document.getElementById('p8-log-notes').value,
         Evidence_Reference: document.getElementById('p8-log-evidence').value
       };
-      const applyToSchedule = Boolean(document.getElementById('p8-log-apply')?.checked);
-
       const btn = document.getElementById('btn-save-p8-log');
       if (btn.disabled) return;
       btn.disabled = true;
@@ -4698,7 +4695,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           btn.textContent = 'Save Progress Log';
           alert('Error saving progress log: ' + err.message);
         })
-        .apiSaveProgressLog(APP_STATE.selectedProjectId, payload, applyToSchedule);
+        .apiSaveProgressLog(APP_STATE.selectedProjectId, payload);
     }
 
     function reviewDailyLog(logId, decision) {
@@ -4957,15 +4954,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         'Overall_Planned_Progress', 'Overall_Actual_Progress', 'Management_Attention_Required',
         'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date'
       ];
-      const headers = isLogs ? Object.keys(rows[0]) : weeklyExportColumns;
-      const escapeCsv = (val) => {
-        const str = val === null || val === undefined ? '' : String(val);
-        return '"' + str.replace(/"/g, '""') + '"';
-      };
-
+      const progressExportColumns = [
+        'Log_ID', 'Project_ID', 'Main_WBS_ID', 'Sub_WBS_ID', 'Activity_ID', 'Log_Date',
+        'Quantity_Accomplished', 'Reported_Progress_Pct', 'Submitted_By', 'Submitted_By_Email',
+        'Approval_Status', 'Approved_By', 'Notes', 'Evidence_Reference'
+      ];
+      const headers = isLogs ? progressExportColumns : weeklyExportColumns;
       const csvLines = [
-        headers.map(escapeCsv).join(','),
-        ...rows.map(r => headers.map(h => escapeCsv(r[h])).join(','))
+        headers.map(encodeCsvCellSafe_).join(','),
+        ...rows.map(r => headers.map(h => encodeCsvCellSafe_(r[h])).join(','))
       ];
 
       const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
