@@ -2558,3 +2558,14 @@ Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/u
 SI07-F34 was approved and implemented. Exact tested commit: `5a78fddbed626f9369bcfb2580ae61708782028f`; focused Project Controls mutation recovery: **9/9 passed**; 7/7 associated exact-head GitHub Actions push/PR workflows succeeded. The implementation covers registry create/update/delete uncertain outcomes, best-effort Audit_Logs journaling, unchanged success envelopes, cache invalidation after delete, and frontend inspect-before-retry refresh behavior. No schema or live data change. See `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` B27 for evidence.
 
 Next: continue remaining nested API response/schema-field and conditional process-flow reconciliation. WP-SI07 remains ACTIVE; do not merge/deploy or perform live testing yet. Preserve unresolved F27/F28 and financial/currency/EVM limitations for exit reporting. Owner-led live testing remains after WP-SI07.
+
+
+## Next continuation checkpoint — SI07-F35 (2026-12-21)
+
+Continue on the existing branch `pms-modernization/workspace-actions-and-compact-forms` and PR #109. Read the current tracking/audit documents before making further changes.
+
+Completed in this checkpoint: fresh static reconciliation of 80 frontend API invocation expressions / 72 distinct names including `apiDispatch` / 71 private dashboard methods. All 71 private methods are defined across the six root Apps Script source files and are in the Security dispatcher allowlist. Three additional allowlist entries are not direct dashboard callsites (database import, Google credential login and WBS depth save). The PMO digest ledger read/reconciliation response fields were traced end-to-end and align with frontend expectations; existing digest-ledger, integrity and dispatcher-contract tests cover the slice. No application source change was warranted.
+
+Next: continue nested response/schema-field and conditional success/failure/transport reconciliation across remaining API families. Prioritize multi-collection read payloads, nullable/unavailable values, scope/identity confirmation, permission-filtered data and error branches. Add a bounded correction only when a reproducible source mismatch is established, with focused regression and exact-head CI.
+
+WP-SI07 is the final active source-development package. WP-SI08 and WP-FIN01 are retired from the roadmap and must not be revived as deferred/replacement packages. Keep F27/F28 and financial/currency/EVM policy questions visible as unresolved owner/live-validation limitations. Do not merge, deploy or perform live Apps Script/browser/Google Sheets/Drive acceptance; the owner will conduct live validation after WP-SI07 source closure. Preserve zero-cost and single-branch controls.
