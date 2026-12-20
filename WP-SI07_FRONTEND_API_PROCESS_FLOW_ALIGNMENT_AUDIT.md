@@ -1332,3 +1332,22 @@ The ledger's persisted record is built from the fixed 19-field ordered contract.
 **No source correction is justified by this slice.** Continue the nested response/schema-field crosswalk for the remaining API families, with particular attention to multi-collection read payloads, nullable/unavailable values, mutation identity/scope confirmation, permission-filtered datasets and failure/transport branches. Do not infer live behavior from static contracts.
 
 **Boundary:** static source review and existing Node test coverage only. No Apps Script runtime, browser, live Sheets/Drive or identity acceptance. WP-SI07 remains active.
+
+
+## SI07-F36 — Cross-Module Work omits canonical Activity baseline dates (PENDING OWNER DISPOSITION — 2026-12-21)
+
+**Severity:** Medium — schedule visibility / risk classification can be incomplete.
+
+### Source evidence
+
+- `apiGetCrossModuleWorkData` reads its Activity collection from `resolvePhase15TabName_('sub_wbs')`, which resolves to the canonical `Activity` sheet through `DB_CONFIG.TABS.SUB_WBS`.
+- The schema-v7 `Activity` contract contains `Baseline_Start_Date`, `Baseline_Finish_Date`, `Actual_Start_Date`, and `Actual_Finish_Date`; it does not define the current primary candidates `Planned_Start_Date`, `Planned_Finish_Date`, `Target_End_Date`, `End_Date`, `Finish_Date`, or `Due_Date` as Activity fields.
+- The cross-module Activity spec currently checks start fields `Planned_Start_Date`, `Start_Date`, `Actual_Start_Date` and end fields `Planned_Finish_Date`, `Target_End_Date`, `End_Date`, `Finish_Date`, `Due_Date`. It omits both canonical baseline fields and `Actual_Finish_Date`.
+- Consequently, when an Activity has baseline dates but no actual dates, the API may return blank `startDate`/`endDate`; without an end date, its risk state remains `ON_TRACK` instead of being classified as overdue or due soon from the approved baseline target.
+- The frontend renderer consumes the API's `startDate`, `endDate`, `riskState` and `daysDelta` directly. The existing `tests/wp_si07_frontend_api_alignment.test.js` contains no Cross-Module Work date-field regression assertion.
+
+### Recommended bounded correction
+
+Add `Baseline_Start_Date` and `Baseline_Finish_Date` to the Activity spec's existing fallback lists, preserving legacy aliases and using `Actual_Finish_Date` as the final actual-date fallback. Keep the scope limited to the Activity source mapping; do not add new work-item types, alter schema, change risk thresholds, or change the UI feature set. Add a deterministic source/helper regression proving baseline-only Activity rows produce the expected date window and overdue/due-soon classification, while actual dates remain fallback values.
+
+**Owner decision required:** approve or narrow this source correction before implementation. No source, schema, live data, permission, or operational behavior has been changed for F36. Continue other API crosswalk work only after recording this disposition; WP-SI07 remains ACTIVE.
