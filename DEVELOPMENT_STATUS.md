@@ -1,6 +1,6 @@
-> **CURRENT AUTHORITATIVE STATUS — 2026-12-20:** WP-SI01–WP-SI06 are closed at their documented source-development boundaries. **WP-SI07 — Frontend–API–Process Flow Alignment Audit — is ACTIVE.** Owner-approved SI07-F01, F04 and F05 remediation has been implemented; exact-head CI verification is pending. SI07-F02/F03 remain deferred; WP-SI08 remains deferred unchanged. Operational validation limitations remain residual risks, not passed acceptance criteria.
+> **CURRENT AUTHORITATIVE STATUS — 2026-12-20:** WP-SI01–WP-SI06 are closed at their documented source-development boundaries. **WP-SI07 — Frontend–API–Process Flow Alignment Audit — is ACTIVE.** Owner-approved SI07-F01, F04 and F05 remediation has been implemented; exact source/test checkpoint verification passed on 08488de1a961fda108793b5e82a5fcf3f3d545cd. SI07-F02/F03 remain deferred; WP-SI08 remains deferred unchanged. Operational validation limitations remain residual risks, not passed acceptance criteria.
 
-> **Repository control:** vryburanfh-prog/PMS-VRY; active branch pms-modernization/workspace-actions-and-compact-forms; latest documentation checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd; main 0f1439266b090af71eee4bc06fc8c67f4da7bce7; PR #109 Draft/open/unmerged. Zero-cost only; no merge, deployment, paid services, live Sheets/Drive mutation, destructive tests, or operational acceptance.
+> **Repository control:** vryburanfh-prog/PMS-VRY; active branch pms-modernization/workspace-actions-and-compact-forms; source/test checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd (later documentation-only commits do not alter tested sources); main 0f1439266b090af71eee4bc06fc8c67f4da7bce7; PR #109 Draft/open/unmerged. Zero-cost only; no merge, deployment, paid services, live Sheets/Drive mutation, destructive tests, or operational acceptance.
 
 > **CURRENT AUTHORITATIVE STATUS — 2026-12-20:** WP-SI04 is formally closed at source-development level by owner approval. **WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — is formally CLOSED at source-development level by owner approval on 2026-12-20. WP-SI06 — UI/UX, Database & System-Wide Conformance — is now active for audit/discovery only.** Findings F01–F15 are resolved/verified or explicitly bounded. Duplicate Project/Module/ISO Week reports remain allowed with deterministic latest selection by immutable submission chronology and Report_ID tie-break. Operational validation limitations remain residual risks, not passed criteria.
 
@@ -3888,3 +3888,17 @@ Latest workflow-trigger commit at this documentation checkpoint: 08488de1a961fda
 No database header/schema, stored data, permission matrix, Progress Log approval policy, financial/currency policy or new user-facing capability was added. F02 and F03 remain unresolved/deferred. The full SI07 request/response, field, schema, permission and process-flow matrix is not yet complete; WP-SI07 remains IN PROGRESS. WP-SI08 remains deferred and unchanged.
 
 All evidence is source/mock regression only. Apps Script runtime, browser/accessibility/responsive behavior, live Sheets/Drive, identity/role, concurrency, triggers/email, export rendering and production acceptance remain untested operational residual risks. PR #109 remains Draft/open/unmerged; main untouched; zero-cost only.
+
+
+### Exact source/test checkpoint verification — 2026-12-20
+
+The application/test source checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd is now verified by the relevant zero-cost GitHub Actions suites:
+- API Dispatcher Contract + WP-SI07 Frontend/API Alignment tests: **9/9 passed**, run 50597340867.
+- Progress Log Lifecycle Governance: **8/8 passed**, run 50597340877.
+- Weekly Report Contract: **21/21 passed**, run 50597344614.
+- Weekly Report Mutation Recovery: **11/11 passed**, run 50597344613.
+- Progress Reporting Output Security: **7/7 passed**, run 50597320210 (same application/UI and test source; later workflow-only changes do not alter these sources).
+
+The earlier failed Progress Reporting run 50597244308 was caused by an outdated test assertion expecting the superseded Cancel behavior. The assertion was corrected to test the new cancellation gate, and the rerun passed 7/7. No unresolved failure from this remediation increment remains in the relevant suites.
+
+Documentation-only follow-up commits were made after source/test checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd; they do not alter the tested application or regression-test sources. The current branch head must still be read from GitHub rather than inferred from this source/test checkpoint.
