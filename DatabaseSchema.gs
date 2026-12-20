@@ -19,7 +19,7 @@
  *   application reader/writer/creation path; they remain excluded.
  */
 
-const PMS_DATABASE_SCHEMA_VERSION_ = 4;
+const PMS_DATABASE_SCHEMA_VERSION_ = 5;
 const PMS_DATABASE_SCHEMA_SOURCE_ = 'Sample workbook plus application-owned source headers';
 const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
 // Keep PMO Tools template creation blocked until all API/UI field contracts reconcile.
@@ -48,7 +48,7 @@ const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Risks": ["Risk_ID","Project_ID","Related_Main_WBS_ID","Related_Sub_WBS_ID","Risk_Description","Risk_Cause","Potential_Impact","Probability","Impact_Level","Risk_Rating","Mitigation_Plan","Contingency_Plan","Risk_Owner","Target_Resolution_Date","Current_Status","Remarks"],
     "Issues": ["Issue_ID","Project_ID","Related_Main_WBS_ID","Related_Sub_WBS_ID","Issue_Subject","Issue_Description","Impact","Responsible_Person","Course_Of_Action","Corrective_Action","Due_Date","Resolution_Date","Issue_Status","Priority","Remarks"],
     "Repository_Links": ["Repository_ID","Project_ID","Related_Main_WBS_ID","Repository_Name","Description","Repository_URL","Cloud_Storage_Provider","Responsible_Person","Access_Classification","Remarks"],
-    "Weekly_Reports": ["Report_ID","Project_ID","Reporting_Week","Reporting_Period","Main_WBS_ID","Ongoing_Activities","Accomplishments","Pending_Activities","Issues_Encountered","Mitigation_Measures","Next_Steps","Responsible_Team_Lead","Overall_Planned_Progress","Overall_Actual_Progress","Management_Support_Required","Remarks","Project_Status","Key_Accomplishments","Activities_Completed","Planned_Activities","Major_Concerns","Risks_and_Issues","Management_Attention_Required","Submitted_By","Submission_Date","Report_Status","Voided_At","Voided_By","Void_Reason","Corrects_Report_ID"],
+    "Weekly_Reports": ["Report_ID","Project_ID","Reporting_Week","Reporting_Period","Main_WBS_ID","Ongoing_Activities","Accomplishments","Pending_Activities","Issues_Encountered","Mitigation_Measures","Next_Steps","Responsible_Team_Lead","Overall_Planned_Progress","Overall_Actual_Progress","Management_Support_Required","Remarks","Project_Status","Key_Accomplishments","Activities_Completed","Planned_Activities","Major_Concerns","Risks_and_Issues","Management_Attention_Required","Submitted_By","Submission_Date","Report_Status","Voided_At","Voided_By","Void_Reason","Corrects_Report_ID","Snapshot_Source","Snapshot_As_Of"],
     "Team_Workload": ["Assignment_ID","Employee_ID","Employee_Name","Position","Department_Or_Team","Main_Scope_Of_Responsibility","Supporting_Scope","Assigned_Project_ID","Main_WBS_ID","Sub_WBS_ID","Assignment_Start_Date","Assignment_End_Date","Workload_Allocation_Pct","Assignment_Status","Project_Manager_Remarks"],
     "Approvals": ["Approval_ID","Project_ID","Approval_Category","Approval_Description","Related_Main_WBS_ID","Related_Sub_WBS_ID","Requesting_Person","Approving_Person_Or_Authority","Submission_Date","Required_Approval_Date","Actual_Approval_Date","Approval_Status","Priority","Pending_Requirements","Remarks"],
     "Procurement_Logistics": ["Procurement_ID","Project_ID","Related_Main_WBS_ID","Related_Sub_WBS_ID","Item_Description","Item_Category","Supplier_Or_Vendor","Purchase_Order_Number","Required_Quantity","Ordered_Quantity","Delivered_Quantity","Outstanding_Quantity","Manufacturing_Status","Expected_Delivery_Date","Actual_Delivery_Date","Logistics_Status","Remarks"],
