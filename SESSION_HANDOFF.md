@@ -2367,12 +2367,12 @@ Reporting/export cross-check is recorded in Section 14 of `WP-SI06_SYSTEM_WIDE_C
 
 ## 2026-12-20 — WP-SI06 hierarchy/recovery checkpoint
 
-Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md` records the WBS hierarchy, direct Module→Task, Activity leaf/Task-bearing, dependency, archive/reparent/delete and mutation-recovery cross-check. No additional defect confirmed in this pass; runtime/live recovery remains untested. The only new finding awaiting disposition is SI06-F04 (deliveryStatusFieldAvailable omitted from the procurement API summary). Next consolidate the SI06 conformance matrix and decide whether the final package can close at source-level with the outstanding operational limitations retained.
+Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md` records the WBS hierarchy, direct Module→Task, Activity leaf/Task-bearing, dependency, archive/reparent/delete and mutation-recovery cross-check. No additional defect confirmed in this pass; runtime/live recovery remains untested. SI06-F04 (deliveryStatusFieldAvailable omitted from the procurement API summary) was implemented and regression-verified. WP-SI06 has since been formally closed at source-development level by programme-owner approval; retain all operational acceptance limitations as open risks.
 
 
 ## 2026-12-20 — WP-SI06 current checkpoint
 
-F01/F02/F03 are implemented and source/mock CI verified. F04 is the only new open source finding: `apiGetProcurementFinancialData` does not pass through `deliveryStatusFieldAvailable` although the UI consumes it; current schema-v5 does not contain this field, so the issue is conditional to physical layouts that do. The proposed correction is one response property plus a regression test, with no schema/data changes. Await owner decision before implementation. Section 16 of the SI06 audit contains the consolidated matrix and exit recommendation. PR #109 remains Draft/Open/Unmerged on the same branch. Do not deploy, merge or touch live Sheets/Drive.
+F01/F02/F03 are implemented and source/mock CI verified. F04 is the only new open source finding: `apiGetProcurementFinancialData` does not pass through `deliveryStatusFieldAvailable` although the UI consumes it; current schema-v5 does not contain this field, so the issue is conditional to physical layouts that do. The proposed correction is one response property plus a regression test, with no schema/data changes. Owner approved implementation; the correction is complete and regression-verified. See Sections 16–17 of the SI06 audit. PR #109 remains Draft/Open/Unmerged on the same branch. Do not deploy, merge or touch live Sheets/Drive.
 
 
 ## 2026-12-20 — WP-SI06 F04 implementation handoff
@@ -2382,4 +2382,9 @@ Owner approved SI06-F04. Implemented on the existing branch: `Code.gs` passes `p
 
 ## 2026-12-20 — WP-SI06 exit recommendation
 
-All four conformance findings are resolved at source/mock level. F04 affected regressions passed: Database Schema Regression 49/49 (50584387208), WP-SI01 Consolidated Source Regression (50584387231), Progress Log Lifecycle Governance Regression (50584387200). Recommend formal WP-SI06 closure at source-development level only, with operational runtime/browser/live database/identity/restore/trigger/email/report/production acceptance retained as open risks. Await owner approval; preserve PR #109 draft/open/unmerged and the single active branch.
+All four conformance findings are resolved at source/mock level. F04 affected regressions passed: Database Schema Regression 49/49 (50584387208), WP-SI01 Consolidated Source Regression (50584387231), Progress Log Lifecycle Governance Regression (50584387200). WP-SI06 is formally CLOSED at source-development level by owner approval on 2026-12-20; operational runtime/browser/live database/identity/restore/trigger/email/report/production acceptance remain OPEN risks. preserve PR #109 draft/open/unmerged and the single active branch.
+
+
+## 2026-12-20 — WP-SI06 closure confirmed / next-session handoff
+
+WP-SI06 is formally CLOSED at source-development level, with programme-owner approval. F01–F04 are implemented and source/mock regression-verified. Continue the modernization roadmap with the next approved work package, not by reopening SI06 absent new evidence. Keep all operational validation limitations explicitly OPEN: Apps Script runtime, browser/responsive/accessibility, live Sheets/Drive, identity/roles, live restore/recovery, trigger/email, live exports/report rendering and production/operator acceptance. PR #109 remains Draft/Open/Unmerged; preserve the single branch, zero-cost constraints, and no merge/deployment/live-data changes without separate approval.
