@@ -84,7 +84,7 @@ function workbook(id, opts = {}) {
     Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
     Task: ['Progress_Measurement_Method'],
     Progress_Updates: ['Evidence_Reference'],
-    Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']
+    Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of']
   };
   const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'] };
   const v4Additions = { Weekly_Reports: ['Snapshot_Source', 'Snapshot_As_Of'] };
