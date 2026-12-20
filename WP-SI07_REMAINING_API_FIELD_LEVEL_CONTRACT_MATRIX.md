@@ -994,3 +994,15 @@ SI07-F34 is **APPROVED / IMPLEMENTED / SOURCE-REGRESSION VERIFIED**; this sectio
 Frontend handlers refresh registry/broader state and instruct inspect-before-retry after uncertain or transport failures. Failure-injection and UI regressions pass **9/9**. Exact tested commit `5a78fddbed626f9369bcfb2580ae61708782028f`: **7/7** associated push/PR workflow runs successful, 0 failed (focused Project Controls runs 50647067602 and 50647071807; Progress Log Lifecycle 50647067635 and 50647071776; Weekly Report Mutation Recovery 50647071777; Weekly Report Contract 50647071795; WP-SI02 Source Integrity 50647067727).
 
 Source/mock CI only. Apps Script runtime, browser, live Sheets/Drive and identity/role acceptance remain deferred. WP-SI07 stays ACTIVE pending remaining nested response/schema and conditional process-flow reconciliation and final exit review.
+
+
+## 42. B28 — SI07-F35 API inventory and PMO digest ledger response crosswalk
+
+Current branch scan: **80** frontend API invocation expressions; **72** distinct `api*` names including `apiDispatch`; **71** distinct private dashboard APIs. All 71 are defined across the six root Apps Script source files and present in `Security.gs`'s `PMS_API_ALLOWLIST_`. The 74-entry allowlist has three non-dashboard direct callsites (`apiImportDatabaseFromGoogleSheet`, `apiLoginWithGoogleCredential`, `apiSaveProjectWbsDepth`); these are not missing dashboard APIs. This supersedes historical 75/77 expression totals while retaining the 71 private-method count.
+
+| API | Server fields | UI fields / gate | Status |
+|---|---|---|---|
+| `apiGetPmoDigestDispatchLedger` | `success`, `records[]`, `ledgerInitialized`; record fields exclude `Recipients_Fingerprint`. | Requires `success === true`; array-guards records; consumes Dispatch_ID, Status, Request_Key, Project_ID, Dispatch_Type, Recipients_Count, Subject, Created_At, Updated_At, Error_Code and Reconciliation_Notes. | Aligned |
+| `apiReconcilePmoDigestDispatch` | `success`, `requestKey`, `status`, `dispatchId`. | Requires explicit success plus matching request key, requested resolution/status and nonblank dispatchId. | Aligned |
+
+Existing digest-ledger/integrity and dispatcher-contract tests cover the state machine, duplicate prevention, response identity, authorization, definitions and allowlist. No application defect was found in this audited slice. Continue remaining API-family nested response and conditional process-flow crosswalk; this is not WP-SI07 closure or operational acceptance.
