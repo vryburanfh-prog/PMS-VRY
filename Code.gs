@@ -645,7 +645,7 @@ function apiGetProjectOverviewData(projectId) {
 
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
-  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']);
+
   filters = filters || {};
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
@@ -655,26 +655,6 @@ function apiGetPortfolioData(filters) {
   const risks = getTableRecords_(DB_CONFIG.TABS.RISKS);
   const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES);
   const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES);
-  const permits = getTableRecords_(DB_CONFIG.TABS.PERMITS);
-  const approvals = getTableRecords_(DB_CONFIG.TABS.APPROVALS);
-  const workload = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD);
-  const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
-  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
-  const phase10PortfolioRows = (canViewProcurement || canViewFinancial)
-    ? withPhase10MutationLock_(function () {
-        const procurementContract = canViewProcurement ? getPhase10StorageContract_('procurement') : null;
-        const procurementRows = canViewProcurement
-          ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT).map(r => normalizePhase10Record_('procurement', r, procurementContract))
-          : [];
-        const financialContract = canViewFinancial ? getPhase10StorageContract_('financials') : null;
-        const financialRows = canViewFinancial
-          ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL).map(r => normalizePhase10Record_('financials', r, financialContract))
-          : [];
-        return { procurement: procurementRows, financials: financialRows };
-      })
-    : { procurement: [], financials: [] };
-  const procurement = phase10PortfolioRows.procurement;
-  const financials = phase10PortfolioRows.financials;
 
   // Filter projects by user access scope first
   let visibleProjects = allProjects.filter(p => {
@@ -798,42 +778,8 @@ function apiGetPortfolioData(filters) {
     !['Approved', 'Closed'].includes(String(d.General_Status))
   ).length;
 
-  const canViewPermits = Boolean(ctx.permissions['Permits'] && ctx.permissions['Permits'].view);
-  const canViewApprovals = Boolean(ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view);
-  const pendingPermitsAndApprovals =
-    (canViewPermits ? permits.filter(pm => visibleIds.has(String(pm.Project_ID).trim()) && !['Approved', 'Issued', 'Closed'].includes(String(pm.Permit_Status))).length : 0) +
-    (canViewApprovals ? approvals.filter(ap => visibleIds.has(String(ap.Project_ID).trim()) && !['Approved', 'Closed'].includes(String(ap.Approval_Status))).length : 0);
 
-  // Consolidate resource utilization without double-counting unique employees
-  const empAllocMap = {};
-  workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && String(w.Assignment_Status) !== 'Completed').forEach(w => {
-    const empKey = String(w.Employee_ID || w.Employee_Name || '').trim().toLowerCase();
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
-    if (!empKey) return;
-    empAllocMap[empKey] = (empAllocMap[empKey] || 0) + pct;
-  });
-  const empKeys = Object.keys(empAllocMap);
-  const avgResourceUtilization = empKeys.length > 0
-    ? Number((empKeys.reduce((acc, k) => acc + empAllocMap[k], 0) / empKeys.length).toFixed(1))
-    : 0;
 
-  const totalProcurementItems = procurement.filter(pr => visibleIds.has(String(pr.Project_ID).trim())).length;
-  const delayedProcurementItems = procurement.filter(pr =>
-    visibleIds.has(String(pr.Project_ID).trim()) &&
-    String(pr.Logistics_Status || '').toLowerCase().includes('delay')
-  ).length;
-
-  let totalBudget = 0;
-  let totalActualSpend = 0;
-  financials.filter(f => visibleIds.has(String(f.Project_ID).trim())).forEach(f => {
-    // Canonical-first with legacy physical fallback; zero is a valid stored value.
-    const budgetValue = f.Budget_Amount !== undefined && f.Budget_Amount !== null && f.Budget_Amount !== ''
-      ? f.Budget_Amount : f.Approved_Budget;
-    const actualValue = f.Actual_Spend !== undefined && f.Actual_Spend !== null && f.Actual_Spend !== ''
-      ? f.Actual_Spend : f.Actual_Expenditure;
-    totalBudget += parseFloat(budgetValue) || 0;
-    totalActualSpend += parseFloat(actualValue) || 0;
-  });
 
   // Unique filter option lists from accessible projects
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
@@ -859,14 +805,7 @@ function apiGetPortfolioData(filters) {
       criticalRisks: criticalRisks,
       openIssues: openIssues,
       pendingDeliverables: pendingDeliverables,
-      pendingPermitsAndApprovals: pendingPermitsAndApprovals,
-      avgResourceUtilization: avgResourceUtilization,
-      totalProcurementItems: canViewProcurement ? totalProcurementItems : null,
-      delayedProcurementItems: canViewProcurement ? delayedProcurementItems : null,
-      totalBudget: canViewFinancial ? totalBudget : null,
-      totalActualSpend: canViewFinancial ? totalActualSpend : null
     },
-    moduleVisibility: { procurement: canViewProcurement, financials: canViewFinancial }
   };
 }
 
