@@ -4743,6 +4743,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <form id="p8-wk-form" onsubmit="submitWeeklyReportForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="p8-wk-id">
                 <div>
+                  <label for="p8-wk-corrects" class="block text-[11px] font-semibold text-slate-600 mb-1">Correction of Report ID (optional)</label>
+                  <input type="text" id="p8-wk-corrects" placeholder="Only for a replacement of a voided report" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
                   <label for="p8-wk-week" class="block text-[11px] font-semibold text-slate-600 mb-1">Reporting Week *</label>
                   <input type="text" id="p8-wk-week" required placeholder="e.g. Week 47 / W47-2026" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
@@ -4826,11 +4830,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                     ${r.Main_WBS_ID ? `<span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${escapeHtmlSafe_(r.Main_WBS_ID)}</span>` : ''}
                     <span class="ml-2 px-2 py-0.5 rounded text-[11px] ${String(r.Report_Status || 'Submitted') === 'Voided' ? 'bg-slate-100 text-slate-600' : String(r.Report_Status || 'Submitted') === 'Approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">${escapeHtmlSafe_(r.Report_Status || 'Submitted')}</span>
                   </div>
+                  ${r.Corrects_Report_ID ? `<p class="text-xs text-indigo-700 mt-1">Correction of: ${escapeHtmlSafe_(r.Corrects_Report_ID)}</p>` : ''}
                   ${String(r.Report_Status || 'Submitted') === 'Voided' ? `<p class="text-xs text-slate-600 mt-1">Void reason: ${escapeHtmlSafe_(r.Void_Reason || 'Not recorded')}</p>` : ''}
                   <div class="flex items-center gap-3">
                     <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
                     ${st.permissions.weeklyEdit && ['Draft', 'Submitted'].indexOf(String(r.Report_Status || 'Submitted')) !== -1 ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
                     ${st.permissions.weeklyDelete && String(r.Report_Status || 'Submitted') !== 'Voided' ? `<button onclick="manageWeeklyReportRetention(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">${String(r.Report_Status || 'Submitted') === 'Draft' ? 'Delete draft' : 'Void report'}</button>` : ''}
+                    ${st.permissions.weeklyCreate && String(r.Report_Status || 'Submitted') === 'Voided' ? `<button onclick="createWeeklyReportCorrection(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Create correction</button>` : ''}
                   </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-slate-700">
@@ -4856,6 +4862,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!r) return;
 
       document.getElementById('p8-wk-id').value = r.Report_ID;
+      document.getElementById('p8-wk-corrects').value = r.Corrects_Report_ID || '';
       document.getElementById('p8-wk-form-title').textContent = 'Edit Weekly Report — ' + r.Report_ID;
       document.getElementById('p8-wk-week').value = r.Reporting_Week || '';
       document.getElementById('p8-wk-period').value = r.Reporting_Period || '';
@@ -4875,6 +4882,30 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       openProjectFormModal_('p8-wk-form');
     }
 
+    function createWeeklyReportCorrection(reportId) {
+      const original = (APP_STATE.phase8State.weeklyReports || []).find(item => String(item.Report_ID) === String(reportId));
+      if (!original || String(original.Report_Status || 'Submitted') !== 'Voided') return;
+      resetWeeklyReportForm();
+      document.getElementById('p8-wk-corrects').value = original.Report_ID;
+      document.getElementById('p8-wk-week').value = original.Reporting_Week || '';
+      document.getElementById('p8-wk-period').value = original.Reporting_Period || '';
+      document.getElementById('p8-wk-main').value = original.Main_WBS_ID || '';
+      document.getElementById('p8-wk-lead').value = original.Responsible_Team_Lead || '';
+      document.getElementById('p8-wk-planned').value = original.Overall_Planned_Progress || 0;
+      document.getElementById('p8-wk-actual').value = original.Overall_Actual_Progress || 0;
+      document.getElementById('p8-wk-acc').value = original.Accomplishments || '';
+      document.getElementById('p8-wk-ongoing').value = original.Ongoing_Activities || '';
+      document.getElementById('p8-wk-pending').value = original.Pending_Activities || '';
+      document.getElementById('p8-wk-issues').value = original.Issues_Encountered || '';
+      document.getElementById('p8-wk-mit').value = original.Mitigation_Measures || '';
+      document.getElementById('p8-wk-next').value = original.Next_Steps || '';
+      document.getElementById('p8-wk-support').value = original.Management_Attention_Required || '';
+      document.getElementById('p8-wk-remarks').value = original.Remarks || '';
+      document.getElementById('p8-wk-form-title').textContent = 'Create correction for ' + original.Report_ID;
+      document.getElementById('p8-wk-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      openProjectFormModal_('p8-wk-form');
+    }
+
     function resetWeeklyReportForm() {
       const form = document.getElementById('p8-wk-form');
       if (form) form.reset();
@@ -4888,6 +4919,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       e.preventDefault();
       const payload = {
         Report_ID: document.getElementById('p8-wk-id').value,
+        Corrects_Report_ID: document.getElementById('p8-wk-corrects').value,
         Reporting_Week: document.getElementById('p8-wk-week').value,
         Reporting_Period: document.getElementById('p8-wk-period').value,
         Main_WBS_ID: document.getElementById('p8-wk-main').value,
@@ -4962,7 +4994,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         'Ongoing_Activities', 'Accomplishments', 'Pending_Activities', 'Issues_Encountered',
         'Mitigation_Measures', 'Next_Steps', 'Responsible_Team_Lead',
         'Overall_Planned_Progress', 'Overall_Actual_Progress', 'Management_Attention_Required',
-        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date', 'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'
+        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date', 'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'
       ];
       const progressExportColumns = [
         'Log_ID', 'Project_ID', 'Main_WBS_ID', 'Sub_WBS_ID', 'Activity_ID', 'Log_Date',
@@ -5028,7 +5060,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           ${st.weeklyReports.map(r => `
             <div style="border:1px solid #cbd5e1;padding:12px;margin-bottom:14px;border-radius:6px;font-size:12px;">
               <div style="font-weight:bold;font-size:14px;margin-bottom:6px;">
-                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Status: ${escapeHtmlSafe_(r.Report_Status || 'Submitted')} | Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress ?? 0)}% / Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress ?? 0)}%
+                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Status: ${escapeHtmlSafe_(r.Report_Status || 'Submitted')} | Corrects: ${escapeHtmlSafe_(r.Corrects_Report_ID || '-')} | Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress ?? 0)}% / Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress ?? 0)}%
               </div>
               ${String(r.Report_Status || 'Submitted') === 'Voided' ? `<p><strong>Void reason:</strong> ${escapeHtmlSafe_(r.Void_Reason || 'Not recorded')}</p>` : ''}
               <p><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</p>
