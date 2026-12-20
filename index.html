@@ -9750,11 +9750,11 @@ function canManageProject_() {
     function userAdminMutationFailureMessage_(operation, userId, result, transportError) {
       const target = String(userId || (result && result.userId) || 'unknown User_ID');
       const detail = result && result.error ? result.error : (transportError && transportError.message ? transportError.message : 'The server did not confirm the final outcome.');
-      if (result && result.partialFailure !== true) return operation + ' was rejected before its mutation stages began. No retry is required unless you correct the reported issue. Details: ' + detail;
+      const credentialWarning = operation === 'RESET_PASSWORD' ? ' Do not share the entered temporary password unless a later verified reset confirms it.' : '';
+      if (result && result.partialFailure !== true) return operation + ' was rejected before its mutation stages began. No retry is required unless you correct the reported issue.' + credentialWarning + ' Details: ' + detail;
       const stages = result && Array.isArray(result.completedStages) ? result.completedStages : [];
       const failed = result && result.failedStage ? result.failedStage : 'response/confirmation';
       const journal = result && result.journaled === true ? ' A partial-failure audit record was written.' : ' A partial-failure audit record could not be confirmed.';
-      const credentialWarning = operation === 'RESET_PASSWORD' ? ' Do not share the entered temporary password unless a later verified reset confirms it.' : '';
       return 'UNCERTAIN USER-ADMIN OUTCOME — ' + operation + ' for ' + target + '. Do not retry yet. Refresh the user list and inspect Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs before deciding the next action. Completed stages: ' + (stages.length ? stages.join('; ') : 'not confirmed') + '. Failed/unknown stage: ' + failed + '.' + (result && result.partialFailure ? journal : ' The request may have persisted even though its response was not confirmed.') + credentialWarning + ' Details: ' + detail;
     }
 
