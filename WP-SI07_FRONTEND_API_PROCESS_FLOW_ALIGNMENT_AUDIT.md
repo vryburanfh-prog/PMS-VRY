@@ -1,6 +1,6 @@
 # WP-SI07 — Frontend–API–Process Flow Alignment Audit
 
-**Status:** IN PROGRESS — source inventory and critical-path remediation completed; owner-approved F09–F13 implemented; field-level API matrix tranche B2 underway  
+**Status:** IN PROGRESS — source inventory and critical-path remediation completed; owner-approved F09–F13 implemented; field-level API matrix tranches B2/B3 source-reviewed  
 **Owner authorization:** Programme owner instruction dated 2026-12-20  
 **Source baseline:** ebb092de9b8c2072eacdb6360b1acc110e2024b3  
 **Branch / PR:** pms-modernization/workspace-actions-and-compact-forms / PR #109 (Draft / Open / Unmerged)  
@@ -825,3 +825,8 @@ Two allowlisted methods are not called by the current dashboard:
 ### Field-level contract matrix tranche B2 — 2026-12-20
 
 The authoritative matrix is `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` (Sections 8–12). It consolidates the 71-method frontend inventory, 75 direct call expressions, request signatures, major payload fields, permissions, schema mappings, exact Project Controls registry required fields/enums/date validation, Progress Log measurement/evidence rules, Weekly Report lifecycle, digest trigger options, presentation scope and owner-approved dormant API retention. Remaining work is exact full response-property transcription for selected read models, full UI form-to-header reconciliation, dispatcher failure-envelope verification, and final exact-head source regression reconciliation. The matrix does not claim all response shapes are closed.
+
+
+### Field-level contract matrix tranche B3 — 2026-12-20
+
+The authoritative `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` now includes exact top-level response properties for Project Register, Portfolio, Project Overview, Gantt/Baselines, Escalations and Executive Dashboard, plus the actual `PMS_SERVER_RUN` / `apiDispatch` authentication and failure propagation contract. There is no universal JSON error envelope: server exceptions propagate through Apps Script failure handlers; successful response shapes remain method-specific. Remaining exit work is the complete form-to-canonical-header crosswalk, selected mutation nested response checks, and final exact-head regression reconciliation. No source code change is made by this tranche.
