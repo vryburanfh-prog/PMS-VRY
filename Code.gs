@@ -4446,8 +4446,8 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
       throw new Error('The selected progress measurement method is not available for Progress Log submission.');
     }
   }
-  // Save operations can only create or update Submitted evidence. Review decisions
-  // are exclusively performed by apiReviewProgressLogLocked_.
+  // Owner-approved WP-SI05 policy: every role saves evidence as Submitted only.
+  // Review decisions are exclusively performed by apiReviewProgressLogLocked_.
   const statusVal = 'Submitted';
 
   const logId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4);
