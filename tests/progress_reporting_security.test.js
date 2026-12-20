@@ -75,5 +75,6 @@ test('Progress Log submission is evidence-only; application is a separate review
   assert.match(submit, /\.apiSaveProgressLog\(APP_STATE\.selectedProjectId, payload\)/);
   assert.doesNotMatch(submit, /applyToSchedule/);
   const review = sourceBetween(html, 'reviewDailyLog', 'function renderWeeklyReportsSection');
-  assert.match(review, /\.apiReviewProgressLog\(APP_STATE\.selectedProjectId, logId, decision, decision === 'Approved' && applyToSchedule\)/);
+  assert.match(review, /if \(!applyToSchedule\) return;/);
+  assert.match(review, /\.apiReviewProgressLog\(APP_STATE\.selectedProjectId, logId, decision, decision === 'Approved'\)/);
 });
