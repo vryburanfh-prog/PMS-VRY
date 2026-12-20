@@ -4599,8 +4599,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p8-log-sub').value = act.subWbsId || '';
       onLogSubWbsChange(act.subWbsId || '');
       document.getElementById('p8-log-act').value = act.id;
-      if (!document.getElementById('p8-log-pct').value && act.measurementMethod !== 'QUANTITY') {
-        document.getElementById('p8-log-pct').value = act.actualPct || 0;
+      const progressInput = document.getElementById('p8-log-pct');
+      const hasCurrentProgress = act.actualPct !== null && act.actualPct !== undefined && act.actualPct !== '';
+      if (progressInput && !progressInput.value && act.measurementMethod !== 'QUANTITY' && hasCurrentProgress) {
+        progressInput.value = act.actualPct;
+      }
+      const scopeNote = document.getElementById('p8-log-scope-note');
+      if (scopeNote && !hasCurrentProgress) {
+        scopeNote.textContent += ' Current progress is unavailable; do not assume 0%. Submit only a verified measurement.';
       }
       updateProgressLogMethodGuidance_(act.measurementMethod);
     }
