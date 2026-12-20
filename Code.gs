@@ -9921,27 +9921,41 @@ function buildDatabaseImportPreflight_(source, target) {
     if (srcFormulaCount) addIssue('SOURCE_FORMULAS_NOT_SUPPORTED', tabName, 0, '', 'Source contains formulas; the current import contract transfers values only and will not silently convert formulas.', srcFormulaCount);
     if (dstFormulaCount) addIssue('DESTINATION_FORMULAS_WOULD_BE_CLEARED', tabName, 0, '', 'Destination contains formulas in the data area; import would clear them.', dstFormulaCount);
 
-    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 3;
+    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 4;
     if (srcHeaders.length === expected.length && srcHeaders.every(function(header, index) { return header === expected[index]; })) {
-      sourceVersion = 3;
-    } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
-      var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, expected);
-      if (mappedV2 && mappedV2.valid) {
-        sourceVersion = 2;
-        rows = mappedV2.rows;
+      sourceVersion = 4;
+    } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
+      var mappedV3 = mapSchemaV3RowsToV4_(tabName, srcHeaders, rawRows, expected);
+      if (mappedV3 && mappedV3.valid) {
+        sourceVersion = 3;
+        rows = mappedV3.rows;
         effectiveHeaders = expected.slice();
         effectiveCols = expected.length;
-        addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V3', tabName,
-          'Exact schema-v2 source headers were mapped by field name; new v3 fields were left blank to preserve legacy progress behavior.', mappedV2.addedFields.length);
+        addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V4', tabName,
+          'Exact schema-v3 Weekly Report headers were mapped by field name; the four retention fields were left blank and legacy reports remain Submitted by default.', mappedV3.addedFields.length);
+      } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
+        var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, expected);
+        if (mappedV2 && mappedV2.valid) {
+          sourceVersion = 2;
+          rows = mappedV2.rows;
+          effectiveHeaders = expected.slice();
+          effectiveCols = expected.length;
+          addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V4', tabName,
+            'Exact schema-v2 source headers were mapped by field name; post-v2 fields were left blank to preserve legacy progress and reporting behavior.', mappedV2.addedFields.length);
+        } else {
+          addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v4, approved schema-v3 Weekly Report, or schema-v2 ordered manifests.');
+        }
       } else {
-        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v3 or the approved schema-v2 ordered manifest.');
+        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v4, approved schema-v3 Weekly Report, or schema-v2 ordered manifests.');
       }
     } else {
-      addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v3 or the approved schema-v2 ordered manifest.');
+      addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v4 or the approved legacy schema manifests.');
     }
-    if (typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName]) sourceSchemaVersions[sourceVersion] = true;
-    if (sourceVersion === 3 && srcCols !== dstCols) {
-      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v3 source and destination headers differ in count or order.');
+    if (tabName === 'Weekly_Reports' || (sourceVersion === 2 && typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName])) {
+      sourceSchemaVersions[sourceVersion] = true;
+    }
+    if (sourceVersion === 4 && srcCols !== dstCols) {
+      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v4 source and destination headers differ in count or order.');
     }
     var primaryKey = expected[0] || effectiveHeaders[0] || '', seenIds = Object.create(null), nonBlankRows = 0;
     rows.forEach(function(row, index) {
@@ -9962,12 +9976,12 @@ function buildDatabaseImportPreflight_(source, target) {
 
   var detectedVersions = Object.keys(sourceSchemaVersions);
   if (detectedVersions.length > 1) {
-    addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The four progress-schema tabs must all use one exact source version. Mixed schema-v2/schema-v3 sources are blocked.');
+    addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The versioned progress and Weekly Report schema tabs must use one exact source version. Mixed schema-v2/schema-v3/schema-v4 sources are blocked.');
   }
   report.sourceSchemaVersion = detectedVersions.length === 1 ? Number(detectedVersions[0]) : null;
   report.destinationSchemaVersion = schema.version;
   if (report.sourceSchemaVersion === 2) {
-    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v3 by appending blank values for the seven new fields. Existing progress method and historical values were not inferred or rewritten.', 7);
+    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v4 by appending blank values for the eleven post-v2 fields. Existing progress method, Weekly Report history and lifecycle state were not inferred or rewritten.', 7);
   }
 
   if (plan.length === requiredTabs.length) {
