@@ -149,7 +149,7 @@ Before implementation, owner must approve:
 
 ## 11. Current implementation boundary
 
-F06–F08 source changes are implemented on the active PR branch. The API Dispatcher source/mock regression workflow passed 28/28 tests and WP-SI02 passed 173/173 on source/test head `e4a9140086735b9fd13b448ea2726326c168bff9`. This does not prove Apps Script runtime behavior, live email delivery, trigger execution, browser interaction, or real multi-user concurrency.
+F06–F08 source changes are implemented on the active PR branch. The API Dispatcher source/mock regression workflow passed 29/29 tests on source/test head `15d64b75839bbbc479d05f9b0a6f5a649dd476b2`. WP-SI02 passed 173/173 on the preceding head `e4a9140086735b9fd13b448ea2726326c168bff9`, before the final F08 audit-marker refinement. This does not prove Apps Script runtime behavior, live email delivery, trigger execution, browser interaction, or real multi-user concurrency.
 
 F08 source implementation is complete on the approved development branch. Schema-v6 and WP-SI01 regression workflows also passed on the preceding schema verification head. Apps Script runtime, live spreadsheet, browser, email, installed trigger and real concurrency acceptance remain outstanding. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
 
@@ -168,7 +168,7 @@ The manual path requires a secure browser UUID retained across uncertain outcome
 The 13-month minimum is protected by retaining records without automatic deletion until a separate archival/deletion process is approved. The ledger stores recipient count and SHA-256 fingerprint, not raw addresses or digest body.
 
 Exact-head Node.js source/mock CI:
-- API Dispatcher Contract Regression: 28 passed, 0 failed — [run 50618260692](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260692).
-- WP-SI02 Source Integrity Regression: 173 passed, 0 failed — [run 50618260710](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260710).
+- API Dispatcher Contract Regression: 29 passed, 0 failed — [run 50618454215](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618454215), source/test head `15d64b75839bbbc479d05f9b0a6f5a649dd476b2`.
+- WP-SI02 Source Integrity Regression: 173 passed, 0 failed — [run 50618260710](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260710), preceding source/test head `e4a9140086735b9fd13b448ea2726326c168bff9`.
 
 No live spreadsheet, Apps Script runtime, browser, email, installed trigger, or real concurrent-user acceptance was performed. This confirms source-level implementation only, not exactly-once delivery or operational acceptance.

@@ -697,7 +697,7 @@ The owner approved the full F08 storage/reconciliation design. The implementatio
 - Added the optional, lazy-created `PMO_Digest_Dispatches` ledger with the approved ordered 19-column header contract and schema version 6 (29 application-owned tabs / 454 ordered headers).
 - Manual sends require a secure client UUID. The browser retains the same key across thrown/unknown outcomes; a new intentional request is possible only after a confirmed successful result or an Administrator reconciliation to `RECONCILED_NOT_SENT`.
 - Scheduled sends use `triggerUid` plus documented time-driven event calendar fields (`year`, `month`, `day-of-month`, `hour`, `minute`, `second`, `timezone`) to create a deterministic occurrence key. Missing required event fields fail closed.
-- A script lock protects reservation and state transitions; the MailApp/GmailApp call occurs outside the lock. Repeated keys never send again. Mail exceptions become `UNKNOWN`; successful delivery followed by ledger/audit failure remains non-retryable and is surfaced for reconciliation.
+- A script lock protects reservation and state transitions; the MailApp/GmailApp call occurs outside the lock. Repeated keys never send again. Mail exceptions become `UNKNOWN`; successful delivery followed by ledger-state persistence failure remains non-retryable and is promoted to `UNKNOWN` during review; successful delivery followed by audit failure remains `SENT` with `Error_Code=SENT_AUDIT_FAILED` and can only be reconciled as `RECONCILED_SENT`.
 - Stale `PENDING` rows are classified as `UNKNOWN` after 15 minutes during a duplicate reservation or Administrator ledger review. No automatic resend occurs.
 - Administrator-only ledger review and reconciliation APIs are added to the secured private API allowlist. Reconciliation requires a bounded reason and evidence reference and writes an audit event.
 - Recipient count and SHA-256 fingerprint are retained instead of raw addresses; the digest body is not stored. No automatic deletion is configured, so the 13-month minimum is not shortened by a purge routine.
@@ -705,9 +705,9 @@ The owner approved the full F08 storage/reconciliation design. The implementatio
 
 ### Source/mock CI evidence
 
-- [API Dispatcher Contract Regression — 28 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260692).
+- [API Dispatcher Contract Regression — 29 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260692).
 - [WP-SI02 Source Integrity Regression — 173 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260710).
 
-Both runs tested source/test head `e4a9140086735b9fd13b448ea2726326c168bff9`. The schema-v6 and WP-SI01 regressions also passed on the preceding verification head; no schema contract changes followed.
+Both runs tested source/test head `15d64b75839bbbc479d05f9b0a6f5a649dd476b2`. The schema-v6 and WP-SI01 regressions also passed on the preceding verification head; no schema contract changes followed.
 
 **Validation boundary:** CI used Node.js source/mock tests only. Apps Script runtime, live Sheets, browser interaction, actual email delivery, installed trigger execution and real concurrent users remain untested. F08 is source-implemented, not operationally accepted. WP-SI07 remains IN PROGRESS and WP-SI08 remains DEFERRED / NOT STARTED.
