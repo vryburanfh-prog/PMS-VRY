@@ -1834,3 +1834,13 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - Daily Progress Log submission remains evidence-only; approval and application are separate and application is ordering/idempotency controlled.
 - CI: WBS Consumer 132/132 and WP-SI01 Consolidated 262/262 on `919398d5dea2bf41533e204d046ed2ffb99197fb`; Weekly Report Contract 7/7; Project Progress/Security 36/36; Database Import 17/17; Dependency/Archive 9/9; WBS Leaf 104/104. WP-SI02 Source Integrity 147/147 on `7bde940c16237a71bd46afc31e6f4ab44c488a9e`.
 - Operational acceptance remains outstanding; no merge, deployment or live-data mutation.
+
+
+## WP-SI04 continuation — SI04-F10 baseline/change-control audit (2026-12-20)
+
+- Project progress method and roll-up basis changes are approval-gated, recalculated, rolled back on recalculation failure, audited and baseline-revision captured.
+- Module/Activity/Task weight changes are approval-gated. Manual weighting stages changes and defers recalculation/baseline capture until the approved Project recalculation.
+- Baseline schema v2 stores progress policy, capture time/status date, all project WBS rows (including archived) and active dependencies.
+- Baseline capture failure is returned as an explicit unsuccessful/uncertain state and audited; successful WBS changes are not silently represented as complete baseline capture.
+- Reparent-only Activity/Task moves are audited and recalculated but do not automatically create a baseline revision unless a weight changes. Whether this is administrative reclassification or baseline restructuring requires an explicit governance decision; no permission/schema change was made.
+- Explicit recalculation currently creates a baseline checkpoint even when weighting method is unchanged; retain pending revision-policy decision.
