@@ -1,6 +1,6 @@
 # WP-SI07 — Finding Disposition Register
 
-**Status:** F06–F13 owner-approved and source-implemented with source/mock CI evidence; F02–F03 remain governed by WP-FIN01  
+**Status:** F01/F04/F05 and F06–F13 are owner-approved and source-implemented with documented source/mock evidence; F02–F03 remain WP-FIN01 dependencies; new F14–F16 await owner disposition  
 **As of:** 2026-12-20  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
@@ -8,7 +8,7 @@
 
 ## 1. Purpose and decision boundary
 
-This register consolidates the 13 findings identified during WP-SI07. It is a decision aid, not authorization to change application behavior. The status labels below distinguish previously approved remediation, cross-workstream dependency, and findings that still require the programme owner's decision.
+This register consolidates the 16 source-level findings identified during WP-SI07. It is a decision aid, not authorization to change application behavior. The status labels below distinguish previously approved remediation, cross-workstream dependency, and findings that still require the programme owner's decision.
 
 No source code, tests, schema, permissions, live data, workflow, trigger, or production configuration is changed by this register. Do not infer that a source-level risk has been reproduced in the live Apps Script deployment.
 
@@ -29,6 +29,9 @@ No source code, tests, schema, permissions, live data, workflow, trigger, or pro
 | F11 — PMO snapshot idempotency check and append are not serialized | Medium | Owner-approved; schema-v7 implementation and source/mock tested | Approve serialization of idempotency lookup, identity reservation, append and primary audit; re-check inside the critical section and restrict rollback to the row created by that operation. |
 | F12 — Escalation upsert lacks workflow-level mutation serialization | Medium | Owner-approved; implemented and source/mock tested | Approve a bounded mutation wrapper around identity lookup/allocation, ownership validation, persistence and audit; re-read updates inside the lock and make rollback operation-specific. |
 | F13 — Cross-project resource-capacity candidate promoted as one Project scope | Medium | Owner-approved Option B; schema-v7 portfolio model implemented and source/mock tested | Choose an explicit scope model: (A) one owning Project plus structured related Project references; or (B) portfolio-level escalation with a separately validated scope field. Never persist comma-separated Project IDs in the single `Project_ID` field. |
+| F14 — Digest trigger status hides stale-trigger cleanup state | Low–Medium | Newly identified; awaiting owner disposition | Count only the configured trigger as active, expose stale handler count separately, and display cleanup warnings while preserving the stale-UID no-dispatch guard. Add cleanup-failure and status-refresh tests. |
+| F15 — Blank digest trigger hour becomes 00:00 | Medium | Newly identified; awaiting owner disposition | Normalize blank to the documented 08:00 default while preserving explicit 00:00. Add blank/0/8/bounds tests. |
+| F16 — Client Presentation silently truncates WBS selections above 200 | Medium | Newly identified; awaiting owner disposition | Enforce the 200-selection cap visibly in UI and reject oversized server payloads rather than silently slicing. Add 200/201 and fact-packet scope tests. |
 
 ## 3. Owner decision groups
 
@@ -77,7 +80,7 @@ This is a sequencing recommendation only; it does not authorize implementation o
 
 ## 6. Work package status
 
-**WP-SI07: IN PROGRESS.** F06–F08 are implemented and source/mock CI passed; F09–F13 owner dispositions, WP-FIN01 dependencies, exact-head regressions and dormant API lifecycle decisions remain outstanding.
+**WP-SI07: IN PROGRESS.** F01/F04/F05 and F06–F13 are source-implemented under their recorded approvals. F02/F03 remain WP-FIN01 dependencies. F14–F16 are newly identified and await owner disposition; exact-head regression reconciliation and the complete 71-method response/schema crosswalk remain exit work.
 
 **WP-SI08: DEFERRED / NOT STARTED.** Its original scope remains unchanged and is not part of this work.
 
@@ -196,3 +199,8 @@ F05 follow-through completed at source level across snapshot, escalation, Team W
 ### Field-level matrix tranches B2–B11
 
 The authoritative matrix now covers 71 private frontend API methods; Project Controls, Project Register, WBS, Progress Logs, Weekly Reports, Workload, Finance/Procurement, PMO digest, snapshots, escalations, presentation, database transfer and user-admin response contracts. UI-to-schema crosswalks completed for all seven Project Controls registries and UI-to-API crosswalks for the main Project/WBS, Progress/Weekly, Finance/Procurement and PMO/presentation workflows. Remaining exit work is final full form-to-canonical-header crosswalk for residual data forms, final source test reconciliation and risk disposition.
+
+
+## 2026-12-20 — B12 new source findings F14–F16
+
+The current digest-trigger and Client Presentation UI/API contracts were rechecked after tranche B11. Three additional edge cases are recorded in the authoritative alignment audit and matrix: F14 stale-trigger cleanup/status visibility; F15 blank hour coercion to midnight; F16 silent truncation of selected WBS IDs above 200. All are source-level findings only and await explicit owner disposition. No source/test/schema/live operation changed.
