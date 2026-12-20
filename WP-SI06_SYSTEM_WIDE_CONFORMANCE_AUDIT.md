@@ -239,3 +239,34 @@ The tests/database_schema.test.js file covers the ordered schema manifest. The s
 **Conformant with limitation** at source level: additive compatibility is explicit and fail-closed for mismatched headers; historical provenance remains unknown by design; restore remains non-atomic/sequential with uncertain-state recovery rather than a transaction guarantee. The five missing dispatcher allowlist entries recorded as SI06-F01 currently prevent the standard UI from reaching restore preflight and execution. That availability defect remains proposed for bounded remediation and is not changed by this schema compatibility review.
 
 No database schema, physical header, workbook, historical row or live data was changed or accessed.
+
+
+## 12. Owner-approved bounded remediation — 2026-12-20
+
+The programme owner approved implementation of the three bounded corrections in Section 9. The following changes were made on the existing modernization branch:
+
+### 12.1 SI06-F01 — dashboard dispatcher parity
+
+- Added exactly five UI-invoked methods to `Security.gs` `PMS_API_ALLOWLIST_`: `apiUpdateLeafActivityProgress`, `apiVoidWeeklyReport`, `apiExportPhase10ReconciliationReport`, `apiPreviewDatabaseRestoreFromGoogleSheet`, and `apiRestoreDatabaseFromGoogleSheet`.
+- No unused legacy methods were added. The tokenized public presentation route remains outside the private dispatcher allowlist.
+- Existing operation-level authorization checks were preserved: privileged WBS edit; Weekly_Reports delete; both Procurement_Logistics and Financial_Monitoring view; Administrator-only database transfer guard.
+- Added `tests/api_dispatch_contract.test.js` to compare dashboard-dispatched methods against the allowlist, verify allowlisted server implementations, exercise allowed/unknown dispatcher calls, and assert the five operation-level guards.
+- Added `.github/workflows/api-dispatch-contract.yml` for zero-cost Node.js regression execution on the approved branch.
+
+### 12.2 SI06-F02 — schema disclosure
+
+- Updated the Database Transfer explanatory text from schema-v2 / 421 fields to schema-v5 / 435 ordered headers.
+- The text now explains that the destination must match the current schema-v5 ordered-header manifest and that legacy source mapping is governed by preflight compatibility rules.
+- Dynamic preflight remains authoritative; no import/restore behavior was changed.
+
+### 12.3 SI06-F03 — blank template readiness
+
+- Kept `PMS_DATABASE_SCHEMA_TEMPLATE_READY_` false and retained the server-side Administrator guard and rejection.
+- Replaced the apparently actionable UI button with a visibly disabled control and a reason explaining that template generation remains paused pending resolution of Procurement and Financial Monitoring field-contract differences and template approval.
+- No template was generated and no readiness flag was changed.
+
+### 12.4 Validation boundary and disposition
+
+The regression workflow was added and automatically queued on push. Its final result must be checked before recording the test as passed. Source inspection confirms the five endpoint guards remain in place; this does not substitute for execution of the new regression. No Apps Script runtime, browser, live Sheets/Drive, identity, restore, template generation, deployment, merge, paid service or production operation was performed.
+
+**Disposition:** SI06-F01, F02 and F03 are implemented at source level; source/mock CI acceptance remains pending the workflow result. Operational acceptance remains outstanding.
