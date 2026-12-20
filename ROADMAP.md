@@ -1751,6 +1751,7 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - **SI04-F02 corrected:** read-side technical WBS projection now uses the configured technical WBS weight basis consistently for peer and Task numerators and denominators; legacy quantity/duration weighting and minimum-one fallback no longer override explicitly selected technical weights. Regression added in tests/wbs_consumer_parity.test.js.
 - **SI04-F03 corrected:** explicitly submitted Planned_Progress and Actual_Progress are range-checked at Module/Activity/Task save boundaries; read-side planned progress now clamps consistently with persisted roll-up. Regressions added for input bounds and summary parity.
 - **SI04-F04 reviewed:** legacy Completed/0% compatibility, explicit measurement precedence, binary milestone evidence, and Cancelled-scope weight retention are documented as governance rules. No production code change; regression added.
+- **SI04-F05 corrected:** Module-local progress now uses its own child weights even when its Project allocation is zero; Project aggregate contribution remains zero. Regression added for manual and technical weighting.
 - Calculation rule inventory is in WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md. No schema or header changes.
 - All three correction test groups are committed but **CI execution remains pending / not claimed passed**. Do not treat these tests as verified until an exact-commit workflow result is available.
 - Next: continue full parity review of zero/missing weights, status/Completed/Cancelled semantics, empty parents, invalid hierarchy, planned progress and snapshot consumers. No further semantic change without a demonstrated finding.
@@ -1769,3 +1770,8 @@ All listed runs completed successfully. These are dependency-free source/mock te
 ## 2026-12-20 — WP-SI04 fourth rule checkpoint
 
 Status and measurement semantics are now documented in the calculation rule matrix. Legacy Completed/0% remains a compatibility promotion; explicit methods rely on their own validated values/evidence. Binary milestone completion requires approved evidence. Cancelled work is excluded from parent status derivation but its weight is not automatically redistributed in progress calculations; any scope removal must be approved, weighted and baselined. Regression coverage was added. CI remains pending/not claimed. No production code change for this rule review.
+
+
+## 2026-12-20 — WP-SI04 fifth parity checkpoint
+
+SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Module summary now normalizes against the Module's own child weights, while overall Project progress continues to use assigned Project weights. Focused pure-function verification passed for both manual and technical weighting fixtures (75% Module actual, 60% planned, 0% Project contribution). Full regression CI remains pending/not claimed. See the updated calculation matrices.
