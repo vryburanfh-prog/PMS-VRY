@@ -751,7 +751,7 @@ This programme is the next bounded stage after the source-level closure of WBS-L
 | WP-SI01 | System Architecture & Source-of-Truth Audit | **Next — Not Started** | Source map, owners/readers/writers, calculation lineage, mutation paths, documentation/status reconciliation. |
 | WP-SI02 | WBS & Database Structural Integrity | Not Started | Complete field/header and relationship audit; classify every field; no schema change. |
 | WP-SI03 | Scheduling & Gantt Standardization | Not Started | One schedule rule matrix and Gantt/source parity evidence. |
-| WP-SI04 | Progress Measurement & Calculation Governance | Not Started | One calculation specification and cross-consumer parity evidence. |
+| WP-SI04 | Progress Measurement & Calculation Governance | **IN PROGRESS — kickoff/source review** | One calculation specification and cross-consumer parity evidence; kickoff audit: WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md. |
 | WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started | Evidence/current-state distinction and report/portfolio reconciliation. |
 | WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started | Full conformance matrix, residual risks, final handoff. |
 
@@ -1732,3 +1732,13 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - WP-SI04 is authorized to commence. Its scope must not assume these operational validations passed; any dependency on live acceptance must remain gated.
 - Controls unchanged: same branch only, zero-cost tools, no merge to `main`, no deployment, no live data mutation, no destructive tests, no paid services.
 - Authoritative closure evidence: `WP-SI03_EXIT_GATE_AUDIT.md`.
+
+
+## 2026-12-20 — WP-SI04 kickoff
+
+- WP-SI03 formally closed at source-level completion by explicit owner approval; operational validations remain accepted residual risks.
+- WP-SI04 — Progress Measurement & Calculation Governance — is now **IN PROGRESS** under the fixed six-package programme plan.
+- Created WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md defining the calculation source-of-truth, measurement, weighting, status-date, cross-consumer, baseline governance and EVM boundary audits.
+- Initial inspection confirms ProgressMeasurement.gs contains pure measurement/weight helpers and legacy compatibility routing. This is an initial observation, not a completed audit or fresh test result.
+- Next: map the full calculation call graph and all consumer read paths; define edge-case rules and identify any parity gaps before proposing code changes.
+- Same branch and controls retained: zero-cost only; no merge, deployment, live data mutation, destructive tests, paid services, or account/role changes.
