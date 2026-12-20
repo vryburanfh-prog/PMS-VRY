@@ -2067,7 +2067,11 @@ function apiSaveSubWbsLocked_(payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
   const weightChanged = isUpdate && Object.prototype.hasOwnProperty.call(submittedPayload, 'WBS_Weight') && Number(existing.WBS_Weight || 0) !== Number(submittedPayload.WBS_Weight || 0);
+  const oldParentIdForGovernance = isUpdate ? String(existing.Parent_Main_WBS_ID || '').trim() : '';
+  const newParentIdForGovernance = String((isUpdate ? Object.assign({}, existing, payload) : payload).Parent_Main_WBS_ID || '').trim();
+  const activityReparented = Boolean(isUpdate && oldParentIdForGovernance !== newParentIdForGovernance);
   const weightApprovalCtx = weightChanged ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID) : null;
+  const reparentApprovalCtx = activityReparented ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID) : null;
   const executionState = isUpdate ? getActivityExecutionState_(payload.Project_ID, existing.Sub_WBS_ID) : null;
   assertActivityExecutionModeAllowsProgressEdit_(submittedPayload, existing, executionState);
   // Preserve fields not exposed by the current edit form.
@@ -2270,12 +2274,17 @@ function apiSaveSubWbsLocked_(payload) {
     }
     throw rollupError;
   }
-  const baselineCapture = weightChanged
-    ? (manualWeighting
-      ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false }
-      : captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Activity', record.Sub_WBS_ID,
-          existing, record, 'Approved Activity WBS weight change'))
-    : null;
+  const baselineApprovalCtx = weightChanged ? weightApprovalCtx : reparentApprovalCtx;
+  const baselineReason = activityReparented && weightChanged
+    ? 'Approved Activity WBS reparent and weight revision'
+    : activityReparented ? 'Approved Activity WBS reparent revision' : 'Approved Activity WBS weight change';
+  const baselineCapture = (weightChanged && manualWeighting)
+    ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false,
+        reason: activityReparented ? 'Reparent and manual weight revision require approved recalculation' : 'Manual weighting revision requires approved recalculation' }
+    : (weightChanged || activityReparented)
+      ? captureApprovedWbsWeightBaselineRevision_(baselineApprovalCtx, record.Project_ID, 'Activity', record.Sub_WBS_ID,
+          existing, record, baselineReason)
+      : null;
   return { success: true, subWbs: record, rollSummary: rollSummary, reparentedTaskCount: isReparent ? childTasks.length : 0, baselineCapture: baselineCapture };
 }
 
@@ -2470,6 +2479,13 @@ function apiSaveActivityLocked_(payload) {
       throw new Error('Tasks must reference an active Activity under the selected Module.');
     }
   }
+  const taskReparented = Boolean(isUpdate && (
+    String(existing.Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID || '').trim() ||
+    String(existing.Sub_WBS_ID || '').trim() !== String(payload.Sub_WBS_ID || '').trim()
+  ));
+  const reparentApprovalCtx = taskReparented
+    ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID)
+    : null;
   const allDependencyRowsForReview = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
   if (isUpdate) {
     const projectTasksForReview = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (task) {
@@ -2689,12 +2705,17 @@ function apiSaveActivityLocked_(payload) {
         'Task create/update/reparent changed the Activity execution mode');
     });
     failureFlags.executionModeTransitionAuditCompleted = true;
-    const baselineCapture = weightChanged
-      ? (manualWeighting
-        ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false }
-        : captureApprovedWbsWeightBaselineRevision_(weightApprovalCtx, record.Project_ID, 'Task', record.Activity_ID,
-            existing, record, 'Approved Task Activity_Weight change'))
-      : null;
+    const baselineApprovalCtx = weightChanged ? weightApprovalCtx : reparentApprovalCtx;
+    const baselineReason = taskReparented && weightChanged
+      ? 'Approved Task WBS reparent and Activity_Weight revision'
+      : taskReparented ? 'Approved Task WBS reparent revision' : 'Approved Task Activity_Weight change';
+    const baselineCapture = (weightChanged && manualWeighting)
+      ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false,
+          reason: taskReparented ? 'Reparent and manual weight revision require approved recalculation' : 'Manual weighting revision requires approved recalculation' }
+      : (weightChanged || taskReparented)
+        ? captureApprovedWbsWeightBaselineRevision_(baselineApprovalCtx, record.Project_ID, 'Task', record.Activity_ID,
+            existing, record, baselineReason)
+        : null;
     return { success: true, activity: record, rollSummary: rollSummary, baselineCapture: baselineCapture };
   } catch (saveError) {
     let persistedActivity = null;
