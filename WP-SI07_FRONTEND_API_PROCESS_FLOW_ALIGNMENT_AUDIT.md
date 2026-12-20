@@ -1611,3 +1611,10 @@ Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API Dispatcher Con
 ## SI07-F49 — Progress Log all-Task edit consumer alignment (2026-12-21)
 
 The API's `allActivities` array is not dead payload: it is required by the existing `editDailyLog` handler to resolve an existing Progress Log's Task, including Tasks not present in the filtered new-log selection list. The loader previously stored only `activities`, so the edit handler fell back to the filtered list. Restored/retained `allActivities: allActivities` in the API response, stored it in `APP_STATE.phase8State`, and initialized the default state with `allActivities: []`. New-log selection remains filtered to `activities`; edit resolution uses `allActivities`. Focused regression added. Exact-head CI pending.
+
+
+## SI07-F49 — CLOSED at source level (2026-12-21)
+
+Exact-head verification completed. `apiGetProgressAndWeeklyReports` retains both arrays with distinct purposes: filtered `activities` for new Progress Log choices and `allActivities` for existing log edit resolution. `openProgressAndWeeklyReportsModule` now stores both in `APP_STATE.phase8State`, and the default state initializes `allActivities: []`. `editDailyLog` resolves an existing log's Task from the all-active-Task cache. This fixes the missing loader assignment without changing new-log eligibility or backend progress rules.
+
+Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Dispatcher Contract 88/88 (50655385379), Progress Log Lifecycle Governance 22/22 (50655385497); associated PR workflows 4/4 successful — Progress Log Lifecycle 22/22 (50655348969), Weekly Report Contract 21/21 (50655348948), Weekly Report Mutation Recovery 11/11 (50655348991), Project Controls Registry Mutation Recovery 9/9 (50655348932). F49 closed at source level only.
