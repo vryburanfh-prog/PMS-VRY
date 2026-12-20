@@ -195,3 +195,17 @@ No partial schema addition is safe without all corresponding readers, writers, U
 - LOE is disabled pending a time-phased earning profile/calendar. Full EVM remains unavailable until WBS-linked time-phased PV/EV/AC sources exist.
 
 See `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` and SI03-G37–G40 in the scheduling audit for the complete implementation and residual gates.
+
+## 13. Final progress consumer parity corrections — 2026-12-20
+
+Three final source-to-consumer leaks were found and corrected after the first effective-progress implementation pass:
+
+- Project Overview weekly narratives now use progressSummary.modules[id] for Module actual/planned progress and earned weight rather than stored raw Module percentages.
+- Hierarchical WBS print/export now prefers Effective_Actual_Progress for Module, Activity and Task rows from the WBS API.
+- Client Presentation CUSTOM WBS scope now uses the same effective Module/Activity/Task projections as WBS scope; it no longer passes raw Module rows.
+
+Weekly Reports remain historical submitted snapshots, and Progress_Updates remains historical evidence. PMO financial snapshots remain operational/financial summaries and are not relabelled as EVM.
+
+Current source tests passed: WP-SI01 238/238; WP-SI02 129/129; WP-SI03 measurement 11/11; Project Progress/Presentation 36/36; WBS Leaf 98/98; WBS Consumer Parity 108/108; Database Import/Restore 17/17; Database Schema 49/49; Composite Permission 16/16; Dependency/Archive 9/9; Weekly Report 7/7. See exact run IDs and tested commits in ROADMAP.md.
+
+The progress-measurement schema/API implementation is source-complete. WP-SI03 stays In Progress because schedule date/forecast/duration/calendar/dependency-lag findings remain for independent semantic reconciliation and formal exit review. No live data or spreadsheet operation occurred.
