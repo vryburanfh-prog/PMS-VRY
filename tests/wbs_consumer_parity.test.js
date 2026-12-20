@@ -221,3 +221,21 @@ test('Overview and Gantt renderer functions remain valid JavaScript', () => {
     assert.doesNotThrow(() => new vm.Script(extractFunction(html, name), { filename: name + '.js' }));
   }
 });
+
+
+test('Task forecast dates remain independent from baseline dates across editor and Gantt quick edit', () => {
+  const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
+  const openQuickEdit = extractFunction(html, 'openGanttQuickEdit');
+  const submitQuickEdit = extractFunction(html, 'submitGanttQuickEdit');
+  const saveTaskUi = extractFunction(html, 'handleSaveActivity');
+  assert.match(saveTask, /Forecast_Start_Date: String\(payload\.Forecast_Start_Date \|\| ''\)\.trim\(\)/);
+  assert.match(saveTask, /Forecast_Finish_Date: String\(payload\.Forecast_Finish_Date \|\| ''\)\.trim\(\)/);
+  assert.doesNotMatch(saveTask, /Forecast_(?:Start|Finish)_Date: String\(payload\.Forecast_(?:Start|Finish)_Date \|\| payload\.Baseline_/);
+  assert.match(openQuickEdit, /ge-f-start.*Forecast_Start_Date/s);
+  assert.match(openQuickEdit, /ge-f-end.*Forecast_Finish_Date \|\| ''/);
+  assert.doesNotMatch(openQuickEdit, /Forecast_Finish_Date \|\| act\.Baseline_Finish_Date/);
+  assert.match(saveTaskUi, /Forecast_Start_Date: document\.getElementById\('act-f-start'\)\.value/);
+  assert.match(submitQuickEdit, /Forecast_Start_Date: document\.getElementById\('ge-f-start'\)\.value/);
+  assert.match(html, /id="act-f-start"/);
+  assert.match(html, /id="ge-f-start"/);
+});
