@@ -1460,3 +1460,19 @@ Exact tested source/test head: `68747c3d480f8b2554f04a4b949334e2c9f2afb6`.
 - Associated PR workflows: **4/4 successful** — 50649514619 Weekly Report Contract (21/21), 50649514624 Project Controls Registry Mutation Recovery (9/9), 50649514603 Weekly Report Mutation Recovery (11/11), 50649514615 Progress Log Lifecycle Governance (22/22).
 
 F38 is closed at source level only. WP-SI07 remains ACTIVE; no merge/deploy, Apps Script runtime, browser acceptance, or live Sheets/Drive validation.
+
+
+## SI07-F39 — Gantt versus WBS/Schedule archive-flag normalization mismatch (2026-12-21)
+
+### Evidence
+
+- `Security.gs:isTruthySheetFlag_` returns true for boolean true and normalized string values `TRUE`, `YES`, or `1`.
+- `apiGetProjectWbsAndSchedule` filters Task/Activity rows with `!isTruthySheetFlag_(r.Is_Archived)`.
+- `apiGetGanttAndBaselines` filters Task/Activity rows with `String(r.Is_Archived || '').toUpperCase() !== 'TRUE'`.
+- Therefore `YES` and `1` are excluded by WBS/Schedule but included in Gantt. The two payloads can disagree on active Tasks when these accepted flag representations are present.
+
+### Bounded recommendation — owner approval pending
+
+Use `!isTruthySheetFlag_(r.Is_Archived)` in the Gantt Task/Activity filter, matching the existing WBS/Schedule behavior. Add focused regression coverage for true/TRUE/YES/1 and false/blank values. No schema, hierarchy, dependency, permission, or feature change. No source change has been made pending owner disposition.
+
+WP-SI07 remains ACTIVE; F39 is a source-contract consistency finding, not operational acceptance.

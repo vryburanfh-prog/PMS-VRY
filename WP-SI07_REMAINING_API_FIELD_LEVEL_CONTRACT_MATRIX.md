@@ -1054,3 +1054,10 @@ F37 closed at source level only. WP-SI07 remains active; no merge/deploy/live op
 Owner approved the bounded correction. `apiGetPortfolioData` now returns `kpis.progressUnavailableProjects` from its existing `progressUnavailableCount`. The counter remains scoped to the existing access-filtered and user-filtered visible Project set. The existing `index.html` KPI card already consumed `k.progressUnavailableProjects`, so no UI change was needed. No schema, calculation, permission, or feature change. Two focused regressions were added to `tests/wp_si07_frontend_api_alignment.test.js`.
 
 Exact tested source/test head `68747c3d480f8b2554f04a4b949334e2c9f2afb6`: API Dispatcher Contract **73/73 passed** (run 50649509177); Progress Log Lifecycle Governance **22/22 passed** (run 50649509184); associated PR workflows **4/4 successful** — Weekly Report Contract 21/21 (50649514619), Project Controls Registry Mutation Recovery 9/9 (50649514624), Weekly Report Mutation Recovery 11/11 (50649514603), Progress Log Lifecycle Governance 22/22 (50649514615). F38 closed at source level only; WP-SI07 remains active.
+
+
+## 49. B32 — SI07-F39 Gantt archived Task filtering differs from WBS/Schedule
+
+**Pending owner disposition.** `Security.gs:isTruthySheetFlag_` recognizes `true`, `TRUE`, `YES`, and `1` as archived. `apiGetProjectWbsAndSchedule` uses this helper to exclude archived Task/Activity rows. `apiGetGanttAndBaselines` uses only an uppercase string comparison to `TRUE` for its Task/Activity rows, so archived rows marked `YES` or `1` remain in its returned `activities` collection. This can make Gantt show archived Tasks that the WBS/Schedule view excludes.
+
+**Bounded recommendation:** replace the Gantt Task/Activity filter with `!isTruthySheetFlag_(r.Is_Archived)` and add tests for all accepted archive flag values and active/blank values. No schema, hierarchy, dependency, permission, or feature change. No source change until approved.

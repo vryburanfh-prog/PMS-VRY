@@ -2615,3 +2615,8 @@ F38 has been implemented and verified. `apiGetPortfolioData().kpis` now returns 
 Exact tested source/test head: `68747c3d480f8b2554f04a4b949334e2c9f2afb6`. API Dispatcher Contract Regression 50649509177: 73/73 passed; Progress Log Lifecycle Governance Regression 50649509184: 22/22 passed; all 4/4 PR workflows succeeded — 50649514619, 50649514624, 50649514603, 50649514615. F38 is closed at source level only.
 
 Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.
+
+
+## Pending owner decision — SI07-F39 (2026-12-21)
+
+A cross-endpoint archive-flag mismatch was found. The shared `isTruthySheetFlag_` helper recognizes true/TRUE/YES/1 as archived. `apiGetProjectWbsAndSchedule` excludes archived Task rows with that helper, but `apiGetGanttAndBaselines` checks only the literal TRUE string and can include Tasks marked YES or 1. Proposed bounded correction: use `!isTruthySheetFlag_(r.Is_Archived)` in the Gantt Task filter and add tests for true/TRUE/YES/1 and false/blank values. No schema, hierarchy, dependency, permission or feature change. Await owner approval before source edits.

@@ -2911,3 +2911,8 @@ Portfolio KPI mismatch: `apiGetPortfolioData` counts unavailable visible Project
 F38 is CLOSED at source level. The Portfolio API now exposes `kpis.progressUnavailableProjects` from the existing unavailable-project counter, preserving the existing access- and user-filtered Project scope. The frontend KPI already consumed this property; no UI change was required. Two focused regressions were added. Exact tested source/test head `68747c3d480f8b2554f04a4b949334e2c9f2afb6`: API Dispatcher Contract 73/73 pass (50649509177), Progress Log Lifecycle Governance 22/22 pass (50649509184), and 4/4 PR workflows successful (50649514619, 50649514624, 50649514603, 50649514615). F38 closure is source-level only.
 
 Next: continue WP-SI07 remaining API-family nested response/schema-field, nullable-state, permission-filtering, and conditional success/failure/transport crosswalk. Same branch and Draft PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## New pending finding — SI07-F39 (2026-12-21)
+
+Gantt and WBS/Schedule disagree on archived Task filtering. `isTruthySheetFlag_` recognizes TRUE/YES/1; WBS/Schedule uses it to exclude Tasks, but Gantt checks only the literal TRUE string and can include YES/1 archived Tasks. Proposed bounded correction: use the shared truthy helper for the Gantt Task filter and add value-matrix regressions. No schema, hierarchy, dependency, permission or feature change. Owner approval pending; no source change made.

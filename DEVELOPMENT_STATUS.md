@@ -4329,3 +4329,10 @@ Owner approved and implementation is complete. `Code.gs` now exposes `progressUn
 Exact tested source/test head: `68747c3d480f8b2554f04a4b949334e2c9f2afb6`. API Dispatcher Contract Regression run 50649509177: **73/73 passed**. Progress Log Lifecycle Governance Regression run 50649509184: **22/22 passed**. Associated PR workflows: **4/4 successful** — 50649514619 (Weekly Report Contract, 21/21), 50649514624 (Project Controls Registry Mutation Recovery, 9/9), 50649514603 (Weekly Report Mutation Recovery, 11/11), 50649514615 (Progress Log Lifecycle Governance, 22/22). F38 closed at source level only.
 
 WP-SI07 remains ACTIVE. No merge/deployment, Apps Script runtime, browser acceptance, or live Google Sheets/Drive validation. Continue remaining API/frontend contract crosswalk. WP-SI08 and WP-FIN01 remain retired; F27/F28 and financial/currency/EVM policy questions remain visible unresolved limitations.
+
+
+## SI07-F39 — Gantt versus WBS Schedule archived Task filtering (2026-12-21)
+
+Static cross-endpoint audit found a boolean normalization mismatch. `Security.gs:isTruthySheetFlag_` treats boolean true, `TRUE`, `YES`, and `1` as archived. `apiGetProjectWbsAndSchedule` excludes archived Task/Activity rows using this helper. `apiGetGanttAndBaselines` filters its Task/Activity collection using only `String(Is_Archived || '').toUpperCase() !== 'TRUE'`, which still includes rows marked `YES` or `1`. The same source endpoint otherwise uses the strict comparison for Module and Activity collections. Thus the Gantt payload can include archived Tasks that the WBS/Schedule payload excludes when those accepted truthy flag representations exist.
+
+**Bounded recommendation pending owner approval:** use `!isTruthySheetFlag_(r.Is_Archived)` for the Gantt Task/Activity filter, matching the WBS/Schedule endpoint's existing behavior; add regression coverage for TRUE/YES/1 and false/blank values. No schema, hierarchy, dependency, permission, or feature change. No source change pending owner disposition. WP-SI07 remains ACTIVE.
