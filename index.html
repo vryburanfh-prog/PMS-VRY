@@ -4827,8 +4827,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   </div>
                   <div class="flex items-center gap-3">
                     <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
-                    ${st.permissions.weeklyEdit ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
-                    ${st.permissions.weeklyDelete ? `<button onclick="deleteWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">Delete</button>` : ''}
+                    ${st.permissions.weeklyEdit && String(r.Report_Status || 'Submitted') === 'Submitted' ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
+                    ${st.permissions.weeklyDelete && String(r.Report_Status || 'Submitted') !== 'Voided' ? `<button onclick="manageWeeklyReportRetention(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">${String(r.Report_Status || 'Submitted') === 'Draft' ? 'Delete draft' : 'Void report'}</button>` : ''}
                   </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-slate-700">
@@ -4922,18 +4922,28 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .apiSaveWeeklyReport(APP_STATE.selectedProjectId, payload);
     }
 
-    function deleteWeeklyReport(reportId) {
-      if (!confirm('Delete weekly report ' + reportId + '? This will be logged in Audit_Logs.')) return;
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            alert((res && res.error) || 'The server did not confirm deletion of the weekly report. Refresh the list and inspect the record before retrying.');
-            return;
-          }
+    function manageWeeklyReportRetention(reportId) {
+      const report = (APP_STATE.phase8State.weeklyReports || []).find(item => String(item.Report_ID) === String(reportId));
+      if (!report) return;
+      const status = String(report.Report_Status || 'Submitted');
+      if (status === 'Voided') return;
+      if (status === 'Draft') {
+        if (!confirm('Permanently delete Draft Weekly Report ' + reportId + '? This action is recorded in Audit_Logs.')) return;
+        PMS_SERVER_RUN.withSuccessHandler(res => {
+          if (!res || res.success !== true) { alert((res && res.error) || 'The server did not confirm draft deletion. Refresh and inspect before retrying.'); return; }
           openProgressAndWeeklyReportsModule('weekly');
-        })
-        .withFailureHandler(err => alert('Error deleting weekly report: ' + err.message))
-        .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
+        }).withFailureHandler(err => alert('Error deleting draft report: ' + err.message))
+          .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
+        return;
+      }
+      const reason = prompt('Enter the reason for voiding Weekly Report ' + reportId + '. The report will be retained in the historical record:');
+      if (reason === null) return;
+      if (!String(reason).trim()) { alert('A reason is required to void a Weekly Report.'); return; }
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!res || res.success !== true) { alert((res && res.error) || 'The server did not confirm the void operation. Refresh and inspect before retrying.'); return; }
+        openProgressAndWeeklyReportsModule('weekly');
+      }).withFailureHandler(err => alert('Error voiding Weekly Report: ' + err.message))
+        .apiVoidWeeklyReport(APP_STATE.selectedProjectId, reportId, reason);
     }
 
     function exportPhase8Csv() {
