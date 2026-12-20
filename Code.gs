@@ -4966,6 +4966,54 @@ function ensureWeeklyReportRetentionHeaders_() {
 }
 
 
+/**
+ * Validate the canonical ISO-8601 Weekly Report identity.
+ * Reporting_Period must be an exact Monday-to-Sunday date range belonging
+ * to the ISO week identified by Reporting_Week. This validates new writes;
+ * legacy records remain readable and are not rewritten.
+ */
+function validateWeeklyReportPeriod_(reportingWeek, reportingPeriod) {
+  const week = String(reportingWeek || '').trim();
+  const period = String(reportingPeriod || '').trim();
+  const weekMatch = week.match(/^(\\d{4})-W(\\d{2})$/);
+  const periodMatch = period.match(/^(\\d{4}-\\d{2}-\\d{2})\\s+to\\s+(\\d{4}-\\d{2}-\\d{2})$/);
+  if (!weekMatch) throw new Error('Reporting Week must use the ISO 8601 format YYYY-Www (for example, 2026-W51).');
+  if (!periodMatch) throw new Error('Reporting Period must use YYYY-MM-DD to YYYY-MM-DD and cover Monday through Sunday.');
+  const year = Number(weekMatch[1]);
+  const weekNumber = Number(weekMatch[2]);
+  const parseDate = function (value) {
+    const m = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    if (d.getUTCFullYear() !== Number(m[1]) || d.getUTCMonth() !== Number(m[2]) - 1 || d.getUTCDate() !== Number(m[3])) return null;
+    return d;
+  };
+  const start = parseDate(periodMatch[1]);
+  const end = parseDate(periodMatch[2]);
+  if (!start || !end) throw new Error('Reporting Period contains an invalid calendar date.');
+  const isoInfo = function (date) {
+    const d = new Date(date.getTime());
+    const day = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - day);
+    const isoYear = d.getUTCFullYear();
+    const firstThursday = new Date(Date.UTC(isoYear, 0, 4));
+    const firstDay = firstThursday.getUTCDay() || 7;
+    firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 1);
+    const weekNo = Math.floor((d - firstThursday) / 604800000) + 1;
+    return { year: isoYear, week: weekNo };
+  };
+  const startInfo = isoInfo(start);
+  const endInfo = isoInfo(end);
+  const expectedEnd = new Date(start.getTime());
+  expectedEnd.setUTCDate(expectedEnd.getUTCDate() + 6);
+  if (start.getUTCDay() !== 1 || end.getTime() !== expectedEnd.getTime() ||
+      startInfo.year !== year || startInfo.week !== weekNumber ||
+      endInfo.year !== year || endInfo.week !== weekNumber) {
+    throw new Error('Reporting Period must be the Monday–Sunday date range matching Reporting Week ' + week + '.');
+  }
+  return { reportingWeek: week, reportingPeriod: period };
+}
+
+
 function apiSaveWeeklyReport(projectId, payload) {
   return withWeeklyReportMutationLock_(function () {
     return apiSaveWeeklyReportLocked_(projectId, payload);
@@ -5014,6 +5062,7 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   if (!reportingWeek || !reportingPeriod) {
     throw new Error('Both Reporting Week and Reporting Period are required.');
   }
+  validateWeeklyReportPeriod_(reportingWeek, reportingPeriod);
 
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!proj) throw new Error('Project not found: ' + pid);
