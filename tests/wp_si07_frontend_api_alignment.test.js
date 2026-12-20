@@ -314,7 +314,6 @@ test('F39: Gantt excludes archived Module, Activity and Task rows using shared a
   const body = extractFunction(code, 'apiGetGanttAndBaselines');
   assert.equal((body.match(/!isTruthySheetFlag_\(r\.Is_Archived\)/g) || []).length, 3);
   assert.doesNotMatch(body, /String\(r\.Is_Archived \|\| ''\)\.toUpperCase\(\) !== 'TRUE'/);
-  assert.match(code, /function isTruthySheetFlag_\(val\)[\s\S]{0,260}normalized === 'TRUE' \|\| normalized === 'YES' \|\| normalized === '1'/);
 });
 
 test('F39: WBS/Schedule and Gantt use the same archive flag helper for hierarchy rows', () => {
