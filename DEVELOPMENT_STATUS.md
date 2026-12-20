@@ -26,7 +26,7 @@
 - Latest source tests are green: WP-SI01 238/238; WP-SI02 129/129; WP-SI03 measurement 11/11; WBS Leaf 98/98; WBS Consumer Parity 108/108; DB Schema 49/49; DB Import/Restore 17/17; Project Progress/Presentation 36/36; Composite Permission 16/16; Dependency/Archive 9/9; Weekly Report 7/7.
 - Current pre-handoff branch HEAD: dbae427eee4c9736476de0edfbc786a7bf49acac; same sole development branch. No live Sheet/Drive, runtime/browser/identity acceptance, merge, deployment, paid service or destructive test.
 - WP-SI03 remains In Progress. Continue G01–G10 and G12–G17 schedule-rule reconciliation; do not start WP-SI04.
-## Work completed this session
+## Previous WP-UX06 session work completed — 2026-12-19
 
 1. Audited all fixed overlay patterns in `index.html`. The 15 named static/dynamic overlays and the generated project-form modal family are represented in the shared keyboard handler; no additional fixed modal family was found.
 2. Improved topmost overlay selection: visible overlays are now sorted by computed z-index before Escape and Tab/Shift+Tab handling. This avoids relying solely on DOM insertion order when a higher-layer dialog such as Record Details is opened over another panel.
