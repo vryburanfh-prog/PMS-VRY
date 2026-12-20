@@ -166,3 +166,11 @@ No candidate above is classified as a defect or authorized for correction until 
 3. Trace Weekly Report create/update/delete and all current/historical readers, including report API, Project Overview narratives, Phase 8 UI, CSV/print, Portfolio and Executive Dashboard.
 4. Define the Progress Log and Weekly Report state/provenance matrices, including date/status/duplicate identity and failure recovery.
 5. Expand deterministic tests only after the source-to-consumer matrix and rule decisions are complete.
+
+
+### Additional high-priority lifecycle interaction to verify
+
+- In `apiSaveProgressLogLocked_`, the Project Team Member branch explicitly blocks edits to Approved/Rejected logs. The privileged-user path does not contain the same reviewed-record edit prohibition; it can retain or set an Approved status while updating the stored snapshot. Separately, the application audit lookup treats an existing `APPLY_PROGRESS_LOG` event for the same Log_ID as already applied. This creates a candidate consistency risk if an already-applied Approved log is edited: the evidence snapshot may change while the target retains the old applied value and the idempotency check prevents replay. Verify the exact authorization combinations, UI edit availability, audit before/after values and intended correction workflow before deciding whether to prohibit edits, create a superseding log or provide a controlled correction/reconciliation action.
+- In `apiReviewProgressLogLocked_`, an already-applied log can be reviewed again as Rejected; the source does not roll back the previously applied execution target. This may be intentional historical behavior, but the state machine must explicitly define whether rejection after application is prohibited or requires a compensating correction. Never implement speculative rollback.
+
+These are priority audit scenarios, not yet confirmed defects or approved policy changes.
