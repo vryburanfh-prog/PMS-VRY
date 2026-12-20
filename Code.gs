@@ -4878,7 +4878,59 @@ function normalizeWeeklyReportRecord_(record) {
 }
 
 
+/**
+ * Serializes Weekly Report create/update/delete operations within this Apps Script project.
+ * The lock covers identity lookup, mutation and audit so concurrent writers cannot race IDs or rows.
+ */
+function withWeeklyReportMutationLock_(callback) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(30000);
+  try {
+    return callback();
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
+/**
+ * Best-effort reconciliation record for a Weekly Report mutation whose persistence
+ * or primary audit outcome is uncertain. Never retries or compensates the mutation.
+ */
+function auditWeeklyReportMutationPartialFailure_(ctx, operation, reportId, stage,
+  recordWriteAttempted, recordWriteCompleted, primaryAuditCompleted,
+  previousRecord, attemptedRecord, persistedRecord, persistedReadSucceeded, originalError) {
+  try {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
+    writeAuditLog_(ctx, 'WEEKLY_REPORT_MUTATION_PARTIAL_FAILURE', 'Weekly_Reports', reportId,
+      clean(previousRecord), {
+        Mutation_Operation: String(operation || ''),
+        Persistence_Stage: String(stage || ''),
+        Record_Write_Attempted: Boolean(recordWriteAttempted),
+        Record_Write_Completed: Boolean(recordWriteCompleted),
+        Primary_Audit_Completed: Boolean(primaryAuditCompleted),
+        Attempted_Record: clean(attemptedRecord),
+        Persisted_Record: clean(persistedRecord),
+        Persisted_Record_Readable: Boolean(persistedReadSucceeded),
+        Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+      }, 'Weekly Report mutation did not complete cleanly; inspect the current row and Audit_Logs before retrying.');
+  } catch (auditError) {
+    // Preserve the original mutation/audit failure; never mask it with secondary audit failure.
+  }
+}
+
 function apiSaveWeeklyReport(projectId, payload) {
+  return withWeeklyReportMutationLock_(function () {
+    return apiSaveWeeklyReportLocked_(projectId, payload);
+  });
+}
+
+function apiSaveWeeklyReportLocked_(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
   payload = payload || {};
@@ -4952,12 +5004,38 @@ function apiSaveWeeklyReport(projectId, payload) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId, record);
-    writeAuditLog_(ctx, 'UPDATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, record, 'Updated weekly project report');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.WEEKLY_REPORTS, record);
-    writeAuditLog_(ctx, 'CREATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, null, record, 'Created weekly project report');
+  let saveStage = 'WEEKLY_REPORT_RECORD_WRITE';
+  let recordWriteAttempted = false;
+  let recordWriteCompleted = false;
+  let primaryAuditCompleted = false;
+  try {
+    recordWriteAttempted = true;
+    if (isUpdate) {
+      updateRecordById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId, record);
+    } else {
+      insertRecord_(DB_CONFIG.TABS.WEEKLY_REPORTS, record);
+    }
+    recordWriteCompleted = true;
+    saveStage = 'WEEKLY_REPORT_PRIMARY_AUDIT';
+    if (isUpdate) {
+      writeAuditLog_(ctx, 'UPDATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, record, 'Updated weekly project report');
+    } else {
+      writeAuditLog_(ctx, 'CREATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, null, record, 'Created weekly project report');
+    }
+    primaryAuditCompleted = true;
+  } catch (saveError) {
+    let persistedRecord = null;
+    let persistedReadSucceeded = false;
+    try {
+      persistedRecord = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
+      persistedReadSucceeded = true;
+    } catch (readError) {
+      // Preserve unknown persistence; never retry or compensate speculatively.
+    }
+    auditWeeklyReportMutationPartialFailure_(ctx, isUpdate ? 'UPDATE' : 'CREATE', reportId,
+      saveStage, recordWriteAttempted, recordWriteCompleted, primaryAuditCompleted,
+      prevClean, record, persistedRecord, persistedReadSucceeded, saveError);
+    throw saveError;
   }
 
   return { success: true, report: record };
@@ -4967,7 +5045,7 @@ function apiSaveWeeklyReport(projectId, payload) {
  * Deletes a Weekly Project Report (requires Weekly_Reports delete permission) and logs to Audit_Logs.
  */
 
-function apiDeleteWeeklyReport(projectId, reportId) {
+function apiDeleteWeeklyReport(projectId, reportId) {\n  return withWeeklyReportMutationLock_(function () {\n    return apiDeleteWeeklyReportLocked_(projectId, reportId);\n  });\n}\n\nfunction apiDeleteWeeklyReportLocked_(projectId, reportId) {
   if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
@@ -4983,9 +5061,32 @@ function apiDeleteWeeklyReport(projectId, reportId) {
 
   const ss = getMasterSpreadsheet_();
   const sheet = ss.getSheetByName(DB_CONFIG.TABS.WEEKLY_REPORTS);
-  sheet.deleteRow(existing._rowIndex);
-
-  writeAuditLog_(ctx, 'DELETE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, null, 'Deleted weekly project report');
+  let deleteStage = 'WEEKLY_REPORT_ROW_DELETE';
+  let recordWriteAttempted = false;
+  let recordWriteCompleted = false;
+  let primaryAuditCompleted = false;
+  try {
+    recordWriteAttempted = true;
+    sheet.deleteRow(existing._rowIndex);
+    invalidateTableCache_(DB_CONFIG.TABS.WEEKLY_REPORTS);
+    recordWriteCompleted = true;
+    deleteStage = 'WEEKLY_REPORT_PRIMARY_AUDIT';
+    writeAuditLog_(ctx, 'DELETE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, null, 'Deleted weekly project report');
+    primaryAuditCompleted = true;
+  } catch (deleteError) {
+    let persistedRecord = null;
+    let persistedReadSucceeded = false;
+    try {
+      persistedRecord = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
+      persistedReadSucceeded = true;
+    } catch (readError) {
+      // Preserve unknown persistence; never retry or restore speculatively.
+    }
+    auditWeeklyReportMutationPartialFailure_(ctx, 'DELETE', reportId, deleteStage,
+      recordWriteAttempted, recordWriteCompleted, primaryAuditCompleted,
+      prevClean, null, persistedRecord, persistedReadSucceeded, deleteError);
+    throw deleteError;
+  }
   return { success: true };
 }
 
