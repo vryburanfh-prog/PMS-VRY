@@ -1013,3 +1013,10 @@ Existing digest-ledger/integrity and dispatcher-contract tests cover the state m
 **Pending owner disposition.** The Activity collection in `apiGetCrossModuleWorkData` is read from the canonical Activity sheet. Schema-v7 Activity fields include `Baseline_Start_Date`, `Baseline_Finish_Date`, `Actual_Start_Date`, and `Actual_Finish_Date`. The API's current date candidate lists omit both baseline fields and omit Actual_Finish_Date. Baseline-only Activity rows can therefore produce no start/end window; absent end date prevents overdue/due-soon classification from the baseline target. The UI renders the returned window/risk state without recalculating it.
 
 **Bounded recommendation:** include canonical baseline start/finish fields in the existing Activity fallback lists and Actual_Finish_Date as the final finish fallback; preserve existing legacy aliases and ordering semantics. Add a deterministic regression for baseline-only dates and due-state classification. No schema, new feature, or risk-threshold change. No source change until owner approval.
+
+
+## 44. B29 — SI07-F36 Cross-Module Work Activity date mapping — CLOSED
+
+Implemented in `Code.gs` `apiGetCrossModuleWorkData`: Activity start fallback now prioritizes `Baseline_Start_Date`, retaining `Planned_Start_Date`, `Start_Date`, and `Actual_Start_Date`; finish fallback prioritizes `Baseline_Finish_Date`, retains all prior legacy aliases, and uses `Actual_Finish_Date` last. No schema, risk threshold, permission, UI feature or live data change.
+
+Two deterministic regressions added to `tests/wp_si07_frontend_api_alignment.test.js` for baseline-only date window / overdue and due-soon classification, Actual_Finish_Date fallback, and field ordering. Final focused dispatcher suite: **69/69 passed, 0 failed** (run 50648060991). Latest source head `582b35710695dee46e73d3e8b5beea6ed3943605`: **15/15 push** and **4/4 PR** workflows successful. F36 closed at source level only; WP-SI07 remains active and operational validation remains deferred.
