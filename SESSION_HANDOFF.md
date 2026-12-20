@@ -2368,3 +2368,8 @@ Reporting/export cross-check is recorded in Section 14 of `WP-SI06_SYSTEM_WIDE_C
 ## 2026-12-20 — WP-SI06 hierarchy/recovery checkpoint
 
 Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md` records the WBS hierarchy, direct Module→Task, Activity leaf/Task-bearing, dependency, archive/reparent/delete and mutation-recovery cross-check. No additional defect confirmed in this pass; runtime/live recovery remains untested. The only new finding awaiting disposition is SI06-F04 (deliveryStatusFieldAvailable omitted from the procurement API summary). Next consolidate the SI06 conformance matrix and decide whether the final package can close at source-level with the outstanding operational limitations retained.
+
+
+## 2026-12-20 — WP-SI06 current checkpoint
+
+F01/F02/F03 are implemented and source/mock CI verified. F04 is the only new open source finding: `apiGetProcurementFinancialData` does not pass through `deliveryStatusFieldAvailable` although the UI consumes it; current schema-v5 does not contain this field, so the issue is conditional to physical layouts that do. The proposed correction is one response property plus a regression test, with no schema/data changes. Await owner decision before implementation. Section 16 of the SI06 audit contains the consolidated matrix and exit recommendation. PR #109 remains Draft/Open/Unmerged on the same branch. Do not deploy, merge or touch live Sheets/Drive.
