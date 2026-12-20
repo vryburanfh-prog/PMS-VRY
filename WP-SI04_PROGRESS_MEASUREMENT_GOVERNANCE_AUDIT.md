@@ -186,3 +186,28 @@ The WBS calculation "earned project weight" is a weighted scope-completion measu
 A separate EVM work package is recommended after agreement on WBS/cost-account mapping, time-phased budget distribution, status-date rules, actual-cost source quality, baseline revision handling and EV earning rules. No EVM calculation or financial schema change was made in SI04.
 
 Verification: WBS Consumer Parity 133/133 and WP-SI01 Consolidated 263/263 passed on `7bcd3081b943f0b15ce5b446b8704342d0a4cf8d`.
+
+
+## 17. SI04-F10 approved reparent governance and verification update
+
+The programme owner approved mandatory WBS_Schedule approval before structural Activity/Task parent changes and a new baseline revision after successful Project roll-up.
+
+**Implemented:**
+- Activity-to-Module reparenting requires WBS_Schedule approval before mutation; child Task Module references retain existing synchronization/compensation controls.
+- Task-to-Module/Activity reparenting requires WBS_Schedule approval before mutation.
+- Task reparent preflight simulates the target parent and validates manual Module, Activity and Task allocations before persistence.
+- Activity reparent preflight recognizes the configured roll-up basis, including explicit manual weighting.
+- Structural reparent takes precedence over manual weight-only recalculation deferral: it forces Project roll-up and baseline capture after successful roll-up. Manual weight-only changes still defer until approved recalculation.
+- Baseline capture failure remains a separately reported uncertain outcome requiring reconciliation.
+
+**Exact-head CI:**
+- Code commit 60d9c65f36e016099f60cf4a3860d41fecd52349; regression commit b8ad8fb7e18ab715d59975a6531bb7dbaaaaa671.
+- WBS Consumer Parity 136/136 (run 50568709029).
+- WP-SI01 Consolidated 266/266 (run 50568708973).
+- WP-SI03 Progress Measurement 11/11 (run 50568691254).
+- WP-SI02 Source Integrity 151/151 (run 50568691334).
+- Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
+
+The new companion artifacts are WP-SI04_CONSUMER_PARITY_AUDIT.md, WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md, and WP-SI04_EXIT_GATE_AUDIT.md. The exit audit is **NOT READY FOR FORMAL CLOSURE**: field-level CSV/Client Presentation/Module report checks remain, and the no-change explicit-recalculation baseline checkpoint policy remains unresolved.
+
+All test evidence is source/mock only. Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain untested.
