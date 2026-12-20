@@ -1749,7 +1749,17 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - Completed the initial read-side API call-site inventory and identified the separate persisted recalculation engine as the main parity control point. See WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md.
 - **SI04-F01 corrected:** direct Module-to-Task records now use effective Task measurement in persisted roll-up for manual and technical weighting paths. Regression added in tests/wbs_leaf_regression.test.js.
 - **SI04-F02 corrected:** read-side technical WBS projection now uses the configured technical WBS weight basis consistently for peer and Task numerators and denominators; legacy quantity/duration weighting and minimum-one fallback no longer override explicitly selected technical weights. Regression added in tests/wbs_consumer_parity.test.js.
+- **SI04-F03 corrected:** explicitly submitted Planned_Progress and Actual_Progress are range-checked at Module/Activity/Task save boundaries; read-side planned progress now clamps consistently with persisted roll-up. Regressions added for input bounds and summary parity.
 - Calculation rule inventory is in WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md. No schema or header changes.
-- Both regressions are committed but **CI execution remains pending / not claimed passed**. Do not treat these tests as verified until an exact-commit workflow result is available.
+- All three correction test groups are committed but **CI execution remains pending / not claimed passed**. Do not treat these tests as verified until an exact-commit workflow result is available.
 - Next: continue full parity review of zero/missing weights, status/Completed/Cancelled semantics, empty parents, invalid hierarchy, planned progress and snapshot consumers. No further semantic change without a demonstrated finding.
 - Controls remain unchanged: same branch, zero-cost only, no merge/deployment/live data mutation/destructive tests/paid services.
+
+
+## 2026-12-20 — WP-SI04 third parity checkpoint
+
+- SI04-F03 added submitted-value 0–100 validation for Planned_Progress and Actual_Progress in Module, Activity and Task save APIs. Partial updates validate only fields supplied by the caller, preserving untouched historical values.
+- Read-side project summary now clamps Activity/Task Planned_Progress to 0–100, matching the persisted roll-up engine's range behavior.
+- Added regressions in tests/wbs_leaf_regression.test.js and tests/wbs_consumer_parity.test.js. The F01/F02 regressions remain included.
+- CI status for all WP-SI04 correction tests remains **PENDING — NOT CLAIMED PASS**. No runtime or live database tests occurred.
+- Next: continue audit of status semantics, empty-scope availability, legacy compatibility and snapshot consumers.
