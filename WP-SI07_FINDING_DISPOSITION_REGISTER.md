@@ -1,6 +1,6 @@
 # WP-SI07 — Finding Disposition Register
 
-**Status:** Owner disposition pending for F06–F13; F02–F03 remain governed by WP-FIN01  
+**Status:** F06/F07 implemented with source CI evidence; F08 policy approved and ledger design awaiting storage approval; F09–F13 owner disposition pending; F02–F03 remain governed by WP-FIN01  
 **As of:** 2026-12-20  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
@@ -21,9 +21,9 @@ No source code, tests, schema, permissions, live data, workflow, trigger, or pro
 | F03 — Financial/Procurement currency identifier missing from displays | Medium | Deferred to WP-FIN01 Workstream B | WP-FIN01 must confirm the governing project/reporting currency policy. Then expose the currency in API read models and consistently label all financial and procurement amounts. No locale inference, hard-coded currency, or FX conversion in WP-SI07. |
 | F04 — Gantt measured-progress validation temporal-dead-zone path | Medium | Implemented under prior approval; retain regression evidence | Preserve the approved measured-progress/evidence policy. Confirm authorization context initialization and regression coverage for the selected API contract. |
 | F05 — Inconsistent positive success-envelope checks across mutation forms | Low | Implemented under prior approval; retain regression evidence | Keep requiring positive success and expected identity/record before presenting confirmed success. Compound operations must show each independently confirmed outcome. |
-| F06 — Manual digest dispatch response mismatch | Medium | Awaiting owner disposition | Preferred: align the UI predicate with the existing backend contract, requiring `status === 'SENT'` and a nonblank `dispatchId`. Alternatively approve a deliberate backend envelope change. Add contract regression. |
-| F07 — Digest preview differs from actual dispatch content | Medium | Awaiting owner disposition | Choose one policy: (A) preview options govern dispatch, with bounded validated options reused to rebuild content immediately before send; or (B) preview uses exact dispatch defaults and is clearly labelled generated/read-only. Document scheduled-trigger behavior separately. |
-| F08 — Digest dispatch lacks serialization/idempotency guard | Medium | Awaiting owner disposition | First define duplicate-delivery and uncertain-outcome policy. Recommended design uses stable request/run identity and durable pending/sent/uncertain states; a lock alone cannot prove delivery when the mail service outcome is ambiguous. Decide whether manual and scheduled dispatch share this policy. |
+| F06 — Manual digest dispatch response mismatch | Medium | Implemented; source/mock CI passed | UI now requires `success === true`, `status === 'SENT'`, and nonblank `dispatchId`; shows dispatch identity and recipient count; uncertain outcomes require verify-before-retry. Exact-head workflow passed 19/19 tests. Runtime/browser/email acceptance remains outstanding. |
+| F07 — Digest preview differs from actual dispatch content | Medium | Implemented; source/mock CI passed | Preview is read-only; effective bounded preview options are returned and reused by manual dispatch, which rebuilds server-side. Scheduled dispatch retains independent saved/default policy. Exact-head workflow passed 19/19 tests. Runtime/browser/email acceptance remains outstanding. |
+| F08 — Digest dispatch lacks serialization/idempotency guard | Medium | Policy approved; design prepared; storage approval pending | At-most-once attempt per unique manual intent or deterministic scheduled occurrence. See `WP-SI07_F08_DIGEST_DISPATCH_LEDGER_DESIGN.md`. Exact ordered headers, 15-minute stale review threshold, 13-month minimum retention, fingerprint/access controls and reconciliation process require approval before implementation. |
 | F09 — Delete callbacks accept generic success without matching identity | Low–Medium | Awaiting owner disposition | Standardize typed delete outcomes with deleted identity, Project scope and explicit operation outcome where knowable. Preserve module-specific compensation/partial-failure behavior; never blindly retry uncertain deletes. |
 | F10 — Project Controls and Team Workload lack full mutation serialization | Medium | Awaiting owner disposition | Approve a bounded workflow-level lock around lookup, ID reservation, validation, persistence and primary audit, with re-entrant lower-level helpers and operation-specific rollback. Add deterministic concurrency/ID-allocation tests. |
 | F11 — PMO snapshot idempotency check and append are not serialized | Medium | Awaiting owner disposition | Approve serialization of idempotency lookup, identity reservation, append and primary audit; re-check inside the critical section and restrict rollback to the row created by that operation. |
@@ -34,11 +34,11 @@ No source code, tests, schema, permissions, live data, workflow, trigger, or pro
 
 ### Group A — Workflow and communication policy (F06–F08)
 
-These decisions affect operator confirmation, digest content and email delivery semantics. No manual email or scheduled trigger test is included in this source audit.
+The owner-approved policy is being implemented in stages. No manual email or scheduled trigger test is included in this source audit.
 
-- **F06:** Approve UI alignment to the current backend `SENT + dispatchId` response contract, or explicitly authorize a backend contract change.
-- **F07:** Decide whether preview options control the sent digest or whether preview must mirror dispatch defaults.
-- **F08:** Define duplicate-delivery and ambiguous-send recovery policy before selecting lock/idempotency mechanics.
+- **F06:** Implemented against the existing backend `SENT + dispatchId` contract; source/mock CI passed.
+- **F07:** Implemented with read-only preview and validated option parity for manual dispatch; source/mock CI passed.
+- **F08:** At-most-once/uncertain-outcome policy approved. Separate ledger design prepared; storage and reconciliation details await approval before implementation.
 
 ### Group B — Mutation integrity and deletion outcomes (F09–F12)
 
@@ -59,7 +59,7 @@ Do not implement these as WP-SI07 fixes until WP-FIN01 has established the finan
 
 ## 4. Recommended implementation order after decisions
 
-1. Resolve F06–F08 policy decisions first, because they determine dispatch confirmation, preview semantics and duplicate-send recovery.
+1. Complete F08 ledger storage/reconciliation approval and implementation; F06/F07 source changes are implemented and regression-tested.
 2. Resolve F13's canonical scope model before changing escalation persistence or candidate promotion.
 3. Approve and implement F09–F12 as a coordinated mutation-integrity package, with shared lock conventions and failure-stage tests.
 4. Consume WP-FIN01 decisions for F02–F03.
@@ -71,13 +71,13 @@ This is a sequencing recommendation only; it does not authorize implementation o
 
 - F01/F04/F05 are recorded as implemented under prior approval. Their historical test evidence must be checked against the exact current source/test commit before being treated as final WP-SI07 exit evidence.
 - F02/F03 are cross-workstream dependencies, not defects to independently redesign in WP-SI07.
-- F06–F13 remain source-level findings and await owner disposition. No claim is made that their race conditions or uncertain outcomes have occurred in production.
+- F06/F07 are implemented and have exact-head source/mock CI evidence; browser/runtime/email acceptance remains outstanding. F08 policy is approved but ledger storage/implementation is pending. F09–F13 still await owner disposition. No claim is made that the identified race conditions or uncertain outcomes have occurred in production.
 - Static source review does not prove Apps Script runtime behavior, real multi-user concurrency, browser interaction/accessibility/responsive behavior, live Google Sheets/Drive behavior, identity/role behavior, email delivery, trigger execution, or production acceptance.
 - The programme's zero-cost constraint remains in force. No paid service, billing change, merge, deployment, or live operational action is authorized.
 
 ## 6. Work package status
 
-**WP-SI07: IN PROGRESS.** The source-level API inventory and multiple critical-path workflow traces are documented. Consolidated owner disposition and remaining contract/exit-gate review are outstanding.
+**WP-SI07: IN PROGRESS.** F06/F07 are implemented and source/mock CI passed; F08 ledger design is prepared but storage approval and implementation remain; F09–F13 owner dispositions, WP-FIN01 dependencies, exact-head regressions and dormant API lifecycle decisions remain outstanding.
 
 **WP-SI08: DEFERRED / NOT STARTED.** Its original scope remains unchanged and is not part of this work.
 
@@ -100,3 +100,16 @@ A detailed policy package is recorded in the alignment audit. The recommended de
 - **F08:** at-most-once attempt per unique intentional manual request or deterministic scheduled occurrence; durable concurrency-safe reservation ledger; repeated key never sends again; uncertain and sent/audit-failed outcomes require operator reconciliation, not automatic retry. Exactly-once email delivery is not claimed.
 
 **Status:** Proposed owner decisions only. The user's approval to continue with this decision package is not approval to implement these controls. F06–F08 remain awaiting explicit confirmation of the policy decisions and a separate F08 storage/retention design approval before schema changes.
+
+
+## 2026-12-20 — Owner-approved F06–F08 policy and implementation update
+
+The owner approved the F06–F08 policy package.
+
+- F06: implemented; exact-head source/mock CI passed.
+- F07: implemented; exact-head source/mock CI passed.
+- F08: at-most-once/uncertain-outcome policy approved; detailed ledger design prepared in `WP-SI07_F08_DIGEST_DISPATCH_LEDGER_DESIGN.md`. No schema/source implementation is authorized until the exact storage, retention, privacy and reconciliation design is approved.
+- Workflow evidence: run 50616323414, commit `7888db58feb2a71757bebdb9b6cc8fcce1b05e3f`, 19 passed / 0 failed.
+- Current branch head after documentation: `a803f958dc1e9f4ced1fb46694adabf798d70843`.
+
+F06/F07 remain subject to excluded live runtime/browser/email validation. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
