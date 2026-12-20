@@ -538,3 +538,34 @@ The response additions do not alter database schema or business lifecycle rules.
 - All listed workflows completed successfully. Code.gs and index.html at `fcfae2e24383e8ad2a600acd1c64ab4c993a7a9f` are identical to the tested application-source blobs at `1bf9cdb7fc412a9c29a51721853cb4e4f097c30f`; the frontend API alignment test is identical to the tested file at `15d8efbd63f869459ffb28efb2757d0b552a5923`.
 
 **Disposition:** The identified F05 identity-confirmation gaps for these active UI mutation paths are source-remediated and covered by the focused source/mock suites. Browser acceptance, live Apps Script behavior, live user accounts and multi-user runtime remain unverified.
+
+
+## 24. Digest trigger and Client Presentation form-to-API crosswalk — tranche B11
+
+### Scheduled digest configuration
+
+The schedule modal submits exactly:
+
+- `enabled` from the enable checkbox (boolean);
+- `frequency` from DAILY/WEEKLY select (default WEEKLY);
+- `hourOfDay` as a numeric hour (default 8);
+- `projectId` from explicit scope selector (blank means portfolio);
+- `recipients` from the recipient text area.
+
+Server contract enforces Administrator authority, whole-hour 0–23, at most 50 valid email addresses, and at least one recipient when enabled. It creates/verifies the replacement trigger before committing the configuration, then cleans up older triggers. The UI requires `success:true`, a returned `config` object and finite `activeTriggerCount` before rendering the new schedule. Trigger creation/cleanup/audit partial states are explicit server errors; no real trigger was installed or run during this source review.
+
+### Client Presentation
+
+The current form submits:
+
+- `projectId` from the selected Project;
+- `focusScope` from the scope selector;
+- `wbsIds[]` from the selected WBS scope (bounded to 200 by server);
+- `customModules[]` from checked module toggles;
+- `audienceTone` (default Executive Steering Committee);
+- `deckTitle` (max 200 characters);
+- `customPrompt` (max 4,000 characters).
+
+The UI accepts a published deck only when the response has `success:true`, nonblank `deckId`, a `deck.slides[]` array and HTTPS `shareUrl`. The server enforces privileged management role, Project edit, Client Presentation Export and source-module view permissions for selected scope. Unknown custom modules are filtered; WBS IDs must belong to the Project. The server returns `deckId`, `shareToken`, `shareUrl` and full `deck` payload. The public tokenized deck route is intentionally separate from the private dashboard API dispatcher.
+
+**Disposition:** Digest schedule and Client Presentation request/response contracts are source-reconciled. Actual Apps Script trigger lifecycle, mail dispatch, AI/deck generation, Drive publishing and browser rendering remain unverified. No trigger, email or presentation was created during this audit.
