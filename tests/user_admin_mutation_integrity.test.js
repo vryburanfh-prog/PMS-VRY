@@ -191,3 +191,59 @@ test('Admin password reset response and UI confirmation are bound to the exact U
   assert.match(reset, /return \{ success: true, userId: String\(userId\) \}/);
   assert.match(html, /res\.success !== true \|\| String\(res\.userId \|\| ''\) !== String\(userId\)/);
 });
+
+
+test('User-admin mutation stages identify completed and failed writes and journal partial outcomes', () => {
+  const calls = [];
+  const createContext = loadFunction('createUserAdminMutationContext_');
+  const runStep = loadFunction('runUserAdminMutationStep_');
+  const failure = loadFunction('userAdminMutationFailureResult_', {
+    writeAuditLog_: (...args) => calls.push(args)
+  });
+  const mutation = createContext('CREATE_USER', 'USR-42');
+  runStep(mutation, 'Users profile inserted', () => 'written');
+  assert.throws(() => runStep(mutation, 'Credential created', () => { throw new Error('credential write failed'); }), /credential write failed/);
+  const result = failure(mutation, new Error('credential write failed'), { user: { userId: 'USR-ADMIN' } });
+  assert.equal(result.success, false);
+  assert.equal(result.partialFailure, true);
+  assert.equal(result.outcome, 'uncertain');
+  assert.equal(result.userId, 'USR-42');
+  assert.deepEqual(Array.from(result.completedStages), ['Users profile inserted']);
+  assert.equal(result.failedStage, 'Credential created');
+  assert.equal(result.journaled, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1], 'USER_ADMIN_PARTIAL_FAILURE');
+});
+
+test('Validation failures before the first write remain ordinary errors, not partial outcomes', () => {
+  const failure = loadFunction('userAdminMutationFailureResult_');
+  const mutation = loadFunction('createUserAdminMutationContext_')('UPDATE_USER', 'USR-42');
+  assert.throws(() => failure(mutation, new Error('invalid email'), null), /invalid email/);
+});
+
+test('All five locked user-admin mutations track write stages and convert post-write errors to uncertain results', () => {
+  const pairs = [
+    ['apiCreateUser', 'apiCreateUserLocked_', 'CREATE_USER'],
+    ['apiUpdateUser', 'apiUpdateUserLocked_', 'UPDATE_USER'],
+    ['apiToggleUserStatus', 'apiToggleUserStatusLocked_', 'DEACTIVATE_USER'],
+    ['apiAdminDeleteUser', 'apiAdminDeleteUserLocked_', 'DELETE_USER'],
+    ['apiAdminResetPassword', 'apiAdminResetPasswordLocked_', 'RESET_PASSWORD']
+  ];
+  for (const [wrapperName, lockedName] of pairs) {
+    const wrapperSource = extractFunction(code, wrapperName);
+    const lockedSource = extractFunction(code, lockedName);
+    assert.match(wrapperSource, /createUserAdminMutationContext_/);
+    assert.match(wrapperSource, /userAdminMutationFailureResult_/);
+    assert.match(lockedSource, /runUserAdminMutationStep_/);
+  }
+});
+
+test('Frontend warns not to retry uncertain user-admin mutations and refreshes the user list', () => {
+  assert.match(html, /function userAdminMutationFailureMessage_/);
+  for (const operation of ['CREATE_USER', 'UPDATE_USER', 'ACTIVATE_USER', 'DEACTIVATE_USER', 'DELETE_USER', 'RESET_PASSWORD']) {
+    assert.ok(html.includes("'" + operation + "'") || html.includes(operation), 'Missing UI outcome handling for ' + operation);
+  }
+  assert.match(html, /Do not retry yet/);
+  assert.match(html, /Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs/);
+});
+

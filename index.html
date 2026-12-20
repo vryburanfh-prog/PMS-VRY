@@ -9701,12 +9701,16 @@ function canManageProject_() {
       if (!confirm('Reset this user password and revoke all existing sessions?')) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || res.success !== true || String(res.userId || '') !== String(userId)) {
-          alert((res && res.error) || 'The server did not confirm the password reset for this User ID. Do not share the temporary password until the reset is confirmed.');
+          alert(userAdminMutationFailureMessage_('RESET_PASSWORD', userId, res, null));
+          reloadAdminUsersList_();
           return;
         }
         alert('Password reset successfully. Share the temporary password with the user through a secure channel.');
         reloadAdminUsersList_();
-      }).withFailureHandler(err => alert('Password reset failed: ' + (err.message || 'Unknown error')))
+      }).withFailureHandler(err => {
+        alert(userAdminMutationFailureMessage_('RESET_PASSWORD', userId, null, err));
+        reloadAdminUsersList_();
+      })
         .apiAdminResetPassword(userId, password);
     }
 
@@ -9743,6 +9747,15 @@ function canManageProject_() {
       closeAuxiliaryModal_(document.getElementById('user-edit-modal'));
     }
 
+    function userAdminMutationFailureMessage_(operation, userId, result, transportError) {
+      const target = String(userId || (result && result.userId) || 'unknown User_ID');
+      const stages = result && Array.isArray(result.completedStages) ? result.completedStages : [];
+      const failed = result && result.failedStage ? result.failedStage : 'response/confirmation';
+      const journal = result && result.journaled === true ? ' A partial-failure audit record was written.' : ' A partial-failure audit record could not be confirmed.';
+      const detail = result && result.error ? result.error : (transportError && transportError.message ? transportError.message : 'The server did not confirm the final outcome.');
+      return 'UNCERTAIN USER-ADMIN OUTCOME — ' + operation + ' for ' + target + '. Do not retry yet. Refresh the user list and inspect Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs before deciding the next action. Completed stages: ' + (stages.length ? stages.join('; ') : 'not confirmed') + '. Failed/unknown stage: ' + failed + '.' + (result && result.partialFailure ? journal : ' The request may have persisted even though its response was not confirmed.') + ' Details: ' + detail;
+    }
+
     function handleEditUserSubmit(e) {
       e.preventDefault();
       if (!canManageUsers_()) return alert('Administrator access required.');
@@ -9761,12 +9774,15 @@ function canManageProject_() {
       PMS_SERVER_RUN.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = 'Save Changes';
         if (!res || res.success !== true || !res.user || String(res.user.User_ID || '') !== String(id)) {
-          alert((res && res.error) || 'The server did not confirm the update for this User ID. Keep this dialog open and refresh the user list before retrying.');
+          alert(userAdminMutationFailureMessage_('UPDATE_USER', id, res, null));
+          reloadAdminUsersList_();
           return;
         }
         closeEditUserModal_(); reloadAdminUsersList_();
       }).withFailureHandler(err => {
-        btn.disabled = false; btn.textContent = 'Save Changes'; alert('Unable to update user: ' + err.message);
+        btn.disabled = false; btn.textContent = 'Save Changes';
+        alert(userAdminMutationFailureMessage_('UPDATE_USER', id, null, err));
+        reloadAdminUsersList_();
       }).apiUpdateUser(id, payload);
     }
 
@@ -9811,7 +9827,8 @@ function canManageProject_() {
             reloadAdminUsersList_();
           } else if (msgEl) {
             msgEl.className = 'text-sm font-medium text-rose-600';
-            msgEl.textContent = (res && res.error) || 'The server did not return a verified User_ID. Refresh the list and inspect the database before retrying.';
+            msgEl.textContent = userAdminMutationFailureMessage_('CREATE_USER', res && res.user && res.user.User_ID, res, null);
+            reloadAdminUsersList_();
           }
         })
         .withFailureHandler(err => {
@@ -9821,7 +9838,8 @@ function canManageProject_() {
           }
           if (msgEl) {
             msgEl.className = 'text-sm font-medium text-rose-600';
-            msgEl.textContent = err.message || 'Failed to add user.';
+            msgEl.textContent = userAdminMutationFailureMessage_('CREATE_USER', '', null, err);
+            reloadAdminUsersList_();
           }
         })
         .apiCreateUser(payload);
@@ -9836,12 +9854,16 @@ function canManageProject_() {
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || res.success !== true || String(res.deletedUserId || '') !== String(userId)) {
-          alert((res && res.error) || 'The server did not return a matching deletion confirmation. Refresh the user list and inspect the record before retrying.');
+          alert(userAdminMutationFailureMessage_('DELETE_USER', userId, res, null));
+          reloadAdminUsersList_();
           return;
         }
         alert('User ' + res.deletedUserId + ' was deleted. Historical audit records were retained.');
         reloadAdminUsersList_();
-      }).withFailureHandler(err => alert('Unable to delete user: ' + (err.message || 'Unknown error')))
+      }).withFailureHandler(err => {
+        alert(userAdminMutationFailureMessage_('DELETE_USER', userId, null, err));
+        reloadAdminUsersList_();
+      })
         .apiAdminDeleteUser(userId, typed.trim());
     }
 
@@ -9858,12 +9880,16 @@ function canManageProject_() {
           const returnedActive = returnedUser && String(returnedUser.Is_Active).trim().toLowerCase();
           const expectedActive = setActive ? 'true' : 'false';
           if (!res || res.success !== true || !returnedUser || String(returnedUser.User_ID || '') !== String(userId) || returnedActive !== expectedActive) {
-            alert((res && res.error) || 'The server did not confirm the requested status for this user. Refresh the user list and inspect the record before retrying.');
+            alert(userAdminMutationFailureMessage_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId, res, null));
+            reloadAdminUsersList_();
             return;
           }
           reloadAdminUsersList_();
         })
-        .withFailureHandler(err => alert('Error updating user status: ' + err.message))
+        .withFailureHandler(err => {
+          alert(userAdminMutationFailureMessage_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId, null, err));
+          reloadAdminUsersList_();
+        })
         .apiToggleUserStatus(userId, setActive, reason);
     }
 

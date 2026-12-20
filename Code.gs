@@ -217,6 +217,7 @@ function apiCreateUser(userPayload) {
 
 function apiCreateUserLocked_(userPayload) {
   const ctx = assertPermission_('Users_Admin', 'create', null);
+  mutation.actorContext = ctx;
   userPayload = userPayload || {};
 
   const email = String(userPayload.email || '').trim().toLowerCase();
@@ -292,6 +293,7 @@ function apiUpdateUser(userId, payload) {
 
 function apiUpdateUserLocked_(userId, payload) {
   const ctx = assertAdministrator_();
+  mutation.actorContext = ctx;
   ensureHybridAuthTables_();
   if (!userId) throw new Error('User_ID is required.');
   payload = payload || {};
@@ -353,6 +355,7 @@ function apiAdminResetPassword(userId, newPassword) {
 
 function apiAdminResetPasswordLocked_(userId, newPassword) {
   const ctx = assertAdministrator_();
+  mutation.actorContext = ctx;
   const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!user) throw new Error('User not found.');
   if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
@@ -381,6 +384,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
 
 function apiAdminDeleteUserLocked_(userId, confirmationText) {
   const ctx = assertAdministrator_();
+  mutation.actorContext = ctx;
   ensureHybridAuthTables_();
   const id = String(userId || '').trim();
   if (!id) throw new Error('User_ID is required.');
@@ -427,6 +431,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
 
 function apiToggleUserStatusLocked_(userId, setActive, reason) {
   const ctx = assertPermission_('Users_Admin', 'edit', null);
+  mutation.actorContext = ctx;
 
   if (!userId) {
     throw new Error('User ID is required.');
