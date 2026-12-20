@@ -8201,8 +8201,11 @@ function apiGetEscalationsData(activeProjectId) {
       var visibleLinks = allLinks.filter(function(projectId) { return visibleIds.has(projectId); });
       if (!portfolioAuthority && !visibleLinks.length) return null;
       copy.Linked_Project_IDs = portfolioAuthority ? allLinks : visibleLinks;
-      copy.Linked_Project_Count = allLinks.length;
+      copy.Linked_Project_Count = portfolioAuthority ? allLinks.length : visibleLinks.length;
       copy.Can_Manage = portfolioAuthority;
+      if (!portfolioAuthority) {
+        copy.Notes = 'Portfolio escalation affects one or more Projects assigned to you. Full cross-project details are restricted to portfolio governance.';
+      }
       return copy;
     }
     var rPid = String(copy.Project_ID || '').trim();
