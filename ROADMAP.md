@@ -1970,3 +1970,8 @@ Reconciled the latest dated status across WP-SI01–WP-SI06 and WP-UX01–WP-UX0
 ## 2026-12-20 — WP-SI06 database transfer conformance trace
 
 The SI06 audit now records the schema-v5 restore compatibility path: exact v5 headers; additive exact v2/v3/v4 legacy mapping; fail-closed mixed/inexact source headers; and unknown historical snapshot provenance left blank. Existing tests explicitly cover v2, v3, v4 mapping and mixed-version rejection. Restore remains sequential/non-atomic with uncertain-state recovery; no destructive or live restore was performed. See Section 11 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. The standard UI restore path remains affected by pending SI06-F01 dispatcher allowlist parity; no code/schema change was made.
+
+
+## 2026-12-20 — WP-SI06 approved remediation implementation
+
+The programme owner approved the three bounded SI06-F01/F02/F03 corrections. Implemented: five existing UI-dispatched APIs added to the private dispatcher allowlist with their operation-level authorization preserved; dashboard-to-allowlist parity/dispatcher regression and a dedicated zero-cost Actions workflow added; Database Transfer static disclosure updated to schema-v5 / 435 ordered headers; blank-template UI action visibly disabled while the server readiness gate remains false. No restore/template/live data operation occurred. CI result is pending; see Section 12 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
