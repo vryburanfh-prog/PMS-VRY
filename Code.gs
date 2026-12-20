@@ -9890,6 +9890,143 @@ function assertDatabaseTransferAdmin_() {
 }
 
 /**
+ * Explicit, Administrator-only schema-v6 to schema-v7 migration.
+ * A full spreadsheet copy is verified before any header or tab mutation.
+ */
+function apiMigrateDatabaseSchemaV7(confirmationText) {
+  var ctx = assertDatabaseTransferAdmin_();
+  if (String(confirmationText || '').trim() !== 'MIGRATE SCHEMA V7') {
+    throw new Error('Confirmation text must be exactly MIGRATE SCHEMA V7. No data was changed.');
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var backup = null;
+  var operationId = 'SCHEMA-V7-' + Utilities.getUuid();
+  var journalKey = 'PMS_SCHEMA_V7_MIGRATION';
+  var stage = 'PREFLIGHT';
+  var ss = null;
+  try {
+    ss = getMasterSpreadsheet_();
+    var plans = [
+      { name: resolvePhase18TabName_(), headers: PHASE18_HEADERS_, legacyName: 'Scope_Type', kind: 'ESCALATIONS' },
+      { name: resolvePhase19TabName_(), headers: PHASE19_HEADERS_, legacyName: 'Request_Key', kind: 'SNAPSHOTS' },
+      { name: resolvePhase18LinksTabName_(), headers: PHASE18_LINK_HEADERS_, kind: 'LINKS' }
+    ];
+    var needsMigration = [];
+    plans.forEach(function(plan) {
+      var sheet = ss.getSheetByName(plan.name);
+      if (!sheet || sheet.getLastRow() === 0) {
+        needsMigration.push({ plan: plan, sheet: sheet, action: 'CREATE' });
+        return;
+      }
+      var lastCol = sheet.getLastColumn();
+      var actual = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h || '').trim(); });
+      if (JSON.stringify(actual) === JSON.stringify(plan.headers)) {
+        return;
+      }
+      var legacy = plan.legacyName ? plan.headers.slice(0, plan.headers.length - 1) : null;
+      if (legacy && JSON.stringify(actual) === JSON.stringify(legacy)) {
+        needsMigration.push({ plan: plan, sheet: sheet, action: 'APPEND_HEADER', legacyHeaders: legacy });
+        return;
+      }
+      throw new Error('Schema migration preflight failed for ' + plan.name + ': unexpected ordered headers. No data was changed.');
+    });
+    if (!needsMigration.length) {
+      return { success: true, status: 'ALREADY_CURRENT', schemaVersion: 7, operationId: operationId, migratedTabs: [] };
+    }
+
+    stage = 'BACKUP';
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd_HHmmss');
+    backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_SCHEMA_V7_BACKUP_' + stamp);
+    var verifiedBackup = DriveApp.getFileById(backup.getId());
+    if (!verifiedBackup || String(verifiedBackup.getId()) !== String(backup.getId())) {
+      throw new Error('Schema-v7 migration backup could not be verified through Drive. No migration was applied.');
+    }
+    var journal = {
+      operationId: operationId,
+      status: 'IN_PROGRESS',
+      backupId: backup.getId(),
+      backupUrl: backup.getUrl(),
+      startedAt: new Date().toISOString(),
+      plannedTabs: needsMigration.map(function(item) { return item.plan.name; }),
+      completedTabs: []
+    };
+    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    writeAuditLog_(ctx, 'DATABASE_SCHEMA_V7_MIGRATION_STARTED', 'Database', operationId, null,
+      { Operation_ID: operationId, Backup_ID: backup.getId(), Planned_Tabs: journal.plannedTabs, Schema_Version: 7 },
+      'Started explicit backup-first schema-v7 migration.');
+
+    stage = 'SCHEMA_MUTATION';
+    needsMigration.forEach(function(item) {
+      var plan = item.plan;
+      var sheet = item.sheet;
+      if (item.action === 'CREATE') {
+        if (!sheet) sheet = ss.insertSheet(plan.name);
+        sheet.getRange(1, 1, 1, plan.headers.length).setValues([plan.headers]);
+      } else {
+        var legacyCount = item.legacyHeaders.length;
+        sheet.insertColumnAfter(legacyCount);
+        sheet.getRange(1, legacyCount + 1).setValue(plan.legacyName);
+        if (plan.kind === 'ESCALATIONS' && sheet.getLastRow() >= 2) {
+          var projectCol = item.legacyHeaders.indexOf('Project_ID') + 1;
+          var projectValues = sheet.getRange(2, projectCol, sheet.getLastRow() - 1, 1).getValues();
+          var scopeValues = projectValues.map(function(row) {
+            var projectId = String(row[0] || '').trim();
+            if (!projectId || projectId === 'PORTFOLIO') {
+              row[0] = '';
+              return ['PORTFOLIO'];
+            }
+            return ['PROJECT'];
+          });
+          sheet.getRange(2, projectCol, projectValues.length, 1).setValues(projectValues);
+          sheet.getRange(2, legacyCount + 1, scopeValues.length, 1).setValues(scopeValues);
+        }
+      }
+      assertAncillarySheetHeaders_(sheet, plan.headers, plan.name);
+      journal.completedTabs.push(plan.name);
+      journal.updatedAt = new Date().toISOString();
+      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    });
+
+    stage = 'AUDIT_COMPLETION';
+    journal.status = 'COMPLETE';
+    journal.completedAt = new Date().toISOString();
+    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    writeAuditLog_(ctx, 'DATABASE_SCHEMA_V7_MIGRATION_COMPLETED', 'Database', operationId, null,
+      { Operation_ID: operationId, Backup_ID: backup.getId(), Migrated_Tabs: journal.completedTabs, Schema_Version: 7 },
+      'Completed explicit backup-first schema-v7 migration.');
+    return {
+      success: true,
+      status: 'MIGRATED',
+      schemaVersion: 7,
+      operationId: operationId,
+      backupId: backup.getId(),
+      backupUrl: backup.getUrl(),
+      migratedTabs: journal.completedTabs.slice()
+    };
+  } catch (e) {
+    var failure = {
+      operationId: operationId,
+      status: 'PARTIAL_UNKNOWN',
+      stage: stage,
+      backupId: backup ? backup.getId() : '',
+      error: String(e && e.message || e),
+      updatedAt: new Date().toISOString()
+    };
+    try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(failure)); } catch (journalError) {}
+    try {
+      if (backup) writeAuditLog_(ctx, 'DATABASE_SCHEMA_V7_MIGRATION_PARTIAL_FAILURE', 'Database', operationId, null,
+        { Operation_ID: operationId, Backup_ID: backup.getId(), Stage: stage, Outcome: 'PARTIAL_UNKNOWN', Error: failure.error },
+        'Schema-v7 migration stopped with an uncertain outcome. Inspect the journal and backup before retrying.');
+    } catch (auditError) {}
+    throw new Error((backup ? 'SCHEMA_V7_MIGRATION_PARTIAL_UNKNOWN' : 'SCHEMA_V7_MIGRATION_NOT_APPLIED') +
+      ': ' + failure.error + (backup ? ' Backup_ID=' + backup.getId() + '. Inspect the operation journal and backup before retrying.' : ' No schema mutation was started.'));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
  * Destructively resets operational project data while preserving identity,
  * authentication, permissions, system configuration, and audit history.
  * A complete spreadsheet copy is created before any row is cleared.
