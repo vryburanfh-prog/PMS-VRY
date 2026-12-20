@@ -51,7 +51,7 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
   );
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers.at(-1), 'Progress_Measurement_Method');
   assert.equal(schema.tabs.find(tab => tab.name === 'Progress_Updates').headers.at(-1), 'Evidence_Reference');
-  assert.deepEqual(Array.from(schema.tabs.find(tab => tab.name === 'Weekly_Reports').headers.slice(-4)), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']);
+  assert.deepEqual(Array.from(schema.tabs.find(tab => tab.name === 'Weekly_Reports').headers.slice(-5)), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']);
   assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 432);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').headers.length, 13);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').required, false);
