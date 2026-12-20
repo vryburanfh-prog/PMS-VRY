@@ -53,7 +53,10 @@ function createLedgerGlobals() {
   };
 }
 function loadFunction(name, globals) {
-  const sandbox = Object.assign(createLedgerGlobals(), globals || {});
+  const defaults = createLedgerGlobals();
+  const supplied = globals || {};
+  const sandbox = Object.assign(defaults, supplied);
+  sandbox.Utilities = Object.assign({}, defaults.Utilities, supplied.Utilities || {});
   vm.createContext(sandbox);
   new vm.Script(ledgerCode + '\n' + extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
@@ -114,7 +117,7 @@ test('F07: digest preview is read-only and the same bounded options are passed t
   assert.match(html, /data-max-alloc-pct=/);
   assert.match(html, /data-budget-warn-pct=/);
   assert.match(html, /data-lookahead-days=/);
-  assert.match(html, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', APP_STATE\.selectedProjectId \|\| '', digestOptions\)/);
+  assert.match(html, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', APP_STATE\.selectedProjectId \|\| '', digestOptions, requestKey\)/);
   assert.match(code, /apiBuildUnifiedPmoDigest\(pid, dispatchOptions\)/);
 });
 
