@@ -385,3 +385,16 @@ test('Project Overview, Client Presentation and WBS export expose Project and WB
   assert.match(exportBody, /Duration \(calendar days\)/);
   assert.match(exportBody, /Variance \(calendar days\)/);
 });
+
+
+test('Project forecast completion remains independent from contract completion and actual dates are reported', () => {
+  const createProject = extractFunction(code, 'apiCreateProject');
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  const overviewUi = extractFunction(html, 'renderProjectOverview_');
+  assert.match(createProject, /Forecast_Completion_Date: String\(payload\.Forecast_Completion_Date \|\| ''\)/);
+  assert.doesNotMatch(createProject, /Forecast_Completion_Date: String\(payload\.Forecast_Completion_Date \|\| payload\.Contract_Completion_Date/);
+  assert.match(overview, /Actual_Start_Date: project\.Actual_Start_Date/);
+  assert.match(overview, /Actual_Completion_Date: project\.Actual_Completion_Date/);
+  assert.match(overviewUi, /p\.Actual_Start_Date/);
+  assert.match(overviewUi, /p\.Actual_Completion_Date/);
+});
