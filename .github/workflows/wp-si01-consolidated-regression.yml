@@ -51,3 +51,5 @@ jobs:
             tests/dependency_archive_reconciliation.test.js \
             tests/database_import_preflight.test.js \
             tests/user_admin_mutation_integrity.test.js
+
+# WP-SI05: rerun aligned with owner-approved Progress Log lifecycle controls.
