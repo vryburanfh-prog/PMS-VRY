@@ -270,3 +270,20 @@ The programme owner approved implementation of the three bounded corrections in 
 The regression workflow was added and automatically queued on push. Its final result must be checked before recording the test as passed. Source inspection confirms the five endpoint guards remain in place; this does not substitute for execution of the new regression. No Apps Script runtime, browser, live Sheets/Drive, identity, restore, template generation, deployment, merge, paid service or production operation was performed.
 
 **Disposition:** SI06-F01, F02 and F03 are implemented at source level; source/mock CI acceptance remains pending the workflow result. Operational acceptance remains outstanding.
+
+
+### 12.5 Regression results — 2026-12-20
+
+- **API Dispatcher Contract Regression:** PASS — run `50582501639`; all job steps completed successfully.
+- **Database Schema Regression:** PASS — run `50582441250`.
+- **Composite Permission Regression:** PASS — run `50582441220`.
+- **WBS Leaf Regression:** PASS — run `50582441242`.
+- **Progress Reporting Output Security Regression:** PASS — run `50582445599`.
+- **WP-SI02 Source Integrity Regression:** initial run failed only because `tests/start_fresh_scope_recovery.test.js` still asserted the superseded schema-v2 / 421-field UI wording. The assertion was updated to schema-v5 / 435 ordered headers. Rerun PASS — run `50582583123`.
+- **Weekly Report Contract Regression:** PASS — run `50582586575`.
+- **Weekly Report Mutation Recovery Regression:** PASS — run `50582586583`.
+- **Progress Log Lifecycle Governance Regression:** PASS — run `50582586572`.
+
+All listed runs are free GitHub Actions source/mock checks. These results do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role, or production acceptance.
+
+**Updated disposition:** SI06-F01, F02 and F03 are implemented and source/mock regression-verified. Their operational acceptance limitations remain outstanding.
