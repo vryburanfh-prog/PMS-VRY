@@ -108,3 +108,19 @@ A regression now covers legacy Completed/0%, QUANTITY-derived progress, MANUAL_P
 **Regression:** `tests/wbs_consumer_parity.test.js` adds a technical-weight fixture with two MANUAL_PERCENT Tasks at 0.009% under an Activity with 50% Module weight, alongside a 50% leaf Activity at zero. The derived Activity rounds to 0.01%; Module and Project actual/planned summaries also resolve to 0.01%, matching the persisted aggregation stages.
 
 **Verification:** the actual current-branch `ProgressMeasurement.gs` and `Database.gs` helper source executed in an isolated V8 environment. Result: Activity A1 0.01% actual/planned; Module M1 0.01%; Project 0.01% actual/planned. Syntax compilation passed for `ProgressMeasurement.gs` and the updated consumer test file. Full Node suite and CI remain pending/not claimed.
+
+
+## SI04-F06/F07 verification update — exact-head regression pass
+
+The first Actions attempt at test commit `26f10145c9e523f47745a1ba672451232b80d7b5` returned 128/130 Consumer Parity tests and 258/260 consolidated tests. Both failures were test-harness/fixture defects: the read-side planned-progress fixture omitted technical WBS weight inputs now required by Module-local calculation, and the WBS regression harness did not load `assertProgressPercentInput_` into its isolated source sandbox.
+
+Those test defects were corrected without changing production calculation behavior:
+- `tests/wbs_consumer_parity.test.js` now supplies the explicit technical weights required by its fixture.
+- `tests/wbs_leaf_regression.test.js` now loads the existing `assertProgressPercentInput_` helper into the test sandbox.
+
+**Exact verified checkout:** `906fd9ae6c62b00aec3d1411af3bfaca5d0172fa`.
+
+- **WBS Consumer Parity Regression:** Actions run `50566188953` — **130/130 passed, 0 failed, 0 skipped**.
+- **WP-SI01 Consolidated Source Regression:** Actions run `50566189080` — **260/260 passed, 0 failed, 0 skipped**.
+
+These are zero-cost GitHub Actions Node source/mock regression suites. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance.
