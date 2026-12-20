@@ -33,6 +33,7 @@ function extractFunction(source, name) {
 function loadFunction(name, globals) {
   const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }), normalizeWeeklyReportRecord_: record => Object.assign({}, record || {}, { Report_Status: String(record && record.Report_Status || 'Submitted') }) }, globals || {});
   vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
   new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
