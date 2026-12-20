@@ -10703,13 +10703,13 @@ function buildDatabaseImportPreflight_(source, target) {
       if (subId && !mainId) addIssue('WORKLOAD_ACTIVITY_WITHOUT_MODULE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Sub_WBS_ID', 'Workload Activity requires a parent Module.', subId);
       if (mainId) {
         var main = moduleById[mainId];
-        if (!main || String(main.Project_ID || '').trim() !== pid || String(main.Is_Archived || '').trim().toUpperCase() === 'TRUE') {
+        if (!main || String(main.Project_ID || '').trim() !== pid || isTruthySheetFlag_(main.Is_Archived)) {
           addIssue('INVALID_WORKLOAD_MODULE', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Main_WBS_ID', 'Workload Module must be active and belong to the assigned Project.', mainId);
         }
       }
       if (subId) {
         var sub = activityById[subId];
-        if (!sub || String(sub.Project_ID || '').trim() !== pid || String(sub.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+        if (!sub || String(sub.Project_ID || '').trim() !== pid || isTruthySheetFlag_(sub.Is_Archived) ||
             String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
           addIssue('INVALID_WORKLOAD_ACTIVITY', DB_CONFIG.TABS.TEAM_WORKLOAD, row._importRow, 'Sub_WBS_ID', 'Workload Activity must be active and belong to the selected Module and Project.', subId);
         }
@@ -10770,7 +10770,7 @@ function buildDatabaseImportPreflight_(source, target) {
       var technicalBasis = basis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL;
       if (!technicalBasis && !manualBasis) return;
       var pid = String(project.Project_ID || '').trim();
-      var projectModules = modules.filter(function(row) { return String(row.Project_ID || '').trim() === pid && String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+      var projectModules = modules.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
       var validateGroup = function(items, field, label, manual) {
         if (!items.length) return;
         var total = 0;
@@ -10791,11 +10791,11 @@ function buildDatabaseImportPreflight_(source, target) {
       projectModules.forEach(function(main) {
         var mid = String(main.Main_WBS_ID || '').trim();
         var childActivities = activities.filter(function(row) {
-          return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '').trim() === mid && String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
+          return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '').trim() === mid && !isTruthySheetFlag_(row.Is_Archived);
         });
         var directTasks = tasks.filter(function(row) {
           return String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === mid &&
-            !String(row.Sub_WBS_ID || '').trim() && String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
+            !String(row.Sub_WBS_ID || '').trim() && !isTruthySheetFlag_(row.Is_Archived);
         });
         var peers = childActivities.map(function(row) { return { row: row, field: 'WBS_Weight' }; })
           .concat(directTasks.map(function(row) { return { row: row, field: 'Activity_Weight' }; }));
@@ -10806,7 +10806,7 @@ function buildDatabaseImportPreflight_(source, target) {
           var sid = String(activity.Sub_WBS_ID || '').trim();
           var childTasks = tasks.filter(function(row) {
             return String(row.Project_ID || '').trim() === pid && String(row.Sub_WBS_ID || '').trim() === sid &&
-              String(row.Is_Archived || '').toUpperCase() !== 'TRUE';
+              !isTruthySheetFlag_(row.Is_Archived);
           });
           validateGroup(childTasks, 'Activity_Weight', 'Activity ' + sid + ' Tasks', manualBasis);
         });
@@ -10873,7 +10873,7 @@ function buildDatabaseImportPreflight_(source, target) {
       var hasTasks = (recordsByTab[DB_CONFIG.TABS.ACTIVITIES] || []).some(function(task) {
         return String(task.Project_ID || '').trim() === String(activity.Project_ID || '').trim() &&
           String(task.Sub_WBS_ID || '').trim() === String(activity.Sub_WBS_ID || '').trim() &&
-          String(task.Is_Archived || '').trim().toUpperCase() !== 'TRUE';
+          !isTruthySheetFlag_(task.Is_Archived);
       });
       if (hasTasks) {
         addIssue('MEASURED_ACTIVITY_HAS_CHILD_TASKS', DB_CONFIG.TABS.SUB_WBS, activity._importRow, 'Progress_Measurement_Method', 'Only a leaf Activity without active Tasks may own an execution measurement method.', method);
@@ -11122,14 +11122,14 @@ function buildDatabaseImportPreflight_(source, target) {
       var pid = String(row.Project_ID || '').trim(), mainId = String(row.Main_WBS_ID || '').trim();
       var subId = String(row.Sub_WBS_ID || '').trim(), taskId = String(row.Activity_ID || '').trim();
       if (!mainId) addIssue('MISSING_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress target must identify a Module.');
-      if (mainId && (!moduleById[mainId] || String(moduleById[mainId].Project_ID || '').trim() !== pid || String(moduleById[mainId].Is_Archived || '').trim().toUpperCase() === 'TRUE')) addIssue('INVALID_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress log Module must be active and exist in the same Project.', mainId);
+      if (mainId && (!moduleById[mainId] || String(moduleById[mainId].Project_ID || '').trim() !== pid || isTruthySheetFlag_(moduleById[mainId].Is_Archived))) addIssue('INVALID_PROGRESS_MODULE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Main_WBS_ID', 'Progress log Module must be active and exist in the same Project.', mainId);
       if (subId && (!activityById[subId] || String(activityById[subId].Project_ID || '').trim() !== pid ||
-          String(activityById[subId].Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+          isTruthySheetFlag_(activityById[subId].Is_Archived) ||
           String(activityById[subId].Parent_Main_WBS_ID || '').trim() !== mainId)) {
         addIssue('INVALID_PROGRESS_ACTIVITY', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID', 'Progress log Activity must be active, exist in the same Project and match the Module.', subId);
       }
       if (taskId && (!taskById[taskId] || String(taskById[taskId].Project_ID || '').trim() !== pid ||
-          String(taskById[taskId].Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+          isTruthySheetFlag_(taskById[taskId].Is_Archived) ||
           String(taskById[taskId].Main_WBS_ID || '').trim() !== mainId)) {
         addIssue('INVALID_PROGRESS_TASK', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Activity_ID', 'Progress log Task must be active, exist in the same Project and match the Module.', taskId);
       }
