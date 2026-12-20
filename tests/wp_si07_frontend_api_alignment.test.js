@@ -147,3 +147,11 @@ test('F10: all four Project Controls and Team Workload mutations use the shared 
   assert.match(code, /function withWbsExecutionMutationLock_\(callback\)/);
   assert.match(code, /const ownsLock = !lock\.hasLock\(\)/);
 });
+
+
+test('F12: escalation upsert executes inside the shared mutation lock', () => {
+  const wrapper = extractFunction(code, 'apiUpsertEscalationItem');
+  assert.match(wrapper, /withWbsExecutionMutationLock_/);
+  assert.match(wrapper, /apiUpsertEscalationItemLocked_/);
+  assert.match(code, /function apiUpsertEscalationItemLocked_\(payload, activeProjectId\)/);
+});
