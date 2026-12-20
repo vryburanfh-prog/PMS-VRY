@@ -4829,7 +4829,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   ${String(r.Report_Status || 'Submitted') === 'Voided' ? `<p class="text-xs text-slate-600 mt-1">Void reason: ${escapeHtmlSafe_(r.Void_Reason || 'Not recorded')}</p>` : ''}
                   <div class="flex items-center gap-3">
                     <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
-                    ${st.permissions.weeklyEdit && String(r.Report_Status || 'Submitted') === 'Submitted' ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
+                    ${st.permissions.weeklyEdit && ['Draft', 'Submitted'].indexOf(String(r.Report_Status || 'Submitted')) !== -1 ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
                     ${st.permissions.weeklyDelete && String(r.Report_Status || 'Submitted') !== 'Voided' ? `<button onclick="manageWeeklyReportRetention(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">${String(r.Report_Status || 'Submitted') === 'Draft' ? 'Delete draft' : 'Void report'}</button>` : ''}
                   </div>
                 </div>
