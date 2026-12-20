@@ -9723,9 +9723,40 @@ function buildDatabaseImportPreflight_(source, target) {
           var numeric = Number(row[field]);
           if (!Number.isFinite(numeric)) addIssue('INVALID_NUMERIC_VALUE', tabName, row._importRow, field, 'Field must contain a finite numeric value.', row[field]);
           else if (field === 'Lag_Or_Lead_Days' && !Number.isSafeInteger(numeric)) addIssue('INVALID_INTEGER_VALUE', tabName, row._importRow, field, 'Dependency lag/lead must be a finite whole calendar-day value; negative values represent lead.', row[field]);
+          else if (/Duration$/.test(field) && numeric < 0) addIssue('NEGATIVE_DURATION', tabName, row._importRow, field, 'Duration must be a non-negative number of calendar days.', row[field]);
           else if (/Progress$|Progress_Pct$|Workload_Allocation_Pct$/.test(field) && (numeric < 0 || numeric > 100)) {
             addIssue('NUMERIC_VALUE_OUT_OF_RANGE', tabName, row._importRow, field, 'Percentage value must be between 0 and 100.', row[field]);
           }
+        });
+      });
+    });
+
+    var scheduleDatePairsByTab = {
+      Module: [['Baseline_Start_Date', 'Baseline_Finish_Date'], ['Actual_Start_Date', 'Actual_Finish_Date']],
+      Activity: [['Baseline_Start_Date', 'Baseline_Finish_Date'], ['Actual_Start_Date', 'Actual_Finish_Date']],
+      Task: [['Baseline_Start_Date', 'Baseline_Finish_Date'], ['Forecast_Start_Date', 'Forecast_Finish_Date'], ['Actual_Start_Date', 'Actual_Finish_Date']]
+    };
+    function scheduleDateText_(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return Utilities.formatDate(value, Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd');
+      }
+      return String(value == null ? '' : value).trim();
+    }
+    function scheduleDateEpoch_(value) {
+      var text = scheduleDateText_(value);
+      if (!validIsoDate(text) || !text) return null;
+      var parts = text.split('-').map(Number);
+      return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    }
+    Object.keys(scheduleDatePairsByTab).forEach(function(tabName) {
+      (recordsByTab[tabName] || []).forEach(function(row) {
+        scheduleDatePairsByTab[tabName].forEach(function(pair) {
+          var startValue = row[pair[0]], finishValue = row[pair[1]];
+          if (blank(startValue) || blank(finishValue)) return;
+          var startEpoch = scheduleDateEpoch_(startValue), finishEpoch = scheduleDateEpoch_(finishValue);
+          if (startEpoch === null || finishEpoch === null) return;
+          if (finishEpoch < startEpoch) addIssue('DATE_RANGE_ORDER_INVALID', tabName, row._importRow, pair[1],
+            pair[1] + ' must be on or after ' + pair[0] + '.', finishValue);
         });
       });
     });
