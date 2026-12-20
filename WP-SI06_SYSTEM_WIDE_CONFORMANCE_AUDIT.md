@@ -291,7 +291,7 @@ All listed runs are free GitHub Actions source/mock checks. These results do not
 
 ## 13. Financial and procurement consumer contract — additional finding
 
-### SI06-F04 — Medium: procurement delivery-status availability omitted from API summary
+### SI06-F04 — Low: procurement delivery-status availability omitted from API summary
 
 **Evidence:** `Code.gs` `summarizePhase10ProcurementStatus_` returns `deliveryStatusFieldAvailable`, `openShipmentsCount`, `unclassifiedDeliveryStatusCount` and `delayedLogisticsCount`. `apiGetProcurementFinancialData` places the latter three values into its returned `summary`, but does not include `deliveryStatusFieldAvailable`. `index.html` `renderProcurementAndFinancialsView` reads `sum.deliveryStatusFieldAvailable` to decide whether to display the open-delivery count or the message “delivery status not in schema”. Because the API omits the property, it is always undefined/false in the UI, even when the physical Procurement_Logistics sheet has a Delivery_Status column.
 
