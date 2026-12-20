@@ -34,6 +34,7 @@ function loadFunction(source, name, globals) {
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
+  new vm.Script(extractFunction(code, 'mapSchemaV4WeeklyRowsToV5_')).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -85,10 +86,11 @@ function workbook(id, opts = {}) {
     Progress_Updates: ['Evidence_Reference'],
     Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']
   };
-  const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'] };
+  const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'] };
+  const v4Additions = { Weekly_Reports: ['Snapshot_Source', 'Snapshot_As_Of'] };
   const sheets = tabs.filter(n => n !== opts.omit).map(name => {
     const currentHeaders = schema.tabs.find(x => x.name === name).headers;
-    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : (opts.schemaVersion === 3 ? (v3Additions[name] || []) : []);
+    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : (opts.schemaVersion === 3 ? (v3Additions[name] || []) : (opts.schemaVersion === 4 ? (v4Additions[name] || []) : []));
     const h = additions.length ? currentHeaders.slice(0, currentHeaders.length - additions.length) : currentHeaders;
     const rows = opts.populated ? [[ 'OLD-' + name, ...h.slice(1).map(() => '') ]] : [];
     return sheet(name, h, rows, opts.failTab === name, opts.onMutation);
@@ -105,14 +107,14 @@ function getPreflight(source, target) {
   return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
 }
 
-test('read-only full-restore preflight covers all 28 application tabs / 433 headers and blocks missing coverage', () => {
+test('read-only full-restore preflight covers all 28 application tabs / 435 headers and blocks missing coverage', () => {
   const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
   assert.equal(result.report.requiredTabCount, 28);
   assert.equal(result.report.schemaTabCount, 28);
-  assert.equal(result.report.expectedHeaderCount, 433);
+  assert.equal(result.report.expectedHeaderCount, 435);
   assert.equal(result.report.importedTabCount, 28);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.equal(result.report.excludedApplicationTabs.length, 0);
@@ -123,13 +125,13 @@ test('read-only full-restore preflight covers all 28 application tabs / 433 head
   assert.ok(missing.report.issues.some(x => x.code === 'MISSING_SOURCE_TAB'));
 });
 
-test('exact schema-v2 source maps additively to schema-v4 destination without inferring new policy values', () => {
+test('exact schema-v2 source maps additively to schema-v5 destination without inferring new policy values', () => {
   const source = workbook('SOURCE-V2-123456789012345678901234', { schemaVersion: 2 });
   const target = workbook('TARGET-V4-123456789012345678901234');
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 2);
-  assert.equal(result.report.destinationSchemaVersion, 4);
+  assert.equal(result.report.destinationSchemaVersion, 5);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V2_RESTORE_COMPATIBILITY'));
   for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates', 'Weekly_Reports']) {
     const item = result.plan.find(x => x.tab === tab);
@@ -382,7 +384,7 @@ test('successful full restore replaces all 28 application-owned tabs and reports
   assert.equal(result.success, true);
   assert.equal(result.restoredTabCount, 28);
   assert.equal(result.schemaTabCount, 28);
-  assert.equal(result.headerCount, 433);
+  assert.equal(result.headerCount, 435);
   assert.equal(result.updated.length, 28);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
@@ -449,4 +451,31 @@ test('restore preflight preserves legacy non-ISO Weekly Report labels with an ex
   const result = getPreflight(source, target);
   assert.ok(result.report.warnings.some(x => x.code === 'LEGACY_WEEKLY_REPORT_PERIOD_FORMAT'));
   assert.equal(result.report.issues.some(x => x.code === 'INVALID_WEEKLY_REPORT_ISO_PERIOD'), false);
+});
+
+
+test('exact schema-v4 Weekly Reports map to v5 with blank, unknown provenance fields', () => {
+  const source = workbook('SOURCE-V4-123456789012345678901234', { schemaVersion: 4 });
+  const target = workbook('TARGET-V5-123456789012345678901234');
+  const weekly = source.sheets.find(x => x.state.name === 'Weekly_Reports');
+  const values = Array(weekly.state.headers.length).fill('');
+  const set = (field, value) => { values[weekly.state.headers.indexOf(field)] = value; };
+  set('Report_ID', 'WKR-V4');
+  set('Project_ID', 'PRJ-V4');
+  set('Reporting_Week', '2026-W51');
+  set('Reporting_Period', '2026-12-14 to 2026-12-20');
+  set('Overall_Planned_Progress', 55);
+  set('Overall_Actual_Progress', 48);
+  weekly.state.rows = [values];
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
+  assert.equal(result.report.sourceSchemaVersion, 4);
+  assert.equal(result.report.destinationSchemaVersion, 5);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V4_SOURCE_MAPPED_TO_V5'));
+  const weeklyPlan = result.plan.find(x => x.tab === 'Weekly_Reports');
+  const sourceFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_Source');
+  const asOfFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_As_Of');
+  assert.equal(weeklyPlan.rows[0][sourceFieldIndex], '');
+  assert.equal(weeklyPlan.rows[0][asOfFieldIndex], '');
+  assert.equal(weeklyPlan.rows[0][schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Overall_Actual_Progress')], 48);
 });
