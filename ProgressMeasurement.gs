@@ -151,14 +151,14 @@ function mapSchemaV2RowsToV3_(tabName, sourceHeaders, sourceRows, currentHeaders
 }
 
 function calculateProjectProgressSummaryFromProjection_(project, mainRows, activityRows, taskRows, projection) {
-  const mains = (mainRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  const mains = (mainRows || []).filter(function(row) { return !isTruthySheetFlag_(row.Is_Archived); });
   if (!mains.length) return { available: false, reason: 'NO_ACTIVE_MODULES', overallActual: null, overallPlanned: null, modules: {} };
   const mainWeightById = projection && projection.mainWeightById || {};
   const subWeightById = projection && projection.subWeightById || {};
   const subProgressById = projection && projection.subProgressById || {};
   const activityWeightById = projection && projection.activityWeightById || {};
   const activityProgressById = projection && projection.activityProgressById || {};
-  const activities = (activityRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  const activities = (activityRows || []).filter(function(row) { return !isTruthySheetFlag_(row.Is_Archived); });
   // Only validated parent-chain Tasks may own Activity progress or enter a Module roll-up.
   // Raw Task rows can include orphan/cross-parent records that reuse a valid Sub_WBS_ID.
   const validatedTasksBySubId = projection && projection.tasksBySubId || {};
