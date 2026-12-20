@@ -457,7 +457,7 @@ test('procurement status summary distinguishes unknown delivery status from dela
     delayedLogisticsCount: 2
   });
   const procurementApi = extractFunction(code, 'apiGetProcurementFinancialData');
-  assert.match(procurementApi, /deliveryStatusFieldAvailable:\\s*procurementStatusSummary\\.deliveryStatusFieldAvailable/,
+  assert.match(procurementApi, /deliveryStatusFieldAvailable:\s*procurementStatusSummary\.deliveryStatusFieldAvailable/,
     'Procurement API summary must expose the helper-derived field-availability flag');
   const legacyOnly = summarize([{ Logistics_Status: 'Delayed' }], ['Logistics_Status']);
   assert.equal(legacyOnly.deliveryStatusFieldAvailable, false);
