@@ -87,3 +87,12 @@ Operational actual quantities/progress, planned progress, status, timestamps, au
 The baseline snapshot itself contains only progress configuration, project schedule, Module/Activity/Task rows and active dependencies; it does not include the separate Financial_Monitoring, Risks, Issues, Team_Workload or Procurement_Logistics records. Those datasets are therefore outside this WP-SI04 progress/schedule baseline comparison, not silently omitted from a broader snapshot.
 
 Regression coverage now includes actual-only change exclusion, weight/parent/schedule/measurement/target/method/dependency/roll-up-basis changes, row-order normalization, unchanged recalculation, changed recalculation, initial baseline creation and malformed snapshot fail-closed behavior. Expanded exact-head CI is pending.
+
+
+## Expanded SI04-F13 regression verification — 2026-12-20
+
+Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
+- WP-SI01 Consolidated Source Regression: **270/270 passed**, 0 failed, 0 skipped — run `50571309424`.
+- WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
+
+Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
