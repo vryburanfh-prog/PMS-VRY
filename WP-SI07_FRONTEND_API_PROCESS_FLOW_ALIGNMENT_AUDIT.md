@@ -1041,3 +1041,63 @@ No F22–F26 implementation has been made; these five findings await owner dispo
 ### B16 disposition
 
 The response-consumer audit is progressing but is not complete. Nested row-property and conditional response matrices for all 71 APIs remain open, including the remaining 26 read models and mutation response branches. The exact schema-v7 form/header crosswalk also remains open. WP-SI07 stays ACTIVE / IN PROGRESS; WP-SI08 stays DEFERRED / NOT STARTED.
+
+## WP-SI07 B17 — Schema-v7 UI/API/header crosswalk (2026-12-20)
+
+### Source set and manifest totals
+
+Read the full current application source set on the active branch: Code.gs, Database.gs, DatabaseSchema.gs, DigestDispatchLedger.gs, ProgressMeasurement.gs, Security.gs, index.html and Presentation.html. The schema manifest defines **30 tabs / 462 ordered headers**. The 25 primary tabs match DB_CONFIG.TABS; the logical names Module, Activity, and Task are the actual configured sheet names for the user's Project → Module → Activity → Task hierarchy. Five optional ancillary tabs are Escalations, Escalation_Project_Links, PMO_Snapshots, Client_Presentations, and PMO_Digest_Dispatches.
+
+### 30-tab ownership and UI/API crosswalk
+
+| Schema tab | UI/API ownership | Crosswalk disposition |
+|---|---|---|
+| Users | User administration form; create/update/status APIs | Canonical profile fields map to User_ID, Email, Full_Name, Position, Department, Role_Name and Is_Active; project scope is normalized in Project_Assignments. |
+| Escalations | Escalation editor and scoped escalation APIs | Scope_Type is persisted; portfolio links are normalized separately. |
+| Escalation_Project_Links | Escalation backend | System-generated normalized project-link records; no separate user form. |
+| Auth_Credentials | User administration / authentication | Password-login credentials are generated and managed server-side; raw password is not a Users field. |
+| Auth_Sessions | Authentication/session lifecycle | System-generated and revoked by auth/security workflows. |
+| Client_Presentations | Client Presentation configuration form and generation API; rendered by Presentation.html | UI configuration is serialized to Selected_WBS_JSON / Custom_Prompt / Deck_JSON and published through a separate public presentation route; not a second dashboard app. |
+| Role_Permissions | Read-only role matrix in governance admin; seeded by source | No active dashboard mutation API/form for direct role-matrix editing. |
+| Project_Assignments | User administration project-scope selector and assignment synchronizer | Normalized assignment rows are authoritative for runtime scope; both Project_Role/Assigned_Role and legacy assignment timestamps are retained for compatibility. |
+| Audit_Logs | Security and mutation audit helpers | Server-generated; no user form. |
+| System_Settings | Controlled application settings and digest schedule configuration | Server-controlled key/value settings; only approved non-sensitive preferences are exposed to the browser. |
+| Projects | Project Register form and project APIs | Editable Project fields map to canonical headers; WBS hierarchy/progress policy fields are server-managed where applicable. |
+| Module | Module editor / Main WBS APIs | User-facing Module fields map to schema; system/legacy WBS metadata is preserved. |
+| Activity | Activity editor / Sub WBS APIs | User-facing Activity fields map to schema; no third WBS tier is used in the active hierarchy. |
+| Task | Task editor / Schedule APIs | Task form uses Activity_ID and parent Module/Activity IDs; dependency relation is normalized to Schedule_Dependencies. |
+| Schedule_Dependencies | Task dependency save/update APIs | System-normalized dependency records; no separate dependency form. |
+| Project_Baselines | Baseline capture/revision APIs | Server-generated snapshots; no direct edit form. |
+| Progress_Updates | Daily Progress Log form and review workflow | Form fields map to canonical log headers; Correction_Of_Log_ID is validated then embedded in Notes as a textual prefix, not stored in a dedicated column. |
+| Milestones | Project Controls registry form | B4 crosswalk confirms UI fields and requiredness map to schema. |
+| Deliverables | Project Controls registry form | B4 crosswalk confirms UI fields and requiredness map to schema. |
+| Permits | Project Controls registry form | B4 crosswalk confirms UI fields and requiredness map to schema. |
+| Risks | Project Controls registry form | B4 crosswalk confirms fields; Risk_Rating is server-derived, not an editable input. |
+| Issues | Project Controls registry form | B4 crosswalk confirms UI fields and requiredness map to schema. |
+| Repository_Links | Project Controls registry form | B4 crosswalk confirms UI-to-schema mapping. |
+| Weekly_Reports | Weekly Report form, correction/void lifecycle | B7 crosswalk confirms request fields and server snapshot/lifecycle mapping. |
+| Team_Workload | Team Workload assignment form and workload APIs | B5/B8 crosswalk maps assignment and resource roll-up fields. |
+| Approvals | Project Controls registry form | B4 crosswalk confirms UI fields and requiredness map to schema. |
+| Procurement_Logistics | Procurement form and Phase 10 storage adapter | B5 documents canonical/legacy aliases; unsupported nonblank fields fail closed and untouched legacy columns are preserved. |
+| Financial_Monitoring | Financial form and Phase 10 storage adapter | B5 documents canonical/legacy aliases and schema diagnostics. |
+| PMO_Snapshots | Snapshot capture form and idempotent snapshot API | UI Idempotency_Key maps to persisted Request_Key; server generates snapshot identity and metrics. |
+| PMO_Digest_Dispatches | Manual/scheduled digest dispatch and reconciliation | Durable server ledger; request/dispatch identity, delivery state and reconciliation are not user-editable rows. |
+
+### Confirmed compatibility and residual design notes
+
+- Users.Assigned_Project_IDs remains a legacy migration/backfill source in Database.gs; the migration imports it only when a user has no active normalized Project_Assignments. Runtime scope is derived from Project_Assignments, so this header must not be misclassified as an unused field.
+- Department_Or_Team and Role_ID are legacy aliases present in some user record objects, while the canonical Users headers are Department and Role_Name. The generic row writer persists the canonical header fields; the aliases are not additional Users schema columns.
+- The Progress Log form sends Correction_Of_Log_ID; the backend validates the referenced log and prefixes the identifier into Notes as [Correction of <id>]. This preserves a human-readable reference but is not a normalized foreign-key column.
+- A literal source scan across all eight application files found Task.Sub_Sub_WBS_ID only in the schema manifest and nowhere in server/UI source. The active hierarchy has no third WBS level. This is recorded as F27, a candidate excess header; no physical sheet values were inspected and no schema change is authorized by this finding.
+
+### New schema findings (pending owner disposition)
+
+#### SI07-F27 — Task schema contains an unconsumed third-level WBS header
+**Severity:** Low. Sub_Sub_WBS_ID appears in the schema-v7 Task header list but has no reader, writer, form field or renderer reference in any of the eight application source files. It conflicts with the active Project → Module → Activity → Task hierarchy as an apparent unused third-level legacy column. Recommendation: retain current header until the final live-sheet/data check confirms it is empty and no historical consumer exists; then propose removal in a separately approved schema version. Do not delete or reorder a live column as part of WP-SI07 source-only work.
+
+#### SI07-F28 — Progress Log correction reference is not a normalized schema field
+**Severity:** Low–Medium. The UI submits Correction_Of_Log_ID; the backend validates the referenced log but stores it only as a [Correction of <id>] prefix in Notes. Schema-v7 Progress_Updates has no Correction_Of_Log_ID header. Recommendation: owner to decide whether this intentional Notes-based provenance is sufficient or a normalized correction-reference column should be proposed for a later schema version. No header change is made in this audit.
+
+### B17 disposition
+
+The 30-tab ownership crosswalk is source-reconciled against current form/API ownership and existing B4–B11 evidence. This does not verify the live spreadsheet's actual header rows or data values. F27–F28 await owner disposition; F22–F26 also remain pending. No schema migration, live sheet inspection/write, deployment or operational acceptance occurred.

@@ -714,3 +714,49 @@ The frontend inventory is 75 direct call expressions / 71 distinct API methods: 
 | F26 — Legacy user-status handler accepts any resolved response | Medium | Active `handleToggleUserActive()` success callback ignores returned user; newer handler checks exact User_ID and Is_Active. | Require `success === true`, matching User_ID and requested Is_Active; refresh/inspect otherwise. |
 
 No F22–F26 source/test changes were made; they await owner disposition. This is a partial nested response crosswalk, not completion of all 71 methods. Exact schema-v7 UI form/header reconciliation and operational acceptance remain open.
+
+## 30. B17 — Schema-v7 30-tab ownership and form/header crosswalk (2026-12-20)
+
+Manifest: **30 tabs / 462 ordered headers**. All eight current application source files were read. The 25 primary tabs match DB_CONFIG.TABS; configured logical names for the execution hierarchy are Module, Activity, and Task. Five optional ancillary tabs are Escalations, Escalation_Project_Links, PMO_Snapshots, Client_Presentations, and PMO_Digest_Dispatches.
+
+| Tab | Active form / API owner | Header mapping disposition |
+|---|---|---|
+| Users | User administration | Canonical profile fields stored; Project scope normalized in Project_Assignments; legacy Assigned_Project_IDs retained for migration backfill. |
+| Escalations | Escalation editor | Scope_Type stored; project links in normalized link table. |
+| Escalation_Project_Links | Escalation backend | System-generated. |
+| Auth_Credentials | Authentication / user admin | Server-managed credential fields. |
+| Auth_Sessions | Authentication | Server-managed session lifecycle. |
+| Client_Presentations | Client Presentation generator / Presentation.html | Configuration, selected WBS JSON, deck JSON and public token stored by server. |
+| Role_Permissions | Governance read-only matrix / seeding | No active direct-edit form/API. |
+| Project_Assignments | User administration | Normalized project/user/role/status rows are runtime scope source. |
+| Audit_Logs | Audit helpers | Server-generated. |
+| System_Settings | Controlled settings / digest schedule | Server-controlled key/value configuration. |
+| Projects | Project Register | Project form mapped; calculated hierarchy/progress metadata is server-owned. |
+| Module | Module editor | Module form mapped; legacy WBS metadata preserved. |
+| Activity | Activity editor | Activity form mapped; legacy WBS metadata preserved. |
+| Task | Task editor / Gantt | Task form mapped; dependencies normalized to Schedule_Dependencies. |
+| Schedule_Dependencies | Task dependency APIs | Server-normalized records. |
+| Project_Baselines | Baseline capture | Server-generated immutable revisions. |
+| Progress_Updates | Progress Log form/review | Canonical log fields mapped; correction ID validated and embedded in Notes prefix, not a separate header. |
+| Milestones | Registry form | B4 confirmed zero absent UI fields; Risk_Rating exception does not apply. |
+| Deliverables | Registry form | B4 confirmed mapped. |
+| Permits | Registry form | B4 confirmed mapped. |
+| Risks | Registry form | B4 confirmed mapped; Risk_Rating derived by server. |
+| Issues | Registry form | B4 confirmed mapped. |
+| Repository_Links | Registry form | B4 confirmed mapped. |
+| Weekly_Reports | Weekly Report form/lifecycle | B7 confirmed request/snapshot/lifecycle mapping. |
+| Team_Workload | Workload form | B5/B8 confirmed assignment mapping. |
+| Approvals | Registry form | B4 confirmed mapped. |
+| Procurement_Logistics | Procurement form/Phase 10 adapter | B5 alias mapping and strict compatibility behavior documented. |
+| Financial_Monitoring | Financial form/Phase 10 adapter | B5 alias mapping and strict compatibility behavior documented. |
+| PMO_Snapshots | Snapshot capture API | UI Idempotency_Key maps to persisted Request_Key. |
+| PMO_Digest_Dispatches | Digest dispatch/reconciliation | Server-owned idempotent ledger. |
+
+### Exact semantic exceptions
+
+1. Users.Assigned_Project_IDs is a legacy migration/backfill field, not the runtime source of user scope. Database.gs imports it only when no active normalized Project_Assignments exist. It is therefore not an unused header.
+2. Department_Or_Team and Role_ID are compatibility aliases in user record objects; canonical Users columns are Department and Role_Name.
+3. Progress Log Correction_Of_Log_ID is validated by the API and embedded in Notes as [Correction of <id>]; no normalized column exists in schema v7.
+4. Task.Sub_Sub_WBS_ID is in the schema manifest but has no reference in the eight current application source files. F27 records it as a candidate excess header; no live data values were inspected and no removal is authorized.
+
+F27 (candidate excess Task header) and F28 (Notes-based correction reference vs normalized column) await owner disposition. This crosswalk does not authorize a live schema change. Actual Google Sheets header/data verification remains reserved for the final operational stage.

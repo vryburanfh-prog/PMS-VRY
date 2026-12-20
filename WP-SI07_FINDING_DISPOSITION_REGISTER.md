@@ -269,3 +269,12 @@ Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest 
 | F26 — Legacy user-status handler accepts any resolved response | Medium | Newly identified; awaiting owner disposition | Require success, exact User_ID and requested Is_Active state; otherwise refresh and inspect. |
 
 F22–F26 are source-level findings only. No implementation or test change has been made for these five findings. F14–F21 remain owner-approved and source-implemented; F18 endpoint field mapping is leaf Activity `rollupSummary` / Task quick-update `rollSummary`. WP-SI07 remains ACTIVE / IN PROGRESS pending owner disposition, remaining nested API response crosswalk, exact schema-v7 form/header crosswalk and source-level exit review.
+
+## 2026-12-20 — B17 schema-v7 findings F27–F28
+
+| Finding | Severity | Disposition | Required owner decision |
+|---|---|---|---|
+| F27 — Task schema includes unconsumed Sub_Sub_WBS_ID | Low | Newly identified; awaiting owner disposition | Retain for now; confirm no live values or historical consumer at final database audit, then decide whether to remove in a separately approved schema version. |
+| F28 — Progress Log correction reference is Notes-prefixed, not normalized | Low–Medium | Newly identified; awaiting owner disposition | Decide whether the existing validated Notes prefix is sufficient or whether a dedicated Correction_Of_Log_ID header should be proposed for a later schema version. |
+
+B17 reviewed all eight application source files and mapped the 30 schema-v7 tabs / 462 headers to active UI/API ownership. No live spreadsheet values or headers were read, and no schema change was made. F22–F28 remain pending owner disposition; WP-SI07 remains ACTIVE / IN PROGRESS.

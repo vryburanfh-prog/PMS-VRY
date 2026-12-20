@@ -4122,3 +4122,12 @@ Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest 
 - Added source-only findings F22–F26 for manual backup/template result confirmation, 29-vs-30 restore status wording, ignored Progress Log application outcome, incomplete restore success validation, and the legacy user-status success handler. These findings await owner disposition; no F22–F26 implementation has been made.
 - F18 correction/test commit: `b062780978fa0085d3d829ed076d07bb5ef14b62`; endpoint-bound regression assertion commit: `daaea99a2537764815893b69cc1ac83cfb834b7b`. Exact-head CI for the latest changes is pending.
 - WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED. No merge, deployment, live Sheets/Drive change, browser/runtime acceptance, trigger execution, email dispatch or paid service was used.
+
+## WP-SI07 continuation — B17 schema-v7 form/header crosswalk (2026-12-20)
+
+- Read all eight current application source files: Code.gs, Database.gs, DatabaseSchema.gs, DigestDispatchLedger.gs, ProgressMeasurement.gs, Security.gs, index.html and Presentation.html.
+- Confirmed schema v7 defines 30 tabs and 462 ordered headers; the 25 primary DB_CONFIG tabs use the logical names Module, Activity and Task for the Project → Module → Activity → Task hierarchy, plus five optional ancillary tabs.
+- Reconciled all 30 tabs to their UI/API ownership paths. Existing B4–B11 evidence covers the editable Project/WBS, registry, procurement/finance, progress/weekly, workload, escalation, snapshot, presentation, digest and database-transfer workflows; system-owned tables are classified separately.
+- Two schema design questions were recorded: Task.Sub_Sub_WBS_ID is present in the schema manifest but has no reference in any of the eight application source files (F27); Progress Log Correction_Of_Log_ID is accepted and validated by the form/API but persisted only as a [Correction of <Log_ID>] prefix in Notes, not as a normalized header (F28). No schema or live database changes were made.
+- Users.Assigned_Project_IDs is not an unused header: it is retained as a legacy migration/backfill source when no active Project_Assignments exist; current runtime assignments are normalized in Project_Assignments. Progress Log correction IDs are preserved in Notes as described, so this is a normalization decision rather than confirmed data loss.
+- F22–F28 await owner disposition. WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED. Operational validation remains reserved for the final user-led stage.
