@@ -1980,3 +1980,8 @@ The programme owner approved the three bounded SI06-F01/F02/F03 corrections. Imp
 ## 2026-12-20 — WP-SI06 F01–F03 regression verified
 
 The approved dispatcher, schema disclosure and template availability corrections are source/mock regression-verified. Dedicated API dispatcher, Database Schema, Composite Permission, WBS Leaf, Progress Reporting Security, WP-SI02 Source Integrity, Weekly Report Contract, Weekly Report Mutation Recovery and Progress Log Lifecycle Actions checks passed. The WP-SI02 rerun passed after updating its stale schema-v2 disclosure assertion. See Section 12.5 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Operational acceptance remains outstanding.
+
+
+## 2026-12-20 — WP-SI06 financial/procurement audit update
+
+The financial/procurement source trace confirms legacy schema compatibility is fail-closed and the UI clearly disables create/edit where canonical form fields cannot be persisted safely. A new audit-only finding SI06-F04 records a missing `deliveryStatusFieldAvailable` property in the Procurement/Financial API response, which can suppress the open-delivery KPI for physical layouts that contain Delivery_Status. Proposed bounded correction is pending owner approval. See Section 13 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
