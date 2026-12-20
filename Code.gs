@@ -8278,6 +8278,8 @@ function readPhase19RowsSafe_() {
     var sheet = ss.getSheetByName(tabName);
     // These lazy ancillary tabs may legitimately not exist before first use.
     if (!sheet) return [];
+    // Apply the non-destructive v6-to-v7 trailing-column migration before reading.
+    sheet = ensurePhase19Sheet_();
     assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, tabName);
     if (sheet.getLastRow() < 2) return [];
     return getTableRecords_(tabName).map(function(r) {
@@ -8443,8 +8445,7 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
   var ctx = assertPermission_('Projects', 'edit', targetPid || null);
   assertPhase19PortfolioSnapshotScope_(targetPid, ctx);
 
-  // Validate source metrics and the exact ancillary schema before any snapshot write.
-  var metrics = computePhase19CurrentMetrics_(targetPid);
+  // Ensure the v7 ancillary contract before looking up an idempotency key.
   var sheet = ensurePhase19Sheet_();
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
   assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, resolvePhase19TabName_());
@@ -8478,6 +8479,10 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
       return apiGetSnapshotsAndTemplatesData(activeProjectId);
     }
   }
+
+  // Calculate source metrics only for a genuinely new request. A same-key retry
+  // must return the original snapshot even if downstream source data has changed.
+  var metrics = computePhase19CurrentMetrics_(targetPid);
 
   var now = new Date();
   var tz = Session.getScriptTimeZone() || 'UTC';
