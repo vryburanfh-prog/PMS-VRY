@@ -484,7 +484,7 @@ test('B40: Project Overview response summary fields align with overview renderer
   const chart = extractFunction(html, 'updateProjectMainWbsChart_');
   [
     /project:\s*\{/, /mainWbs:/, /subWbs:/, /activities:/,
-    /deliverables:/, /risks:/, /issues:/, /milestones:/,
+    /deliverables:/, /risks:/, /issues:/, /milestoneSummary:/,
     /weeklyNarratives:/, /currentReportingWeek:/, /milestoneSummary:/,
     /progressSummary:/, /orphanTaskCount:/, /orphanTasks:/
   ].forEach(pattern => assert.match(api, pattern));
