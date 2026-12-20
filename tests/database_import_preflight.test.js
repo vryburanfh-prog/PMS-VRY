@@ -84,7 +84,7 @@ function workbook(id, opts = {}) {
     Progress_Updates: ['Evidence_Reference'],
     Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']
   };
-  const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'] };
+  const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'] };
   const sheets = tabs.filter(n => n !== opts.omit).map(name => {
     const currentHeaders = schema.tabs.find(x => x.name === name).headers;
     const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : (opts.schemaVersion === 3 ? (v3Additions[name] || []) : []);
