@@ -8273,14 +8273,32 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
 
 function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
   var p = payload || {};
-  var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  assertPrivilegedManagementRole_(targetPid || null);
-  var ctx = assertPermission_('Projects', 'edit', targetPid || null);
+  var scopeType = String(p.Scope_Type || '').trim().toUpperCase();
+  var requestedPid = String(p.Project_ID || '').trim();
+  if (!scopeType) scopeType = requestedPid === 'PORTFOLIO' ? 'PORTFOLIO' : 'PROJECT';
+  if (scopeType !== 'PROJECT' && scopeType !== 'PORTFOLIO') throw new Error('Unsupported escalation Scope_Type.');
+  var targetPid = scopeType === 'PORTFOLIO' ? '' : String(requestedPid || activeProjectId || '').trim();
+  if (targetPid === 'PORTFOLIO') {
+    scopeType = 'PORTFOLIO';
+    targetPid = '';
+  }
+  var ctx = assertPrivilegedManagementRole_(targetPid || null);
+  if (scopeType === 'PORTFOLIO') {
+    assertPortfolioEscalationAuthority_(ctx);
+  } else {
+    if (!targetPid) throw new Error('Project_ID is required for a project escalation.');
+    ctx = assertPermission_('Projects', 'edit', targetPid);
+  }
 
   var title = String(p.Title || '').trim();
   if (!title) throw new Error('Escalation title is required.');
+  var linkedProjectIds = scopeType === 'PORTFOLIO'
+    ? normalizeEscalationProjectIds_(p.Linked_Project_IDs)
+    : [];
+  if (scopeType === 'PORTFOLIO') validateEscalationProjectLinks_(linkedProjectIds);
 
   var sheet = ensurePhase18Sheet_();
+  var linksSheet = ensurePhase18LinksSheet_();
   var tabName = resolvePhase18TabName_();
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
   var colIdx = {};
@@ -8303,15 +8321,20 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
     }
   }
   if (existingRowIndex > 0) {
+    var existingScope = String(existingRowValues[colIdx.Scope_Type - 1] || '').trim().toUpperCase();
+    if (!existingScope) existingScope = String(existingRowValues[colIdx.Project_ID - 1] || '').trim() === 'PORTFOLIO' ? 'PORTFOLIO' : 'PROJECT';
+    if (existingScope !== scopeType) throw new Error('Escalation scope type cannot be changed after creation.');
     var existingProjectId = String(existingRowValues[colIdx.Project_ID - 1] || '').trim();
-    if (existingProjectId !== (targetPid || 'PORTFOLIO')) {
+    if (scopeType === 'PROJECT' && existingProjectId !== targetPid) {
       throw new Error('Escalation does not belong to the selected Project scope.');
     }
+    if (scopeType === 'PORTFOLIO') assertPortfolioEscalationAuthority_(ctx);
   }
 
   var record = {
     Escalation_ID: escId || ('ESC-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd-HHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
-    Project_ID: targetPid || 'PORTFOLIO',
+    Project_ID: scopeType === 'PORTFOLIO' ? '' : targetPid,
+    Scope_Type: scopeType,
     Source_Type: String(p.Source_Type || 'MANUAL').trim().toUpperCase(),
     Severity: String(p.Severity || 'HIGH').trim().toUpperCase(),
     Title: title,
@@ -8320,7 +8343,8 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
     Notes: String(p.Notes || '').trim(),
     Created_By: actor,
     Created_At: nowIso,
-    Updated_At: nowIso
+    Updated_At: nowIso,
+    Linked_Project_IDs: linkedProjectIds.slice()
   };
   if (existingRowValues) {
     record.Created_By = existingRowValues[colIdx.Created_By - 1] || actor;
@@ -8328,16 +8352,16 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
   }
   var rowValues = headers.map(function(h) { return record[h] !== undefined ? record[h] : ''; });
 
-  var writeCompleted = false;
-  var writeRowIndex = existingRowIndex;
+  var previousLinks = [];
+  var linksReplaced = false;
   try {
     if (existingRowIndex > 0) {
       sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([rowValues]);
     } else {
       sheet.appendRow(rowValues);
-      writeRowIndex = sheet.getLastRow();
     }
-    writeCompleted = true;
+    previousLinks = replacePhase18Links_(record.Escalation_ID, linkedProjectIds, actor, nowIso);
+    linksReplaced = true;
     writeAuditLog_(
       ctx,
       existingRowIndex > 0 ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
@@ -8345,10 +8369,11 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
       record.Escalation_ID,
       existingRowValues ? existingRowValues : null,
       record,
-      (existingRowIndex > 0 ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
+      (existingRowIndex > 0 ? 'Updated' : 'Created') + ' ' + scopeType.toLowerCase() +
+        ' escalation ' + record.Escalation_ID
     );
   } catch (writeError) {
-    var rollbackCompleted = false;
+    var rollbackCompleted = true;
     try {
       if (existingRowIndex > 0 && existingRowValues) {
         sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([existingRowValues]);
@@ -8364,11 +8389,14 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
           }
         }
       }
-      rollbackCompleted = true;
-    } catch (rollbackError) {}
+    } catch (parentRollbackError) { rollbackCompleted = false; }
+    try {
+      if (linksReplaced) restorePhase18Links_(record.Escalation_ID, previousLinks);
+      else if (previousLinks.length) restorePhase18Links_(record.Escalation_ID, previousLinks);
+    } catch (linkRollbackError) { rollbackCompleted = false; }
     throw new Error((rollbackCompleted ? 'WRITE_ROLLED_BACK' : 'UNKNOWN_DO_NOT_RETRY') +
       ': Escalation save/audit did not complete cleanly. Record ' + record.Escalation_ID +
-      '. Inspect the sheet and audit history before retrying. ' + String(writeError && writeError.message || writeError));
+      '. Inspect the parent record, project links and audit history before retrying. ' + String(writeError && writeError.message || writeError));
   }
 
   try {
