@@ -105,7 +105,7 @@ function workbook(id, opts = {}) {
 }
 
 function getPreflight(source, target) {
-  return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
+  return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema, isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) })(source, target);
 }
 
 test('read-only full-restore preflight covers all 30 application tabs / 462 headers and blocks missing coverage', () => {
