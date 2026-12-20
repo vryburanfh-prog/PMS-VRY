@@ -1815,3 +1815,12 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - Manual exact-100% and legacy fallback rules remain distinct.
 - Added deterministic coverage for no active Modules, empty Module, and all three technical zero-denominator levels.
 - Test commit: `30926586c25228d737102d23a4bd4af3b5827a96`; Actions verification pending.
+
+
+## WP-SI04 verification checkpoint — SI04-F08 CI pass (2026-12-20)
+
+- Exact test checkout: `30926586c25228d737102d23a4bd4af3b5827a96`.
+- WBS Consumer Parity Regression run `50566342650`: **131/131 passed**.
+- WP-SI01 Consolidated Source Regression run `50566342598`: **261/261 passed**.
+- Empty Project, empty Module and technical zero-denominator regression cases are included.
+- No Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance is claimed.
