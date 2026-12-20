@@ -3501,3 +3501,13 @@ Operational Apps Script runtime, browser, live Sheets/Drive, identity/role and p
 - Identified one unresolved governance distinction: reparent-only Activity/Task moves are audited and recalculated but do not automatically create a baseline revision. Decide whether these are administrative reclassifications or approved WBS baseline restructurings before changing permissions or capture behavior.
 - Existing explicit weighted recalculation creates a baseline checkpoint even if the method is unchanged; retain pending revision-policy review.
 - No source permission, schema, or baseline behavior changed in this audit increment.
+
+
+## Session handoff — WP-SI04 SI04-F11 EVM boundary
+
+- Audited Financial Monitoring: current metrics are Budget_Amount, Committed_Amount, Actual_Spend, budget variance and burn percentage.
+- Confirmed no cost-loaded time-phased performance baseline or monetary PV/EV/AC series and no SPI/CPI/EAC/ETC/VAC/TCPI calculations.
+- Renamed the Project Overview metric to **Earned Project Weight** and clarified it is weighted WBS accomplishment, not monetary EV.
+- Recommended a separate EVM work package after WBS/cost-account mapping, time-phased budget, status date, actual-cost quality, baseline revision and EV earning rules are agreed.
+- No EVM formula or financial schema change made in WP-SI04.
+- UI/consumer regression commit `7bcd3081b943f0b15ce5b446b8704342d0a4cf8d`: WBS Consumer 133/133 and consolidated 263/263 passed.
