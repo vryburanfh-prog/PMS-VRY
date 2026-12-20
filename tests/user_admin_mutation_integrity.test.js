@@ -218,7 +218,11 @@ test('User-admin mutation stages identify completed and failed writes and journa
 test('Validation failures before the first write remain ordinary errors, not partial outcomes', () => {
   const failure = loadFunction('userAdminMutationFailureResult_');
   const mutation = loadFunction('createUserAdminMutationContext_')('UPDATE_USER', 'USR-42');
-  assert.throws(() => failure(mutation, new Error('invalid email'), null), /invalid email/);
+  const result = failure(mutation, new Error('invalid email'));
+  assert.equal(result.success, false);
+  assert.equal(result.partialFailure, false);
+  assert.equal(result.outcome, 'rejected');
+  assert.match(result.error, /invalid email/);
 });
 
 test('All five locked user-admin mutations track write stages and convert post-write errors to uncertain results', () => {

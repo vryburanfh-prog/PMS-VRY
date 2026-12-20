@@ -206,7 +206,7 @@ function runUserAdminMutationStep_(mutation, stageName, callback) {
   const result = callback(); mutation.completedStages.push(mutation.currentStage); mutation.currentStage = ''; return result;
 }
 function userAdminMutationFailureResult_(mutation, error) {
-  if (!mutation || !mutation.writeAttempted) throw error;
+  if (!mutation || !mutation.writeAttempted) return { success: false, partialFailure: false, outcome: 'rejected', error: String(error && error.message || error || 'Operation was rejected before writes began') };
   let journaled = false;
   const details = { Operation: mutation.operation, User_ID: mutation.userId, Completed_Stages: mutation.completedStages.slice(), Failed_Stage: mutation.currentStage || 'Unknown stage', Outcome: 'UNCERTAIN' };
   try { writeAuditLog_(mutation.actorContext, 'USER_ADMIN_PARTIAL_FAILURE', 'Users_Admin', mutation.userId || mutation.operation, null, details, 'A multi-step user-administration operation failed after writes began. Inspect target records before retrying.'); journaled = true; } catch (auditError) { journaled = false; }
@@ -263,7 +263,7 @@ function apiCreateUserLocked_(userPayload, mutation) {
   }
 
   if (wantsPasswordLogin) {
-    ensureHybridAuthTables_();
+    runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
     const existingCredentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
     if (existingCredentials.some(r => String(r.Username || '').trim().toLowerCase() === username)) throw new Error('Username is already registered.');
   }
@@ -314,7 +314,7 @@ function apiUpdateUser(userId, payload) {
 function apiUpdateUserLocked_(userId, payload, mutation) {
   const ctx = assertAdministrator_();
   mutation.actorContext = ctx;
-  ensureHybridAuthTables_();
+  runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
   if (!userId) throw new Error('User_ID is required.');
   payload = payload || {};
   const existing = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
