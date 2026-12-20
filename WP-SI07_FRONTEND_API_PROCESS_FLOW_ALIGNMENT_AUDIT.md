@@ -830,3 +830,8 @@ The authoritative matrix is `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.m
 ### Field-level contract matrix tranche B3 — 2026-12-20
 
 The authoritative `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` now includes exact top-level response properties for Project Register, Portfolio, Project Overview, Gantt/Baselines, Escalations and Executive Dashboard, plus the actual `PMS_SERVER_RUN` / `apiDispatch` authentication and failure propagation contract. There is no universal JSON error envelope: server exceptions propagate through Apps Script failure handlers; successful response shapes remain method-specific. Remaining exit work is the complete form-to-canonical-header crosswalk, selected mutation nested response checks, and final exact-head regression reconciliation. No source code change is made by this tranche.
+
+
+### F05 follow-through — snapshot and escalation identity confirmation (2026-12-20)
+
+B8 review found that snapshot capture and escalation upsert returned refreshed collection envelopes without a direct mutation identity. This remaining F05 gap is now closed at source level: APIs add typed mutation metadata, and UI handlers require matching Snapshot_ID/Request_Key/Project scope or Escalation_ID/scope/status/linked-project set in the refreshed collection before confirming the action. API Dispatcher Regression passed 51/51 (run 50630124483); focused Progress Log and Weekly Report suites passed 8/8, 8/8, 21/21 and 11/11 on runs 50630124491, 50630129079, 50630129035 and 50630129050. Current Code.gs, index.html and the two focused test files are byte-identical to tested source/test head fd28927658728e2475eb066c72e0e0ae59c51fba. Operational runtime/browser/live-data validation remains outstanding.
