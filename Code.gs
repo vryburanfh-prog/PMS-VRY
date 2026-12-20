@@ -617,6 +617,8 @@ function apiGetProjectOverviewData(projectId) {
         Planned_Progress: effectivePlanned,
         Reported_Snapshot_Actual_Progress: r ? r.Overall_Actual_Progress : null,
         Reported_Snapshot_Planned_Progress: r ? r.Overall_Planned_Progress : null,
+        Report_Snapshot_Source: r ? String(r.Snapshot_Source || '') : '',
+        Report_Snapshot_As_Of: r ? String(r.Snapshot_As_Of || '') : '',
         Report_Snapshot_Submission_Date: r ? (r.Submission_Date || r.Created_At || '') : '',
         Assigned_Weight: mainAssignedShare(w),
         Earned_Weight: mainAssignedShare(w) * effectiveActual / 100,
