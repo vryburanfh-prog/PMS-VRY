@@ -472,6 +472,42 @@ The current Project Register and WBS editor submit handlers were traced to their
 | Schema-v7 migration | Exact confirmation phrase `MIGRATE SCHEMA V7`; explicit action only in Database Transfer UI. | UI shows completion or instructs inspection of journal/backup; does not offer blind retry on failure. | Administrator-only, v6 header preflight, verified full backup, persistent operation journal, then schema changes. |
 | Start Fresh | Exact phrase `START FRESH` plus final confirmation. | Displays reset outcome, row count, affected tabs, optional tabs absent and backup URL. | Administrator-only, full backup first, clears only approved operational tabs and preserves protected identity/system/audit data. |
 
-**Response-contract observation:** snapshot and escalation UI callers validate their refreshed list envelopes rather than a returned single-record identity because their server APIs return the refreshed collection. Digest, presentation, restore and Start Fresh use stronger operation identity/status/backup fields. This is the current designed response shape; no response API was changed in this audit.
+**Response-contract observation:** the original snapshot and escalation UI callers validated only refreshed list envelopes, which did not prove the exact mutation identity. This gap was closed in tranche B9 with additive mutation metadata and identity-bound frontend validation.
 
-**Remaining verification:** ensure refreshed snapshot/escalation collections visibly contain the exact operation identity before the UI clears pending state; source server behavior does return the refreshed collection after append/update. Browser-level rendering and real Apps Script persistence remain unverified.
+**Remaining verification:** browser-level rendering and real Apps Script persistence remain unverified. Source-level identity checks now require exact mutation metadata and matching refreshed records for newly captured snapshots and escalation mutations.
+
+
+## 22. Identity-bound snapshot and escalation mutation responses — tranche B9 (2026-12-20)
+
+The B8 review identified that snapshot and escalation APIs returned refreshed collections but did not include a direct mutation identity. Their UI callbacks therefore could accept a successful collection envelope without proving which record had just been written. This was a remaining F05 positive-success/identity confirmation gap.
+
+### Server response additions (backward-compatible)
+
+- `apiCapturePmoSnapshot` still returns the existing `success`, `activeProjectId`, `current` and `snapshots` properties, and now adds:
+  - `mutation.success`
+  - `mutation.status`: `CAPTURED` or `ALREADY_CAPTURED`
+  - `mutation.snapshotId`
+  - `mutation.requestKey` (exact raw key)
+  - `mutation.projectId` (explicit Project ID or `PORTFOLIO`)
+- `apiUpsertEscalationItem` still returns the refreshed escalation collection and now adds:
+  - `mutation.success`
+  - `mutation.status`: `CREATED` or `UPDATED`
+  - `mutation.escalationId`
+  - `mutation.scopeType`
+  - `mutation.projectId`
+  - `mutation.linkedProjectIds[]`
+
+### Frontend confirmation changes
+
+- Snapshot UI now requires the mutation metadata to match the exact pending Request_Key and Project/Portfolio scope. For a new `CAPTURED` result, the refreshed collection must contain the matching Snapshot_ID, Request_Key and scope before the UI clears the pending key. A valid `ALREADY_CAPTURED` replay may be accepted even if its older snapshot is outside the latest-30 display window.
+- Escalation save and resolve UI now require the mutation ID, scope, Project ID, expected status and linked-project set to match a record in the refreshed collection before rendering the result.
+- Existing response properties remain unchanged; metadata is additive. No live database action was performed.
+
+### Focused tests
+
+- API Dispatcher Contract Regression: **51/51 passed**, push run 50630124483, exact tested source/test head `fd28927658728e2475eb066c72e0e0ae59c51fba`.
+- Progress Log Lifecycle Governance: **8/8 passed**, push run 50630124491 and pull-request run 50630129079.
+- Weekly Report Contract: **21/21 passed**, pull-request run 50630129035.
+- Weekly Report Mutation Recovery: **11/11 passed**, pull-request run 50630129050.
+
+The identity-bound mutation response change is source/mock tested. Browser interaction, Apps Script runtime, live Sheets, real portfolio visibility and multi-user concurrency remain operational residual risks.
