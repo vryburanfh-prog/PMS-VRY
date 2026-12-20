@@ -535,3 +535,11 @@ test('B41: Team Workload response fields align with assignment, resource-rollup 
   assert.match(renderer, /st\.mainWbs\.map/);
   assert.match(renderer, /st\.subWbs\.map/);
 });
+
+test('F50: Project Controls Registry API strips internal sheet row indexes from records', () => {
+  const api = extractFunction(code, 'apiGetProjectControlRegistry');
+  assert.match(api, /const copy = Object\.assign\(\{\}, r\)/);
+  assert.match(api, /delete copy\._rowIndex/);
+  assert.match(api, /records: records/);
+  assert.equal((html.match(/_rowIndex/g) || []).length, 0);
+});
