@@ -497,3 +497,16 @@ F05 is resolved at source level. F06/F15 remain open: edits still replace `Submi
 **Compatibility:** no database headers, schema migration, historical-row rewrite, report-retention policy or reporting-calendar policy changed. Existing records remain readable. Legacy rows with no submitter remain blank rather than being falsely attributed to the next editor.
 
 **Validation:** source changes committed on the existing branch. Exact-head CI is being checked; do not infer a pass from earlier runs. No live Sheets/Drive mutation, Apps Script runtime/browser acceptance, deployment, merge or paid service.
+
+
+### Exact regression verification — SI05-F06/F15
+
+The Weekly Report Contract Regression ran on the combined implementation/test branch checkout `1105dce3f4d2ca8d5beeaa773f4e26df415a8f0c`: **9/9 passed, 0 failed, 0 skipped**, GitHub Actions run **50574651991**. The new tests passed for:
+- original submitter and submission timestamp preservation on edit;
+- editor identity retained through the existing UPDATE_WEEKLY_REPORT audit event;
+- latest report selection by original submission chronology; and
+- stable Report_ID tie-break for equal or missing timestamps.
+
+The same push-triggered regression batch completed successfully for the affected/existing workflows, including Weekly Report Mutation Recovery (**run 50574651948**), WP-SI01 Consolidated (**50574651953**), WBS Consumer Parity (**50574651978**), WP-SI02 Source Integrity (**50574651926**), WP-SI03 Progress Measurement (**50574651932**), Database Schema (**50574651936**), Database Import (**50574652158**), Dependency/Archive Recovery (**50574652128**), WBS Leaf (**50574652023**), Composite Permission (**50574651927**), Progress Log Lifecycle (**50574651935**) and Project Progress/Client Presentation Security (**50574651987**). All 13 reported workflow runs completed successfully.
+
+The CI checkout included the Code.gs implementation and new regression tests. Subsequent commits `744c8436cef061ea077c3f792548999ead97bf0f`, `6db733a4c55929e673d88ab30d153e3e6f43218b` and `6f2d68cadb9135e5be771dee91d791f99e838817` are documentation/comment-only follow-ups. These checks are Node source/mock regressions, not Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
