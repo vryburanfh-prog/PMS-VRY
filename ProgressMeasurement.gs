@@ -138,6 +138,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
   const activityProgressById = projection && projection.activityProgressById || {};
   const activities = (activityRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
   const tasks = (taskRows || []).filter(function(row) { return String(row.Is_Archived || '').toUpperCase() !== 'TRUE'; });
+  const normalizePercent = function(value) { return Math.min(100, Math.max(0, Number(value) || 0)); };
   const moduleSummary = {};
   const activitySummary = {};
   let projectActualEarned = 0;
@@ -172,7 +173,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
           const taskId = String(task.Activity_ID || '').trim();
           const taskWeight = Number(activityWeightById[taskId] || 0);
           const taskActual = Number(activityProgressById[taskId] || 0);
-          const taskPlanned = Number(task.Planned_Progress) || 0;
+          const taskPlanned = normalizePercent(task.Planned_Progress);
           taskWeightTotal += taskWeight;
           activityActualEarned += taskWeight * taskActual / 100;
           activityPlannedEarned += taskWeight * taskPlanned / 100;
@@ -185,7 +186,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       } else {
         const actual = subProgressById[activityId] === undefined
           ? (Number(activity.Actual_Progress) || 0) : Number(subProgressById[activityId]);
-        const planned = Number(activity.Planned_Progress) || 0;
+        const planned = normalizePercent(activity.Planned_Progress);
         activitySummary[activityId] = { actual: Number(actual.toFixed(2)), planned: Number(planned.toFixed(2)) };
         actualEarned += activityWeight * actual / 100;
         plannedEarned += activityWeight * planned / 100;
@@ -196,7 +197,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       const taskId = String(task.Activity_ID || '').trim();
       const taskWeight = Number(activityWeightById[taskId] || 0);
       const actual = Number(activityProgressById[taskId] || 0);
-      const planned = Number(task.Planned_Progress) || 0;
+      const planned = normalizePercent(task.Planned_Progress);
       actualEarned += taskWeight * actual / 100;
       plannedEarned += taskWeight * planned / 100;
     });
