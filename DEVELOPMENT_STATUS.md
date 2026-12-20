@@ -3511,3 +3511,28 @@ Operational Apps Script runtime, browser, live Sheets/Drive, identity/role and p
 - Recommended a separate EVM work package after WBS/cost-account mapping, time-phased budget, status date, actual-cost quality, baseline revision and EV earning rules are agreed.
 - No EVM formula or financial schema change made in WP-SI04.
 - UI/consumer regression commit `7bcd3081b943f0b15ce5b446b8704342d0a4cf8d`: WBS Consumer 133/133 and consolidated 263/263 passed.
+
+
+## Session handoff — WP-SI04 SI04-F10 approved reparent governance (2026-12-20)
+
+**Owner decision:** approved mandatory WBS_Schedule approval and baseline revision for structural parent changes.
+
+### Implemented
+- apiSaveSubWbsLocked_: detects Activity-to-Module reparenting, checks WBS_Schedule approval before persistent mutation, then captures a baseline revision after successful Project roll-up.
+- apiSaveActivityLocked_: detects Task Module/Activity parent changes, checks the same approval before mutation, then captures a baseline revision after successful Project roll-up.
+- Existing child-reference synchronization, compensation, audit and uncertain-outcome handling remain in place.
+- Combined reparent + manual weight changes retain the existing approved-recalculation deferral; the response does not falsely claim a baseline revision was captured.
+- Governance rule and implementation details recorded in WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
+
+### Exact-head verification
+Tested source checkout: a35729cc69b28babf4f7c8cb7f549dddaa0b7639.
+- WBS Consumer Parity Regression run 50568317691: **135/135 passed, 0 failed, 0 skipped**.
+- WP-SI01 Consolidated Source Regression run 50568317653: **265/265 passed, 0 failed, 0 skipped**.
+- Both runs are zero-cost GitHub Actions Node source/mock tests.
+
+### Controls and residual limitations
+- PR #109 remains Draft and unmerged. main is unchanged.
+- No deployment, Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance was performed.
+- No live data mutation, paid service, destructive test or live trigger/email was performed.
+- Baseline capture failure remains a separately reported uncertain outcome requiring reconciliation; it does not silently roll back the approved structural save.
+- SI04-F10 is implemented at source level; full WP-SI04 exit review is not yet complete.
