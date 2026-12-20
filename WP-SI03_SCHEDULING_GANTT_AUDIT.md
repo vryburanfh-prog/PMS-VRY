@@ -352,3 +352,17 @@ No live migration, baseline capture, spreadsheet restore or Apps Script runtime 
 These corrections preserve stored raw values and change only read/report projections. No live data was modified.
 
 **Current consumer evidence:** WBS Leaf 98/98, WBS Consumer Parity 108/108, Project Progress/Client Presentation Security 36/36, WP-SI01 Consolidated 238/238, WP-SI02 Source Integrity 129/129, WP-SI03 Progress Measurement 11/11, Database Schema 49/49, Database Import/Restore 17/17, Composite Permission 16/16, Dependency/Archive 9/9 and Weekly Report 7/7 all passed on the source/test checkpoints recorded in ROADMAP.md. WP-SI03 is still In Progress because the schedule-rule items G01–G10 and G12–G17 need final business-rule reconciliation and formal exit review.
+
+
+## 8.16 Schedule forecast corrections — SI03-G01–G03 (2026-12-20)
+
+**Decision:** retain a strict distinction between the approved baseline and the current forecast. A blank forecast is an unknown/not-yet-maintained estimate; it is not equivalent to the baseline and must not be silently populated from it.
+
+- **G01 — corrected:** Task create/update now persists Forecast_Start_Date and Forecast_Finish_Date independently. Empty forecast inputs remain empty. Existing rows are not bulk-rewritten because previously copied baseline values may have been intentional and their original intent cannot be reconstructed.
+- **G02 — corrected:** Gantt quick edit no longer pre-populates a blank Forecast_Finish_Date from Baseline_Finish_Date. The displayed field is sourced from the stored forecast only.
+- **G03 — corrected:** Task Add/Edit and Gantt quick edit now expose Forecast_Start_Date as well as Forecast_Finish_Date. Both fields use the existing schema and API contract; no new header or migration was required.
+- The Gantt timeline's Actual → Forecast → Baseline date fallback remains a read-only visual placement fallback. It does not persist a forecast value.
+- Regression added to `tests/wbs_consumer_parity.test.js`. WBS Consumer Parity workflow run **50562151240** passed **109/109**; WP-SI01 Consolidated Source Regression run **50562151251** passed **239/239** on the same tested checkout `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
+- Source commit: `c8bbde48868b67e7ae2844277704b2a5aadfc59d`; UI commit: `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b`; regression commit: `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
+- Verification is dependency-free Node source/mock regression only. No Apps Script runtime, browser, live Sheet, identity/role, deployment or production acceptance was performed.
+- **Disposition:** G01–G03 corrected at source level and CI-verified. G04–G10 and G12–G17 remain open; WP-SI03 remains In Progress and WP-SI04 remains blocked.
