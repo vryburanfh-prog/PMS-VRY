@@ -448,3 +448,11 @@ test('F46: Gantt progress and earned-weight indicators preserve unavailable valu
   assert.match(formatter, /value === null \|\| value === undefined \|\| value === ''/);
   assert.match(formatter, /Number\.isFinite\(numeric\)/);
 });
+
+test('F47: Progress Log form does not prefill unavailable Task progress as zero', () => {
+  const handler = extractFunction(html, 'onLogActivityChange');
+  assert.match(handler, /hasCurrentProgress = act\.actualPct !== null && act\.actualPct !== undefined && act\.actualPct !== ''/);
+  assert.match(handler, /progressInput\.value = act\.actualPct/);
+  assert.match(handler, /Current progress is unavailable; do not assume 0%/);
+  assert.doesNotMatch(handler, /act\.actualPct \|\| 0/);
+});
