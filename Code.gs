@@ -5088,12 +5088,12 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   const defaultActual = progressSummary.available ? progressSummary.overallActual : null;
 
   const requestedSnapshotSource = String(payload.Snapshot_Source || '').trim().toUpperCase();
-  const preserveUnknownLegacySnapshot = isUpdate &&
-    requestedSnapshotSource === 'UNCLASSIFIED_LEGACY' &&
-    !String(existing.Snapshot_Source || '').trim();
+  const existingSnapshotSource = String(existing && existing.Snapshot_Source || '').trim().toUpperCase();
+  const preserveUnknownLegacySnapshot = isUpdate && !existingSnapshotSource &&
+    (!requestedSnapshotSource || requestedSnapshotSource === 'UNCLASSIFIED_LEGACY');
   const snapshotSource = preserveUnknownLegacySnapshot
     ? ''
-    : normalizeWeeklyReportSnapshotSource_(requestedSnapshotSource || (isUpdate ? existing.Snapshot_Source : 'SYSTEM_WBS'));
+    : normalizeWeeklyReportSnapshotSource_(requestedSnapshotSource || existingSnapshotSource || 'SYSTEM_WBS');
   const plannedPct = snapshotSource === 'SYSTEM_WBS'
     ? (defaultPlanned === null ? NaN : defaultPlanned)
     : snapshotSource === 'USER_ATTESTED'
