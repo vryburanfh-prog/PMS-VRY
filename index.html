@@ -9599,8 +9599,8 @@ function canManageProject_() {
       if (password.length < 12) return alert('Password must be at least 12 characters.');
       if (!confirm('Reset this user password and revoke all existing sessions?')) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!res || res.success !== true) {
-          alert((res && res.error) || 'The server did not confirm the password reset. Do not share the temporary password until the reset is confirmed.');
+        if (!res || res.success !== true || String(res.userId || '') !== String(userId)) {
+          alert((res && res.error) || 'The server did not confirm the password reset for this User ID. Do not share the temporary password until the reset is confirmed.');
           return;
         }
         alert('Password reset successfully. Share the temporary password with the user through a secure channel.');
