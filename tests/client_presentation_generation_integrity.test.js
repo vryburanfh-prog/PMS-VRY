@@ -45,7 +45,7 @@ test('Client Presentation uses effective WBS progress for OVERALL, WBS and CUSTO
   assert.match(body, /const effectiveMainWbs = activeMainWbs\.map/);
   assert.match(body, /const effectiveSubWbs = activeSubWbs\.map/);
   assert.match(body, /const effectiveActivities = activeTasks\.map/);
-  assert.match(body, /actualPct: progressSummary\.modules\[String\(m\.Main_WBS_ID \|\| ''\)\.trim\(\)\] \? progressSummary\.modules\[String\(m\.Main_WBS_ID \|\| ''\)\.trim\(\)\]\.actual/);
+  assert.match(body, /actualPct: progressSummary\.available && progressSummary\.modules\[String\(m\.Main_WBS_ID \|\| ''\)\.trim\(\)\][\s\S]*?: null/);
   assert.match(body, /factPacket\.selectedMainWbs = effectiveMainWbs\.filter/);
   assert.match(body, /factPacket\.selectedSubWbs = effectiveSubWbs\.filter/);
   assert.match(body, /factPacket\.activities = effectiveActivities\.filter/);
