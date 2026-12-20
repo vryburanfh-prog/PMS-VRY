@@ -39,7 +39,8 @@ function loadFunction(name, globals) {
   new vm.Script(extractFunction(code, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
-\ntest('F11: snapshot capture is serialized and delegates to a lock-protected implementation', () => {
+
+test('F11: snapshot capture is serialized and delegates to a lock-protected implementation', () => {
   const wrapper = extractFunction(code, 'apiCapturePmoSnapshot');
   assert.match(wrapper, /withWbsExecutionMutationLock_/);
   assert.match(wrapper, /apiCapturePmoSnapshotLocked_/);
