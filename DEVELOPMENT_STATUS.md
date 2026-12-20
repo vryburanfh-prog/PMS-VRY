@@ -4058,3 +4058,12 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - F14–F17 are source-level findings awaiting owner disposition. No application source, tests, schema, permissions, live data, trigger, email, deployment or merge changed.
 - Next: continue the per-method nested response crosswalk and schema-v7 field reconciliation; obtain owner dispositions for F14–F17; implement only approved bounded corrections with focused regressions; prepare WP-SI07 exit recommendation after exact-head evidence review.
 - WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED with its original scope unchanged.
+
+
+## WP-SI07 continuation — B14 mutation-response confirmation sweep (2026-12-20)
+
+- Compared the remaining active mutation callbacks with their exact server response contracts. Added F18–F21: Gantt quick-update accepts malformed success responses; WBS archive/delete and Progress Log/baseline confirmations omit or skip Project-scope verification; digest reconciliation does not confirm the requested key/status/dispatch identity; schema migration and Start Fresh UI handlers do not strictly validate typed success payloads.
+- Findings are documented in the WP-SI07 audit, response matrix and finding register. F14–F21 are source-level findings awaiting owner disposition; no application source, tests, schema, permissions, live database, trigger, email, deployment or merge changed.
+- Current dashboard API inventory remains 75 direct private API call expressions / 71 distinct private methods; all 71 are defined and allowlisted. One missing API failure callback is separately recorded as F17.
+- Remaining work: complete all 71 method nested-response properties and schema-v7 field reconciliation; obtain owner dispositions for F14–F21; implement only approved bounded corrections with focused regressions; then prepare the WP-SI07 source-level exit recommendation.
+- WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED with the original WP-SI07 scope unchanged. Zero-cost, same-branch and no-merge/deployment/live-operation controls remain.
