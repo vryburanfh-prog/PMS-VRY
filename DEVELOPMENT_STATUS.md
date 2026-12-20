@@ -4442,3 +4442,10 @@ The Progress/Weekly Reports API intentionally returns both `activities` (open Ta
 Exact-head verification completed. `apiGetProgressAndWeeklyReports` retains both arrays with distinct purposes: filtered `activities` for new Progress Log choices and `allActivities` for existing log edit resolution. `openProgressAndWeeklyReportsModule` now stores both in `APP_STATE.phase8State`, and the default state initializes `allActivities: []`. `editDailyLog` resolves an existing log's Task from the all-active-Task cache. This fixes the missing loader assignment without changing new-log eligibility or backend progress rules.
 
 Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Dispatcher Contract 88/88 (50655385379), Progress Log Lifecycle Governance 22/22 (50655385497); associated PR workflows 4/4 successful — Progress Log Lifecycle 22/22 (50655348969), Weekly Report Contract 21/21 (50655348948), Weekly Report Mutation Recovery 11/11 (50655348991), Project Controls Registry Mutation Recovery 9/9 (50655348932). F49 closed at source level only.
+
+
+## SI07 B41 — Team Workload response-consumer crosswalk — CLOSED (2026-12-21)
+
+Reconciled `apiGetTeamWorkloadData` with the module loader and `renderTeamWorkloadView`. Confirmed alignment for project-scoped raw assignments, cross-project resourceRollup (restricted to accessible projects), deduplicated utilization fields, nested resource assignment fields, Module/Activity dropdown references, and create/edit/delete/export permission flags. The loader stores `projectId`, `assignments`, `resourceRollup`, `mainWbs`, `subWbs`, and `permissions`; the renderer consumes these fields. No source mismatch found; no application source change.
+
+Added focused source-contract regression. Exact tested head `f28950d8c5938433a4221f50bee24c519c5bbf25`: API Dispatcher Contract 89/89 (50655646348), Progress Log Lifecycle 22/22 (50655646344), Weekly Report Mutation Recovery 11/11 (50655652145). All successful. B41 closed at source level only.
