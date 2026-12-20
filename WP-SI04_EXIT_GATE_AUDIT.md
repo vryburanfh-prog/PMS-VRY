@@ -3,16 +3,16 @@
 **Status:** NOT READY FOR FORMAL CLOSURE  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
-**Decision:** Source-level work is substantially implemented and regression-green; two source-evidence items remain open. Operational limitations are explicitly excluded and must remain residual risks, not be represented as passed.
+**Decision:** Source-level calculation and consumer parity work is implemented and regression-green. One baseline-governance policy decision remains open. Operational limitations are explicitly excluded and must remain residual risks, not be represented as passed.
 
 ## 1. Exit criteria assessment
 
 | Exit criterion | Assessment | Evidence / remaining work |
 |---|---|---|
-| Authoritative calculation specification maps persisted inputs to derived results at each hierarchy level | **Partial** | Source-of-truth and rule matrices exist. Read-side projection/summary and persisted roll-up remain separate implementations; maintain parity tests for each confirmed rule. |
-| Every affected consumer is traced to authoritative calculation or historical snapshot contract | **Partial** | 12 read-side API consumers are inventoried. Complete remaining field-by-field export, Client Presentation and Module report label/null review. |
+| Authoritative calculation specification maps persisted inputs to derived results at each hierarchy level | **Pass with parity control** | Source-of-truth/rule matrices define the contract; persisted roll-up and read-side projection remain separate implementations, with regression parity maintained for confirmed hierarchy/weight/measurement cases. |
+| Every affected consumer is traced to authoritative calculation or historical snapshot contract | **Pass at source level** | Twelve consumers traced; SI04-F12 corrected unavailable-state fallbacks across WBS, Gantt, Overview, Progress/Weekly, CSV, Register/Portfolio, Executive Dashboard, Presentation and Module Report. Runtime/browser acceptance remains excluded. |
 | Legacy and schema-v3 compatibility is deterministic and non-destructive | **Pass** | Progress Measurement Contract 11/11; Database Schema 49/49; Database Import 17/17. |
-| Weight denominators, zero/missing values, empty parents, archived/orphan records, rounding and unavailable states are specified and tested | **Pass** | SI04-F01–F08 corrections and WBS/leaf/consumer regressions; exact-head green evidence recorded below. |
+| Weight denominators, zero/missing values, empty parents, archived/orphan records, rounding and unavailable states are specified and tested | **Pass** | SI04-F01–F08 and F12 corrections, plus WBS/leaf/consumer regression evidence below. |
 | Baseline and progress-policy change paths preserve approval, audit, rollback and uncertain-state protections | **Pass with residuals** | SI04-F10 approval, reparent, manual allocation preflight, baseline capture and uncertain outcome controls implemented. Manual weight-only deferral and no-change recalculation checkpoint policy remain documented. |
 | No EVM claim exceeds available PV/EV/AC source capability | **Pass** | Earned Project Weight is not monetary EV; full EVM remains a separate future work package. |
 | Relevant zero-cost source/mock CI suites pass at exact recorded commits | **Pass** | Exact-head runs listed below. |
@@ -20,30 +20,34 @@
 
 ## 2. Exact-head regression evidence
 
-Tested code commit: 60d9c65f36e016099f60cf4a3860d41fecd52349.  
-Regression test commit: b8ad8fb7e18ab715d59975a6531bb7dbaaaaa671.
+Tested consumer code commit: 94dfa64206dcec2cc98389a5591734133d43916c.  
+WBS/consolidated test commit: ee2beaa3b8631eed7e4ac02fdc96a95ee679d098.  
+WP-SI02 test commit: 6c1ab1722d754ede63e485a36aeb8198d07436e5.
 
 | Suite | Result | Run |
 |---|---:|---:|
-| WBS Consumer Parity | 136/136 | 50568709029 |
-| WP-SI01 Consolidated Source Regression | 266/266 | 50568708973 |
-| WP-SI03 Progress Measurement Contract | 11/11 | 50568691254 |
-| WP-SI02 Source Integrity | 151/151 | 50568691334 |
-| Database Schema | 49/49 | 50568691247 |
-| Database Import Preflight | 17/17 | 50568691276 |
-| WBS Leaf Regression | 104/104 | 50568691309 |
-| Weekly Report Contract | 7/7 | 50568691317 |
-| Composite Permission | 16/16 | 50568691357 |
-| Dependency / Archive Recovery | 9/9 | 50568691267 |
-| Project Progress / Presentation Security | 36/36 | 50568691396 |
+| Suite | Result | Run |
+|---|---:|---:|
+| WBS Consumer Parity | 138/138 | 50569537430 |
+| WP-SI01 Consolidated Source Regression | 268/268 | 50569537449 |
+| WP-SI03 Progress Measurement Contract | 11/11 | 50569527568 |
+| WP-SI02 Source Integrity | 154/154 | 50569560051 |
+| Database Schema | 49/49 | 50569527652 |
+| Database Import Preflight | Passed | 50569527668 |
+| WBS Leaf Regression | 104/104 | 50569527639 |
+| Weekly Report Contract | Passed | 50569527648 |
+| Composite Permission | Passed | 50569527603 |
+| Dependency / Archive Recovery | Passed | 50569527617 |
+| Project Progress / Presentation Security | 36/36 | 50569527614 |
 
 All suites passed with zero skips. They are Node source/mock tests, not operational acceptance.
 
 ## 3. Remaining source-level work before closure
 
-1. Finish field-level review of CSV export labels/null behavior, generated Client Presentation, and Module report current-vs-historical labeling; update WP-SI04_CONSUMER_PARITY_AUDIT.md.
-2. Reconcile the explicit weighted-recalculation checkpoint rule: determine whether a no-change recalculation should always create a new baseline revision or only when approved policy/structure changes. Do not change behavior without owner approval.
-3. Re-run all affected exact-head suites after any source/test changes and update the handoff/roadmap.
+1. Obtain owner decision on the explicit weighted-recalculation checkpoint rule. Current source creates a new baseline revision after every approved weighted recalculation, including when policy and baseline-defining WBS inputs have not changed. Recommendation: create a revision only when the baseline-defining state differs from the latest approved baseline, while still detecting deferred manual weight changes. Do not change behavior without owner approval.
+2. After the decision, implement the selected rule, add deterministic tests, rerun affected exact-head suites and update the handoff/roadmap.
+
+Consumer field-level source review is recorded in WP-SI04_CONSUMER_PARITY_AUDIT.md.
 
 ## 4. Residual operational limitations
 
