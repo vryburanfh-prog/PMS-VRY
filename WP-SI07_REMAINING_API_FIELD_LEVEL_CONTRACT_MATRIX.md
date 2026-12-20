@@ -1,3 +1,5 @@
+> **LATEST SOURCE / CI REVALIDATION — 2026-12-20:** The final F32 source refinement is commit `eccf4dc84b4389e88c5533055ea6a18ea9b8f02a`. All 17 push-triggered workflows for that exact source commit completed successfully (**17/17 success, 0 failed**). WP-SI01 consolidated regression run `50644999034` passed **299/299 tests**; API Dispatcher Contract Regression also passed. This revalidation includes the authentication-table preparation stage tracking and moves it after target validation in update/delete flows. Static JavaScript parsing again passed for `Code.gs`, `index.html` (template expression substituted for parsing only), and the focused test file. No live Apps Script/browser/Sheets/identity/production validation was performed.
+>
 > **AUTHORITATIVE WP-SI07 UPDATE — 2026-12-20:** Owner approved SI07-F32. It is now IMPLEMENTED in `Code.gs`, `index.html`, and `tests/user_admin_mutation_integrity.test.js`. All five user-administration mutation families (create, update, activate/deactivate, delete, password reset) track ordered write stages under the existing script lock. A failure before any write is returned as `outcome: rejected`; a failure after writes begin returns `success:false`, `partialFailure:true`, `outcome:'uncertain'`, target User_ID, completed stages, failed stage and whether the existing Audit_Logs partial-failure entry was written. No new sheet/header/schema was added.
 >
 > The UI now refreshes the user list and directs the operator to inspect Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs before retrying an uncertain operation. Password-reset failures explicitly warn not to share the temporary password until a later verified reset. Delete records intent and completion as separate audit actions. **This is not atomicity or guaranteed rollback:** automatic compensation was not added because cross-tab operations and credential/session side effects are not proven safely reversible. Partial outcomes are journaled where possible and require deliberate inspection/reconciliation; if audit writing also fails, the response marks `journaled:false`.
@@ -902,16 +904,11 @@ Commit `bda0903bb1b2b6b35346213b53838af1db79454a` had **15/15 push-triggered Git
 **Next:** finish the remaining nested mutation/read response and schema-field crosswalk; reconcile all conditional success/failure paths; then prepare the WP-SI07 source-level exit review and owner-led live-validation checklist. WP-SI07 remains ACTIVE / IN PROGRESS.
 
 
-## 37. B23 — User-administration partial-failure contract finding (SI07-F32)
+## 37. B23 — Historical SI07-F32 source finding (superseded by B24)
 
-The five user-admin mutation paths were traced from their public API wrappers through their locked implementations and matching frontend success/failure callbacks. The evidence and proposed bounded remediation are recorded in the WP-SI07 alignment audit under **SI07-F32**.
+This section preserves the original pre-remediation finding for audit traceability. Its statements describe the source before owner approval and implementation; they are not the current disposition. See Section 38 / B24 for the implemented stage-tracking, audit and frontend reconciliation contract.
 
-- The shared `withUserAdminMutationLock_` only serializes the script mutation sequence; it does not make cross-tab writes atomic.
-- Create, update, toggle, delete and reset each perform multiple ordered writes without a consistent compensating rollback or durable per-stage uncertain-outcome record.
-- The frontend validates success identity/state on resolved responses, but exception paths do not consistently refresh/reconcile or tell the operator not to retry blindly.
-- Existing `tests/user_admin_mutation_integrity.test.js` covers lock release, locked routing and last-active-Administrator safeguards; it does not inject failures at each multi-write stage.
-
-**Disposition (superseded):** SI07-F32 was subsequently approved and implemented. See B24 for the implementation crosswalk and verification evidence.
+**Historical disposition:** The finding was pending owner approval when first recorded. The owner subsequently approved remediation, which is implemented and source-regression verified.
 
 
 ## 38. B24 — SI07-F32 implementation and verification crosswalk
@@ -919,9 +916,9 @@ The five user-admin mutation paths were traced from their public API wrappers th
 | API mutation | Stage-tracked write sequence |
 |---|---|
 | `apiCreateUser` | Authentication-table preparation (password login only), Users profile, trusted-admin registration (Administrator only), credential creation (password login only), project assignments, CREATE_USER audit |
-| `apiUpdateUser` | Authentication-table preparation, Users profile, conditional credential disable, conditional session revocation, conditional trusted-admin email changes, legacy assignment sync, canonical assignment sync, UPDATE_USER audit |
+| `apiUpdateUser` | Authentication-table preparation (after User_ID/existing-profile validation), Users profile, conditional credential disable, conditional session revocation, conditional trusted-admin email changes, legacy assignment sync, canonical assignment sync, UPDATE_USER audit |
 | `apiToggleUserStatus` | Users active flag, conditional session revocation, conditional trusted-admin email change, status audit |
-| `apiAdminDeleteUser` | DELETE_USER intent audit, conditional session deletion, conditional credential deletion, conditional assignment deletion, Users profile deletion, conditional trusted-admin removal, DELETE_USER_COMPLETED audit |
+| `apiAdminDeleteUser` | Authentication-table preparation (after target/permission validation), DELETE_USER intent audit, conditional session deletion, conditional credential deletion, conditional assignment deletion, Users profile deletion, conditional trusted-admin removal, DELETE_USER_COMPLETED audit |
 | `apiAdminResetPassword` | Credential reset, session revocation, RESET_PASSWORD audit |
 
 **Response contract:** pre-write failure returns `success:false`, `partialFailure:false`, `outcome:'rejected'`; post-write failure returns `success:false`, `partialFailure:true`, `outcome:'uncertain'`, operation, User_ID, completed stages, failed stage, journaled flag and error. Normal successful response shapes remain unchanged.
@@ -932,4 +929,4 @@ The five user-admin mutation paths were traced from their public API wrappers th
 
 **Recovery boundary:** no automatic rollback is claimed or attempted because the multi-write helpers and credential/session/deletion side effects are not proven safely reversible. If audit writing fails, `journaled:false` is explicit and manual reconciliation is required. This is not an ACID transaction or exactly-once guarantee.
 
-**Tests:** 14 focused user-admin regression tests; WP-SI01 consolidated run `50644569690` passed **299/299**; latest test commit `4161dda9d27b42e9ce2de3859d4bb3c7f8392e80` completed **5/5 triggered workflows successfully**. Source syntax parsing passed. Live Apps Script/browser/Sheets/identity validation remains deferred to the owner.
+**Tests:** 14 focused user-admin regression tests; WP-SI01 consolidated run `50644569690` passed **299/299**; latest test commit `4161dda9d27b42e9ce2de3859d4bb3c7f8392e80` completed **5/5 triggered workflows successfully**; subsequent final source commit `eccf4dc84b4389e88c5533055ea6a18ea9b8f02a` completed **17/17 push-triggered workflows successfully**. Source syntax parsing passed. Live Apps Script/browser/Sheets/identity validation remains deferred to the owner.
