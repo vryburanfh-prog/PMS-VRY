@@ -196,6 +196,23 @@ function withUserAdminMutationLock_(callback) {
   }
 }
 
+
+/** Track ordered Users Admin writes; a script lock does not make Sheets writes atomic. */
+function createUserAdminMutationContext_(operation, userId) {
+  return { operation: String(operation || 'USER_ADMIN_MUTATION'), userId: String(userId || '').trim(), completedStages: [], currentStage: '', writeAttempted: false, actorContext: null };
+}
+function runUserAdminMutationStep_(mutation, stageName, callback) {
+  mutation.currentStage = String(stageName || 'Unspecified write stage'); mutation.writeAttempted = true;
+  const result = callback(); mutation.completedStages.push(mutation.currentStage); mutation.currentStage = ''; return result;
+}
+function userAdminMutationFailureResult_(mutation, error) {
+  if (!mutation || !mutation.writeAttempted) throw error;
+  let journaled = false;
+  const details = { Operation: mutation.operation, User_ID: mutation.userId, Completed_Stages: mutation.completedStages.slice(), Failed_Stage: mutation.currentStage || 'Unknown stage', Outcome: 'UNCERTAIN' };
+  try { writeAuditLog_(mutation.actorContext, 'USER_ADMIN_PARTIAL_FAILURE', 'Users_Admin', mutation.userId || mutation.operation, null, details, 'A multi-step user-administration operation failed after writes began. Inspect target records before retrying.'); journaled = true; } catch (auditError) { journaled = false; }
+  return { success: false, partialFailure: true, outcome: 'uncertain', operation: mutation.operation, userId: mutation.userId, completedStages: mutation.completedStages.slice(), failedStage: mutation.currentStage || 'Unknown stage', journaled: journaled, error: String(error && error.message || error || 'Unknown mutation failure') };
+}
+
 function assertAnotherActiveTrustedAdministratorRemains_(excludedUserId, operation) {
   const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (user) {
     return normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator' &&
@@ -212,10 +229,11 @@ function assertAnotherActiveTrustedAdministratorRemains_(excludedUserId, operati
 
 
 function apiCreateUser(userPayload) {
-  return withUserAdminMutationLock_(function () { return apiCreateUserLocked_(userPayload); });
+  const mutation = createUserAdminMutationContext_('CREATE_USER', '');
+  return withUserAdminMutationLock_(function () { try { return apiCreateUserLocked_(userPayload, mutation); } catch (e) { return userAdminMutationFailureResult_(mutation, e); } });
 }
 
-function apiCreateUserLocked_(userPayload) {
+function apiCreateUserLocked_(userPayload, mutation) {
   const ctx = assertPermission_('Users_Admin', 'create', null);
   mutation.actorContext = ctx;
   userPayload = userPayload || {};
@@ -277,21 +295,23 @@ function apiCreateUserLocked_(userPayload) {
     Updated_At: getNowTimestamp_()
   };
 
-  insertRecord_(DB_CONFIG.TABS.USERS, newUser);
-  if (canonicalRole === 'Administrator') addTrustedAdminEmail_(email);
-  if (wantsPasswordLogin) createPasswordCredential_(newUser.User_ID, username, initialPassword);
-  const assignedProjectIds = syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx);
-  writeAuditLog_(ctx, 'CREATE_USER', 'Users_Admin', newUser.User_ID, null, newUser, 'Registered new system user');
+  mutation.userId = String(newUser.User_ID);
+  runUserAdminMutationStep_(mutation, 'Users profile inserted', function () { return insertRecord_(DB_CONFIG.TABS.USERS, newUser); });
+  if (canonicalRole === 'Administrator') runUserAdminMutationStep_(mutation, 'Trusted Administrator email registered', function () { return addTrustedAdminEmail_(email); });
+  if (wantsPasswordLogin) runUserAdminMutationStep_(mutation, 'Password credential created', function () { return createPasswordCredential_(newUser.User_ID, username, initialPassword); });
+  const assignedProjectIds = runUserAdminMutationStep_(mutation, 'Project assignments synchronized', function () { return syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx); });
+  runUserAdminMutationStep_(mutation, 'CREATE_USER audit written', function () { return writeAuditLog_(ctx, 'CREATE_USER', 'Users_Admin', newUser.User_ID, null, newUser, 'Registered new system user'); });
 
   return { success: true, user: newUser, assignedProjectIds: assignedProjectIds };
 }
 
 
 function apiUpdateUser(userId, payload) {
-  return withUserAdminMutationLock_(function () { return apiUpdateUserLocked_(userId, payload); });
+  const mutation = createUserAdminMutationContext_('UPDATE_USER', userId);
+  return withUserAdminMutationLock_(function () { try { return apiUpdateUserLocked_(userId, payload, mutation); } catch (e) { return userAdminMutationFailureResult_(mutation, e); } });
 }
 
-function apiUpdateUserLocked_(userId, payload) {
+function apiUpdateUserLocked_(userId, payload, mutation) {
   const ctx = assertAdministrator_();
   mutation.actorContext = ctx;
   ensureHybridAuthTables_();
@@ -330,30 +350,25 @@ function apiUpdateUserLocked_(userId, payload) {
   });
   if (duplicate) throw new Error('Another user already uses this email address.');
   const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
-  const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
-  if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
-    updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() });
-  }
-  if (roleName !== normalizeRoleName_(existing.Role_Name || existing.Role_ID) || email !== String(existing.Email || '').trim().toLowerCase()) revokeUserAuthSessions_(userId);
-  if (normalizeRoleName_(existing.Role_Name || existing.Role_ID) === 'Administrator' && (roleName !== 'Administrator' || email !== String(existing.Email || '').trim().toLowerCase())) removeTrustedAdminEmail_(existing.Email);
-  if (roleName === 'Administrator') addTrustedAdminEmail_(email);
-  // Keep legacy assignment rows in sync when an email address changes.
-  (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
-    if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === String(existing.Email || '').trim().toLowerCase()) {
-      updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() });
-    }
-  });
-  const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
-  writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
+  const result = runUserAdminMutationStep_(mutation, 'Users profile updated', function () { return updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch); });
+  if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) runUserAdminMutationStep_(mutation, 'Password credential disabled for Administrator role', function () { return updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() }); });
+  if (roleName !== normalizeRoleName_(existing.Role_Name || existing.Role_ID) || email !== String(existing.Email || '').trim().toLowerCase()) runUserAdminMutationStep_(mutation, 'Authentication sessions revoked', function () { return revokeUserAuthSessions_(userId); });
+  if (normalizeRoleName_(existing.Role_Name || existing.Role_ID) === 'Administrator' && (roleName !== 'Administrator' || email !== String(existing.Email || '').trim().toLowerCase())) runUserAdminMutationStep_(mutation, 'Previous trusted Administrator email removed', function () { return removeTrustedAdminEmail_(existing.Email); });
+  if (roleName === 'Administrator') runUserAdminMutationStep_(mutation, 'Trusted Administrator email registered', function () { return addTrustedAdminEmail_(email); });
+  const legacyAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (a) { return (a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === String(existing.Email || '').trim().toLowerCase(); });
+  if (legacyAssignments.length) runUserAdminMutationStep_(mutation, 'Legacy project assignment rows synchronized', function () { legacyAssignments.forEach(function (a) { updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() }); }); });
+  const assigned = runUserAdminMutationStep_(mutation, 'Project assignments synchronized', function () { return syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx); });
+  runUserAdminMutationStep_(mutation, 'UPDATE_USER audit written', function () { return writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments'); });
   return { success: true, user: result.updated, assignedProjectIds: assigned };
 }
 
 
 function apiAdminResetPassword(userId, newPassword) {
-  return withUserAdminMutationLock_(function () { return apiAdminResetPasswordLocked_(userId, newPassword); });
+  const mutation = createUserAdminMutationContext_('RESET_PASSWORD', userId);
+  return withUserAdminMutationLock_(function () { try { return apiAdminResetPasswordLocked_(userId, newPassword, mutation); } catch (e) { return userAdminMutationFailureResult_(mutation, e); } });
 }
 
-function apiAdminResetPasswordLocked_(userId, newPassword) {
+function apiAdminResetPasswordLocked_(userId, newPassword, mutation) {
   const ctx = assertAdministrator_();
   mutation.actorContext = ctx;
   const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
@@ -364,11 +379,9 @@ function apiAdminResetPasswordLocked_(userId, newPassword) {
   const credential = creds.find(r => String(r.User_ID) === String(userId));
   if (!credential) throw new Error('This user does not have a password login.');
   const salt = authRandomToken_();
-  updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
-    Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
-  });
-  revokeUserAuthSessions_(userId);
-  writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
+  runUserAdminMutationStep_(mutation, 'Password credential reset', function () { return updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, { Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_() }); });
+  runUserAdminMutationStep_(mutation, 'Authentication sessions revoked', function () { return revokeUserAuthSessions_(userId); });
+  runUserAdminMutationStep_(mutation, 'RESET_PASSWORD audit written', function () { return writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password'); });
   return { success: true, userId: String(userId) };
 }
 
@@ -379,10 +392,11 @@ function apiAdminResetPasswordLocked_(userId, newPassword) {
  */
 
 function apiAdminDeleteUser(userId, confirmationText) {
-  return withUserAdminMutationLock_(function () { return apiAdminDeleteUserLocked_(userId, confirmationText); });
+  const mutation = createUserAdminMutationContext_('DELETE_USER', userId);
+  return withUserAdminMutationLock_(function () { try { return apiAdminDeleteUserLocked_(userId, confirmationText, mutation); } catch (e) { return userAdminMutationFailureResult_(mutation, e); } });
 }
 
-function apiAdminDeleteUserLocked_(userId, confirmationText) {
+function apiAdminDeleteUserLocked_(userId, confirmationText, mutation) {
   const ctx = assertAdministrator_();
   mutation.actorContext = ctx;
   ensureHybridAuthTables_();
@@ -401,35 +415,30 @@ function apiAdminDeleteUserLocked_(userId, confirmationText) {
   }
 
   const oldProfile = Object.assign({}, target);
-  // Audit before removing the profile; the audit history is retained.
-  writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null,
-    'Administrator permanently deleted user account and related access records');
-
-  // Revoke active sessions first, then remove credential records.
+  runUserAdminMutationStep_(mutation, 'DELETE_USER intent audit written', function () { return writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null, 'Deletion initiated; inspect operation outcome before assuming all related records were removed.'); });
   const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-  deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID));
-
+  const sessionIds = sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID);
+  if (sessionIds.length) runUserAdminMutationStep_(mutation, 'Authentication sessions deleted', function () { return deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionIds); });
   const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID));
-
+  const credentialIds = credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID);
+  if (credentialIds.length) runUserAdminMutationStep_(mutation, 'Password credentials deleted', function () { return deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentialIds); });
   const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
   const targetEmail = String(target.Email || '').trim().toLowerCase();
-  deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (r) {
-    return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
-  }).map(r => r.Assignment_ID));
-
-  deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
-  if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
-
+  const assignmentIds = assignments.filter(function (r) { return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail); }).map(r => r.Assignment_ID);
+  if (assignmentIds.length) runUserAdminMutationStep_(mutation, 'Project assignments deleted', function () { return deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignmentIds); });
+  runUserAdminMutationStep_(mutation, 'Users profile deleted', function () { return deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]); });
+  if (targetRole === 'Administrator') runUserAdminMutationStep_(mutation, 'Trusted Administrator email removed', function () { return removeTrustedAdminEmail_(target.Email); });
+  runUserAdminMutationStep_(mutation, 'DELETE_USER completion audit written', function () { return writeAuditLog_(ctx, 'DELETE_USER_COMPLETED', 'Users_Admin', id, oldProfile, null, 'User profile and related access records were deleted.'); });
   return { success: true, deletedUserId: id, retainedAuditHistory: true };
 }
 
 
 function apiToggleUserStatus(userId, setActive, reason) {
-  return withUserAdminMutationLock_(function () { return apiToggleUserStatusLocked_(userId, setActive, reason); });
+  const mutation = createUserAdminMutationContext_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId);
+  return withUserAdminMutationLock_(function () { try { return apiToggleUserStatusLocked_(userId, setActive, reason, mutation); } catch (e) { return userAdminMutationFailureResult_(mutation, e); } });
 }
 
-function apiToggleUserStatusLocked_(userId, setActive, reason) {
+function apiToggleUserStatusLocked_(userId, setActive, reason, mutation) {
   const ctx = assertPermission_('Users_Admin', 'edit', null);
   mutation.actorContext = ctx;
 
@@ -448,26 +457,13 @@ function apiToggleUserStatusLocked_(userId, setActive, reason) {
     assertAnotherActiveTrustedAdministratorRemains_(userId, 'deactivate the account');
   }
   const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
-  const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, {
-    Is_Active: activeFlagStr,
-    Updated_At: getNowTimestamp_()
-  });
-
-  if (!setActive) revokeUserAuthSessions_(userId);
+  const result = runUserAdminMutationStep_(mutation, 'Users active status updated', function () { return updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, { Is_Active: activeFlagStr, Updated_At: getNowTimestamp_() }); });
+  if (!setActive) runUserAdminMutationStep_(mutation, 'Authentication sessions revoked', function () { return revokeUserAuthSessions_(userId); });
   if (targetRole === 'Administrator') {
-    if (setActive) addTrustedAdminEmail_(targetUser.Email);
-    else removeTrustedAdminEmail_(targetUser.Email);
+    if (setActive) runUserAdminMutationStep_(mutation, 'Trusted Administrator email registered', function () { return addTrustedAdminEmail_(targetUser.Email); });
+    else runUserAdminMutationStep_(mutation, 'Trusted Administrator email removed', function () { return removeTrustedAdminEmail_(targetUser.Email); });
   }
-  writeAuditLog_(
-    ctx,
-    setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER',
-    'Users_Admin',
-    userId,
-    result.previous,
-    result.updated,
-    reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')
-  );
-
+  runUserAdminMutationStep_(mutation, 'Status audit written', function () { return writeAuditLog_(ctx, setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', 'Users_Admin', userId, result.previous, result.updated, reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')); });
   return { success: true, user: result.updated };
 }
 
