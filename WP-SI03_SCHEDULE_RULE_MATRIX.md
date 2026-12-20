@@ -58,7 +58,7 @@
 | SI03-G04 | Inclusive calendar duration and signed calendar-day variance use different arithmetic conventions. | **Resolved by rule clarification:** duration is the inclusive count of calendar dates in the baseline span; variance is the signed number of calendar dates by which actual/current forecast finish differs from baseline finish. These measures answer different questions and are not expected to use the same arithmetic. Preserve both current calculations and label duration as calendar days. |
 | SI03-G05 | Working-day helper has no holiday calendar; no schedule writer currently uses it. | **Resolved by scope clarification:** current schedule calculations are calendar-day based. Do not describe them as working-day or holiday-aware. A project-specific working calendar is a future separately approved capability, not inferred from the helper. |
 | SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | **Resolved by consumer-purpose contract:** Gantt is a current timeline view and places bars using Actual → Forecast → Baseline fallback. Schedule Risk is a lookahead exception view: it emits forecast finish when present, otherwise a separately labeled baseline finish; populated actual finish suppresses the event. These are intentionally different, clearly labeled uses rather than a shared persisted forecast. Keep the distinction explicit and do not auto-write baseline dates into forecast fields. |
-| SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | Verify Is_Critical meaning and all schedule claims. |
+| SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | **Resolved by capability boundary:** Schedule_Dependencies supports relationship storage, integrity checks and display, but no dependency-driven date propagation or CPM calculation is established. Task Is_Critical is a manually maintained flag, not a computed critical-path result. Retain the flag for user designation, but do not label the Gantt as a calculated Critical Path or CPM schedule. |
 | SI03-G08 | Schedule Risk date parser uses JavaScript Date parsing followed by local-date normalization. | Add timezone/date-only boundary cases after timezone rule is established. |
 | SI03-G09 | Task dependency normalization accepts finite decimal lag values, but dependency projection rejects non-integer lag values. | Confirmed write/read contract mismatch; resolve expected precision and range before changing either path. |
 | SI03-G10 | Schedule variance returns 0 when either date is missing or invalid. | Distinguish unavailable/invalid from true zero variance in consumers; confirm intended API contract. |
@@ -235,3 +235,12 @@ Source trace confirms the consumers serve different purposes:
 - **Rule:** do not force both consumers into one fallback function. Preserve the purpose-specific distinction, retain explicit event labels (Forecast Finish versus Baseline Finish), and never persist a baseline fallback as a forecast.
 - This is a source-observed consumer contract clarification only. No application source, schema, date values or risk thresholds were changed.
 - G06 is **Resolved by clarification of consumer purpose**. G07–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 19. Dependency and critical-path capability boundary — G07 (2026-12-20)
+
+- Schedule_Dependencies is the authoritative relationship store. Current source validates predecessor references, supported relationship types, cycles and relation integrity, and exposes dependency labels/diagnostics.
+- No CPM forward/backward pass, total-float calculation, critical-path recomputation, dependency-based date propagation or automatic successor rescheduling is established in the current source.
+- Task `Is_Critical` is an editable boolean-like designation rendered by Gantt as a CP badge. It is not derived from a dependency network.
+- **Rule:** describe current capability as dependency-linked Gantt monitoring with manually designated critical Tasks. Do not claim CPM, calculated critical path, float, or automatic dependency scheduling.
+- No source behavior or schema changed. G07 is **Resolved by capability-boundary clarification**; G08–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
