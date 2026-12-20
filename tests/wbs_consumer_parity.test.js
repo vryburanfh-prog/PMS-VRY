@@ -239,3 +239,33 @@ test('Task forecast dates remain independent from baseline dates across editor a
   assert.match(html, /id="act-f-start"/);
   assert.match(html, /id="ge-f-start"/);
 });
+
+
+test('Schedule Risk parses date-only values without browser or runtime timezone day shifts', () => {
+  const parseDate = loadFunction(code, 'parsePhase15Date_', {
+    Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' },
+    Utilities: {
+      formatDate: (date, timeZone) => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(date);
+        const part = type => parts.find(item => item.type === type).value;
+        return part('year') + '-' + part('month') + '-' + part('day');
+      }
+    }
+  });
+  const dateOnly = parseDate('2026-01-01');
+  assert.equal(dateOnly.toISOString(), '2026-01-01T00:00:00.000Z');
+  assert.equal(parseDate('2026-02-29'), null);
+  assert.equal(parseDate('2024-02-29').toISOString(), '2024-02-29T00:00:00.000Z');
+  const hongKongMidnight = parseDate(new Date('2025-12-31T16:30:00.000Z'));
+  assert.equal(hongKongMidnight.toISOString(), '2026-01-01T00:00:00.000Z');
+});
+
+test('Project Overview and Schedule Risk use the configured Apps Script timezone for business dates', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  const scheduleRisk = extractFunction(code, 'apiGetScheduleRiskData');
+  assert.match(overview, /Session\.getScriptTimeZone\(\) \|\| 'Asia\/Manila'/);
+  assert.match(scheduleRisk, /Utilities\.formatDate\(now, businessTimeZone, 'yyyy-MM-dd'\)/);
+  assert.match(scheduleRisk, /parsePhase15Date_\(todayText\)/);
+});
