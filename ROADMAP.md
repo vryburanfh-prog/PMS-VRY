@@ -2029,3 +2029,20 @@ Approved by the programme owner after closure of WP-SI06. Work continues on the 
 - **E — Live operational acceptance:** remains separately authorized and outside current source-only scope.
 
 Current WBS physical/weighted progress is not monetary EV. Do not relabel it, derive EV from elapsed duration, or substitute procurement commitments/cash payments for actual cost. No schema-v5, historical financial/procurement data, live workbook, deployment, merge or paid service is authorized by the WP-FIN01 kickoff.
+
+
+## 2026-12-20 — Owner-directed WP-SI07 and WP-SI08 sequence
+
+The programme owner approved the recommended Frontend–API–Process Flow Alignment Audit as the next WP-SI07. The original WP-SI07 scope is moved intact to WP-SI08 and remains deferred. This owner decision supersedes prior charter wording that stopped at WP-SI06 or prohibited a WP-SI07.
+
+**Active:** WP-SI07 — Frontend–API–Process Flow Alignment Audit.  
+**Deferred:** WP-SI08 — original WP-SI07 scope, unchanged and not started.  
+**Existing branch / PR:** pms-modernization/workspace-actions-and-compact-forms / #109, Draft/Open/Unmerged.  
+**Audit source baseline:** ebb092de9b8c2072eacdb6360b1acc110e2024b3.  
+**Audit artifact:** WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
+
+The source inventory covers 69 distinct allowlisted dashboard API methods, with matching server definitions. Initial critical-path findings: (1) Progress Log approval confirmation Cancel still sends Approved without schedule application; (2) Financial/Procurement save APIs do not validate a submitted optional Module reference against the Project; (3) the Finance/Procurement workspace displays monetary numbers without a project currency identifier; (4) the Gantt measured-progress API path uses ctx before initialization, although the current UI suppresses that path; and (5) multiple mutation forms do not positively verify success envelopes and returned identity before clearing input. Existing Finance/Procurement combined-read permission coupling remains in WP-FIN01; schema-v5 unsupported fields remain fail-closed.
+
+**Sequence and controls:** Complete the remaining SI07 contract trace, resolve owner dispositions, then implement only separately approved bounded corrections with exact-head source/mock regressions. Do not start WP-SI08 until SI07 exits and the owner explicitly authorizes it. WP-FIN01 Workstream B remains separately active/pending the required financial policy choices; no EVM policy or implementation is silently absorbed into SI07.
+
+No application code, schema, live workbook, user record, permission or deployment was changed by this audit checkpoint. No CI run is claimed. Operational Apps Script/browser/identity/Sheets/Drive/restore/trigger/email/production acceptance remains outside source-only scope.
