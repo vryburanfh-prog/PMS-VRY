@@ -1,6 +1,6 @@
 # WP-SI05 — Progress Logs, Reporting & Performance Reconciliation Audit
 
-**Status:** IN PROGRESS — SOURCE DISCOVERY / AUDIT ONLY  
+**Status:** IN PROGRESS — SOURCE IMPLEMENTATION / REGRESSION VALIDATION  
 **Date:** 2026-12-20  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Programme sequence:** WP-SI05 of the approved fixed six-package Structural Integrity & Project Controls milestone  
@@ -571,3 +571,20 @@ Implemented on the existing modernization branch:
 - Restore preflight maps exact schema-v4 Weekly_Reports to v5 by appending blank provenance fields. Schema-v2/v3 compatibility paths remain in place and also leave provenance blank.
 
 **Validation boundary:** No live spreadsheet header migration or data mutation was performed. CI/mock tests are pending for the current head. Apps Script runtime/browser acceptance, live Sheets/Drive validation, identity/role acceptance, deployment and merge remain excluded.
+
+### Schema v5 provenance — regression evidence and boundary
+
+**Current branch head:** `6e34cc5c3e38316c4009bb3912df7f55aa8c05f8`
+
+Green zero-cost source/mock regression evidence:
+- Weekly Report Contract (including server-derived vs user-attested source, timestamp, blank-manual-value rejection, legacy provenance preservation, CSV and print output): **success**, run **50579484325**.
+- Weekly Report Mutation Recovery: **success**, run **50579373253**.
+- Database Schema Regression (v5 / 435 headers): **success**, run **50579373235**.
+- Database Import Preflight and Recovery (v2/v3/v4 compatibility and v4→v5 blank provenance mapping): **success**, run **50579466583**.
+- WP-SI01 Consolidated Source Regression: **success**, run **50579484328**.
+- WP-SI02 Source Integrity Regression: **success**, run **50579484314**.
+- WP-SI03 Progress Measurement Contract: **success**, run **50579373270**.
+- Progress Log Lifecycle Governance: **success**, run **50579373255**.
+- Progress Reporting Output Security: **success**, run **50579466619**.
+
+No live spreadsheet headers or records were changed. The automated checks do not establish Apps Script deployment/runtime, browser interaction, live Sheets/Drive, or identity/role acceptance. PR #109 remains draft/open/unmerged.
