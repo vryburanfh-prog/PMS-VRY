@@ -511,3 +511,30 @@ The B8 review identified that snapshot and escalation APIs returned refreshed co
 - Weekly Report Mutation Recovery: **11/11 passed**, pull-request run 50630129050.
 
 The identity-bound mutation response change is source/mock tested. Browser interaction, Apps Script runtime, live Sheets, real portfolio visibility and multi-user concurrency remain operational residual risks.
+
+
+## 23. Remaining mutation response hardening — tranche B10 (2026-12-20)
+
+The final mutation-response sweep found several callbacks still accepted generic `success:true` without proving the target identity and Project scope. These are now corrected additively:
+
+| Workflow | Server response | Frontend confirmation |
+|---|---|---|
+| Team Workload save | Existing `assignment` record includes `Assignment_ID` and `Assigned_Project_ID`. | UI now requires nonblank/matching Assignment_ID and exact Assigned_Project_ID matching the active Project. |
+| Procurement delete | `success:true`, `status:'DELETED'`, `entityType:'Procurement'`, `recordId`, `projectId`. | UI checks every field before refreshing the Procurement list. |
+| Financial delete | `success:true`, `status:'DELETED'`, `entityType:'Financial_Monitoring'`, `recordId`, `projectId`. | UI checks every field before refreshing the Financial list. |
+| Draft Weekly Report delete | `success:true`, `status:'DELETED'`, `reportId`, `projectId`. | UI checks report identity and Project before refreshing. |
+| Weekly Report void | `success:true`, `status:'VOIDED'`, `reportId`, `projectId`, `report.Report_Status:'Voided'`. | UI checks report identity, Project and persisted lifecycle state before refreshing. |
+| Administrator password reset | `success:true`, `userId`. | UI requires exact User_ID match before telling the Administrator the reset succeeded or that the temporary password may be shared. |
+
+The response additions do not alter database schema or business lifecycle rules. The older unreferenced legacy user-table handler remains dormant; the active user management UI uses the identity-checked handlers.
+
+### Exact source/mock verification
+
+- API Dispatcher Contract Regression: **53/53 passed**, run 50630764325 at source/test head `15d8efbd63f869459ffb28efb2757d0b552a5923`.
+- WP-SI01 Consolidated Source Regression: **294/294 passed**, run 50630783611 at `fcfae2e24383e8ad2a600acd1c64ab4c993a7a9f`, including `tests/user_admin_mutation_integrity.test.js`.
+- Progress Log Lifecycle Governance: **8/8 passed**, runs 50630783562 (push) and 50630787465 (pull request).
+- Weekly Report Mutation Recovery: **11/11 passed**, run 50630787477.
+- Weekly Report Contract: **21/21 passed**, run 50630787481.
+- All listed workflows completed successfully. Code.gs and index.html at `fcfae2e24383e8ad2a600acd1c64ab4c993a7a9f` are identical to the tested application-source blobs at `1bf9cdb7fc412a9c29a51721853cb4e4f097c30f`; the frontend API alignment test is identical to the tested file at `15d8efbd63f869459ffb28efb2757d0b552a5923`.
+
+**Disposition:** The identified F05 identity-confirmation gaps for these active UI mutation paths are source-remediated and covered by the focused source/mock suites. Browser acceptance, live Apps Script behavior, live user accounts and multi-user runtime remain unverified.
