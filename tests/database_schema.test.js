@@ -33,12 +33,12 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: 'DatabaseSchema.gs' }));
 });
 
-test('schema defines 28 application-owned tabs and preserves WBS physical names', () => {
+test('schema defines 29 application-owned tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
   assert.equal(schema.version, 5);
   assert.equal(sandbox.PMS_DATABASE_SCHEMA_TEMPLATE_READY_, false);
-  assert.equal(schema.tabs.length, 28);
+  assert.equal(schema.tabs.length, 29);
   assert.deepEqual(
     ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name),
     ['Projects', 'Module', 'Activity']
@@ -52,7 +52,7 @@ test('schema defines 28 application-owned tabs and preserves WBS physical names'
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers.at(-1), 'Progress_Measurement_Method');
   assert.equal(schema.tabs.find(tab => tab.name === 'Progress_Updates').headers.at(-1), 'Evidence_Reference');
   assert.deepEqual(Array.from(schema.tabs.find(tab => tab.name === 'Weekly_Reports').headers.slice(-7)), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of']);
-  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 435);
+  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 454);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').headers.length, 13);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').required, false);
   assert.equal(schema.tabs.find(tab => tab.name === 'Escalations').required, false);
@@ -188,9 +188,9 @@ test('template generator creates a new spreadsheet from schema without reading a
   });
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
-  assert.equal(result.tabCount, 28);
-  assert.equal(result.headerCount, 435);
-  assert.equal(sandboxSheets.length, 28);
+  assert.equal(result.tabCount, 29);
+  assert.equal(result.headerCount, 454);
+  assert.equal(sandboxSheets.length, 29);
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Escalations');
 });

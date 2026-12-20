@@ -12,7 +12,8 @@ const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
-const serverSource = [code, security, database].join('\n');
+const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
+const serverSource = [code, security, database, ledger].join('\n');
 
 function readAllowlist() {
   const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);
