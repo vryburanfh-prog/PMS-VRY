@@ -65,12 +65,14 @@ test('F11: same-key retry resolves before recalculating metrics or appending a n
   assert.ok(lookup >= 0 && retry > lookup && metrics > retry && append > metrics);
 });
 
-test('F11: existing v6 PMO_Snapshots receives only the trailing Request_Key header migration', () => {
+test('F11: legacy PMO_Snapshots reads require explicit backup-first schema-v7 migration', () => {
   const ensure = extractFunction(code, 'ensurePhase19Sheet_');
-  assert.match(ensure, /PHASE19_HEADERS_\.slice\(0, PHASE19_HEADERS_\.length - 1\)/);
-  assert.match(ensure, /JSON\.stringify\(actual\) === JSON\.stringify\(legacy\)/);
-  assert.match(ensure, /insertColumnAfter\(actual\.length\)/);
-  assert.match(ensure, /setValue\('Request_Key'\)/);
+  const migration = extractFunction(code, 'apiMigrateDatabaseSchemaV7');
+  assert.match(ensure, /SCHEMA_MIGRATION_REQUIRED/);
+  assert.doesNotMatch(ensure, /insertColumnAfter/);
+  assert.match(migration, /resolvePhase19TabName_\(\)/);
+  assert.match(migration, /sheet\.insertColumnAfter\(legacyCount\)/);
+  assert.match(migration, /Request_Key/);
   assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
   assert.ok(schema.includes('"PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes","Request_Key"]'));
 });
@@ -92,12 +94,16 @@ test('F13: schema v7 defines explicit portfolio scope and normalized escalation 
   assert.match(schema, /'Escalation_Project_Links'/);
 });
 
-test('F13: legacy escalation schema migrates without rewriting existing IDs or content', () => {
+test('F13: legacy escalation reads require explicit backup-first schema-v7 migration', () => {
   const ensure = extractFunction(code, 'ensurePhase18Sheet_');
-  assert.match(ensure, /PHASE18_HEADERS_\.slice\(0, PHASE18_HEADERS_\.length - 1\)/);
-  assert.match(ensure, /insertColumnAfter\(actual\.length\)/);
-  assert.match(ensure, /setValue\('Scope_Type'\)/);
-  assert.match(ensure, /pid && pid !== 'PORTFOLIO' \? 'PROJECT' : 'PORTFOLIO'/);
+  const migration = extractFunction(code, 'apiMigrateDatabaseSchemaV7');
+  assert.match(ensure, /SCHEMA_MIGRATION_REQUIRED/);
+  assert.doesNotMatch(ensure, /insertColumnAfter/);
+  assert.match(migration, /resolvePhase18TabName_\(\)/);
+  assert.match(migration, /Project_ID/);
+  assert.match(migration, /Scope_Type/);
+  assert.match(migration, /row\[0\] = ''/);
+  assert.match(migration, /PORTFOLIO/);
 });
 
 test('F13: portfolio escalation writes require governance authority and normalized project links', () => {
