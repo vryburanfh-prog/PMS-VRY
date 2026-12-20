@@ -101,3 +101,45 @@ test('F21: migration and Start Fresh UIs fail closed on untyped or incomplete su
   assert.match(html, /Array\.isArray\(r\.optionalTabsNotPresent\)/);
   assert.match(html, /do not retry blindly/i);
 });
+
+test('F22: backup/template creation validates file references and preserves audit uncertainty', () => {
+  const backup = extractFunction(code, 'apiCreateDatabaseBackupCopy');
+  assert.match(backup, /catch \(auditError\)/);
+  assert.match(backup, /auditWarning/);
+  assert.match(backup, /return \{ success: true, id: copy\.getId\(\), name: copy\.getName\(\), url: copy\.getUrl\(\), auditWarning: auditWarning \}/);
+  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.success!==true/);
+  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.id/);
+  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /Do not recreate the backup until checked/);
+  assert.match(extractFunction(html, 'createDatabaseTemplateCopy_'), /r\.schemaVersion/);
+  assert.match(extractFunction(html, 'createDatabaseTemplateCopy_'), /r\.tabCount/);
+  assert.match(extractFunction(html, 'createDatabaseTemplateCopy_'), /r\.headerCount/);
+});
+test('F23: restore progress uses the actual preflight application-tab count', () => {
+  assert.match(extractFunction(html, 'importDatabaseFromGoogleSheet_'), /journaled replacement/);
+  assert.match(extractFunction(html, 'importDatabaseFromGoogleSheet_'), /preflight\.importedTabCount\+' application tabs/);
+  assert.doesNotMatch(extractFunction(html, 'importDatabaseFromGoogleSheet_'), /29-tab replacement/);
+});
+test('F24: approved Progress Log distinguishes skipped schedule application', () => {
+  const review = html.slice(html.indexOf('.apiReviewProgressLog(APP_STATE.selectedProjectId'), html.indexOf('.apiReviewProgressLog(APP_STATE.selectedProjectId') + 100);
+  assert.match(review, /res\.application\.applied !== true/);
+  assert.match(review, /Progress Log approved, but schedule progress was NOT applied/);
+  assert.match(review, /res\.application\.reason/);
+});
+test('F25: restore UI fails closed unless operation, backup, arrays and counts reconcile', () => {
+  const restore = extractFunction(html, 'importDatabaseFromGoogleSheet_');
+  assert.match(restore, /validRestoreSuccess/);
+  assert.match(restore, /result\.operationId/);
+  assert.match(restore, /result\.backupId/);
+  assert.match(restore, /result\.backupUrl/);
+  assert.match(restore, /Array\.isArray\(result\.updated\)/);
+  assert.match(restore, /Array\.isArray\(result\.preservedWorkbookOnlyTabs\)/);
+  assert.match(restore, /Number\(result\.restoredTabCount\)===Number\(preflight\.importedTabCount\)/);
+  assert.match(restore, /Number\(result\.headerCount\)===Number\(preflight\.expectedHeaderCount\)/);
+});
+test('F26: legacy user-status handler verifies exact user identity and requested state', () => {
+  const toggle = extractFunction(html, 'handleToggleUserActive');
+  assert.match(toggle, /res\.success !== true/);
+  assert.match(toggle, /res\.user\.User_ID/);
+  assert.match(toggle, /returnedActive !== expectedActive/);
+  assert.match(toggle, /refreshUsersList\(\)/);
+});

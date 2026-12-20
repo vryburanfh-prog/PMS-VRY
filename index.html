@@ -4749,6 +4749,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             refreshAfterUncertainReview((res && res.error) || 'The server did not confirm the review result. The log list is refreshing; inspect its Approval Status and audit history before retrying.');
             return;
           }
+          if (decision === 'Approved') {
+            if (!res.application || typeof res.application !== 'object') {
+              refreshAfterUncertainReview('Progress Log approval was confirmed, but the schedule-application result is missing. Inspect the execution target and Audit_Logs before retrying.');
+              return;
+            }
+            if (res.application.applied !== true) {
+              const reason = String(res.application.reason || 'No application reason was returned.');
+              const target = [res.application.targetType, res.application.targetId].filter(Boolean).join(' / ');
+              openProgressAndWeeklyReportsModule('logs');
+              refreshAll();
+              alert('Progress Log approved, but schedule progress was NOT applied. Reason: '+reason+(target?'. Target: '+target:'')+'. The log remains approved evidence; inspect the target and Audit_Logs before taking further action.');
+              return;
+            }
+          }
           openProgressAndWeeklyReportsModule('logs');
           refreshAll();
         })
@@ -6637,8 +6651,29 @@ button, input, select, textarea { min-height: 2.25rem; }
       closeAuxiliaryModal_(document.getElementById('overview-report-builder'), true);
     }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
-    function createDatabaseBackupCopy_(){databaseTransferStatus_('Creating complete database copy…');PMS_SERVER_RUN.withSuccessHandler(r=>databaseTransferStatus_('Database copy created: '+r.name+' — '+r.url)).withFailureHandler(e=>databaseTransferStatus_('Export failed: '+e.message)).apiCreateDatabaseBackupCopy();}
-    function createDatabaseTemplateCopy_(){databaseTransferStatus_('Creating blank template…');PMS_SERVER_RUN.withSuccessHandler(r=>databaseTransferStatus_('Template created: '+r.name+' — '+r.url)).withFailureHandler(e=>databaseTransferStatus_('Template creation failed: '+e.message)).apiCreateDatabaseTemplateCopy();}
+    function createDatabaseBackupCopy_(){
+      databaseTransferStatus_('Creating complete database copy…');
+      PMS_SERVER_RUN.withSuccessHandler(r=>{
+        if(!r||r.success!==true||!String(r.id||'').trim()||!String(r.name||'').trim()||!String(r.url||'').trim()){
+          databaseTransferStatus_('Backup result was not verified. A copy may already exist; inspect Google Drive and the audit history before retrying.');
+          return;
+        }
+        const auditNote=String(r.auditWarning||'').trim();
+        databaseTransferStatus_('Database copy created: '+r.name+' — '+r.url+(auditNote?' | AUDIT WARNING: '+auditNote+' Do not recreate the backup until checked.':''));
+      }).withFailureHandler(e=>databaseTransferStatus_('Backup request failed. A copy may have been created before the response failed; inspect Google Drive and Audit_Logs before retrying: '+(e.message||e))).apiCreateDatabaseBackupCopy();
+    }
+    function createDatabaseTemplateCopy_(){
+      databaseTransferStatus_('Creating blank template…');
+      PMS_SERVER_RUN.withSuccessHandler(r=>{
+        if(!r||r.success!==true||!String(r.id||'').trim()||!String(r.name||'').trim()||!String(r.url||'').trim()||
+            !String(r.schemaVersion||'').trim()||!Number.isInteger(Number(r.tabCount))||Number(r.tabCount)<=0||
+            !Number.isInteger(Number(r.headerCount))||Number(r.headerCount)<=0){
+          databaseTransferStatus_('Template result was incomplete or unverified. A spreadsheet may already exist; inspect Google Drive before retrying.');
+          return;
+        }
+        databaseTransferStatus_('Template created: '+r.name+' — '+r.url+' | Schema '+r.schemaVersion+' | '+r.tabCount+' tabs / '+r.headerCount+' headers.');
+      }).withFailureHandler(e=>databaseTransferStatus_('Template request failed. A partial spreadsheet may exist; inspect Google Drive before retrying: '+(e.message||e))).apiCreateDatabaseTemplateCopy();
+    }
     function importDatabaseFromGoogleSheet_(){
       const id=document.getElementById('database-import-source')?.value||'';
       if(!id.trim())return alert('Enter a Google Sheets URL or ID.');
@@ -6654,10 +6689,19 @@ button, input, select, textarea { min-height: 2.25rem; }
           const tableCoverage=(preflight.tables||[]).map(x=>x.tab+' ('+x.sourceRows+' rows)').join(', ');
           const confirmation='Preflight passed for '+preflight.importedTabCount+' of '+preflight.requiredTabCount+' application tabs / '+preflight.expectedHeaderCount+' ordered fields and '+preflight.totalSourceRows+' source rows.\n\nExact table coverage: '+tableCoverage+'\n\nThis replaces ALL 30 application-owned tabs, including Users, credentials, sessions, Role_Permissions, project assignments, settings, audit history and all five ancillary application tabs including Escalation_Project_Links and PMO_Digest_Dispatches.\n\nPreserved unchanged: workbook-only Roles and Import_Export_History, plus unrelated destination tabs.\n\nA full spreadsheet backup is created before writes. The restore is sequential, not atomic; if a later table fails, the destination may be partially restored. The app will mark the state uncertain and will NOT automatically retry or roll back.\n\n'+warnings+'\n\nContinue with full backup and 30-tab restore?';
           if(!confirm(confirmation)){databaseTransferStatus_('Restore cancelled after preflight. No destination data was changed.');return;}
-          databaseTransferStatus_('Preflight passed. Creating full spreadsheet backup and starting journaled 29-tab replacement…');
+          databaseTransferStatus_('Preflight passed for '+preflight.importedTabCount+' application tabs. Creating full spreadsheet backup and starting the journaled replacement…');
           PMS_SERVER_RUN
             .withSuccessHandler(result=>{
-              if(!result||result.success!==true){
+              const validRestoreSuccess=Boolean(result&&result.success===true&&
+                String(result.operationId||'').trim()&&String(result.backupId||'').trim()&&String(result.backupUrl||'').trim()&&
+                Array.isArray(result.updated)&&Array.isArray(result.preservedWorkbookOnlyTabs)&&
+                Number.isInteger(Number(result.restoredTabCount))&&Number(result.restoredTabCount)>0&&
+                Number(result.restoredTabCount)===result.updated.length&&
+                Number(result.restoredTabCount)===Number(preflight.importedTabCount)&&
+                Number(result.schemaTabCount)===Number(preflight.schemaTabCount)&&
+                Number(result.headerCount)===Number(preflight.expectedHeaderCount)&&
+                result.updated.every(item=>item&&String(item.tab||'').trim()));
+              if(!validRestoreSuccess){
                 if(result&&result.uncertain){
                   const completed=(result.completedTabs||[]).map(x=>x.tab).join(', ');
                   databaseTransferStatus_('RESTORE STATE UNCERTAIN — DO NOT RETRY. Stage: '+(result.persistenceStage||'unknown')+'. Completed: '+completed+'. Attempted: '+(result.attemptedTab||'unknown')+'. Backup: '+(result.backupUrl||result.backupId||'not confirmed')+'. Partial-failure audit: '+(result.journalWritten===false?'NOT WRITTEN — verify Audit_Logs manually.':'written/confirmed')+'. '+(result.message||'Manual verification and controlled recovery are required.'));
@@ -6666,7 +6710,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 }
                 return;
               }
-              databaseTransferStatus_('Full restore complete. Operation '+result.operationId+'. Application tabs restored: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+(result.preservedWorkbookOnlyTabs||[]).join(', ')+'. Full backup: '+result.backupUrl+'. Reload the application after verification.');
+              databaseTransferStatus_('Full restore complete. Operation '+result.operationId+'. Application tabs restored: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Reload the application after verification.');
             })
             .withFailureHandler(error=>databaseTransferStatus_('Restore request failed. Do not retry until the restore journal and destination state are checked: '+(error.message||error)))
             .apiRestoreDatabaseFromGoogleSheet(id);
@@ -9473,10 +9517,22 @@ function handleToggleUserActive(userId, isActive) {
   }
 
   PMS_SERVER_RUN
-    .withSuccessHandler(function () {
+    .withSuccessHandler(function (res) {
+      const expectedActive = isActive ? 'TRUE' : 'FALSE';
+      const returnedActive = res && res.user ? String(res.user.Is_Active || '').trim().toUpperCase() : '';
+      if (!res || res.success !== true || !res.user ||
+          String(res.user.User_ID || '').trim() !== String(userId || '').trim() ||
+          returnedActive !== expectedActive) {
+        if (statusEl) {
+          statusEl.className = 'text-sm font-medium text-rose-600';
+          statusEl.textContent = 'The server did not confirm the requested status for this User_ID. Refresh and inspect the account before retrying.';
+        }
+        refreshUsersList();
+        return;
+      }
       if (statusEl) {
         statusEl.className = 'text-sm font-medium text-emerald-700';
-        statusEl.textContent = 'User status updated.';
+        statusEl.textContent = 'User status confirmed for '+userId+'.';
       }
       refreshUsersList();
     })
