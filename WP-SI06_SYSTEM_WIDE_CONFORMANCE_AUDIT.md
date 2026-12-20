@@ -108,3 +108,70 @@ These are zero-cost GitHub Actions Node/source/mock checks. They do not constitu
 Complete Step 1 and Step 2: reconcile current documentation/status and build the first source-to-contract-to-consumer map from the current branch. Prior documents contain historical snapshots and occasional superseded status lines; use their latest dated authoritative section and exact source/test evidence rather than blindly treating every historical paragraph as current.
 
 **No application source, schema, physical sheet header, historical record or live data has been changed by this kickoff.**
+
+
+## 9. First source-to-contract-to-consumer findings — 2026-12-20
+
+### 9.1 Private API dispatcher allowlist parity — SI06-F01
+
+**Severity:** High — functional availability / integration  
+**Disposition:** Confirmed source-level mismatch; remediation proposed, not yet approved or implemented.
+
+Evidence:
+- `index.html` blob `b7639ee8bcfbbba1a1edebdbe3f1a7bac458c10b` defines `PMS_SERVER_RUN`, a Proxy adapter that sends application calls to `apiDispatch(prop, args, token)` (around lines 895–909). This is the normal dashboard RPC path.
+- `Security.gs` blob `5148805b14133cbabb9cbe1e7800676fea49f784` defines a 66-entry `PMS_API_ALLOWLIST_` (line 517). `apiDispatch` rejects any non-login/logout method not present in this list.
+- A source comparison found 68 distinct API methods invoked by `index.html` (excluding the dispatcher itself); five called methods are absent from the allowlist:
+  1. `apiUpdateLeafActivityProgress` — UI call at index.html line 3122; server definition Code.gs line 1806.
+  2. `apiVoidWeeklyReport` — UI call at index.html line 5025; server definition Code.gs line 5254.
+  3. `apiExportPhase10ReconciliationReport` — UI call at index.html line 5649; server definition Code.gs line 5809.
+  4. `apiPreviewDatabaseRestoreFromGoogleSheet` — UI call at index.html line 6635; server definition Code.gs line 10629.
+  5. `apiRestoreDatabaseFromGoogleSheet` — UI call at index.html line 6632; server definition Code.gs line 10639.
+- The dispatcher therefore returns “API method is not available” for these calls through the standard UI RPC path. The affected UI flows are Activity-leaf progress save, Weekly Report void, Phase 10 reconciliation CSV export, and both stages of full database restore.
+- Source inspection confirms each affected server function has its own operation-level authorization: privileged WBS role for leaf Activity progress, Weekly_Reports delete permission for void, Procurement and Financial view permissions for reconciliation export, and Administrator-only database transfer guard for restore preview/execution. No authorization bypass is established by this mismatch; the confirmed effect is that the normal UI dispatcher blocks the calls.
+- Existing tests cover leaf Activity logic, Weekly Report void behavior and database restore behavior, but the inspected focused tests do not assert parity between all UI-dispatched API names and the allowlist. The existing checks can therefore pass while these UI paths remain unreachable.
+
+**Proposed bounded correction:** add exactly these five UI-invoked endpoints to `PMS_API_ALLOWLIST_`, after verifying their existing server authorization remains intact; add a static parity regression that extracts `PMS_SERVER_RUN` UI API calls and fails when any are missing from the allowlist (with explicit documented exceptions for login/logout and the separately tokenized public presentation route). Add/extend dispatcher tests for allowed invocation and rejected unknown methods. Do not add unused/legacy APIs merely because they are declared in Code.gs.
+
+### 9.2 Database transfer UI schema disclosure — SI06-F02
+
+**Severity:** Medium — user-facing contract accuracy  
+**Disposition:** Confirmed stale static copy; remediation proposed, not yet approved or implemented.
+
+- Current `DatabaseSchema.gs` blob `39b72dd07cbc8639585f2421be6aa22106eaa72a` declares schema version 5.
+- SI05's schema-v5 regression record documents 28 application-owned tabs / 435 ordered headers.
+- `index.html` line 6635 still describes the restore as “schema-v2 / 421 ordered fields.” The actual restore preflight/confirmation response is dynamic, but the static explanatory paragraph is stale and may mislead an Administrator.
+- Older WP-SI02 v2 inventories (28 / 421 and sample workbook 27 shared / 408) are historical/versioned evidence; they must remain in the audit trail and must not be rewritten as if they were schema-v5 results.
+
+**Proposed bounded correction:** update only the static Database Transfer explanatory copy to identify the current schema-v5 baseline and the dynamic preflight as the authoritative table/header count. Keep the source/destination validation and restore semantics unchanged.
+
+### 9.3 Blank-template action is intentionally gated but appears available — SI06-F03
+
+**Severity:** Medium — workflow clarity  
+**Disposition:** Confirmed UI/server availability mismatch; intentional server safeguard must remain.
+
+- `DatabaseSchema.gs` sets `PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false` while field/API contract differences remain unresolved.
+- `Code.gs` `apiCreateDatabaseTemplateCopy` (around line 9887) rejects the request before creating a spreadsheet while this gate is false.
+- `index.html` still presents an enabled “Create Blank Template” action and describes the operation as available; the server returns an explanatory error only after the user clicks it.
+
+**Proposed bounded correction:** preserve the server-side gate; change the UI to show the template action as unavailable/paused with the same reason, or otherwise prevent an actionable click while the gate is false. Do not set the schema readiness flag to true or generate a template as part of this correction.
+
+### 9.4 Deliberate exceptions and scope boundaries
+
+- `apiGetPublishedClientDeckByToken` is a separate public, tokenized presentation retrieval path in `Presentation.html`; it is intentionally outside the private dashboard dispatcher and has public-payload sanitization. Do not add it to the private API allowlist.
+- `apiPreviewDatabaseImportFromGoogleSheet` is a legacy alias and was not found as a current `index.html` caller. Do not add it merely because its declaration is public.
+- `apiCreateDatabaseTemplateCopy` is allowlisted but intentionally disabled by the schema-readiness flag; its UI availability, not its server gate, is the finding.
+- No source code, API allowlist, UI behavior, database schema, physical header or data was changed during this inspection.
+
+### 9.5 Source/API inventory snapshot
+
+| File | Blob at inspection | Static count / responsibility |
+|---|---|---|
+| `Code.gs` | `920e9d7ecad62401cbf28d5d55b0fbabbf8207fd` | 10,812 lines; 236 function declarations; 92 `api*` declarations including locked/internal helpers; `doGet` routing and application API implementations |
+| `Security.gs` | `5148805b14133cbabb9cbe1e7800676fea49f784` | 659 lines; authentication/session context, role ceiling, page/module/project authorization, 66-name dispatcher allowlist and audit redaction |
+| `Database.gs` | `be8dbefac85ecdf0a993c59350a2890528294056` | 1,324 lines; 31 function declarations; spreadsheet persistence/cache, ID, WBS parent validation, roll-up and schedule helpers |
+| `DatabaseSchema.gs` | `39b72dd07cbc8639585f2421be6aa22106eaa72a` | 169 lines; schema version 5 ordered header manifest |
+| `ProgressMeasurement.gs` | `4aa13498bcc8b6a65d2e4a49a050cfdd85435b13` | 316 lines; pure measurement/roll-up validation and schema compatibility helpers |
+| `index.html` | `b7639ee8bcfbbba1a1edebdbe3f1a7bac458c10b` | 9,546 lines; dashboard UI and authenticated dispatcher proxy |
+| `Presentation.html` | `ecc74e4ac5077826b04035fa630c73cd641a622d` | 198 lines; separate tokenized public presentation client |
+
+**Current source audit result:** three concrete conformance findings are recorded (one High, two Medium). They are proposed source-level corrections, not yet approved or implemented. The wider SI06 conformance inventory remains open.
