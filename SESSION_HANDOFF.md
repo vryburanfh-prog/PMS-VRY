@@ -2348,3 +2348,8 @@ Completed the schema-v5 transfer compatibility trace in Section 11 of `WP-SI06_S
 ## 2026-12-20 — WP-SI06 approved remediation checkpoint
 
 Owner approved and the bounded SI06-F01/F02/F03 changes are implemented. Review Section 12 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Five API methods were added to the allowlist with operation guards preserved; new tests and `.github/workflows/api-dispatch-contract.yml` were added; schema disclosure now states v5 / 435; blank-template action is disabled in UI and remains disabled server-side. Check the workflow result for the latest commit before claiming regression pass. Continue the remaining WP-SI06 audit (financial/procurement, reporting/export, hierarchy, authorization and mutation recovery). No merge, deployment, live data operation, template creation or paid service.
+
+
+## 2026-12-20 — WP-SI06 approved corrections verified
+
+SI06-F01/F02/F03 are implemented and source/mock CI verified. Dedicated API Dispatcher Contract Regression run 50582501639 passed; WP-SI02 source integrity rerun 50582583123 passed after updating its stale schema-v2 wording expectation. Other relevant runs are recorded in audit Section 12.5. Continue WP-SI06 source-only cross-domain audit; no deployment, merge, live Sheets/Drive operations or production acceptance.
