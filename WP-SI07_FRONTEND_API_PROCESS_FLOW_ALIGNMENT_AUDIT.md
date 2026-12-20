@@ -412,3 +412,26 @@ The backend's server-generated digest rebuild is a positive security control: br
 - SI07-F09 and SI07-F10 are source-level findings only and are not owner-approved for behavior-changing implementation.
 - The audit now contains findings F01–F10: F01/F04/F05 implemented under prior approval; F02/F03 dependent on WP-FIN01; F06–F10 awaiting owner disposition.
 - WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED. Live concurrency, Apps Script runtime, browser behavior, and live Sheets/Drive remain untested and reserved for final operational acceptance.
+
+
+## 2026-12-20 — Reporting, presentation and database-transfer contract trace
+
+**Scope:** Targeted read-only comparison of the current dashboard callsites and backend contracts for Project Module reports, Portfolio/Executive Dashboard reads, Client Presentation generation, and database restore. No application source, tests, workflow, schema, live data or production configuration was changed.
+
+### Confirmed aligned contracts
+
+- **Project Module report export:** The UI requires `success === true`, a Project identity and a `records` array before rendering. The backend returns those fields, plus module name, generation timestamp and nullable current WBS progress. For Project Progress, the UI explicitly renders an unavailable warning rather than interpreting unavailable progress as 0%; the backend derives current progress from the shared WBS projection and applies the Progress Log row-level visibility restriction for Project Team Members.
+- **Portfolio read:** The UI consumes the backend's project list, KPI and filter-option response and retains the selected project only when it remains in the returned accessible set. The backend applies Portfolio permission, composite source permissions, assigned-project filtering and an explicit privileged-role gate for archived records. This targeted trace found no request/response mismatch.
+- **Executive Dashboard read:** The UI sends the active Project ID (or an empty portfolio scope) and consumes the backend summary/report/audit payload. The backend applies Projects view permission and composite permissions for its source modules. The success response is consumed as a read model; no mutation is initiated by this view.
+- **Client Presentation generation:** The UI payload keys (`projectId`, `focusScope`, `wbsIds`, `customModules`, `audienceTone`, `deckTitle`, `customPrompt`) match the backend configuration contract. The backend validates the scope and allowed custom modules, bounds selected WBS IDs, checks Project edit and presentation-export permission plus required source-module permissions, and verifies selected WBS identities belong to the selected Project. The UI requires a positive success envelope, deck identity, slide array and HTTPS share URL before showing a published result.
+- **Database restore:** The UI first requires the read-only preflight's `canImport === true`, presents the full replacement and non-atomicity warning, then distinguishes a confirmed `success === true` result from an uncertain partial restore. The backend returns the corresponding preflight, operation, backup, completed/attempted-tab and uncertainty fields; it journals stages and explicitly instructs operators not to retry after a mutation-stage failure. The legacy import names remain aliases to the canonical restore endpoints.
+
+### Audit conclusion for this slice
+
+No additional defect is recorded from these four targeted traces. The checks are source-level only and do not establish browser rendering, actual role/session behavior, spreadsheet/Drive behavior, email delivery or Apps Script runtime acceptance.
+
+### Remaining WP-SI07 work
+
+- Complete the remaining field-level payload, required/optional field, schema mapping, project/parent-reference, permission and failure-envelope reconciliation for the outstanding workflow groups.
+- Obtain owner dispositions for SI07-F06–F10 before any behavior-changing remediation. SI07-F02/F03 remain dependent on WP-FIN01 policy decisions.
+- Reconcile the resulting evidence into the WP-SI07 exit-gate assessment. WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**.
