@@ -4975,14 +4975,14 @@ function ensureWeeklyReportRetentionHeaders_() {
 function validateWeeklyReportPeriod_(reportingWeek, reportingPeriod) {
   const week = String(reportingWeek || '').trim();
   const period = String(reportingPeriod || '').trim();
-  const weekMatch = week.match(/^(\\d{4})-W(\\d{2})$/);
-  const periodMatch = period.match(/^(\\d{4}-\\d{2}-\\d{2})\\s+to\\s+(\\d{4}-\\d{2}-\\d{2})$/);
+  const weekMatch = week.match(/^(\d{4})-W(\d{2})$/);
+  const periodMatch = period.match(/^(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})$/);
   if (!weekMatch) throw new Error('Reporting Week must use the ISO 8601 format YYYY-Www (for example, 2026-W51).');
   if (!periodMatch) throw new Error('Reporting Period must use YYYY-MM-DD to YYYY-MM-DD and cover Monday through Sunday.');
   const year = Number(weekMatch[1]);
   const weekNumber = Number(weekMatch[2]);
   const parseDate = function (value) {
-    const m = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
     if (d.getUTCFullYear() !== Number(m[1]) || d.getUTCMonth() !== Number(m[2]) - 1 || d.getUTCDate() !== Number(m[3])) return null;
     return d;
