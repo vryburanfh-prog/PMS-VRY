@@ -174,3 +174,110 @@ No candidate above is classified as a defect or authorized for correction until 
 - In `apiReviewProgressLogLocked_`, an already-applied log can be reviewed again as Rejected; the source does not roll back the previously applied execution target. This may be intentional historical behavior, but the state machine must explicitly define whether rejection after application is prohibited or requires a compensating correction. Never implement speculative rollback.
 
 These are priority audit scenarios, not yet confirmed defects or approved policy changes.
+
+
+## 11. Detailed lifecycle and transaction findings — source review checkpoint 2026-12-20
+
+The following findings are grounded in the current branch source. Severity is preliminary and reflects control risk, not operational impact measurement.
+
+### SI05-F01 — Save-time apply checkbox is a dead/misleading control
+**Severity:** Medium — user workflow clarity / control integrity  
+**Evidence:** `index.html` Phase 8 Progress Log form renders `#p8-log-apply` checked by default and describes it as applying approved progress. `submitDailyLogForm()` reads it and passes the boolean to `apiSaveProgressLog(projectId, payload, applyToSchedule)`. However, `apiSaveProgressLogLocked_()` explicitly documents and implements evidence-only submission; it never uses the argument and returns `rollupSummary: null`. Actual application occurs only through `apiReviewProgressLog(..., applyToSchedule)`.  
+**Confirmed impact:** The form implies a save-time behavior that does not occur. The checkbox cannot change the server result. A user can save an Approved log and still not apply its progress.  
+**Recommendation:** Remove the checkbox and unused save-time argument; explain that submission records evidence only and application is a separate reviewer action. Keep the explicit approval confirmation in the review flow. This is a low-risk UX/API cleanup that preserves server behavior.
+
+### SI05-F02 — Progress Log save can directly set review state without application
+**Severity:** High — approval/application state ambiguity  
+**Evidence:** `apiSaveProgressLogLocked_()` accepts `payload.Approval_Status` for non-Team-Member users. It calls `assertPermission_('Progress','approve',pid)` for Approved/Rejected values, then writes that status via the create/update path. It does not call `apiReviewProgressLogLocked_()` and does not apply progress. The UI renders Approved and Rejected choices in the save form whenever `progressApprove` is true.  
+**Confirmed impact:** An authorized approver can create or edit a record as Approved/Rejected without the review endpoint's `REVIEW_PROGRESS_LOG` audit event or application/skip/failure outcome. The read model and KPI count this record as Approved although the target may not reflect it. This collapses the distinction between approval decision and applied progress.  
+**Recommendation:** Make Progress Log create/update persist only Submitted evidence. Restrict approval-state transitions to `apiReviewProgressLogLocked_()` so one state-transition path records the review event and optional application outcome. This is a business-control change and requires owner approval before implementation. Existing approved historical rows must remain readable.
+
+### SI05-F03 — Privileged edits can change reviewed/applied evidence without reconciling execution
+**Severity:** High — evidence-to-execution consistency  
+**Evidence:** The Team Member branch in `apiSaveProgressLogLocked_()` blocks editing Approved/Rejected logs. There is no equivalent all-role prohibition for privileged users. The record update preserves or accepts Approval_Status, updates the Progress_Updates evidence snapshot, and writes `UPDATE_PROGRESS_LOG`; it does not re-apply the execution target. `getProgressLogApplicationAuditState_()` treats a prior `APPLY_PROGRESS_LOG` event for the same Log_ID as already applied, so re-applying the edited record will be skipped as duplicate. The UI renders Edit for every log whenever `progressEdit` is granted, including reviewed records.  
+**Confirmed impact:** A privileged edit can make the stored evidence differ from the snapshot that originally changed the WBS target. The audit trail records the edit, but the execution target remains based on the prior version and duplicate prevention blocks replay.  
+**Recommendation:** Treat reviewed Progress Logs as immutable evidence for all roles. Corrections should be recorded as a new, linked/superseding log or a separately governed correction workflow; do not silently mutate an applied log. The exact correction-link mechanism and whether rejected-but-never-applied logs may be edited require owner policy approval. At minimum, block all-role editing of Approved/Rejected records in the API and hide/disable the UI edit action for those states after policy approval.
+
+### SI05-F04 — Re-review can reject a log after its progress has already been applied
+**Severity:** High — state consistency / audit semantics  
+**Evidence:** `apiReviewProgressLogLocked_()` accepts either Approved or Rejected for any existing log and writes the new status. The application path runs only when the new decision is Approved and `applyToSchedule` is true. There is no check against an existing `APPLY_PROGRESS_LOG` event before changing an already-applied log to Rejected, and no compensating execution update/roll-up is performed.  
+**Confirmed impact:** The record may show Rejected while its previously applied progress remains in the Task/Activity and Project roll-up. The audit log can show both the application and later rejection, but current UI status alone does not communicate that the execution change remains applied.  
+**Recommendation:** Do not infer automatic rollback. Decide whether a previously applied log is locked against rejection, or whether rejection must initiate a controlled compensating correction with its own approval/audit trail. Prohibit status reversal after application until a correction workflow is designed. Requires owner approval.
+
+### SI05-F05 — Weekly Report create/update/delete are not failure-reconciled as consistently as Progress Logs
+**Severity:** High for audit integrity; Medium for ordinary CRUD reliability  
+**Evidence:** `apiSaveWeeklyReport()` performs `insertRecord_`/`updateRecordById_` and then `writeAuditLog_` without a surrounding catch, persisted-row reread or partial-failure audit. `apiDeleteWeeklyReport()` physically deletes the row and then writes `DELETE_WEEKLY_REPORT` audit, also without a recovery wrapper or mutation lock.  
+**Confirmed impact:** If the primary audit write fails after a successful report create/update, the caller sees an error while the report may already be persisted. If delete succeeds but audit fails, the report is gone while the deletion audit is absent. A retry can create duplicates or report-not-found depending on the action. The UI refreshes after ordinary success but a failed request currently only displays an error.  
+**Recommendation:** Adopt the existing Progress Log mutation pattern where suitable: stage tracking, reread persisted state after uncertain writes, structured partial-failure audit, clear uncertain-result response and refresh-before-retry guidance. For delete, retain the pre-delete snapshot and write a recovery/partial-failure record if the post-delete audit fails. Evaluate a shared mutation lock for Weekly Report writes/deletes. No physical schema change is required for an initial recovery wrapper, but locking/ID uniqueness behavior needs deterministic tests.
+
+### SI05-F06 — Weekly Report edits overwrite original submission attribution/date
+**Severity:** Medium — historical record provenance  
+**Evidence:** `apiSaveWeeklyReport()` reconstructs the record on every update with `Submitted_By` set to the current editor and `Submission_Date` set to `getNowTimestamp_()`. The previous values are present in `prevClean` for the Audit_Logs before-image but are not retained in the Weekly_Reports row.  
+**Confirmed impact:** After an edit, the current row's Submitted_By and Submission_Date describe the latest editor/update time rather than the original report submitter/creation time. Audit_Logs can preserve the earlier before-image, but the normal report/read/export views no longer expose original submission attribution.  
+**Recommendation:** Preserve original `Submitted_By` and `Submission_Date` on updates. Rely on Audit_Logs for the editor and edit timestamp unless an existing schema already has dedicated Updated_By/Updated_Date fields. This is a source-level correction that preserves existing headers and historical rows.
+
+### SI05-F07 — Weekly Report deletion is hard deletion, not archival
+**Severity:** Medium — historical report retention  
+**Evidence:** `apiDeleteWeeklyReport()` calls `sheet.deleteRow(existing._rowIndex)` then records a deleted snapshot in Audit_Logs. No archive flag or soft-delete state is used in this endpoint.  
+**Confirmed impact:** Deleted reports disappear from the report list and API; recovery depends on a successfully written audit snapshot or external sheet backup.  
+**Recommendation:** Confirm whether weekly reports are intended to be editable/deletable records or controlled management evidence. Prefer a governed archive/void state for approved/final reports if retention is required. This is a records-management policy decision; do not introduce a new field or change deletion behavior without approval.
+
+### SI05-F08 — Weekly Report period identity and snapshot provenance are weakly specified
+**Severity:** Medium — reporting comparability  
+**Evidence:** Save and import preflight require nonblank `Reporting_Week` and `Reporting_Period`, and planned/actual snapshots within 0–100. No canonical ISO week format, period start/end validation, period-to-week consistency, status/as-of date, snapshot source/provenance or duplicate Project/Module/Week key is enforced by the reviewed save path. User-entered numeric values are accepted even when the WBS summary is available; if blank, defaults come from current WBS progress.  
+**Confirmed impact:** Two reports with different week/period conventions or duplicate identities can coexist; a reader cannot reliably distinguish an automatically prefilled current-WBS snapshot from a manually attested value after save.  
+**Recommendation:** Define reporting calendar (ISO week vs company week), reporting-period format and boundary rules, duplicate identity/override policy, and whether a separate status/as-of date and source label are required. Preserve historical rows and do not add physical columns until the policy and compatibility case are approved.
+
+### SI05-F09 — Progress Log CSV headers are data-dependent
+**Severity:** Low/Medium — export consistency  
+**Evidence:** `exportPhase8Csv()` uses `Object.keys(rows[0])` for Progress Logs but a fixed canonical column list for Weekly Reports.  
+**Confirmed impact:** An empty first-row field, historical row-shape variation or future metadata addition can make exported Progress Log columns unstable. Weekly Report exports have a fixed column order.  
+**Recommendation:** Define an explicit canonical Progress Log export column list, preserve permission-scoped rows, and retain empty values for missing legacy fields. Ensure CSV and print output encode text safely; test evidence references, notes, submitter and approval fields.
+
+## 12. Lifecycle state matrix — observed behavior
+
+| Current record state | Operation | Current source behavior | Control consequence |
+|---|---|---|---|
+| New / no record | Save as Submitted | Creates evidence row + CREATE audit; no apply | Correct separation |
+| New / no record | Save as Approved/Rejected by approver | Creates row with status; no REVIEW audit or apply | SI05-F02 |
+| Submitted | Approve without apply | Status + REVIEW audit; no target write | Valid approved-but-not-applied state, but not distinguished in UI |
+| Submitted | Approve with apply | Status + REVIEW audit; then target validation/write, roll-up and APPLY audit | Application can be skipped or fail after approval persists |
+| Submitted | Reject | Status + REVIEW audit | Valid rejection |
+| Approved and applied | Edit by privileged editor | Evidence row changes; target remains old; APPLY idempotency prevents replay | SI05-F03 |
+| Approved and applied | Re-review as Rejected | Status changes; target remains applied | SI05-F04 |
+| Approved but not applied | Edit by privileged editor | Evidence/status can change without application | SI05-F03 policy boundary |
+| Rejected | Re-review as Approved | Status can change; application optional | Reopening semantics undefined |
+| Any existing log | Delete | No Progress Log delete API found in reviewed workflow | Historical evidence retained by current UI/API |
+
+## 13. Weekly Report transaction and provenance matrix — observed behavior
+
+| Operation | Data mutation | Audit behavior | Failure exposure |
+|---|---|---|---|
+| Create | Insert report row | CREATE audit after insert | Persisted row may exist after API error |
+| Update | Replace report fields incl. Submitted_By/Submission_Date | UPDATE audit after update | Persisted changes may exist after API error; original attribution overwritten |
+| Delete | Physical sheet row delete | DELETE audit after deletion | Deleted row may be unrecoverable from live sheet if audit fails |
+| Read/API | Project-filtered, canonical alias normalization | No mutation | Historical aliases preserved in read projection |
+| Project Overview | Current effective WBS progress + stored report snapshot/narrative | No mutation | Week parsing/tie-break/duplicate behavior requires further tests |
+| CSV/print | Client-side projection of loaded records | No server export audit observed | Progress Log CSV columns vary by first row; print escaping/scope requires review |
+
+## 14. Test coverage assessment
+
+- `tests/weekly_report_contract.test.js` covers canonical/legacy alias normalization, canonical writes, required nonblank period fields, finite 0–100 snapshot values, report API/export normalization, Project Overview use of canonical fields, UI field use and physical schema compatibility columns.
+- `tests/progress_measurement_contract.test.js` covers SI03/SI04 measurement rules but is not a Progress Log lifecycle/application transaction suite.
+- `tests/progress_wbs_permission.test.js` covers the Progress/WBS permission boundary but not all lifecycle state transitions.
+- The tests directory contains no dedicated Progress Log lifecycle/application recovery suite at this checkpoint.
+- No dedicated Weekly Report create/update/delete partial-failure, attribution-preservation, week-boundary, duplicate-identity or snapshot-provenance suite was found in the reviewed tests inventory.
+- These are coverage gaps, not proof that no indirect regression tests exist. The full CI workflow must be checked for indirect assertions before finalizing the test matrix.
+
+## 15. Owner policy decisions required before implementing high-impact controls
+
+The following questions change business semantics and should be decided before implementation:
+
+1. **Approval path:** Should all new/edited Progress Logs always be saved as Submitted, with approval/rejection possible only through the dedicated review action? Recommended: **Yes.**
+2. **Reviewed evidence edits:** Should Approved/Rejected Progress Logs be immutable for every role, with corrections submitted as a new linked log? Recommended: **Yes.** Preserve existing historical records; correction linkage may initially be audit narrative/Notes unless an approved schema extension is justified.
+3. **Reject-after-apply:** Should a Progress Log that has an `APPLY_PROGRESS_LOG` event be prohibited from being changed to Rejected, unless a separately approved compensating correction is performed? Recommended: **Yes. Never silently roll back.**
+4. **Weekly Report attribution:** Should an edit preserve original `Submitted_By` and `Submission_Date`, with the editor/time retained in Audit_Logs? Recommended: **Yes.**
+5. **Weekly Report deletion/retention:** Should deletion remain permitted for authorized roles, or should submitted/approved reports be archived/voided instead? Recommended: preserve hard delete only for drafts; submitted/final reports should be retained or archived. This may require a new state/field and separate schema decision.
+6. **Reporting period standard:** Should the system enforce ISO 8601 week identifiers (`YYYY-Www`) and a matching Monday–Sunday date period, or is a company-defined reporting week used? Recommended: ISO 8601 only if it matches the organization's reporting calendar; otherwise define the company's calendar explicitly.
+
+No high-impact policy change is authorized by this audit document. Low-risk UI cleanup of the unused save-time checkbox can be implemented after confirming that it is not a legacy workflow relied on by users; no source changes have been made in WP-SI05 yet.
