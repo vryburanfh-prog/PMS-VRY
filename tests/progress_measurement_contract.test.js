@@ -14,7 +14,7 @@ const uiSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8
 
 const sandbox = { getEffectiveProgressWeightBasis_: () => 123 };
 vm.createContext(sandbox);
-new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, getProjectRollupWeightBasis_, assertValidRollupWeightBasis_, getProjectRollupWeight_, calculateProjectProgressSummaryFromProjection_ };').runInContext(sandbox);
+new vm.Script(helperSource + '\n' + schemaSource + '\n;globalThis.api = { validateProgressMeasurement_, getEffectiveExecutionProgress_, mapSchemaV2RowsToV3_, mapSchemaV3RowsToV4_, getProjectRollupWeightBasis_, assertValidRollupWeightBasis_, getProjectRollupWeight_, calculateProjectProgressSummaryFromProjection_ };').runInContext(sandbox);
 const api = sandbox.api;
 
 function headersFor(tab) {
