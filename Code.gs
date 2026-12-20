@@ -686,7 +686,7 @@ function apiGetPortfolioData(filters) {
 
   // Optional archive filter (by default hide archived unless includeArchived = true)
   if (!filters.includeArchived) {
-    visibleProjects = visibleProjects.filter(p => String(p.Is_Archived || '').toUpperCase() !== 'TRUE');
+    visibleProjects = visibleProjects.filter(p => !isTruthySheetFlag_(p.Is_Archived));
   }
 
   // Apply user-selected filters
