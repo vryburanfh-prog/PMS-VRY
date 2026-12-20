@@ -2277,3 +2277,8 @@ F02–F05 source remediation implemented. Progress Log governance suite 8/8 pass
 **Verification completed:** The following affected regression workflows completed successfully on the final relevant source/test revisions: Weekly Report Contract (run `50576474392`), Weekly Report Mutation Recovery (`50576298332`), Database Schema (`50576633970`), Database Import Preflight (`50576398496`), WP-SI01 Consolidated (`50576633976`), WP-SI02 Source Integrity (`50576398520`), and WP-SI03 Progress Measurement (`50576637679`). The broader regression batch also passed the UI, WBS Leaf/Consumer Parity, Dependency/Archive, Project Progress/Presentation Security, Progress Reporting Output Security, Progress Log Lifecycle and Composite Permission suites. Earlier failures were traced to outdated v3 fixture/header-count expectations and mock defaults; those were corrected before the final green runs.
 
 **No live operation:** No Sheets/Drive migration, Apps Script runtime/browser/identity test, deployment, merge, paid service or main-branch change.
+
+
+## WP-SI05 continuation — ISO 8601 reporting calendar
+
+Owner approved `YYYY-Www` ISO 8601 week identifiers and exact Monday–Sunday reporting periods for new Weekly Report saves. Server-side validation and focused regression cases have been added on the existing branch. Historical records remain unchanged and readable through the legacy path. Duplicate Project/Module/Week blocking remains undecided and was not added. Next verify exact-head CI, then inspect restore/import preflight for compatible validation without rewriting legacy rows. No live Sheet operation, deployment or merge.
