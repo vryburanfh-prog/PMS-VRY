@@ -1248,3 +1248,18 @@ Implemented for `apiCreateUser`, `apiUpdateUser`, `apiToggleUserStatus`, `apiAdm
 **Regression evidence:** 14 focused user-admin tests; WP-SI01 consolidated run `50644569690` passed **299/299**; latest test commit `4161dda9d27b42e9ce2de3859d4bb3c7f8392e80` completed **5/5 triggered workflows successfully**. Static parsing passed for all six `.gs` files and inline scripts in `index.html` / `Presentation.html`. These are source/mock checks only.
 
 **Disposition:** SI07-F32 is IMPLEMENTED / SOURCE-REGRESSION VERIFIED. Live runtime, browser, identity, Google Sheets/Drive and operational acceptance remain deferred to the user after WP-SI07 source-level closure.
+
+
+## SI07-F33 — Team Workload mutation recovery (APPROVED / IMPLEMENTED — 2026-12-20)
+
+Owner approved bounded partial-failure recovery for Team Workload create, update and delete. The implementation uses the existing Audit_Logs and Team_Workload tables only; no schema, tab, permission or financial-policy changes were made.
+
+- Added ordered mutation context and stage tracking. Create tracks the assignment insert and CREATE audit; update tracks the assignment update and UPDATE audit; delete tracks row deletion/cache invalidation and DELETE audit.
+- Before each write-capable stage, the stage is marked as attempted. It is added to completedStages only after the helper returns successfully.
+- Pre-write rejection returns success:false, partialFailure:false, outcome:'rejected'. Once a write has been attempted, failure returns success:false, partialFailure:true, outcome:'uncertain', operation, project/assignment IDs, completed stages, failed stage, journaled and error.
+- The failure path attempts an existing Audit_Logs entry with action TEAM_WORKLOAD_PARTIAL_FAILURE. If that write also fails, journaled:false makes the missing journal explicit.
+- No automatic rollback or row recreation is attempted. A failed insert/update/delete helper or audit operation can leave its exact persistence outcome unknown; stage tracking is not an ACID transaction or exactly-once guarantee. Operators must inspect Team_Workload and Audit_Logs before retrying.
+- Frontend save/delete handlers now recognize explicit uncertain results, refresh the Team Workload view and broader data after uncertain responses or transport failures, and warn against blind retries. Normal successful response shapes remain unchanged.
+- Added failure-injection regressions for create write failure, update audit failure, delete audit failure, and frontend uncertain/transport refresh behavior. Existing allocation/date/WBS validation tests remain in place.
+
+**Verification boundary:** source-level Node.js regression and exact-head GitHub Actions are required before marking this finding verified. Live Apps Script, browser and Google Sheets acceptance remain reserved for the owner after WP-SI07 source closure.

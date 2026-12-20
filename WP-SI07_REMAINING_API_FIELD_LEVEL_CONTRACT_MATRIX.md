@@ -930,3 +930,29 @@ This section preserves the original pre-remediation finding for audit traceabili
 **Recovery boundary:** no automatic rollback is claimed or attempted because the multi-write helpers and credential/session/deletion side effects are not proven safely reversible. If audit writing fails, `journaled:false` is explicit and manual reconciliation is required. This is not an ACID transaction or exactly-once guarantee.
 
 **Tests:** 14 focused user-admin regression tests; WP-SI01 consolidated run `50644569690` passed **299/299**; latest test commit `4161dda9d27b42e9ce2de3859d4bb3c7f8392e80` completed **5/5 triggered workflows successfully**; subsequent final source commit `eccf4dc84b4389e88c5533055ea6a18ea9b8f02a` completed **17/17 push-triggered workflows successfully**. Source syntax parsing passed. Live Apps Script/browser/Sheets/identity validation remains deferred to the owner.
+
+
+## 39. B25 — SI07-F33 Team Workload mutation outcome crosswalk
+
+| Operation | Attempted stages | Confirmed success envelope | Partial/uncertain envelope |
+|---|---|---|---|
+| Create | Assignment record inserted → CREATE audit written | { success:true, assignment } | success:false, partialFailure:true, outcome:'uncertain', operation, projectId, assignmentId, completedStages, failedStage, journaled, error |
+| Update | Assignment record updated → UPDATE audit written | { success:true, assignment } | Same bounded uncertain envelope |
+| Delete | Assignment row deleted/cache invalidated → DELETE audit written | Existing typed deletion confirmation with status:'DELETED', entityType:'Team_Workload', recordId, projectId, operationId | Same bounded uncertain envelope |
+
+Pre-write validation/permission rejection is outcome:'rejected' with no partial-write claim. Failure after a write attempt is treated as uncertain even if the failing helper may have thrown before persistence; the system does not guess. Partial failure journaling uses existing Audit_Logs action TEAM_WORKLOAD_PARTIAL_FAILURE; journaled:false explicitly reports failure to record that journal. No compensation, schema change, or atomicity guarantee is claimed. UI refreshes on uncertain results and transport failures and instructs inspection of Team_Workload/Audit_Logs before retrying.
+
+
+## SI07-F33 — Team Workload mutation recovery (APPROVED / IMPLEMENTED — 2026-12-20)
+
+Owner approved bounded partial-failure recovery for Team Workload create, update and delete. The implementation uses the existing Audit_Logs and Team_Workload tables only; no schema, tab, permission or financial-policy changes were made.
+
+- Added ordered mutation context and stage tracking. Create tracks the assignment insert and CREATE audit; update tracks the assignment update and UPDATE audit; delete tracks row deletion/cache invalidation and DELETE audit.
+- Before each write-capable stage, the stage is marked as attempted. It is added to completedStages only after the helper returns successfully.
+- Pre-write rejection returns success:false, partialFailure:false, outcome:'rejected'. Once a write has been attempted, failure returns success:false, partialFailure:true, outcome:'uncertain', operation, project/assignment IDs, completed stages, failed stage, journaled and error.
+- The failure path attempts an existing Audit_Logs entry with action TEAM_WORKLOAD_PARTIAL_FAILURE. If that write also fails, journaled:false makes the missing journal explicit.
+- No automatic rollback or row recreation is attempted. A failed insert/update/delete helper or audit operation can leave its exact persistence outcome unknown; stage tracking is not an ACID transaction or exactly-once guarantee. Operators must inspect Team_Workload and Audit_Logs before retrying.
+- Frontend save/delete handlers now recognize explicit uncertain results, refresh the Team Workload view and broader data after uncertain responses or transport failures, and warn against blind retries. Normal successful response shapes remain unchanged.
+- Added failure-injection regressions for create write failure, update audit failure, delete audit failure, and frontend uncertain/transport refresh behavior. Existing allocation/date/WBS validation tests remain in place.
+
+**Verification boundary:** source-level Node.js regression and exact-head GitHub Actions are required before marking this finding verified. Live Apps Script, browser and Google Sheets acceptance remain reserved for the owner after WP-SI07 source closure.

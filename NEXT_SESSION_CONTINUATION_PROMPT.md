@@ -2508,3 +2508,20 @@ Owner approved F29. The cross-module work filter option now submits the API's ca
 - F14–F26 and F29 remain owner-approved and source-implemented with their recorded regression evidence. F27/F28 remain deferred schema decisions pending final live-sheet and historical-consumer verification. F30/F31 await owner disposition.
 - WP-SI07 remains ACTIVE / IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED. PR #109 remains Draft/open/unmerged; main untouched. Zero-cost only; no deployment, live Sheets/Drive mutation, trigger execution, email dispatch, destructive tests or operational acceptance.
 - Next: obtain owner disposition for F30/F31; after approval, implement only the two bounded corrections with focused tests, rerun affected exact-head regressions, then continue the remaining all-API response/schema crosswalk and WP-SI07 exit review.
+
+
+## SI07-F33 — Team Workload mutation recovery (APPROVED / IMPLEMENTED — 2026-12-20)
+
+Owner approved bounded partial-failure recovery for Team Workload create, update and delete. The implementation uses the existing Audit_Logs and Team_Workload tables only; no schema, tab, permission or financial-policy changes were made.
+
+- Added ordered mutation context and stage tracking. Create tracks the assignment insert and CREATE audit; update tracks the assignment update and UPDATE audit; delete tracks row deletion/cache invalidation and DELETE audit.
+- Before each write-capable stage, the stage is marked as attempted. It is added to completedStages only after the helper returns successfully.
+- Pre-write rejection returns success:false, partialFailure:false, outcome:'rejected'. Once a write has been attempted, failure returns success:false, partialFailure:true, outcome:'uncertain', operation, project/assignment IDs, completed stages, failed stage, journaled and error.
+- The failure path attempts an existing Audit_Logs entry with action TEAM_WORKLOAD_PARTIAL_FAILURE. If that write also fails, journaled:false makes the missing journal explicit.
+- No automatic rollback or row recreation is attempted. A failed insert/update/delete helper or audit operation can leave its exact persistence outcome unknown; stage tracking is not an ACID transaction or exactly-once guarantee. Operators must inspect Team_Workload and Audit_Logs before retrying.
+- Frontend save/delete handlers now recognize explicit uncertain results, refresh the Team Workload view and broader data after uncertain responses or transport failures, and warn against blind retries. Normal successful response shapes remain unchanged.
+- Added failure-injection regressions for create write failure, update audit failure, delete audit failure, and frontend uncertain/transport refresh behavior. Existing allocation/date/WBS validation tests remain in place.
+
+**Verification boundary:** source-level Node.js regression and exact-head GitHub Actions are required before marking this finding verified. Live Apps Script, browser and Google Sheets acceptance remain reserved for the owner after WP-SI07 source closure.
+
+Continue from the exact branch head after this checkpoint. First verify the exact-head GitHub Actions result for F33. If any test fails, inspect the actual failure and fix only the regression/application defect demonstrated. Then resume remaining WP-SI07 API/frontend response-property and schema-field reconciliation, permission/visibility and conditional process-flow checks. Do not merge, deploy, run live Sheets/browser/runtime acceptance, create replacement work packages, or change schema without evidence and explicit approval. After all source-level findings are resolved/disposed, prepare the WP-SI07 exit review and user-led live validation checklist.
