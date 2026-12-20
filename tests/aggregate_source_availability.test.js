@@ -48,6 +48,8 @@ function sheetReader(sheetExists, readRows) {
     resolvePhase19TabName_: () => 'PMO_Snapshots',
     PHASE18_HEADERS_: ['Escalation_ID', 'Project_ID'],
     PHASE19_HEADERS_: ['Snapshot_ID', 'Project_ID'],
+    ensurePhase18Sheet_: () => ({ getLastRow: () => 2 }),
+    ensurePhase19Sheet_: () => ({ getLastRow: () => 2 }),
     assertAncillarySheetHeaders_: () => true
   };
 }
