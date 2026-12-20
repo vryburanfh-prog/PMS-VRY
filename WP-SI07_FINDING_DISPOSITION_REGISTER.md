@@ -89,3 +89,14 @@ The final core lifecycle/WBS/dependency/baseline, User Administration and import
 Two private methods remain allowlisted but are not called by the current dashboard: `apiImportDatabaseFromGoogleSheet` and `apiSaveProjectWbsDepth`. They remain dormant/alternate/legacy candidates; their lifecycle must be explicitly decided before exposing or removing them.
 
 **Current exit position:** WP-SI07 remains IN PROGRESS. F06–F13 still require owner disposition and the identified regression gaps; F02–F03 remain dependent on WP-FIN01. Exact-head regression evidence is required for approved changes. Operational runtime/browser/live Sheets/Drive/identity/concurrency/email/trigger/production acceptance limitations remain explicit residual risks, not source-level passes. WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## 2026-12-20 — F06–F08 proposed owner dispositions
+
+A detailed policy package is recorded in the alignment audit. The recommended decisions are:
+
+- **F06:** UI success requires `success === true`, `status === 'SENT'`, and nonblank `dispatchId`; show dispatch ID and recipient count; treat unknown outcomes as verify-before-retry.
+- **F07:** server-generated preview is authoritative; manual dispatch receives the same validated preview options and rebuilds server-side; preview becomes read-only; subject/recipients remain editable. Scheduled digest retains its independent saved/default policy.
+- **F08:** at-most-once attempt per unique intentional manual request or deterministic scheduled occurrence; durable concurrency-safe reservation ledger; repeated key never sends again; uncertain and sent/audit-failed outcomes require operator reconciliation, not automatic retry. Exactly-once email delivery is not claimed.
+
+**Status:** Proposed owner decisions only. The user's approval to continue with this decision package is not approval to implement these controls. F06–F08 remain awaiting explicit confirmation of the policy decisions and a separate F08 storage/retention design approval before schema changes.
