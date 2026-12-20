@@ -2066,3 +2066,25 @@ test('WBS schedule date and duration guards run before Module, Activity, Task an
   assert.match(preflight, /DATE_RANGE_ORDER_INVALID/);
   assert.match(preflight, /NEGATIVE_DURATION/);
 });
+
+
+test('WBS weight baseline capture reports uncertain persistence and secondary audit failure', () => {
+  const capture = sourceFunction(code, 'captureApprovedWbsWeightBaselineRevision_', {
+    apiCreateProjectBaselineLocked_: () => { throw new Error('Baseline insert outcome unknown'); },
+    writeAuditLog_: () => { throw new Error('Secondary audit unavailable'); }
+  });
+  const result = capture({}, 'PRJ-1', 'Task', 'TSK-1', { Activity_Weight: 20 }, { Activity_Weight: 30 }, 'approved');
+  assert.equal(result.success, false);
+  assert.equal(result.uncertain, true);
+  assert.equal(result.auditUncertain, true);
+  assert.match(result.error, /Baseline insert outcome unknown/);
+});
+
+test('Project progress policy baseline failure is returned as uncertain and is not silently retried', () => {
+  const update = extractFunction(code, 'apiUpdateProjectLocked_');
+  assert.match(update, /baselineCapture\.uncertain = true/);
+  assert.match(update, /PROGRESS_POLICY_BASELINE_CAPTURE_FAILED/);
+  assert.match(update, /baselineCapture\.auditUncertain = true/);
+  assert.match(update, /return \{\s*success: true,[\s\S]*?baselineCapture: baselineCapture/);
+  assert.match(extractFunction(code, 'captureApprovedWbsWeightBaselineRevision_'), /WBS_WEIGHT_BASELINE_CAPTURE_FAILED/);
+});
