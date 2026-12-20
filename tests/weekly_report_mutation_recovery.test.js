@@ -256,8 +256,8 @@ test('Weekly Report retention header migration appends only missing columns', ()
     invalidateTableCache_: () => { invalidated = true; }
   });
   const result = ensure();
-  assert.deepEqual(Array.from(result.added), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']);
-  assert.equal(inserted, 4);
+  assert.deepEqual(Array.from(result.added), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']);
+  assert.equal(inserted, 5);
   assert.deepEqual(Array.from(written), Array.from(result.added));
   assert.equal(invalidated, true);
 });
