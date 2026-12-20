@@ -407,6 +407,10 @@ test('Weekly Report user-attested snapshot stores supplied percentages with serv
   assert.equal(saved.Overall_Actual_Progress, 64.5);
   assert.equal(saved.Snapshot_Source, 'USER_ATTESTED');
   assert.equal(saved.Snapshot_As_Of, '2026-12-20T08:31:00+08:00');
+  assert.throws(() => save('PRJ-1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Snapshot_Source: 'USER_ATTESTED', Overall_Planned_Progress: '', Overall_Actual_Progress: 64.5
+  }), /finite number between 0 and 100/);
 });
 
 test('legacy report edit preserves unknown snapshot provenance and original percentages', () => {
