@@ -180,6 +180,15 @@ test('Weekly Report API requires both period fields and finite 0–100 progress 
   assert.equal(writes, 1);
 });
 
+test('Weekly Report CSV and print outputs disclose snapshot provenance', () => {
+  const csv = extractFunction(html, 'exportPhase8Csv');
+  const print = extractFunction(html, 'printPhase8View');
+  assert.match(csv, /Snapshot_Source/);
+  assert.match(csv, /Snapshot_As_Of/);
+  assert.match(print, /Snapshot_Source/);
+  assert.match(print, /Snapshot_As_Of/);
+});
+
 test('Weekly Reports module export applies the canonical-first dual-read adapter', () => {
   const exportBody = extractFunction(code, 'apiGetProjectModuleReportData');
   assert.match(exportBody, /if \(key === 'Weekly Reports'\) rows = rows\.map\(normalizeWeeklyReportRecord_\)/);
