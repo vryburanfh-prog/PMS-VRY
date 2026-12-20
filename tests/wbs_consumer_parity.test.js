@@ -441,7 +441,7 @@ test('read-side planned progress is clamped to the same 0-to-100 range as persis
   const modules = [{ Project_ID: 'P-PLAN', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' }];
   const activities = [{ Project_ID: 'P-PLAN', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', Planned_Progress: 150, Actual_Progress: 50, Is_Archived: 'FALSE' }];
   const tasks = [{ Project_ID: 'P-PLAN', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Planned_Progress: -20, Actual_Progress: 50, Is_Archived: 'FALSE' }];
-  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50 }, subProgressById: { A1: 50 }, activityWeightById: { T1: 50 }, activityProgressById: { T1: 50 }, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] };
+  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50 }, subProgressById: { A1: 50 }, activityWeightById: { T1: 50 }, activityProgressById: { T1: 50 }, tasksBySubId: {}, directTasksByMainId: { M1: [tasks[0]] }, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] };
   const result = summarize(project, modules, activities, tasks, projection);
   assert.equal(result.activities.A1.planned, 100);
   assert.equal(result.modules.M1.planned, 50);
@@ -461,7 +461,7 @@ test('zero-weight Modules retain their local progress while contributing zero to
     const projection = {
       mainWeightById: { 'M-ZERO': 0, 'M-WEIGHTED': 100 },
       subWeightById: { 'A-ZERO': 0 }, subProgressById: { 'A-ZERO': 75 },
-      activityWeightById: {}, activityProgressById: {},
+      activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, directTasksByMainId: {},
       rollupWeightBasis: basis, method: 'Approved Activity Weights', orphanTasks: []
     };
     const result = summarize(project, modules, activities, [], projection);
@@ -470,4 +470,31 @@ test('zero-weight Modules retain their local progress while contributing zero to
     assert.equal(result.modules['M-ZERO'].planned, 60, basis + ' Module local planned progress');
     assert.equal(result.overallActual, 0, basis + ' zero-weight Module must not earn Project progress');
   }
+});
+
+
+test('orphan Task with a reused Activity parent ID cannot override a valid Activity leaf', () => {
+  const summarize = loadFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_', {});
+  const project = { Project_ID: 'P-ORPHAN-LEAF', Progress_Method: 'Approved Activity Weights', Rollup_Weight_Basis: 'TECHNICAL_WBS_WEIGHT' };
+  const modules = [
+    { Project_ID: 'P-ORPHAN-LEAF', Main_WBS_ID: 'M1', WBS_Weight: 100, Is_Archived: 'FALSE' },
+    { Project_ID: 'P-ORPHAN-LEAF', Main_WBS_ID: 'M2', WBS_Weight: 0, Is_Archived: 'FALSE' }
+  ];
+  const activities = [{
+    Project_ID: 'P-ORPHAN-LEAF', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1',
+    WBS_Weight: 100, Planned_Progress: 60, Actual_Progress: 75, Is_Archived: 'FALSE'
+  }];
+  const tasks = [{
+    Project_ID: 'P-ORPHAN-LEAF', Activity_ID: 'T-ORPHAN', Main_WBS_ID: 'M2', Sub_WBS_ID: 'A1',
+    Activity_Weight: 100, Planned_Progress: 100, Actual_Progress: 100, Is_Archived: 'FALSE'
+  }];
+  const projection = buildProjection(project, modules, activities, tasks);
+  assert.deepEqual(Array.from(projection.orphanTaskIds), ['T-ORPHAN']);
+  assert.equal((projection.tasksBySubId.A1 || []).length, 0);
+  const result = summarize(project, modules, activities, tasks, projection);
+  assert.equal(result.activities.A1.actual, 75);
+  assert.equal(result.activities.A1.planned, 60);
+  assert.equal(result.modules.M1.actual, 75);
+  assert.equal(result.overallActual, 75);
+  assert.equal(result.orphanTaskCount, 1);
 });
