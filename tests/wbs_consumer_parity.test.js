@@ -757,8 +757,8 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
   const snapshot = {
     progressConfiguration: { Progress_Method: project.Progress_Method, Rollup_Weight_Basis: project.Rollup_Weight_Basis },
     projectSchedule: { Baseline_Start_Date: project.Baseline_Start_Date, Baseline_Finish_Date: project.Baseline_Finish_Date },
-    mainWbs: [{ Main_WBS_ID: 'M1', WBS_Weight: 100 }],
-    subWbs: [], activities: [{ Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 100 }],
+    mainWbs: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
+    subWbs: [], activities: [{ Project_ID: 'P1', Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 100 }],
     dependencies: []
   };
   const baseline = { Project_ID: 'P1', Revision_Number: 2, Snapshot_JSON: JSON.stringify(snapshot) };
@@ -784,7 +784,7 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
   assert.equal(unchanged.unchanged, true);
   assert.equal(captured, 0);
 
-  tables.ACTIVITIES = [{ Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 80 }];
+  tables.ACTIVITIES = [{ Project_ID: 'P1', Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 80 }];
   const changed = helper({}, 'P1', {}, project, 'test');
   assert.equal(changed.success, true);
   assert.equal(captured, 1);
