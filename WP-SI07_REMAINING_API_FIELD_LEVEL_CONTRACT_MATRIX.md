@@ -892,3 +892,15 @@ Commit `bda0903bb1b2b6b35346213b53838af1db79454a` had **15/15 push-triggered Git
 - F27/F28 and the financial/currency/EVM questions formerly associated with F02/F03 remain unresolved limitations. WP-FIN01 retirement does not resolve them.
 
 **Next:** finish the remaining nested mutation/read response and schema-field crosswalk; reconcile all conditional success/failure paths; then prepare the WP-SI07 source-level exit review and owner-led live-validation checklist. WP-SI07 remains ACTIVE / IN PROGRESS.
+
+
+## 37. B23 — User-administration partial-failure contract finding (SI07-F32)
+
+The five user-admin mutation paths were traced from their public API wrappers through their locked implementations and matching frontend success/failure callbacks. The evidence and proposed bounded remediation are recorded in the WP-SI07 alignment audit under **SI07-F32**.
+
+- The shared `withUserAdminMutationLock_` only serializes the script mutation sequence; it does not make cross-tab writes atomic.
+- Create, update, toggle, delete and reset each perform multiple ordered writes without a consistent compensating rollback or durable per-stage uncertain-outcome record.
+- The frontend validates success identity/state on resolved responses, but exception paths do not consistently refresh/reconcile or tell the operator not to retry blindly.
+- Existing `tests/user_admin_mutation_integrity.test.js` covers lock release, locked routing and last-active-Administrator safeguards; it does not inject failures at each multi-write stage.
+
+**Disposition:** SI07-F32 is NEW / PENDING OWNER APPROVAL. No code or schema change is made. Recommended next step is owner approval of a bounded partial-failure recovery contract; no new schema header/ledger should be proposed without evidence and separate approval.

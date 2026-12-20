@@ -1197,3 +1197,26 @@ No live Google Sheets or Drive operation was performed. F27–F28 remain deferre
 - **Owner programme direction:** WP-SI08 and WP-FIN01 are removed from the active programme and future roadmap. Their historical records remain audit-only and do not authorize future execution.
 - The financial/currency/EVM questions and F27/F28 remain unresolved limitations; they are not treated as resolved by removing WP-FIN01. Include them explicitly in WP-SI07 exit reporting and the owner-led live testing/validation checklist.
 - WP-SI07 is the final active source-development package. After its source-level exit review, the next stage is owner-led live testing and validation. No live Sheets/Drive or production acceptance is claimed here.
+
+
+### SI07-F32 — User-administration multi-table mutations lack a consistent partial-failure recovery contract
+
+**Severity:** Medium (data-integrity and access-control recovery risk). **Status:** NEW SOURCE FINDING — pending owner disposition; no implementation authorized by this audit entry.
+
+**Evidence from current source:** all five user-administration mutation families use `withUserAdminMutationLock_`, but that helper only obtains/releases the Apps Script script lock. It serializes cooperating calls; it does not make multiple Google Sheets writes atomic and does not compensate prior writes after a later failure.
+
+| Operation | Confirmed ordered write stages | Failure exposure |
+|---|---|---|
+| `apiCreateUserLocked_` | Insert Users row; optionally create Auth_Credentials; synchronize Project_Assignments; write CREATE_USER audit. | Credential, assignment, or audit failure can occur after the Users row (and possibly credential row) has persisted. No catch/rollback or durable partial-stage journal is present in the method. |
+| `apiUpdateUserLocked_` | Update Users profile; optionally deactivate credential; revoke sessions on identity/role change; update trusted-admin email state; update legacy assignment rows; synchronize Project_Assignments; write UPDATE_USER audit. | A later failure can leave profile, credential, session, trusted-admin, assignment and audit state at different stages; no compensating transaction is present. |
+| `apiToggleUserStatusLocked_` | Update Users.Is_Active; revoke sessions on deactivation; update trusted-admin email state; write status audit. | A later session/trusted-admin/audit failure can follow a persisted status change; the method has no partial-outcome response or rollback. |
+| `apiAdminDeleteUserLocked_` | Write DELETE_USER audit; delete sessions; delete credentials; delete project assignments; delete Users row; remove trusted-admin email. | The audit is written before destructive steps. A later deletion failure can leave a partial deletion while the audit narrative already says the account was permanently deleted. No rollback/reconciliation stage is recorded. |
+| `apiAdminResetPasswordLocked_` | Update credential salt/hash and counters; revoke sessions; write RESET_PASSWORD audit. | Credential reset can persist before a later session-revocation or audit failure; caller may receive an exception despite the password change having occurred. |
+
+**Frontend evidence:** the success callbacks validate method-specific identity/state (Create checks `user.User_ID`; Update checks `user.User_ID`; Toggle checks `user.User_ID` and `Is_Active`; Delete checks `deletedUserId`; Reset checks `userId`). However, failure callbacks for Add/Delete/Toggle/Reset mainly display generic errors; they do not consistently state that a prior stage may have persisted or require reconciliation before retry. Update advises keeping the dialog open and refreshing before retry, but does not obtain a server-side operation-stage outcome. The Add User failure path does not automatically refresh the list.
+
+**Regression gap:** `tests/user_admin_mutation_integrity.test.js` verifies shared-lock release, locked entry-point routing and last-active-Administrator safeguards, but does not inject failures after each write stage or verify rollback/partial-outcome reporting. This is source-test coverage, not proof of a live failure.
+
+**Recommended bounded disposition:** define a per-operation partial-failure contract for the five user-admin mutation families. Before changing code, trace the exact write helpers and feasible compensating actions; add durable stage/audit evidence using existing schema where sufficient; return explicit confirmed/partial/uncertain outcomes with target User_ID and completed stages; make the UI refresh and instruct inspection/no-blind-retry when outcome is uncertain. Do not claim atomicity. Do not add schema headers or a new ledger unless a separate evidence-based schema proposal is approved.
+
+**Owner decision required:** approve, reject, or narrow the proposed remediation before implementation. No source, schema, stored record, permission or live account was changed in this finding.
