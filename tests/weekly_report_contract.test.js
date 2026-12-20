@@ -430,7 +430,7 @@ test('legacy report edit preserves unknown snapshot provenance and original perc
   });
   const result = save('PRJ-1', {
     Report_ID: 'WKR-LEGACY', Reporting_Week: '2026-W51',
-    Reporting_Period: '2026-12-14 to 2026-12-20', Snapshot_Source: 'UNCLASSIFIED_LEGACY',
+    Reporting_Period: '2026-12-14 to 2026-12-20',
     Overall_Planned_Progress: 90, Overall_Actual_Progress: 90
   });
   assert.equal(result.success, true);
