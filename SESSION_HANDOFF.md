@@ -2966,3 +2966,10 @@ Continue remaining nested API response/mutation contracts and ordered schema-v7 
 F47 is CLOSED at source level. Progress Log Task selection no longer prefills unavailable current progress as zero; it clears the field for unavailable/Quantity-based values, preserves genuine zero, clears stale values on Task change, and warns the user not to assume 0%. Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182, Project Progress Integrity 37/37, Database Import Preflight 24/24; all 12/12 exact-head push workflows succeeded. Four associated PR workflows passed on the preceding test commit.
 
 F45–F47 source-level completion; continue remaining API nested response/mutation contracts and ordered schema-v7 mapping. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F48 completion — 2026-12-21
+
+F48 is CLOSED at source level. Portfolio now returns only the 13 KPI fields consumed by the current dashboard. Removed six unused KPI values and unused `moduleVisibility`, along with Permits/Approvals/Team_Workload/Procurement/Financial reads and the associated Phase 10 lock. Composite permission requirements now match the five source modules actually consumed. Dedicated Procurement/Financial modules and Executive Dashboard remain unchanged. Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head workflows and 4/4 PR workflows successful.
+
+Continue remaining API response/mutation contract crosswalk and ordered schema-v7 mapping. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
