@@ -55,7 +55,7 @@ The 12-function inventory is a source-search result, not a claim that all 12 sur
 
 ## 4. Initial governance risks / questions (not final defects)
 
-1. **Two calculation paths:** read-side projection/summary and persisted recalculateProjectProgressEngine_ are separate implementations. SI04-F01 corrected one demonstrated mismatch: direct Module Tasks now use getEffectiveTaskActualProgress_ in persisted roll-up for manual and technical weighting. Compare all remaining weight basis, parent-chain, eligibility, status, planned-progress, rounding and zero-denominator rules to ensure writes and reads cannot disagree.
+1. **Two calculation paths:** read-side projection/summary and persisted recalculateProjectProgressEngine_ are separate implementations. SI04-F01 corrected direct Module Task effective-progress parity in persisted roll-up. SI04-F02 corrected read-side technical weight allocation so the selected TECHNICAL_WBS_WEIGHT basis is used consistently for both sibling denominators and assigned-weight numerators. Broader parity remains under audit.
 2. **Progress Log candidate rules:** apiGetProgressAndWeeklyReports uses effective progress but also filters by status (Not Started / In Progress). Verify Completed status and 100% effective progress behavior for each measurement method, including approved binary evidence and legacy quantity fallback.
 3. **Invalid explicit measurement data:** explicit quantity/milestone/manual validation may throw or return unavailable. Verify every consumer handles the same invalid state and does not silently substitute raw percentages or display a false zero.
 4. **Manual allocation:** verify exact 100% sibling requirements at each parent level and consistency between projection and persisted recalculation, including zero-weight children.
@@ -79,4 +79,14 @@ The 12-function inventory is a source-search result, not a claim that all 12 sur
 - **Regression added:** tests/wbs_leaf_regression.test.js adds a deterministic test for a direct Module Task using QUANTITY measurement, checking both MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. Expected Module progress is 52% and Project progress is 35.2% for the fixture; the former raw-percentage path would have produced a lower result.
 - **Source commit:** 42df7917097953dccd2114e5770acde1a5b946e0. **Test commit:** 3e62c66a8f6e781d24fb52861696434b4d27dd80.
 - **Verification:** test source added, but no GitHub Actions run has yet been returned for the test commit. Mark CI status **PENDING — NOT CLAIMED PASS** until an exact-checkout run is available.
+- **Scope:** no schema/header change, no live data mutation and no operational test.
+
+
+## 7. SI04-F02 — technical roll-up weight allocation parity
+
+- **Finding:** in buildProjectWbsProgressProjection_, technical sibling denominators used getProjectRollupWeight_ (the selected technical WBS weight basis), while the assigned-weight numerators used getWbsProgressWeight_ (legacy Progress_Method behavior). With a Quantity-Based or Duration-Based legacy method, this could substitute target quantities or durations for the explicitly selected technical WBS weights. With a zero technical weight and another positive sibling, the legacy helper could substitute a minimum weight of 1 even though the technical basis permits a zero-weight child. This could cause assigned child weights to exceed the parent's assigned weight and make read-side progress disagree with persisted recalculation.
+- **Correction:** projection peer and nested Task numerators now use projectWeight(), matching the same configured roll-up basis used to calculate denominators. Legacy mode remains compatible because projectWeight() preserves the legacy basis mapping.
+- **Regression added:** tests/wbs_consumer_parity.test.js adds a deterministic technical-basis case with Quantity-Based Accomplishment selected, non-matching quantity-vs-WBS weights, and a zero-weight Activity beside a positive direct Task. Expected assigned weights are M1=70, M2=30, Activity A1=17.5, direct Task T1=52.5, Activity A2=0 and direct Task T2=30.
+- **Source commit:** 2d06e54b2d25a63d24535abf18f357b34936b6a2. **Test commit:** c3c61695f5f91aaefcc546162b688b87c40d6c16.
+- **Verification:** no matching CI run has been returned; status remains **PENDING — NOT CLAIMED PASS**.
 - **Scope:** no schema/header change, no live data mutation and no operational test.
