@@ -2194,3 +2194,16 @@ The source-level consumer audit is complete. WP-SI04 remains open for one owner 
 ## 2026-12-20 continuation — WP-SI04 baseline decision approved
 
 Owner approved change-aware baseline revisions. Implementation is on pms-modernization/workspace-actions-and-compact-forms, PR #109, still Draft/open/unmerged. Code commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e and d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. Behavior: initial baseline if none; new revision only when baseline-defining state differs; unchanged recalculation returns no duplicate revision; actual progress/status/timestamps excluded; manual weight edits detected on recalculation; malformed latest snapshot fails closed; explicit manual capture remains unchanged. Next: inspect exact-head CI run 50570389735, fix failures on same branch, rerun and update evidence. Do not merge/deploy or perform live Sheet/Drive/browser/identity tests.
+
+
+## SI04-F13 exact-head verification — 2026-12-20
+
+Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit: `b1368e4b00527fc66baff0265e4bbac0db7e8f37`.
+- WP-SI01 Consolidated Source Regression: 270/270 passed, run `50570765697`.
+- WBS Consumer Parity Regression: 140/140 passed, run `50570765686`.
+- WP-SI02 Source Integrity: passed, run `50570755038`.
+- WP-SI03 Progress Measurement Contract: passed, run `50570755054`.
+- Project Progress / Client Presentation Security: passed, run `50570755004`.
+- WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
+
+All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
