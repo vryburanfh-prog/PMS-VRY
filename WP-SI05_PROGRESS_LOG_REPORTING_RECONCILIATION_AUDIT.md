@@ -335,32 +335,33 @@ No high-impact policy change is authorized by this audit document. Low-risk UI c
 | Consumer | Progress Log use | Weekly Report use | Current-state rule |
 |---|---|---|---|
 | Phase 8 Log/Weekly workspace | Project-scoped logs; Team Member owner filter; review/edit actions | Project-scoped canonical-normalized rows when Weekly_Reports.view | UI counts Approved logs but does not show whether application succeeded |
-| Project Overview | No raw log percentage used for current WBS progress | Current ISO week report narrative + stored snapshot values | Effective WBS actual/planned are separate from report snapshots |
+| Project Overview | No raw log percentage used for current WBS progress | Current ISO week narrative includes submitted snapshot values, source and as-of timestamp | Effective WBS actual/planned remain separate from submitted snapshots and submission chronology |
 | Project Module Report export | Progress log history, Team Member owner-filtered | Canonical-normalized report rows | Project Progress export also returns a separate effective WBS summary |
 | Portfolio | No Progress_Updates/Weekly_Reports current progress source | No report snapshot current progress source | WBS-based effective progress |
 | Executive Dashboard / PMO executive brief | Count only | Count only | Effective WBS leaf projection supplies current actual/planned progress |
-| Database import/restore | Target hierarchy, date, numeric and measured-method checks | Required period fields and 0–100 snapshot checks | Import validation does not enforce full reporting-week identity/provenance contract |
-| CSV export | First-row-derived columns; formula-neutralization missing | Fixed canonical columns; formula-neutralization missing | Client-side projection |
-| Print/PDF view | Raw HTML interpolation observed | Raw HTML interpolation observed | Client-side document.write output sink |
+| Database import/restore | Target hierarchy, date, numeric and measured-method checks | ISO week/period identity, 0–100 snapshot values, source enum and timestamp validation | Exact v2/v3/v4 compatibility appends blank provenance; unknown historical source is not inferred |
+| CSV export | Fixed canonical columns and formula-safe encoding | Fixed canonical columns and formula-safe encoding; includes snapshot source/as-of | Client-side projection; unclassified legacy provenance is explicit |
+| Print/PDF view | Escaped HTML output | Escaped HTML output including snapshot source/as-of | Client-side document.write output sink with untrusted values escaped |
 | WBS permanent delete guard | Prevents permanent deletion of referenced Module/Activity/Task history | Not used | Archive required while Progress Log history references WBS records |
 
 ## 18. Prioritized gap register — current source audit
 
 | ID | Priority | Finding | Status |
 |---|---|---|---|
-| F10 | P1 | Unescaped Progress Log table fields (stored HTML injection) | Confirmed source defect; correction required |
-| F11 | P1 | Unescaped Phase 8 print fields (HTML injection) | Confirmed source defect; correction required |
-| F02 | P1 | Direct Approved/Rejected state assignment through save API | Confirmed control ambiguity; owner policy decision required |
-| F03 | P1 | Privileged edit of reviewed/applied evidence without target reconciliation | Confirmed consistency risk; owner policy decision required |
-| F04 | P1 | Reject-after-apply changes status without compensating target correction | Confirmed consistency risk; owner policy decision required |
-| F05 | P1 | Weekly Report writes/deletes lack Progress-Log-style partial-failure reconciliation | Confirmed failure-path gap; correction design/test required |
-| F12 | P2 | CSV formula injection hardening absent | Confirmed source defect; correction required |
-| F06/F15 | P2 | Weekly Report edit overwrites original submission attribution/time and changes latest narrative selection | Confirmed provenance defect; correction design required |
-| F13 | P2 | Reporting week/period validation and duplicate tie-break are permissive | Confirmed policy/validation gap |
-| F01 | P2 | Dead save-time apply checkbox and argument | Confirmed UI/API mismatch |
-| F07 | P2 | Weekly Report hard delete policy / recovery | Owner records-retention decision required |
-| F08 | P2 | Snapshot provenance and reporting calendar not explicit | Owner policy decision required |
-| F09 | P3 | Progress Log CSV columns depend on first row keys | Confirmed export consistency defect |
+| F10 | P1 | Unescaped Progress Log table fields (stored HTML injection) | Resolved at inspected UI sink; regression verified |
+| F11 | P1 | Unescaped Phase 8 print fields (HTML injection) | Resolved at inspected print sink; regression verified |
+| F02 | P1 | Direct Approved/Rejected state assignment through save API | Resolved at source level; owner-approved lifecycle controls and regression verified |
+| F03 | P1 | Privileged edit of reviewed/applied evidence without target reconciliation | Resolved at source level; reviewed evidence immutable, corrections linked |
+| F04 | P1 | Reject-after-apply changes status without compensating target correction | Resolved at source level; reject-after-apply blocked, no speculative rollback |
+| F05 | P1 | Weekly Report writes/deletes lack Progress-Log-style partial-failure reconciliation | Resolved at source level; serialized API mutation and partial-failure audit verified |
+| F12 | P2 | CSV formula injection hardening absent | Resolved for Phase 8 CSV; shared safe encoder and regression verified |
+| F06/F15 | P2 | Weekly Report edit overwrites original submission attribution/time and changes latest narrative selection | Resolved at source level; immutable submitter/submission time and deterministic Report_ID tie-break |
+| F13 | P2 | Reporting week/period validation and duplicate tie-break are permissive | Resolved for new saves/imports; legacy read compatibility retained; duplicates remain allowed and selection is deterministic |
+| F01 | P2 | Dead save-time apply checkbox and argument | Resolved; UI reflects submit → review → optional apply workflow |
+| F07 | P2 | Weekly Report hard delete policy / recovery | Owner-approved lifecycle policy implemented; Draft delete, Submitted/Approved retained, void/correction lineage |
+| F08 | P2 | Snapshot provenance and reporting calendar not explicit | Owner-approved ISO calendar and schema v5 snapshot provenance implemented; legacy values remain unknown |
+| F09 | P3 | Progress Log CSV columns depend on first row keys | Resolved; canonical Progress_Updates export columns |
+| F14 | Verified | Executive Dashboard current progress basis | WBS leaf projection; submitted logs/reports contribute counts only; regression verified |
 
 ### Immediate implementation sequencing proposal
 
@@ -371,7 +372,7 @@ No high-impact policy change is authorized by this audit document. Low-risk UI c
 5. **Reporting calendar and retention:** F07/F08/F13 after explicit policy decision and legacy data compatibility analysis.
 6. **Export contract:** F09 alongside F12.
 
-No implementation has been made for WP-SI05 at this checkpoint. F10–F12 are source findings ready for isolated deterministic tests; F02–F04 and F07/F08/F13 require owner policy direction before changing behavior.
+Historical baseline checkpoint; subsequent sections document the owner decisions, source implementations and regression evidence. The gap register above reflects the current source status.
 
 
 ## 19. WP-SI05 source-only security and workflow-clarity remediation — 2026-12-20
@@ -405,16 +406,9 @@ The following low-risk corrections were implemented without changing approval po
   All eight runs report completed/success.
 - These are zero-cost GitHub Actions Node/source/mock tests only. They do not establish Apps Script runtime, browser, live Sheets/Drive, Google identity/role, trigger/email or production acceptance.
 
-### Still open — owner policy decisions / further work
+### Historical checkpoint — superseded by later owner decisions
 
-- F02: review-only approval/rejection state transition; privileged save currently permits direct status assignment.
-- F03: reviewed/applied Progress Log edit immutability and correction/superseding-log mechanism.
-- F04: rejection after application; no speculative rollback.
-- F05: Weekly Report create/update/delete partial-failure recovery and concurrency strategy.
-- F06/F15: preserve original Weekly Report submitter and submission timestamp on edit; define update chronology.
-- F07: hard-delete versus archive/void retention policy for submitted/final Weekly Reports.
-- F08/F13: authoritative reporting calendar, week-period validation, snapshot provenance and duplicate report tie-break.
-- F02–F08/F13 are not changed by this remediation. No schema/header migration or live data operation occurred.
+- At this historical checkpoint, F02–F08/F13 were still open. Owner decisions and implementations are recorded in later sections below. No live data operation occurred.
 
 **Current WP-SI05 state:** source audit expanded; first security/workflow-clarity corrections implemented and automated tests green. The work package remains open. Continue with owner decisions and Weekly Report transaction/recovery design before closure.
 
@@ -490,7 +484,7 @@ F05 source remediation has been implemented without schema changes:
 
 The script lock serializes only calls routed through these Weekly Report API endpoints; manual spreadsheet edits, other Apps Script functions or external integrations are outside this lock. The secondary audit is best-effort and cannot guarantee reconciliation if Audit_Logs is unavailable. This is not a distributed transaction or a live-system proof.
 
-F05 is resolved at source level. F06/F15 remain open: edits still replace `Submitted_By` and `Submission_Date`, affecting original attribution and latest-report selection. F07 hard-delete/retention policy and F08/F13 reporting calendar, snapshot provenance and deterministic duplicate selection remain open. No schema/header migration, live data operation, deployment, merge or paid service was used. **WP-SI05 remains OPEN.**
+F05 is resolved at source level. This paragraph is a historical checkpoint; F06/F15, F07 and F08/F13 were subsequently implemented as recorded in sections below. No schema/header migration, live data operation, deployment, merge or paid service was used. **WP-SI05 remains OPEN.**
 
 
 ## 2026-12-20 — SI05-F06/F15 original submission provenance controls
@@ -570,7 +564,7 @@ Implemented on the existing modernization branch:
 - Historical records are not backfilled or classified. Blank provenance remains unknown; editing a legacy report preserves its original percentages and blank timestamp unless a source is explicitly substantiated.
 - Restore preflight maps exact schema-v4 Weekly_Reports to v5 by appending blank provenance fields. Schema-v2/v3 compatibility paths remain in place and also leave provenance blank.
 
-**Validation boundary:** No live spreadsheet header migration or data mutation was performed. CI/mock tests are pending for the current head. Apps Script runtime/browser acceptance, live Sheets/Drive validation, identity/role acceptance, deployment and merge remain excluded.
+**Validation boundary:** No live spreadsheet header migration or data mutation was performed. Exact-head source/mock regressions are recorded below. Apps Script runtime/browser acceptance, live Sheets/Drive validation, identity/role acceptance, deployment and merge remain excluded.
 
 ### Schema v5 provenance — regression evidence and boundary
 
@@ -588,3 +582,25 @@ Green zero-cost source/mock regression evidence:
 - Progress Reporting Output Security: **success**, run **50579466619**.
 
 No live spreadsheet headers or records were changed. The automated checks do not establish Apps Script deployment/runtime, browser interaction, live Sheets/Drive, or identity/role acceptance. PR #109 remains draft/open/unmerged.
+
+
+## 2026-12-20 — SI05 snapshot provenance consumer parity and import validation
+
+The schema v5 provenance control is now carried through all reviewed consumers:
+- Project Overview weekly narratives return Report_Snapshot_Source and Report_Snapshot_As_Of separately from immutable Report_Snapshot_Submission_Date; the UI labels all three distinctly.
+- Weekly workspace cards, CSV and print/PDF outputs disclose source and snapshot time. Project Module Report exports retain the full canonical Weekly_Reports record, including both new fields.
+- Restore preflight accepts only SYSTEM_WBS or USER_ATTESTED when a source is classified; requires an ISO 8601 timezone-qualified timestamp for classified records; rejects malformed timestamps and invalid source values. A timestamp without a source is retained with an explicit incomplete-provenance warning; blank legacy provenance remains valid and unclassified.
+- Added a regression proving the Executive Dashboard uses effective WBS leaf progress for current progress while submitted Progress Logs and Weekly Reports contribute counts only (F14 positive control).
+- Duplicate Project/Module/Week reports remain allowed; Project Overview's latest selection is deterministic by immutable submission chronology with stable Report_ID tie-break. No duplicate hard-block or overwrite was introduced.
+
+**Exact zero-cost regression evidence:**
+- Weekly Report Contract including Overview provenance, CSV and print output: success, run 50579771106.
+- Database Import Preflight with v2/v3/v4 compatibility and v5 source/timestamp validation: success, run 50579791026.
+- Database Schema v5 / 435 headers: success, run 50579771194.
+- WP-SI01 Consolidated with F14 WBS-vs-history parity: success, run 50580008054.
+- Project Progress and Client Presentation Security: success, run 50580008071.
+- Progress Log Lifecycle Governance: success, run 50580008047.
+- WP-SI02 Source Integrity: success, run 50579791016.
+- WP-SI03 Progress Measurement Contract: success, run 50579771247.
+
+These remain Node/source/mock tests. Live spreadsheet migration, Apps Script runtime/browser, live Sheets/Drive, identity/role and production acceptance remain excluded. PR #109 remains draft/open/unmerged.
