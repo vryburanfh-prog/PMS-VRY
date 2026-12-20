@@ -503,7 +503,7 @@ test('B40: Project Overview response summary fields align with overview renderer
 test('F49: Progress API supplies all active Tasks to the edit-log consumer while filtering new-log choices', () => {
   const api = extractFunction(code, 'apiGetProgressAndWeeklyReports');
   const loader = extractFunction(html, 'openProgressAndWeeklyReportsModule');
-  const editHandler = extractFunction(html, 'editProgressLog');
+  const editHandler = extractFunction(html, 'editDailyLog');
   assert.match(api, /const allActivities = taskRows\\.map/);
   assert.match(api, /const activities = allActivities\\.filter/);
   assert.match(api, /activities: activities,[\\s\\S]*?allActivities: allActivities/);
