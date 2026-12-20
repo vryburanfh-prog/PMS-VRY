@@ -107,14 +107,14 @@ function getPreflight(source, target) {
   return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
 }
 
-test('read-only full-restore preflight covers all 29 application tabs / 454 headers and blocks missing coverage', () => {
+test('read-only full-restore preflight covers all 30 application tabs / 462 headers and blocks missing coverage', () => {
   const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
   assert.equal(result.report.requiredTabCount, 29);
   assert.equal(result.report.schemaTabCount, 29);
-  assert.equal(result.report.expectedHeaderCount, 454);
+  assert.equal(result.report.expectedHeaderCount, 462);
   assert.equal(result.report.importedTabCount, 29);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.equal(result.report.excludedApplicationTabs.length, 0);
@@ -125,7 +125,7 @@ test('read-only full-restore preflight covers all 29 application tabs / 454 head
   assert.ok(missing.report.issues.some(x => x.code === 'MISSING_SOURCE_TAB'));
 });
 
-test('exact schema-v2 source maps additively to schema-v6 destination without inferring new policy values', () => {
+test('exact schema-v2 source maps additively to schema-v7 destination without inferring new policy values', () => {
   const source = workbook('SOURCE-V2-123456789012345678901234', { schemaVersion: 2 });
   const target = workbook('TARGET-V5-123456789012345678901234');
   const result = getPreflight(source, target);
@@ -222,7 +222,7 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
 
 test('UI discloses exact table coverage, sensitive replacement and uncertain recovery', () => {
   assert.match(html, /Exact table coverage:/);
-  assert.match(html, /all 29 application-owned tabs, including Users, credentials, sessions, Role_Permissions, project assignments, settings, audit history and all four ancillary application tabs including PMO_Digest_Dispatches/i);
+  assert.match(html, /all 30 application-owned tabs, including Users, credentials, sessions, Role_Permissions, project assignments, settings, audit history and all four ancillary application tabs including PMO_Digest_Dispatches/i);
   assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
   assert.match(html, /Partial-failure audit:/);
 });
@@ -379,12 +379,12 @@ test('preflight validates machine-checkable numeric and date fields across schem
   assert.ok(report.issues.some(x => x.code === 'INVALID_DATE_VALUE' && x.field === 'Contract_Start_Date'));
 });
 
-test('successful full restore replaces all 29 application-owned tabs and reports preserved workbook-only tabs', () => {
+test('successful full restore replaces all 30 application-owned tabs and reports preserved workbook-only tabs', () => {
   const { result, events } = runImportFixture();
   assert.equal(result.success, true);
   assert.equal(result.restoredTabCount, 29);
   assert.equal(result.schemaTabCount, 29);
-  assert.equal(result.headerCount, 454);
+  assert.equal(result.headerCount, 462);
   assert.equal(result.updated.length, 29);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
@@ -405,7 +405,7 @@ test('restore refuses to mutate destination until the full spreadsheet backup ca
 });
 
 
-test('exact schema-v3 Weekly Reports map additively to schema-v6 with retention and provenance fields', () => {
+test('exact schema-v3 Weekly Reports map additively to schema-v7 with retention and provenance fields', () => {
   const source = workbook('SOURCE-V3-123456789012345678901234', { schemaVersion: 3 });
   const result = getPreflight(source, workbook('TARGET-V4-123456789012345678901234'));
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
