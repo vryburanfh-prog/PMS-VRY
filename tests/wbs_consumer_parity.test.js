@@ -616,10 +616,15 @@ test('manual WBS weight changes retain the approved-recalculation baseline defer
 test('structural reparent forces roll-up and baseline even when manual weights also change', () => {
   const saveActivity = extractFunction(code, 'apiSaveSubWbsLocked_');
   const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
+  const taskPreflight = extractFunction(code, 'assertManualWbsWeightsAfterTaskReparent_');
   assert.match(saveActivity, /weightChanged && manualWeighting && !activityReparented/);
   assert.match(saveActivity, /weightChanged \|\| activityReparented/);
   assert.match(saveTask, /weightChanged && manualWeighting && !taskReparented/);
   assert.match(saveTask, /weightChanged \|\| taskReparented/);
+  assert.match(saveTask, /assertManualWbsWeightsAfterTaskReparent_/);
+  assert.match(taskPreflight, /Module allocation/);
+  assert.match(taskPreflight, /Children of Module/);
+  assert.match(taskPreflight, /Tasks under Activity/);
   assert.match(saveActivity, /captureApprovedWbsWeightBaselineRevision_\(baselineApprovalCtx/);
   assert.match(saveTask, /captureApprovedWbsWeightBaselineRevision_\(baselineApprovalCtx/);
 });
