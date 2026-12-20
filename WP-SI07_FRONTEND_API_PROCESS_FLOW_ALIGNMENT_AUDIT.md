@@ -558,3 +558,58 @@ The latest documentation-only commit triggered Weekly Report Contract, Weekly Re
 Existing source/mock tests give useful coverage of the earlier F01/F04/F05 corrections and selected failure/scope paths for F06–F13. They do **not** close the concurrency, preview parity, delete identity, or cross-Project promotion gaps. No additional numbered finding is added; these are verification gaps attached to F06–F13.
 
 WP-SI07 remains **IN PROGRESS**. No test was run by this documentation-only review; no source, test, schema, workflow, live data, email, trigger or deployment was changed.
+
+
+## 2026-12-20 — Final core lifecycle, WBS, administration and data-transfer trace
+
+**Scope:** Read-only review of the remaining high-impact workflow groups against current source and focused regression-test files. This closes the outstanding source-review slice for Project lifecycle, WBS/dependency/baseline behavior, user administration, import/restore preflight and Start Fresh. It does not constitute a fresh execution of the test suite.
+
+### Project lifecycle, schedule dependencies and baseline
+
+Reviewed `tests/dependency_archive_reconciliation.test.js`, `tests/wbs_consumer_parity.test.js` and `tests/project_progress_integrity.test.js` alongside the current Code.gs/index.html contracts.
+
+Confirmed source/test coverage includes:
+- Project archive and restore recover pre-archive status from the latest audit event; legacy restore requires an explicit status rather than guessing.
+- Dependency records are authoritative in Schedule_Dependencies; conflicts are surfaced without silent mutation, relation-set drift is rejected before dependency writes, and legacy migration is read-only.
+- Task editor blocks unresolved dependency state and submits one canonical dependency relation payload.
+- WBS/Task effective progress and weight calculations share the same projection across Gantt, Project Overview, print/export and related read consumers, with explicit orphan/unavailable diagnostics.
+- Reparenting and weight changes follow the approved baseline/recalculation controls; baseline capture uncertainty is surfaced rather than treated as success or blindly retried.
+- Project progress remains WBS-derived; submitted logs/reports do not become an alternative progress source, and weighted physical progress is not misrepresented as monetary Earned Value.
+
+No additional SI07 finding is raised from this slice. This is a source/test-contract conclusion, not proof of live scheduling, dependency or baseline operation.
+
+### User administration and authorization
+
+Reviewed `tests/user_admin_mutation_integrity.test.js`, `tests/composite_permissions.test.js` and `tests/project_assignment_canonical_precedence.test.js`.
+
+The focused test sources cover the shared Users Admin lock, lock release on success/failure, last-active trusted Administrator protection inside the locked mutation path, session revocation on deactivation, and server-side permission/assignment precedence. The exact UI/API behavior for an operator's real Google identity and live spreadsheet state remains excluded from this source-only review.
+
+No additional SI07 finding is raised here. Prior operational observations about user add/edit/delete/deactivate behavior must still be validated in an authorized live test environment before production acceptance; source-mock coverage cannot settle those observations.
+
+### Import, restore, Start Fresh and system readiness
+
+Reviewed `tests/database_import_preflight.test.js` and `tests/start_fresh_scope_recovery.test.js`.
+
+Focused test coverage includes:
+- Read-only full-restore preflight across all 28 application-owned tabs / 435 ordered headers.
+- Schema-v2/v3/v4 additive mapping rules to schema-v5 and rejection of mixed/unknown layouts, header drift, duplicate IDs, broken WBS references and invalid field semantics.
+- Failure injection at table boundaries and audit stages, with explicit uncertain outcomes and no-retry recovery instructions.
+- Full backup re-open verification before destination mutation.
+- Inclusion of lazy application tabs and preservation of workbook-only tabs.
+- Start Fresh backup and persistent journal before clearing, including optional application tables and recovery messaging.
+
+These controls support the previously documented restore/process-flow assessment. They do not authorize or verify a real Google Sheets restore, Start Fresh operation, or production database mutation.
+
+### Endpoint inventory and dormant methods
+
+Reconciled the existing 69-method dashboard inventory against the dispatcher contract test. The two allowlisted but dashboard-unreferenced methods remain `apiImportDatabaseFromGoogleSheet` and `apiSaveProjectWbsDepth`. No evidence in this slice establishes that either should be exposed in the current UI or removed. Keep both classified as dormant/alternate/legacy candidates pending an explicit owner lifecycle decision; do not alter the allowlist in this audit.
+
+### Consolidated source-review conclusion
+
+The reviewed core lifecycle, WBS/dependency/baseline, administration and data-transfer groups have focused source/mock regression coverage for their documented invariants. No additional numbered SI07 finding is added from this final source-review slice.
+
+This does not close F06–F13, which retain their specific owner decisions and regression gaps recorded above. F02–F03 remain dependent on WP-FIN01. The two dormant allowlisted APIs require lifecycle disposition if the owner wants the inventory fully dispositioned.
+
+**WP-SI07 exit assessment:** The source-review coverage is now substantially reconciled across the dashboard's major workflow groups, but the package is **not ready for formal closure**. Remaining exit blockers are: (1) owner disposition for F06–F13; (2) WP-FIN01 decisions for F02–F03; (3) exact-head regression evidence for approved remediations and any future fixes; and (4) explicit lifecycle disposition for the two dormant allowlisted methods. Runtime/browser/live Sheets/Drive/identity/concurrency/email/trigger/production acceptance remain operational residual risks and are not silently converted into source-level pass criteria.
+
+No application source, test, schema, permissions, allowlist, workflow, live data, email, trigger or deployment was changed in this review. WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**.
