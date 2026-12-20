@@ -627,7 +627,7 @@ function apiGetProjectOverviewData(projectId) {
         Report_Snapshot_As_Of: r ? String(r.Snapshot_As_Of || '') : '',
         Report_Snapshot_Submission_Date: r ? (r.Submission_Date || r.Created_At || '') : '',
         Assigned_Weight: mainAssignedShare(w),
-        Earned_Weight: mainAssignedShare(w) * effectiveActual / 100,
+        Earned_Weight: effectiveActual === null ? null : mainAssignedShare(w) * effectiveActual / 100,
         Project_Module_Lead: r ? (r.Responsible_Team_Lead || '') : '',
         Reporting_Week: currentReportingWeek,
         Submitted: Boolean(r),
