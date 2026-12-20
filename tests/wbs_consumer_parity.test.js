@@ -37,6 +37,11 @@ function loadFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
+  if (source === code) {
+    ['validateScheduleDateValue_', 'validateScheduleDatePair_', 'validateNonNegativeScheduleDuration_'].forEach(function(helper) {
+      if (typeof sandbox[helper] !== 'function') new vm.Script(extractFunction(code, helper)).runInContext(sandbox);
+    });
+  }
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
