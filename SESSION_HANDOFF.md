@@ -1,3 +1,5 @@
+> **LATEST HANDOFF — 2026-12-20:** WP-SI04 was formally closed with explicit owner approval at source-development level. Its operational limitations (Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/notifications/email and production acceptance) remain documented residual risks. The next active package is **WP-SI05 — Progress Logs, Reporting & Performance Reconciliation**; start with source audit and consumer mapping, not implementation. Use only `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost tools; no deployment or live operations.
+
 # PMS-VRY Session Handoff — WP-SI03 Scheduling & Integrated Project Controls
 
 
