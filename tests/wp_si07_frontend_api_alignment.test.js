@@ -113,3 +113,37 @@ test('F05: all audited save forms validate the returned entity before reset or s
   assert.match(html, /Procurement Item\. The list is refreshing; inspect the record before retrying/);
   assert.match(html, /Financial Item\. The list is refreshing; inspect the record before retrying/);
 });
+
+
+test('F09: Project Controls and Team Workload deletes require typed identity-bound confirmations', () => {
+  const projectDelete = extractFunction(code, 'apiDeleteProjectControlRecordLocked_');
+  const workloadDelete = extractFunction(code, 'apiDeleteTeamWorkloadAssignmentLocked_');
+  assert.match(projectDelete, /status:\s*'DELETED'/);
+  assert.match(projectDelete, /entityType:\s*registryKey/);
+  assert.match(projectDelete, /recordId:\s*String\(recordId\)/);
+  assert.match(projectDelete, /projectId:\s*pid/);
+  assert.match(workloadDelete, /status:\s*'DELETED'/);
+  assert.match(workloadDelete, /entityType:\s*'Team_Workload'/);
+  assert.match(workloadDelete, /recordId:\s*String\(assignmentId\)/);
+  assert.match(workloadDelete, /projectId:\s*pid/);
+  assert.match(html, /res\.status !== 'DELETED'/);
+  assert.match(html, /String\(res\.recordId \|\| ''\) !== String\(recordId\)/);
+  assert.match(html, /String\(res\.entityType \|\| ''\) !== String\(st\.key\)/);
+  assert.match(html, /String\(res\.recordId \|\| ''\) !== String\(assignmentId\)/);
+  assert.match(html, /String\(res\.entityType \|\| ''\) !== 'Team_Workload'/);
+});
+
+test('F10: all four Project Controls and Team Workload mutations use the shared lock boundary', () => {
+  for (const name of [
+    'apiSaveProjectControlRecord',
+    'apiDeleteProjectControlRecord',
+    'apiSaveTeamWorkloadAssignment',
+    'apiDeleteTeamWorkloadAssignment'
+  ]) {
+    const wrapper = extractFunction(code, name);
+    assert.match(wrapper, /withWbsExecutionMutationLock_/);
+    assert.match(wrapper, /Locked_/);
+  }
+  assert.match(code, /function withWbsExecutionMutationLock_\(callback\)/);
+  assert.match(code, /const ownsLock = !lock\.hasLock\(\)/);
+});
