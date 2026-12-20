@@ -2936,3 +2936,10 @@ Four additional archive-consistency findings have been corrected and verified:
 Verified suites: F40 API 76/76, Progress Log 22/22, PR workflows 4/4; F41 API 77/77, Progress Log 22/22, PR workflows 4/4; F42 preflight 24/24, WP-SI02 182/182, WP-SI01 307/307, Progress Log 22/22, PR workflows 4/4; F43 API 79/79, Progress Measurement 12/12, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, preflight 24/24, and associated PR workflows successful. F40–F43 source-level closure only.
 
 Continue WP-SI07 API/frontend contract crosswalk. PR #109 remains Draft/open/unmerged. No merge, deployment, Apps Script runtime, browser acceptance, or live Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Keep F27/F28 and financial/currency/EVM policy limitations visible.
+
+
+## SI07-F44 completion — 2026-12-21
+
+F44 is CLOSED at source level. Added frontend `isArchivedFlag_` and aligned all five remaining `index.html` archive checks with server TRUE/YES/1 semantics. Added a focused regression. Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, Progress Reporting Security 7/7; 12/12 triggered push workflows succeeded. F39–F44 archive-flag consistency work is source-level complete.
+
+Continue WP-SI07 remaining API/frontend response-field, nullable-state, permission, and process-flow crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation.
