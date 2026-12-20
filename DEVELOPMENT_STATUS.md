@@ -3942,3 +3942,15 @@ Source/mock CI checkpoints: API Dispatcher passed on f1c738157751a5a1c94a05c791e
 ### Explicit live-database migration safeguard — 2026-12-20
 
 A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
+
+
+## WP-SI07 continuation — API contract matrix tranche B1 (2026-12-20)
+
+- Re-read the active branch handoff and current WP-SI07 API matrix before continuing. Confirmed WP-SI07 remains active; WP-SI08 remains deferred.
+- Inspected current `Code.gs` source blob `a56d05a590bde9d94fbb217e6f223a7a4801dcac` and enumerated API entry points across Code.gs, Database.gs, DatabaseSchema.gs, DigestDispatchLedger.gs, ProgressMeasurement.gs and Security.gs.
+- Expanded `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` with mutation API tranche B1: Users create/update, Project create/update, Module/Activity/Task save paths, baseline capture, Progress Log save/review and Weekly Report save/void.
+- Recorded request keys, required/optional behavior, source validations, permissions, serialization/persistence observations and unresolved field/response details only where directly evidenced. Explicitly separated accepted payload properties from confirmed persisted schema headers.
+- Matrix update commit: `7cda7dca0c589bdae54797b5ed13a7c890d42c23`. Documentation-only; no application source, tests, database schema or live data changed.
+- Validation: source inspection and GitHub file-write verification only. No CI workflow is expected from this documentation-only commit; no runtime, browser, Apps Script, live Sheets, identity, trigger or email behavior is claimed.
+- WP-SI07 remains **IN PROGRESS**. Next: continue source tracing for mutation API families (Project Controls, Team Workload, Procurement/Finance, Digest/Triggers, Snapshots/Escalations, Presentation and Database Transfer), reconcile exact schema headers and response/error handling, then run only focused tests if an actual source gap is demonstrated.
+- Programme controls preserved: same branch/PR #109, Draft/open/unmerged; zero-cost only; no merge, deployment, paid service, destructive test or live Google Sheets/Drive mutation.
