@@ -1704,3 +1704,14 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - G12/G15 validation parity is corrected at source level and CI-verified. G09 business lag range, G13 and G16–G17 remain open.
 - No live Sheet/Drive, import/restore, runtime/browser/identity acceptance, deployment, merge, paid service or destructive test.
 - Next: complete G13 cross-consumer schedule date projection and G16/G17 Project actual-date read/report parity. WP-SI04 remains blocked.
+
+
+## WP-SI03 Project date reporting checkpoint — 2026-12-20
+
+- G13 corrected: hierarchical WBS export now carries baseline, forecast and actual date fields for Tasks and baseline/actual date fields for Module/Activity; Project Overview and Client Presentation include Project actual dates. Portfolio remains a milestone-focused consumer.
+- G16 corrected: Project create no longer defaults blank Forecast_Completion_Date from Contract_Completion_Date. Existing Projects are not bulk-rewritten.
+- G17 corrected: Project Actual_Start_Date and Actual_Completion_Date are exposed in Project Overview API/visible summary, Client Presentation fact packet and Project WBS summary.
+- CI at checkout `51a15f72ba480400e06bed2eec00aadf76a26a0e`: WBS Consumer Parity **118/118** (50563268879); WP-SI01 Consolidated **248/248** (50563268887).
+- G01–G17 are now corrected/resolved at source/UI or documented rule-contract level except the unapproved practical maximum/minimum range for whole-day dependency lag/lead (G09). G11 remains corrected from the earlier timezone tick fix.
+- No live Sheet/Drive, Apps Script runtime/browser/identity acceptance, deployment, merge, paid service or destructive test.
+- Next: document the remaining G09 lag/lead range decision (preserve signed whole-day values without arbitrary cap unless a business rule is approved), complete the baseline/policy failure reconciliation audit, and prepare the WP-SI03 formal exit gate. WP-SI04 remains blocked until that gate is passed.
