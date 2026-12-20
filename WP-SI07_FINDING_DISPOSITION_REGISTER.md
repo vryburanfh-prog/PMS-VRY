@@ -8,7 +8,7 @@
 
 ## 1. Purpose and decision boundary
 
-This register consolidates the 16 source-level findings identified during WP-SI07. It is a decision aid, not authorization to change application behavior. The status labels below distinguish previously approved remediation, cross-workstream dependency, and findings that still require the programme owner's decision.
+This register consolidates the 17 source-level findings identified during WP-SI07. It is a decision aid, not authorization to change application behavior. The status labels below distinguish previously approved remediation, cross-workstream dependency, and findings that still require the programme owner's decision.
 
 No source code, tests, schema, permissions, live data, workflow, trigger, or production configuration is changed by this register. Do not infer that a source-level risk has been reproduced in the live Apps Script deployment.
 
@@ -32,6 +32,7 @@ No source code, tests, schema, permissions, live data, workflow, trigger, or pro
 | F14 — Digest trigger status hides stale-trigger cleanup state | Low–Medium | Newly identified; awaiting owner disposition | Count only the configured trigger as active, expose stale handler count separately, and display cleanup warnings while preserving the stale-UID no-dispatch guard. Add cleanup-failure and status-refresh tests. |
 | F15 — Blank digest trigger hour becomes 00:00 | Medium | Newly identified; awaiting owner disposition | Normalize blank to the documented 08:00 default while preserving explicit 00:00. Add blank/0/8/bounds tests. |
 | F16 — Client Presentation silently truncates WBS selections above 200 | Medium | Newly identified; awaiting owner disposition | Enforce the 200-selection cap visibly in UI and reject oversized server payloads rather than silently slicing. Add 200/201 and fact-packet scope tests. |
+| F17 — User-list refresh has no failure callback | Low–Medium | Newly identified; awaiting owner disposition | Add a failure state to refreshUsersList() that distinguishes a confirmed user-status mutation from a failed apiGetBootstrapData refresh; add a focused regression. |
 
 ## 3. Owner decision groups
 
@@ -204,3 +205,8 @@ The authoritative matrix now covers 71 private frontend API methods; Project Con
 ## 2026-12-20 — B12 new source findings F14–F16
 
 The current digest-trigger and Client Presentation UI/API contracts were rechecked after tranche B11. Three additional edge cases are recorded in the authoritative alignment audit and matrix: F14 stale-trigger cleanup/status visibility; F15 blank hour coercion to midnight; F16 silent truncation of selected WBS IDs above 200. All are source-level findings only and await explicit owner disposition. No source/test/schema/live operation changed.
+
+
+## 2026-12-20 — B13 API parity and failure-callback sweep / F17
+
+A current-branch scan confirmed 75 direct private API call expressions across 71 distinct methods; all 71 have server definitions and are allowlisted. One UI callsite lacks a failure callback: refreshUsersList() → apiGetBootstrapData() after user-status changes. F17 is recorded in the alignment audit and matrix and awaits owner disposition. The full per-method nested response crosswalk remains open. No source/test/schema/live operation changed.
