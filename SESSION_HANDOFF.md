@@ -2606,3 +2606,15 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Current documentation head: `63fac4a4b049610558da10e234368e070467df1a`; PR #109 Draft/open/unmerged; branch 2,635 ahead / 0 behind main. These documentation-only commits do not alter the tested source/test blobs.
 - Remaining WP-SI07 exit work: complete UI form-to-canonical-header crosswalk for all registry/forms; check selected mutation nested response consumers (presentation, digest, snapshot, restore and user lifecycle); reconcile full exact-head test set and residual risks. F02/F03 remain WP-FIN01 dependencies.
 - WP-SI07 remains **IN PROGRESS**. WP-SI08 remains **DEFERRED / NOT STARTED**. No merge, deployment, live Sheets/Drive mutation, destructive test, real trigger/email execution or paid service.
+
+
+## WP-SI07 continuation — B9 mutation-response hardening and verification (2026-12-20)
+
+- Closed a remaining F05 response-confirmation gap discovered during B8 review: snapshot capture and escalation upsert returned refreshed collections without an explicit mutation identity.
+- Added backward-compatible server mutation metadata to snapshot capture (CAPTURED / ALREADY_CAPTURED, Snapshot_ID, exact Request_Key and Project/Portfolio scope) and escalation upsert (CREATED / UPDATED, Escalation_ID, scope and linked-project set).
+- Updated the frontend to require the matching metadata and matching refreshed record before clearing snapshot request state or presenting escalation save/resolve as confirmed.
+- Added focused tests for valid/invalid IDs, scope, status, linked-project sets and same-key snapshot replay.
+- API Dispatcher Contract Regression passed **51/51** (push run 50630124483); Progress Log Lifecycle passed **8/8** (push run 50630124491 and PR run 50630129079); Weekly Report Contract passed **21/21** (run 50630129035); Weekly Report Mutation Recovery passed **11/11** (run 50630129050).
+- Current source/test files Code.gs, index.html, tests/pmo_snapshot_idempotency.test.js and tests/wp_si07_frontend_api_alignment.test.js are byte-identical to tested head `fd28927658728e2475eb066c72e0e0ae59c51fba`; later commit `c91897c4b5bbed50301872ea174d19bd4e782170` is documentation-only.
+- PR #109 remains Draft/open/unmerged; branch 2,647 ahead / 0 behind main. No merge, deployment, live Sheets/Drive operation, email/trigger execution or paid service.
+- WP-SI07 remains **IN PROGRESS**. Remaining exit work: finish field-to-schema crosswalks for residual domains, verify remaining mutation response consumers, and prepare final exit/residual-risk recommendation. F02/F03 remain WP-FIN01 dependencies; WP-SI08 remains deferred.
