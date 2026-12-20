@@ -398,3 +398,14 @@ test('Project forecast completion remains independent from contract completion a
   assert.match(overviewUi, /p\.Actual_Start_Date/);
   assert.match(overviewUi, /p\.Actual_Completion_Date/);
 });
+
+
+test('baseline capture uncertainty is explicitly surfaced to the user without retrying', () => {
+  const baselineNotice = extractFunction(html, 'showBaselineRevisionResult_');
+  assert.match(baselineNotice, /deferredUntilRecalculation/);
+  assert.match(baselineNotice, /DO NOT RETRY/);
+  assert.match(baselineNotice, /Inspect Project_Baselines and Audit_Logs/);
+  const projectSaveHandler = html.slice(html.indexOf('const onDone = res =>'), html.indexOf('const onErr = err =>'));
+  assert.match(projectSaveHandler, /baselineCapture\.success/);
+  assert.match(projectSaveHandler, /DO NOT RETRY the policy change/);
+});
