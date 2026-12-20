@@ -219,3 +219,45 @@ test('Draft and already-voided Weekly Reports cannot be voided again', () => {
     else assert.throws(() => voidReport('P1', 'WKR-X', 'Reason'), /already voided/);
   }
 });
+
+
+test('Approved Weekly Reports may be voided with reason and remain retained', () => {
+  let row = { Report_ID: 'WKR-APPROVED', Project_ID: 'P1', Report_Status: 'Approved', _rowIndex: 6 };
+  const audit = [];
+  const voidReport = loadFunction('apiVoidWeeklyReportLocked_', {
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
+    assertPermission_: () => ({ user: { fullName: 'Approver', email: 'approver@example.invalid' } }),
+    findRecordRowById_: () => Object.assign({}, row),
+    getNowTimestamp_: () => '2026-12-20T09:00:00Z',
+    updateRecordById_: (table, key, id, values) => { row = Object.assign({}, row, values); },
+    invalidateTableCache_: () => {},
+    writeAuditLog_: (...args) => audit.push(args)
+  });
+  const result = voidReport('P1', 'WKR-APPROVED', 'Replaced by approved corrected report.');
+  assert.equal(result.success, true);
+  assert.equal(row.Report_Status, 'Voided');
+  assert.equal(audit[0][1], 'VOID_WEEKLY_REPORT');
+});
+
+test('Weekly Report retention header migration appends only missing columns', () => {
+  const headers = ['Report_ID', 'Project_ID'];
+  let inserted = 0, written = null, invalidated = false;
+  const sheet = {
+    getLastColumn: () => headers.length,
+    getRange: (row, col, rows, cols) => ({
+      getValues: () => [headers.slice()],
+      setValues: values => { written = values[0].slice(); headers.push(...written); }
+    }),
+    insertColumnsAfter: (after, count) => { inserted = count; }
+  };
+  const ensure = loadFunction('ensureWeeklyReportRetentionHeaders_', {
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => { invalidated = true; }
+  });
+  const result = ensure();
+  assert.deepEqual(result.added, ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']);
+  assert.equal(inserted, 4);
+  assert.deepEqual(written, result.added);
+  assert.equal(invalidated, true);
+});
