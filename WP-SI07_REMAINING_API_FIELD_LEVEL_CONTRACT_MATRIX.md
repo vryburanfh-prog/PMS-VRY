@@ -1140,3 +1140,10 @@ Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Di
 `apiGetTeamWorkloadData` response fields align with the Team Workload loader and renderer: current-project assignments, accessible-project resource rollup, nested assignment summary fields, Module/Activity dropdown references, and permissions. No application source change. Added one focused source-contract regression.
 
 Exact tested head `f28950d8c5938433a4221f50bee24c519c5bbf25`: API 89/89, Progress Log 22/22, Weekly Report Mutation Recovery 11/11; all successful. B41 source-level closure only.
+
+
+## 60. B47 — SI07-F50 Registry internal row-index minimization — CLOSED
+
+The Project Controls Registry API now strips `_rowIndex` from project-scoped records before returning them. The UI does not consume the internal sheet row index; record operations use stable record IDs. No visible behavior or schema change.
+
+Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90, Database Schema 48/48, WP-SI02 181/181, WBS Consumer Parity 141/141, WP-SI01 306/306, Progress Measurement 12/12, Project Controls Registry Recovery 9/9, Import Preflight 24/24; 15/15 exact-head push workflows succeeded. Source-level closure only.
