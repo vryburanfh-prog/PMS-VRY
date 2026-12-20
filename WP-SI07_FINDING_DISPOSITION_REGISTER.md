@@ -290,3 +290,11 @@ B17 reviewed all eight application source files and mapped the 30 schema-v7 tabs
 | F26 — Legacy user-status handler accepts any resolved response | Medium | OWNER APPROVED — IMPLEMENTED | Requires exact success, User_ID and Is_Active match; mismatch refreshes and asks for inspection. F26 regression passed. |
 
 Focused suite: 21/21 passed. Exact-head CI: 14/14 successful at 62aa74b6cd35c4e7e033d6b490f475251f596fa7. F14–F26 are owner-approved and source-implemented with documented regression evidence. F27–F28 remain deferred for final live database audit; no schema mutation is approved. Remaining nested API response crosswalk and WP-SI07 source exit review remain open. WP-SI07 ACTIVE / IN PROGRESS; WP-SI08 DEFERRED / NOT STARTED.
+
+## 2026-12-20 — B19 finding F29
+
+| Finding | Severity | Disposition | Required bounded correction |
+|---|---|---|---|
+| F29 — Cross-module Activity filter submits legacy Sub_WBS instead of API module Activity | Medium | Newly identified; awaiting owner disposition | Change UI filter value/label to Activity and add a regression proving Activity rows survive the strict-equality filter. No server or database schema change. |
+
+B19 traced 13 additional read-model API/renderer pairs. Their principal response shapes align except for the F29 filter-value mismatch. F29 has not been implemented pending owner approval.

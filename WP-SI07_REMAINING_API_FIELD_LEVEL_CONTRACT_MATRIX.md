@@ -772,3 +772,13 @@ F27 (candidate excess Task header) and F28 (Notes-based correction reference vs 
 | F26 | User status confirmation requires success, exact User_ID and exact requested Is_Active value; mismatch triggers refresh/inspection guidance. | Focused F26 regression. |
 
 Focused suite result: 21/21 passed. The suite is wired into the Progress Log Lifecycle GitHub Actions workflow. Exact-head CI at 62aa74b6cd35c4e7e033d6b490f475251f596fa7: 14/14 checks successful. No live Drive/Sheets mutation was used. F27/F28 remain deferred schema design decisions; all-API nested response matrix and WP-SI07 exit review remain open.
+
+## 32. B19 — Additional read-model consumer contracts and F29
+
+Thirteen read-model API/renderer pairs were traced: alert thresholds, bootstrap, cross-module work, escalations, portfolio, PMO digest dispatch ledger, project module report, Project Register, role/access administration, schedule risk, session context, snapshots/templates and user list. Their principal top-level and nested collection fields align with the current renderers. The digest ledger deliberately removes Recipients_Fingerprint before returning records to the UI.
+
+| Finding | Evidence | Proposed correction |
+|---|---|---|
+| F29 — Cross-module Activity filter uses legacy Sub_WBS value | API emits module='Activity'; UI option submits 'Sub_WBS'; renderer filters by strict equality, so selecting the option yields no Activity rows. Option label also retains legacy Sub_WBS (Tasks). | Use value='Activity' and current Activity label; add regression for exact-equality filter behavior. No server or schema change. |
+
+F29 awaits owner disposition. F14–F26 are implemented; F27–F28 remain deferred schema decisions. This read-model tranche does not complete the full 71-method response crosswalk.

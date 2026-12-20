@@ -1123,3 +1123,31 @@ Owner approved all five findings. The following bounded corrections were impleme
 - Application source changes: Code.gs, index.html; test and workflow changes: tests/wp_si07_f14_f21_regression.test.js, .github/workflows/progress-log-lifecycle.yml.
 
 No live backup, template, restore, user mutation, progress review, spreadsheet or Drive operation was performed. These are source/mock regression checks only. F27/F28 remain deferred pending the final live-sheet/data and historical-consumer audit. Remaining nested response-field/conditional variants across the 71 APIs and final source-level exit review remain open. WP-SI07 remains ACTIVE / IN PROGRESS.
+
+## B19 — Additional read-model API and renderer contract tranche (2026-12-20)
+
+### Read models traced
+
+| API | Server response contract | Frontend consumer |
+|---|---|---|
+| apiGetAlertThresholdsData | activeProjectId, thresholds{maxAllocPct,budgetWarnPct}, alerts[{severity,category,projectId,isFocus,title,detail}], counts{total,high,medium,openProcurement,deliveryStatusAvailable,manufacturingDelay,logisticsDelay}, digestText | Alert modal consumes threshold values, alert row fields, severity/counts and the explicit unavailable state for canonical procurement delivery status; digest copy uses digestText. |
+| apiGetBootstrapData | success, context, scope{isGlobalViewer,assignedProjectIds}, settings, users[] (redacted user profile and assignment fields when permission allows) | Bootstrap builds session context, project scope, approved settings and user-admin data. Unauthenticated response is explicit success:false/error/email. |
+| apiGetCrossModuleWorkData | items[{module,label,projectId,projectName,recordId,title,startDate,endDate,daysDelta,owner,progressPct,status,riskState}], counts{total,overdue,dueSoon,done}, activeProjectId, lookaheadDays | Cross-work renderer filters exact module/riskState and reads title/project/owner/status; summary cards consume counts. |
+| apiGetEscalationsData | escalations[] with canonical escalation fields plus Scope_Type, Linked_Project_IDs, Linked_Project_Count and Can_Manage for portfolio scope; candidates[]; counts{total,open,criticalOrHigh,suggested} | Escalation renderer consumes counts, escalation list and live-exception candidates; linked project metadata controls portfolio display/management. |
+| apiGetPortfolioData | context, projects[], assignments[], filterOptions{managers,clients}, kpis{}, moduleVisibility{procurement,financials} | Portfolio renderer consumes project rows, filters, scoped assignment information, KPI values and module visibility. Project rows include effective progress, weight basis, data-quality state and unavailable reason. |
+| apiGetPmoDigestDispatchLedger | success, ledgerInitialized, records[]; each row is mapped from ledger headers with Recipients_Fingerprint removed | Ledger renderer reads Dispatch_ID, Status, Request_Key, Project_ID, Dispatch_Type, Recipients_Count, Subject, timestamps, Error_Code and Reconciliation_Notes. |
+| apiGetProjectModuleReportData | project{id,name}, module, generatedAt, currentProgress{planned,actual,method,rollupWeightBasis,dataQuality,unavailableReason,source} for Project Progress, records[] | Report builder consumes project identity, module, timestamp, optional progress summary and row records. |
+| apiGetProjectRegisterData | success, projects[], includeArchived; project rows include effective planned/actual progress, roll-up basis and data-quality diagnostics | Project Register table consumes project identity/name/client/location/status/health and effective progress fields. |
+| apiGetRoleAccessAdminData | success, isAdmin, currentUser, currentRole, rolePermissions[], userAssignments[]; sensitive password/secret/token/hash fields removed | Governance renderer dynamically derives visible table columns from returned row keys and shows admin-only datasets only when isAdmin. |
+| apiGetScheduleRiskData | activeProjectId, lookaheadDays, items[{riskLevel,source,label,deadlineType,dateField,projectId,projectName,isFocus,recordId,title,dueDate,daysDelta,status,approvalStatus}], counts{total,overdue,dueSoon}, digestText | Schedule risk renderer filters by project and consumes riskLevel/source/title/dueDate/daysDelta/status; digest action consumes digestText. |
+| apiGetSessionContext | success, context | Session refresh consumes context.user.fullName, context.role and context.assignedProjectIds; failure is success:false/error. |
+| apiGetSnapshotsAndTemplatesData | activeProjectId, current metrics object, snapshots[] | Snapshot/template renderer consumes current budgetVariance, totalCommitted, openEscalations, overdueItems and snapshot collection. |
+| apiGetUsersList | success, users[] (User_ID, Email, Full_Name, Role_Name, Position, Department, Department_Or_Team, Assigned_Project_IDs, Has_Password_Login, Is_Active, timestamps), actor | User table/editor consumes the listed profile and normalized project-assignment fields. |
+
+### F29 — Cross-module Activity filter uses a legacy value that cannot match API rows
+
+**Severity:** Medium. The cross-module API builds its WBS execution category with module='Activity'. The UI select option in renderCrossWorkContent_ currently uses value='Sub_WBS' and the filter applies strict equality (it.module !== st.moduleFilter). The option's selected-state expression compares against Activity, but the actual submitted value remains Sub_WBS. Therefore selecting the Activity/Sub_WBS option filters out every API Activity row. The option label also exposes the legacy Sub_WBS (Tasks) name despite the current Project → Module → Activity → Task hierarchy.
+
+**Recommended bounded correction:** change the option value to Activity, use the current Activity label, and add a regression that feeds an Activity item through the same exact-equality filter path and proves it remains visible. Do not change server module keys or database tab names as part of this UI fix.
+
+No F29 implementation has been made; it awaits owner disposition. B19 is a source-level consumer audit only. No runtime/browser/live database test was performed.
