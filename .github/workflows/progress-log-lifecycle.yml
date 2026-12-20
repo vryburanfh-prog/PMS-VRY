@@ -6,6 +6,7 @@ on:
       - 'Code.gs'
       - 'index.html'
       - 'tests/progress_log_lifecycle.test.js'
+      - 'tests/wp_si07_f14_f21_regression.test.js'
       - '.github/workflows/progress-log-lifecycle.yml'
   push:
     branches:
@@ -19,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: node --test tests/progress_log_lifecycle.test.js
+      - run: node --test tests/progress_log_lifecycle.test.js tests/wp_si07_f14_f21_regression.test.js

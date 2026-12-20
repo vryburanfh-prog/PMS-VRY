@@ -6706,7 +6706,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   const completed=(result.completedTabs||[]).map(x=>x.tab).join(', ');
                   databaseTransferStatus_('RESTORE STATE UNCERTAIN — DO NOT RETRY. Stage: '+(result.persistenceStage||'unknown')+'. Completed: '+completed+'. Attempted: '+(result.attemptedTab||'unknown')+'. Backup: '+(result.backupUrl||result.backupId||'not confirmed')+'. Partial-failure audit: '+(result.journalWritten===false?'NOT WRITTEN — verify Audit_Logs manually.':'written/confirmed')+'. '+(result.message||'Manual verification and controlled recovery are required.'));
                 }else{
-                  databaseTransferStatus_('Restore not applied. '+(result&&result.message||'Preflight/backup/journal step failed before destination mutation.')+(result&&result.backupUrl?' Backup: '+result.backupUrl:''));
+                  databaseTransferStatus_((result&&result.success===true?'RESTORE RESULT UNVERIFIED — DO NOT RETRY. The operation may have completed; inspect the operation journal, destination state and backup. ':'Restore not applied. ')+(result&&result.message||'Preflight/backup/journal step failed before destination mutation.')+(result&&result.backupUrl?' Backup: '+result.backupUrl:''));
                 }
                 return;
               }

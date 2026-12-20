@@ -120,7 +120,10 @@ test('F23: restore progress uses the actual preflight application-tab count', ()
   assert.doesNotMatch(extractFunction(html, 'importDatabaseFromGoogleSheet_'), /29-tab replacement/);
 });
 test('F24: approved Progress Log distinguishes skipped schedule application', () => {
-  const review = html.slice(html.indexOf('.apiReviewProgressLog(APP_STATE.selectedProjectId'), html.indexOf('.apiReviewProgressLog(APP_STATE.selectedProjectId') + 100);
+  const callAt = html.indexOf('.apiReviewProgressLog(APP_STATE.selectedProjectId');
+  const reviewStart = html.lastIndexOf('function ', callAt);
+  const reviewEnd = html.indexOf('\n    function ', reviewStart + 9);
+  const review = html.slice(reviewStart, reviewEnd > reviewStart ? reviewEnd : undefined);
   assert.match(review, /res\.application\.applied !== true/);
   assert.match(review, /Progress Log approved, but schedule progress was NOT applied/);
   assert.match(review, /res\.application\.reason/);
