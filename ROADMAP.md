@@ -1883,3 +1883,16 @@ The source-level consumer audit is complete. WP-SI04 remains open for one owner 
 ## WP-SI04 update — 2026-12-20 (owner decision approved)
 
 The owner approved the change-aware baseline revision policy. Implementation is on the active modernization branch: no new revision for unchanged weighted recalculation; create a revision for baseline-defining changes; detect deferred manual weight edits; exclude actual progress/operational timestamps; create initial baseline when missing; fail closed on malformed latest snapshot; preserve explicit manual baseline capture. Project-level baseline/planned schedule fields are included in new snapshots. Regression tests were added. Exact-head CI remains the immediate verification gate; do not close WP-SI04 until green evidence is recorded.
+
+
+## SI04-F13 exact-head verification — 2026-12-20
+
+Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit: `b1368e4b00527fc66baff0265e4bbac0db7e8f37`.
+- WP-SI01 Consolidated Source Regression: 270/270 passed, run `50570765697`.
+- WBS Consumer Parity Regression: 140/140 passed, run `50570765686`.
+- WP-SI02 Source Integrity: passed, run `50570755038`.
+- WP-SI03 Progress Measurement Contract: passed, run `50570755054`.
+- Project Progress / Client Presentation Security: passed, run `50570755004`.
+- WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
+
+All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
