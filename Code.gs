@@ -8921,6 +8921,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
       rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
       idField: 'Sub_WBS_ID',
       titleField: 'Task_Name',
+      // Activity schema-v7 baseline dates are authoritative; legacy aliases and actual dates remain fallbacks.
       startFields: ['Baseline_Start_Date', 'Planned_Start_Date', 'Start_Date', 'Actual_Start_Date'],
       endFields: ['Baseline_Finish_Date', 'Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date', 'Actual_Finish_Date'],
       ownerFields: ['Assigned_To', 'Owner', 'Assignee', 'Lead'],
