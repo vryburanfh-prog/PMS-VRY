@@ -7658,10 +7658,10 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
   var ctx = assertPermission_('Projects', 'view', pid || null);
   var key = String(requestKey || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error('A valid client-generated request key is required.');
-  var toList = String(recipientEmail || '').split(/[,;\\s]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var toList = String(recipientEmail || '').split(/[,;\s]+/).map(function(s){return s.trim();}).filter(Boolean);
   if (!toList.length) throw new Error('Please enter at least one recipient email address.');
   if (toList.length > 50) throw new Error('A PMO digest may be sent to no more than 50 recipients.');
-  toList.forEach(function(email){if(!/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(email))throw new Error('Invalid digest recipient email address: '+email);});
+  toList.forEach(function(email){if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email))throw new Error('Invalid digest recipient email address: '+email);});
   if (typeof apiBuildUnifiedPmoDigest !== 'function') throw new Error('Server-side PMO digest builder is unavailable.');
   var options = digestOptions && typeof digestOptions === 'object' && !Array.isArray(digestOptions) ? digestOptions : {};
   var digest = apiBuildUnifiedPmoDigest(pid, options), body = String(digest && digest.digestText || '').trim();
@@ -7904,9 +7904,9 @@ function runScheduledPmoDigestTrigger_(triggerUid,eventObject) {
   if(!cfg.enabled||!cfg.recipients)return{success:true,status:'DISABLED'};
   if(cfg.triggerUid&&String(triggerUid||'')!==cfg.triggerUid)return{success:true,status:'STALE_TRIGGER_IGNORED'};
   var occurrence=getPmoDigestScheduledOccurrence_(eventObject);
-  var toList=cfg.recipients.split(/[,;\\s]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var toList=cfg.recipients.split(/[,;\s]+/).map(function(s){return s.trim();}).filter(Boolean);
   if(!toList.length)return{success:true,status:'NO_RECIPIENTS'};
-  if(toList.length>50||toList.some(function(email){return !/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(email);}))throw new Error('SCHEDULED_DISPATCH_REJECTED: Recipient configuration is invalid.');
+  if(toList.length>50||toList.some(function(email){return !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email);}))throw new Error('SCHEDULED_DISPATCH_REJECTED: Recipient configuration is invalid.');
   var digest=apiBuildUnifiedPmoDigest(cfg.projectId||'',{}),body=String(digest&&digest.digestText||'').trim();
   if(!body)throw new Error('SCHEDULED_DISPATCH_REJECTED: Server-generated digest is empty.');
   var subject='Scheduled PMO Health Digest ('+cfg.frequency+')'+(cfg.projectId?' — '+cfg.projectId:'');

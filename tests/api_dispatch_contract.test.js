@@ -83,7 +83,7 @@ test('newly allowlisted endpoints retain their operation-level authorization che
 test('Database Transfer UI discloses the schema-v5 baseline and keeps template creation visibly disabled', () => {
   const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
   assert.ok(schemaVersion);
-  assert.equal(schemaVersion[1], '5');
+  assert.equal(schemaVersion[1], '6');
   assert.match(html, /28 schema-v5 application-owned tabs \/ 435 ordered headers/);
   assert.doesNotMatch(html, /28 schema-v2 application-owned tabs \/ 421 ordered fields/);
   assert.match(html, /id="database-template-unavailable"/);

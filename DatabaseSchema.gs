@@ -1,7 +1,7 @@
 /**
  * PMS-VRY database header schema.
  *
- * Scope: ordered headers for the 25 DB_CONFIG tabs plus three
+ * Scope: ordered headers for the 25 DB_CONFIG tabs plus four
  * application-owned ancillary tabs with source-code sheet creation/read paths.
  * Workbook-backed headers are transcribed from the supplied sample workbook;
  * PMO_Snapshots is sourced from its Phase 19 code-defined header array.
@@ -10,7 +10,7 @@
  * - This is a structural/header baseline, not yet a complete field-semantic
  *   contract. Types, requiredness, defaults, validation rules and formula
  *   expectations remain subject to WP-SI01 source/consumer audit.
- * - The internal blank-template builder is present for regression testing,
+ * - The PMO digest dispatch ledger is lazy-created on first dispatch and included in schema validation, backup/restore, and Start Fresh preservation. The internal blank-template builder is present for regression testing,
  *   but the PMO Tools endpoint is gated while field/API contracts remain
  *   inconsistent. Read-only diagnostics do not mutate existing databases.
  * - Escalations, PMO_Snapshots, Client_Presentations, and PMO_Digest_Dispatches are lazy-created by
