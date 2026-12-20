@@ -10007,7 +10007,7 @@ function apiMigrateDatabaseSchemaV7(confirmationText) {
   } catch (e) {
     var failure = {
       operationId: operationId,
-      status: 'PARTIAL_UNKNOWN',
+      status: (stage === 'SCHEMA_MUTATION' || stage === 'AUDIT_COMPLETION') ? 'PARTIAL_UNKNOWN' : 'NOT_APPLIED',
       stage: stage,
       backupId: backup ? backup.getId() : '',
       error: String(e && e.message || e),
@@ -10019,7 +10019,7 @@ function apiMigrateDatabaseSchemaV7(confirmationText) {
         { Operation_ID: operationId, Backup_ID: backup.getId(), Stage: stage, Outcome: 'PARTIAL_UNKNOWN', Error: failure.error },
         'Schema-v7 migration stopped with an uncertain outcome. Inspect the journal and backup before retrying.');
     } catch (auditError) {}
-    throw new Error((backup ? 'SCHEMA_V7_MIGRATION_PARTIAL_UNKNOWN' : 'SCHEMA_V7_MIGRATION_NOT_APPLIED') +
+    throw new Error(((stage === 'SCHEMA_MUTATION' || stage === 'AUDIT_COMPLETION') ? 'SCHEMA_V7_MIGRATION_PARTIAL_UNKNOWN' : 'SCHEMA_V7_MIGRATION_NOT_APPLIED') +
       ': ' + failure.error + (backup ? ' Backup_ID=' + backup.getId() + '. Inspect the operation journal and backup before retrying.' : ' No schema mutation was started.'));
   } finally {
     lock.releaseLock();
