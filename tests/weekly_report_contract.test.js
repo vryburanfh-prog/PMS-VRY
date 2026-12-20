@@ -397,7 +397,7 @@ test('Weekly Report system snapshot ignores client percentages and stamps server
   });
   const result = save('PRJ-1', {
     Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
-    Snapshot_Source: 'SYSTEM_WBS', Overall_Planned_Progress: 99, Overall_Actual_Progress: 98
+    Snapshot_Source: 'SYSTEM_WBS', Snapshot_As_Of: '1999-01-01T00:00:00Z', Overall_Planned_Progress: 99, Overall_Actual_Progress: 98
   });
   assert.equal(result.success, true);
   assert.notEqual(saved.Overall_Planned_Progress, 99);
