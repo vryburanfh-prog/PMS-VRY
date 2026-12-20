@@ -543,3 +543,24 @@ test('F50: Project Controls Registry API strips internal sheet row indexes from 
   assert.match(api, /records: records/);
   assert.equal((html.match(/_rowIndex/g) || []).length, 0);
 });
+
+test('F51: Project Overview detail records omit internal sheet row indexes', () => {
+  const api = extractFunction(code, 'apiGetProjectOverviewData');
+  ['deliverables', 'risks', 'issues'].forEach(name => {
+    assert.match(api, new RegExp('const ' + name + ' = getTableRecords_\\([\\s\\S]*?delete copy\\._rowIndex'));
+  });
+  assert.match(api, /deliverableRecords: deliverables/);
+  assert.match(api, /riskRecords: risks/);
+  assert.match(api, /issueRecords: issues/);
+});
+
+test('F52: Portfolio response omits unused context and admin assignment payload and strips project row indexes', () => {
+  const api = extractFunction(code, 'apiGetPortfolioData');
+  assert.match(api, /const responseProjects = visibleProjects\.map/);
+  assert.match(api, /delete copy\._rowIndex/);
+  assert.match(api, /projects: responseProjects/);
+  assert.doesNotMatch(api, /context: \{ email: ctx\.email/);
+  assert.doesNotMatch(api, /assignments: ctx\.isAdmin/);
+  assert.doesNotMatch(api, /PROJECT_ASSIGNMENTS/);
+  assert.equal((html.match(/portfolioData\.assignments|portfolioData\.context/g) || []).length, 0);
+});
