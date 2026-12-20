@@ -85,7 +85,7 @@ This is a sequencing recommendation only; it does not authorize implementation o
 
 ## 6. Work package status
 
-**WP-SI07: IN PROGRESS.** F01/F04/F05 and F06–F13 are source-implemented under their recorded approvals. F02/F03 remain WP-FIN01 dependencies. F14–F16 are newly identified and await owner disposition; exact-head regression reconciliation and the complete 71-method response/schema crosswalk remain exit work.
+**WP-SI07: IN PROGRESS.** F01/F04/F05 and F06–F13 are source-implemented under their recorded approvals. F02/F03 remain WP-FIN01 dependencies. F14–F21 are newly identified and await owner disposition; exact-head regression reconciliation and the complete 71-method response/schema crosswalk remain exit work.
 
 **WP-SI08: DEFERRED / NOT STARTED.** Its original scope remains unchanged and is not part of this work.
 
