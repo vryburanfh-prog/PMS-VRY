@@ -24,7 +24,7 @@ var PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ = {
   Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
   Task: ['Progress_Measurement_Method'],
   Progress_Updates: ['Evidence_Reference'],
-  Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']
+  Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']
 };
 
 function getProgressMeasurementMethod_(record) {
@@ -112,7 +112,7 @@ function getApprovedTechnicalWbsWeight_(record, isActivity) {
  * It maps by header name and adds blanks only for fields introduced after v2.
  */
 /** Strict schema-v3 -> v4 adapter for the additive Weekly Report retention fields. */
-var PMS_WEEKLY_REPORT_SCHEMA_V3_ADDITIONS_ = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'];
+var PMS_WEEKLY_REPORT_SCHEMA_V3_ADDITIONS_ = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'];
 
 function mapSchemaV3RowsToV4_(tabName, sourceHeaders, sourceRows, currentHeaders) {
   if (String(tabName || '') !== 'Weekly_Reports' || !Array.isArray(sourceHeaders) || !Array.isArray(currentHeaders)) {
