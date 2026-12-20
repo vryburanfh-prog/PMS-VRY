@@ -6117,6 +6117,7 @@ function apiGetProcurementFinancialData(projectId) {
     mainWbs: mainWbs,
     summary: {
       procurementCount: procurementItems.length,
+      deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable,
       openShipmentsCount: procurementStatusSummary.openShipmentsCount,
       unclassifiedDeliveryStatusCount: procurementStatusSummary.unclassifiedDeliveryStatusCount,
       delayedLogisticsCount: procurementStatusSummary.delayedLogisticsCount,
