@@ -8003,23 +8003,7 @@ function ensurePhase18Sheet_() {
   var actual = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(h) { return String(h || '').trim(); });
   var legacy = PHASE18_HEADERS_.slice(0, PHASE18_HEADERS_.length - 1);
   if (JSON.stringify(actual) === JSON.stringify(legacy)) {
-    sheet.insertColumnAfter(actual.length);
-    sheet.getRange(1, actual.length + 1).setValue('Scope_Type');
-    if (sheet.getLastRow() >= 2) {
-      var projectCol = actual.indexOf('Project_ID') + 1;
-      var scopeCol = actual.length + 1;
-      var projectValues = sheet.getRange(2, projectCol, sheet.getLastRow() - 1, 1).getValues();
-      var values = projectValues.map(function(row) {
-        var pid = String(row[0] || '').trim();
-        return [pid && pid !== 'PORTFOLIO' ? 'PROJECT' : 'PORTFOLIO'];
-      });
-      projectValues.forEach(function(row, index) {
-        if (String(row[0] || '').trim() === 'PORTFOLIO') row[0] = '';
-      });
-      sheet.getRange(2, projectCol, projectValues.length, 1).setValues(projectValues);
-      sheet.getRange(2, scopeCol, values.length, 1).setValues(values);
-    }
-    actual.push('Scope_Type');
+    throw new Error('SCHEMA_MIGRATION_REQUIRED: Escalations uses the schema-v6 header. An Administrator must run the backup-first schema-v7 migration before this module can read or write it.');
   }
   assertAncillarySheetHeaders_(sheet, PHASE18_HEADERS_, tabName);
   return sheet;
@@ -8471,9 +8455,7 @@ function ensurePhase19Sheet_() {
   var actual = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(h) { return String(h || '').trim(); });
   var legacy = PHASE19_HEADERS_.slice(0, PHASE19_HEADERS_.length - 1);
   if (JSON.stringify(actual) === JSON.stringify(legacy)) {
-    sheet.insertColumnAfter(actual.length);
-    sheet.getRange(1, actual.length + 1).setValue('Request_Key');
-    actual.push('Request_Key');
+    throw new Error('SCHEMA_MIGRATION_REQUIRED: PMO_Snapshots uses the schema-v6 header. An Administrator must run the backup-first schema-v7 migration before this module can read or write it.');
   }
   assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, tabName);
   return sheet;
