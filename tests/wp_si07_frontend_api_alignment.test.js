@@ -9,6 +9,8 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
+const progressMeasurement = fs.readFileSync(path.join(root, 'ProgressMeasurement.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -347,4 +349,15 @@ test('F42: Database import preflight uses shared archive semantics for active hi
   const body = extractFunction(code, 'buildDatabaseImportPreflight_');
   assert.equal((body.match(/isTruthySheetFlag_\(/g) || []).length, 10);
   assert.doesNotMatch(body, /Is_Archived[^\n]*(?:toUpperCase\(\)|trim\(\)\.toUpperCase\(\))/);
+});
+
+test('F43: Project Controls scope, WBS projection, parent validation and progress summary share archive semantics', () => {
+  const controls = extractFunction(code, 'assertProjectControlWbsScope_');
+  const projection = extractFunction(database, 'buildProjectWbsProgressProjection_');
+  const parents = extractFunction(database, 'validateTaskParentChain_');
+  const summary = extractFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_');
+  assert.equal((controls.match(/isTruthySheetFlag_\(/g) || []).length, 2);
+  assert.equal((projection.match(/isTruthySheetFlag_\(/g) || []).length, 1);
+  assert.equal((parents.match(/isTruthySheetFlag_\(/g) || []).length, 3);
+  assert.equal((summary.match(/isTruthySheetFlag_\(/g) || []).length, 2);
 });
