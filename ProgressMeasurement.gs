@@ -202,8 +202,54 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       plannedEarned += taskWeight * planned / 100;
     });
 
-    const moduleActual = mainWeight > 0 ? actualEarned / mainWeight * 100 : 0;
-    const modulePlanned = mainWeight > 0 ? plannedEarned / mainWeight * 100 : 0;
+    // Module-local progress is independent of the Module's project allocation weight.
+    // A zero-weight Module can still have valid local execution progress even though it
+    // contributes zero to the Project aggregate.
+    const localWeight = function(item, isActivity) {
+      return getProjectRollupWeight_(item, isActivity, projection.rollupWeightBasis, projection.method);
+    };
+    let localWeightTotal = 0;
+    let localActualEarned = 0;
+    let localPlannedEarned = 0;
+    childActivities.forEach(function(activity) {
+      const activityId = String(activity.Sub_WBS_ID || '').trim();
+      const activityWeight = localWeight(activity, false);
+      const childTasks = tasks.filter(function(task) {
+        return String(task.Sub_WBS_ID || '').trim() === activityId;
+      });
+      let activityActual = 0;
+      let activityPlanned = 0;
+      if (childTasks.length) {
+        let taskWeightTotal = 0;
+        let taskActualEarned = 0;
+        let taskPlannedEarned = 0;
+        childTasks.forEach(function(task) {
+          const taskId = String(task.Activity_ID || '').trim();
+          const taskWeight = localWeight(task, true);
+          taskWeightTotal += taskWeight;
+          taskActualEarned += taskWeight * Number(activityProgressById[taskId] || 0) / 100;
+          taskPlannedEarned += taskWeight * normalizePercent(task.Planned_Progress) / 100;
+        });
+        activityActual = taskWeightTotal > 0 ? taskActualEarned / taskWeightTotal * 100 : 0;
+        activityPlanned = taskWeightTotal > 0 ? taskPlannedEarned / taskWeightTotal * 100 : 0;
+      } else {
+        activityActual = subProgressById[activityId] === undefined
+          ? (Number(activity.Actual_Progress) || 0) : Number(subProgressById[activityId]);
+        activityPlanned = normalizePercent(activity.Planned_Progress);
+      }
+      localWeightTotal += activityWeight;
+      localActualEarned += activityWeight * activityActual / 100;
+      localPlannedEarned += activityWeight * activityPlanned / 100;
+    });
+    directTasks.forEach(function(task) {
+      const taskId = String(task.Activity_ID || '').trim();
+      const taskWeight = localWeight(task, true);
+      localWeightTotal += taskWeight;
+      localActualEarned += taskWeight * Number(activityProgressById[taskId] || 0) / 100;
+      localPlannedEarned += taskWeight * normalizePercent(task.Planned_Progress) / 100;
+    });
+    const moduleActual = localWeightTotal > 0 ? localActualEarned / localWeightTotal * 100 : 0;
+    const modulePlanned = localWeightTotal > 0 ? localPlannedEarned / localWeightTotal * 100 : 0;
     moduleSummary[mainId] = { actual: Number(moduleActual.toFixed(2)), planned: Number(modulePlanned.toFixed(2)), assignedWeight: mainWeight };
     projectActualEarned += actualEarned;
     projectPlannedEarned += plannedEarned;
