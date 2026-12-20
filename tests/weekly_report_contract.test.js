@@ -305,3 +305,13 @@ test('Weekly Report save creates new reports as Submitted and never trusts a cli
   assert.equal(saved.Report_Status, 'Submitted');
   assert.equal(saved.Void_Reason, '');
 });
+
+
+test('Weekly Report lifecycle normalization is case-insensitive and Project Overview excludes voided records', () => {
+  assert.equal(normalize({ Report_Status: 'approved' }).Report_Status, 'Approved');
+  assert.equal(normalize({ Report_Status: 'vOiDeD' }).Report_Status, 'Voided');
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(overview, /Report_Status !== 'Voided'/);
+  assert.match(html, /apiVoidWeeklyReport/);
+  assert.match(html, /Void reason:/);
+});
