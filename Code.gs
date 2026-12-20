@@ -8054,6 +8054,54 @@ function readPhase18LinksSafe_() {
   }
 }
 
+function replacePhase18Links_(escalationId, projectIds, actor, createdAt) {
+  var sheet = ensurePhase18LinksSheet_();
+  var headers = PHASE18_LINK_HEADERS_;
+  var lastRow = sheet.getLastRow();
+  var previousRows = [];
+  if (lastRow >= 2) {
+    var values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+    for (var i = 0; i < values.length; i++) {
+      if (String(values[i][1] || '').trim() === String(escalationId)) {
+        previousRows.push({ rowIndex: i + 2, values: values[i] });
+      }
+    }
+  }
+  try {
+    previousRows.slice().sort(function(a, b) { return b.rowIndex - a.rowIndex; }).forEach(function(row) {
+      sheet.deleteRow(row.rowIndex);
+    });
+    (projectIds || []).forEach(function(projectId) {
+      sheet.appendRow([
+        'EPL-' + Utilities.getUuid(),
+        String(escalationId),
+        String(projectId),
+        'AFFECTED_PROJECT',
+        String(actor || ''),
+        String(createdAt || new Date().toISOString())
+      ]);
+    });
+    return previousRows;
+  } catch (e) {
+    restorePhase18Links_(escalationId, previousRows);
+    throw e;
+  }
+}
+
+function restorePhase18Links_(escalationId, previousRows) {
+  var sheet = ensurePhase18LinksSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    var ids = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
+    for (var i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0] || '').trim() === String(escalationId)) sheet.deleteRow(i + 2);
+    }
+  }
+  (previousRows || []).slice().sort(function(a, b) { return a.rowIndex - b.rowIndex; }).forEach(function(row) {
+    sheet.appendRow(row.values);
+  });
+}
+
 function assertPortfolioEscalationAuthority_(ctx) {
   var role = normalizeRoleName_(ctx && ctx.role);
   if (role !== 'Administrator' && role !== 'Project Director') {
@@ -8094,6 +8142,7 @@ function readPhase18RowsSafe_() {
     var tabName = resolvePhase18TabName_();
     var sheet = ss.getSheetByName(tabName);
     if (!sheet) return [];
+    sheet = ensurePhase18Sheet_();
     assertAncillarySheetHeaders_(sheet, PHASE18_HEADERS_, tabName);
     if (sheet.getLastRow() < 2) return [];
     return getTableRecords_(tabName).map(function(r) {
