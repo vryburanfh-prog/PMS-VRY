@@ -14,7 +14,7 @@
 | R06 | Leaf ownership | Activity owns progress only when it has no active Tasks; otherwise Tasks own progress. Direct Module→Task compatibility remains supported. | Source contract; verify all calculations and status roll-up. |
 | R07 | Roll-up weights | LEGACY_COMPATIBILITY, TECHNICAL_WBS_WEIGHT and MANUAL_WBS_WEIGHT; manual sibling groups must total 100% within 0.01 tolerance; technical denominators require positive total weight where children exist. | Source-observed; full path parity pending. |
 | R08 | Empty scope | Empty Project/Module/Activity and zero denominators must not imply completion; unavailable vs zero must be explicit and consistent. | Audit pending. |
-| R09 | Invalid hierarchy | Parent-chain validator classifies orphan/invalid records; invalid records must not silently enter valid earned weight. | Source-observed; parity pending. |
+| R09 | Invalid hierarchy | Parent-chain validator classifies orphan/invalid records; invalid records must not silently enter valid earned weight or change Activity execution ownership. | **SI04-F06 corrected read-side grouping to use validated Task maps; focused actual-source check passed; full CI pending.** |
 | R10 | Planned vs actual | Planned_Progress and physical actual progress remain separate; Weekly Reports are historical submitted snapshots. | Source-observed; consumer semantics pending. |
 | R11 | Status effects | Legacy Task Completed/0% promotion differs by legacy weighting mode; explicit methods have their own validation. | Compatibility behavior; requires explicit edge-case tests. |
 | R12 | EVM | Aggregate budget/spend/commitments/forecast are not PV/EV/AC. No EVM indices without WBS-linked time-phased source data. | Capability boundary; verify labels and outputs. |
@@ -82,3 +82,18 @@ A regression now covers legacy Completed/0%, QUANTITY-derived progress, MANUAL_P
 **Regression:** `tests/wbs_consumer_parity.test.js` now covers zero-weight Modules under both MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. Focused pure-function verification on the active branch returned Module actual=75%, planned=60%, assignedWeight=0%, while overall Project actual/planned remained 0% in both cases.
 
 **CI:** full repository regression/Actions execution remains pending and is not claimed passed. No live data, schema or runtime changes.
+
+
+## SI04-F06 — validated Task parent-chain parity
+
+**Finding:** the read-side summary selected nested Tasks by matching `Sub_WBS_ID` alone and selected direct Module Tasks by filtering raw rows. The shared projection and persisted roll-up already validate Project → Module → Activity relationships and classify invalid rows as orphans. An orphan Task whose `Sub_WBS_ID` matched a valid Activity but whose `Main_WBS_ID` pointed to another Module could therefore make a leaf Activity appear Task-bearing in read-side calculations. Because the orphan had no assigned weight, the summary could show 0% instead of the Activity's stored leaf progress. This disagreed with the validated persisted roll-up.
+
+**Correction:** `calculateProjectProgressSummaryFromProjection_` now uses `projection.tasksBySubId` and `projection.directTasksByMainId`—the exact validated groupings returned by `buildProjectWbsProgressProjection_`—for both Project-level and Module-local calculations. Raw Task rows are no longer independently regrouped by partial parent IDs.
+
+**Regression:** `tests/wbs_consumer_parity.test.js` adds a wrong-Module Task referencing a valid Activity. The Task is classified as orphan; the Activity remains a leaf at 75% actual / 60% planned; Module and Project actual remain 75%. Existing summary fixtures now provide the validated grouping maps explicitly.
+
+**Verification:** executed the actual current-branch `ProgressMeasurement.gs` and `Database.gs` pure helper source in an isolated V8 environment. Result: orphan Task `T-ORPHAN`; validated Task count under Activity `A1` = 0; Activity = 75% actual / 60% planned; Module = 75%; Project = 75%; orphan count = 1. This is focused helper verification, not the full Node test suite, Apps Script runtime, browser or live Sheets acceptance.
+
+**Source commit:** `de1532bc810fb416603b6a8bcccf8b8b04795d62`.  
+**Regression commit:** `f383cd258d3fd4d6988e4fff70654721223c2107`.  
+**CI:** no GitHub Actions runs or combined status were returned for the exact test commit; full CI remains pending and is not claimed passed.
