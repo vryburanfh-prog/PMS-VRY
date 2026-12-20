@@ -1121,3 +1121,8 @@ F48 regression and updated composite-permission/Phase 10 tests. Exact tested hea
 `apiGetProjectOverviewData` top-level and nested response properties match the current Project Overview renderer, weighted chart, weekly narrative panel and client report output. Milestones are intentionally summarized as `milestoneSummary` rather than returned as a `milestones` array; Deliverable/Risk/Issue detail arrays are consumed by report output. No application source change.
 
 Two focused source-contract tests were added/expanded. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful. Source-level closure only.
+
+
+## 58. B45 — SI07-F49 Progress Log all-Task response consumer — IMPLEMENTED; CI pending
+
+The API returns both filtered `activities` for new log choices and `allActivities` for existing log edit resolution. The module loader now stores `res.allActivities` in `APP_STATE.phase8State`, with a fallback to `activities`, and the default state initializes the array. The edit handler reads the all-Task cache. Regression added; exact-head CI pending.
