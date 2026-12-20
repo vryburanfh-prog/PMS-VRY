@@ -7553,10 +7553,16 @@ function apiGetScheduleRiskData(activeProjectId, options) {
 function apiBuildUnifiedPmoDigest(activeProjectId, options) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
-  const opts = options || {};
-  const maxAllocPct = Math.max(1, Number(opts.maxAllocPct) || 100);
-  const budgetWarnPct = Math.max(1, Number(opts.budgetWarnPct) || 85);
-  const lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
+  const opts = options && typeof options === 'object' && !Array.isArray(options) ? options : {};
+  const toBoundedNumber = function (value, fallback, min, max) {
+    if (value === null || value === undefined || String(value).trim() === '') return fallback;
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, parsed));
+  };
+  const maxAllocPct = toBoundedNumber(opts.maxAllocPct, 100, 1, 1000);
+  const budgetWarnPct = toBoundedNumber(opts.budgetWarnPct, 85, 1, 1000);
+  const lookaheadDays = Math.round(toBoundedNumber(opts.lookaheadDays, 7, 1, 90));
 
   const ctx = assertPermission_('Projects', 'view', pid || null);
 
@@ -7632,6 +7638,11 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
       highAlerts: aCounts.high || 0,
       overdue: sCounts.overdue || 0,
       dueSoon: sCounts.dueSoon || 0
+    },
+    options: {
+      maxAllocPct: maxAllocPct,
+      budgetWarnPct: budgetWarnPct,
+      lookaheadDays: lookaheadDays
     }
   };
 }
@@ -7641,7 +7652,7 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
  * and logs a governance audit event.
  */
 
-function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId) {
+function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions) {
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
   const ctx = assertPermission_('Projects', 'view', pid || null);
@@ -7663,7 +7674,10 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
   if (typeof apiBuildUnifiedPmoDigest !== 'function') {
     throw new Error('UNKNOWN: server-side PMO digest builder is unavailable. Do not retry until the source is checked.');
   }
-  const digestResult = apiBuildUnifiedPmoDigest(pid, {});
+  const dispatchOptions = digestOptions && typeof digestOptions === 'object' && !Array.isArray(digestOptions)
+    ? digestOptions
+    : {};
+  const digestResult = apiBuildUnifiedPmoDigest(pid, dispatchOptions);
   const bodyText = String(digestResult && digestResult.digestText || '').trim();
   if (!bodyText) throw new Error('UNKNOWN: server-side PMO digest content is empty. No email was sent.');
 
