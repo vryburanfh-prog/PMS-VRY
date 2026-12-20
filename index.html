@@ -8045,7 +8045,7 @@ ${!displayedAlertCount
       const c = res.counts || {};
       const list = res.escalations || [];
       const candidates = res.candidates || [];
-      const defaultPid = APP_STATE.selectedProjectId || 'PORTFOLIO';
+      const defaultPid = APP_STATE.selectedProjectId || '';
 
       body.innerHTML = `
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -8153,7 +8153,7 @@ ${!displayedAlertCount
                   <div class="min-w-0">
                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 mr-1.5">${escapeHtmlSafe_(cand.sourceType)}</span>
                     <span class="font-semibold text-slate-900">${escapeHtmlSafe_(cand.title)}</span>
-                    <span class="text-[11px] text-slate-500 ml-1">(${escapeHtmlSafe_(cand.projectId || '-')})</span>
+                    <span class="text-[11px] text-slate-500 ml-1">(${cand.scopeType === 'PORTFOLIO' ? 'PORTFOLIO · ' + (cand.projectIds || []).length + ' projects' : escapeHtmlSafe_(cand.projectId || '-')})</span>
                   </div>
                   <button type="button" onclick='promoteCandidateToEscalation_(${JSON.stringify(cand)})'
                     class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0">
