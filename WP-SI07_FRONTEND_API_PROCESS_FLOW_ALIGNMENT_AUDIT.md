@@ -711,3 +711,37 @@ The owner approved the full F08 storage/reconciliation design. The implementatio
 Both runs tested source/test head `1554c5a344aacb652bbed78841663b279a8ce389`. The schema-v6 and WP-SI01 regressions also passed on the preceding verification head; no schema contract changes followed.
 
 **Validation boundary:** CI used Node.js source/mock tests only. Apps Script runtime, live Sheets, browser interaction, actual email delivery, installed trigger execution and real concurrent users remain untested. F08 is source-implemented, not operationally accepted. WP-SI07 remains IN PROGRESS and WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## 2026-12-20 — Owner-approved F09–F13 source implementation and schema-v7 checkpoint
+
+**Superseding owner decision:** The programme owner approved the complete F09–F13 recommendation package, including F13 Option B (portfolio-level escalation with normalized `Escalation_Project_Links`). This approval supersedes earlier statements in this audit that F09–F13 awaited owner disposition or that the audit alone did not authorize implementation. Authorization is limited to zero-cost source, UI, schema, migration, preflight, backup/restore, Start Fresh and regression work on `pms-modernization/workspace-actions-and-compact-forms`.
+
+### Implementation recorded
+
+- **F09:** Project Controls and Team Workload delete APIs now return typed outcomes with record ID, Project ID, entity type, operation ID and explicit deleted status. Frontend callbacks verify all identity/scope fields before accepting completion.
+- **F10:** Project Controls save/delete and Team Workload save/delete use the shared re-entrant WBS mutation lock around the complete lookup/validation/write/audit workflow.
+- **F11:** PMO snapshot capture is serialized. The exact raw `Idempotency_Key` is persisted in `Request_Key`; a SHA-256 digest forms the stable Snapshot_ID. Same-key/same-scope retries resolve before recalculation or new writes; cross-scope reuse is rejected. Legacy request-key lookup remains as a compatibility fallback.
+- **F12:** Escalation upsert uses the shared mutation lock. Escalation reads use the same lock so readers do not observe an intermediate parent/link replacement.
+- **F13:** Escalations now have explicit `Scope_Type` values (`PROJECT` / `PORTFOLIO`). Portfolio affected Projects are stored as separate `Escalation_Project_Links` rows. Portfolio writes require Administrator or Project Director authority; non-governance readers receive only links and notes within their visible Project scope. Resource-capacity candidates spanning multiple Projects are promoted as portfolio scope.
+
+### Schema and lifecycle impact
+
+Schema version 7 contains **30 application-owned tabs / 462 ordered headers**. It adds `Scope_Type` to Escalations, `Request_Key` to PMO_Snapshots, and the six-column `Escalation_Project_Links` tab.
+
+- Existing schema-v6 Escalations and PMO_Snapshots layouts are recognized by exact ordered-header match and migrated additively.
+- Schema-v6 full-restore preflight maps the legacy `PORTFOLIO` sentinel to blank Project_ID plus `Scope_Type=PORTFOLIO`; it does not invent missing affected-Project links.
+- The new link table may be absent in a v6 source/destination. Restore maps it as empty and creates a missing destination tab only after a complete spreadsheet backup has been verified.
+- Start Fresh accepts the exact v6 ancillary headers and appends the v7 header only after the full-spreadsheet backup and operation journal exist; the associated operational rows are then cleared.
+- F02/F03 remain dependencies of WP-FIN01. WP-SI08 remains deferred and unchanged.
+
+### Source/mock regression evidence
+
+- API Dispatcher Contract Regression passed on `61778e142d9eac6fb3a374b376156ba93e73a00a` (run 50622063281), including F09/F10/F11/F12/F13 contract tests, snapshot idempotency tests, portfolio scope/authorization tests and normalized link validation.
+- WP-SI01 Consolidated Source Regression passed on `c2d6c1bc28b8df46109ed9743f65f497605eaff4` (run 50621895052).
+- WP-SI02 Source Integrity Regression passed on `c2d6c1bc28b8df46109ed9743f65f497605eaff4` (run 50621895062).
+- Database Import Preflight and Recovery Regression passed on `c2d6c1bc28b8df46109ed9743f65f497605eaff4` (run 50621895024), including schema-v6 source/destination compatibility and backup-first restore migration assertions.
+- Start Fresh / source-integrity tests passed on `89ace8432d7fee95341dddaa5fe20e16bf820840` (WP-SI02 run 50621844353).
+- Database Schema, Composite Permission, WP-SI03, API Dispatcher and related source/mock suites also passed on the documented checkpoints.
+
+**Exit status:** WP-SI07 remains **IN PROGRESS**. These are Node.js source/mock results, not Apps Script runtime or operational acceptance. No live Sheets/Drive migration, live multi-user concurrency, browser acceptance, identity/role rehearsal, trigger/email execution, deployment or merge was performed. WP-SI08 remains **DEFERRED / NOT STARTED**.
