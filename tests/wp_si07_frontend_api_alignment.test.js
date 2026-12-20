@@ -336,3 +336,9 @@ test('F40: Progress, Team Workload, Controls Registry and Procurement read model
     assert.doesNotMatch(body, /String\([msa]\.Is_Archived \|\| ''\)\.toUpperCase\(\) !== 'TRUE'/, name);
   });
 });
+
+test('F41: Portfolio hides archived Projects using shared archive flag semantics', () => {
+  const body = extractFunction(code, 'apiGetPortfolioData');
+  assert.match(body, /if \(!filters\.includeArchived\)\s*\{\s*visibleProjects = visibleProjects\.filter\(p => !isTruthySheetFlag_\(p\.Is_Archived\)\);/);
+  assert.match(body, /if \(filters\.includeArchived && !isPrivilegedProjectRole_\(ctx\.role\)\)/);
+});
