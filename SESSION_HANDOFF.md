@@ -2580,3 +2580,16 @@ Schema v7 is 30 tabs / 462 ordered headers. Schema-v6 source/destination restore
 ### Explicit live-database migration safeguard — 2026-12-20
 
 A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
+
+
+## WP-SI07 continuation — field-level contract matrix tranche B2 (2026-12-20)
+
+- Re-read the current WP-SI07 finding register, API/process-flow audit, development status, session handoff and existing remaining API field-level matrix before continuing.
+- Consolidated tranche B2 into the existing authoritative `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md`; removed the accidental duplicate matrix file to keep one source of truth.
+- B2 covers the 71 distinct private frontend API methods (75 direct frontend call expressions), server signatures, major payload fields, permissions, data mappings, and exact Project Controls registry required fields/enums/date/URL checks, Progress Log measurement/evidence rules, Weekly Report period/correction/lifecycle rules, digest trigger configuration and Client Presentation option limits.
+- Confirmed the two unreferenced allowlisted methods are owner-approved to remain as guarded non-UI compatibility endpoints; no removal/deprecation is proposed in WP-SI07.
+- Updated the audit to point to the consolidated matrix and accurately record the approved dormant-API disposition. No application source or schema changed in this tranche.
+- Latest documentation head: `fa006435fcbb3bf227a169b158bb92b9122f21a4`; PR #109 remains Draft/open/unmerged; main remains untouched.
+- Exact-head CI runs at this documentation head: push run 50628919513 (Progress Log Lifecycle Governance) and pull-request runs 50628923866, 50628923994, 50628923914 were still in progress/queued at handoff preparation. Do not claim terminal success until rechecked.
+- Remaining WP-SI07 work: transcribe exact response fields for selected complex read models; complete UI form-to-schema header crosswalk and standard dispatcher failure-envelope verification; reconcile exact-head regression evidence; retain F02/F03 as WP-FIN01 dependencies and all operational acceptance limitations.
+- WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**. Same branch, zero-cost only; no merge, deployment, live Sheets/Drive mutation, destructive test, trigger/email execution or paid service.
