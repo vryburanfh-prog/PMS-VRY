@@ -28,8 +28,8 @@ test('read-only progress summary aggregates Activity leaves and Task children wi
   const mainRows = [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }];
   const activityRows = [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 100, Planned_Progress: 0 }];
   const taskRows = [
-    { Project_ID: 'P1', Activity_ID: 'T1', Sub_WBS_ID: 'A1', Planned_Progress: 60 },
-    { Project_ID: 'P1', Activity_ID: 'T2', Sub_WBS_ID: 'A1', Planned_Progress: 100 }
+    { Project_ID: 'P1', Activity_ID: 'T1', Sub_WBS_ID: 'A1', Activity_Weight: 40, Planned_Progress: 60 },
+    { Project_ID: 'P1', Activity_ID: 'T2', Sub_WBS_ID: 'A1', Activity_Weight: 60, Planned_Progress: 100 }
   ];
   const projection = {
     mainWeightById: { M1: 1 },
@@ -52,8 +52,8 @@ test('read-only progress summary aggregates Activity leaves and Task children wi
 test('read-only progress summary calculates a Task-less Activity as the execution leaf', () => {
   const result = api.calculateProjectProgressSummaryFromProjection_(
     { Project_ID: 'P1' },
-    [{ Project_ID: 'P1', Main_WBS_ID: 'M1' }],
-    [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', Planned_Progress: 55 }],
+    [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
+    [{ Project_ID: 'P1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 100, Planned_Progress: 55 }],
     [],
     { mainWeightById: { M1: 1 }, subWeightById: { A1: 1 }, subProgressById: { A1: 35 },
       activityWeightById: {}, activityProgressById: {}, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] }
