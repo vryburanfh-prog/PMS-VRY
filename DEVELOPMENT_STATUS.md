@@ -4403,3 +4403,12 @@ B39 closes the WBS/Schedule and Gantt/Baselines response-consumer crosswalk at s
 Exact tested source/test head `87da27638c94816f2ce9a047bd2b752b9929f128`: API Dispatcher Contract 84/84 (50653257127), Project Progress Integrity 37/37 (50653257060), WBS Consumer Parity 141/141 (50653257084), WBS Leaf 105/105 (50653257267), WP-SI01 Consolidated Source 307/307 (50653257097), WP-SI02 Source Integrity 182/182 (50653257052); all 12/12 triggered push workflows succeeded. Four associated PR workflows also succeeded on the immediately preceding test commit (50653216845, 50653216841, 50653216835, 50653216824). No backend calculation/schema/permission change. F45/F46 closed at source level only.
 
 WP-SI07 remains ACTIVE for remaining nested API response/mutation contracts, exact ordered schema-v7 mapping, conditional failure/uncertain outcomes, and final source exit review. No merge/deploy or live Apps Script/browser/Sheets/Drive validation.
+
+
+## SI07-F47 — Progress Log unavailable-current-progress prefill — CLOSED (2026-12-21)
+
+`apiGetProgressAndWeeklyReports` returns `actualPct: null` for Tasks when project progress is unavailable. The frontend `onLogActivityChange` previously used `act.actualPct || 0`, prepopulating the Progress Log percentage field with zero. It now resets the percentage field for Quantity-based selections or unavailable progress, preserves genuine numeric values including zero, and adds a scope note: current progress is unavailable and users must not assume 0%; submit only a verified measurement. This also prevents a stale percentage from the previously selected Task being carried into a new Task selection. Added focused regression.
+
+Exact tested source/test head `55c38b69272ba57c33e656d541b03ebdd54af664`: API Dispatcher Contract 85/85 (50653530460), WBS Consumer Parity 141/141 (50653530410), WBS Leaf 105/105 (50653530373), WP-SI01 307/307 (50653530389), WP-SI02 182/182 (50653530420), Project Progress Integrity 37/37 (50653530453), Database Import Preflight 24/24 (50653530391); all 12/12 triggered push workflows succeeded. Four associated PR workflows passed on the immediately preceding test commit. F47 closed at source level only.
+
+F45–F47 now cover Project Overview, Gantt and Progress Log UI consumers of unavailable progress. Numeric zero remains distinct from unavailable null. No backend calculation/schema/permission change. WP-SI07 remains ACTIVE for the remaining nested API/mutation response and exact schema-v7 crosswalk; no merge/deploy or live runtime/browser/Sheets/Drive validation.
