@@ -100,3 +100,122 @@ test('Project Controls API source declares schema allowlist, server metadata and
   assert.match(body, /validateProjectControlRecord_\(registryKey, cleanRecord\)/);
   assert.match(body, /assertProjectControlWbsScope_\(pid, cfg, cleanRecord, existing\)/);
 });
+
+
+function loadProjectControlsMutationHarness(overrides) {
+  const names = [
+    'createProjectControlMutationContext_',
+    'runProjectControlMutationStep_',
+    'projectControlMutationFailureResult_',
+    'apiSaveProjectControlRecord',
+    'apiSaveProjectControlRecordLocked_',
+    'apiDeleteProjectControlRecord',
+    'apiDeleteProjectControlRecordLocked_'
+  ];
+  const sandbox = Object.assign({
+    CONTROLS_REGISTRY_CONFIG: {
+      Milestones: { tab: 'Milestones', module: 'Milestones', idCol: 'Milestone_ID', prefix: 'MLS', pad: 4 }
+    },
+    withWbsExecutionMutationLock_: callback => callback(),
+    getProjectControlFieldContract_: () => ['Milestone_ID', 'Project_ID', 'Milestone_Name'],
+    findRecordRowById_: () => null,
+    assertPermission_: () => ({ user: { fullName: 'Tester' } }),
+    generateNextId_: () => 'MLS-0001',
+    validateProjectControlRecord_: () => {},
+    assertProjectControlWbsScope_: () => {},
+    insertRecord_: () => {},
+    updateRecordById_: () => ({ previous: { Milestone_Name: 'Old' }, updated: { Milestone_Name: 'New' } }),
+    writeAuditLog_: () => {},
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({ deleteRow: () => {} }) }),
+    invalidateTableCache_: () => {},
+    Utilities: { getUuid: () => 'operation-1' }
+  }, overrides || {});
+  vm.createContext(sandbox);
+  const source = names.map(name => extractFunction(code, name)).join('\n\n') +
+    '\n; globalThis.apiSave = apiSaveProjectControlRecord;' +
+    '\n; globalThis.apiDelete = apiDeleteProjectControlRecord;';
+  new vm.Script(source).runInContext(sandbox);
+  return sandbox;
+}
+
+test('Project Controls registry create reports uncertain outcome and journals after audit failure', () => {
+  let inserts = 0, audits = 0;
+  const h = loadProjectControlsMutationHarness({
+    insertRecord_: () => { inserts++; },
+    writeAuditLog_: () => { audits++; if (audits === 1) throw new Error('primary audit failed'); }
+  });
+  const result = h.apiSave('P1', 'Milestones', { Milestone_Name: 'Kickoff' });
+  assert.equal(inserts, 1);
+  assert.equal(result.success, false);
+  assert.equal(result.partialFailure, true);
+  assert.equal(result.outcome, 'uncertain');
+  assert.equal(result.operation, 'CREATE_PROJECT_CONTROL_REGISTRY');
+  assert.equal(result.recordId, 'MLS-0001');
+  assert.equal(result.failedStage, 'CREATE_MILESTONES audit written');
+  assert.deepEqual(Array.from(result.completedStages), ['Registry record inserted']);
+  assert.equal(result.journaled, true);
+  assert.equal(audits, 2);
+});
+
+test('Project Controls registry update reports uncertain outcome when audit fails', () => {
+  let updates = 0, audits = 0;
+  const existing = { Milestone_ID: 'MLS-0007', Project_ID: 'P1', Milestone_Name: 'Old' };
+  const h = loadProjectControlsMutationHarness({
+    findRecordRowById_: () => existing,
+    updateRecordById_: () => { updates++; return { previous: existing, updated: Object.assign({}, existing, { Milestone_Name: 'New' }) }; },
+    writeAuditLog_: () => { audits++; if (audits === 1) throw new Error('primary audit failed'); }
+  });
+  const result = h.apiSave('P1', 'Milestones', { Milestone_ID: 'MLS-0007', Milestone_Name: 'New' });
+  assert.equal(updates, 1);
+  assert.equal(result.outcome, 'uncertain');
+  assert.equal(result.operation, 'UPDATE_PROJECT_CONTROL_REGISTRY');
+  assert.equal(result.failedStage, 'UPDATE_MILESTONES audit written');
+  assert.deepEqual(Array.from(result.completedStages), ['Registry record updated']);
+  assert.equal(result.journaled, true);
+  assert.equal(audits, 2);
+});
+
+test('Project Controls registry delete reports uncertain outcome and journals after audit failure', () => {
+  let deletes = 0, audits = 0, invalidations = 0;
+  const existing = { Milestone_ID: 'MLS-0008', Project_ID: 'P1', _rowIndex: 4 };
+  const h = loadProjectControlsMutationHarness({
+    findRecordRowById_: () => existing,
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({ deleteRow: () => { deletes++; } }) }),
+    invalidateTableCache_: () => { invalidations++; },
+    writeAuditLog_: () => { audits++; if (audits === 1) throw new Error('primary audit failed'); }
+  });
+  const result = h.apiDelete('P1', 'Milestones', 'MLS-0008');
+  assert.equal(deletes, 1);
+  assert.equal(invalidations, 1);
+  assert.equal(result.outcome, 'uncertain');
+  assert.equal(result.operation, 'DELETE_PROJECT_CONTROL_REGISTRY');
+  assert.equal(result.failedStage, 'DELETE_MILESTONES audit written');
+  assert.deepEqual(Array.from(result.completedStages), ['Registry record deleted']);
+  assert.equal(result.journaled, true);
+  assert.equal(audits, 2);
+});
+
+test('Project Controls registry validation rejection remains non-partial and does not journal', () => {
+  let audits = 0;
+  const h = loadProjectControlsMutationHarness({
+    assertPermission_: () => { throw new Error('permission denied'); },
+    writeAuditLog_: () => { audits++; }
+  });
+  const result = h.apiSave('P1', 'Milestones', { Milestone_Name: 'Kickoff' });
+  assert.equal(result.success, false);
+  assert.equal(result.partialFailure, false);
+  assert.equal(result.outcome, 'rejected');
+  assert.equal(audits, 0);
+});
+
+test('Project Controls registry UI refreshes and warns on uncertain and transport-failure outcomes', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const save = ui.slice(ui.indexOf('function submitControlsRegistryForm'), ui.indexOf('function deleteControlsRegistryRecord'));
+  const del = ui.slice(ui.indexOf('function deleteControlsRegistryRecord'), ui.indexOf('// PHASE 8: DAILY PROGRESS LOGS'));
+  assert.match(save, /partialFailure === true && res\.outcome === 'uncertain'/);
+  assert.match(save, /inspect .*Audit_Logs before retrying/i);
+  assert.match(save, /openControlsRegistryModule\(st\.key\);\s*refreshAll\(\);/);
+  assert.match(del, /partialFailure === true && res\.outcome === 'uncertain'/);
+  assert.match(del, /inspect .*Audit_Logs before retrying/i);
+  assert.match(del, /openControlsRegistryModule\(st\.key\);\s*refreshAll\(\);/);
+});
