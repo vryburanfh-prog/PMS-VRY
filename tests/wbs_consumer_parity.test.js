@@ -692,6 +692,7 @@ test('WBS, Gantt, Overview and Progress Log consumers do not substitute raw prog
 test('weighted recalculation creates baseline revisions only for baseline-defining changes', () => {
   const normalizeBaseline = loadFunction(code, 'normalizeProjectBaselineDefiningValue_', {});
   const buildBaselineState = loadFunction(code, 'buildProjectBaselineDefiningState_', {
+    normalizeProjectBaselineDefiningValue_: normalizeBaseline,
     getProjectRollupWeightBasis_: project => project.Rollup_Weight_Basis || 'MANUAL'
   });
   const project = {
@@ -763,10 +764,17 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
   const baseline = { Project_ID: 'P1', Revision_Number: 2, Snapshot_JSON: JSON.stringify(snapshot) };
   let tables = { BASELINES: [baseline], MAIN_WBS: snapshot.mainWbs, SUB_WBS: [], ACTIVITIES: snapshot.activities, DEPENDENCIES: [] };
   let captured = 0;
+  const normalizeBaseline = loadFunction(code, 'normalizeProjectBaselineDefiningValue_', {});
+  const buildBaselineState = loadFunction(code, 'buildProjectBaselineDefiningState_', {
+    normalizeProjectBaselineDefiningValue_: normalizeBaseline,
+    getProjectRollupWeightBasis_: row => row.Rollup_Weight_Basis
+  });
   const helper = loadFunction(code, 'captureWeightedRecalculationBaselineIfChanged_', {
     DB_CONFIG: { TABS: { BASELINES: 'BASELINES', MAIN_WBS: 'MAIN_WBS', SUB_WBS: 'SUB_WBS', ACTIVITIES: 'ACTIVITIES', DEPENDENCIES: 'DEPENDENCIES', PROJECTS: 'PROJECTS' } },
     getTableRecords_: key => tables[key] || [],
     findRecordRowById_: () => project,
+    normalizeProjectBaselineDefiningValue_: normalizeBaseline,
+    buildProjectBaselineDefiningState_: buildBaselineState,
     getProjectRollupWeightBasis_: row => row.Rollup_Weight_Basis,
     isActiveDependencyRecord_: () => true,
     captureApprovedWbsWeightBaselineRevision_: () => { captured++; return { required: true, success: true, baseline: { Revision_Number: 3 } }; }
