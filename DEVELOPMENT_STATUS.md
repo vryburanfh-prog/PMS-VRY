@@ -3770,3 +3770,8 @@ Source-only trace completed for schema-v5 restore compatibility. Exact v2/v3/v4 
 ## 2026-12-20 — WP-SI06 F01–F03 implementation checkpoint
 
 Owner-approved bounded remediation is implemented on the active branch. Five UI API endpoints are now allowlisted with existing operation-level authorization intact; a static API parity and dispatcher regression plus dedicated Actions workflow were added. Database Transfer copy now states schema-v5 / 435 ordered headers. Blank Template is visibly disabled with the reason and remains blocked server-side. Await the new workflow result before marking source/mock CI passed. No schema/data/live restore/template/deployment/merge changes.
+
+
+## 2026-12-20 — WP-SI06 F01–F03 source/mock validation passed
+
+The dedicated API dispatcher regression and relevant existing source/mock suites passed, including Database Schema, Composite Permission, WBS Leaf, Progress Reporting Security, WP-SI02 Source Integrity (after correcting a stale expected UI string), Weekly Report Contract, Weekly Report Mutation Recovery and Progress Log Lifecycle. Detailed run IDs are in Section 12.5 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Runtime/browser/live data/identity/production acceptance remain untested.
