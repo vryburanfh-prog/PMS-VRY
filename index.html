@@ -4843,7 +4843,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   ${r.Corrects_Report_ID ? `<p class="text-xs text-indigo-700 mt-1">Correction of: ${escapeHtmlSafe_(r.Corrects_Report_ID)}</p>` : ''}
                   ${String(r.Report_Status || 'Submitted') === 'Voided' ? `<p class="text-xs text-slate-600 mt-1">Void reason: ${escapeHtmlSafe_(r.Void_Reason || 'Not recorded')}</p>` : ''}
                   <div class="flex items-center gap-3">
-                    <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
+                    <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress ?? '—')}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress ?? '—')}%</span>
                     ${st.permissions.weeklyEdit && ['Draft', 'Submitted'].indexOf(String(r.Report_Status || 'Submitted')) !== -1 ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
                     ${st.permissions.weeklyDelete && String(r.Report_Status || 'Submitted') !== 'Voided' ? `<button onclick="manageWeeklyReportRetention(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">${String(r.Report_Status || 'Submitted') === 'Draft' ? 'Delete draft' : 'Void report'}</button>` : ''}
                     ${st.permissions.weeklyCreate && String(r.Report_Status || 'Submitted') === 'Voided' ? `<button onclick="createWeeklyReportCorrection(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Create correction</button>` : ''}
@@ -5104,6 +5104,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Status: ${escapeHtmlSafe_(r.Report_Status || 'Submitted')} | Corrects: ${escapeHtmlSafe_(r.Corrects_Report_ID || '-')} | Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress ?? 0)}% / Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress ?? 0)}%
               </div>
               ${String(r.Report_Status || 'Submitted') === 'Voided' ? `<p><strong>Void reason:</strong> ${escapeHtmlSafe_(r.Void_Reason || 'Not recorded')}</p>` : ''}
+              <p><strong>Snapshot source:</strong> ${escapeHtmlSafe_(r.Snapshot_Source || 'Unknown (legacy)')} | <strong>As of:</strong> ${escapeHtmlSafe_(r.Snapshot_As_Of || 'Not recorded (legacy)')}</p>
               <p><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</p>
               <p><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</p>
               <p><strong>Pending Activities:</strong> ${escapeHtmlSafe_(r.Pending_Activities || '-')}</p>
