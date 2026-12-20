@@ -14,7 +14,7 @@
 | WBS relationship validation | validateTaskParentChain_ | Establish valid Project → Module → Activity → Task parent chains and classify orphan/invalid records | Must precede all calculation paths; no silent repair/reparenting. |
 | Read-side WBS projection | buildProjectWbsProgressProjection_ | Build assigned project weights, effective Task/Activity progress, and orphan inventory without persisting a roll-up | Shared projection entry point for current read-side APIs. |
 | Read-side summary | calculateProjectProgressSummaryFromProjection_ | Derive Module, Activity and Project planned/actual summaries from the projection | Shared summary entry point; denominator, empty-scope and rounding behavior require full rule audit. |
-| Persisted roll-up | recalculateProjectProgressEngine_ | Recalculate and write parent Activity/Module/Project progress and status | Separate mutation-side calculation implementation. Its parity with read-side projection/summary is a primary SI04 audit target. |
+| Persisted roll-up | recalculateProjectProgressEngine_ | Recalculate and write parent Activity/Module/Project progress and status | Separate mutation-side calculation implementation. SI04-F01 found and corrected direct Module-to-Task effective-progress divergence in both manual and technical weighting paths; broader parity remains under audit. |
 | Historical evidence | Progress_Updates, Weekly_Reports, PMO_Snapshots, Project_Baselines | Preserve submitted/approved progress evidence and period/baseline snapshots | These records have distinct meanings and must not be treated as interchangeable current-state calculations. |
 | Financial monitoring | Financial_Monitoring / procurement / Executive Dashboard financial aggregates | Budget, actual spend, commitments and forecast monitoring | Not EVM PV/EV/AC. EVM indices remain unavailable without the required time-phased WBS-linked data. |
 
@@ -55,7 +55,7 @@ The 12-function inventory is a source-search result, not a claim that all 12 sur
 
 ## 4. Initial governance risks / questions (not final defects)
 
-1. **Two calculation paths:** read-side projection/summary and persisted recalculateProjectProgressEngine_ are separate implementations. Compare all weight basis, parent-chain, eligibility, status, planned-progress, rounding and zero-denominator rules to ensure writes and reads cannot disagree.
+1. **Two calculation paths:** read-side projection/summary and persisted recalculateProjectProgressEngine_ are separate implementations. SI04-F01 corrected one demonstrated mismatch: direct Module Tasks now use getEffectiveTaskActualProgress_ in persisted roll-up for manual and technical weighting. Compare all remaining weight basis, parent-chain, eligibility, status, planned-progress, rounding and zero-denominator rules to ensure writes and reads cannot disagree.
 2. **Progress Log candidate rules:** apiGetProgressAndWeeklyReports uses effective progress but also filters by status (Not Started / In Progress). Verify Completed status and 100% effective progress behavior for each measurement method, including approved binary evidence and legacy quantity fallback.
 3. **Invalid explicit measurement data:** explicit quantity/milestone/manual validation may throw or return unavailable. Verify every consumer handles the same invalid state and does not silently substitute raw percentages or display a false zero.
 4. **Manual allocation:** verify exact 100% sibling requirements at each parent level and consistency between projection and persisted recalculation, including zero-weight children.
@@ -70,3 +70,13 @@ The 12-function inventory is a source-search result, not a claim that all 12 sur
 - No application source or schema changes were made for this matrix.
 - No new tests or CI runs are claimed here. Runtime, browser, live Sheets/Drive, identity/role and production behavior remain outside this source-only audit.
 - The consumer inventory is provisional and must be reconciled before exit; this document deliberately distinguishes observed call paths from final acceptance findings.
+
+
+## 6. SI04-F01 — direct Module-to-Task effective-progress parity
+
+- **Finding:** in recalculateProjectProgressEngine_, direct Module Tasks were rolled up using raw Actual_Progress in both the manual-weight branch and the non-manual branch. The shared read-side projection used getEffectiveTaskActualProgress_, so explicit quantity/milestone/manual measurement could produce a different persisted parent total.
+- **Correction:** both persisted roll-up branches now call getEffectiveTaskActualProgress_(task, method) for direct Module Tasks. Legacy behavior remains delegated to the same helper; nested Activity→Task behavior is unchanged.
+- **Regression added:** tests/wbs_leaf_regression.test.js adds a deterministic test for a direct Module Task using QUANTITY measurement, checking both MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. Expected Module progress is 52% and Project progress is 35.2% for the fixture; the former raw-percentage path would have produced a lower result.
+- **Source commit:** 42df7917097953dccd2114e5770acde1a5b946e0. **Test commit:** 3e62c66a8f6e781d24fb52861696434b4d27dd80.
+- **Verification:** test source added, but no GitHub Actions run has yet been returned for the test commit. Mark CI status **PENDING — NOT CLAIMED PASS** until an exact-checkout run is available.
+- **Scope:** no schema/header change, no live data mutation and no operational test.
