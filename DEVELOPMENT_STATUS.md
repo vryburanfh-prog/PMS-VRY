@@ -3401,3 +3401,29 @@ A focused JavaScript/V8 sandbox check was run against the active-branch source f
 ## 2026-12-20 — WP-SI04 fifth parity correction
 
 SI04-F05 corrected zero-weight Module read-side reporting. Module-local progress is now calculated from its own child/nested Task weights independent of its Project allocation; the Project aggregate continues to use assigned Project weights. This keeps local Module progress accurate while preserving zero contribution to Project progress. Added regression coverage for both MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. A focused pure-function check returned 75% actual / 60% planned for a zero-weight Module and 0% Project contribution under both bases. Full Node regression suites and GitHub Actions CI remain pending/not claimed.
+
+
+## Session handoff — WP-SI04 SI04-F06 (2026-12-20)
+
+**Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Source commit:** `de1532bc810fb416603b6a8bcccf8b8b04795d62`  
+**Regression commit:** `f383cd258d3fd4d6988e4fff70654721223c2107`
+
+### Completed this session
+- Fixed a read-side calculation defect: orphan Tasks with a reused valid Activity ID could incorrectly make a leaf Activity appear Task-bearing.
+- Both nested and direct Task populations in the summary now come from the validated projection maps, matching the hierarchy validator and persisted roll-up.
+- Added a regression fixture for a wrong-Module parent reference.
+- Executed the actual current-branch pure helper source in isolated V8. Verified orphan classification, zero validated Tasks for the Activity, Activity 75% actual / 60% planned, Module 75%, Project 75%, orphan count 1.
+
+### Verification boundary
+- GitHub Actions returned no push or pull_request workflow runs for the exact regression commit; combined status returned no statuses. Full Node regression/CI is **PENDING — NOT CLAIMED PASS**.
+- No Apps Script runtime, browser, live Google Sheets/Drive, identity/role, trigger/email or production acceptance was performed.
+- No merge, deployment, live data mutation, paid service or destructive test occurred. `main` remains unchanged.
+
+### Next WP-SI04 actions
+1. Audit empty Project/Module handling and zero-denominator behavior for explicit consistency between persisted values and read-side unavailable states.
+2. Continue edge-case parity for archived, duplicate-ID and invalid hierarchy records, including duplicate parent identifiers.
+3. Trace historical Progress Log and Weekly Report snapshots separately from current WBS-derived progress; do not rewrite historical records.
+4. Complete consumer-level checks for Overview, Gantt, Progress Log, Portfolio/Executive Dashboard, Client Presentation, reports and exports.
+5. Complete baseline/method/weight change governance and EVM capability-label review; then run the available zero-cost regression workflows and prepare the WP-SI04 exit-gate audit.
+
