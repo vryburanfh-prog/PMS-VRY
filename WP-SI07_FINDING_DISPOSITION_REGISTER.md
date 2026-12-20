@@ -157,3 +157,20 @@ Still to implement:
 - Required exact-head tests across all findings.
 
 WP-SI07 remains IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## 2026-12-20 — Superseding implementation checkpoint for approved F09–F13
+
+The owner-approved F09–F13 package is now implemented at source level on the existing development branch. This supersedes the earlier register entries stating that F09–F13 awaited owner disposition.
+
+| Finding | Approved implementation | Current evidence/status |
+|---|---|---|
+| F09 | Typed delete outcomes and frontend identity/scope confirmation for Project Controls and Team Workload | Implemented; source/mock regression passed |
+| F10 | Shared re-entrant lock around Project Controls and Team Workload save/delete transactions | Implemented; source/mock regression passed |
+| F11 | Exact raw snapshot Request_Key, SHA-256 stable ID, serialized retry/conflict handling and v6-to-v7 migration | Implemented; API dispatcher regression passed |
+| F12 | Serialized escalation upsert and lock-protected escalation reads | Implemented; API dispatcher/composite permission regressions passed |
+| F13 | Portfolio scope, normalized project links, governance-role enforcement, scoped readers/UI/resource-capacity promotion | Implemented; API dispatcher and import/restore regressions passed |
+
+Schema v7 is **30 tabs / 462 ordered headers**. Schema-v6 import/restore and Start Fresh compatibility are included. Historical portfolio escalations with no recoverable project links are preserved as unlinked; no project relationships are fabricated.
+
+**Residual gates:** WP-SI07 is not closed. The source/mock tests do not prove Apps Script runtime behavior, live spreadsheet migration, real concurrent users, browser/accessibility behavior, identity/role enforcement in deployment, or trigger/email execution. F02/F03 remain WP-FIN01 dependencies. WP-SI08 remains deferred and unchanged. No merge, deployment, live Sheets/Drive operation or paid service is authorized.
