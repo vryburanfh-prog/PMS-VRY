@@ -9974,6 +9974,11 @@ function buildDatabaseImportPreflight_(source, target) {
     var date = new Date(text + 'T00:00:00Z');
     return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
   }
+  function validIsoTimestamp(value) {
+    var text = String(value == null ? '' : value).trim();
+    var match = text.match(/^(\\d{4}-\\d{2}-\\d{2})T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?(?:Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/);
+    return Boolean(match && validIsoDate(match[1]) && Number.isFinite(Date.parse(text)));
+  }
   function validPct(value) {
     if (blank(value)) return true;
     var n = Number(value);
@@ -10488,6 +10493,7 @@ function buildDatabaseImportPreflight_(source, target) {
     });
 
     var legacyWeeklyPeriodCount = 0;
+    var incompleteSnapshotProvenanceCount = 0;
     (recordsByTab[DB_CONFIG.TABS.WEEKLY_REPORTS] || []).forEach(function(row) {
       if (blank(row.Reporting_Week) || blank(row.Reporting_Period)) {
         addIssue('MISSING_WEEKLY_REPORT_PERIOD', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Reporting_Week/Reporting_Period', 'Both Reporting Week and Reporting Period are required.');
@@ -10506,11 +10512,24 @@ function buildDatabaseImportPreflight_(source, target) {
           legacyWeeklyPeriodCount++;
         }
       }
+      var snapshotSource = String(row.Snapshot_Source || '').trim().toUpperCase();
+      var snapshotAsOf = String(row.Snapshot_As_Of || '').trim();
+      if (snapshotSource && ['SYSTEM_WBS', 'USER_ATTESTED'].indexOf(snapshotSource) === -1) {
+        addIssue('INVALID_WEEKLY_SNAPSHOT_SOURCE', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Snapshot_Source', 'Snapshot Source must be SYSTEM_WBS or USER_ATTESTED.', snapshotSource);
+      }
+      if (snapshotSource && !snapshotAsOf) {
+        addIssue('MISSING_WEEKLY_SNAPSHOT_TIMESTAMP', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Snapshot_As_Of', 'A classified snapshot source requires a server-generated Snapshot_As_Of timestamp.');
+      } else if (snapshotAsOf && !validIsoTimestamp(snapshotAsOf)) {
+        addIssue('INVALID_WEEKLY_SNAPSHOT_TIMESTAMP', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Snapshot_As_Of', 'Snapshot_As_Of must be a valid ISO 8601 timestamp with an explicit timezone.', snapshotAsOf);
+      }
+      if (!snapshotSource && snapshotAsOf) incompleteSnapshotProvenanceCount++;
       if (!validPct(row.Overall_Planned_Progress)) addIssue('INVALID_WEEKLY_PLANNED_PROGRESS', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Overall_Planned_Progress', 'Planned progress snapshot must be between 0 and 100.', row.Overall_Planned_Progress);
       if (!validPct(row.Overall_Actual_Progress)) addIssue('INVALID_WEEKLY_ACTUAL_PROGRESS', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Overall_Actual_Progress', 'Actual progress snapshot must be between 0 and 100.', row.Overall_Actual_Progress);
     });
     if (legacyWeeklyPeriodCount) addWarning('LEGACY_WEEKLY_REPORT_PERIOD_FORMAT', DB_CONFIG.TABS.WEEKLY_REPORTS,
       'Legacy Weekly Report period labels were retained without rewriting. Review these rows before relying on ISO-week comparisons.', legacyWeeklyPeriodCount);
+    if (incompleteSnapshotProvenanceCount) addWarning('INCOMPLETE_WEEKLY_SNAPSHOT_PROVENANCE', DB_CONFIG.TABS.WEEKLY_REPORTS,
+      'Some Weekly Reports have a snapshot timestamp but no classified source. Their provenance remains unknown; no source was inferred.', incompleteSnapshotProvenanceCount);
 
     Object.keys(recordsByTab).forEach(function(tabName) {
       if ([DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS,
