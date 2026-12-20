@@ -1325,6 +1325,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Milestones Achieved</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${Number((data.milestoneSummary || {}).achieved || 0)} / ${Number((data.milestoneSummary || {}).total || 0)}</div><div class="text-[11px] leading-4 text-slate-500">${Number((data.milestoneSummary || {}).delayed || 0)} delayed</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Project Status</div><div class="text-lg leading-tight font-bold text-slate-800 break-words">${escapeHtmlSafe_(p.Project_Status || '—')}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(p.Project_Health || '')}</div></div>
           </div>
+          ${p.Progress_Data_Quality === 'UNAVAILABLE' ? `<div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-900"><strong>Project progress unavailable.</strong> ${escapeHtmlSafe_(p.Progress_Unavailable_Reason || 'The current WBS calculation could not be verified. No zero-progress value is implied.')}</div>` : ''}
           ${(data.orphanTaskCount || 0) > 0 ? `<div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(data.orphanTaskCount)} Task(s) excluded from valid progress</div><p class="mt-1 text-[11px]">These records have missing, archived, or mismatched parent references. They remain unchanged and require reconciliation; they are not treated as direct Module Tasks.</p><ul class="mt-2 space-y-1">${(data.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.id)}</span> — ${escapeHtmlSafe_(item.name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>` : ''}
           ${p.Progress_Method === 'Quantity-Based Accomplishment' ? '<div class="rounded-lg border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900">Task progress in this overview uses the same quantity-derived roll-up calculation as the server. Stored Task Actual_Progress values remain unchanged.</div>' : ''}
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
@@ -2611,6 +2612,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
           document.getElementById('gantt-planned-val').textContent = formatProjectProgress_(res.project.Overall_Planned_Progress);
           document.getElementById('gantt-actual-val').textContent = formatProjectProgress_(res.project.Overall_Actual_Progress);
+          const ganttProgressBanner = document.getElementById('gantt-progress-banner');
+          let ganttQualityNote = document.getElementById('gantt-progress-quality-note');
+          if (!ganttQualityNote && ganttProgressBanner && ganttProgressBanner.parentElement) {
+            ganttQualityNote = document.createElement('div');
+            ganttQualityNote.id = 'gantt-progress-quality-note';
+            ganttProgressBanner.parentElement.insertBefore(ganttQualityNote, ganttProgressBanner.nextSibling);
+          }
+          if (ganttQualityNote) {
+            const unavailable = res.project.Progress_Data_Quality === 'UNAVAILABLE';
+            ganttQualityNote.className = unavailable ? 'w-full rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-900' : 'hidden';
+            ganttQualityNote.textContent = unavailable
+              ? 'Progress unavailable. ' + String(res.project.Progress_Unavailable_Reason || 'The current WBS calculation could not be verified. No zero-progress value is implied.')
+              : '';
+          }
 
           const blSel = document.getElementById('gantt-baseline-select');
           blSel.innerHTML = '<option value="CURRENT">Current Schedule Baseline</option>' +
@@ -4295,6 +4310,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             </div>
           </div>
 
+          ${st.project && st.project.Progress_Data_Quality === 'UNAVAILABLE' ? `<div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-900"><strong>Project progress unavailable.</strong> ${escapeHtmlSafe_(st.project.Progress_Unavailable_Reason || 'The current WBS calculation could not be verified. No zero-progress value is implied.')}</div>` : ''}
           <!-- Sub-Navigation & Action Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div class="font-bold text-slate-800">${isLogs ? 'Daily Progress Logs' : 'Weekly Reports'}</div>
