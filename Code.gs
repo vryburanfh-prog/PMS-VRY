@@ -316,11 +316,11 @@ function apiUpdateUserLocked_(userId, payload, mutation) {
   const ctx = assertAdministrator_();
   mutation = mutation || createUserAdminMutationContext_('UPDATE_USER', userId);
   mutation.actorContext = ctx;
-  runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
   if (!userId) throw new Error('User_ID is required.');
   payload = payload || {};
   const existing = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!existing) throw new Error('User not found.');
+  runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
   const email = String(payload.email !== undefined ? payload.email : existing.Email).trim().toLowerCase();
   const fullName = String(payload.fullName !== undefined ? payload.fullName : existing.Full_Name).trim();
   if (payload.assignedProjectIds !== undefined) {
@@ -403,7 +403,6 @@ function apiAdminDeleteUserLocked_(userId, confirmationText, mutation) {
   const ctx = assertAdministrator_();
   mutation = mutation || createUserAdminMutationContext_('DELETE_USER', userId);
   mutation.actorContext = ctx;
-  ensureHybridAuthTables_();
   const id = String(userId || '').trim();
   if (!id) throw new Error('User_ID is required.');
   if (String(confirmationText || '').trim() !== id) throw new Error('Deletion was not confirmed. Enter the exact User ID.');
@@ -417,6 +416,7 @@ function apiAdminDeleteUserLocked_(userId, confirmationText, mutation) {
   if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
     assertAnotherActiveTrustedAdministratorRemains_(id, 'delete the account');
   }
+  runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
 
   const oldProfile = Object.assign({}, target);
   runUserAdminMutationStep_(mutation, 'DELETE_USER intent audit written', function () { return writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null, 'Deletion initiated; inspect operation outcome before assuming all related records were removed.'); });
