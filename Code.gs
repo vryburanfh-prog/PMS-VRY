@@ -3926,11 +3926,11 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
     .filter(r => String(r.Project_ID || '').trim() === pid);
 
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
   const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(s => String(s.Project_ID || '').trim() === pid && !isTruthySheetFlag_(s.Is_Archived))
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
 
   const modPerms = ctx.permissions[cfg.module] || {};
@@ -4292,11 +4292,11 @@ function apiGetProgressAndWeeklyReports(projectId) {
   if (!proj) throw new Error('Project not found: ' + pid);
   const progressMethod = normalizeProgressMethod_(proj.Progress_Method);
   const mainWbsRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived));
   const subWbsRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(s => String(s.Project_ID || '').trim() === pid && !isTruthySheetFlag_(s.Is_Archived));
   const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(a => String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived));
   const progressProjection = buildProjectWbsProgressProjection_(proj, mainWbsRows, subWbsRows, taskRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(proj, mainWbsRows, subWbsRows, taskRows, progressProjection);
   const mainWbs = mainWbsRows.map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
@@ -5537,11 +5537,11 @@ function apiGetTeamWorkloadData(projectId) {
     .sort((a, b) => b.totalActiveAllocationPct - a.totalActiveAllocationPct || a.employeeName.localeCompare(b.employeeName));
 
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
   const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(s => String(s.Project_ID || '').trim() === pid && !isTruthySheetFlag_(s.Is_Archived))
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
 
   return {
@@ -6201,7 +6201,7 @@ function apiGetProcurementFinancialData(projectId) {
   const overallBurnPct = totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0;
 
   const mainWbs = safeGetRecordsBySheetName_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
   return {
