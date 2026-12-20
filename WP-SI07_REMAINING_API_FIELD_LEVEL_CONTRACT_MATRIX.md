@@ -634,3 +634,16 @@ The current UI callsite sweep found one direct API call without a failure callba
 | SI07-F21 | Schema migration treats any response except ALREADY_CURRENT as completed; Start Fresh treats any resolved response as completed. Neither strictly validates success:true and required operation/backup/result fields. | Require success:true and exact recognized status plus operation ID, backup reference and expected arrays; unknown response must show inspect/no-retry guidance. Test malformed and valid responses. |
 
 These are source-only findings. The backend's authorization, ownership checks, compensation/journaling and thrown-error paths remain in place; the gaps concern frontend confirmation of the actual returned result. No implementation or test change was made. F18–F21 await owner disposition.
+## 28. B15 — API signature and argument-count parity (2026-12-20)
+
+| Check | Result |
+|---|---|
+| Direct private API call expressions | 75 |
+| Distinct private API methods | 71 |
+| Methods with server definitions | 71/71 |
+| Methods present in dispatcher allowlist | 71/71 |
+| Excess-argument callsites | 0 |
+| Missing required arguments | 0 |
+| Trailing optional/legacy omissions | 2 |
+
+The two omissions are `apiSaveProgressLog(..., payload)` without the legacy `applyToSchedule` parameter (accepted but unused by the current locked helper) and `apiToggleUserStatus(userId, setActive)` without the optional audit `reason` (server supplies a deterministic default). No required argument mismatch was found. This is signature parity only; the complete field-level and nested-response crosswalk remains open.
