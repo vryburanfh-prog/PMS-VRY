@@ -20,7 +20,8 @@ function extractFunction(source, name) {
   let i = open + 1;
   for (; i < source.length && depth > 0; i++) {
     const c = source[i], n = source[i + 1];
-    if (lineComment) { if (c === '\n') lineComment = false; continue; }
+    if (lineComment) { if (c === '
+') lineComment = false; continue; }
     if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
     if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
     if (c === '/' && n === '/') { lineComment = true; i++; continue; }
@@ -42,7 +43,8 @@ function loadFunction(source, name, globals) {
       if (typeof sandbox[helper] !== 'function') new vm.Script(extractFunction(code, helper)).runInContext(sandbox);
     });
   }
-  new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  new vm.Script(extractFunction(source, name) + '
+; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
 
@@ -591,13 +593,15 @@ test('Activity and Task WBS reparenting requires approval and captures a baselin
   assert.match(saveActivity, /const activityReparented = Boolean\(isUpdate/);
   assert.match(saveActivity, /activityReparented \? assertPermission_\('WBS_Schedule', 'approve', payload\.Project_ID\)/);
   assert.ok(saveActivity.indexOf('reparentApprovalCtx =') < saveActivity.indexOf('updateRecordById_'));
-  assert.match(saveActivity, /weightChanged \\|\\| activityReparented/);\n  assert.match(saveActivity, /captureApprovedWbsWeightBaselineRevision_\\(baselineApprovalCtx/);
+  assert.match(saveActivity, /weightChanged \|\| activityReparented/);
+  assert.match(saveActivity, /captureApprovedWbsWeightBaselineRevision_\\(baselineApprovalCtx/);
   assert.match(saveActivity, /Approved Activity WBS reparent revision/);
 
   assert.match(saveTask, /const taskReparented = Boolean\(isUpdate/);
   assert.match(saveTask, /taskReparented\s*\?\s*assertPermission_\('WBS_Schedule', 'approve', payload\.Project_ID\)/);
   assert.ok(saveTask.indexOf('reparentApprovalCtx =') < saveTask.indexOf('updateRecordById_'));
-  assert.match(saveTask, /weightChanged \\|\\| taskReparented/);\n  assert.match(saveTask, /captureApprovedWbsWeightBaselineRevision_\\(baselineApprovalCtx/);
+  assert.match(saveTask, /weightChanged \|\| taskReparented/);
+  assert.match(saveTask, /captureApprovedWbsWeightBaselineRevision_\\(baselineApprovalCtx/);
   assert.match(saveTask, /Approved Task WBS reparent revision/);
 });
 
