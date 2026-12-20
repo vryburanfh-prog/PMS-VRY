@@ -2985,10 +2985,10 @@ function apiGetProjectWbsAndSchedule(projectId) {
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project) throw new Error('Project not found: ' + pid);
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
   const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
@@ -3235,13 +3235,13 @@ function apiGetGanttAndBaselines(projectId) {
   if (!project) throw new Error('Project not found: ' + pid);
 
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
   const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, subWbs, activities, progressProjection);
