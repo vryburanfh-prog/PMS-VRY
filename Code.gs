@@ -366,7 +366,7 @@ function apiAdminResetPasswordLocked_(userId, newPassword) {
   });
   revokeUserAuthSessions_(userId);
   writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
-  return { success: true };
+  return { success: true, userId: String(userId) };
 }
 
 /**
