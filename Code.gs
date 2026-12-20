@@ -5097,12 +5097,12 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   const plannedPct = snapshotSource === 'SYSTEM_WBS'
     ? (defaultPlanned === null ? NaN : defaultPlanned)
     : snapshotSource === 'USER_ATTESTED'
-      ? Number(payload.Overall_Planned_Progress)
+      ? (payload.Overall_Planned_Progress === '' || payload.Overall_Planned_Progress === null || payload.Overall_Planned_Progress === undefined ? NaN : Number(payload.Overall_Planned_Progress))
       : existing.Overall_Planned_Progress;
   const actualPct = snapshotSource === 'SYSTEM_WBS'
     ? (defaultActual === null ? NaN : defaultActual)
     : snapshotSource === 'USER_ATTESTED'
-      ? Number(payload.Overall_Actual_Progress)
+      ? (payload.Overall_Actual_Progress === '' || payload.Overall_Actual_Progress === null || payload.Overall_Actual_Progress === undefined ? NaN : Number(payload.Overall_Actual_Progress))
       : existing.Overall_Actual_Progress;
   if (snapshotSource && (!Number.isFinite(Number(plannedPct)) || Number(plannedPct) < 0 || Number(plannedPct) > 100)) {
     throw new Error('Overall Planned Progress must be a finite number between 0 and 100.');
