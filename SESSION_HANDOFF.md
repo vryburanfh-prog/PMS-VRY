@@ -2373,3 +2373,8 @@ Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md` records the WBS hierarc
 ## 2026-12-20 — WP-SI06 current checkpoint
 
 F01/F02/F03 are implemented and source/mock CI verified. F04 is the only new open source finding: `apiGetProcurementFinancialData` does not pass through `deliveryStatusFieldAvailable` although the UI consumes it; current schema-v5 does not contain this field, so the issue is conditional to physical layouts that do. The proposed correction is one response property plus a regression test, with no schema/data changes. Await owner decision before implementation. Section 16 of the SI06 audit contains the consolidated matrix and exit recommendation. PR #109 remains Draft/Open/Unmerged on the same branch. Do not deploy, merge or touch live Sheets/Drive.
+
+
+## 2026-12-20 — WP-SI06 F04 implementation handoff
+
+Owner approved SI06-F04. Implemented on the existing branch: `Code.gs` passes `procurementStatusSummary.deliveryStatusFieldAvailable` through the `apiGetProcurementFinancialData` response summary; `tests/phase10_schema_adapter.test.js` protects the API-to-UI contract. No schema/header/data changes. Focused CI and final SI06 exit review are next. Preserve PR #109 Draft/open/unmerged, same branch only, zero-cost tools, and all runtime/browser/live Sheets/Drive/identity/trigger/email/production residual risks.
