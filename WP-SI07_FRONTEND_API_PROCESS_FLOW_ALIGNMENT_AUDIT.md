@@ -1571,3 +1571,18 @@ The Progress/Weekly Reports API returns `actualPct: null` for Tasks when project
 - Adds an explicit note that unavailable current progress must not be assumed to be 0%; only verified measurement should be submitted.
 
 Focused regression added. Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182, Project Progress Integrity 37/37, Database Import Preflight 24/24; all 12/12 exact-head push workflows passed. Four associated PR workflows passed on the immediately preceding test commit. No backend calculation/schema/permission change.
+
+
+## SI07-F48 — Portfolio response payload and source-read minimization (2026-12-21)
+
+### Evidence and decision
+
+The current Portfolio dashboard's `renderKPIs` consumes 13 fields only. Six additional KPI values (`pendingPermitsAndApprovals`, `avgResourceUtilization`, `totalProcurementItems`, `delayedProcurementItems`, `totalBudget`, `totalActualSpend`) and `moduleVisibility` had no consumer anywhere in the current app source. They were calculated from Permits, Approvals, Team_Workload, Procurement and Financial sheets, which added unnecessary source reads, composite permission requirements, and a Phase 10 mutation lock. The user-approved external consumer inventory found no external dashboards/scripts/manual reporting.
+
+Removed the unused values and their source reads/calculations; removed unused `moduleVisibility`; narrowed composite source permissions to the five sources actually used by Portfolio KPIs (WBS_Schedule, Milestones, Risks, Issues, Deliverables). Dedicated Procurement/Financial pages and Executive Dashboard are unchanged. No visible feature or schema change.
+
+### Regression evidence
+
+Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API Dispatcher 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head push workflows and 4/4 associated PR workflows passed. The old Portfolio-specific financial total assertion was removed because the Portfolio API no longer computes or returns those unused metrics; canonical Phase 10 record normalization/round-trip tests remain.
+
+F48 source-level closure only. WP-SI07 remains active for other API family response and mutation contract crosswalks and ordered schema-v7 mapping.
