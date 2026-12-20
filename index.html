@@ -4390,15 +4390,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <input type="number" step="0.01" min="0" max="100" id="p8-log-pct" required placeholder="0 to 100" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label for="p8-log-by" class="block text-[11px] font-semibold text-slate-600 mb-1">Submitted By</label>
-                  <input type="text" id="p8-log-by" list="registered-employee-options" placeholder="Name or email" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                </div>
-                <div>
-                  <label for="p8-log-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Approval Status</label>
-                  <select id="p8-log-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                    <option value="Submitted">Submitted</option>
-                    ${st.permissions.progressApprove ? '<option value="Approved">Approved</option><option value="Rejected">Rejected</option>' : ''}
-                  </select>
+                  <label for="p8-log-by" class="block text-[11px] font-semibold text-slate-600 mb-1">Submitter (authenticated account)</label>
+                  <input type="text" id="p8-log-by" readonly placeholder="Assigned automatically by the system" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-slate-100">
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-3">
@@ -4677,8 +4670,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Activity_ID: document.getElementById('p8-log-act').value,
         Quantity_Accomplished: document.getElementById('p8-log-qty').value,
         Reported_Progress_Pct: document.getElementById('p8-log-pct').value,
-        Submitted_By: document.getElementById('p8-log-by').value,
-        Approval_Status: document.getElementById('p8-log-status')?.value || 'Submitted',
+        Approval_Status: 'Submitted',
         Notes: document.getElementById('p8-log-notes').value,
         Evidence_Reference: document.getElementById('p8-log-evidence').value,
         Correction_Of_Log_ID: document.getElementById('p8-log-correction-of')?.value || ''
