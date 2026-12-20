@@ -1,6 +1,6 @@
 # WP-SI04 — Exit Gate Audit
 
-**Status:** SOURCE-LEVEL IMPLEMENTATION AND REGRESSION PASS; FORMAL CLOSURE PENDING  
+**Status:** FINAL SOURCE REVIEW AND REGRESSION PASS; FORMAL CLOSURE PENDING  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Decision:** The owner approved the change-aware baseline revision policy on 2026-12-20. Implementation and deterministic regression tests are committed; exact-head CI passed; formal WP-SI04 closure remains a separate owner decision. Operational limitations remain explicit residual risks, not passed criteria.
@@ -43,9 +43,9 @@ All suites passed with zero skips. They are Node source/mock tests, not operatio
 
 ## 3. Remaining source-level work before closure
 
-1. Complete final source review of the baseline-defining field comparison and confirm no required baseline field is omitted.
-2. Review the operational residual-risk register; excluded Apps Script runtime/browser/live Sheets/Drive/identity/role validation must remain explicitly unpassed.
-3. Obtain the owner's separate formal WP-SI04 closure decision. This approval of SI04-F13 policy is not, by itself, closure approval.
+1. Final source review is complete: all fields in the documented progress/schedule baseline contract are covered, including Project progress configuration/schedule, Module/Activity/Task row fields and active dependencies. Separate financial/risk/resource/procurement records are explicitly outside this baseline contract.
+2. Operational residual risks remain: Apps Script runtime/browser/live Sheets/Drive/identity/role validation is excluded and unpassed.
+3. Obtain the owner's separate formal WP-SI04 closure decision. Approval of SI04-F13 policy is not, by itself, closure approval.
 
 The owner decision is closed. Consumer field-level source review is recorded in WP-SI04_CONSUMER_PARITY_AUDIT.md.
 
@@ -67,7 +67,7 @@ Not performed and not claimed:
 - Use zero-cost tools only.
 - No deployment, paid service, live data mutation or destructive test.
 
-WP-SI04 remains open until the remaining source-level items are closed and the owner makes a formal closure decision.
+WP-SI04 remains open only for the owner's formal closure decision; operational validation limitations remain residual risks and are not exit criteria claimed as passed.
 
 
 ## 6. Owner decision and implementation update — 2026-12-20
@@ -90,3 +90,12 @@ Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit:
 - WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
 
 All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
+
+
+## Expanded SI04-F13 regression verification — 2026-12-20
+
+Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
+- WP-SI01 Consolidated Source Regression: **270/270 passed**, 0 failed, 0 skipped — run `50571309424`.
+- WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
+
+Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
