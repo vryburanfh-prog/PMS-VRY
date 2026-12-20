@@ -2551,3 +2551,10 @@ Continue from the exact branch head after this checkpoint. First verify the exac
 Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/update/delete paths: stage tracking before each write attempt; preserve normal success envelopes; return an explicit rejected result before writes and an uncertain partial-failure result after a write attempt; attempt an existing Audit_Logs journal entry with registry key, Project_ID, record ID, completed stages and failed stage; set journaled:false if that journal also fails; and refresh the registry UI after uncertain results or transport failures with inspect-before-retry guidance. Do not add schema, do not claim atomicity, and do not attempt automatic rollback of registry rows.
 
 **Owner decision required:** approve or narrow SI07-F34 before implementation. No code, schema, live data, permission or operational behavior has been changed for this finding.
+
+
+## SI07-F34 continuation update — 2026-12-20
+
+SI07-F34 was approved and implemented. Exact tested commit: `5a78fddbed626f9369bcfb2580ae61708782028f`; focused Project Controls mutation recovery: **9/9 passed**; 7/7 associated exact-head GitHub Actions push/PR workflows succeeded. The implementation covers registry create/update/delete uncertain outcomes, best-effort Audit_Logs journaling, unchanged success envelopes, cache invalidation after delete, and frontend inspect-before-retry refresh behavior. No schema or live data change. See `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` B27 for evidence.
+
+Next: continue remaining nested API response/schema-field and conditional process-flow reconciliation. WP-SI07 remains ACTIVE; do not merge/deploy or perform live testing yet. Preserve unresolved F27/F28 and financial/currency/EVM limitations for exit reporting. Owner-led live testing remains after WP-SI07.
