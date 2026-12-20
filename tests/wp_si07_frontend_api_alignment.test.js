@@ -512,3 +512,26 @@ test('F49: Progress API supplies all active Tasks to the edit-log consumer while
   assert.match(html, /allActivities: \[\]/);
   assert.match(editHandler, /APP_STATE\.phase8State\.allActivities \|\| APP_STATE\.phase8State\.activities/);
 });
+
+test('B41: Team Workload response fields align with assignment, resource-rollup and WBS UI', () => {
+  const api = extractFunction(code, 'apiGetTeamWorkloadData');
+  const loader = extractFunction(html, 'openTeamWorkloadModule');
+  const renderer = extractFunction(html, 'renderTeamWorkloadView');
+  [
+    /success: true/, /projectId: pid/, /assignments: projectAssignments/,
+    /resourceRollup: resourceRollup/, /mainWbs: mainWbs/, /subWbs: subWbs/,
+    /permissions: \{[\s\S]*?create: Boolean\(perms\.create\)/,
+    /edit: Boolean\(perms\.edit\)/, /delete: Boolean\(perms\.delete\)/,
+    /export: Boolean\(perms\.export\)/
+  ].forEach(pattern => assert.match(api, pattern));
+  assert.match(loader, /APP_STATE\.workloadState = \{/);
+  assert.match(loader, /assignments: res\.assignments \|\| \[\]/);
+  assert.match(loader, /resourceRollup: res\.resourceRollup \|\| \[\]/);
+  assert.match(loader, /mainWbs: res\.mainWbs \|\| \[\]/);
+  assert.match(loader, /subWbs: res\.subWbs \|\| \[\]/);
+  assert.match(loader, /permissions: res\.permissions \|\| \{\}/);
+  assert.match(renderer, /st\.resourceRollup\.forEach/);
+  assert.match(renderer, /st\.assignments\.length/);
+  assert.match(renderer, /st\.mainWbs\.map/);
+  assert.match(renderer, /st\.subWbs\.map/);
+});
