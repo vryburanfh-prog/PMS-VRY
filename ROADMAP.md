@@ -1920,3 +1920,8 @@ Expanded cases include measurement-method/target changes, roll-up-basis changes,
 - Keep PR #109 Draft/open/unmerged, `main` untouched, the same single branch, and zero-cost/no-live-operation constraints.
 
 WP-SI05 kickoff audit: [WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md](WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md). The initial inventory is source discovery only; complete the lifecycle, reporting, consumer and recovery matrices before implementation.
+
+
+## WP-SI05 progress checkpoint — 2026-12-20
+
+WP-SI05 source audit is expanded and first source-only security/workflow-clarity corrections are implemented. F01, F09, F10, F11 and F12 are resolved at source level; focused security CI passed 7/7 and eight affected regression workflows passed. The work package remains open for Progress Log approval/edit/rejection lifecycle decisions, Weekly Report partial-failure recovery, submission provenance, retention, reporting calendar and snapshot identity. See `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md`. No schema migration, merge, deployment or live operation.
