@@ -131,7 +131,7 @@ test('exact schema-v2 source maps additively to schema-v6 destination without in
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 2);
-  assert.equal(result.report.destinationSchemaVersion, 5);
+  assert.equal(result.report.destinationSchemaVersion, 6);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V2_RESTORE_COMPATIBILITY'));
   for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates', 'Weekly_Reports']) {
     const item = result.plan.find(x => x.tab === tab);
@@ -384,7 +384,7 @@ test('successful full restore replaces all 29 application-owned tabs and reports
   assert.equal(result.success, true);
   assert.equal(result.restoredTabCount, 29);
   assert.equal(result.schemaTabCount, 29);
-  assert.equal(result.headerCount, 435);
+  assert.equal(result.headerCount, 454);
   assert.equal(result.updated.length, 29);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
@@ -410,8 +410,8 @@ test('exact schema-v3 Weekly Reports map additively to schema-v6 with retention 
   const result = getPreflight(source, workbook('TARGET-V4-123456789012345678901234'));
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 3);
-  assert.equal(result.report.destinationSchemaVersion, 5);
-  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V5'));
+  assert.equal(result.report.destinationSchemaVersion, 6);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V6'));
   const weekly = result.plan.find(x => x.tab === 'Weekly_Reports');
   assert.equal(weekly.cols, schema.tabs.find(x => x.name === 'Weekly_Reports').headers.length);
   assert.equal(weekly.sourceSchemaVersion, 3);
@@ -474,8 +474,8 @@ test('exact schema-v4 Weekly Reports map to v5 with blank, unknown provenance fi
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 4);
-  assert.equal(result.report.destinationSchemaVersion, 5);
-  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V4_SOURCE_MAPPED_TO_V5'));
+  assert.equal(result.report.destinationSchemaVersion, 6);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V4_SOURCE_MAPPED_TO_V6'));
   const weeklyPlan = result.plan.find(x => x.tab === 'Weekly_Reports');
   const sourceFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_Source');
   const asOfFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_As_Of');
