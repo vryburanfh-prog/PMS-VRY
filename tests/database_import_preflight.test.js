@@ -81,11 +81,13 @@ function workbook(id, opts = {}) {
     Projects: ['Rollup_Weight_Basis'],
     Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
     Task: ['Progress_Measurement_Method'],
-    Progress_Updates: ['Evidence_Reference']
+    Progress_Updates: ['Evidence_Reference'],
+    Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']
   };
+  const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'] };
   const sheets = tabs.filter(n => n !== opts.omit).map(name => {
     const currentHeaders = schema.tabs.find(x => x.name === name).headers;
-    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : [];
+    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : (opts.schemaVersion === 3 ? (v3Additions[name] || []) : []);
     const h = additions.length ? currentHeaders.slice(0, currentHeaders.length - additions.length) : currentHeaders;
     const rows = opts.populated ? [[ 'OLD-' + name, ...h.slice(1).map(() => '') ]] : [];
     return sheet(name, h, rows, opts.failTab === name, opts.onMutation);
@@ -102,14 +104,14 @@ function getPreflight(source, target) {
   return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
 }
 
-test('read-only full-restore preflight covers all 28 application tabs / 428 headers and blocks missing coverage', () => {
+test('read-only full-restore preflight covers all 28 application tabs / 432 headers and blocks missing coverage', () => {
   const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
   assert.equal(result.report.requiredTabCount, 28);
   assert.equal(result.report.schemaTabCount, 28);
-  assert.equal(result.report.expectedHeaderCount, 428);
+  assert.equal(result.report.expectedHeaderCount, 432);
   assert.equal(result.report.importedTabCount, 28);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.equal(result.report.excludedApplicationTabs.length, 0);
@@ -120,15 +122,15 @@ test('read-only full-restore preflight covers all 28 application tabs / 428 head
   assert.ok(missing.report.issues.some(x => x.code === 'MISSING_SOURCE_TAB'));
 });
 
-test('exact schema-v2 source maps additively to schema-v3 destination without inferring new policy values', () => {
+test('exact schema-v2 source maps additively to schema-v4 destination without inferring new policy values', () => {
   const source = workbook('SOURCE-V2-123456789012345678901234', { schemaVersion: 2 });
-  const target = workbook('TARGET-V3-123456789012345678901234');
+  const target = workbook('TARGET-V4-123456789012345678901234');
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 2);
-  assert.equal(result.report.destinationSchemaVersion, 3);
+  assert.equal(result.report.destinationSchemaVersion, 4);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V2_RESTORE_COMPATIBILITY'));
-  for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates']) {
+  for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates', 'Weekly_Reports']) {
     const item = result.plan.find(x => x.tab === tab);
     assert.equal(item.cols, schema.tabs.find(x => x.name === tab).headers.length);
     assert.equal(item.sourceSchemaVersion, 2);
@@ -137,13 +139,14 @@ test('exact schema-v2 source maps additively to schema-v3 destination without in
       Projects: ['Rollup_Weight_Basis'],
       Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
       Task: ['Progress_Measurement_Method'],
-      Progress_Updates: ['Evidence_Reference']
+      Progress_Updates: ['Evidence_Reference'],
+      Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']
     }[tab];
     assert.ok(newFields.length > 0);
   }
 });
 
-test('restore preflight rejects mixed schema-v2 and schema-v3 source tabs', () => {
+test('restore preflight rejects mixed schema-v2 and schema-v4 source tabs', () => {
   const source = workbook('SOURCE-MIXED-123456789012345678901234', { schemaVersion: 2 });
   const task = source.sheets.find(s => s.state.name === 'Task');
   task.state.headers = schema.tabs.find(x => x.name === 'Task').headers.slice();
@@ -378,7 +381,7 @@ test('successful full restore replaces all 28 application-owned tabs and reports
   assert.equal(result.success, true);
   assert.equal(result.restoredTabCount, 28);
   assert.equal(result.schemaTabCount, 28);
-  assert.equal(result.headerCount, 428);
+  assert.equal(result.headerCount, 432);
   assert.equal(result.updated.length, 28);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
@@ -396,4 +399,17 @@ test('restore refuses to mutate destination until the full spreadsheet backup ca
   assert.equal(target.sheets.reduce((n, item) => n + item.state.clears + item.state.writes, 0), 0);
   assert.equal(events.some(x => x.startsWith('clear:') || x.startsWith('write:')), false);
   assert.equal(events.includes('audit:DATABASE_RESTORE_STARTED'), false);
+});
+
+
+test('exact schema-v3 Weekly Reports map additively to schema-v4 retention fields', () => {
+  const source = workbook('SOURCE-V3-123456789012345678901234', { schemaVersion: 3 });
+  const result = getPreflight(source, workbook('TARGET-V4-123456789012345678901234'));
+  assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
+  assert.equal(result.report.sourceSchemaVersion, 3);
+  assert.equal(result.report.destinationSchemaVersion, 4);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V4'));
+  const weekly = result.plan.find(x => x.tab === 'Weekly_Reports');
+  assert.equal(weekly.cols, schema.tabs.find(x => x.name === 'Weekly_Reports').headers.length);
+  assert.equal(weekly.sourceSchemaVersion, 3);
 });
