@@ -124,3 +124,15 @@ Exact checkout `906fd9ae6c62b00aec3d1411af3bfaca5d0172fa` then passed:
 - WP-SI01 Consolidated Source Regression — run `50566189080`: 260 passed / 0 failed / 0 skipped.
 
 This is Node source/mock CI only. Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/email and production acceptance remain not tested.
+
+
+## 12. SI04-F08 — empty scope and zero denominator semantics
+
+The source audit distinguishes unavailable Project scope from an active but empty Module:
+
+- When a Project has no active Modules, `calculateProjectProgressSummaryFromProjection_` returns `available=false`, `NO_ACTIVE_MODULES`, and null overall planned/actual values. Portfolio, Project Register, Overview, Gantt, Progress Log and Executive Dashboard consumers use the shared summary and preserve the unavailable state. The persisted writer stores zero in the Project summary columns when no Modules exist; this is a storage fallback only, not a claim of earned completion.
+- An active Module with no active Activity or direct Task children resolves to 0% planned/actual and an empty-parent status of Not Started unless an existing On Hold, Cancelled or Closed status is retained.
+- A non-empty technical-weight peer group with zero total Project Module, Module child, or Activity Task weight fails closed. No automatic normalization or minimum-one fallback is applied to TECHNICAL_WBS_WEIGHT.
+- Manual WBS weights retain their separate exact-100% sibling-allocation requirement; empty peer groups do not require a fabricated allocation. Legacy compatibility keeps its documented fallback behavior.
+
+A deterministic test was added for all five cases. Exact-head CI is pending for `30926586c25228d737102d23a4bd4af3b5827a96`. No production behavior or schema was changed in F08.
