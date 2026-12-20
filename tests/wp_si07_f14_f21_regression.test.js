@@ -146,3 +146,37 @@ test('F26: legacy user-status handler verifies exact user identity and requested
   assert.match(toggle, /returnedActive !== expectedActive/);
   assert.match(toggle, /refreshUsersList\(\)/);
 });
+
+test('F29: cross-module Activity filter value matches API rows and renders Activity records', () => {
+  const renderer = extractFunction(html, 'renderCrossWorkContent_');
+  const state = {
+    crossWorkState: {
+      moduleFilter: 'Activity',
+      riskFilter: 'ALL',
+      onlyActiveProject: false,
+      searchQuery: '',
+      data: {
+        items: [{
+          module: 'Activity', label: 'Activity', projectId: 'P-TEST', projectName: 'Test Project',
+          recordId: 'ACT-001', title: 'API Activity survives filter', startDate: '2026-12-01',
+          endDate: '2026-12-02', daysDelta: 0, owner: 'Test Owner', progressPct: 25,
+          status: 'In Progress', riskState: 'ON_TRACK'
+        }],
+        counts: { total: 1, overdue: 0, dueSoon: 0, done: 0 }
+      }
+    },
+    selectedProjectId: 'P-TEST'
+  };
+  const body = { innerHTML: '' };
+  const sandbox = {
+    APP_STATE: state,
+    document: { getElementById: id => id === 'cross-work-body' ? body : null },
+    escapeHtmlSafe_: value => String(value == null ? '' : value),
+    Math
+  };
+  vm.createContext(sandbox);
+  new vm.Script(renderer + '\nrenderCrossWorkContent_();').runInContext(sandbox);
+  assert.match(body.innerHTML, /API Activity survives filter/);
+  assert.match(body.innerHTML, /<option value="Activity" selected>Activity<\/option>/);
+  assert.doesNotMatch(body.innerHTML, /No items match the active filters/);
+});
