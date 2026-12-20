@@ -19,7 +19,8 @@
 | R11 | Status effects | Legacy Task Completed/0% promotion differs by legacy weighting mode; explicit methods have their own validation. | Compatibility behavior; requires explicit edge-case tests. |
 | R12 | EVM | Aggregate budget/spend/commitments/forecast are not PV/EV/AC. No EVM indices without WBS-linked time-phased source data. | Capability boundary; verify labels and outputs. |
 | R13 | Rounding | Effective quantity progress and roll-up summaries round to two decimals at defined stages. | Audit exact intermediate/final rounding and consumer consistency. |
-| R14 | Direct Module Task | Read-side projection uses effective Task progress. Persisted roll-up previously used raw Actual_Progress in both manual and non-manual paths. | **Corrected in source; regression added; CI pending.** |
+| R14 | Direct Module Task | Read-side projection and persisted roll-up must use effective Task progress, including explicit measurement methods. | **Corrected in source; regression added; CI pending.** |
+| R15 | Technical roll-up basis | When TECHNICAL_WBS_WEIGHT is selected, every sibling numerator and denominator must use WBS_Weight / Activity_Weight, not legacy quantity/duration fallbacks; zero weight is valid when the peer group has a positive denominator. | **Corrected in source; regression added; CI pending.** |
 
 ## SI04-F01 — direct Module-to-Task mismatch
 
@@ -37,3 +38,8 @@ Regression added to tests/wbs_leaf_regression.test.js for explicit QUANTITY meas
 4. Verify planned progress, status date and historical report snapshots remain distinct from current actual state.
 5. Verify unavailable/invalid measurement data propagates consistently to every API/report/export.
 6. Add deterministic tests only for confirmed gaps; run the applicable source regression workflows and record exact commit SHAs.
+
+
+## SI04-F02 — technical roll-up weight allocation mismatch
+
+Read-side projection previously calculated peer totals with the selected technical WBS basis but assigned each peer's numerator using the legacy Progress_Method weight helper. Quantity-Based Accomplishment could therefore substitute Target_Quantity, Duration-Based Weighting could substitute Baseline_Duration, and zero technical weights could fall back to one. This broke the selected roll-up basis and could over-assign project weight. The projection now uses the same projectWeight helper for both numerator and denominator. Regression coverage is added for quantity-vs-WBS mismatch and zero-weight peers; CI remains pending.
