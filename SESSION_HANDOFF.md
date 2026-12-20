@@ -2207,3 +2207,17 @@ Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit:
 - WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
 
 All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
+
+
+## 2026-12-20 — WP-SI04 final source review completed
+
+The baseline scope is verified: Project progress configuration/schedule, Module, Activity, Task and active Schedule_Dependencies only. No separate finance/risk/issue/resource/procurement collections are part of this progress/schedule baseline. Normalizer exclusions preserve operational actual/progress/status/timestamps/audit and free-text notes while retaining structured planning/weight/measurement/target/hierarchy/schedule fields. Expanded CI passed on test commit ece1bcd3cece4c3b86b930b9f4f818258de136b6: WP-SI01 270/270 run 50571309424; WBS Consumer Parity 140/140 run 50571309429. Formal WP-SI04 closure now awaits owner decision only; do not merge/deploy or perform live tests. Keep PR #109 Draft/open/unmerged and main untouched.
+
+
+## Expanded SI04-F13 regression verification — 2026-12-20
+
+Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
+- WP-SI01 Consolidated Source Regression: **270/270 passed**, 0 failed, 0 skipped — run `50571309424`.
+- WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
+
+Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
