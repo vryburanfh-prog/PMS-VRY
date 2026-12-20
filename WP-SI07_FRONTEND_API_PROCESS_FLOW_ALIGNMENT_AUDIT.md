@@ -737,7 +737,7 @@ Schema version 7 contains **30 application-owned tabs / 462 ordered headers**. I
 
 ### Source/mock regression evidence
 
-- API Dispatcher Contract Regression passed on `61778e142d9eac6fb3a374b376156ba93e73a00a` (run 50622063281), including F09/F10/F11/F12/F13 contract tests, snapshot idempotency tests, portfolio scope/authorization tests and normalized link validation.
+- API Dispatcher Contract Regression passed on `f1c738157751a5a1c94a05c791e98c8866b2795e` (run 50622653847), including F09/F10/F11/F12/F13 contract tests, snapshot idempotency tests, portfolio scope/authorization tests and normalized link validation.
 - WP-SI01 Consolidated Source Regression passed on `c2d6c1bc28b8df46109ed9743f65f497605eaff4` (run 50621895052).
 - WP-SI02 Source Integrity Regression passed on `c2d6c1bc28b8df46109ed9743f65f497605eaff4` (run 50621895062).
 - Database Import Preflight and Recovery Regression passed on `c2d6c1bc28b8df46109ed9743f65f497605eaff4` (run 50621895024), including schema-v6 source/destination compatibility and backup-first restore migration assertions.
