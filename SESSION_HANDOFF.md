@@ -2139,3 +2139,26 @@ A source review identified an interaction between the newly approved structural-
 **Correction:** manual weight-only edits still defer until explicit approved recalculation. When a save also reparents an Activity or Task, the structural change takes precedence: it forces Project roll-up and, after successful roll-up, baseline revision capture. This applies to Activity-to-Module and Task-to-Module/Activity moves.
 
 Regression coverage added for both save paths. Exact-head CI for the new source/test commits is pending; do not treat the earlier green 135/135 and 265/265 run as verification of this refinement.
+
+
+## SI04-F10 exact-head verification update — 2026-12-20
+
+The reparent governance refinement is now source-regression green.
+
+**Implemented controls:**
+- Activity reparent and Task Module/Activity reparent require WBS_Schedule approval before persistence.
+- Structural reparent takes precedence over manual weight-only deferral: it forces Project roll-up and baseline capture after successful roll-up.
+- Task reparent preflight simulates the target parent assignment and validates manual Module allocations, Module child Activity/direct-Task allocations, and Activity Task allocations before writing.
+- Activity reparent preflight now recognizes the configured roll-up basis as well as legacy Progress_Method.
+- Manual weight-only edits retain their existing approved-recalculation deferral.
+
+**Exact verification:**
+- Code commit: 60d9c65f36e016099f60cf4a3860d41fecd52349.
+- Regression test commit: b8ad8fb7e18ab715d59975a6531bb7dbaaaaa671.
+- WBS Consumer Parity run 50568709029: 136/136 passed.
+- WP-SI01 Consolidated Source Regression run 50568708973: 266/266 passed.
+- WP-SI03 Progress Measurement Contract run 50568691254: 11/11 passed.
+- WP-SI02 Source Integrity run 50568691334: 151/151 passed.
+- Additional green suites on the code commit: Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
+
+These are zero-cost Node source/mock tests only. Runtime/browser/live Sheets/Drive/identity/role/production acceptance remains untested. PR #109 remains Draft/open/unmerged; main is untouched.
