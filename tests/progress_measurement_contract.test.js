@@ -169,7 +169,7 @@ test('schema migration, APIs, baseline and UI are wired to the approved seven-fi
   assert.match(codeSource, /Rollup_Weight_Basis: requestedRollupBasis/);
   assert.match(codeSource, /Evidence_Reference: evidenceReference/);
   assert.match(codeSource, /progressPolicyVersion: 1/);
-  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V5/);
+  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V7/);
   assert.match(databaseSource, /getProjectRollupWeightBasis_\(project\)/);
   assert.match(uiSource, /id="p-rollup-basis"/);
   assert.match(uiSource, /id="swbs-measurement-method"/);
