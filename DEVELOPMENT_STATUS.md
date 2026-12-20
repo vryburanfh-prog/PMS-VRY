@@ -3765,3 +3765,8 @@ Confirmed current package status against the dated exit evidence: WP-SI01–WP-S
 ## 2026-12-20 — WP-SI06 schema transfer trace
 
 Source-only trace completed for schema-v5 restore compatibility. Exact v2/v3/v4 legacy layouts map additively under explicit header checks; mixed/inexact versions fail closed; missing historical provenance remains unknown. Regression definitions cover v2/v3/v4 mappings and mixed-version rejection. Restore is sequential/non-atomic and no live/destructive operation was run. See Section 11 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. The five missing dispatcher methods remain proposed for owner approval only.
+
+
+## 2026-12-20 — WP-SI06 F01–F03 implementation checkpoint
+
+Owner-approved bounded remediation is implemented on the active branch. Five UI API endpoints are now allowlisted with existing operation-level authorization intact; a static API parity and dispatcher regression plus dedicated Actions workflow were added. Database Transfer copy now states schema-v5 / 435 ordered headers. Blank Template is visibly disabled with the reason and remains blocked server-side. Await the new workflow result before marking source/mock CI passed. No schema/data/live restore/template/deployment/merge changes.
