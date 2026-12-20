@@ -172,7 +172,7 @@ test('Explicit weighted recalculation accepts the legacy alias without rewriting
     findRecordRowById_: () => before,
     updateRecordById_: () => { writes++; },
     recalculateProjectProgressEngine_: () => { rollups++; return { overallActual: 10 }; },
-    captureApprovedWbsWeightBaselineRevision_: () => ({ required: true, success: true, baseline: { Baseline_ID: 'BL-REC' } }),
+    captureWeightedRecalculationBaselineIfChanged_: () => ({ required: true, success: true, baseline: { Baseline_ID: 'BL-REC' } }),
     writeAuditLog_: () => {},
     getNowTimestamp_: () => '2026-12-19T00:00:00Z'
   });
