@@ -2228,3 +2228,8 @@ Expanded cases include measurement-method/target changes, roll-up-basis changes,
 ## 2026-12-20 — WP-SI04 closure and WP-SI05 kickoff
 
 Owner-approved WP-SI04 closure is recorded in `WP-SI04_EXIT_GATE_AUDIT.md`. WP-SI05 source audit kickoff is recorded in `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md`. Start with full Progress_Updates / Weekly_Reports lifecycle and consumer mapping; do not implement until the evidence-backed gap register and business-rule matrix are complete. SI04 operational limitations remain residual risks.
+
+
+## WP-SI05 latest handoff — 2026-12-20
+
+Read `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md`. Implemented F01/F09/F10/F11/F12 on the same branch: removed misleading save-time apply checkbox, stable Progress Log CSV columns, escaped Phase 8 log table/print output and formula-safe CSV encoding. Added 7-test focused suite and workflow; run 50572442958 passed 7/7. Eight affected/existing regression workflows also passed on source head 1f8f083. Continue by resolving owner decisions F02–F04 (approval/edit/reject-after-apply), then design Weekly Report partial-failure recovery and submission provenance F05/F06/F15. No source change to those high-impact business policies without owner approval. No schema change/live ops/deployment/merge.
