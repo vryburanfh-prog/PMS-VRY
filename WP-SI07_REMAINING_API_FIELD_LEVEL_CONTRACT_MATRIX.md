@@ -405,3 +405,22 @@ The current `REGISTRY_SCHEMAS` in `index.html` was compared field-by-field with 
 **WBS reference controls:** Registry UI exposes optional Module and Activity selectors; server validates the selected Module and Activity are active and belong to the same Project, and the Activity belongs to the selected Module. The Repository registry exposes only a Module selector, matching its configured scope. System ID and Project ID are server-generated/controlled, not user-editable fields.
 
 **Disposition:** Project Controls registry form-to-schema reconciliation is complete at source level. This does not establish browser rendering, interactive validation behavior or live spreadsheet header conformance.
+
+
+## 18. Procurement / Financial form-to-API / storage crosswalk — tranche B5
+
+The current Project Finance & Procurement forms in `index.html` were traced through their submit handlers, server mutation methods and the dynamic Phase 10 physical-header mapper.
+
+| Form | Exact submitted payload fields | Required in UI/server | Server mapping and response |
+|---|---|---|---|
+| Procurement | `Procurement_ID`, `PO_Or_Reference`, `Item_Description`, `Main_WBS_ID`, `Vendor_Or_Carrier`, `Quantity`, `Unit_Cost`, `Total_Cost`, `Expected_Delivery_Date`, `Delivery_Status`, `Remarks`; Project ID is a separate argument. | `Item_Description` is required in both HTML and server. ID is generated for create; Project ID is required and server-owned. | Canonical API record is mapped through `getPhase10StorageContract_('procurement')` and `buildPhase10PhysicalRecord_`; aliases include `PO_Or_Reference` ↔ `Purchase_Order_Number` and `Vendor_Or_Carrier` ↔ `Supplier_Or_Vendor`. Returns `{success:true,item:record}`; UI verifies identity and Project. |
+| Financial | `Financial_ID`, `Cost_Category`, `Line_Item_Description`, `Main_WBS_ID`, `Budget_Amount`, `Committed_Amount`, `Actual_Spend`, `Financial_Status`, `Remarks`; Project ID is a separate argument. | `Cost_Category` is required in both HTML and server. ID is generated for create; Project ID is required and server-owned. | Canonical record is mapped through `getPhase10StorageContract_('financials')` and `buildPhase10PhysicalRecord_`; aliases include `Financial_ID` ↔ `Financial_Record_ID`, `Cost_Category` ↔ `Budget_Category`, `Budget_Amount` ↔ `Approved_Budget`, `Committed_Amount` ↔ `Committed_Cost`, `Actual_Spend` ↔ `Actual_Expenditure`. Returns `{success:true,item:record}`; UI verifies identity and Project. |
+
+Shared Phase 10 behavior:
+
+- Quantity, unit cost and explicit total cost are coerced to finite nonnegative values by the current server implementation; blank total is calculated as Quantity × Unit Cost (two decimal places). Financial Budget, Committed and Actual values are similarly coerced to nonnegative numbers.
+- The physical storage contract checks supported identity columns and duplicate headers. Conflicting canonical/legacy alias values block mutation. Unsupported nonblank canonical fields fail closed rather than being silently discarded. Untouched legacy-only columns are omitted from update patches and therefore preserved.
+- Write compatibility is evaluated against the actual available headers at runtime; this is not a claim that the live spreadsheet currently has a particular header set.
+- The UI uses numeric inputs with min=0 and status selects. However, the current server methods do not enforce the UI's Delivery_Status / Financial_Status option lists as server-side enums; server stores the submitted string (with Pending / On Track defaults). The numeric coercion also converts nonnumeric values to zero rather than rejecting malformed values. This is a source-level client/server validation asymmetry, not a proven live exploit or data defect.
+
+**Disposition of the asymmetry:** record as a candidate hardening item for the WP-SI07 exit review. Before adding server enum rejection, inspect existing/legacy status values and define a compatibility policy; before changing numeric coercion to strict rejection, confirm whether blank values intentionally mean zero. No behavior was changed in this tranche, and no live spreadsheet values were inspected. This is not to be silently converted into a schema migration or feature addition.
