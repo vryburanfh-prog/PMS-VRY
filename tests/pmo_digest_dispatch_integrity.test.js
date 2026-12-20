@@ -110,7 +110,7 @@ test('F06: digest UI accepts only a typed SENT response with a dispatch identity
   assert.match(html, /res\.status === 'SENT' \|\| res\.status === 'ALREADY_SENT'/);
   assert.match(html, /typeof res\.dispatchId !== 'string' \|\| !res\.dispatchId\.trim\(\)/);
   assert.match(html, /Dispatch ID: ' \+ res\.dispatchId/);
-  assert.match(html, /verify before retrying/);
+  assert.match(html, /verification before retrying/);
   assert.match(html, /RECONCILED_NOT_SENT/);
 });
 
