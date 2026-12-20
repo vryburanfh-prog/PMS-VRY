@@ -205,6 +205,8 @@ test('Weekly Report UI submit, display, edit, print and CSV export use canonical
   assert.match(html, /r\.Pending_Activities/);
   assert.match(html, /r\.Management_Attention_Required/);
   assert.match(html, /'Ongoing_Activities', 'Accomplishments', 'Pending_Activities'/);
+  assert.match(html, /placeholder=\"e\.g\. 2026-W47\"/);
+  assert.match(html, /Mon–Sun/);
   assert.doesNotMatch(html, /Ongoing_Tasks|Pending_Tasks|Management_Support_Needed/);
 });
 
