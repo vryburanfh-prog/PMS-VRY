@@ -65,7 +65,7 @@ test('Team Workload UI maximum matches the approved 100 percent per-assignment c
 });
 
 test('Team Workload API invokes server-side field and WBS relationship validators before writes', () => {
-  const body = extractFunction(code, 'apiSaveTeamWorkloadAssignment');
+  const body = extractFunction(code, 'apiSaveTeamWorkloadAssignmentLocked_');
   assert.match(body, /validateTeamWorkloadAssignment_\(record\)/);
   assert.match(body, /assertProjectControlWbsScope_\(pid/);
   assert.match(body, /Assigned_Project_ID: pid/);
