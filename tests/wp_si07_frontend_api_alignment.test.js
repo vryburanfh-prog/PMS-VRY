@@ -295,3 +295,17 @@ test('F37: Project Overview formats unavailable progress as N/A while preserving
   assert.match(renderer, /formatProjectProgress_\(r\.Actual_Progress\)/);
   assert.match(renderer, /\$\{formatProjectProgress_\(r\.Earned_Weight\)\} \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
 });
+
+test('F38: Portfolio API exposes the unavailable progress count in its KPI contract', () => {
+  const body = extractFunction(code, 'apiGetPortfolioData');
+  assert.match(body, /let progressUnavailableCount = 0;/);
+  assert.match(body, /progressUnavailableCount\+\+/);
+  assert.match(body, /progressUnavailableProjects: progressUnavailableCount/);
+  assert.match(body, /Filter projects by user access scope first/);
+  assert.match(body, /visibleProjects = visibleProjects\.map\(function\(project\)/);
+});
+
+test('F38: Portfolio KPI renderer consumes the unavailable progress count', () => {
+  const renderer = extractFunction(html, 'renderKPIs');
+  assert.match(renderer, /label: 'Progress Unavailable', val: formatPortfolioKpiValue_\(k\.progressUnavailableProjects, \{ maximumFractionDigits: 0 \}\)/);
+});
