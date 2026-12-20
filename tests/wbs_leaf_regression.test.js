@@ -53,7 +53,7 @@ function extractFunction(source, name) {
 }
 
 function loadDatabaseDependency(name, globals) {
-  const sandbox = Object.assign({}, globals || {});
+  const sandbox = Object.assign({ isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(database, name) + '\n; globalThis.__tested = ' + name + ';').runInContext(sandbox);
@@ -61,7 +61,7 @@ function loadDatabaseDependency(name, globals) {
 }
 
 function sourceFunction(source, name, globals) {
-  const sandbox = Object.assign({}, globals || {});
+  const sandbox = Object.assign({ isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   if (typeof sandbox.normalizeProgressMethod_ !== 'function') {
