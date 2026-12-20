@@ -277,3 +277,23 @@ test('F36: Activity date candidates retain legacy aliases after canonical baseli
   assert.match(body, /startFields:\s*\['Baseline_Start_Date', 'Planned_Start_Date', 'Start_Date', 'Actual_Start_Date'\]/);
   assert.match(body, /endFields:\s*\['Baseline_Finish_Date', 'Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date', 'Actual_Finish_Date'\]/);
 });
+
+test('F37: Project Overview preserves unavailable Module progress and earned weight as null', () => {
+  const body = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(body, /const effectiveActual = progressSummary\.available && moduleSummary \? Number\(moduleSummary\.actual\) : null;/);
+  assert.match(body, /Earned_Weight: effectiveActual === null \? null : mainAssignedShare\(w\) \* effectiveActual \/ 100/);
+  assert.match(body, /Overall_Actual_Progress: progressSummary\.available \? progressSummary\.overallActual : null/);
+});
+
+test('F37: Project Overview renders unavailable progress as N/A while preserving valid zero', () => {
+  const actual = loadFunction(html, 'formatProjectProgress_', {
+    portfolioProgressValue_: loadFunction(html, 'portfolioProgressValue_')
+  });
+  assert.equal(actual(null), 'N/A');
+  assert.equal(actual(undefined), 'N/A');
+  assert.equal(actual(0), '0.0%');
+  assert.equal(actual(12.345), '12.3%');
+  const renderer = extractFunction(html, 'renderProjectOverview_');
+  assert.match(renderer, /formatProjectProgress_\(r\.Actual_Progress\)/);
+  assert.match(renderer, /formatProjectProgress_\(r\.Earned_Weight\) \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
+});
