@@ -376,3 +376,39 @@ The backend's server-generated digest rebuild is a positive security control: br
 - SI07-F02/F03 remain deferred to WP-FIN01 policy decisions.
 - The next audit pass remains the broader field-level request/response and permission/process reconciliation, including mutation outcomes outside the already audited save forms.
 - WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED**. All live email, installed-trigger execution, Apps Script runtime and real concurrency behavior remain untested and are reserved for the user's final operational acceptance stage.
+
+
+## 2026-12-20 — Cross-module mutation and deletion confirmation trace
+
+**Scope:** Read-only comparison of Project Controls registry, Team Workload, Weekly Reports and Phase 10 Financial/Procurement mutation paths, shared database locking helpers, and corresponding frontend callbacks. No application/test/workflow/schema/live data was changed.
+
+### SI07-F09 — Delete callbacks accept generic success without matching deleted-record identity
+
+**Severity:** Low–Medium — weaker operator confirmation and inconsistent API contracts.
+
+- Project Controls registry deletion, Team Workload deletion, Weekly Report draft deletion, Procurement deletion and Financial item deletion return only `{ success: true }` after the server-side operation.
+- Their frontend callbacks accept `success === true` without a returned record identifier or operation identifier.
+- By contrast, WBS archive/delete callbacks verify the returned `recordId` and `recordType`; other mutation paths increasingly return the persisted record or a typed operation result.
+- The server methods do validate project ownership and module delete permission before deleting. This finding is not evidence of an authorization bypass or an incorrect row being deleted.
+- For operations where the row deletion succeeds but the audit write fails, the frontend receives a failure/exception and cannot distinguish a fully persisted deletion from an uncertain or partially recovered outcome using a typed response. Phase 10 has explicit row restoration on audit failure; Weekly Reports record partial-failure evidence; Project Controls and Team Workload do not have the same recovery envelope.
+
+**Required disposition:** Standardize delete outcomes to return the deleted identity, project scope, and an explicit operation outcome where the method can establish it. Preserve existing module-specific rollback/partial-failure semantics; do not blindly retry or report success from a generic boolean. Add response-contract and failure-stage tests. No change made.
+
+### SI07-F10 — Full mutation serialization is inconsistent across Project Controls and Team Workload
+
+**Severity:** Medium — concurrent identity allocation and multi-step mutation integrity.
+
+- Weekly Report operations use `withWeeklyReportMutationLock_`; Phase 10 Procurement/Financial mutations use `withPhase10MutationLock_`; WBS execution uses `withWbsExecutionMutationLock_`; User Admin has its own mutation lock.
+- Project Controls registry save/delete and Team Workload save/delete do not wrap their complete read/validate/ID allocation/write/audit sequences in a module-level mutation lock.
+- The shared `insertRecord_` and `updateRecordById_` helpers acquire a script lock around their individual row writes. This protects the physical append/update operation, but it does not serialize the preceding `generateNextId_` read and subsequent audit as one logical transaction.
+- `generateNextId_` reads the current maximum ID without acquiring a lock. Two concurrent create requests in these modules can therefore calculate the same next ID before either appends its row. The append helper serializes the row appends but does not recalculate or reserve the ID; duplicate identifiers remain a plausible race.
+- Unlocked delete paths also perform row lookup, row deletion and audit as separate stages. A lock inside a lower-level helper does not protect direct `sheet.deleteRow` operations or the complete lifecycle.
+- This is a source-level concurrency exposure. It has not been reproduced in a live Apps Script runtime, and no claim is made that a duplicate ID or lost update has occurred in production.
+
+**Required disposition:** Before implementation, confirm the desired lock boundary and ordering. The preferred pattern is one re-entrant module/workflow mutation wrapper around identity lookup/allocation, validation, persistence, and primary audit; lower-level helpers should recognize an already-held script lock. Keep the critical section bounded and preserve explicit partial-failure/rollback reporting. Add deterministic lock/ID-allocation tests. Do not assume that adding a lock only around `generateNextId_` or only around `insertRecord_` resolves the full transaction race. No change made.
+
+### Current disposition
+
+- SI07-F09 and SI07-F10 are source-level findings only and are not owner-approved for behavior-changing implementation.
+- The audit now contains findings F01–F10: F01/F04/F05 implemented under prior approval; F02/F03 dependent on WP-FIN01; F06–F10 awaiting owner disposition.
+- WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED. Live concurrency, Apps Script runtime, browser behavior, and live Sheets/Drive remain untested and reserved for final operational acceptance.
