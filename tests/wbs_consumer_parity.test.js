@@ -606,8 +606,20 @@ test('Activity and Task WBS reparenting requires approval and captures a baselin
 test('manual WBS weight changes retain the approved-recalculation baseline deferral', () => {
   const saveActivity = extractFunction(code, 'apiSaveSubWbsLocked_');
   const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
-  assert.match(saveActivity, /weightChanged && manualWeighting/);
+  assert.match(saveActivity, /weightChanged && manualWeighting && !activityReparented/);
   assert.match(saveActivity, /deferredUntilRecalculation: true/);
-  assert.match(saveTask, /weightChanged && manualWeighting/);
+  assert.match(saveTask, /weightChanged && manualWeighting && !taskReparented/);
   assert.match(saveTask, /deferredUntilRecalculation: true/);
+});
+
+
+test('structural reparent forces roll-up and baseline even when manual weights also change', () => {
+  const saveActivity = extractFunction(code, 'apiSaveSubWbsLocked_');
+  const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
+  assert.match(saveActivity, /weightChanged && manualWeighting && !activityReparented/);
+  assert.match(saveActivity, /weightChanged \|\| activityReparented/);
+  assert.match(saveTask, /weightChanged && manualWeighting && !taskReparented/);
+  assert.match(saveTask, /weightChanged \|\| taskReparented/);
+  assert.match(saveActivity, /captureApprovedWbsWeightBaselineRevision_\(baselineApprovalCtx/);
+  assert.match(saveTask, /captureApprovedWbsWeightBaselineRevision_\(baselineApprovalCtx/);
 });
