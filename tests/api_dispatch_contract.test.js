@@ -1,0 +1,89 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
+
+function readAllowlist() {
+  const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);
+  assert.ok(match, 'Private API allowlist must exist');
+  return Array.from(match[1].matchAll(/"([^"]+)"/g), item => item[1]);
+}
+
+function extractFunction(source, name, nextName) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const end = source.indexOf('function ' + nextName + '(', start);
+  assert.notEqual(end, -1, 'Missing next function after: ' + name);
+  return source.slice(start, end);
+}
+
+function extractOperationBody(name, nextName) {
+  return extractFunction(code, name, nextName);
+}
+
+test('every API method invoked by the dashboard is present in the private dispatcher allowlist', () => {
+  const allowlist = new Set(readAllowlist());
+  const uiMethods = new Set(Array.from(html.matchAll(/\.((?:api)[A-Z]\w*)\s*\(/g), item => item[1]));
+  uiMethods.delete('apiDispatch');
+  const missing = Array.from(uiMethods).filter(name => !allowlist.has(name)).sort();
+  assert.deepEqual(missing, []);
+  assert.ok(uiMethods.size >= 60, 'Parity scan should cover the full dashboard API surface');
+});
+
+test('all allowlisted private API names resolve to server functions', () => {
+  const allowlist = readAllowlist();
+  for (const name of allowlist) {
+    assert.match(code, new RegExp('function\\s+' + name + '\\s*\\('), 'Missing server implementation: ' + name);
+  }
+});
+
+test('dispatcher invokes allowlisted methods and rejects unknown method names', () => {
+  const allowlistDeclaration = security.match(/var PMS_API_ALLOWLIST_ = \[[^\]]*\];/)[0];
+  const dispatcher = extractFunction(security, 'apiDispatch', 'installApiAuthenticationGuards_');
+  const sandbox = {
+    AUTH_CALL_TOKEN_: '',
+    AUTH_CONTEXT_CACHE_: null,
+    getCurrentUserContext_: () => ({ authenticated: true }),
+    apiUpdateLeafActivityProgress: (...args) => ({ called: 'apiUpdateLeafActivityProgress', args })
+  };
+  vm.createContext(sandbox);
+  new vm.Script(allowlistDeclaration + '\n' + dispatcher + '\nthis.dispatch = apiDispatch;').runInContext(sandbox);
+  const result = sandbox.dispatch('apiUpdateLeafActivityProgress', ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }], 'session-token');
+  assert.equal(result.called, 'apiUpdateLeafActivityProgress');
+  assert.deepEqual(Array.from(result.args), ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }]);
+  assert.throws(() => sandbox.dispatch('apiMethodNotInAllowlist', [], 'session-token'), /API method is not available/);
+});
+
+test('newly allowlisted endpoints retain their operation-level authorization checks', () => {
+  const checks = [
+    ['apiUpdateLeafActivityProgress', 'apiUpdateLeafActivityProgressLocked_', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
+    ['apiVoidWeeklyReport', 'apiVoidWeeklyReportLocked_', /assertPermission_\('Weekly_Reports',\s*'delete',\s*pid\)/],
+    ['apiExportPhase10ReconciliationReport', 'apiExportPhase10ReconciliationReport', /assertPermission_\('Procurement_Logistics',\s*'view',\s*pid\)[\s\S]*assertPermission_\('Financial_Monitoring',\s*'view',\s*pid\)/],
+    ['apiPreviewDatabaseRestoreFromGoogleSheet', 'apiRestoreDatabaseFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/],
+    ['apiRestoreDatabaseFromGoogleSheet', 'apiStartFreshDatabase', /assertDatabaseTransferAdmin_\(\)/]
+  ];
+  for (const [name, nextName, guard] of checks) {
+    const body = extractOperationBody(name, nextName);
+    assert.match(body, guard, name + ' must keep its operation-level authorization');
+  }
+});
+
+test('Database Transfer UI discloses the schema-v5 baseline and keeps template creation visibly disabled', () => {
+  const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
+  assert.ok(schemaVersion);
+  assert.equal(schemaVersion[1], '5');
+  assert.match(html, /28 schema-v5 application-owned tabs \/ 435 ordered headers/);
+  assert.doesNotMatch(html, /28 schema-v2 application-owned tabs \/ 421 ordered fields/);
+  assert.match(html, /id="database-template-unavailable"/);
+  assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
+  assert.match(html, /template generation remains disabled until the Procurement and Financial Monitoring field-contract differences/);
+});
