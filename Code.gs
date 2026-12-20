@@ -4092,6 +4092,12 @@ function assertProjectControlWbsScope_(projectId, cfg, record, existing) {
  * Creates or updates a record in any Phase 7 Project Controls registry tab.
  */
 function apiSaveProjectControlRecord(projectId, registryKey, payload) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveProjectControlRecordLocked_(projectId, registryKey, payload);
+  });
+}
+
+function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -4146,6 +4152,12 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
  */
 
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId);
+  });
+}
+
+function apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
@@ -4164,7 +4176,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   sheet.deleteRow(existing._rowIndex);
 
   writeAuditLog_(ctx, 'DELETE_' + cfg.module.toUpperCase(), cfg.module, recordId, existing, null, 'Deleted ' + registryKey + ' record');
-  return { success: true };
+  return { success: true, status: 'DELETED', entityType: registryKey, recordId: String(recordId), projectId: pid, operationId: Utilities.getUuid(), compensationStatus: 'NOT_REQUIRED' };
 }
 
 // ============================================================================
@@ -5509,6 +5521,12 @@ function validateTeamWorkloadAssignment_(record) {
 
 
 function apiSaveTeamWorkloadAssignment(projectId, payload) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveTeamWorkloadAssignmentLocked_(projectId, payload);
+  });
+}
+
+function apiSaveTeamWorkloadAssignmentLocked_(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
   payload = payload || {};
   const pid = String(projectId).trim();
@@ -5582,6 +5600,11 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
  */
 
 function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId);
+  });
+
+function apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId) {
   if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Team_Workload', 'delete', pid);
@@ -5600,7 +5623,7 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
   sheet.deleteRow(existing._rowIndex);
 
   writeAuditLog_(ctx, 'DELETE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, null, 'Deleted team workload assignment');
-  return { success: true };
+  return { success: true, status: 'DELETED', entityType: 'Team_Workload', recordId: String(assignmentId), projectId: pid, operationId: Utilities.getUuid(), compensationStatus: 'NOT_REQUIRED' };
 }
 
 // ============================================================================
