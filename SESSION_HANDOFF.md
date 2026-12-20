@@ -2532,3 +2532,11 @@ Documentation-only follow-up commits were made after source/test checkpoint 0848
 - The server correctly ignores browser-supplied digest body text and rebuilds content from authorized server-side data. Preserve this security boundary.
 - No code, test, workflow, schema, trigger, email or live data was changed in this audit increment. F06–F08 require owner disposition before behavior-changing remediation.
 - Continue the broader field-level API/permission/process trace. Do not merge PR #109, deploy, start WP-SI08, or perform live operations. Zero-cost only.
+
+
+## Latest handoff — cross-module mutation audit (2026-12-20)
+
+New read-only findings F09/F10 are in `WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md`:
+- F09: several delete APIs return generic `success: true` only; UI does not verify deleted identity, and partial-failure semantics differ by module.
+- F10: Project Controls and Team Workload do not lock the complete ID allocation/read/validate/write/audit transaction. `insertRecord_` locks only append, while `generateNextId_` reads without a lock, leaving a plausible concurrent duplicate-ID race.
+No source or test code changed. These require owner approval before remediation. Continue source audit on the same branch; do not merge, deploy, perform live operations, or start WP-SI08.
