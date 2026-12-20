@@ -498,3 +498,27 @@ test('orphan Task with a reused Activity parent ID cannot override a valid Activ
   assert.equal(result.overallActual, 75);
   assert.equal(result.orphanTaskCount, 1);
 });
+
+
+test('Task-bearing Activity rounding matches persisted Module and Project roll-up stages', () => {
+  const summarize = loadFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_', {});
+  const project = { Project_ID: 'P-ROUND', Progress_Method: 'Approved Activity Weights', Rollup_Weight_Basis: 'TECHNICAL_WBS_WEIGHT' };
+  const modules = [{ Project_ID: 'P-ROUND', Main_WBS_ID: 'M1', WBS_Weight: 100, Is_Archived: 'FALSE' }];
+  const activities = [
+    { Project_ID: 'P-ROUND', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 50, Planned_Progress: 0, Actual_Progress: 0, Is_Archived: 'FALSE' },
+    { Project_ID: 'P-ROUND', Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M1', WBS_Weight: 50, Planned_Progress: 0, Actual_Progress: 0, Is_Archived: 'FALSE' }
+  ];
+  const tasks = [
+    { Project_ID: 'P-ROUND', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1', Activity_Weight: 50, Progress_Measurement_Method: 'MANUAL_PERCENT', Actual_Progress: 0.009, Planned_Progress: 0.009, Is_Archived: 'FALSE' },
+    { Project_ID: 'P-ROUND', Activity_ID: 'T2', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1', Activity_Weight: 50, Progress_Measurement_Method: 'MANUAL_PERCENT', Actual_Progress: 0.009, Planned_Progress: 0.009, Is_Archived: 'FALSE' }
+  ];
+  const projection = buildProjection(project, modules, activities, tasks);
+  const result = summarize(project, modules, activities, tasks, projection);
+  // The persisted Activity roll-up rounds 0.009% to 0.01% before its parent consumes it.
+  assert.equal(result.activities.A1.actual, 0.01);
+  assert.equal(result.activities.A1.planned, 0.01);
+  assert.equal(result.modules.M1.actual, 0.01);
+  assert.equal(result.modules.M1.planned, 0.01);
+  assert.equal(result.overallActual, 0.01);
+  assert.equal(result.overallPlanned, 0.01);
+});
