@@ -135,3 +135,34 @@ Only zero-cost source inspection and deterministic GitHub Actions Node/source/mo
 - `index.html`: Phase 8 Progress Log / Weekly Report UI, review/apply confirmation and uncertain-outcome refresh, CSV/print, Executive Dashboard modal.
 
 **Audit boundary:** initial source inventory only. WP-SI05 is not ready for implementation or closure.
+
+## 9. Expanded source call-site checkpoint — 2026-12-20
+
+The following additional readers/writers were traced after the initial kickoff inventory:
+
+- `apiDeleteWbsRecordLocked_` in `Code.gs` checks Progress_Updates references before permanent deletion of a Module, Activity or Task. The expected historical-retention behavior is therefore enforced at the WBS deletion boundary; archive/reparent interactions still need lifecycle testing.
+- `hasApprovedProgressEvidenceForTask_` in `Database.gs` recognizes approved 100% Task evidence only when the log belongs to the same Project and includes Evidence_Reference or Notes. This helper is part of the Task progress/evidence contract and must remain consistent with Progress Log approval/application.
+- Database import/restore preflight in `Code.gs` validates Progress_Updates dates, numeric progress/quantity, target Module/Activity/Task ownership, target mode and measured-log rules; it validates Weekly_Reports required period fields and 0–100 planned/actual snapshots. Import/restore is a separate path from live save/review and must remain parity-tested.
+- `apiGetProjectModuleReportData` exposes Project Progress and Weekly Reports as permission-scoped report datasets. Project Team Member Progress exports are owner-filtered; Weekly Reports pass through the canonical-first alias normalizer. The Project Progress report also returns a separate current effective WBS summary.
+- `apiGetProjectOverviewData` explicitly distinguishes current effective Module progress from the stored Weekly Report snapshot used in narrative context. It selects the current ISO week and latest submitted report per Module; project-wide reports are not duplicated across Modules.
+- The existing `tests/weekly_report_contract.test.js` covers canonical/legacy alias normalization, canonical-only writes, required period/progress bounds, report API/export normalization and UI canonical-field use. The current test file does not by itself establish complete Progress Log lifecycle, application recovery or Weekly Report transaction coverage.
+
+### Candidate reconciliation questions requiring a complete trace
+
+1. `apiSaveProgressLogLocked_` accepts an authorized caller-supplied Approved/Rejected status but deliberately does not apply progress; the UI also passes an `applyToSchedule` argument to save although the server treats submission as evidence-only. Confirm the intended UX/state-machine contract and remove misleading controls only if approved by the evidence-backed design.
+2. Review can change an existing log's approval status. Determine the required behavior when a previously applied log is later rejected or edited by a privileged user: retain applied execution state, require compensating correction, or prohibit the transition. Do not infer rollback semantics.
+3. `apiSaveWeeklyReport` and `apiDeleteWeeklyReport` write the report row/delete before writing Audit_Logs and do not use the same visible mutation-lock/partial-failure pattern as Progress Logs. Define safe uncertain-outcome handling, concurrency and retry semantics.
+4. Weekly Report API validation currently requires nonblank Reporting_Week/Reporting_Period and finite 0–100 snapshots, while import preflight applies similar required-field/range checks. Determine whether canonical ISO week/year, period/date consistency, duplicate project-week-Module identity, status date and snapshot provenance require stronger rules.
+5. Weekly Report snapshots can be explicitly entered even when the WBS summary is available or unavailable; no dedicated source/provenance field is apparent in the current record contract. Determine how readers distinguish a user-attested snapshot from an automatically prefilled WBS snapshot without rewriting historical rows or adding fields prematurely.
+6. Progress Log application idempotency and latest-date ordering rely on Audit_Logs. Confirm the failure behavior if an application audit is absent, malformed, duplicated or only partially persisted, and whether an auditable reconciliation process can safely detect applied target state.
+7. Progress Log UI export derives CSV columns from the first row's keys, while Weekly Report export uses a fixed column list. Confirm stable header ordering, inclusion of evidence/submitter fields, and permission-safe export behavior for empty/mixed legacy datasets.
+
+No candidate above is classified as a defect or authorized for correction until the complete source trace, existing test coverage and business semantics are reconciled.
+
+## 10. Updated immediate audit sequence
+
+1. Trace all Progress Log UI state transitions and server calls, including save with requested apply, privileged direct status assignment, re-review, reject-after-apply, and uncertain response refresh.
+2. Trace all Progress_Updates mutation paths, including schema setup/backfill, WBS delete protection, import/restore, historical export and evidence consumers.
+3. Trace Weekly Report create/update/delete and all current/historical readers, including report API, Project Overview narratives, Phase 8 UI, CSV/print, Portfolio and Executive Dashboard.
+4. Define the Progress Log and Weekly Report state/provenance matrices, including date/status/duplicate identity and failure recovery.
+5. Expand deterministic tests only after the source-to-consumer matrix and rule decisions are complete.
