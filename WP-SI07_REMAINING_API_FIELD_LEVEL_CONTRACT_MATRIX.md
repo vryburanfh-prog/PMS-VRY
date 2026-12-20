@@ -1100,3 +1100,10 @@ Two focused regressions added. Exact tested head `93a2acb603a4e48d5d989505a32935
 - **F46:** Gantt Module/Activity/Task/orphan progress, earned weight, total and row labels now preserve null/unavailable values and render N/A; numeric zero remains zero. Non-finite values are guarded.
 
 Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API 84/84, Project Progress Integrity 37/37, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182; all 12/12 exact-head push workflows succeeded. Four associated PR workflows succeeded on the immediately preceding test commit. No backend calculation/schema/permission change. Source-level closure only.
+
+
+## 55. B42 — SI07-F47 Progress Log unavailable-current-progress prefill — CLOSED
+
+The Progress Log Task selection handler no longer converts `actualPct: null` to 0. It resets the percentage input for Quantity-based or unavailable progress, preserves numeric zero as a real value, clears stale prior-Task percentages on selection change, and displays an explicit warning not to assume zero. Added a focused regression.
+
+Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182, Project Progress Integrity 37/37, Database Import Preflight 24/24; all 12/12 exact-head push workflows succeeded. Four associated PR workflows passed on the immediately preceding test commit. Source-level closure only.
