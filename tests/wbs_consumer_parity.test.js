@@ -687,3 +687,102 @@ test('WBS, Gantt, Overview and Progress Log consumers do not substitute raw prog
   assert.match(html, /Project progress unavailable/);
   assert.match(html, /gantt-progress-quality-note/);
 });
+
+
+test('weighted recalculation creates baseline revisions only for baseline-defining changes', () => {
+  const normalizeBaseline = loadFunction(code, 'normalizeProjectBaselineDefiningValue_', {});
+  const buildBaselineState = loadFunction(code, 'buildProjectBaselineDefiningState_', {
+    getProjectRollupWeightBasis_: project => project.Rollup_Weight_Basis || 'MANUAL'
+  });
+  const project = {
+    Project_ID: 'P1', Progress_Method: 'Manually Approved WBS Weights',
+    Rollup_Weight_Basis: 'MANUAL', Baseline_Start_Date: '2026-01-01',
+    Baseline_Finish_Date: '2026-12-31'
+  };
+  const baseSnapshot = {
+    progressConfiguration: {
+      Progress_Method: project.Progress_Method,
+      Rollup_Weight_Basis: project.Rollup_Weight_Basis
+    },
+    projectSchedule: {
+      Baseline_Start_Date: project.Baseline_Start_Date,
+      Baseline_Finish_Date: project.Baseline_Finish_Date
+    },
+    mainWbs: [{ Main_WBS_ID: 'M1', WBS_Weight: 100, Parent_Main_WBS_ID: '', Actual_Progress: 20, Updated_At: 'old' }],
+    subWbs: [],
+    activities: [{ Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 100, Target_Quantity: 50, Actual_Progress: 20 }],
+    dependencies: [{ Dependency_ID: 'D1', Predecessor_Activity_ID: 'T1', Successor_Activity_ID: 'T2', Dependency_Type: 'FS', Lag_Days: 0 }]
+  };
+
+  const normalized = normalizeBaseline([
+    { Activity_ID: 'T1', Activity_Weight: 40, Actual_Progress: 10, Updated_At: 'one' },
+    { Activity_ID: 'T2', Activity_Weight: 60, Actual_Progress: 90, Updated_At: 'two' }
+  ]);
+  assert.deepEqual(normalized.map(row => row.Activity_ID), ['T1', 'T2']);
+  assert.equal(normalized[0].Actual_Progress, undefined);
+  assert.equal(normalized[0].Updated_At, undefined);
+  assert.equal(normalized[0].Activity_Weight, 40);
+
+  const baselineState = buildBaselineState(project, baseSnapshot);
+  const actualOnlyChange = JSON.parse(JSON.stringify(baseSnapshot));
+  actualOnlyChange.mainWbs[0].Actual_Progress = 88;
+  actualOnlyChange.activities[0].Actual_Progress = 99;
+  actualOnlyChange.mainWbs[0].Updated_At = 'new';
+  assert.deepEqual(buildBaselineState(project, actualOnlyChange), baselineState);
+
+  const weightChange = JSON.parse(JSON.stringify(baseSnapshot));
+  weightChange.activities[0].Activity_Weight = 75;
+  assert.notDeepEqual(buildBaselineState(project, weightChange), baselineState);
+
+  const parentChange = JSON.parse(JSON.stringify(baseSnapshot));
+  parentChange.activities[0].Main_WBS_ID = 'M2';
+  assert.notDeepEqual(buildBaselineState(project, parentChange), baselineState);
+
+  const scheduleChange = JSON.parse(JSON.stringify(baseSnapshot));
+  scheduleChange.projectSchedule.Baseline_Finish_Date = '2027-01-31';
+  assert.notDeepEqual(buildBaselineState(project, scheduleChange), baselineState);
+
+  const dependencyChange = JSON.parse(JSON.stringify(baseSnapshot));
+  dependencyChange.dependencies[0].Lag_Days = 3;
+  assert.notDeepEqual(buildBaselineState(project, dependencyChange), baselineState);
+});
+
+test('weighted recalculation skips unchanged revisions, captures changed state and bootstraps a missing baseline', () => {
+  const project = {
+    Project_ID: 'P1', Progress_Method: 'Manually Approved WBS Weights',
+    Rollup_Weight_Basis: 'MANUAL', Baseline_Start_Date: '2026-01-01',
+    Baseline_Finish_Date: '2026-12-31'
+  };
+  const snapshot = {
+    progressConfiguration: { Progress_Method: project.Progress_Method, Rollup_Weight_Basis: project.Rollup_Weight_Basis },
+    projectSchedule: { Baseline_Start_Date: project.Baseline_Start_Date, Baseline_Finish_Date: project.Baseline_Finish_Date },
+    mainWbs: [{ Main_WBS_ID: 'M1', WBS_Weight: 100 }],
+    subWbs: [], activities: [{ Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 100 }],
+    dependencies: []
+  };
+  const baseline = { Project_ID: 'P1', Revision_Number: 2, Snapshot_JSON: JSON.stringify(snapshot) };
+  let tables = { BASELINES: [baseline], MAIN_WBS: snapshot.mainWbs, SUB_WBS: [], ACTIVITIES: snapshot.activities, DEPENDENCIES: [] };
+  let captured = 0;
+  const helper = loadFunction(code, 'captureWeightedRecalculationBaselineIfChanged_', {
+    DB_CONFIG: { TABS: { BASELINES: 'BASELINES', MAIN_WBS: 'MAIN_WBS', SUB_WBS: 'SUB_WBS', ACTIVITIES: 'ACTIVITIES', DEPENDENCIES: 'DEPENDENCIES', PROJECTS: 'PROJECTS' } },
+    getTableRecords_: key => tables[key] || [],
+    findRecordRowById_: () => project,
+    getProjectRollupWeightBasis_: row => row.Rollup_Weight_Basis,
+    isActiveDependencyRecord_: () => true,
+    captureApprovedWbsWeightBaselineRevision_: () => { captured++; return { required: true, success: true, baseline: { Revision_Number: 3 } }; }
+  });
+  const unchanged = helper({}, 'P1', {}, project, 'test');
+  assert.equal(unchanged.success, true);
+  assert.equal(unchanged.unchanged, true);
+  assert.equal(captured, 0);
+
+  tables.ACTIVITIES = [{ Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 80 }];
+  const changed = helper({}, 'P1', {}, project, 'test');
+  assert.equal(changed.success, true);
+  assert.equal(captured, 1);
+
+  tables.BASELINES = [];
+  const initial = helper({}, 'P1', {}, project, 'test');
+  assert.equal(initial.success, true);
+  assert.equal(captured, 2);
+});
