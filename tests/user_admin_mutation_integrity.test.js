@@ -249,5 +249,6 @@ test('Frontend warns not to retry uncertain user-admin mutations and refreshes t
   }
   assert.match(html, /Do not retry yet/);
   assert.match(html, /Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs/);
+  assert.match(html, /Do not share the entered temporary password/);
 });
 
