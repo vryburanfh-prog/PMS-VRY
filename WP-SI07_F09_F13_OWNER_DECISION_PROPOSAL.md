@@ -1,6 +1,6 @@
 # WP-SI07 — F09–F13 Owner Disposition Proposal
 
-**Status:** Decision proposal only. No F09–F13 source implementation is authorized by this document.
+**Status:** Owner-approved on 2026-12-20. Source implementation and verification are recorded in the superseding implementation section at the end of this document.
 **Prepared:** 2026-12-20
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
