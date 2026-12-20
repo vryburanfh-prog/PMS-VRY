@@ -1,18 +1,16 @@
-> **LATEST HANDOFF — 2026-12-20:** WP-SI04 was formally closed with explicit owner approval at source-development level. Its operational limitations (Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/notifications/email and production acceptance) remain documented residual risks. The next active package is **WP-SI05 — Progress Logs, Reporting & Performance Reconciliation**; start with source audit and consumer mapping, not implementation. Use only `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost tools; no deployment or live operations.
+# PMS-VRY Session Handoff — Structural Integrity & Project Controls
 
-# PMS-VRY Session Handoff — WP-SI03 Scheduling & Integrated Project Controls
+> **LATEST HANDOFF — 2026-12-20:** WP-SI04 is formally closed at source-development level. WP-SI05 F01–F15 source remediation is complete and the exit-gate audit is prepared; **WP-SI05 awaits explicit owner closure approval**. Operational runtime/browser/live-data/identity/trigger/email/production checks remain residual risks. Continue only on `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost only; no merge, deployment or live operations.
 
+## Current checkpoint — WP-SI05 exit gate
 
-> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 are complete at source level; WP-UX01–06 remain closed/frozen; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — remains IN PROGRESS.** The approved seven-field progress schema/API increment is implemented at source level: schema v3, 28 application-owned tabs / 428 ordered headers, strict schema-v2→v3 restore preview mapping, method-specific Activity/Task measurement, evidence-backed approval, separate roll-up weights and baseline revision controls. Final consumer corrections SI03-G41–G43 now align Overview narratives, WBS print/export and custom Client Presentation scope with effective WBS progress. Latest tested application-source commits: Code.gs 3c75647ef96c; Database.gs 5a25338bdd5c; DatabaseSchema.gs 212073ed4418; ProgressMeasurement.gs fcc4ae900918; index.html 0da8d8eaa27e; Presentation.html 38e77139bed9. Latest pre-handoff branch checkpoint: dbae427eee4c9736476de0edfbc786a7bf49acac (2026-12-20T00:02:11Z); main 0f1439266b090af71eee4bc06fc8c67f4da7bce7; 1,878 ahead / 0 behind. All 11 relevant source regression suites are green, including WP-SI01 238/238, WP-SI02 129/129, WP-SI03 measurement 11/11, WBS Leaf 98/98 and WBS Consumer Parity 108/108; detailed run IDs are in the latest checkpoint below. These are dependency-free source/mock tests only. Live Sheets/Drive migration/restore, Apps Script runtime/browser/identity acceptance, deployment, merge, paid services, live trigger/email execution and destructive tests remain excluded. SI03 schedule semantics G01–G10 and G12–G17 and the formal exit gate remain open; WP-SI04 remains blocked.
-
-
-**Historical session date:** 2026-12-18  
-**Historical session scope:** WBS-LEAF-02 — Define Execution-Mode Contract  
-**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
-**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Starting HEAD:** `d856485ca9b9694b463192a8fa48fe645c7a2447`  
-**Main baseline:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
-**Starting comparison:** 327 ahead / 0 behind
+- Repository: `vryburanfh-prog/PMS-VRY`.
+- Branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Source/test checkpoint: `e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17`; current branch HEAD before this documentation refresh: `e9d40d4f776c1e8c632655ad8e29c31300883b4a`.
+- PR #109: Draft / Open / Unmerged. `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- WP-SI05: F01–F15 resolved/verified or explicitly bounded; ready for owner closure review, not yet closed.
+- Exit-gate artifact: `WP-SI05_EXIT_GATE_AUDIT.md`.
+- Next action: obtain explicit owner disposition on source-level closure while retaining all operational validation exclusions as residual risks. Do not begin another package until that decision is recorded.
 
 ## 1. Work completed
 
@@ -2314,3 +2312,8 @@ Green runs: Database Import Preflight 50579791026; Weekly Report Contract 505797
 WP-SI05 source remediation is complete and ready for owner closure review. F01–F15 have been resolved/verified or bounded; duplicate Project/Module/Week reports remain allowed with deterministic latest selection by immutable submission chronology and Report_ID tie-break (no hard-block policy approved). Current source/test head: e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17.
 
 Latest green runs: Weekly Report Contract 50580196458; WP-SI01 50580196362; WP-SI02 50580196192; Project Progress/Presentation Security 50580166010; Database Import Preflight 50580166053; Database Schema v5 50579771194; WP-SI03 50579771247; Weekly Report Mutation Recovery 50579771145. Residual limitations: no Apps Script runtime/browser acceptance, live Sheets/Drive validation, Google identity/role acceptance, production deployment or merge. PR #109 remains draft/open/unmerged.
+
+
+## 2026-12-20 — WP-SI05 exit-gate handoff
+
+The authoritative source-level exit assessment is complete. The application/test checkpoint `e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17` is followed only by documentation commits; all recorded relevant source/mock suites passed. The current documentation head at the start of this handoff refresh was `e9d40d4f776c1e8c632655ad8e29c31300883b4a`. No application source, tests, database headers, historical rows or live data were changed during this exit-gate documentation pass. Await owner approval before marking WP-SI05 closed.
