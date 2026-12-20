@@ -4228,8 +4228,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            alert((res && res.error) || 'The server did not confirm deletion. Refresh the registry and inspect the record before retrying.');
+          if (!res || res.success !== true || res.status !== 'DELETED' ||
+              String(res.recordId || '') !== String(recordId) ||
+              String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') ||
+              String(res.entityType || '') !== String(st.key)) {
+            alert('The server did not return a matching, typed deletion confirmation. Refresh the registry and inspect the record before retrying.');
+            openControlsRegistryModule(st.key);
             return;
           }
           openControlsRegistryModule(st.key);
@@ -5558,8 +5562,12 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (!confirm('Delete workload assignment ' + assignmentId + '? This will be recorded in Audit_Logs.')) return;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            alert((res && res.error) || 'The server did not confirm deletion of the workload assignment. Refresh the list and inspect the record before retrying.');
+          if (!res || res.success !== true || res.status !== 'DELETED' ||
+              String(res.recordId || '') !== String(assignmentId) ||
+              String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') ||
+              String(res.entityType || '') !== 'Team_Workload') {
+            alert('The server did not return a matching, typed deletion confirmation. Refresh the list and inspect the assignment before retrying.');
+            openTeamWorkloadModule();
             return;
           }
           openTeamWorkloadModule();
