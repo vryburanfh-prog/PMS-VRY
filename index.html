@@ -4409,6 +4409,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <label for="p8-log-evidence" class="block text-[11px] font-semibold text-slate-600 mb-1">Evidence Reference (document ID or URL)</label>
                   <input type="text" id="p8-log-evidence" placeholder="Optional file/document reference or evidence URL" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
+                <div class="sm:col-span-2 lg:col-span-3">
+                  <label for="p8-log-correction-of" class="block text-[11px] font-semibold text-slate-600 mb-1">Correction of Log ID (new logs only)</label>
+                  <input type="text" id="p8-log-correction-of" placeholder="Original Approved / Rejected Log_ID" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
                 <div class="flex items-end">
                 </div>
 
@@ -4586,13 +4590,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const scopeLabel = [l.Activity_ID, l.Main_WBS_ID, l.Sub_WBS_ID]
           .filter(Boolean).map(escapeHtmlSafe_).join(' / ') || '-';
         const viewBtn = `<button onclick="viewDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
-        const editBtn = st.permissions.progressEdit
+        const editBtn = st.permissions.progressEdit && status === 'Submitted'
           ? `<button onclick="editDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
           : '';
-        const approveBtns = (st.permissions.progressApprove && status !== 'Approved')
+        const approveBtns = (st.permissions.progressApprove && status === 'Submitted')
           ? `<button onclick="reviewDailyLog(${safeJsArg_(l.Log_ID)}, 'Approved')" class="text-emerald-700 hover:underline font-semibold">Approve</button>`
           : '';
-        const rejectBtn = (st.permissions.progressApprove && status !== 'Rejected')
+        const rejectBtn = (st.permissions.progressApprove && status === 'Submitted')
           ? `<button onclick="reviewDailyLog(${safeJsArg_(l.Log_ID)}, 'Rejected')" class="text-rose-600 hover:underline font-medium">Reject</button>`
           : '';
 
@@ -4645,6 +4649,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       }
       document.getElementById('p8-log-notes').value = log.Notes || '';
       document.getElementById('p8-log-evidence').value = log.Evidence_Reference || '';
+      document.getElementById('p8-log-correction-of').value = '';
       const selectedTask = (APP_STATE.phase8State.allActivities || APP_STATE.phase8State.activities || []).find(item => String(item.id) === String(log.Activity_ID || ''));
       const selectedActivity = (APP_STATE.phase8State.subWbs || []).find(item => String(item.id) === String(log.Sub_WBS_ID || ''));
       updateProgressLogMethodGuidance_(selectedTask ? selectedTask.measurementMethod : (selectedActivity ? selectedActivity.measurementMethod : ''));
@@ -4675,7 +4680,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Submitted_By: document.getElementById('p8-log-by').value,
         Approval_Status: document.getElementById('p8-log-status')?.value || 'Submitted',
         Notes: document.getElementById('p8-log-notes').value,
-        Evidence_Reference: document.getElementById('p8-log-evidence').value
+        Evidence_Reference: document.getElementById('p8-log-evidence').value,
+        Correction_Of_Log_ID: document.getElementById('p8-log-correction-of')?.value || ''
       };
       const btn = document.getElementById('btn-save-p8-log');
       if (btn.disabled) return;
