@@ -7687,6 +7687,11 @@ ${!displayedAlertCount
               'Dispatch ID: ' + res.dispatchId + '. Recipients: ' + (Number(res.recipientsCount) || 0) + '.');
             return;
           }
+          if (res.status === 'RECONCILED_NOT_SENT') {
+            sessionStorage.removeItem(requestKeyStore);
+            alert('Administrator reconciliation confirmed this prior attempt was not sent. No resend was made. A new click will create a new intentional request. Dispatch ID: ' + res.dispatchId);
+            return;
+          }
           alert('Dispatch is ' + String(res.status || 'UNKNOWN') +
             '. No second send was attempted. Review the dispatch ledger and reconcile before a new intentional request. Dispatch ID: ' + res.dispatchId);
         })
