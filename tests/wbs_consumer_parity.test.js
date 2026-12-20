@@ -433,3 +433,17 @@ test('technical roll-up projection uses the configured WBS weight basis instead 
   assert.equal(result.subWeightById.A2, 0);
   assert.equal(result.activityWeightById.T2, 30);
 });
+
+
+test('read-side planned progress is clamped to the same 0-to-100 range as persisted roll-up', () => {
+  const summarize = loadFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_', {});
+  const project = { Project_ID: 'P-PLAN' };
+  const modules = [{ Project_ID: 'P-PLAN', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' }];
+  const activities = [{ Project_ID: 'P-PLAN', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', Planned_Progress: 150, Actual_Progress: 50, Is_Archived: 'FALSE' }];
+  const tasks = [{ Project_ID: 'P-PLAN', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Planned_Progress: -20, Actual_Progress: 50, Is_Archived: 'FALSE' }];
+  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50 }, subProgressById: { A1: 50 }, activityWeightById: { T1: 50 }, activityProgressById: { T1: 50 }, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] };
+  const result = summarize(project, modules, activities, tasks, projection);
+  assert.equal(result.activities.A1.planned, 100);
+  assert.equal(result.modules.M1.planned, 50);
+  assert.equal(result.overallPlanned, 50);
+});
