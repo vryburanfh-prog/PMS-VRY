@@ -13,7 +13,7 @@
  * - The PMO digest dispatch ledger is lazy-created on first dispatch and included in schema validation, backup/restore, and Start Fresh preservation. The internal blank-template builder is present for regression testing,
  *   but the PMO Tools endpoint is gated while field/API contracts remain
  *   inconsistent. Read-only diagnostics do not mutate existing databases.
- * - Escalations, PMO_Snapshots, Client_Presentations, and PMO_Digest_Dispatches are lazy-created by
+ * - Escalations, Escalation_Project_Links, PMO_Snapshots, Client_Presentations, and PMO_Digest_Dispatches are lazy-created by
  *   application code and are optional in an existing database until used.
  * - Roles and Import_Export_History are workbook-only tabs with no confirmed
  *   application reader/writer/creation path; they remain excluded.
