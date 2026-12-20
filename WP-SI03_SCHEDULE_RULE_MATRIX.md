@@ -59,7 +59,7 @@
 | SI03-G05 | Working-day helper has no holiday calendar; no schedule writer currently uses it. | **Resolved by scope clarification:** current schedule calculations are calendar-day based. Do not describe them as working-day or holiday-aware. A project-specific working calendar is a future separately approved capability, not inferred from the helper. |
 | SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | **Resolved by consumer-purpose contract:** Gantt is a current timeline view and places bars using Actual → Forecast → Baseline fallback. Schedule Risk is a lookahead exception view: it emits forecast finish when present, otherwise a separately labeled baseline finish; populated actual finish suppresses the event. These are intentionally different, clearly labeled uses rather than a shared persisted forecast. Keep the distinction explicit and do not auto-write baseline dates into forecast fields. |
 | SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | **Resolved by capability boundary:** Schedule_Dependencies supports relationship storage, integrity checks and display, but no dependency-driven date propagation or CPM calculation is established. Task Is_Critical is a manually maintained flag, not a computed critical-path result. Retain the flag for user designation, but do not label the Gantt as a calculated Critical Path or CPM schedule. |
-| SI03-G08 | Schedule Risk date parser uses JavaScript Date parsing followed by local-date normalization. | Add timezone/date-only boundary cases after timezone rule is established. |
+| SI03-G08 | Schedule Risk date parser used JavaScript Date parsing followed by local-date normalization. | **Corrected at source level:** strict YYYY-MM-DD values are parsed as timezone-neutral calendar dates with UTC day arithmetic; Date/timestamp values are normalized through the configured Apps Script timezone. Invalid calendar dates return unavailable rather than rolling into another month. |
 | SI03-G09 | Task dependency normalization accepts finite decimal lag values, but dependency projection rejects non-integer lag values. | Confirmed write/read contract mismatch; resolve expected precision and range before changing either path. |
 | SI03-G10 | Schedule variance returns 0 when either date is missing or invalid. | Distinguish unavailable/invalid from true zero variance in consumers; confirm intended API contract. |
 
@@ -107,7 +107,7 @@ These findings are source-observed only. No live spreadsheet values or browser b
 
 | ID | Finding | Status |
 |---|---|---|
-| SI03-G14 | Project Overview uses Asia/Manila, Portfolio uses Session.getScriptTimeZone(), and Schedule Risk uses local Date construction for date-sensitive logic. | Confirmed source divergence; impact to verify |
+| SI03-G14 | Project Overview, Portfolio and Schedule Risk previously used different timezone authorities for date-sensitive logic. | **Corrected at source level:** Project Overview and Schedule Risk now use the configured Apps Script timezone; Portfolio already used it. Gantt parses date-only fields as local calendar dates and does not use them as timestamp instants. The configured Apps Script timezone is the backend business-date authority. |
 ## 10. Import/restore validation parity
 
 - The shared 28-tab preflight validates schedule date fields as strict YYYY-MM-DD calendar dates (or valid Date objects) for Projects, Module, Activity, Task, Project_Baselines, Milestones, Deliverables and Permits.
@@ -244,3 +244,15 @@ Source trace confirms the consumers serve different purposes:
 - Task `Is_Critical` is an editable boolean-like designation rendered by Gantt as a CP badge. It is not derived from a dependency network.
 - **Rule:** describe current capability as dependency-linked Gantt monitoring with manually designated critical Tasks. Do not claim CPM, calculated critical path, float, or automatic dependency scheduling.
 - No source behavior or schema changed. G07 is **Resolved by capability-boundary clarification**; G08–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 20. Date-only parsing and business timezone — G08/G14 (2026-12-20)
+
+- Schedule Risk date-only strings in strict `YYYY-MM-DD` format now parse to UTC-midnight calendar-day values, validated by round-trip year/month/day checks. This avoids local timezone shifts and rejects impossible dates such as 2026-02-29.
+- Sheet Date objects and timestamp-like values are normalized to `yyyy-MM-dd` using `Session.getScriptTimeZone()` before calendar-day arithmetic.
+- Schedule Risk's today/cutoff window now derives today's calendar date from the configured Apps Script timezone and uses UTC-day arithmetic for the lookahead window.
+- Project Overview's reporting-week current date now uses the configured Apps Script timezone rather than a hard-coded Asia/Manila timezone. Portfolio already used the configured script timezone.
+- Gantt date-only fields are parsed as local calendar dates for visual axis placement; Gantt tick labels use local date components (G11 correction). No browser-local timestamp is persisted.
+- Regression: WBS Consumer Parity run **50562408749** passed **111/111**; WP-SI01 Consolidated run **50562408829** passed **241/241**; tested checkout `01425690b7487e9f37d352ab9cde824d6b45b8f1`.
+- Verification is Node source/mock only; Apps Script runtime timezone and browser rendering remain Not Tested.
+- G08/G14 are **Corrected at source level and CI-verified**. G09–G10 and G12–G13, G15–G17 remain open; WP-SI03 remains In Progress.
