@@ -435,3 +435,57 @@ No additional defect is recorded from these four targeted traces. The checks are
 - Complete the remaining field-level payload, required/optional field, schema mapping, project/parent-reference, permission and failure-envelope reconciliation for the outstanding workflow groups.
 - Obtain owner dispositions for SI07-F06–F10 before any behavior-changing remediation. SI07-F02/F03 remain dependent on WP-FIN01 policy decisions.
 - Reconcile the resulting evidence into the WP-SI07 exit-gate assessment. WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**.
+
+
+## 2026-12-20 — Administration, PMO snapshots and escalation workflow trace
+
+**Scope:** Read-only comparison of User Administration status mutation, Role/Access Governance read, PMO snapshot read/capture, escalation read/upsert, and the live alert/schedule candidate promotion path. No application source, tests, workflow, schema, or live data was changed.
+
+### Confirmed aligned controls
+
+- **User status mutation:** `apiToggleUserStatus` is wrapped in the User Admin mutation lock. The backend returns `{success, user}` after updating the active flag, revoking sessions on deactivation, synchronizing trusted Administrator state, and writing the audit record. The frontend's success callback refreshes the bootstrap user list. This is functionally refresh-based confirmation, although it does not inspect the returned typed envelope before initiating refresh.
+- **Role/Access Governance:** The UI passes the active Project ID (or portfolio scope); the backend requires Projects view permission and returns role-permission and user-assignment detail only to an Administrator. Password/secret/token/hash-like fields are stripped from user rows before response. Non-admins receive no role or user assignment rows.
+- **Snapshot read:** The backend applies privileged-management role and Projects view checks, computes current metrics through the Phase 19 metric path, filters saved snapshots to the caller's visible Project scope, and caps the returned archive at 30 rows. The UI consumes the `current` and `snapshots` response.
+- **Escalation read:** The backend applies privileged-management and Projects view checks, validates composite source permissions, filters persisted escalations by visible Project scope, and builds candidates from alert-threshold and schedule-risk APIs. The UI consumes `escalations`, `candidates`, and count fields.
+- **Escalation save/resolve:** The UI sends the fields accepted by the backend and requires a successful refreshed escalation-list response before replacing the rendered list. The backend validates title and existing-record Project scope, preserves original creator/creation time on update, and attempts rollback if persistence or audit fails. A post-save refresh failure is explicitly distinguished as saved-and-audited; the caller is instructed not to retry.
+
+### SI07-F11 — PMO snapshot idempotency check and append are not one serialized operation
+
+**Severity:** Medium — duplicate snapshot risk under concurrent or retried requests.
+
+- `apiCapturePmoSnapshot` accepts an `Idempotency_Key` and checks whether the derived `SNP-REQ-...` identity already exists before appending.
+- The lookup, append, and audit are not enclosed in a snapshot mutation lock. Two concurrent requests using the same key can both observe no existing row and append the same Snapshot_ID.
+- The rollback path removes rows by Snapshot_ID, so a concurrent duplicate with the same identity could make rollback broader than the individual request that failed.
+- The no-key generated ID is timestamp plus a three-digit random suffix and is also not reserved within a serialized critical section.
+- The UI retains a pending request key until it receives a valid refreshed snapshot list, which is useful retry protection, but it cannot close the server-side race between idempotency lookup and persistence.
+
+**Required disposition:** Serialize the complete idempotency lookup, identity reservation, append and primary audit sequence; re-check the key inside the critical section; ensure rollback targets only the row written by that operation. Add deterministic same-key concurrency and retry tests. No change made.
+
+### SI07-F12 — Escalation upsert has no workflow-level mutation serialization
+
+**Severity:** Medium — duplicate identities and lost-update risk.
+
+- `apiUpsertEscalationItem` performs existing-ID lookup, Project ownership validation, identity generation, row append/update, and audit without a workflow-level lock.
+- Concurrent creates can generate colliding IDs or interleave lookup and append; concurrent updates can read the same prior row and overwrite each other's changes.
+- The catch path attempts to restore the previous row or remove a newly created row by matching Escalation_ID. Without serialization, rollback may interact with another request using the same identity.
+- The UI disables the Save button while its request is pending, but this only limits duplicate submissions from that one browser interaction; it does not serialize other users or sessions.
+
+**Required disposition:** Add a bounded escalation mutation wrapper around identity lookup/allocation, ownership validation, persistence, and audit; re-read the target inside the lock and make rollback operation-specific. Add concurrent create/update and audit-failure tests. No change made.
+
+### SI07-F13 — Cross-project resource-capacity candidate is promoted as one invalid Project scope
+
+**Severity:** Medium — incorrect scope propagation in the candidate-to-escalation process.
+
+- The resource-capacity alert aggregates an employee's active allocation across multiple Projects and emits `projectId` as a comma-separated list of Project IDs.
+- `apiGetEscalationsData` copies that value into a candidate's `projectId`.
+- The UI's `promoteCandidateToEscalation_` copies `cand.projectId` directly into the single `Project_ID` field, then submits it as the escalation target scope.
+- `apiUpsertEscalationItem` treats that value as one Project ID for role/permission checking and persistence. A comma-separated multi-Project value is not a valid single Project_ID and can therefore fail authorization or create a record with a noncanonical Project reference, depending on the caller's role and downstream validation.
+- The underlying alert is legitimately cross-project; the defect is the loss of its multi-project scope when promoted into a schema that stores one Project_ID.
+
+**Required disposition:** Define an explicit escalation scope model before remediation: either select one owning Project with the other affected Projects retained as structured related references, or support a true portfolio-level escalation with a separately validated scope field. Do not store a comma-separated list in Project_ID. Add candidate-promotion and scope/permission tests. No change made.
+
+### Current disposition
+
+- SI07-F11, F12 and F13 are source-level findings only; none is implemented or owner-approved for behavior-changing remediation.
+- F01/F04/F05 remain implemented under prior approval; F02/F03 remain dependent on WP-FIN01; F06–F13 await owner disposition.
+- WP-SI07 remains **IN PROGRESS**. WP-SI08 remains **DEFERRED / NOT STARTED**. Browser behavior, Apps Script runtime, live multi-user concurrency, live email/trigger execution, and live Sheets/Drive behavior remain outside this source-only audit.
