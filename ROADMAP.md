@@ -1930,3 +1930,8 @@ WP-SI05 source audit is expanded and first source-only security/workflow-clarity
 ## WP-SI05 lifecycle governance checkpoint — 2026-12-20
 
 Owner-approved Progress Log controls F02–F04 are implemented at source level: save API always writes Submitted; reviewed logs are immutable for every role; corrections are new logs linked through the existing Notes field; already-applied logs cannot be rejected. Focused lifecycle regression passed 7/7 (run 50573273129). Continue WP-SI05 with Weekly Report partial-failure recovery, submission provenance, reporting calendar, snapshot identity and retention. Keep the same branch and PR #109 Draft/open/unmerged; no schema migration, deployment, live operations or merge.
+
+
+## WP-SI05 regression confirmation — 2026-12-20
+
+Progress Log lifecycle controls F02–F04 are implemented, UI hardened against status/submitter overrides, and focused tests pass 8/8. Nine affected regression workflows passed on source head 7e4816c. Proceed to F05 Weekly Report partial-failure recovery and F06/F15 submission provenance, then resolve F07/F08/F13 policy items. WP-SI05 remains open. Same branch/PR #109; no merge, deployment, schema migration or live validation.
