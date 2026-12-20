@@ -3427,3 +3427,26 @@ SI04-F05 corrected zero-weight Module read-side reporting. Module-local progress
 4. Complete consumer-level checks for Overview, Gantt, Progress Log, Portfolio/Executive Dashboard, Client Presentation, reports and exports.
 5. Complete baseline/method/weight change governance and EVM capability-label review; then run the available zero-cost regression workflows and prepare the WP-SI04 exit-gate audit.
 
+
+
+## Session handoff — WP-SI04 SI04-F07 (2026-12-20)
+
+**Source commit:** `c50d71e28669735000eee113470bd0a177bbc203`  
+**Regression commit:** `26f10145c9e523f47745a1ba672451232b80d7b5`
+
+### Completed
+- Aligned read-side rounding of Task-bearing Activity planned/actual progress with persisted roll-up: two-decimal Activity precision is now applied before Module-local and Project-level aggregation.
+- Added a rounding-boundary regression using MANUAL_PERCENT Task values of 0.009%.
+- Executed actual current-branch ProgressMeasurement.gs and Database.gs helper source in isolated V8; Activity, Module and Project results were all 0.01% actual/planned.
+- Syntax compilation passed for ProgressMeasurement.gs and tests/wbs_consumer_parity.test.js.
+
+### Verification limitations
+- GitHub Actions exact-commit run and combined status are still unavailable/empty; full Node regression suite is pending and not claimed passed.
+- Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain not tested.
+- No merge, deployment, live data mutation, paid service or destructive test.
+
+### Next actions
+1. Audit empty-scope and zero-denominator states, including unavailable vs stored zero behavior across persisted and read-side consumers.
+2. Verify archived, duplicate-ID and malformed hierarchy handling, including all relevant consumers.
+3. Complete historical Progress Log / Weekly Report snapshot semantics and consumer parity.
+4. Finish baseline/method/weight change governance and EVM labeling audit, then prepare SI04 exit-gate evidence.
