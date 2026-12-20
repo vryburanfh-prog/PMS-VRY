@@ -201,6 +201,21 @@ test('Overview and Gantt UI consume the same effective progress, weights and orp
 });
 
 
+test('Project Overview weekly narrative uses effective Module WBS progress', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(overview, /const moduleSummary = progressSummary\.modules\[id\] \|\| null/);
+  assert.match(overview, /Actual_Progress: effectiveActual/);
+  assert.match(overview, /Planned_Progress: effectivePlanned/);
+  assert.match(overview, /Earned_Weight: mainAssignedShare\(w\) \* effectiveActual \/ 100/);
+});
+
+test('WBS hierarchy print/export consumes effective Module, Activity and Task progress', () => {
+  const exportBody = extractFunction(html, 'exportHierarchicalWbsTree_');
+  assert.match(exportBody, /m\.Effective_Actual_Progress \?\? m\.Actual_Progress/);
+  assert.match(exportBody, /sub\.Effective_Actual_Progress \?\? sub\.Actual_Progress/);
+  assert.match(exportBody, /a\.Effective_Actual_Progress \?\? a\.Actual_Progress/);
+});
+
 test('Overview and Gantt renderer functions remain valid JavaScript', () => {
   for (const name of ['renderProjectOverview_', 'getOverviewWeightedRows_', 'renderInteractiveGantt', 'buildActivityGanttRow']) {
     assert.doesNotThrow(() => new vm.Script(extractFunction(html, name), { filename: name + '.js' }));
