@@ -2270,3 +2270,22 @@ F02–F04 are implemented per owner approval: save API always forces Submitted; 
 ## WP-SI05 continuation — 2026-12-20
 
 F02–F05 implemented at source level. Progress Log lifecycle suite 8/8 (run 50574126751); Weekly Report mutation recovery suite 6/6 (run 50574126725). Weekly Report API save/delete share a script lock; partial failures re-read state and attempt a secondary reconciliation audit, preserving the original error; delete invalidates cache; no speculative retry or restore. Weekly Report Contract 50573958996, SI01 50573959000 and SI02 50573958986 passed on head bef9205. Next focus F06/F15 immutable original submitter/submission date and update chronology, then F07 retention and F08/F13 reporting calendar/snapshot provenance/duplicate identity. Lock covers only these API endpoints, not manual edits/external integrations; secondary audit is best effort. No schema migration, live operation, deployment, paid service or merge. WP-SI05 remains open.
+
+
+## Latest owner-directed continuation — 2026-12-20
+
+Continue **WP-SI07 — Frontend–API–Process Flow Alignment Audit** first. The programme owner explicitly reassigned the original WP-SI07 scope to **WP-SI08**, deferred unchanged and not started. This is a superseding scope decision over older text stating that the fixed programme ended at WP-SI06 or that no WP-SI07 should be introduced. Do not revive the older restriction.
+
+Read WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md first. Continue on branch pms-modernization/workspace-actions-and-compact-forms and PR #109 (Draft/Open/Unmerged); do not create a branch, merge or deploy.
+
+Audit baseline: ebb092de9b8c2072eacdb6360b1acc110e2024b3. Initial inventory found 69 unique allowlisted dashboard API methods with matching server definitions and recorded SI07-F01 through F05. The audit remains IN PROGRESS until the request/response, permission, schema and process matrix is complete and each finding has an owner disposition. Do not change application source or behavior without separate approval.
+
+Keep these boundaries:
+- WP-SI08 remains deferred. Do not invent or revise its original scope; carry it forward intact from the prior owner-approved scope record when authorized.
+- WP-FIN01 Workstream B remains separate; do not decide or implement currency/EVM policies inside SI07.
+- Preserve the schema-v5 fail-closed Finance/Procurement write gate.
+- No live Sheets/Drive, account/role, restore, deployment, merge, paid service, trigger/email or destructive operation.
+- Report source/mock evidence only; never imply Apps Script runtime, browser or production acceptance.
+- Tie all tests to exact tested commit SHAs and retain operational residual risks.
+
+The next audit pass should complete form payload-to-server signature/validation maps for the remaining domains, compare API outputs with screen fields and report consumers, verify permission-dependent screen paths, and reconcile every finding with prior closed packages before proposing bounded corrections.
