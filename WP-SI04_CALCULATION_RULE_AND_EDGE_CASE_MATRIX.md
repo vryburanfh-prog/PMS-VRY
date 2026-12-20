@@ -22,6 +22,7 @@
 | R14 | Direct Module Task | Read-side projection and persisted roll-up must use effective Task progress, including explicit measurement methods. | **Corrected in source; regression added; CI pending.** |
 | R15 | Technical roll-up basis | When TECHNICAL_WBS_WEIGHT is selected, every sibling numerator and denominator must use WBS_Weight / Activity_Weight, not legacy quantity/duration fallbacks; zero weight is valid when the peer group has a positive denominator. | **Corrected in source; regression added; CI pending.** |
 | R16 | Planned progress bounds | Planned_Progress must remain 0–100. Persisted recalculation clamps values; read-side summary previously used raw values, and three WBS save APIs did not range-check explicitly submitted values. | **Corrected in source; regression added; CI pending.** |
+| R17 | Status vs measured progress | Legacy Completed/0% Tasks promote to 100%; explicit methods use their validated measured result, not Status alone. Cancelled children are excluded from parent status derivation but remain in weighted progress unless scope/weights are formally revised. | **Existing behavior documented; governance decision required before any cancellation-weight rule change.** |
 
 ## SI04-F01 — direct Module-to-Task mismatch
 
@@ -56,3 +57,16 @@ Correction:
 - Added regressions for input bounds and read-side summary parity.
 
 CI has not yet run/returned for these changes. Do not claim the tests passed until exact-checkout workflow evidence is available. No schema or live data change.
+
+
+## SI04-F04 — status and measurement semantics
+
+Source review confirms the following behavior:
+
+- **Legacy compatibility:** a Task with no explicit measurement method and Status `Completed` but raw Actual_Progress 0 is treated as 100% by the legacy helper. This preserves historical behavior.
+- **Explicit measurement methods:** QUANTITY, MANUAL_PERCENT and MILESTONE_BINARY derive effective progress from their method-specific validated evidence/value. Status `Completed` does not independently override an explicit measurement result.
+- **Binary milestone:** 100% requires an Approved Progress_Updates record for the same Project and Task, with evidence/notes and Reported_Progress_Pct=100. Pending/unapproved evidence does not earn 100%.
+- **Parent status:** Completed/Closed children can yield parent Completed; Cancelled children are ignored when deriving the parent status; On Hold is retained where no active child is In Progress/completed; empty parents preserve On Hold/Cancelled/Closed and otherwise return Not Started.
+- **Important scope-control boundary:** Cancelled children are still present in weighted progress calculations and their assigned weight is not automatically redistributed. This avoids silently changing the approved project scope/denominator. If cancelled scope should be removed, that must be handled as an approved scope/weight revision and baseline change—not as an implicit calculation side effect.
+
+A regression now covers legacy Completed/0%, QUANTITY-derived progress, MANUAL_PERCENT, and MILESTONE_BINARY with and without approved evidence. No production code change was made for F04 because the inspected behavior is internally intentional and existing tests already codify parent status semantics. CI execution remains pending/not claimed.
