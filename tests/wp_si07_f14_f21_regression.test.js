@@ -39,6 +39,7 @@ test('F14: digest trigger status counts only the configured UID and exposes stal
   const getStatus = loadFunction(code, 'apiGetDigestTriggerStatus', {
     assertPrivilegedManagementRole_: () => ({}),
     assertPermission_: () => ({ isGlobalViewer: true, assignedProjectIds: [] }),
+    isPhase17Admin_: () => true,
     safePhase11Records_: () => [],
     resolvePhase11TabName_: () => 'Projects',
     getSafeProjectTriggers_: () => [
