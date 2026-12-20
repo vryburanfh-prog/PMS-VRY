@@ -322,3 +322,17 @@ test('F39: WBS/Schedule and Gantt use the same archive flag helper for hierarchy
   assert.equal((gantt.match(/!isTruthySheetFlag_\(r\.Is_Archived\)/g) || []).length, 3);
   assert.equal((schedule.match(/!isTruthySheetFlag_\(r\.Is_Archived\)/g) || []).length, 3);
 });
+
+test('F40: Progress, Team Workload, Controls Registry and Procurement read models share archive semantics', () => {
+  const expected = {
+    apiGetProgressAndWeeklyReports: 3,
+    apiGetTeamWorkloadData: 2,
+    apiGetProjectControlRegistry: 2,
+    apiGetProcurementFinancialData: 1
+  };
+  Object.entries(expected).forEach(([name, count]) => {
+    const body = extractFunction(code, name);
+    assert.equal((body.match(/!isTruthySheetFlag_\([msa]\.Is_Archived\)/g) || []).length, count, name);
+    assert.doesNotMatch(body, /String\([msa]\.Is_Archived \|\| ''\)\.toUpperCase\(\) !== 'TRUE'/, name);
+  });
+});
