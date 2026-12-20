@@ -1,6 +1,6 @@
 # WP-SI07 — Finding Disposition Register
 
-**Status:** F06/F07 implemented with source CI evidence; F08 policy approved and ledger design awaiting storage approval; F09–F13 owner disposition pending; F02–F03 remain governed by WP-FIN01  
+**Status:** F06–F08 implemented with source/mock CI evidence; F09–F13 owner disposition pending; F02–F03 remain governed by WP-FIN01  
 **As of:** 2026-12-20  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
@@ -23,7 +23,7 @@ No source code, tests, schema, permissions, live data, workflow, trigger, or pro
 | F05 — Inconsistent positive success-envelope checks across mutation forms | Low | Implemented under prior approval; retain regression evidence | Keep requiring positive success and expected identity/record before presenting confirmed success. Compound operations must show each independently confirmed outcome. |
 | F06 — Manual digest dispatch response mismatch | Medium | Implemented; source/mock CI passed | UI now requires `success === true`, `status === 'SENT'`, and nonblank `dispatchId`; shows dispatch identity and recipient count; uncertain outcomes require verify-before-retry. Exact-head workflow passed 19/19 tests. Runtime/browser/email acceptance remains outstanding. |
 | F07 — Digest preview differs from actual dispatch content | Medium | Implemented; source/mock CI passed | Preview is read-only; effective bounded preview options are returned and reused by manual dispatch, which rebuilds server-side. Scheduled dispatch retains independent saved/default policy. Exact-head workflow passed 19/19 tests. Runtime/browser/email acceptance remains outstanding. |
-| F08 — Digest dispatch lacks serialization/idempotency guard | Medium | Policy approved; design prepared; storage approval pending | At-most-once attempt per unique manual intent or deterministic scheduled occurrence. See `WP-SI07_F08_DIGEST_DISPATCH_LEDGER_DESIGN.md`. Exact ordered headers, 15-minute stale review threshold, 13-month minimum retention, fingerprint/access controls and reconciliation process require approval before implementation. |
+| F08 — Digest dispatch lacks serialization/idempotency guard | Medium | Implemented; exact-head source/mock CI passed | Durable `PMO_Digest_Dispatches` ledger; manual request UUID and deterministic scheduled occurrence key; lock-protected reservation/state transitions; mail call outside lock; duplicate keys never resend; stale PENDING becomes UNKNOWN after 15 minutes; Administrator-only review/reconciliation; SHA-256 recipient fingerprint; 13-month minimum retention with no automatic deletion. API Dispatcher CI passed 28/28 and WP-SI02 source integrity passed 173/173 on source/test head `e4a9140`. Live email/trigger/runtime/concurrency acceptance remains outstanding. |
 | F09 — Delete callbacks accept generic success without matching identity | Low–Medium | Awaiting owner disposition | Standardize typed delete outcomes with deleted identity, Project scope and explicit operation outcome where knowable. Preserve module-specific compensation/partial-failure behavior; never blindly retry uncertain deletes. |
 | F10 — Project Controls and Team Workload lack full mutation serialization | Medium | Awaiting owner disposition | Approve a bounded workflow-level lock around lookup, ID reservation, validation, persistence and primary audit, with re-entrant lower-level helpers and operation-specific rollback. Add deterministic concurrency/ID-allocation tests. |
 | F11 — PMO snapshot idempotency check and append are not serialized | Medium | Awaiting owner disposition | Approve serialization of idempotency lookup, identity reservation, append and primary audit; re-check inside the critical section and restrict rollback to the row created by that operation. |
@@ -38,7 +38,7 @@ The owner-approved policy is being implemented in stages. No manual email or sch
 
 - **F06:** Implemented against the existing backend `SENT + dispatchId` contract; source/mock CI passed.
 - **F07:** Implemented with read-only preview and validated option parity for manual dispatch; source/mock CI passed.
-- **F08:** At-most-once/uncertain-outcome policy approved. Separate ledger design prepared; storage and reconciliation details await approval before implementation.
+- **F08:** At-most-once/uncertain-outcome policy and storage design approved; ledger/schema/manual/scheduled source implementation and regression tests are complete at source level.
 
 ### Group B — Mutation integrity and deletion outcomes (F09–F12)
 
@@ -59,7 +59,7 @@ Do not implement these as WP-SI07 fixes until WP-FIN01 has established the finan
 
 ## 4. Recommended implementation order after decisions
 
-1. Complete F08 ledger storage/reconciliation approval and implementation; F06/F07 source changes are implemented and regression-tested.
+1. F06–F08 source implementation is complete; retain operational validation as an explicit residual-risk gate.
 2. Resolve F13's canonical scope model before changing escalation persistence or candidate promotion.
 3. Approve and implement F09–F12 as a coordinated mutation-integrity package, with shared lock conventions and failure-stage tests.
 4. Consume WP-FIN01 decisions for F02–F03.
@@ -71,13 +71,13 @@ This is a sequencing recommendation only; it does not authorize implementation o
 
 - F01/F04/F05 are recorded as implemented under prior approval. Their historical test evidence must be checked against the exact current source/test commit before being treated as final WP-SI07 exit evidence.
 - F02/F03 are cross-workstream dependencies, not defects to independently redesign in WP-SI07.
-- F06/F07 are implemented and have exact-head source/mock CI evidence; browser/runtime/email acceptance remains outstanding. F08 policy is approved but ledger storage/implementation is pending. F09–F13 still await owner disposition. No claim is made that the identified race conditions or uncertain outcomes have occurred in production.
+- F06–F08 are implemented and have exact-head source/mock CI evidence; browser/runtime/email/trigger/concurrency acceptance remains outstanding. F09–F13 still await owner disposition. No claim is made that the identified race conditions or uncertain outcomes have occurred in production.
 - Static source review does not prove Apps Script runtime behavior, real multi-user concurrency, browser interaction/accessibility/responsive behavior, live Google Sheets/Drive behavior, identity/role behavior, email delivery, trigger execution, or production acceptance.
 - The programme's zero-cost constraint remains in force. No paid service, billing change, merge, deployment, or live operational action is authorized.
 
 ## 6. Work package status
 
-**WP-SI07: IN PROGRESS.** F06/F07 are implemented and source/mock CI passed; F08 ledger design is prepared but storage approval and implementation remain; F09–F13 owner dispositions, WP-FIN01 dependencies, exact-head regressions and dormant API lifecycle decisions remain outstanding.
+**WP-SI07: IN PROGRESS.** F06–F08 are implemented and source/mock CI passed; F09–F13 owner dispositions, WP-FIN01 dependencies, exact-head regressions and dormant API lifecycle decisions remain outstanding.
 
 **WP-SI08: DEFERRED / NOT STARTED.** Its original scope remains unchanged and is not part of this work.
 
@@ -113,3 +113,25 @@ The owner approved the F06–F08 policy package.
 - Current branch head after documentation: `a803f958dc1e9f4ced1fb46694adabf798d70843`.
 
 F06/F07 remain subject to excluded live runtime/browser/email validation. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## 2026-12-20 — Owner-approved F08 storage design and source implementation
+
+The owner approved the complete F08 storage design, including the application-owned ledger tab and ordered 19-column schema, 15-minute stale-PENDING review threshold, 13-month minimum retention, recipient fingerprint, Administrator-only access, and evidence-backed reconciliation.
+
+Implemented on `pms-modernization/workspace-actions-and-compact-forms`:
+
+- Added lazy-created `PMO_Digest_Dispatches` to schema version 6 (29 application-owned tabs / 454 ordered headers). The ledger is created only when a manual or scheduled dispatch reserves a key; preview and read-only ledger checks do not create it.
+- Manual dispatch now requires a secure client-generated UUID retained across uncertain outcomes. A confirmed SENT/ALREADY_SENT response clears the key; a reconciled-not-sent outcome permits a subsequent deliberate click to create a new key.
+- Scheduled dispatch uses the installed trigger UID plus documented clock-event calendar/timezone fields to form a deterministic occurrence identity. Missing required fields fail closed.
+- Reservation and state transitions are protected by a bounded script lock; the email call runs outside the lock. Duplicate keys, mismatched request attributes, UNKNOWN, PENDING, SENT and reconciled states never cause an automatic second send.
+- Administrator-only ledger read and reconciliation APIs are in the secured dispatcher allowlist. Reconciliation requires a reason and evidence reference and writes a governance audit event.
+- The ledger is included in schema validation, full backup/restore preflight and Start Fresh preservation. Restore requires the ledger tab in both source and destination; a source without the ledger is blocked rather than silently losing dispatch history. No automatic retention deletion is performed.
+- Recipient count and SHA-256 fingerprint are stored; raw recipient addresses and digest body are not stored in the ledger.
+
+Verification:
+- [API Dispatcher Contract Regression — 28 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260692), source/test head `e4a9140086735b9fd13b448ea2726326c168bff9`.
+- [WP-SI02 Source Integrity Regression — 173 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260710), same source/test head.
+- Database Schema Regression and WP-SI01 Consolidated Source Regression passed on the preceding schema-v6 verification head; the schema contract was not changed after those runs.
+
+These are Node.js source/mock regression results only. No Apps Script runtime, live spreadsheet, browser, email delivery, installed trigger, or real multi-user concurrency test was performed. WP-SI07 remains IN PROGRESS; F09–F13, WP-FIN01 dependencies, exact-head remaining regression evidence and dormant API lifecycle decisions remain open. WP-SI08 remains DEFERRED / NOT STARTED.

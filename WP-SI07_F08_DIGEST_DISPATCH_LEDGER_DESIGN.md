@@ -1,6 +1,6 @@
 # WP-SI07 F08 — PMO Digest Dispatch Ledger Design
 
-**Status:** Owner-approved design — source implementation in progress  
+**Status:** Owner-approved design — source implementation complete; Node.js source/mock CI passed; operational validation outstanding  
 **Work package:** WP-SI07 — Frontend/API/Process-Flow Alignment  
 **Related finding:** SI07-F08 — PMO digest dispatch lacks source-level serialization/idempotency guard  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
@@ -30,7 +30,7 @@ No database tab, schema header, script property, trigger, email recipient, or li
 
 Propose one lazy-created application-owned tab: `PMO_Digest_Dispatches`.
 
-Add it to the canonical schema inventory as an optional lazy-created application tab, with an ordered header contract. It must not be created implicitly by ordinary preview or dispatch reads. A controlled schema migration/initialization routine must create it under a script lock, verify the exact header contract, and fail closed on unexpected header drift.
+Add it to the canonical schema inventory as an optional lazy-created application tab, with an ordered header contract. It must not be created implicitly by ordinary preview or dispatch reads. The implementation lazy-creates the tab on the first dispatch reservation under the script lock, verifies the exact ordered header contract, and fails closed on unexpected header drift. Preview and read-only ledger checks do not create the tab.
 
 ### 3.2 Proposed ordered headers
 
@@ -40,7 +40,7 @@ Add it to the canonical schema inventory as an optional lazy-created application
 | `Dispatch_ID` | Server-generated stable dispatch identifier |
 | `Dispatch_Type` | `MANUAL` or `SCHEDULED` |
 | `Project_ID` | Single project scope or explicit `PORTFOLIO` |
-| `Status` | `PENDING`, `SENT`, `UNKNOWN`, `REJECTED`, `RECONCILED_SENT`, `RECONCILED_NOT_SENT` |
+| `Status` | `PENDING`, `SENT`, `UNKNOWN`, `RECONCILED_SENT`, `RECONCILED_NOT_SENT`; known validation failures are rejected before reservation and do not create ledger rows |
 | `Recipients_Count` | Validated number of recipients |
 | `Recipients_Fingerprint` | SHA-256 fingerprint of normalized recipient list; do not store raw email addresses in this ledger |
 | `Subject` | Bounded subject used for the attempt |
@@ -111,7 +111,7 @@ Propose a configurable initial stale threshold of **15 minutes** for review clas
 
 ## 8. Retention, privacy and access
 
-- Restrict ledger reads and reconciliation to authorized privileged management roles; do not expose raw sheet data to ordinary project users.
+- Restrict ledger reads and reconciliation to authenticated Administrators via `assertAdministrator_` and the secured API dispatcher; do not expose raw sheet data to ordinary project users.
 - Store recipient count and a one-way fingerprint, not raw recipient email addresses.
 - Do not store digest body, credentials, tokens, or unredacted service exceptions.
 - Retain dispatch state for at least 13 months to cover annual audit and scheduled reporting cycles; archive/delete only through a separately approved retention process with an audit trail.
@@ -149,11 +149,26 @@ Before implementation, owner must approve:
 
 ## 11. Current implementation boundary
 
-F06 and F07 source changes are implemented on the active PR branch and their Node.js source/mock regression workflow passed 19/19 tests on the exact head that triggered CI. This does not prove Apps Script runtime behavior, live email delivery, trigger execution, browser interaction, or real multi-user concurrency.
+F06–F08 source changes are implemented on the active PR branch. The API Dispatcher source/mock regression workflow passed 28/28 tests and WP-SI02 passed 173/173 on source/test head `e4a9140086735b9fd13b448ea2726326c168bff9`. This does not prove Apps Script runtime behavior, live email delivery, trigger execution, browser interaction, or real multi-user concurrency.
 
-F08 source implementation is in progress on the approved development branch. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
+F08 source implementation is complete on the approved development branch. Schema-v6 and WP-SI01 regression workflows also passed on the preceding schema verification head. Apps Script runtime, live spreadsheet, browser, email, installed trigger and real concurrency acceptance remain outstanding. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
 
 
 ## 12. Implementation note — Apps Script clock events
 
 Google documents `year`, `month`, `day-of-month`, `hour`, `minute`, `second`, `timezone`, `week-of-year`, and `triggerUid` on time-driven event objects; it does not document a single `scheduledTime` property. The implementation composes a deterministic local occurrence key from documented calendar/timezone fields and the trigger UID. Missing required fields fail closed. See [Google Apps Script Event Objects](https://developers.google.com/apps-script/guides/triggers/events#time-driven_events).
+
+
+## 13. Implementation verification — 2026-12-20
+
+The owner approved the complete storage and reconciliation design. The implementation now uses the approved 19-column `PMO_Digest_Dispatches` tab in schema version 6. It is created lazily during the first reservation under a script lock, not by preview or ledger reads.
+
+The manual path requires a secure browser UUID retained across uncertain outcomes. The scheduled path uses the installed trigger UID and documented time-driven calendar/timezone fields to derive a deterministic occurrence key. Reservation and state changes are serialized; the mail call occurs outside the lock. Duplicate keys never resend. Stale `PENDING` records are promoted to `UNKNOWN` after 15 minutes when the ledger is reviewed or the key is retried. Administrator-only APIs support evidence-backed reconciliation. The ledger is included in backup/restore preflight and preserved by Start Fresh; restores block if the ledger is missing.
+
+The 13-month minimum is protected by retaining records without automatic deletion until a separate archival/deletion process is approved. The ledger stores recipient count and SHA-256 fingerprint, not raw addresses or digest body.
+
+Exact-head Node.js source/mock CI:
+- API Dispatcher Contract Regression: 28 passed, 0 failed — [run 50618260692](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260692).
+- WP-SI02 Source Integrity Regression: 173 passed, 0 failed — [run 50618260710](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260710).
+
+No live spreadsheet, Apps Script runtime, browser, email, installed trigger, or real concurrent-user acceptance was performed. This confirms source-level implementation only, not exactly-once delivery or operational acceptance.
