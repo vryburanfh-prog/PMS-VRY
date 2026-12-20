@@ -3371,3 +3371,8 @@ Closure evidence: `WP-SI03_EXIT_GATE_AUDIT.md`; roadmap: `ROADMAP.md`.
 ## 2026-12-20 — WP-SI04 kickoff: Progress Measurement & Calculation Governance
 
 WP-SI04 is now **IN PROGRESS** following owner-approved conditional closure of WP-SI03. The kickoff audit is recorded in WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md. The first source inspection confirms pure calculation/validation helpers in ProgressMeasurement.gs, but the full calculation call graph, roll-up edge cases and cross-consumer parity remain to be audited. No application source or schema change was made in this kickoff. Next: complete the calculation source-of-truth and consumer matrix, then add deterministic tests only for demonstrated gaps. Same branch, zero-cost and no-live-operation controls remain in force.
+
+
+## 2026-12-20 — WP-SI04 first calculation parity correction
+
+The source-of-truth map identified two distinct calculation paths: shared read-side projection/summary and persisted recalculateProjectProgressEngine_. SI04-F01 found that direct Module-to-Task records used raw Actual_Progress in the persisted engine, while the read-side projection used effective Task progress. Database.gs now routes direct Module Tasks through getEffectiveTaskActualProgress_ in both manual and technical weighting branches. A deterministic regression was added for explicit quantity measurement under both bases. The test has not yet been confirmed by CI; status remains **PENDING — NOT CLAIMED PASS**. See WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md and WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md. No schema or live data change.
