@@ -2282,3 +2282,10 @@ F02–F05 source remediation implemented. Progress Log governance suite 8/8 pass
 ## WP-SI05 continuation — ISO 8601 reporting calendar
 
 Owner approved `YYYY-Www` ISO 8601 week identifiers and exact Monday–Sunday reporting periods for new Weekly Report saves. Server-side validation and focused regression cases have been added on the existing branch. Historical records remain unchanged and readable through the legacy path. Duplicate Project/Module/Week blocking remains undecided and was not added. Next verify exact-head CI, then inspect restore/import preflight for compatible validation without rewriting legacy rows. No live Sheet operation, deployment or merge.
+
+
+## WP-SI05 ISO calendar controls — verified
+
+Implemented strict ISO 8601 validation for new Weekly Report saves and restore preflight. Legacy non-ISO historical report periods remain importable with a warning, without rewriting source rows. The UI now shows `YYYY-Www` and Monday–Sunday examples. Duplicate Project/Module/Week prevention is not yet a policy decision.
+
+Green source/mock runs: Weekly Report Contract 15/15 (50577815423), Mutation Recovery 11/11 (50577815241), Progress Log Lifecycle 8/8 (50577815242), Database Import Preflight 20/20 (50577750105), WP-SI02 164/164 (50577750109), WP-SI01 281/281 (50577750176). Next: continue the remaining WP-SI05 snapshot-provenance and consumer-parity work. No live Sheets/Drive changes, runtime/browser acceptance, deployment or merge.
