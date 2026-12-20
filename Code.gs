@@ -521,7 +521,7 @@ function apiGetProjectOverviewData(projectId) {
     .map(normalizeWeeklyReportRecord_);
   // Current reporting week is based on the ISO-8601 calendar week in Philippine time,
   // not on whichever reporting week happens to have the latest submitted report.
-  const currentLocalDate = Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd');
+  const currentLocalDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Manila', 'yyyy-MM-dd');
   const getIsoWeekInfo_ = function (dateText) {
     const m = String(dateText || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return null;
@@ -6701,14 +6701,32 @@ function safePhase15Rows_(sheetName) {
 
 function parsePhase15Date_(val) {
   if (!val) return null;
+  const timeZone = Session.getScriptTimeZone() || 'UTC';
+  let dateText = '';
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+    dateText = Utilities.formatDate(val, timeZone, 'yyyy-MM-dd');
+  } else {
+    const str = String(val).trim();
+    if (!str) return null;
+    const dateOnly = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) {
+      const year = Number(dateOnly[1]), month = Number(dateOnly[2]), day = Number(dateOnly[3]);
+      const epoch = Date.UTC(year, month - 1, day);
+      const check = new Date(epoch);
+      if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+      return new Date(epoch);
+    }
+    const parsed = new Date(str);
+    if (isNaN(parsed.getTime())) return null;
+    dateText = Utilities.formatDate(parsed, timeZone, 'yyyy-MM-dd');
   }
-  const str = String(val).trim();
-  if (!str) return null;
-  const d = new Date(str);
-  if (isNaN(d.getTime())) return null;
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const match = dateText.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const epoch = Date.UTC(year, month - 1, day);
+  const check = new Date(epoch);
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+  return new Date(epoch);
 }
 
 
@@ -6744,7 +6762,9 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   });
 
   const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const businessTimeZone = Session.getScriptTimeZone() || 'UTC';
+  const todayText = Utilities.formatDate(now, businessTimeZone, 'yyyy-MM-dd');
+  const today = parsePhase15Date_(todayText);
   const cutoff = new Date(today.getTime() + lookaheadDays * 86400000);
 
   const sources = [
