@@ -72,12 +72,16 @@ test('All Users Admin multi-tab mutation entry points acquire the shared script 
   for (const [wrapperName, lockedName, expectedArgs] of wrappers) {
     let lockCount = 0, args = null;
     const wrapper = loadFunction(wrapperName, {
+      createUserAdminMutationContext_: operation => ({ operation }),
+      userAdminMutationFailureResult_: (mutation, error) => { throw error; },
       withUserAdminMutationLock_: callback => { lockCount++; return callback(); },
       [lockedName]: (...values) => { args = values; return 'locked-result'; }
     });
     assert.equal(wrapper(...expectedArgs), 'locked-result');
     assert.equal(lockCount, 1, wrapperName + ' must use shared lock');
-    assert.deepEqual(args, expectedArgs);
+    assert.deepEqual(args.slice(0, expectedArgs.length), expectedArgs);
+    assert.equal(args.length, expectedArgs.length + 1);
+    assert.ok(args[args.length - 1].operation);
   }
 });
 

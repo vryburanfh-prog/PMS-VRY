@@ -235,6 +235,7 @@ function apiCreateUser(userPayload) {
 
 function apiCreateUserLocked_(userPayload, mutation) {
   const ctx = assertPermission_('Users_Admin', 'create', null);
+  mutation = mutation || createUserAdminMutationContext_('CREATE_USER', '');
   mutation.actorContext = ctx;
   userPayload = userPayload || {};
 
@@ -313,6 +314,7 @@ function apiUpdateUser(userId, payload) {
 
 function apiUpdateUserLocked_(userId, payload, mutation) {
   const ctx = assertAdministrator_();
+  mutation = mutation || createUserAdminMutationContext_('UPDATE_USER', userId);
   mutation.actorContext = ctx;
   runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
   if (!userId) throw new Error('User_ID is required.');
@@ -370,6 +372,7 @@ function apiAdminResetPassword(userId, newPassword) {
 
 function apiAdminResetPasswordLocked_(userId, newPassword, mutation) {
   const ctx = assertAdministrator_();
+  mutation = mutation || createUserAdminMutationContext_('RESET_PASSWORD', userId);
   mutation.actorContext = ctx;
   const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!user) throw new Error('User not found.');
@@ -398,6 +401,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
 
 function apiAdminDeleteUserLocked_(userId, confirmationText, mutation) {
   const ctx = assertAdministrator_();
+  mutation = mutation || createUserAdminMutationContext_('DELETE_USER', userId);
   mutation.actorContext = ctx;
   ensureHybridAuthTables_();
   const id = String(userId || '').trim();
@@ -440,6 +444,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
 
 function apiToggleUserStatusLocked_(userId, setActive, reason, mutation) {
   const ctx = assertPermission_('Users_Admin', 'edit', null);
+  mutation = mutation || createUserAdminMutationContext_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId);
   mutation.actorContext = ctx;
 
   if (!userId) {
