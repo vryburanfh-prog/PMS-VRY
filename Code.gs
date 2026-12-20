@@ -4845,6 +4845,7 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
  */
 
 /**
+ * SI05-F06/F15: preserve original submission chronology and choose ties deterministically.
  * Stable submission ordering for Project Overview narrative selection.
  * Submission_Date is immutable after creation; Created_At is a legacy fallback.
  * Report_ID provides a deterministic tie-break when timestamps are equal or absent.
