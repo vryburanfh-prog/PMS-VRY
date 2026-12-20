@@ -3461,3 +3461,11 @@ SI04-F05 corrected zero-weight Module read-side reporting. Module-local progress
 - Initial failures at the prior test commit were limited to a missing technical-weight fixture and a missing helper in the test sandbox. Both were corrected in test code; no production source behavior was changed to hide the failures.
 
 **Scope boundary:** passing Node source/mock tests do not establish Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance. No merge/deployment/live data mutation was performed.
+
+
+## Session handoff — WP-SI04 SI04-F08 (2026-12-20)
+
+- Completed source audit of no-active-Module Project state, active empty Module state, and zero technical denominator behavior.
+- Added regression coverage for unavailable Project progress, empty Module 0% behavior, and zero total technical weights at Project, Module and Activity Task peer levels.
+- Test commit: `30926586c25228d737102d23a4bd4af3b5827a96`; GitHub Actions verification pending at time of handoff.
+- No production source or schema change in this increment.
