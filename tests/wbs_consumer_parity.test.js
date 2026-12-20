@@ -562,3 +562,16 @@ test('empty Project scope is unavailable while empty Modules and zero technical 
     { Project_ID: 'P-EMPTY', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1', Activity_Weight: 0, Is_Archived: 'FALSE' }
   ]), /Activity A1 has no positive total technical Task weight/);
 });
+
+
+test('Project Overview separates current WBS progress from the submitted Weekly Report snapshot', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(overview, /Actual_Progress: effectiveActual/);
+  assert.match(overview, /Reported_Snapshot_Actual_Progress: r \? r\.Overall_Actual_Progress : null/);
+  assert.match(overview, /Reported_Snapshot_Planned_Progress: r \? r\.Overall_Planned_Progress : null/);
+  assert.match(overview, /Report_Snapshot_Submission_Date: r \? \(r\.Submission_Date \|\| r\.Created_At \|\| ''\) : ''/);
+  assert.match(html, /Current WBS Actual/);
+  assert.match(html, /Submitted Snapshot/);
+  assert.match(html, /Reported_Snapshot_Actual_Progress/);
+  assert.match(html, /Reported_Snapshot_Planned_Progress/);
+});
