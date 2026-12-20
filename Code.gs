@@ -8104,6 +8104,12 @@ function apiGetEscalationsData(activeProjectId) {
  */
 
 function apiUpsertEscalationItem(payload, activeProjectId) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiUpsertEscalationItemLocked_(payload, activeProjectId);
+  });
+}
+
+function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
   assertPrivilegedManagementRole_(targetPid || null);
