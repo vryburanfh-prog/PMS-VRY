@@ -3679,3 +3679,16 @@ The Weekly Report Contract Regression passed **9/9, 0 failed, 0 skipped** on com
 The three later commits after the tested checkout—`744c8436cef061ea077c3f792548999ead97bf0f`, `6db733a4c55929e673d88ab30d153e3e6f43218b` and `6f2d68cadb9135e5be771dee91d791f99e838817`—are audit/status documentation and a source-comment-only change. No executable application/test logic changed after the tested checkout.
 
 **F06/F15 status: implemented and source-level verified. WP-SI05 remains OPEN** for the separate F07/F08/F13 retention, reporting-calendar and snapshot-provenance decisions. CI evidence is Node source/mock validation only; all operational acceptance exclusions remain unchanged.
+
+
+## WP-SI05 F07 — Weekly Report retention and void governance (2026-12-20)
+
+Owner-approved policy implemented on `pms-modernization/workspace-actions-and-compact-forms`:
+- Draft-only hard deletion; Submitted/Approved records are retained and can only be voided with a mandatory reason.
+- Voided records retain the original report plus actor, timestamp and reason; they remain in historical list/export views but are excluded from active Project Overview selection.
+- Legacy blank/missing status defaults to Submitted. New records are forced to Submitted; Approved/Voided records cannot be edited.
+- Added schema-v4 fields `Report_Status`, `Voided_At`, `Voided_By`, `Void_Reason`, additive header migration, dedicated void endpoint, audit/partial-failure handling and UI workflow.
+- Import preflight and adapters now support schema-v2 -> v4 and schema-v3 -> v4 mapping without inferring lifecycle state.
+- Focused tests cover lifecycle defaults, client status tampering, draft-only deletion, mandatory void reason, retained row/audit metadata and schema adapters.
+
+Operational boundary: no live Sheets/Drive mutation, Apps Script runtime/browser validation, deployment, merge or paid service. CI is being reconciled against the complete schema-v4 compatibility surface; only exact-head completed runs will be reported as verified.
