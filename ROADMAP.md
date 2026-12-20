@@ -1990,3 +1990,8 @@ The financial/procurement source trace confirms legacy schema compatibility is f
 ## 2026-12-20 — WP-SI06 reporting/export cross-check
 
 Cross-checked scoped CSV, Phase 10 reconciliation export, Portfolio/Executive Dashboard, PMO digest and Project Overview/Module report contracts against existing source/mock regression evidence and closed WP-SI04/WP-SI05 audits. No additional confirmed defect was identified in this bounded pass. Email, trigger, browser, chart/print rendering and live export acceptance remain untested. SI06-F04 remains the one new pending API/UI summary mismatch. See Section 14 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
+
+
+## 2026-12-20 — WP-SI06 hierarchy and recovery cross-check
+
+Completed the source-level cross-check of Project → Module → Activity → Task execution ownership, direct Module→Task compatibility, orphan handling, Activity leaf/Task-bearing transitions, schedule dependency authority, WBS locks, reparent compensation, archive/restore and delete protections. Existing SI01/SI03/SI04 audits and WBS/dependency regression suites provide source/mock evidence; no additional defect confirmed in this pass. Locks do not make multi-tab writes transactional or serialize manual spreadsheet edits. See Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
