@@ -1,6 +1,6 @@
 # WP-SI04 — Calculation Rule & Edge-Case Matrix
 
-**Status:** Initial rule inventory — audit in progress  
+**Status:** Calculation, governance and consumer audit updated; source-level exit review in progress  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms
 
@@ -24,6 +24,8 @@
 | R16 | Planned progress bounds | Planned_Progress must remain 0–100. Persisted recalculation clamps values; read-side summary previously used raw values, and three WBS save APIs did not range-check explicitly submitted values. | **Corrected and covered by WBS Consumer 133/133 and WBS Leaf 104/104.** |
 | R17 | Status vs measured progress | Legacy Completed/0% Tasks promote to 100%; explicit methods use their validated measured result, not Status alone. Cancelled children are excluded from parent status derivation but remain in weighted progress unless scope/weights are formally revised. | **SI04-F04 documented and tested; cancellation-weight policy remains an explicit scope/baseline governance rule.** |
 | R18 | Module local vs Project assigned weight | Module-local progress must be calculated from its own child weights even when the Module's Project allocation weight is zero. Its Project contribution remains zero. | **Corrected and covered by WBS Consumer 133/133 and consolidated 263/263.** |
+| R19 | Unavailable progress propagation | If the shared summary is unavailable, consumers must return null/blank effective progress and an explicit quality reason; they must not substitute stale stored percentages or present unavailable as 0%. | **Corrected across WBS/Schedule, Gantt, Overview, Progress/Weekly, CSV, Register/Portfolio, Executive Dashboard, Presentation scope/deck and Module Report. UI warnings and regression coverage added.** |
+| R20 | Structural reparent baseline control | Activity/Task parent changes require WBS_Schedule approval before mutation, allocation preflight, successful roll-up and a baseline revision. | **Implemented with manual allocation simulation, audit/compensation and uncertain baseline outcome handling.** |
 
 ## SI04-F01 — direct Module-to-Task mismatch
 
@@ -194,3 +196,28 @@ The current Financial Monitoring feature calculates Budget_Amount, Committed_Amo
 The Project Overview's weighted WBS progress is a physical/weighted scope measure, not monetary EV. Its label is now **Earned Project Weight**, with the clarification "Weighted WBS accomplishment (not monetary EV)." PMS-VRY must not claim full EVM compliance based on this progress measure or the current budget/spend dashboard.
 
 **Recommendation:** define a separate EVM work package only after agreeing cost-account/WBS mapping, time-phased budget distribution, status-date rules, actual-cost data quality, approved baseline revision treatment, and EV earning rules. No EVM calculations or financial schema changes were introduced in WP-SI04.
+
+
+## SI04-F12 — unavailable-state propagation across consumers
+
+A final consumer trace found that several read-side APIs still substituted stored Actual_Progress/Planned_Progress when the shared WBS summary was unavailable. That could make an invalid or zero-denominator Project appear to have valid 0% or stale progress. The presentation scope picker also referenced undeclared Project/Task collections and returned raw progress.
+
+**Corrections:**
+- WBS/Schedule and Gantt records now return null effective and raw progress fields when the Project summary is unavailable; Gantt returns an explicit unavailable reason.
+- Project Overview and Progress/Weekly Reports no longer fall back to stored progress; they return null values and an explicit reason.
+- Project Overview Module planned progress now reads its Module summary rather than an out-of-scope Activity summary variable.
+- Client Presentation scope options now load Project, Module, Activity and Task sources, calculate shared progress summary, and return null progress with a data-quality reason when unavailable.
+- Generated Client Presentation facts no longer substitute raw stored progress when the summary is unavailable.
+- CSV/Project Register/Portfolio/Executive Dashboard/Module Report retain blank/null unavailable contracts. Module Report now displays an unavailable warning rather than coercing null to 0%.
+- Project Overview, Gantt, Progress/Weekly and Module Report UI now display an explicit unavailable warning. Presentation scope options label unavailable progress as such.
+
+**Verification:**
+- Code commit 94dfa64206dcec2cc98389a5591734133d43916c.
+- WBS Consumer Parity 138/138 (run 50569537430, test commit ee2beaa3b8631eed7e4ac02fdc96a95ee679d098).
+- WP-SI01 Consolidated 268/268 (run 50569537449, test commit ee2beaa3b8631eed7e4ac02fdc96a95ee679d098).
+- WP-SI02 Source Integrity 154/154 (run 50569560051, test commit 6c1ab1722d754ede63e485a36aeb8198d07436e5).
+- WP-SI03 Progress Measurement Contract 11/11 (run 50569527568).
+- Project Progress / Client Presentation Security 36/36 (run 50569527614).
+- Additional affected suites on the same code commit all passed: Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
+
+All are zero-cost Node source/mock tests. Runtime/browser/live Sheets/Drive/identity/role/production acceptance remains excluded.
