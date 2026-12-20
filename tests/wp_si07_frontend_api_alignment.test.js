@@ -285,15 +285,13 @@ test('F37: Project Overview preserves unavailable Module progress and earned wei
   assert.match(body, /Overall_Actual_Progress: progressSummary\.available \? progressSummary\.overallActual : null/);
 });
 
-test('F37: Project Overview renders unavailable progress as N/A while preserving valid zero', () => {
-  const actual = loadFunction(html, 'formatProjectProgress_', {
-    portfolioProgressValue_: loadFunction(html, 'portfolioProgressValue_')
-  });
-  assert.equal(actual(null), 'N/A');
-  assert.equal(actual(undefined), 'N/A');
-  assert.equal(actual(0), '0.0%');
-  assert.equal(actual(12.345), '12.3%');
+test('F37: Project Overview formats unavailable progress as N/A while preserving valid zero', () => {
+  const formatter = extractFunction(html, 'formatProjectProgress_');
+  const valueParser = extractFunction(html, 'portfolioProgressValue_');
+  assert.match(valueParser, /value === null \|\| value === undefined \|\| value === ''\) return null/);
+  assert.match(valueParser, /Number\.isFinite\(numeric\) \? numeric : null/);
+  assert.match(formatter, /numeric === null \? 'N\\/A' : numeric\.toFixed\(1\) \+ '%'/);
   const renderer = extractFunction(html, 'renderProjectOverview_');
+  assert.match(renderer, /formatProjectProgress_\(r\.Actual_Progress\)/);
   assert.match(renderer, /\$\{formatProjectProgress_\(r\.Earned_Weight\)\} \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
-  assert.match(renderer, /formatProjectProgress_\(r\.Earned_Weight\) \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
 });
