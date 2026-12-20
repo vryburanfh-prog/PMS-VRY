@@ -2294,3 +2294,9 @@ Green source/mock runs: Weekly Report Contract 15/15 (50577815423), Mutation Rec
 ## WP-SI05 continuation — schema v5 snapshot provenance
 
 Owner approved `Snapshot_Source` and `Snapshot_As_Of` in Weekly_Reports. Schema manifest advanced to v5 (28 tabs / 435 headers). New saves distinguish server-calculated WBS snapshots from explicit user-attested percentages; timestamp is server-generated. Legacy reports retain unknown provenance and existing values; restore preflight maps schema v4 additively to v5 with blank provenance fields and retains v2/v3 compatibility. Current-head CI is pending. Next: run focused and consolidated source regressions, fix any failures, then review snapshot provenance across output consumers. No live Sheets/Drive migration, deployment or merge.
+
+### WP-SI05 handoff — schema v5 provenance verified
+
+Implemented approved Weekly Report snapshot provenance (`Snapshot_Source`, `Snapshot_As_Of`) on the existing branch. New reports distinguish server-calculated WBS values from user-attested values; system percentages are calculated server-side; manual percentages require explicit valid values; timestamps are server-generated. Historical provenance is not inferred, and legacy values/timestamps remain unchanged. Schema v5 is 28 tabs / 435 headers; restore v2/v3/v4 compatibility retained.
+
+Current head: `6e34cc5c3e38316c4009bb3912df7f55aa8c05f8`. Green runs: Weekly Report Contract 50579484325; Mutation Recovery 50579373253; Database Schema 50579373235; Database Import Preflight 50579466583; WP-SI01 50579484328; WP-SI02 50579484314; WP-SI03 50579373270; Progress Log Lifecycle 50579373255; Progress Reporting Output Security 50579466619. PR #109 remains draft/open/unmerged. Next continue WP-SI05 consumer-parity and snapshot-attribution audit, without live Sheets/Drive changes or deployment.
