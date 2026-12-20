@@ -175,3 +175,29 @@ Evidence:
 | `Presentation.html` | `ecc74e4ac5077826b04035fa630c73cd641a622d` | 198 lines; separate tokenized public presentation client |
 
 **Current source audit result:** three concrete conformance findings are recorded (one High, two Medium). They are proposed source-level corrections, not yet approved or implemented. The wider SI06 conformance inventory remains open.
+
+
+## 10. Programme status reconciliation — 2026-12-20
+
+The current authoritative closure evidence was checked against the latest dated sections of the programme roadmap, development status, session handoff and individual exit artifacts.
+
+| Work package | Current disposition | Authority / interpretation |
+|---|---|---|
+| WP-SI01 | **Closed — source-level exit** | `WP-SI01_EXIT_GATE_AUDIT.md` records the source-level exit decision. Operational acceptance remains separate. |
+| WP-SI02 | **Closed — source/mock level** | Section 11 of `WP-SI02_EXIT_GATE_AUDIT.md` records the owner-approved closure dated 2026-12-19. Earlier sections saying In Progress or awaiting external workbook evidence are historical and superseded by the later D17/D18 completion and closure decision. |
+| WP-SI03 | **Closed — source-level; operational validation outstanding** | `WP-SI03_EXIT_GATE_AUDIT.md` records the owner-approved conditional closure dated 2026-12-20. |
+| WP-SI04 | **Closed — source-development level** | Final owner decision in `WP-SI04_EXIT_GATE_AUDIT.md` records closure dated 2026-12-20. Earlier paragraphs that still say WP-SI04 remains open are historical checkpoints and superseded by the final decision. |
+| WP-SI05 | **Closed — source-development level** | `WP-SI05_EXIT_GATE_AUDIT.md` records owner-approved closure dated 2026-12-20. |
+| WP-SI06 | **In Progress — audit/discovery only** | Current final fixed package. No application code/schema correction is authorized by the audit kickoff; the three findings in Section 9 remain pending owner disposition. |
+| WP-UX01–WP-UX06 | **Done — source-level scope** | `UX_UI_MODERNIZATION.md` summary and final WP-UX06 closure record all six approved UX packages as source-level complete. Earlier In Progress entries in that document are chronological work notes, not current status. Browser/device/assistive-technology/runtime acceptance remains deferred. |
+
+### 10.1 Status-document interpretation
+
+- `ROADMAP.md` and `DEVELOPMENT_STATUS.md` contain many chronological checkpoints. Older “blocked”, “in progress”, and “pending” statements must be interpreted in date/order context and not treated as current when a later explicit closure decision exists.
+- The latest roadmap and development-status entries identify WP-SI06 as the active package and preserve the three pending findings. The session handoff is consistent with WP-SI06 audit/discovery as the next action.
+- PR #109 is currently **Open / Draft / Unmerged**, on `pms-modernization/workspace-actions-and-compact-forms`. Its GitHub title still says “WP-SI04 — Progress Measurement & Calculation Governance”, a historical label that does not reflect the current active WP-SI06 scope. No PR metadata change was made during this audit checkpoint; do not use that title as the authority for current package status.
+- The active PR head at this check is `c7683cc285e3649d43912f2428ee10b730cd6386`. `main` remains the base branch and was not modified.
+
+### 10.2 Operational boundary
+
+All closures above are limited to their documented source/mock or source-development criteria. Apps Script runtime, browser and device behavior, live Sheets/Drive persistence, Google identity/roles, triggers/email, and production acceptance remain outstanding wherever identified by the package exit audits. This status reconciliation does not convert any of those limitations into passed tests and does not authorize deployment, merge, live data changes or paid services.
