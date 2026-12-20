@@ -2353,3 +2353,8 @@ Owner approved and the bounded SI06-F01/F02/F03 changes are implemented. Review 
 ## 2026-12-20 — WP-SI06 approved corrections verified
 
 SI06-F01/F02/F03 are implemented and source/mock CI verified. Dedicated API Dispatcher Contract Regression run 50582501639 passed; WP-SI02 source integrity rerun 50582583123 passed after updating its stale schema-v2 wording expectation. Other relevant runs are recorded in audit Section 12.5. Continue WP-SI06 source-only cross-domain audit; no deployment, merge, live Sheets/Drive operations or production acceptance.
+
+
+## 2026-12-20 — WP-SI06 financial/procurement checkpoint
+
+Completed source trace of the Procurement & Financial Monitoring module. Legacy schema adapters fail closed, expose explicit unsupported fields, and disable create/edit where the current physical headers cannot safely persist the canonical form. New SI06-F04: `apiGetProcurementFinancialData` omits `deliveryStatusFieldAvailable` from summary although the UI consumes it; this suppresses the open-delivery KPI when that physical field exists. Proposed bounded one-field propagation plus regression is pending owner approval. See Section 13 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Do not implement F04 until approved. Continue remaining reporting/export and hierarchy/authorization/recovery source traces.
