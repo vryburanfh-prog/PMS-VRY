@@ -1918,3 +1918,5 @@ Expanded cases include measurement-method/target changes, roll-up-basis changes,
 - WP-SI04 is **CLOSED at source-development level only**. This is not production acceptance and does not claim operational validation passed.
 - WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — is the next fixed package and is authorized to begin with source audit/discovery. Do not change its scope or jump to implementation before the audit and evidence-backed gap register are complete.
 - Keep PR #109 Draft/open/unmerged, `main` untouched, the same single branch, and zero-cost/no-live-operation constraints.
+
+WP-SI05 kickoff audit: [WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md](WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md). The initial inventory is source discovery only; complete the lifecycle, reporting, consumer and recovery matrices before implementation.
