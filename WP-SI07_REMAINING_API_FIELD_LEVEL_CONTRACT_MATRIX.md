@@ -263,11 +263,14 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 
 ## 11. Remaining exactness checks before WP-SI07 exit
 
-1. Enumerate every `CONTROLS_REGISTRY_CONFIG` registry field and requiredness against its UI form and `validateProjectControlRecord_` validator.
-2. Complete exact Progress Log quantity/unit fields and Weekly Report period/content constraints from their validators and schema headers.
-3. Enumerate all digest-trigger and presentation-config fields, enum values and maximum lengths.
-4. Capture exact response property schemas for all 71 private API methods, especially read-model payloads, and standardize dispatcher failure envelopes.
-5. Cross-check all field lists against schema-v7 ordered headers and import/restore preflight. No live spreadsheet changes are authorized by this document.
+Completed source crosswalks: Project Controls registry fields/requiredness (Section 17); Procurement/Financial form and storage mapping (Section 18); Project Register and Module/Activity/Task forms (Section 19); Progress Log and Weekly Report (Section 20); digest/snapshot/escalation/presentation/database-transfer workflows (Sections 21 and 24).
+
+Remaining source-level exit work:
+1. Capture exact top-level and nested response properties for every private API method in the 71-method dashboard inventory, not only the six complex read models already transcribed. Record method-specific success and failure behavior; do not invent a universal JSON error envelope where Apps Script exceptions use the failure callback.
+2. Reconcile all API read/write field references against the exact ordered schema-v7 headers, including dynamic registry and Phase-10 alias adapters, import/restore compatibility and ancillary tabs. Explicitly classify server-derived, legacy-only, optional and non-persisted fields.
+3. Add focused contract regressions only where a source-level gap is demonstrated. F14–F16 require owner disposition before behavior-changing implementation.
+
+No live spreadsheet changes are authorized by this document.
 
 ## 12. Dormant compatibility endpoints and residual limits
 
@@ -569,3 +572,15 @@ The current form submits:
 The UI accepts a published deck only when the response has `success:true`, nonblank `deckId`, a `deck.slides[]` array and HTTPS `shareUrl`. The server enforces privileged management role, Project edit, Client Presentation Export and source-module view permissions for selected scope. Unknown custom modules are filtered; WBS IDs must belong to the Project. The server returns `deckId`, `shareToken`, `shareUrl` and full `deck` payload. The public tokenized deck route is intentionally separate from the private dashboard API dispatcher.
 
 **Disposition:** Digest schedule and Client Presentation request/response contracts are source-reconciled. Actual Apps Script trigger lifecycle, mail dispatch, AI/deck generation, Drive publishing and browser rendering remain unverified. No trigger, email or presentation was created during this audit.
+
+## 25. B12 — Digest trigger state and Client Presentation boundary findings (2026-12-20)
+
+The current B11 request/response crosswalk was rechecked against the exact UI and server implementations. Three additional source-level mismatches were found:
+
+| Finding | Exact source behavior | Contract gap | Required correction / test |
+|---|---|---|---|
+| SI07-F14 | apiSaveDigestTriggerConfig returns cleanupWarning after old-trigger deletion failure; renderDigestScheduleContent_ ignores it. apiGetDigestTriggerStatus counts all matching handler triggers, while runScheduledPmoDigestTrigger_ ignores stale UIDs. | Admin UI can hide incomplete cleanup and count stale inert triggers as active. | Expose configured trigger count and stale count separately; render cleanup warning on save and refresh; test cleanup failure, status refresh and stale-trigger no-dispatch. |
+| SI07-F15 | UI uses Number(hourInput.value ?? 8); blank string becomes 0. Server defaults only absent/null/empty-string values to 8 and accepts 0. | Clearing the hour field silently means midnight rather than documented default 08:00. | Preserve blank/default 8 while keeping explicit 0 valid; test blank, 0, 8 and invalid bounds. |
+| SI07-F16 | UI collects every checked WBS ID; server silently applies .slice(0, 200). | A deck can be published successfully with only the first 200 selected WBS records, without informing the user. | Enforce 200 in UI and reject >200 server-side; test 200/201 boundary and exact fact-packet scope. |
+
+These findings do not invalidate the B11 field inventory; they identify edge cases in state reporting, default normalization and selection completeness. No source or test changes are authorized by this audit entry alone. F14–F16 await owner disposition. Browser/runtime/trigger/email/AI/Drive acceptance remains reserved for the final operational stage.
