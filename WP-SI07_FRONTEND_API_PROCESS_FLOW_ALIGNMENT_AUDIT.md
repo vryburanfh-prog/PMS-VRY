@@ -1302,3 +1302,33 @@ The approved bounded correction is implemented in `Code.gs` and `index.html`, wi
 - Exact-head commit `5a78fddbed626f9369bcfb2580ae61708782028f`: focused Project Controls suite **9/9 passed**; 7/7 associated push/PR workflow runs succeeded (run IDs: 50647067602, 50647071807, 50647067635, 50647071776, 50647071777, 50647071795, 50647067727).
 
 The earlier pending disposition is superseded. WP-SI07 remains open; source-level verification is not live Apps Script/browser/Sheets acceptance. Continue the remaining API nested response/schema crosswalk and conditional process-flow checks before source-level exit review.
+
+
+## SI07-F35 — Dashboard API surface and PMO digest ledger response crosswalk (2026-12-21)
+
+**Disposition: SOURCE AUDIT COMPLETE — NO APPLICATION DEFECT IDENTIFIED IN THIS SLICE.**
+
+### Complete frontend invocation / backend registration reconciliation
+
+A fresh static scan of the current branch's `index.html`, all six root-level Apps Script source files (`Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `DigestDispatchLedger.gs`, `ProgressMeasurement.gs`, `Security.gs`) and the private API dispatcher allowlist found:
+
+- **80** frontend `.api*()` invocation expressions.
+- **72** distinct invoked names, including the shared `apiDispatch` transport wrapper; therefore **71** distinct private dashboard API methods.
+- All **71/71** private dashboard methods have a matching server function definition and are present in `PMS_API_ALLOWLIST_`.
+- The allowlist contains 74 names. Three additional entries are not direct dashboard callsites in this scan: `apiImportDatabaseFromGoogleSheet`, `apiLoginWithGoogleCredential`, and `apiSaveProjectWbsDepth`. Their presence is not treated as a missing UI call or defect; they remain registered endpoints and require their own usage/authorization context.
+- No invoked private method is missing from the server source or dispatcher allowlist.
+
+This supersedes the earlier invocation-expression totals of 75/77 in historical audit notes. The private-method count remains 71; the current expression count is 80. Counts are static source inventory, not runtime reachability proof.
+
+### Nested response contract — PMO digest dispatch ledger
+
+| Endpoint | Server response contract | Frontend consumption | Result |
+|---|---|---|---|
+| `apiGetPmoDigestDispatchLedger(projectId, limit)` | `{success:true, records:[], ledgerInitialized:boolean}` for an absent/empty ledger; populated response includes `records[]` with the persisted ledger fields except the private `Recipients_Fingerprint`. | Renderer requires `success === true`, guards `records` with `Array.isArray`, and consumes `Dispatch_ID`, `Status`, `Request_Key`, `Project_ID`, `Dispatch_Type`, `Recipients_Count`, `Subject`, `Created_At`, `Updated_At`, `Error_Code`, and `Reconciliation_Notes`. | Aligned. No fingerprint is exposed to the UI. |
+| `apiReconcilePmoDigestDispatch(requestKey, resolution, reason, evidence)` | `{success:true, requestKey, status, dispatchId}`; server validates allowed resolution, evidence/reason lengths, eligible current state and Administrator authorization. | UI requires `success === true` and exact request-key, resolution/status and nonblank dispatch identity matches before declaring reconciliation complete. | Aligned. |
+
+The ledger's persisted record is built from the fixed 19-field ordered contract. The read endpoint removes `Recipients_Fingerprint` before returning records. The frontend does not expect `ledgerInitialized` to be present for populated records and safely treats an absent/empty `records` array as an empty ledger. Existing `pmo_digest_dispatch_ledger.test.js`, `pmo_digest_dispatch_integrity.test.js`, and `api_dispatch_contract.test.js` cover reservation/idempotency, state transitions, authorization, the API allowlist/definition contract, and UI response gates.
+
+**No source correction is justified by this slice.** Continue the nested response/schema-field crosswalk for the remaining API families, with particular attention to multi-collection read payloads, nullable/unavailable values, mutation identity/scope confirmation, permission-filtered datasets and failure/transport branches. Do not infer live behavior from static contracts.
+
+**Boundary:** static source review and existing Node test coverage only. No Apps Script runtime, browser, live Sheets/Drive or identity acceptance. WP-SI07 remains active.
