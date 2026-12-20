@@ -1844,3 +1844,10 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - Baseline capture failure is returned as an explicit unsuccessful/uncertain state and audited; successful WBS changes are not silently represented as complete baseline capture.
 - Reparent-only Activity/Task moves are audited and recalculated but do not automatically create a baseline revision unless a weight changes. Whether this is administrative reclassification or baseline restructuring requires an explicit governance decision; no permission/schema change was made.
 - Explicit recalculation currently creates a baseline checkpoint even when weighting method is unchanged; retain pending revision-policy decision.
+
+
+## Future capability boundary — Earned Value Management
+
+WP-SI04 governs WBS-based physical/weighted progress; the current Financial Monitoring feature reports budget, committed amounts, actual spend, variance and burn. It does not provide a cost-loaded, time-phased performance measurement baseline or monetary PV/EV/AC and EVM indices. The Project Overview label is clarified as **Earned Project Weight**, not monetary Earned Value.
+
+A separate EVM work package should be planned only after agreeing WBS/cost-account mapping, time-phased budget distribution, status-date rules, actual-cost data quality, baseline revision treatment and EV earning rules. No EVM feature or financial schema change is included in WP-SI04.
