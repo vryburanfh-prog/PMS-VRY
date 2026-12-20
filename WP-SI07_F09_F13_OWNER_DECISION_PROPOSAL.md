@@ -152,3 +152,18 @@ If the owner approves the package, implement in this order:
 5. F13 portfolio scope schema and end-to-end reader/writer/UI/resource-capacity integration.
 
 F12 precedes F13 so the upsert workflow is safe before its scope model is expanded. F13 must include schema versioning, import preflight, backup/restore, Start Fresh and permission regression coverage. No production/live-sheet migration is included in this source-only scope.
+
+
+## Owner approval — 2026-12-20
+
+The programme owner approved the complete recommended F09–F13 disposition package, including F13 Option B (explicit portfolio scope with normalized `Escalation_Project_Links`). This authorizes source, UI, schema, migration/preflight, backup/restore, Start Fresh, permission and regression changes on this development branch only.
+
+Approval does **not** authorize live spreadsheet migration, production deployment, merge, paid services, live identity/role testing, browser acceptance or real multi-user concurrency rehearsal. F02/F03 remain WP-FIN01 dependencies; WP-SI08 remains deferred.
+
+### Implementation checkpoint
+
+- F09: typed identity-bound delete responses and frontend confirmation checks implemented for Project Controls and Team Workload.
+- F10: shared lock boundary applied to Project Controls save/delete and Team Workload save/delete.
+- F12: shared lock boundary applied to escalation upsert.
+- F11 and F13: approved; implementation remains outstanding, including exact raw request-key compatibility, schema-v7 migration, normalized portfolio links and full lifecycle/permission/UI integration.
+- Exact-head regression evidence for this increment is pending; no operational acceptance is claimed.
