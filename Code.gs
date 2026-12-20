@@ -1922,7 +1922,11 @@ function apiSaveSubWbs(payload) {
 
 function assertManualWbsWeightsAfterActivityReparent_(projectId, subWbsId, targetMainId) {
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
-  if (String(project && project.Progress_Method || 'Approved Activity Weights').trim() !== 'Manually Approved WBS Weights') return;
+  const basis = getProjectRollupWeightBasis_(project);
+  const method = normalizeProgressMethod_(project && project.Progress_Method);
+  const manualWeights = basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
+    (basis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
+  if (!manualWeights) return;
   const modules = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(r =>
     String(r.Project_ID || '').trim() === String(projectId).trim() && !isTruthySheetFlag_(r.Is_Archived));
   const moduleIds = Object.create(null);
@@ -1979,6 +1983,72 @@ function assertManualWbsWeightsAfterActivityReparent_(projectId, subWbsId, targe
       'Activity_Weight', 'Tasks under Activity ' + sub.Sub_WBS_ID, true));
   });
 }
+
+function assertManualWbsWeightsAfterTaskReparent_(projectId, taskId, targetMainId, targetSubId) {
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  const basis = getProjectRollupWeightBasis_(project);
+  const method = normalizeProgressMethod_(project && project.Progress_Method);
+  const manualWeights = basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
+    (basis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
+  if (!manualWeights) return;
+
+  const pid = String(projectId || '').trim();
+  const modules = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(r =>
+    String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const moduleIds = Object.create(null);
+  modules.forEach(r => { moduleIds[String(r.Main_WBS_ID || '').trim()] = true; });
+  const subs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(r =>
+    String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived) &&
+    moduleIds[String(r.Parent_Main_WBS_ID || '').trim()]);
+  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(r =>
+    String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    .map(r => String(r.Activity_ID || '').trim() === String(taskId || '').trim()
+      ? Object.assign({}, r, { Main_WBS_ID: String(targetMainId || '').trim(), Sub_WBS_ID: String(targetSubId || '').trim() })
+      : r);
+  const subById = Object.create(null);
+  subs.forEach(r => { subById[String(r.Sub_WBS_ID || '').trim()] = r; });
+  const tasksBySub = Object.create(null), directByModule = Object.create(null);
+  tasks.forEach(task => {
+    const mid = String(task.Main_WBS_ID || '').trim(), sid = String(task.Sub_WBS_ID || '').trim();
+    if (!moduleIds[mid]) return;
+    if (!sid) { (directByModule[mid] = directByModule[mid] || []).push(task); return; }
+    const sub = subById[sid];
+    if (sub && String(sub.Parent_Main_WBS_ID || '').trim() === mid) (tasksBySub[sid] = tasksBySub[sid] || []).push(task);
+  });
+  const validate = function(items, field, label, require100) {
+    if (!items.length) return;
+    let total = 0;
+    items.forEach(item => {
+      const raw = item[field], value = Number(raw);
+      if (raw === null || raw === undefined || String(raw).trim() === '' ||
+          !Number.isFinite(value) || value < 0 || value > 100) {
+        throw new Error(label + ': weights must be numeric values between 0 and 100%.');
+      }
+      total += value;
+    });
+    if (require100 && Math.abs(total - 100) > 0.01) {
+      throw new Error(label + ': manually assigned sibling weights total ' + total.toFixed(2) +
+        '%. They must total exactly 100%. No automatic normalization was applied.');
+    }
+  };
+  validate(modules, 'WBS_Weight', 'Module allocation', true);
+  modules.forEach(module => {
+    const mid = String(module.Main_WBS_ID || '').trim();
+    const childSubs = subs.filter(s => String(s.Parent_Main_WBS_ID || '').trim() === mid);
+    const direct = directByModule[mid] || [];
+    const childTotal = childSubs.reduce((sum, s) => sum + Number(s.WBS_Weight), 0) +
+      direct.reduce((sum, task) => sum + Number(task.Activity_Weight), 0);
+    validate(childSubs, 'WBS_Weight', 'Activities under Module ' + mid, false);
+    validate(direct, 'Activity_Weight', 'Direct Tasks under Module ' + mid, false);
+    if (childSubs.length + direct.length && Math.abs(childTotal - 100) > 0.01) {
+      throw new Error('Children of Module ' + mid + ': direct Task and Activity weights total ' +
+        childTotal.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
+    }
+    childSubs.forEach(sub => validate(tasksBySub[String(sub.Sub_WBS_ID || '').trim()] || [],
+      'Activity_Weight', 'Tasks under Activity ' + sub.Sub_WBS_ID, true));
+  });
+}
+
 
 
 function compensateActivityReparentTaskReferences_(ctx, activityId, projectId, taskRows, oldParentId, stage, originalError) {
@@ -2486,6 +2556,10 @@ function apiSaveActivityLocked_(payload) {
   const reparentApprovalCtx = taskReparented
     ? assertPermission_('WBS_Schedule', 'approve', payload.Project_ID)
     : null;
+  if (taskReparented) {
+    assertManualWbsWeightsAfterTaskReparent_(payload.Project_ID, existing.Activity_ID,
+      payload.Main_WBS_ID, payload.Sub_WBS_ID);
+  }
   const allDependencyRowsForReview = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
   if (isUpdate) {
     const projectTasksForReview = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (task) {
