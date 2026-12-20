@@ -155,3 +155,46 @@ test('F12: escalation upsert executes inside the shared mutation lock', () => {
   assert.match(wrapper, /apiUpsertEscalationItemLocked_/);
   assert.match(code, /function apiUpsertEscalationItemLocked_\(payload, activeProjectId\)/);
 });
+
+
+test('F05/F11: snapshot UI requires matching request key, project scope and snapshot identity', () => {
+  const validate = loadFunction(html, 'isConfirmedSnapshotMutation_');
+  const row = { Snapshot_ID: 'SNP-1', Request_Key: 'req-1', Project_ID: 'P1' };
+  const valid = {
+    success: true,
+    snapshots: [row],
+    mutation: { success: true, status: 'CAPTURED', snapshotId: 'SNP-1', requestKey: 'req-1', projectId: 'P1' }
+  };
+  assert.equal(validate(valid, 'req-1', 'P1'), true);
+  assert.equal(validate(valid, 'wrong-key', 'P1'), false);
+  assert.equal(validate(valid, 'req-1', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { snapshots: [] }), 'req-1', 'P1'), false);
+  const replay = {
+    success: true,
+    snapshots: [],
+    mutation: { success: true, status: 'ALREADY_CAPTURED', snapshotId: 'SNP-OLD', requestKey: 'req-1', projectId: 'P1' }
+  };
+  assert.equal(validate(replay, 'req-1', 'P1'), true);
+});
+
+test('F05/F13: escalation UI requires matching identity, scope, status and linked projects', () => {
+  const validate = loadFunction(html, 'isConfirmedEscalationMutation_');
+  const row = { Escalation_ID: 'ESC-1', Scope_Type: 'PORTFOLIO', Project_ID: '', Status: 'RESOLVED', Linked_Project_IDs: ['P1', 'P2'] };
+  const valid = {
+    success: true,
+    escalations: [row],
+    mutation: { success: true, status: 'UPDATED', escalationId: 'ESC-1', scopeType: 'PORTFOLIO', projectId: '', linkedProjectIds: ['P1', 'P2'] }
+  };
+  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P2', 'P1']), true);
+  assert.equal(validate(valid, 'ESC-2', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2']), false);
+  assert.equal(validate(valid, 'ESC-1', 'PROJECT', 'P1', 'RESOLVED', []), false);
+  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'OPEN', ['P1', 'P2']), false);
+  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1']), false);
+  assert.equal(validate(Object.assign({}, valid, { escalations: [] }), 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2']), false);
+});
+
+test('F05: snapshot and escalation mutation callers require their identity-bound confirmation helpers', () => {
+  assert.match(html, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, payload\.Project_ID\)/);
+  assert.match(html, /isConfirmedEscalationMutation_\(res, row\.Escalation_ID/);
+  assert.match(html, /isConfirmedEscalationMutation_\(res, payload\.Escalation_ID/);
+});
