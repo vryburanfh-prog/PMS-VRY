@@ -221,3 +221,16 @@ A final consumer trace found that several read-side APIs still substituted store
 - Additional affected suites on the same code commit all passed: Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
 
 All are zero-cost Node source/mock tests. Runtime/browser/live Sheets/Drive/identity/role/production acceptance remains excluded.
+
+
+## SI04-F13 — Change-aware baseline revision governance (owner approved 2026-12-20)
+
+An approved weighted recalculation creates a new baseline revision only when no prior baseline exists or current baseline-defining state differs from the latest approved snapshot. A no-change recalculation performs the roll-up and audit but does not create a duplicate revision.
+
+Baseline-defining comparison includes Project progress method and roll-up weight basis; project baseline/planned schedule dates and durations; Module, Activity and Task identity, parent relationships, weights, measurement configuration and target-defining fields; and active dependency relationships, type and lag.
+
+Operational actual/progress/status/timestamp/audit fields are excluded. Actual progress movement alone does not create a baseline revision. Manual weight-only changes remain deferred at save time but are detected by the next approved weighted recalculation.
+
+A missing baseline creates the initial revision. A malformed latest snapshot fails closed with an uncertainty result and no automatic revision. Explicit manual baseline capture retains its separate always-capture behavior. New snapshots include project-level schedule baseline/planned fields; legacy snapshots without these fields will be refreshed once when next recalculated.
+
+Regression coverage includes actual-only no-change, changed Activity weight, changed parent, changed project schedule, changed dependency lag, unchanged recalculation, changed recalculation and initial-baseline creation. Exact-head CI pending.
