@@ -592,7 +592,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     peers.forEach(function (peer) {
       const rawWeight = useManualWeights
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
-        : getWbsProgressWeight_(peer.item, peer.isActivity, weightMethod);
+        : projectWeight(peer.item, peer.isActivity);
       const share = useManualWeights
         ? rawWeight / 100
         : (peerTotal > 0 ? rawWeight / peerTotal : 0);
@@ -617,7 +617,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
           const taskId = String(task.Activity_ID || '').trim();
           const taskWeight = useManualWeights
             ? Math.max(0, Number(task.Activity_Weight) || 0)
-            : getWbsProgressWeight_(task, true, weightMethod);
+            : projectWeight(task, true);
           const taskShare = useManualWeights
             ? taskWeight / 100
             : (taskTotal > 0 ? taskWeight / taskTotal : 0);
