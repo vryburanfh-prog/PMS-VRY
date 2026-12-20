@@ -38,7 +38,7 @@ test('schema defines 30 application-owned tabs and preserves WBS physical names'
   const schema = sandbox.getPMSDatabaseSchema_();
   assert.equal(schema.version, 7);
   assert.equal(sandbox.PMS_DATABASE_SCHEMA_TEMPLATE_READY_, false);
-  assert.equal(schema.tabs.length, 29);
+  assert.equal(schema.tabs.length, 30);
   assert.deepEqual(
     ['Projects', 'Module', 'Activity'].map(name => schema.tabs.find(tab => tab.name === name).name),
     ['Projects', 'Module', 'Activity']
@@ -52,8 +52,8 @@ test('schema defines 30 application-owned tabs and preserves WBS physical names'
   assert.equal(schema.tabs.find(tab => tab.name === 'Task').headers.at(-1), 'Progress_Measurement_Method');
   assert.equal(schema.tabs.find(tab => tab.name === 'Progress_Updates').headers.at(-1), 'Evidence_Reference');
   assert.deepEqual(Array.from(schema.tabs.find(tab => tab.name === 'Weekly_Reports').headers.slice(-7)), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of']);
-  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 454);
-  assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').headers.length, 13);
+  assert.equal(schema.tabs.reduce((sum, tab) => sum + tab.headers.length, 0), 462);
+  assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').headers.length, 14);
   assert.equal(schema.tabs.find(tab => tab.name === 'PMO_Snapshots').required, false);
   assert.equal(schema.tabs.find(tab => tab.name === 'Escalations').required, false);
   schema.tabs[0].headers.push('MUTATION');
@@ -189,8 +189,8 @@ test('template generator creates a new spreadsheet from schema without reading a
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
   assert.equal(result.tabCount, 30);
-  assert.equal(result.headerCount, 454);
-  assert.equal(sandboxSheets.length, 29);
+  assert.equal(result.headerCount, 462);
+  assert.equal(sandboxSheets.length, 30);
   assert.equal(first.name, 'Users');
   assert.equal(sandboxSheets[1].name, 'Escalations');
 });
