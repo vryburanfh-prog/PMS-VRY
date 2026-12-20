@@ -403,3 +403,13 @@ Source review confirms that Schedule_Dependencies is used for authoritative rela
 - Regression at checkout `9970f06d23fdbc5cff195d1eb662b78e1e80eac9`: WBS Consumer Parity **114/114** (50562763927); WP-SI01 Consolidated **244/244** (50562763930).
 - No schema/header change, live row rewrite, runtime/browser/identity test or deployment. Historical stored zero variance values are not rewritten because their original missing-date state cannot be inferred.
 - G09 precision and G10 availability semantics are corrected at source level and CI-verified. G09 business range, G12–G13, G15 date/duration validation and G16–G17 remain open.
+
+
+## 8.21 WBS date-pair and duration validation — G12/G15 (2026-12-20)
+
+- Added shared server validation for populated schedule date values, real calendar-date validity and Finish-on-or-after-Start ordering. Module and Activity save validate Baseline/Actual pairs; Task save validates Baseline/Forecast/Actual pairs; Gantt Quick Edit uses the same checks.
+- Explicit Module/Activity Baseline_Duration and Actual_Duration, and Task Baseline_Duration, must be finite and non-negative. Decimal duration values remain allowed; zero remains valid. Inclusive calendar-day derived duration is unchanged.
+- Shared import/restore preflight now checks Module/Activity/Task date-pair ordering and rejects negative duration values. It also rejects non-integer/unsafe dependency lag in Task and Schedule_Dependencies.
+- Regression CI at tested checkout `c3548fca5a3fb8a0e795b1ec55461c715c75b55b`: WBS Leaf **98/98** (50563026881), WBS Consumer Parity **116/116** (50563026873), WP-SI01 Consolidated **246/246** (50563026879).
+- No live workbook preflight/restore was executed. No live rows, historical values, schema headers or IDs were changed.
+- **Disposition:** G12 and G15 validation parity corrected at source level and CI-verified. G09 business lag range, G13, G16–G17 remain open; WP-SI03 remains In Progress.
