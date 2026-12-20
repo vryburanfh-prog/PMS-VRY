@@ -502,7 +502,7 @@ test('B40: Project Overview response summary fields align with overview renderer
 
 test('F49: Progress and Weekly Reports API omits the unused allActivities response duplicate', () => {
   const api = extractFunction(code, 'apiGetProgressAndWeeklyReports');
-  const loader = extractFunction(html, 'loadProgressAndWeeklyReports');
+  const loader = extractFunction(html, 'openProgressAndWeeklyReportsModule');
   assert.match(api, /const allActivities = taskRows\.map/);
   assert.match(api, /const activities = allActivities\.filter/);
   assert.doesNotMatch(api, /allActivities: allActivities/);
