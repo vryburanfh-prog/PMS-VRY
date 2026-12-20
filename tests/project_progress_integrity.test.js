@@ -358,10 +358,9 @@ function loadExecutiveDashboardFixture(options = {}) {
     assertPermission_: () => ctx,
     assertCompositeSourcePermissions_: () => {},
     DB_CONFIG: { TABS: { MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task' } },
-    getTableRecords_: () => [],
+    getTableRecords_: tab => tab === 'Module' ? (options.mainRows || []) : tab === 'Activity' ? (options.activityRows || []) : tab === 'Task' ? (options.taskRows || []) : [],
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
-    buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
-    calculateProjectProgressSummaryFromProjection_: () => options.progressSummary || ({ available: false, reason: 'NO_ACTIVE_MODULES', rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
+    buildProjectWbsProgressProjection_: () => options.progressProjection || ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
     resolvePhase11TabName_: kind => names[kind],
     safePhase11Records_: name => { reads.push(name); return data[name] || []; },
     getPhase10StorageContract_: () => ({ headers: options.financialHeaders || ['Financial_ID', 'Project_ID', 'Committed_Amount'] }),
@@ -400,9 +399,12 @@ test('Executive current progress remains WBS-derived while submitted logs and re
   const fixture = loadExecutiveDashboardFixture({
     progressRows: [{ Project_ID: 'PRJ-1', Reported_Progress_Pct: 99 }],
     weeklyRows: [{ Project_ID: 'PRJ-1', Overall_Actual_Progress: 88, Overall_Planned_Progress: 95 }],
-    progressSummary: {
-      available: true, overallActual: 42.5, overallPlanned: 60,
-      rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTaskCount: 0
+    mainRows: [{ Project_ID: 'PRJ-1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
+    activityRows: [{ Project_ID: 'PRJ-1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 100, Planned_Progress: 60 }],
+    progressProjection: {
+      rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', mainWeightById: { M1: 100 },
+      subWeightById: { A1: 100 }, subProgressById: { A1: 42.5 },
+      activityWeightById: {}, activityProgressById: {}, orphanTasks: []
     }
   });
   const project = fixture.result.projectRows.find(row => row.Project_ID === 'PRJ-1');
