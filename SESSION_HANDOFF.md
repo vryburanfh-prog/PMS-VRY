@@ -2289,3 +2289,8 @@ Owner approved `YYYY-Www` ISO 8601 week identifiers and exact Monday–Sunday re
 Implemented strict ISO 8601 validation for new Weekly Report saves and restore preflight. Legacy non-ISO historical report periods remain importable with a warning, without rewriting source rows. The UI now shows `YYYY-Www` and Monday–Sunday examples. Duplicate Project/Module/Week prevention is not yet a policy decision.
 
 Green source/mock runs: Weekly Report Contract 15/15 (50577815423), Mutation Recovery 11/11 (50577815241), Progress Log Lifecycle 8/8 (50577815242), Database Import Preflight 20/20 (50577750105), WP-SI02 164/164 (50577750109), WP-SI01 281/281 (50577750176). Next: continue the remaining WP-SI05 snapshot-provenance and consumer-parity work. No live Sheets/Drive changes, runtime/browser acceptance, deployment or merge.
+
+
+## WP-SI05 continuation — schema v5 snapshot provenance
+
+Owner approved `Snapshot_Source` and `Snapshot_As_Of` in Weekly_Reports. Schema manifest advanced to v5 (28 tabs / 435 headers). New saves distinguish server-calculated WBS snapshots from explicit user-attested percentages; timestamp is server-generated. Legacy reports retain unknown provenance and existing values; restore preflight maps schema v4 additively to v5 with blank provenance fields and retains v2/v3 compatibility. Current-head CI is pending. Next: run focused and consolidated source regressions, fix any failures, then review snapshot provenance across output consumers. No live Sheets/Drive migration, deployment or merge.
