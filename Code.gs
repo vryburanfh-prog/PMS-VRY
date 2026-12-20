@@ -3863,7 +3863,12 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
   const pid = String(projectId).trim();
 
   const records = getTableRecords_(cfg.tab)
-    .filter(r => String(r.Project_ID || '').trim() === pid);
+    .filter(r => String(r.Project_ID || '').trim() === pid)
+    .map(r => {
+      const copy = Object.assign({}, r);
+      delete copy._rowIndex;
+      return copy;
+    });
 
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
