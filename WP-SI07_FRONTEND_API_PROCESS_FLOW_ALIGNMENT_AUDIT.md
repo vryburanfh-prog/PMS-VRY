@@ -1525,3 +1525,20 @@ The common archive semantics are now consistent across the identified Portfolio,
 The frontend contained five remaining literal-TRUE archive checks in `index.html`: two Activity editor active-Task checks, the Gantt Activity progress guard, Project Register archive display, and archive/restore confirmation. Added `isArchivedFlag_` in the client and replaced all five checks. The helper recognizes boolean true and normalized `TRUE`, `YES`, or `1`; false/blank remain active. Added a focused source-contract regression. No API shape, schema, permission, or feature change. `Presentation.html` had no archive flag comparisons.
 
 Exact tested source/test head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80; WBS Leaf 105/105; WBS Consumer Parity 141/141; WP-SI01 307/307; WP-SI02 182/182; Progress Reporting Output Security 7/7; all 12/12 triggered push workflows succeeded. F44 closed at source level only.
+
+
+## SI07 B39 — WBS/Schedule and Gantt/Baselines response-consumer crosswalk (2026-12-21)
+
+### WBS/Schedule API
+
+`apiGetProjectWbsAndSchedule` response keys and consumer paths were checked against `loadProjectWbsSchedule`, `populateWbsDropdowns`, `renderWbsTree`, `renderDependenciesTable`, and `canEditScheduleActivity_`. The Module, Activity, Task, dependency/integrity, and capability fields consumed by the UI are present with matching names. The Task edit gate consumes `canEditActivities`; the structural actions consume `canManageWbs`; creation visibility consumes `canCreateActivities`.
+
+### Gantt/Baselines API
+
+`apiGetGanttAndBaselines` was checked against `loadGanttAndBaselines`, `renderBaselinesTable`, and `renderInteractiveGantt`. Project progress/quality, hierarchy arrays, dependencies/integrity, baseline rows, orphan diagnostics, and capability fields used by the UI are present and aligned. The API also retains compatibility/summary fields not directly consumed by the current UI, including nested `progressIntegrity` alongside top-level orphan diagnostics and `canApprove`; these were not removed in this audit because removal would change the API contract.
+
+### Regression evidence
+
+Two focused source-contract tests added. Exact tested head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API Dispatcher Contract 50652807623 **82/82**; Progress Log Lifecycle 50652807582 **22/22**; PR workflows 4/4 — 50652812024 **21/21**, 50652812047 **11/11**, 50652812062 **9/9**, 50652812029 **22/22**. All successful. No application source/schema change.
+
+B39 closes these two read-model consumer contracts at source level only. Continue remaining API families, mutation response variants, ordered schema-v7 mapping and WP-SI07 exit review.
