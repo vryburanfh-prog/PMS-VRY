@@ -2875,13 +2875,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       rows.forEach(r => {
         r.assignedWeight = r.type === 'ORPHAN' ? 0 : Number(r.assignedWeight) || 0;
-        r.equivalentProgress = r.actualPct === null || r.actualPct === undefined || r.actualPct === '' ? null : Number(r.actualPct);
+        const progressValue = r.actualPct === null || r.actualPct === undefined || r.actualPct === '' ? null : Number(r.actualPct);
+        r.equivalentProgress = progressValue !== null && Number.isFinite(progressValue) ? progressValue : null;
         r.earnedWeight = r.equivalentProgress === null ? null : r.assignedWeight * Math.max(0, Math.min(100, r.equivalentProgress)) / 100;
       });
       const ganttEarnedEl = document.getElementById('gantt-earned-weight-val');
       if (ganttEarnedEl) {
         const mainRows = rows.filter(r => r.type === 'MAIN');
-        const earnedAvailable = mainRows.length > 0 && mainRows.every(row => row.earnedWeight !== null && row.earnedWeight !== undefined);
+        const earnedAvailable = mainRows.length > 0 && mainRows.every(row => row.earnedWeight !== null && row.earnedWeight !== undefined && Number.isFinite(Number(row.earnedWeight)));
         ganttEarnedEl.textContent = earnedAvailable
           ? mainRows.reduce((sum, row) => sum + row.earnedWeight, 0).toFixed(2) + '%'
           : 'N/A';
