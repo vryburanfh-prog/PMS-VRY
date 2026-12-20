@@ -1379,7 +1379,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               </div>
             </article>`).join('') : '<p class="text-slate-500 py-3">No Modules have been configured for this project.</p>'}
           </div>
-          <div class="text-slate-500"><strong>Contract:</strong> ${escapeHtmlSafe_(p.Contract_Start_Date || '—')} → ${escapeHtmlSafe_(p.Contract_Completion_Date || '—')} · <strong>Forecast completion:</strong> ${escapeHtmlSafe_(p.Forecast_Completion_Date || '—')}</div>
+          <div class="text-slate-500"><strong>Contract:</strong> ${escapeHtmlSafe_(p.Contract_Start_Date || '—')} → ${escapeHtmlSafe_(p.Contract_Completion_Date || '—')} · <strong>Forecast completion:</strong> ${escapeHtmlSafe_(p.Forecast_Completion_Date || '—')} · <strong>Actual:</strong> ${escapeHtmlSafe_(p.Actual_Start_Date || '—')} → ${escapeHtmlSafe_(p.Actual_Completion_Date || '—')}</div>
           <div><strong>Description:</strong> ${escapeHtmlSafe_(p.Project_Description || 'No description provided.')}</div><div><strong>Remarks:</strong> ${escapeHtmlSafe_(p.Remarks || 'None.')}</div>
         </div>`;
 
