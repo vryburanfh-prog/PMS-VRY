@@ -4897,6 +4897,7 @@ function normalizeWeeklyReportRecord_(record) {
   const canonicalReportStatus = { draft: 'Draft', submitted: 'Submitted', approved: 'Approved', voided: 'Voided' };
   normalized.Report_Status = canonicalReportStatus[rawReportStatus.toLowerCase()] || rawReportStatus;
   normalized.Void_Reason = String(source.Void_Reason || '').trim();
+  normalized.Corrects_Report_ID = String(source.Corrects_Report_ID || '').trim();
   delete normalized._rowIndex;
   return normalized;
 }
@@ -4950,7 +4951,7 @@ function auditWeeklyReportMutationPartialFailure_(ctx, operation, reportId, stag
 
 /** Add the retention metadata columns without reordering or rewriting existing Weekly_Reports data. */
 function ensureWeeklyReportRetentionHeaders_() {
-  const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'];
+  const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'];
   const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.WEEKLY_REPORTS);
   if (!sheet) throw new Error('Database table not found: ' + DB_CONFIG.TABS.WEEKLY_REPORTS);
   const lastCol = sheet.getLastColumn();
@@ -4985,6 +4986,19 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
   assertPermission_('WBS_Schedule', 'view', pid);
   ensureWeeklyReportRetentionHeaders_();
+  const correctionReportId = isUpdate
+    ? String(existing.Corrects_Report_ID || '').trim()
+    : String(payload.Corrects_Report_ID || '').trim();
+  if (correctionReportId) {
+    if (correctionReportId === rawId) throw new Error('A Weekly Report cannot correct itself.');
+    const correctedReport = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', correctionReportId);
+    if (!correctedReport) throw new Error('The referenced Weekly Report to correct was not found: ' + correctionReportId);
+    if (String(correctedReport.Project_ID || '').trim() !== pid) throw new Error('The referenced Weekly Report to correct must belong to the same project.');
+    if (normalizeWeeklyReportRecord_(correctedReport).Report_Status !== 'Voided') {
+      throw new Error('A correction report may only reference a previously voided Weekly Report.');
+    }
+  }
+
   if (isUpdate) {
     const latestExisting = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId);
     if (!latestExisting) throw new Error('Weekly report not found: ' + rawId);
@@ -5052,6 +5066,7 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
     Voided_At: isUpdate ? String(existing.Voided_At || '') : '',
     Voided_By: isUpdate ? String(existing.Voided_By || '') : '',
     Void_Reason: isUpdate ? String(existing.Void_Reason || '') : '',
+    Corrects_Report_ID: correctionReportId,
     Remarks: String(payload.Remarks || '').trim()
   };
 
