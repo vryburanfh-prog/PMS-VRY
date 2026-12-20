@@ -4048,3 +4048,13 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - B10 source/mock evidence remains the latest tested application baseline: API Dispatcher 53/53 (run 50630764325), WP-SI01 294/294 (run 50630783611), Progress Log 8/8, Weekly Report Mutation Recovery 11/11 and Weekly Report Contract 21/21 (runs recorded in the WP-SI07 matrix). Recheck any still-running B10 workflow before final acceptance.
 - Remaining WP-SI07 work: complete exact response-property and nested-response coverage across all 71 private dashboard APIs; reconcile all read/write fields against exact schema-v7 ordered headers and import/restore aliases; obtain owner dispositions for F14–F16; run focused regressions for any approved remediation; then prepare the formal source-level exit recommendation.
 - Preserve zero-cost only, same branch, PR #109 Draft/open/unmerged, `main` untouched. No live Apps Script runtime, browser, Sheets/Drive, account/role, real concurrency, email/trigger or production acceptance until the user's final stage.
+
+
+## WP-SI07 continuation — B13 API inventory and frontend failure-callback sweep (2026-12-20)
+
+- Re-scanned the active `index.html`, backend definitions and `PMS_API_ALLOWLIST_`: 75 direct private API call expressions across 71 distinct methods; all 71 have server definitions and are allowlisted. The three additional allowlist entries are the two owner-approved dormant compatibility endpoints and the separate Google credential login route.
+- Added a top-level response-key index for additional read/report/database endpoints to the authoritative API matrix. The complete per-method nested response-property and mutation identity/lifecycle crosswalk remains open; no universal JSON failure envelope is assumed because server exceptions use Apps Script failure callbacks.
+- Audited frontend API callsite failure handling. One gap was found: `refreshUsersList()` calls `apiGetBootstrapData()` with a success handler only after user-status changes. If the refresh fails, the stale list has no visible refresh-failure state. Recorded as SI07-F17; awaits owner disposition.
+- F14–F17 are source-level findings awaiting owner disposition. No application source, tests, schema, permissions, live data, trigger, email, deployment or merge changed.
+- Next: continue the per-method nested response crosswalk and schema-v7 field reconciliation; obtain owner dispositions for F14–F17; implement only approved bounded corrections with focused regressions; prepare WP-SI07 exit recommendation after exact-head evidence review.
+- WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED with its original scope unchanged.
