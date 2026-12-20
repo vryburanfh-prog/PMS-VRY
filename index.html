@@ -2100,7 +2100,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || res.success !== true || String(res.recordId || '') !== String(recordId) ||
             String(res.recordType || '').toLowerCase() !== String(recordType || '').toLowerCase() ||
-            res.isArchived !== Boolean(archiveFlag)) {
+            String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') || res.isArchived !== Boolean(archiveFlag)) {
           alert((res && res.error) || 'The server did not confirm the requested archive/restore operation. Refresh the hierarchy and inspect the record before retrying.');
           return;
         }
@@ -2116,7 +2116,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || res.success !== true || String(res.recordId || '') !== String(recordId) ||
-            String(res.recordType || '').toLowerCase() !== String(recordType || '').toLowerCase()) {
+            String(res.recordType || '').toLowerCase() !== String(recordType || '').toLowerCase() ||
+            String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) {
           alert((res && res.error) || 'The server did not return a matching deletion confirmation. Refresh the hierarchy and inspect the record before retrying.');
           return;
         }
@@ -2667,7 +2668,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || !res.baseline || !String(res.baseline.Baseline_ID || '').trim()) {
+          if (!res || res.success !== true || !res.baseline || !String(res.baseline.Baseline_ID || '').trim() ||
+              String(res.baseline.Project_ID || '') !== String(APP_STATE.selectedProjectId || '')) {
             alert((res && res.error) || 'The server did not return a verified baseline confirmation. Refresh the baseline list and inspect it before retrying.');
             return;
           }
@@ -3108,7 +3110,16 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
-          if (res && res.success === false) return alert(res.error || 'Unable to update schedule.');
+          const expectedRecordId = String(actId || '').trim();
+          const returnedRecord = res && res.activity;
+          const returnedId = returnedRecord && (isLeafActivity ? returnedRecord.Sub_WBS_ID : returnedRecord.Activity_ID);
+          if (!res || res.success !== true || !returnedRecord || String(returnedId || '').trim() !== expectedRecordId ||
+              String(returnedRecord.Project_ID || '').trim() !== String(APP_STATE.selectedProjectId || '').trim() || !res.rollupSummary) {
+            btn.disabled = false;
+            btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
+            alert('The schedule update was not confirmed with the expected record, Project and roll-up. Refresh and inspect the schedule before retrying.');
+            return;
+          }
           closeGanttQuickEdit_();
           loadGanttAndBaselines();
           refreshAll();
@@ -4732,7 +4743,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       };
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || !res.log || String(res.log.Log_ID || '') !== String(logId)) {
+          if (!res || res.success !== true || !res.log || String(res.log.Log_ID || '') !== String(logId) ||
+              String(res.log.Project_ID || '') !== String(APP_STATE.selectedProjectId || '')) {
             refreshAfterUncertainReview((res && res.error) || 'The server did not confirm the review result. The log list is refreshing; inspect its Approval Status and audit history before retrying.');
             return;
           }
@@ -6668,13 +6680,24 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(phrase.trim()!=='MIGRATE SCHEMA V7')return alert('Confirmation did not match. No data was changed.');
       databaseTransferStatus_('Validating schema-v6 headers and creating a verified full backup…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
+        if (!r || r.success !== true || !String(r.operationId || '').trim() ||
+            (r.status === 'ALREADY_CURRENT' && (!Array.isArray(r.migratedTabs) || r.migratedTabs.length !== 0)) ||
+            (r.status === 'MIGRATED' && (!String(r.backupId || '').trim() || !String(r.backupUrl || '').trim() || !Array.isArray(r.migratedTabs) || !r.migratedTabs.length)) ||
+            !['ALREADY_CURRENT', 'MIGRATED'].includes(String(r.status || ''))) {
+          databaseTransferStatus_('Schema migration response was not a verified success. Inspect the migration journal and backup; do not retry blindly.'); return;
+        }
         if(r.status==='ALREADY_CURRENT'){databaseTransferStatus_('Database already conforms to schema v7. No changes were needed.');return;}
-        databaseTransferStatus_('Schema v7 migration completed. Tabs: '+(r.migratedTabs||[]).join(', ')+'. Backup: '+(r.backupUrl||r.backupId||'')+'. Please reload the application.');
+        databaseTransferStatus_('Schema v7 migration completed. Tabs: '+r.migratedTabs.join(', ')+'. Backup: '+r.backupUrl+'. Please reload the application.');
         alert('Schema v7 migration completed. Existing operational records were preserved. Reload the application.');
       }).withFailureHandler(e=>databaseTransferStatus_('Schema migration requires inspection: '+(e.message||e)+'. Do not retry until the operation journal and backup have been reviewed.')).apiMigrateDatabaseSchemaV7('MIGRATE SCHEMA V7');
     }
 
-    function startFreshDatabase_(){const phrase=prompt('This will clear operational records from 19 core operational tables and any existing Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations tabs. Existing public presentation tokens will be revoked. Preserved: users, credentials, sessions, role permissions, settings, audit history, and workbook-only tabs. A complete backup is created first.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!confirm('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{const count=(r.clearedTabs||[]).length;databaseTransferStatus_('Reset complete. '+r.rowsCleared+' rows cleared across '+count+' tabs. Operation: '+(r.operationId||'')+'. Optional tabs not present: '+(r.optionalTabsNotPresent||[]).join(', ')+'. Backup: '+r.backupName+' — '+r.backupUrl+' | Please reload the application.');alert('Database reset completed. Your user accounts and system settings were preserved. Please reload the application.');}).withFailureHandler(e=>databaseTransferStatus_('Start Fresh outcome requires inspection: '+(e.message||e))).apiStartFreshDatabase('START FRESH');}
+    function startFreshDatabase_(){const phrase=prompt('This will clear operational records from 19 core operational tables and any existing Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations tabs. Existing public presentation tokens will be revoked. Preserved: users, credentials, sessions, role permissions, settings, audit history, and workbook-only tabs. A complete backup is created first.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!confirm('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{if (!r || r.success !== true || !String(r.operationId || '').trim() || !String(r.backupId || '').trim() ||
+          !Array.isArray(r.clearedTabs) || !r.clearedTabs.length || !Number.isFinite(Number(r.rowsCleared)) ||
+          !Array.isArray(r.optionalTabsNotPresent) || !String(r.backupUrl || '').trim()) {
+          databaseTransferStatus_('Start Fresh response was not a verified success. Inspect the operation journal and backup; do not retry blindly.'); return;
+        }
+        const count=r.clearedTabs.length;databaseTransferStatus_('Reset complete. '+r.rowsCleared+' rows cleared across '+count+' tabs. Operation: '+r.operationId+'. Optional tabs not present: '+r.optionalTabsNotPresent.join(', ')+'. Backup: '+r.backupUrl+' | Please reload the application.');alert('Database reset completed. Your user accounts and system settings were preserved. Please reload the application.');}).withFailureHandler(e=>databaseTransferStatus_('Start Fresh outcome requires inspection: '+(e.message||e))).apiStartFreshDatabase('START FRESH');}
 
     // ========================================================================
     // REPORT EXPORTS: PROJECT OVERVIEW, GANTT, HIERARCHICAL WBS, MODULES
@@ -7655,7 +7678,10 @@ ${!displayedAlertCount
       const evidence = prompt('Enter an evidence reference (at least 5 characters):');
       if (!evidence) return;
       PMS_SERVER_RUN.withSuccessHandler(result => {
-        if (!result || result.success !== true) { alert('Reconciliation was not confirmed. Review the ledger before any further action.'); return; }
+        if (!result || result.success !== true || String(result.requestKey || '') !== String(requestKey || '') ||
+            String(result.status || '') !== String(resolution || '') || !String(result.dispatchId || '').trim()) {
+          alert('Reconciliation outcome is uncertain or does not match the requested ledger item and resolution. Review the ledger before any further action.'); return;
+        }
         alert('Dispatch reconciliation recorded as ' + result.status + '. No email was sent by this action.');
         loadPmoDigestDispatchLedger_();
       }).withFailureHandler(err => alert('Reconciliation failed: ' + (err && err.message || err)))
@@ -7871,10 +7897,11 @@ ${!displayedAlertCount
             <div class="flex items-center justify-between">
               <h3 class="font-bold text-slate-900">Time-Driven Trigger Configuration</h3>
               <span class="px-2 py-0.5 rounded text-[10px] font-bold ${res.activeTriggerCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
-                ${res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger'}
+                ${res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger'}${Number(res.staleTriggerCount || 0) ? ' · Stale (' + Number(res.staleTriggerCount) + ')' : ''}
               </span>
             </div>
 
+            ${res.cleanupWarning ? `<div class="rounded border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900">${escapeHtmlSafe_(res.cleanupWarning)}</div>` : ''}
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
               <label class="inline-flex items-center gap-2 pt-5 font-semibold text-slate-800 cursor-pointer">
                 <input type="checkbox" id="sched-trig-enabled" ${cfg.enabled ? 'checked' : ''}>
@@ -7963,7 +7990,7 @@ ${!displayedAlertCount
       const payload = {
         enabled: Boolean(document.getElementById('sched-trig-enabled')?.checked),
         frequency: document.getElementById('sched-trig-freq')?.value || 'WEEKLY',
-        hourOfDay: Number(document.getElementById('sched-trig-hour')?.value ?? 8),
+        hourOfDay: (document.getElementById('sched-trig-hour')?.value ?? '').trim() === '' ? 8 : Number(document.getElementById('sched-trig-hour').value),
         projectId: document.getElementById('sched-trig-pid')?.value || '',
         recipients: document.getElementById('sched-trig-recipients')?.value || ''
       };
@@ -7984,7 +8011,8 @@ ${!displayedAlertCount
             return;
           }
           renderDigestScheduleContent_(res);
-          alert('Digest schedule updated.');
+          if (res.cleanupWarning) alert('Digest schedule was saved, but trigger cleanup needs review: ' + res.cleanupWarning);
+          else alert('Digest schedule updated.');
         })
         .withFailureHandler(err => {
           if (btn) {
@@ -9259,12 +9287,17 @@ function renderDeckWbsCheckboxes_() {
     box.innerHTML = '<div class="text-slate-400 col-span-2">No WBS items found for this project.</div>';
     return;
   }
-  box.innerHTML = items.map(it => `
+  box.innerHTML = '<div class="col-span-2 text-[11px] text-slate-500">Select up to 200 WBS items.</div>' + items.map(it => `
     <label class="inline-flex items-center gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200 cursor-pointer truncate">
-      <input type="checkbox" class="deck-wbs-chk" value="${escapeHtmlSafe_(it.id)}">
+      <input type="checkbox" class="deck-wbs-chk" value="${escapeHtmlSafe_(it.id)}" onchange="enforceDeckWbsSelectionLimit_(this)">
       <span class="truncate">${escapeHtmlSafe_(it.label)}</span>
     </label>
   `).join('');
+}
+
+function enforceDeckWbsSelectionLimit_(changed) {
+  const selected = document.querySelectorAll('.deck-wbs-chk:checked');
+  if (selected.length > 200 && changed) { changed.checked = false; alert('A Client Presentation may include at most 200 WBS items.'); }
 }
 
 function renderDeckHistoryList_() {
@@ -9296,6 +9329,7 @@ function submitGenerateClientDeck() {
 
   const focusScope = document.getElementById('deck-focus-scope')?.value || 'OVERALL';
   const wbsIds = [...document.querySelectorAll('.deck-wbs-chk:checked')].map(c => c.value);
+  if (wbsIds.length > 200) { alert('Select no more than 200 WBS items. Current selection: ' + wbsIds.length + '.'); return; }
   const customModules = [];
   if (document.getElementById('deck-mix-wbs')?.checked) customModules.push('WBS');
   if (document.getElementById('deck-mix-permits')?.checked) customModules.push('PERMITS');
@@ -9458,6 +9492,13 @@ function refreshUsersList() {
   PMS_SERVER_RUN
     .withSuccessHandler(function (bootstrapData) {
       renderAdminUsersSection(bootstrapData);
+    })
+    .withFailureHandler(function (err) {
+      const statusEl = document.getElementById('admin-user-status-msg');
+      if (statusEl) {
+        statusEl.className = 'text-sm font-medium text-amber-700';
+        statusEl.textContent = 'User status change was confirmed, but the user list could not be refreshed. Reload and verify the current status before making another change. ' + (err && err.message ? err.message : '');
+      }
     })
     .apiGetBootstrapData();
 }

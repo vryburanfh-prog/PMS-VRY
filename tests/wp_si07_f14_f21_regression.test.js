@@ -1,0 +1,98 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
+function extractFunction(source, name) {
+  const marker = 'function ' + name + '(';
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false;
+  let i = open + 1;
+  for (; i < source.length && depth > 0; i++) {
+    const c = source[i], n = source[i + 1];
+    if (lineComment) { if (c === '\n') lineComment = false; continue; }
+    if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (c === '/' && n === '/') { lineComment = true; i++; continue; }
+    if (c === '/' && n === '*') { blockComment = true; i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{') depth++;
+    if (c === '}') depth--;
+  }
+  assert.equal(depth, 0, 'Unclosed function: ' + name);
+  return source.slice(start, i);
+}
+function loadFunction(source, name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+test('F14: digest trigger status counts only the configured UID and exposes stale cleanup', () => {
+  const getStatus = loadFunction(code, 'apiGetDigestTriggerStatus', {
+    assertPrivilegedManagementRole_: () => ({}),
+    assertPermission_: () => ({ isGlobalViewer: true, assignedProjectIds: [] }),
+    safePhase11Records_: () => [],
+    resolvePhase11TabName_: () => 'Projects',
+    getSafeProjectTriggers_: () => [
+      { getHandlerFunction: () => 'handler', getUniqueId: () => 'CURRENT' },
+      { getHandlerFunction: () => 'handler', getUniqueId: () => 'STALE' }
+    ],
+    PHASE17_TRIGGER_HANDLER_: 'handler',
+    readPhase17Config_: () => ({ enabled: true, triggerUid: 'CURRENT', hourOfDay: 8 }),
+    getPhase17History_: () => []
+  });
+  const result = getStatus('');
+  assert.equal(result.activeTriggerCount, 1);
+  assert.equal(result.staleTriggerCount, 1);
+  assert.match(result.cleanupWarning, /stale digest triggers/i);
+});
+test('F15: blank digest hour defaults to 8 while explicit zero remains valid', () => {
+  assert.match(html, /hourOfDay: \(document\.getElementById\('sched-trig-hour'\)\?\.value \?\? ''\)\.trim\(\) === '' \? 8 : Number\(document\.getElementById\('sched-trig-hour'\)\.value\)/);
+  assert.match(extractFunction(code, 'apiSaveDigestTriggerConfig'), /p\.hourOfDay === undefined \|\| p\.hourOfDay === null \|\| p\.hourOfDay === '' \? 8 : Number\(p\.hourOfDay\)/);
+});
+test('F16: Client Presentation rejects 201 WBS IDs and UI prevents over-selection', () => {
+  const generate = extractFunction(code, 'apiGenerateClientPresentation');
+  assert.match(generate, /selectedWbsIds\.length > 200/);
+  assert.doesNotMatch(generate, /wbsIds\)\.map\(String\)\.slice\(0, 200\)/);
+  assert.match(html, /enforceDeckWbsSelectionLimit_\(this\)/);
+  assert.match(html, /wbsIds\.length > 200/);
+});
+test('F17: user-list refresh reports failure without implying the status mutation failed', () => {
+  assert.match(extractFunction(html, 'refreshUsersList'), /withFailureHandler/);
+  assert.match(html, /status change was confirmed, but the user list could not be refreshed/i);
+});
+test('F18: Gantt quick update requires exact success, record identity, Project and roll-up', () => {
+  assert.match(html, /res\.success !== true \|\| !returnedRecord/);
+  assert.match(html, /returnedRecord\.Sub_WBS_ID : returnedRecord\.Activity_ID/);
+  assert.match(html, /returnedRecord\.Project_ID/);
+  assert.match(html, /!res\.rollupSummary/);
+});
+test('F19: WBS archive/delete responses include Project scope and all UI confirmations compare it', () => {
+  assert.match(extractFunction(code, 'apiSetWbsRecordArchivedLocked_'), /projectId: pid/);
+  assert.match(extractFunction(code, 'apiDeleteWbsRecordLocked_'), /projectId: pid/);
+  assert.match(html, /res\.projectId \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
+  assert.match(html, /res\.log\.Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
+  assert.match(html, /res\.baseline\.Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
+});
+test('F20: digest reconciliation returns and UI verifies key, status and dispatch identity', () => {
+  assert.match(extractFunction(ledger, 'apiReconcilePmoDigestDispatch'), /requestKey:key,status:state,dispatchId:result\.record\.Dispatch_ID/);
+  assert.match(html, /result\.requestKey \|\| ''\) !== String\(requestKey \|\| ''\)/);
+  assert.match(html, /result\.status \|\| ''\) !== String\(resolution \|\| ''\)/);
+  assert.match(html, /!String\(result\.dispatchId \|\| ''\)\.trim\(\)/);
+});
+test('F21: migration and Start Fresh UIs fail closed on untyped or incomplete success responses', () => {
+  assert.match(extractFunction(html, 'migrateDatabaseSchemaV7_'), /r\.success !== true/);
+  assert.match(html, /\['ALREADY_CURRENT', 'MIGRATED'\]\.includes/);
+  assert.match(extractFunction(html, 'startFreshDatabase_'), /r\.success !== true/);
+  assert.match(html, /Array\.isArray\(r\.clearedTabs\)/);
+  assert.match(html, /Array\.isArray\(r\.optionalTabsNotPresent\)/);
+  assert.match(html, /do not retry blindly/i);
+});

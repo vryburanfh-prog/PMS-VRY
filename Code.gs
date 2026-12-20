@@ -1375,7 +1375,7 @@ function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archive
   const isArchived = isTruthySheetFlag_(existing.Is_Archived);
   const shouldArchive = Boolean(archiveFlag);
   if (isArchived === shouldArchive) {
-    return { success: true, recordType: type, recordId: String(recordId), isArchived: shouldArchive, unchanged: true };
+    return { success: true, recordType: type, recordId: String(recordId), projectId: pid, isArchived: shouldArchive, unchanged: true };
   }
 
   const beforeExecutionState = type === 'activity' && String(existing.Sub_WBS_ID || '').trim()
@@ -1469,7 +1469,7 @@ function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archive
       throw transitionError;
     }
   }
-  return { success: true, recordType: type, recordId: String(recordId), isArchived: shouldArchive, rollSummary: rollSummary };
+  return { success: true, recordType: type, recordId: String(recordId), projectId: pid, isArchived: shouldArchive, rollSummary: rollSummary };
 }
 
 
@@ -1544,7 +1544,7 @@ function apiDeleteWbsRecordLocked_(recordType, recordId, projectId, reason) {
       existing, { deleted: true }, rollupError);
     throw rollupError;
   }
-  return { success: true, recordType: type, recordId: String(recordId), rollSummary: rollSummary };
+  return { success: true, recordType: type, recordId: String(recordId), projectId: pid, rollSummary: rollSummary };
 }
 
 
@@ -7793,6 +7793,11 @@ function apiGetDigestTriggerStatus(activeProjectId) {
   });
 
   var cfg = readPhase17Config_();
+  var currentTriggerUid = String(cfg.triggerUid || '').trim();
+  var currentTriggerCount = currentTriggerUid ? matching.filter(function(t) {
+    return t.getUniqueId && String(t.getUniqueId()) === currentTriggerUid;
+  }).length : 0;
+  var staleTriggerCount = matching.length - currentTriggerCount;
 
   return {
     success: true,
@@ -7801,10 +7806,13 @@ function apiGetDigestTriggerStatus(activeProjectId) {
       enabled: cfg.enabled,
       frequency: cfg.frequency,
       hourOfDay: cfg.hourOfDay,
+      triggerUid: cfg.triggerUid,
       recipients: isAdmin ? cfg.recipients : '',
       projectId: cfg.projectId
     },
-    activeTriggerCount: matching.length,
+    activeTriggerCount: currentTriggerCount,
+    staleTriggerCount: staleTriggerCount,
+    cleanupWarning: staleTriggerCount ? 'One or more stale digest triggers remain installed. They are inert because their UID is not the configured trigger; review and remove them.' : '',
     history: getPhase17History_(ctx, visibleIds)
   };
 }
@@ -9415,7 +9423,8 @@ function apiGenerateClientPresentation(config) {
 
   const focusScope = String(cfg.focusScope || 'OVERALL').toUpperCase();
   if (['OVERALL', 'WBS', 'PERMITTING', 'MILESTONES_DELIVERABLES', 'CUSTOM'].indexOf(focusScope) === -1) throw new Error('Unsupported presentation scope.');
-  const selectedWbsIds = Array.isArray(cfg.wbsIds) ? cfg.wbsIds.map(String).slice(0, 200) : [];
+  const selectedWbsIds = Array.isArray(cfg.wbsIds) ? cfg.wbsIds.map(String) : [];
+  if (selectedWbsIds.length > 200) throw new Error('A Client Presentation may include no more than 200 WBS selections. Reduce the selection and try again.');
   const allowedCustomModules = ['WBS', 'PERMITS', 'MILESTONES', 'DELIVERABLES', 'RISKS'];
   const customModules = Array.isArray(cfg.customModules) ? cfg.customModules.map(m => String(m).toUpperCase()).filter(m => allowedCustomModules.indexOf(m) !== -1) : [];
   const audienceTone = String(cfg.audienceTone || 'Executive Steering Committee');
