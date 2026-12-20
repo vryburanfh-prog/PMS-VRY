@@ -21,6 +21,7 @@
 | R13 | Rounding | Effective quantity progress and roll-up summaries round to two decimals at defined stages. | Audit exact intermediate/final rounding and consumer consistency. |
 | R14 | Direct Module Task | Read-side projection and persisted roll-up must use effective Task progress, including explicit measurement methods. | **Corrected in source; regression added; CI pending.** |
 | R15 | Technical roll-up basis | When TECHNICAL_WBS_WEIGHT is selected, every sibling numerator and denominator must use WBS_Weight / Activity_Weight, not legacy quantity/duration fallbacks; zero weight is valid when the peer group has a positive denominator. | **Corrected in source; regression added; CI pending.** |
+| R16 | Planned progress bounds | Planned_Progress must remain 0–100. Persisted recalculation clamps values; read-side summary previously used raw values, and three WBS save APIs did not range-check explicitly submitted values. | **Corrected in source; regression added; CI pending.** |
 
 ## SI04-F01 — direct Module-to-Task mismatch
 
@@ -43,3 +44,15 @@ Regression added to tests/wbs_leaf_regression.test.js for explicit QUANTITY meas
 ## SI04-F02 — technical roll-up weight allocation mismatch
 
 Read-side projection previously calculated peer totals with the selected technical WBS basis but assigned each peer's numerator using the legacy Progress_Method weight helper. Quantity-Based Accomplishment could therefore substitute Target_Quantity, Duration-Based Weighting could substitute Baseline_Duration, and zero technical weights could fall back to one. This broke the selected roll-up basis and could over-assign project weight. The projection now uses the same projectWeight helper for both numerator and denominator. Regression coverage is added for quantity-vs-WBS mismatch and zero-weight peers; CI remains pending.
+
+
+## SI04-F03 — planned progress range and read/write parity
+
+Source inspection found that Module, Activity and Task save APIs persisted explicitly submitted Planned_Progress without a generic 0–100 range guard. The persisted roll-up engine clamps planned values during aggregation, while calculateProjectProgressSummaryFromProjection_ previously used raw values. Historical/out-of-range values could therefore yield a read-side planned summary different from the persisted roll-up.
+
+Correction:
+- Added assertProgressPercentInput_ and invoked it for explicitly submitted Planned_Progress and Actual_Progress in the Module, Activity and Task save APIs. Partial updates do not reject untouched legacy values because validation uses the submitted payload snapshot.
+- Read-side project summary now clamps Activity and Task planned progress to 0–100, matching persisted roll-up behavior for legacy/historical values.
+- Added regressions for input bounds and read-side summary parity.
+
+CI has not yet run/returned for these changes. Do not claim the tests passed until exact-checkout workflow evidence is available. No schema or live data change.
