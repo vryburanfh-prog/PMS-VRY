@@ -331,3 +331,37 @@ Payload keys: `enabled` (boolean), `frequency` (`DAILY` or fallback `WEEKLY`), `
 ### Client presentation configuration
 
 Payload keys: `projectId` (required), `focusScope` (OVERALL / WBS / PERMITTING / MILESTONES_DELIVERABLES / CUSTOM), `wbsIds` (array capped at 200, each ID must belong to the Project), `customModules` (WBS / PERMITS / MILESTONES / DELIVERABLES / RISKS), `audienceTone` (default Executive Steering Committee), `customPrompt` (maximum 4,000 characters) and `deckTitle` (maximum 200 characters). Server requires privileged management role, Project edit, Client Presentation Export permission, and view permissions for every source module required by the selected focus scope. Issues are included with the Risks source module. Unknown custom modules are filtered, not treated as new data sources.
+
+
+## 13. Complex read-model response contracts — tranche B3
+
+The following response envelopes were re-read from the complete server return blocks, not inferred from UI labels.
+
+| API | Top-level response fields | Important nested contract / behavior |
+|---|---|---|
+| `apiGetProjectRegisterData(filters)` | `success`, `projects`, `includeArchived` | Each Project row is returned with the register's server-computed progress projection when WBS permission permits; per-project projection errors are contained at row mapping. |
+| `apiGetPortfolioData(filters)` | `success`, `context`, `projects`, `assignments`, `filterOptions`, `kpis`, `moduleVisibility` | KPI keys: total/active/completed/on-hold/delayed projects, ahead/behind, average progress, delayed milestones, critical risks, open issues, pending deliverables, pending permits/approvals, average resource utilization, procurement totals/delays and budget/actual spend. Financial and procurement KPIs are null when not authorized; visibility flags explicitly expose source access. Assignments are returned only to Administrators. |
+| `apiGetProjectOverviewData(projectId)` | `success`, `project`, `mainWbs`, `subWbs`, `activities`, `orphanTaskCount`, `orphanTaskIds`, `orphanTasks`, `deliverables`, `milestoneSummary`, `risks`, `issues`, `deliverableRecords`, `riskRecords`, `issueRecords`, `currentReportingWeek`, `weeklyNarratives` | Project includes identity/status/health, progress method/roll-up basis, overall planned/actual progress, quality/unavailable reason, key dates, description and remarks. Module/Activity/Task rows expose identity, parent, weight, measurement method, assigned/earned project weight, planned/actual progress and status. Orphan Task rows include ID/name/parent IDs/reason. Narrative rows include reporting snapshot, week, lead, accomplishment, ongoing, concern, attention and next-step fields. |
+| `apiGetGanttAndBaselines(projectId)` | `success`, `project`, `mainWbs`, `subWbs`, `activities`, `progressIntegrity`, `orphanTaskCount`, `orphanTaskIds`, `orphanTasks`, `dependencies`, `dependencyIntegrity`, `baselines`, `canEdit`, `canEditLeafActivity`, `canManageControls`, `canApprove` | Project includes normalized progress policy and explicit progress data quality/unavailable reason. Module/Activity/Task rows expose effective progress, assigned/earned project weights, measurement basis, quantity and duration values. Dependency integrity includes issue/conflict counts, diagnostics and `readOnly:true`. Orphan Task diagnostics are explicit. |
+| `apiGetEscalationsData(activeProjectId)` | `success`, `escalations`, `candidates`, `counts` | Escalations are lock-protected and scoped by Project or Portfolio authority. Candidate list is capped at 15. Counts include total, open, critical/high and suggested. Portfolio linkage data is normalized; no missing historical project links are fabricated. |
+| `apiGetExecutiveDashboardData(activeProjectId)` | `success`, `activeProjectId`, `projectRows`, `overallocatedPeople`, `auditLogs`, `reportText`, `moduleVisibility`, `summary` | Visibility flags indicate workload/progress/weekly reports and conditional financial/committed/procurement access. Summary includes visible project count, budget/committed/actual/variance, committed availability/reason, overallocated count and audit event count. Financial totals are null when permission is absent. |
+
+## 14. Dispatcher and browser failure contract — tranche B3
+
+- The browser adapter `PMS_SERVER_RUN` routes all private dashboard calls to `apiDispatch(methodName, args, sessionToken)`. It snapshots and clears the registered success/failure callbacks for each call, then invokes `google.script.run`.
+- The dispatcher checks the method against `PMS_API_ALLOWLIST_` (with explicit login/logout exceptions), establishes the authenticated request context, resolves the global server function and invokes it with the supplied argument array. The auth token/context cache is cleared in a `finally` block.
+- Every allowlisted private API is wrapped by `installApiAuthenticationGuards_` so direct browser-console invocation also requires an authenticated context. Public tokenized deck endpoints remain outside this private dashboard namespace.
+- There is **no common JSON error envelope** returned by the dispatcher for private API failures. Server exceptions propagate through the Apps Script failure handler as an error object; the adapter forwards that object to the caller's failure callback, or logs it when none is registered.
+- Successful methods retain method-specific result shapes. Some mutations return `{success:true,...}`; read APIs often return explicit success plus read-model properties; callers must not assume a universal response schema.
+- Therefore the UI contract is: handle server exceptions via failure handlers; validate method-specific success status/identity for mutations; do not infer success from an RPC completing or from a nonempty object alone. A universal error-envelope refactor would be a separate compatibility change and is not introduced by this audit.
+
+## 15. B3 disposition and remaining exit work
+
+B3 closes the exact top-level response-field inventory for the six complex read models listed above and records the actual dispatcher/failure behavior. The following remain open for the final WP-SI07 exit recommendation:
+
+1. Cross-check every frontend form's actual submitted field set against the complete canonical ordered header arrays and source validators, especially WBS/Task, Finance/Procurement and each Project Controls registry. Accepted API fields are not automatically persisted schema columns.
+2. Complete method-specific response property checks for the remaining mutation and read methods where UI consumers depend on nested fields, including presentation generation, digest dispatch, snapshot capture, restore and user lifecycle.
+3. Reconcile the exact-head regression set and confirm no failing or skipped critical source tests.
+4. Retain F02/F03 as explicit WP-FIN01 dependencies; do not invent currency policy inside WP-SI07.
+
+No application source/schema behavior changed in B3. The dispatcher contract is documented as currently implemented; no universal error-envelope change or feature addition is proposed.
