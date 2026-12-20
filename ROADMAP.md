@@ -1805,3 +1805,13 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - WP-SI01 Consolidated Source Regression: Actions run `50566189080`, **260/260 passed**.
 - Initial failed attempt (128/130 and 258/260) was traced to test-only fixture/helper setup. Those were corrected in `tests/wbs_consumer_parity.test.js` and `tests/wbs_leaf_regression.test.js`; the successful exact-head runs include the SI04-F06/F07 regression cases.
 - These remain zero-cost Node source/mock checks, not Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance.
+
+
+## WP-SI04 continuation — SI04-F08 empty-scope / zero-denominator audit (2026-12-20)
+
+- No active Project Modules: read-side summary returns unavailable with null planned/actual; downstream portfolio/register/overview/Gantt/Progress Log/executive consumers preserve that unavailable state. Persisted zero is a storage fallback, not an earned-progress assertion.
+- Active empty Module: resolves to 0% local planned/actual and preserves On Hold/Cancelled/Closed, otherwise Not Started.
+- Non-empty technical peer group with zero total weight: fails closed at Project Module, Module child and Activity Task levels. No silent normalization or minimum-one substitution is applied to the technical basis.
+- Manual exact-100% and legacy fallback rules remain distinct.
+- Added deterministic coverage for no active Modules, empty Module, and all three technical zero-denominator levels.
+- Test commit: `30926586c25228d737102d23a4bd4af3b5827a96`; Actions verification pending.
