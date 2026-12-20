@@ -2363,3 +2363,8 @@ Completed source trace of the Procurement & Financial Monitoring module. Legacy 
 ## 2026-12-20 — WP-SI06 reporting/export checkpoint
 
 Reporting/export cross-check is recorded in Section 14 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Scoped CSV, Phase 10 redacted reconciliation, Portfolio/Executive Dashboard, PMO digest and report consumers have existing source/mock coverage; no additional defect confirmed in this pass. Actual email/trigger/browser/visual/live export acceptance remains not tested. SI06-F04 is the only new finding awaiting owner approval. Next complete hierarchy relationship and mutation-recovery source trace, then reconcile all findings and exit criteria.
+
+
+## 2026-12-20 — WP-SI06 hierarchy/recovery checkpoint
+
+Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md` records the WBS hierarchy, direct Module→Task, Activity leaf/Task-bearing, dependency, archive/reparent/delete and mutation-recovery cross-check. No additional defect confirmed in this pass; runtime/live recovery remains untested. The only new finding awaiting disposition is SI06-F04 (deliveryStatusFieldAvailable omitted from the procurement API summary). Next consolidate the SI06 conformance matrix and decide whether the final package can close at source-level with the outstanding operational limitations retained.
