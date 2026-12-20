@@ -389,3 +389,5 @@ test('Weekly Report save rejects non-ISO week labels and mismatched date periods
   }), /Monday–Sunday/);
   assert.equal(writes, 0);
 });
+
+// Re-trigger the contract suite after correcting the ISO validator's regex escaping.
