@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = new RegExp('function\\s+' + name + '\\s*\\(');
@@ -182,4 +183,11 @@ test('Code.gs parses after user-admin mutation serialization changes', () => {
 test('Admin password reset returns the exact target User_ID for frontend confirmation', () => {
   const reset = extractFunction(code, 'apiAdminResetPasswordLocked_');
   assert.match(reset, /return \{ success: true, userId: String\(userId\) \}/);
+});
+
+
+test('Admin password reset response and UI confirmation are bound to the exact User_ID', () => {
+  const reset = extractFunction(code, 'apiAdminResetPasswordLocked_');
+  assert.match(reset, /return \{ success: true, userId: String\(userId\) \}/);
+  assert.match(html, /res\.success !== true \|\| String\(res\.userId \|\| ''\) !== String\(userId\)/);
 });
