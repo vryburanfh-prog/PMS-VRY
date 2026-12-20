@@ -1,9 +1,9 @@
 # WP-SI04 — Exit Gate Audit
 
-**Status:** NOT READY FOR FORMAL CLOSURE  
+**Status:** SOURCE IMPLEMENTATION COMPLETE; EXACT-HEAD CI PENDING  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
-**Decision:** Source-level calculation and consumer parity work is implemented and regression-green. One baseline-governance policy decision remains open. Operational limitations are explicitly excluded and must remain residual risks, not be represented as passed.
+**Decision:** The owner approved the change-aware baseline revision policy on 2026-12-20. Implementation and deterministic regression tests are committed; exact-head CI must pass before the source-level exit gate can be reconsidered. Operational limitations remain explicit residual risks, not passed criteria.
 
 ## 1. Exit criteria assessment
 
@@ -44,10 +44,11 @@ All suites passed with zero skips. They are Node source/mock tests, not operatio
 
 ## 3. Remaining source-level work before closure
 
-1. Obtain owner decision on the explicit weighted-recalculation checkpoint rule. Current source creates a new baseline revision after every approved weighted recalculation, including when policy and baseline-defining WBS inputs have not changed. Recommendation: create a revision only when the baseline-defining state differs from the latest approved baseline, while still detecting deferred manual weight changes. Do not change behavior without owner approval.
-2. After the decision, implement the selected rule, add deterministic tests, rerun affected exact-head suites and update the handoff/roadmap.
+1. Confirm exact-head CI for the change-aware baseline implementation and new regression cases.
+2. Review any failures, correct them on this same branch, and rerun affected suites.
+3. Refresh final exit-gate evidence and confirm no unreviewed baseline-defining fields remain outside the comparison contract.
 
-Consumer field-level source review is recorded in WP-SI04_CONSUMER_PARITY_AUDIT.md.
+The owner decision is closed. Consumer field-level source review is recorded in WP-SI04_CONSUMER_PARITY_AUDIT.md.
 
 ## 4. Residual operational limitations
 
@@ -68,3 +69,8 @@ Not performed and not claimed:
 - No deployment, paid service, live data mutation or destructive test.
 
 WP-SI04 remains open until the remaining source-level items are closed and the owner makes a formal closure decision.
+
+
+## 6. Owner decision and implementation update — 2026-12-20
+
+Owner approved the no-duplicate-revision rule. Implementation is committed in Code.gs and tests/wbs_consumer_parity.test.js. The comparison covers progress configuration, project schedule, WBS relationships/weights/measurement targets and active dependencies; actual progress and operational timestamps are excluded. A malformed latest snapshot fails closed. Initial baseline creation and explicit manual capture remain supported. Exact-head CI is pending; WP-SI04 remains open until it passes and evidence is refreshed.
