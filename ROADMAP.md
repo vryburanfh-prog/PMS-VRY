@@ -1646,3 +1646,18 @@ All listed runs completed successfully. These are dependency-free source/mock te
 **Remaining WP-SI03 work:** continue the schedule-rule exit review for G01–G10 and G12–G17, including blank forecast semantics, forecast date inputs, date precedence, inclusive calendar-day duration, missing/invalid variance, weekday/holiday calendar limits, explicit duration validation, dependency lag precision/range, timezone authority and Project actual-date reporting. G11 Gantt tick formatting was corrected earlier. Do not alter business semantics merely to make tests pass; define and document the rule before changing behavior. Then audit policy/weight baseline partial-failure and reconciliation paths, update the SI03 exit audit, and make a formal closure decision.
 
 **Operating boundary:** keep the same branch and zero-cost tools; no merge, deployment, paid service, live Sheets/Drive operation, live trigger/email, or destructive test. WP-SI04 remains blocked until WP-SI03 formally closes.
+
+
+## WP-SI03 schedule forecast correction checkpoint — 2026-12-20
+
+**Status:** G01–G03 corrected at source level and CI-verified. WP-SI03 remains **IN PROGRESS**.
+
+- Baseline and forecast are now distinct in Task persistence: blank Forecast_Start_Date / Forecast_Finish_Date remain blank rather than being populated from baseline fields.
+- Task Add/Edit and Gantt Quick Edit now expose Forecast_Start_Date; Quick Edit no longer pre-populates blank Forecast_Finish_Date from Baseline_Finish_Date.
+- Existing Gantt timeline date fallback (Actual → Forecast → Baseline) remains display-only; it does not write a forecast value.
+- No schema/header/API signature change and no bulk rewrite of historical records.
+- Source commit `c8bbde48868b67e7ae2844277704b2a5aadfc59d`; UI commit `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b`; regression commit `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
+- WBS Consumer Parity run **50562151240**: **109/109 passed**. WP-SI01 Consolidated run **50562151251**: **239/239 passed**. Exact tested checkout: `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
+- These are zero-cost Node source/mock checks only. Apps Script runtime, browser, live Sheets/Drive, identity/role, deployment, merge and destructive tests remain unperformed/excluded.
+- Remaining schedule-rule review: G04–G10 and G12–G17, including duration/variance semantics, working-day/holiday calendar limits, date validation, dependency lag precision/range, timezone authority and Project actual-date reporting. Then complete the baseline-policy failure/reconciliation audit and formal WP-SI03 exit gate.
+- WP-SI04 remains blocked until WP-SI03 formally closes.
