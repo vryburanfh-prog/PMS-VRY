@@ -1,0 +1,115 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+
+function extractFunction(source, name) {
+  const marker = 'function ' + name + '(';
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false;
+  let i = open + 1;
+  for (; i < source.length && depth > 0; i++) {
+    const c = source[i], n = source[i + 1];
+    if (lineComment) { if (c === '\n') lineComment = false; continue; }
+    if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (c === '/' && n === '/') { lineComment = true; i++; continue; }
+    if (c === '/' && n === '*') { blockComment = true; i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{') depth++;
+    if (c === '}') depth--;
+  }
+  assert.equal(depth, 0, 'Unclosed function: ' + name);
+  return source.slice(start, i);
+}
+
+function loadFunction(source, name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+
+test('F01: cancelling either Progress Log review confirmation makes no review API call', () => {
+  const review = loadFunction(html, 'reviewDailyLog', {
+    APP_STATE: { phase8State: { logs: [{ Log_ID: 'LOG-1', Activity_ID: 'TASK-1' }] } },
+    confirm: () => false,
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { throw new Error('Review RPC must not be configured after cancellation'); },
+      withFailureHandler() { throw new Error('Review RPC must not be configured after cancellation'); }
+    }
+  });
+  assert.doesNotThrow(() => review('LOG-1', 'Approved'));
+  assert.doesNotThrow(() => review('LOG-1', 'Rejected'));
+});
+
+test('F04: Gantt measured-progress authorization uses initialized permission context', () => {
+  let checkedRole = '';
+  const quickUpdate = loadFunction(code, 'apiQuickUpdateGanttActivityLocked_', {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities_Schedule' } },
+    findRecordRowById_: () => ({
+      Activity_ID: 'TASK-1', Project_ID: 'P1', Is_Archived: false,
+      Progress_Measurement_Method: 'MANUAL_PERCENT'
+    }),
+    isTruthySheetFlag_: () => false,
+    assertPermission_: () => ({ role: 'Project Coordinator', email: 'user@example.invalid' }),
+    isPrivilegedProjectRole_: role => { checkedRole = role; return false; }
+  });
+  assert.throws(
+    () => quickUpdate('TASK-1', { Actual_Progress: 35 }),
+    /privileged manual progress correction requires a documented reason/
+  );
+  assert.equal(checkedRole, 'Project Coordinator');
+});
+
+test('F05: mutation response confirmation requires explicit success and matching record identity/scope', () => {
+  const confirmResponse = loadFunction(html, 'isConfirmedMutationResponse_');
+  assert.equal(confirmResponse({
+    success: true,
+    item: { Procurement_ID: 'PRC-001', Project_ID: 'P1' }
+  }, 'item', 'Procurement_ID', 'PRC-001', 'P1'), true);
+  assert.equal(confirmResponse({
+    success: false,
+    item: { Procurement_ID: 'PRC-001', Project_ID: 'P1' }
+  }, 'item', 'Procurement_ID', 'PRC-001', 'P1'), false);
+  assert.equal(confirmResponse({
+    success: true,
+    item: { Procurement_ID: 'PRC-002', Project_ID: 'P1' }
+  }, 'item', 'Procurement_ID', 'PRC-001', 'P1'), false);
+  assert.equal(confirmResponse({
+    success: true,
+    item: { Procurement_ID: 'PRC-001', Project_ID: 'P2' }
+  }, 'item', 'Procurement_ID', 'PRC-001', 'P1'), false);
+  assert.equal(confirmResponse(null, 'item', 'Procurement_ID', '', 'P1'), false);
+});
+
+test('F05: all audited save forms validate the returned entity before reset or success navigation', () => {
+  const requiredContracts = [
+    /isConfirmedMutationResponse_\(res, 'project', 'Project_ID', editingId/,
+    /isConfirmedMutationResponse_\(res, 'mainWbs', 'Main_WBS_ID', payload\.Main_WBS_ID/,
+    /isConfirmedMutationResponse_\(res, 'subWbs', 'Sub_WBS_ID', payload\.Sub_WBS_ID/,
+    /isConfirmedMutationResponse_\(res, 'activity', 'Activity_ID', payload\.Activity_ID/,
+    /isConfirmedMutationResponse_\(res, 'log', 'Log_ID', payload\.Log_ID/,
+    /isConfirmedMutationResponse_\(res, 'report', 'Report_ID', payload\.Report_ID/,
+    /isConfirmedMutationResponse_\(res, 'record', schema\.idCol, editingId/,
+    /isConfirmedMutationResponse_\(res, 'item', 'Procurement_ID', payload\.Procurement_ID/,
+    /isConfirmedMutationResponse_\(res, 'item', 'Financial_ID', payload\.Financial_ID/
+  ];
+  for (const contract of requiredContracts) assert.match(html, contract);
+  assert.match(html, /Project Register is refreshing; inspect the record before retrying/);
+  assert.match(html, /WBS view is refreshing; inspect the record before retrying/);
+  assert.match(html, /Progress Log\. The log list is refreshing; inspect the record before retrying/);
+  assert.match(html, /Weekly Report\. The report list is refreshing; inspect the record before retrying/);
+  assert.match(html, /registry record\. The registry is refreshing; inspect the record before retrying/);
+  assert.match(html, /Procurement Item\. The list is refreshing; inspect the record before retrying/);
+  assert.match(html, /Financial Item\. The list is refreshing; inspect the record before retrying/);
+});
