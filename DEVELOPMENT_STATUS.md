@@ -3699,3 +3699,10 @@ Operational boundary: no live Sheets/Drive mutation, Apps Script runtime/browser
 ## 2026-12-20 — WP-SI05 ISO 8601 Weekly Report validation
 
 Owner approved ISO 8601 week identity (`YYYY-Www`) and Monday–Sunday inclusive periods for new Weekly Report submissions. `Code.gs` now validates the canonical week label, real calendar dates, Monday start, Sunday end, exact seven-day span and matching ISO week-year before persistence. Added focused Weekly Report Contract regression cases covering valid periods, year boundaries and invalid/mismatched inputs. Historical rows are not rewritten and retain the legacy read path. Duplicate Project/Module/Week blocking was not approved and was not introduced. Restore/import preflight and Apps Script runtime/browser validation remain outstanding; this is not live-system acceptance.
+
+
+## 2026-12-20 — WP-SI05 ISO calendar controls verified
+
+ISO 8601 Weekly Report policy is implemented at save and restore-preflight boundaries. Canonical ISO week/date pairs are strictly validated; historical non-ISO labels remain importable with a legacy warning and are not rewritten. The Weekly Report form now shows the ISO week and Monday–Sunday format. Duplicate Project/Module/Week blocking remains undecided and was not introduced.
+
+Exact zero-cost regression evidence: Weekly Report Contract **15/15** (50577815423); Weekly Report Mutation Recovery **11/11** (50577815241); Progress Log Lifecycle **8/8** (50577815242); Database Import Preflight **20/20** (50577750105); WP-SI02 **164/164** (50577750109); WP-SI01 **281/281** (50577750176). The import/consolidated tests ran at c76b67b; the final form/contract suite ran at 44e899e. Operational Apps Script/browser/live-data acceptance remains excluded.
