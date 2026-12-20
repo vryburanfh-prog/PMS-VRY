@@ -2373,3 +2373,11 @@ Continue on the existing branch only. F09: Project Controls, Team Workload, Week
 
 
 **Latest B14 continuation note:** F18–F21 are now recorded: Gantt quick-update malformed-success acceptance; Project-scope confirmation gaps in WBS/Progress Log/baseline mutations; digest reconciliation key/status confirmation; and typed success validation for schema migration/Start Fresh. F14–F21 await owner disposition. Continue exact per-method nested response/schema reconciliation; do not implement these findings before approval.
+
+
+## WP-SI07 continuation — B15 API argument parity recheck (2026-12-20)
+
+- Rechecked the current 75 direct private API call expressions against the 71 server method signatures across Code.gs, DigestDispatchLedger.gs and Security.gs.
+- Confirmed all 71 methods are defined and allowlisted; no excess arguments and no missing required arguments were found. Two trailing optional/legacy arguments are omitted: unused applyToSchedule on apiSaveProgressLog and optional audit reason on apiToggleUserStatus (server default applies).
+- This confirms method/signature arity only. Full nested response-property and exact schema-v7 field crosswalk remains open. F14–F21 await owner disposition; no code or tests changed.
+- Continue WP-SI07 on the same branch; WP-SI08 remains the original WP-SI07 scope, deferred unchanged. Do not close WP-SI07 until the remaining response/schema crosswalk, owner dispositions, focused regressions and exit review are complete.
