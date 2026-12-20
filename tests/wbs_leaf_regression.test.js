@@ -2144,3 +2144,16 @@ test('WBS save endpoints reject explicitly submitted planned or actual progress 
     assert.match(extractFunction(code, name), /assertProgressPercentInput_\(/);
   }
 });
+
+
+test('effective Task progress distinguishes legacy completion, measured quantity and approved binary milestones', () => {
+  const approvedEvidence = new Set(['TSK-MILESTONE-APPROVED']);
+  const effective = sourceFunction(database, 'getEffectiveTaskActualProgress_', {
+    hasApprovedProgressEvidenceForTask_: task => approvedEvidence.has(String(task.Activity_ID || ''))
+  });
+  assert.equal(effective({ Activity_ID: 'TSK-LEGACY', Actual_Progress: 0, Status: 'Completed' }, 'Approved Activity Weights'), 100);
+  assert.equal(effective({ Activity_ID: 'TSK-QTY', Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 200, Actual_Quantity: 50, Unit_Of_Measure: 'm', Actual_Progress: 10 }, 'Approved Activity Weights'), 25);
+  assert.throws(() => effective({ Activity_ID: 'TSK-MILESTONE-PENDING', Progress_Measurement_Method: 'MILESTONE_BINARY', Actual_Progress: 100 }, 'Approved Activity Weights'), /supporting evidence has been approved/);
+  assert.equal(effective({ Activity_ID: 'TSK-MILESTONE-APPROVED', Progress_Measurement_Method: 'MILESTONE_BINARY', Actual_Progress: 100 }, 'Approved Activity Weights'), 100);
+  assert.equal(effective({ Activity_ID: 'TSK-MANUAL', Progress_Measurement_Method: 'MANUAL_PERCENT', Actual_Progress: 37.5 }, 'Approved Activity Weights'), 37.5);
+});
