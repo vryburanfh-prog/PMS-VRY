@@ -4295,3 +4295,12 @@ WP-SI07 remains ACTIVE. Continue the response/schema/conditional-flow crosswalk 
 Approved bounded correction implemented in `Code.gs` `apiGetCrossModuleWorkData`: Activity date mapping now prioritizes canonical `Baseline_Start_Date` / `Baseline_Finish_Date`, preserves existing legacy aliases, and uses `Actual_Finish_Date` as final finish fallback. Two deterministic tests cover baseline-only date windows, overdue/due-soon classification, actual finish fallback and field order. Final API Dispatcher Contract Regression: **69/69 passed, 0 failed** (run 50648060991). Latest source head `582b35710695dee46e73d3e8b5beea6ed3943605`: **15/15 push** and **4/4 PR** workflows successful. Initial test-only fixture regex failure was corrected; final test suite passed.
 
 F36 is closed at source level. WP-SI07 remains ACTIVE; this does not authorize merge/deployment or live testing. Browser acceptance, Apps Script runtime, live Sheets/Drive and identity/operational validation remain deferred until WP-SI07 source closure and then owner-led validation. WP-SI08 and WP-FIN01 remain removed from the roadmap.
+
+
+## SI07-F37 — Project Overview unavailable progress representation (2026-12-21)
+
+Owner approved the bounded correction. In `Code.gs`, `apiGetProjectOverviewData` now returns `Earned_Weight: null` when effective Module progress is unavailable instead of allowing JavaScript null arithmetic to produce a misleading zero. In `index.html`, the weekly narrative uses the shared progress formatter for Current WBS Actual and Earned / Assigned Weight. Unavailable values display `N/A`; legitimate numeric zero continues to display as `0.0%`. No progress calculation, schema, permission, or feature behavior changed.
+
+Added two F37 regressions in `tests/wp_si07_frontend_api_alignment.test.js`: backend null-preservation/source contract and frontend null-versus-zero formatting/rendering contract. Source/test commits: `efa735bf2d98625b36e7d0b9d216d4667e9e31a1`, `4a5808a93aa4e23aa39c41c76c1d2153013889ea`, `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Exact-head Actions runs 50648844360 and 50648844423 were created but remain **queued** at last inspection; therefore CI is not yet verified and F37 remains IMPLEMENTED / VERIFICATION PENDING. Do not claim tests passed until runs complete.
+
+WP-SI07 remains ACTIVE. No merge, deployment, Apps Script runtime, browser acceptance or live Sheets/Drive testing. Owner-led live validation remains after source closure.

@@ -1020,3 +1020,14 @@ Existing digest-ledger/integrity and dispatcher-contract tests cover the state m
 Implemented in `Code.gs` `apiGetCrossModuleWorkData`: Activity start fallback now prioritizes `Baseline_Start_Date`, retaining `Planned_Start_Date`, `Start_Date`, and `Actual_Start_Date`; finish fallback prioritizes `Baseline_Finish_Date`, retains all prior legacy aliases, and uses `Actual_Finish_Date` last. No schema, risk threshold, permission, UI feature or live data change.
 
 Two deterministic regressions added to `tests/wp_si07_frontend_api_alignment.test.js` for baseline-only date window / overdue and due-soon classification, Actual_Finish_Date fallback, and field ordering. Final focused dispatcher suite: **69/69 passed, 0 failed** (run 50648060991). Latest source head `582b35710695dee46e73d3e8b5beea6ed3943605`: **15/15 push** and **4/4 PR** workflows successful. F36 closed at source level only; WP-SI07 remains active and operational validation remains deferred.
+
+
+## 45. B30 — SI07-F37 Project Overview null-to-zero presentation mismatch
+
+**Owner approved; implementation committed; CI verification pending.** 
+
+When Project progress is unavailable, `apiGetProjectOverviewData` sets effective Module actual progress to `null`. Its weekly-narrative projection previously calculated `Earned_Weight` with `mainAssignedShare(w) * effectiveActual / 100`, which coerces null to zero. The frontend also rendered `Actual_Progress` and `Earned_Weight` through `Number(value || 0)`, displaying unavailable values as zero.
+
+**Implemented bounded correction:** backend preserves null for earned weight when effective actual is null. Frontend uses `formatProjectProgress_` for Current WBS Actual, Earned Weight and Assigned Weight. The shared formatter displays null/undefined as `N/A` while retaining valid zero as `0.0%`. No calculation, schema, permission, or feature changes.
+
+Two tests added to `tests/wp_si07_frontend_api_alignment.test.js` for backend null preservation and UI null-versus-zero behavior. Source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Exact-head push runs 50648844360 (Progress Log Lifecycle Governance Regression) and 50648844423 (API Dispatcher Contract Regression) were queued and had not started at last check. F37 is therefore implemented but not yet CI-verified; keep it open pending completed exact-head runs.

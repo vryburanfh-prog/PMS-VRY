@@ -2881,3 +2881,14 @@ Continue WP-SI07 only; WP-SI08 and WP-FIN01 remain retired from the roadmap. Kee
 F36 is CLOSED at source level. Activity date mapping in `apiGetCrossModuleWorkData` prioritizes canonical `Baseline_Start_Date` / `Baseline_Finish_Date`, retains legacy aliases, and uses `Actual_Finish_Date` last. Two deterministic tests cover baseline-only windows, overdue/due-soon classification, actual-finish fallback and candidate order. Final focused API Dispatcher suite: 69/69 pass, 0 fail (run 50648060991). Latest exact source head `582b35710695dee46e73d3e8b5beea6ed3943605`: 15/15 push and 4/4 PR workflows success. A first test-only fixture regex issue was corrected before final verification.
 
 Next: continue remaining WP-SI07 API-family nested response/schema-field and conditional success/failure/transport reconciliation. Do not treat F36 as WP-SI07 closure. Same branch and PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## SI07-F37 checkpoint — 2026-12-21
+
+- Owner approved the bounded correction for Project Overview unavailable progress.
+- Backend preserves `Earned_Weight: null` when effective Module progress is unavailable.
+- Frontend narrative uses the shared formatter for Current WBS Actual and Earned / Assigned Weight: unavailable displays N/A; legitimate zero remains 0.0%.
+- Added two focused regressions in `tests/wp_si07_frontend_api_alignment.test.js`.
+- Source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`.
+- Exact-head push runs 50648844360 and 50648844423 were queued at last inspection; verification remains pending. Do not mark F37 closed until they complete successfully.
+- Continue WP-SI07 after verifying CI and inspecting remaining multi-collection/nullability/permission/conditional-flow contracts. Same branch and Draft PR #109; no merge/deploy/live validation. WP-SI08 and WP-FIN01 remain retired; preserve F27/F28 and financial/currency/EVM policy limitations.

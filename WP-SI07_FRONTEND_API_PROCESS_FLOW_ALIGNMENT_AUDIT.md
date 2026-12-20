@@ -1380,3 +1380,24 @@ Final source commit: `1bdd5adb608cfca15a6197b96fcf40089b3180cd`; final test comm
 All **15/15** push workflows on latest source head completed successfully (including API Dispatcher Contract, Database Schema, WP-SI01, WP-SI02, WP-SI03, WBS consumer/leaf, permission, mutation recovery, progress log lifecycle and weekly report regressions). All **4/4** associated PR workflows completed successfully. No failing or pending workflows remained in these exact-head sets.
 
 **Boundary:** source-level regression only. No Apps Script deployment/runtime, browser acceptance, live Google Sheets/Drive, user identity or operational acceptance was performed. WP-SI07 remains ACTIVE; F36 is one closed finding, not package closure.
+
+
+## SI07-F37 — IMPLEMENTED; CI VERIFICATION PENDING (2026-12-21)
+
+### Finding
+
+The backend correctly represented unavailable Project progress as null, but the weekly-narrative Module projection multiplied its assigned share by null, producing numeric zero. The frontend then used `Number(value || 0)` for Current WBS Actual and Earned Weight, displaying unavailable progress as 0.0% / 0.00%.
+
+### Approved correction
+
+- `Code.gs`: `Earned_Weight` remains null whenever `effectiveActual === null`; valid zero actual progress still calculates to zero earned weight.
+- `index.html`: Current WBS Actual and Earned / Assigned Weight use `formatProjectProgress_`, which renders null/undefined as `N/A` and numeric zero as `0.0%`.
+- No schema, calculation policy, permissions, feature, or live data changes.
+
+### Regression coverage and verification
+
+Two tests were added to `tests/wp_si07_frontend_api_alignment.test.js`: one asserts the backend null-preserving contract; the other exercises the shared formatter for null, undefined, zero and a positive value and checks the narrative renderer uses it.
+
+Exact source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Push workflow runs 50648844360 and 50648844423 were created but remained queued at last inspection. CI results are **pending**, not passed. Keep F37 open until exact-head runs complete and test outcomes are reviewed.
+
+**Boundary:** no merge/deploy, Apps Script runtime, browser acceptance, or live Sheets/Drive validation. WP-SI07 remains ACTIVE.

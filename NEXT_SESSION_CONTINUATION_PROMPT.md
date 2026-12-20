@@ -2583,3 +2583,12 @@ Do not merge/deploy or perform live Apps Script/browser/Sheets/Drive validation.
 Approved F36 correction is implemented and verified. `apiGetCrossModuleWorkData` Activity date mapping prioritizes `Baseline_Start_Date` / `Baseline_Finish_Date`, retains legacy aliases, and uses `Actual_Finish_Date` as final finish fallback. Two tests verify baseline-only date windows, overdue/due-soon classification, actual-finish fallback and field order. Final focused API Dispatcher Contract suite: 69/69 passed, 0 failed (run 50648060991). Latest exact source head `582b35710695dee46e73d3e8b5beea6ed3943605`: 15/15 push and 4/4 PR workflows successful. The first test attempt revealed a test-fixture regex issue; corrected and rerun successfully.
 
 Continue the remaining WP-SI07 nested response/schema-field and conditional success/failure/transport crosswalk. F36 closure does not close WP-SI07. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Preserve F27/F28 and financial/currency/EVM policy limitations. User-led live validation occurs only after WP-SI07 source closure.
+
+
+## Latest continuation checkpoint — SI07-F37 implemented; CI pending (2026-12-21)
+
+The owner approved SI07-F37. Implemented in the existing branch: `apiGetProjectOverviewData` preserves null `Earned_Weight` when effective Module progress is unavailable; the Project Overview weekly narrative now uses `formatProjectProgress_` for Current WBS Actual and Earned / Assigned Weight, displaying N/A for unavailable values while retaining 0.0% for valid zero. Added two regression tests in `tests/wp_si07_frontend_api_alignment.test.js`.
+
+Exact source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Push Actions runs 50648844360 and 50648844423 were queued at last inspection. CI is pending; verify exact-head workflow status and review failures before marking F37 closed. No claims of passing tests until successful results are returned.
+
+Continue WP-SI07 crosswalk after F37 verification. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.
