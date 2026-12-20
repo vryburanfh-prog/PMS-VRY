@@ -3687,8 +3687,8 @@ Owner-approved policy implemented on `pms-modernization/workspace-actions-and-co
 - Draft-only hard deletion; Submitted/Approved records are retained and can only be voided with a mandatory reason.
 - Voided records retain the original report plus actor, timestamp and reason; they remain in historical list/export views but are excluded from active Project Overview selection.
 - Legacy blank/missing status defaults to Submitted. New records are forced to Submitted; Approved/Voided records cannot be edited.
-- Added schema-v4 fields `Report_Status`, `Voided_At`, `Voided_By`, `Void_Reason`, additive header migration, dedicated void endpoint, audit/partial-failure handling and UI workflow.
-- Import preflight and adapters now support schema-v2 -> v4 and schema-v3 -> v4 mapping without inferring lifecycle state.
+- Added schema-v4 fields `Report_Status`, `Voided_At`, `Voided_By`, `Void_Reason`, `Corrects_Report_ID`, additive header migration, dedicated void endpoint, audit/partial-failure handling and UI workflow, plus a validated correction-report link to the voided source record.
+- Import preflight and adapters now support schema-v2 -> v4 and schema-v3 -> v4 mapping including correction lineage without inferring lifecycle state.
 - Focused tests cover lifecycle defaults, client status tampering, draft-only deletion, mandatory void reason, retained row/audit metadata and schema adapters.
 
 Operational boundary: no live Sheets/Drive mutation, Apps Script runtime/browser validation, deployment, merge or paid service. CI is being reconciled against the complete schema-v4 compatibility surface; only exact-head completed runs will be reported as verified.
