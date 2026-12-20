@@ -582,3 +582,30 @@ test('Project Overview does not present weighted WBS progress as monetary Earned
   assert.match(html, /Weighted WBS accomplishment \(not monetary EV\)/);
   assert.doesNotMatch(html, /Earned Value Management|\bCPI\b|\bSPI\b|\bEAC\b/);
 });
+
+
+test('Activity and Task WBS reparenting requires approval and captures a baseline revision', () => {
+  const saveActivity = extractFunction(code, 'apiSaveSubWbsLocked_');
+  const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
+
+  assert.match(saveActivity, /const activityReparented = Boolean\(isUpdate/);
+  assert.match(saveActivity, /activityReparented \? assertPermission_\('WBS_Schedule', 'approve', payload\.Project_ID\)/);
+  assert.ok(saveActivity.indexOf('reparentApprovalCtx =') < saveActivity.indexOf('updateRecordById_'));
+  assert.match(saveActivity, /activityReparented \? captureApprovedWbsWeightBaselineRevision_/);
+  assert.match(saveActivity, /Approved Activity WBS reparent revision/);
+
+  assert.match(saveTask, /const taskReparented = Boolean\(isUpdate/);
+  assert.match(saveTask, /taskReparented\s*\?\s*assertPermission_\('WBS_Schedule', 'approve', payload\.Project_ID\)/);
+  assert.ok(saveTask.indexOf('reparentApprovalCtx =') < saveTask.indexOf('updateRecordById_'));
+  assert.match(saveTask, /taskReparented \? captureApprovedWbsWeightBaselineRevision_/);
+  assert.match(saveTask, /Approved Task WBS reparent revision/);
+});
+
+test('manual WBS weight changes retain the approved-recalculation baseline deferral', () => {
+  const saveActivity = extractFunction(code, 'apiSaveSubWbsLocked_');
+  const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
+  assert.match(saveActivity, /weightChanged && manualWeighting/);
+  assert.match(saveActivity, /deferredUntilRecalculation: true/);
+  assert.match(saveTask, /weightChanged && manualWeighting/);
+  assert.match(saveTask, /deferredUntilRecalculation: true/);
+});
