@@ -2686,3 +2686,8 @@ Continue remaining nested read/mutation API response crosswalk, exact ordered sc
 B40 verified the Project Overview API against its renderer, weighted chart, weekly narrative panel and client report output. All consumed nested fields/record arrays are present; milestones are intentionally summarized as `milestoneSummary`. No application source change. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful.
 
 Continue remaining nested read/mutation API response crosswalk, exact ordered schema-v7 mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## Latest continuation checkpoint — F49 implementation pending exact-head CI
+
+F49 restores the Progress API's `allActivities` response and stores it in phase8 UI state for the existing Progress Log edit consumer; filtered `activities` remains the new-log selection list. Focused regression added. Exact-head CI is pending; verify before closing.
