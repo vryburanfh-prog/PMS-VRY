@@ -2943,3 +2943,12 @@ Continue WP-SI07 API/frontend contract crosswalk. PR #109 remains Draft/open/unm
 F44 is CLOSED at source level. Added frontend `isArchivedFlag_` and aligned all five remaining `index.html` archive checks with server TRUE/YES/1 semantics. Added a focused regression. Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, Progress Reporting Security 7/7; 12/12 triggered push workflows succeeded. F39–F44 archive-flag consistency work is source-level complete.
 
 Continue WP-SI07 remaining API/frontend response-field, nullable-state, permission, and process-flow crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation.
+
+
+## SI07 B39 completion — 2026-12-21
+
+B39 source-reconciled `apiGetProjectWbsAndSchedule` and `apiGetGanttAndBaselines` against their active loaders, renderers, dependency/integrity panels, and edit capability gates. Consumed response fields align. Compatibility/summary fields not directly used by the current UI were retained; no API breaking change or application source/schema change.
+
+Two focused regressions added. Exact tested head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API 82/82, Progress Log 22/22, and PR workflows 4/4 successful (21/21, 11/11, 9/9, 22/22). B39 source-level closure only.
+
+Next: continue nested response and process-flow crosswalk for remaining API families, then complete ordered schema-v7 mapping and WP-SI07 source exit review. PR #109 remains Draft/open/unmerged; no merge/deploy/live runtime/browser/Sheets/Drive validation.
