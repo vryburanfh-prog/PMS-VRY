@@ -2245,3 +2245,8 @@ Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
 - WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
 
 Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
+
+
+## Current WP-SI05 execution instruction — 2026-12-20
+
+Read `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md` first. Continue the source-only audit of Progress Log lifecycle, approval/application integrity, Weekly Report snapshot provenance, Project Overview weekly narratives, Portfolio/Executive Dashboard/PMO consumers and CSV/print/export parity. Inspect all writer/reader call sites, import/restore and audit/partial-failure paths. Build an evidence-backed gap register and deterministic test plan before source changes. Preserve SI03/SI04 progress measurement and baseline contracts. Do not treat Progress Logs as current progress, rewrite historical reports, add schema/header changes, or change approval/permission semantics without a documented case and owner approval. Same branch, zero-cost, no merge/deployment/live data/runtime/browser/identity/trigger/email/destructive operations.
