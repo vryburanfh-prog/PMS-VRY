@@ -184,3 +184,7 @@ Implementation completed on the existing development branch:
 Schema v7: 30 application-owned tabs / 462 ordered headers. Source/mock verification passed for API Dispatcher, WP-SI01, WP-SI02, database import/restore, schema and related regressions on the checkpoints recorded in the WP-SI07 audit.
 
 This approval does not authorize merge, deployment, live data operations, paid services, or operational acceptance. WP-SI07 remains IN PROGRESS until its consolidated exit assessment; WP-SI08 remains DEFERRED / NOT STARTED.
+
+### Explicit live-database migration safeguard — 2026-12-20
+
+A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
