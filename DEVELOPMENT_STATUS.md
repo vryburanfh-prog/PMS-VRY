@@ -3775,3 +3775,8 @@ Owner-approved bounded remediation is implemented on the active branch. Five UI 
 ## 2026-12-20 — WP-SI06 F01–F03 source/mock validation passed
 
 The dedicated API dispatcher regression and relevant existing source/mock suites passed, including Database Schema, Composite Permission, WBS Leaf, Progress Reporting Security, WP-SI02 Source Integrity (after correcting a stale expected UI string), Weekly Report Contract, Weekly Report Mutation Recovery and Progress Log Lifecycle. Detailed run IDs are in Section 12.5 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Runtime/browser/live data/identity/production acceptance remain untested.
+
+
+## 2026-12-20 — WP-SI06 SI06-F04 identified
+
+Source trace found a Medium-severity API/UI summary mismatch: the procurement status helper returns deliveryStatusFieldAvailable, but apiGetProcurementFinancialData omits it from summary while the UI consumes it. The UI therefore suppresses the open-delivery count for physical layouts that contain Delivery_Status. The current schema-v5 manifest does not contain that field, so the default legacy display remains accurate. Proposed one-field propagation and regression are pending owner approval; no code change made. Legacy Procurement/Financial schema compatibility is otherwise fail-closed and read-only where required. See audit Section 13.
