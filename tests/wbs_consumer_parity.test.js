@@ -316,3 +316,49 @@ test('WBS schedule variance cells show unavailable rather than falsely reporting
   assert.match(html, /Schedule_Variance_Days === null \|\| a\.Schedule_Variance_Days === undefined/);
   assert.doesNotMatch(html, /a\.Schedule_Variance_Days \|\| 0\}d/);
 });
+
+
+test('WBS schedule save validation rejects invalid date pairs and negative durations', () => {
+  const globals = {
+    Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' },
+    Utilities: {
+      formatDate: (date, timeZone) => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(date);
+        const part = type => parts.find(item => item.type === type).value;
+        return part('year') + '-' + part('month') + '-' + part('day');
+      }
+    }
+  };
+  const validateDate = loadFunction(code, 'validateScheduleDateValue_', globals);
+  const validatePair = loadFunction(code, 'validateScheduleDatePair_', Object.assign({}, globals, {
+    validateScheduleDateValue_: validateDate
+  }));
+  const validateDuration = loadFunction(code, 'validateNonNegativeScheduleDuration_', {});
+  assert.equal(validateDate('2024-02-29', 'Baseline_Start_Date'), Date.UTC(2024, 1, 29));
+  assert.throws(() => validateDate('2026-02-29', 'Baseline_Start_Date'), /real calendar date/);
+  assert.doesNotThrow(() => validatePair('2026-01-01', '2026-01-01', 'Baseline_Start_Date', 'Baseline_Finish_Date'));
+  assert.doesNotThrow(() => validatePair('', '2026-01-01', 'Baseline_Start_Date', 'Baseline_Finish_Date'));
+  assert.throws(() => validatePair('2026-01-02', '2026-01-01', 'Baseline_Start_Date', 'Baseline_Finish_Date'), /on or after/);
+  assert.doesNotThrow(() => validateDuration(0, 'Baseline_Duration'));
+  assert.doesNotThrow(() => validateDuration('2.5', 'Baseline_Duration'));
+  assert.throws(() => validateDuration(-1, 'Baseline_Duration'), /non-negative/);
+  assert.throws(() => validateDuration('NaN', 'Baseline_Duration'), /non-negative/);
+});
+
+test('Module, Activity, Task and import/restore preflight apply schedule date and duration validation', () => {
+  const moduleSave = extractFunction(code, 'apiSaveMainWbsLocked_');
+  const activitySave = extractFunction(code, 'apiSaveSubWbsLocked_');
+  const taskSave = extractFunction(code, 'apiSaveActivityLocked_');
+  const quickUpdate = extractFunction(code, 'apiQuickUpdateGanttActivityLocked_');
+  assert.match(moduleSave, /validateScheduleDatePair_\(payload\.Baseline_Start_Date/);
+  assert.match(moduleSave, /validateNonNegativeScheduleDuration_\(payload\.Baseline_Duration/);
+  assert.match(activitySave, /validateScheduleDatePair_\(payload\.Actual_Start_Date/);
+  assert.match(taskSave, /validateScheduleDatePair_\(payload\.Forecast_Start_Date/);
+  assert.match(taskSave, /validateNonNegativeScheduleDuration_\(payload\.Baseline_Duration/);
+  assert.match(quickUpdate, /validateScheduleDatePair_\(fStart, fEnd/);
+  assert.match(code, /scheduleDatePairsByTab/);
+  assert.match(code, /DATE_RANGE_ORDER_INVALID/);
+  assert.match(code, /NEGATIVE_DURATION/);
+});
