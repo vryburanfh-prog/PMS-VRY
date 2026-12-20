@@ -2131,3 +2131,16 @@ test('persisted roll-up uses effective measurement for direct Module Tasks in ma
   run('MANUAL_WBS_WEIGHT');
   run('TECHNICAL_WBS_WEIGHT');
 });
+
+
+test('WBS save endpoints reject explicitly submitted planned or actual progress outside 0 to 100', () => {
+  const validate = sourceFunction(code, 'assertProgressPercentInput_');
+  assert.doesNotThrow(() => validate({ Planned_Progress: 0, Actual_Progress: 100 }));
+  assert.doesNotThrow(() => validate({ Planned_Progress: '', Actual_Progress: '' }));
+  assert.throws(() => validate({ Planned_Progress: -0.01 }), /Planned_Progress must be a finite number between 0 and 100/);
+  assert.throws(() => validate({ Actual_Progress: 100.01 }), /Actual_Progress must be a finite number between 0 and 100/);
+  assert.throws(() => validate({ Planned_Progress: 'not-a-number' }), /Planned_Progress must be a finite number between 0 and 100/);
+  for (const name of ['apiSaveMainWbsLocked_', 'apiSaveSubWbsLocked_', 'apiSaveActivityLocked_']) {
+    assert.match(extractFunction(code, name), /assertProgressPercentInput_\(/);
+  }
+});
