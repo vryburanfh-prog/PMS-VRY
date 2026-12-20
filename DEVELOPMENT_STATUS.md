@@ -4281,3 +4281,10 @@ A fresh branch-wide static scan reconciled **80** frontend API invocation expres
 The nested response contract for `apiGetPmoDigestDispatchLedger` and `apiReconcilePmoDigestDispatch` was traced from `DigestDispatchLedger.gs` to the frontend renderer/reconciliation handler. Success envelopes, record arrays, identity/status fields and omission of the private recipients fingerprint align. Existing digest-ledger, digest-integrity and dispatcher-contract tests cover this slice. No source correction was warranted.
 
 WP-SI07 remains ACTIVE. Continue remaining multi-collection read payload, schema-field, nullable-state, permission-filtering and conditional failure/transport reconciliation. WP-SI08 and WP-FIN01 remain retired from the roadmap, not deferred packages. Keep F27/F28 and financial/currency/EVM policy questions as explicit unresolved limitations. No merge, deployment or live testing; owner-led live validation remains after WP-SI07 source closure.
+
+
+## SI07-F36 — Cross-Module Work Activity date mapping finding (2026-12-21)
+
+Static source review found that `apiGetCrossModuleWorkData` reads Activity rows from the canonical Activity sheet but omits schema-v7 `Baseline_Start_Date` and `Baseline_Finish_Date` from its date fallback lists; it also omits `Actual_Finish_Date`. Baseline-only rows may therefore have blank date windows and fail overdue/due-soon classification. The frontend consumes these returned dates/risk states directly. A bounded correction and deterministic regression are recommended; **owner disposition is pending**, so no source change has been made. See SI07-F36 in the frontend/API audit and B29 in the contract matrix.
+
+WP-SI07 remains ACTIVE. Continue the response/schema/conditional-flow crosswalk without reviving WP-SI08 or WP-FIN01. Preserve F27/F28 and financial/currency/EVM questions as unresolved owner/live-validation limitations. No merge, deployment or live testing.
