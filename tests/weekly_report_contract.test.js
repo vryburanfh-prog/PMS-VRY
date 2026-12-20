@@ -194,6 +194,16 @@ test('Weekly Reports module export applies the canonical-first dual-read adapter
   assert.match(exportBody, /if \(key === 'Weekly Reports'\) rows = rows\.map\(normalizeWeeklyReportRecord_\)/);
 });
 
+test('Project Overview keeps snapshot provenance and snapshot time distinct from submission time', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(overview, /Report_Snapshot_Source: r \? String\(r\.Snapshot_Source \|\| ''\) : ''/);
+  assert.match(overview, /Report_Snapshot_As_Of: r \? String\(r\.Snapshot_As_Of \|\| ''\) : ''/);
+  assert.match(overview, /Report_Snapshot_Submission_Date:/);
+  assert.match(html, /Report_Snapshot_Source/);
+  assert.match(html, /Report_Snapshot_As_Of/);
+  assert.match(html, /Snapshot as of:/);
+});
+
 test('Weekly Report reads and Project Overview apply the canonical dual-read adapter', () => {
   const read = extractFunction(code, 'apiGetProgressAndWeeklyReports');
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
