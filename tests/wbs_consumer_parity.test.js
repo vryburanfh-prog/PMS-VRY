@@ -409,3 +409,27 @@ test('baseline capture uncertainty is explicitly surfaced to the user without re
   assert.match(projectSaveHandler, /baselineCapture\.success/);
   assert.match(projectSaveHandler, /DO NOT RETRY the policy change/);
 });
+
+
+test('technical roll-up projection uses the configured WBS weight basis instead of legacy measurement weights', () => {
+  const project = { Project_ID: 'P-TECH', Progress_Method: 'Quantity-Based Accomplishment', Rollup_Weight_Basis: 'TECHNICAL_WBS_WEIGHT' };
+  const modules = [
+    { Project_ID: 'P-TECH', Main_WBS_ID: 'M1', WBS_Weight: 70, Is_Archived: 'FALSE' },
+    { Project_ID: 'P-TECH', Main_WBS_ID: 'M2', WBS_Weight: 30, Is_Archived: 'FALSE' }
+  ];
+  const activities = [
+    { Project_ID: 'P-TECH', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 25, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 25, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' },
+    { Project_ID: 'P-TECH', Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M2', WBS_Weight: 0, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
+  ];
+  const tasks = [
+    { Project_ID: 'P-TECH', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Activity_Weight: 75, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 50, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' },
+    { Project_ID: 'P-TECH', Activity_ID: 'T2', Main_WBS_ID: 'M2', Sub_WBS_ID: '', Activity_Weight: 100, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
+  ];
+  const result = buildProjection(project, modules, activities, tasks);
+  assert.equal(result.mainWeightById.M1, 70);
+  assert.equal(result.mainWeightById.M2, 30);
+  assert.equal(result.subWeightById.A1, 17.5);
+  assert.equal(result.activityWeightById.T1, 52.5);
+  assert.equal(result.subWeightById.A2, 0);
+  assert.equal(result.activityWeightById.T2, 30);
+});
