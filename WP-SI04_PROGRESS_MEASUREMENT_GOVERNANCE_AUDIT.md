@@ -83,3 +83,16 @@ WP-SI04 may close only when:
 - Do not modify historical records or silently normalize weights.
 - Do not add schema fields or change business semantics without a complete impact analysis and separate explicit approval.
 - WP-SI03's accepted operational residual risks remain open and are not inherited as completed acceptance evidence for WP-SI04.
+
+
+## 8. Initial source-map outcome and first corrections
+
+The initial source-of-truth matrix is recorded in WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md. Twelve distinct Code.gs read-side API/function consumers were identified as using the shared projection and summary helpers. The persisted recalculation engine is a separate implementation and requires explicit parity checks.
+
+Two source-level mismatches were demonstrated and corrected:
+- **SI04-F01:** direct Module-to-Task persisted roll-up used raw Actual_Progress instead of effective Task progress in manual and technical weighting paths. Both now use getEffectiveTaskActualProgress_.
+- **SI04-F02:** technical projection used the selected technical WBS weight for the denominator but legacy Progress_Method-derived weights for assigned-share numerators. Both sides now use the selected project roll-up weight basis.
+
+Regression tests were added to tests/wbs_leaf_regression.test.js and tests/wbs_consumer_parity.test.js. CI has not yet been executed/returned for these commits; neither test is claimed passed. Detailed rules and expected values are in WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
+
+**Next:** complete remaining parity checks across legacy/technical/manual weighting, zero and missing data, hierarchy edge cases, status semantics, planned progress, historical snapshots and all consumer outputs. Any additional source change must be tied to a deterministic regression and documented finding.
