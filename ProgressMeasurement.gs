@@ -23,7 +23,8 @@ var PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ = {
   Projects: ['Rollup_Weight_Basis'],
   Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
   Task: ['Progress_Measurement_Method'],
-  Progress_Updates: ['Evidence_Reference']
+  Progress_Updates: ['Evidence_Reference'],
+  Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']
 };
 
 function getProgressMeasurementMethod_(record) {
@@ -106,10 +107,31 @@ function getApprovedTechnicalWbsWeight_(record, isActivity) {
 }
 
 /**
- * Strict schema-v2 -> v3 row adapter. It accepts only the exact v2 header
- * sequence (current v3 headers with the documented appended fields removed).
- * It maps by header name and adds blanks only for new v3 fields.
+ * Strict schema-v2 -> current-schema row adapter. It accepts only the exact
+ * v2 header sequence (current headers with documented appended fields removed).
+ * It maps by header name and adds blanks only for fields introduced after v2.
  */
+/** Strict schema-v3 -> v4 adapter for the additive Weekly Report retention fields. */
+var PMS_WEEKLY_REPORT_SCHEMA_V3_ADDITIONS_ = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'];
+
+function mapSchemaV3RowsToV4_(tabName, sourceHeaders, sourceRows, currentHeaders) {
+  if (String(tabName || '') !== 'Weekly_Reports' || !Array.isArray(sourceHeaders) || !Array.isArray(currentHeaders)) {
+    return { valid: false, code: 'UNSUPPORTED_SCHEMA_V3_ADAPTER' };
+  }
+  var additions = PMS_WEEKLY_REPORT_SCHEMA_V3_ADDITIONS_;
+  var expectedV3 = currentHeaders.slice(0, currentHeaders.length - additions.length);
+  if (sourceHeaders.length !== expectedV3.length || sourceHeaders.some(function(header, index) { return header !== expectedV3[index]; })) {
+    return { valid: false, code: 'SCHEMA_V3_HEADER_MISMATCH' };
+  }
+  var mapped = (sourceRows || []).map(function(row) {
+    return currentHeaders.map(function(header) {
+      var index = sourceHeaders.indexOf(header);
+      return index < 0 ? '' : row[index];
+    });
+  });
+  return { valid: true, sourceVersion: 3, destinationVersion: 4, headers: currentHeaders.slice(), rows: mapped, addedFields: additions.slice() };
+}
+
 function mapSchemaV2RowsToV3_(tabName, sourceHeaders, sourceRows, currentHeaders) {
   var additions = PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[String(tabName || '')];
   if (!additions || !Array.isArray(sourceHeaders) || !Array.isArray(currentHeaders)) {
@@ -125,7 +147,7 @@ function mapSchemaV2RowsToV3_(tabName, sourceHeaders, sourceRows, currentHeaders
       return index < 0 ? '' : row[index];
     });
   });
-  return { valid: true, sourceVersion: 2, destinationVersion: 3, headers: currentHeaders.slice(), rows: mapped, addedFields: additions.slice() };
+  return { valid: true, sourceVersion: 2, destinationVersion: 4, headers: currentHeaders.slice(), rows: mapped, addedFields: additions.slice() };
 }
 
 function calculateProjectProgressSummaryFromProjection_(project, mainRows, activityRows, taskRows, projection) {
