@@ -329,3 +329,32 @@ This is a cross-check of documented source contracts and test coverage, not a cl
 ### 14.1 Remaining conformance item
 
 SI06-F04 remains the only newly identified reporting/financial/procurement response-shape mismatch in this pass. It is not part of the three previously approved corrections and remains unimplemented pending a separate owner decision.
+
+
+## 15. WBS hierarchy, scheduling relationships and mutation recovery cross-check
+
+### 15.1 Hierarchy and execution ownership
+
+The source and existing regression evidence remain aligned with the approved **Project → Module → Activity → Task** model, while retaining direct Module→Task compatibility:
+
+- `DatabaseSchema.gs` and `Database.gs` preserve the existing physical Module, Activity and Task tables/headers; the Task identity remains `Activity_ID` and its optional Activity parent is represented by `Sub_WBS_ID`.
+- `WBS_LEAF_EXECUTION_CONTRACT.md` defines Activity-leaf mode when there are no active Tasks, Task-bearing mode when one or more active Tasks exist, and direct Module Tasks when the Activity parent is blank. A nonblank invalid/archived/cross-Module Activity parent is an orphan, not a direct Module Task.
+- `getActivityExecutionState_`, `validateTaskParentChain_` and the shared WBS progress projection exclude archived and orphan Tasks from normal execution/roll-up and expose orphan diagnostics. The existing minimum-weight and approved progress-method rules remain in force.
+- The last active Task archive retains the Activity's last calculated leaf snapshot; first-Task and last-Task transitions are audited. Activity reparenting synchronizes child Task Module references and has a compensating recovery path.
+
+### 15.2 Scheduling and dependency authority
+
+- `Schedule_Dependencies` remains the canonical dependency relation; Task predecessor fields are compatibility mirrors. Conflicts are surfaced read-only before an explicit reconciliation action.
+- Task save journals dependency synchronization stages, checks relation-set drift before dependency writes, and rejects archived predecessors. The UI blocks editing unresolved dependency conflicts and sends one relation payload.
+- Existing SI03 schedule rules and SI04 consumer-parity evidence remain authoritative; no new CPM/date-propagation behavior is inferred by this audit.
+
+### 15.3 Mutation serialization and recovery
+
+- WBS create/update, Activity-leaf progress, Gantt quick update, archive/restore and delete entry points use the shared WBS execution mutation lock.
+- Locked mutation functions enforce privileged WBS role, project ownership, WBS approval permission for governed weight/reparent changes, and parent-chain validation as applicable.
+- Delete/archive operations check child records, progress logs and dependencies before allowing structural removal; archive/restore retains execution-mode state and audit history.
+- Existing source/mock suites cover shared lock usage, Activity execution-mode transitions, child Task reparent compensation, dependency synchronization journals, archive/restore status recovery, orphan handling and cross-project/parent-chain validation.
+
+### 15.4 Disposition
+
+**Conformant with existing source-level controls and regression evidence** for the reviewed hierarchy, scheduling relationship and mutation-recovery contracts. No additional defect was confirmed in this cross-check. It does not establish runtime atomicity or live operational recovery: script locks serialize application calls but do not make multi-tab writes transactional and do not serialize manual spreadsheet edits. Apps Script runtime, live Sheets/Drive, browser interaction and operator-led recovery remain outstanding acceptance risks.
