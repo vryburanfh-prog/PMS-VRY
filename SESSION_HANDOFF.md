@@ -2130,3 +2130,12 @@ Exact tested commit a35729cc69b28babf4f7c8cb7f549dddaa0b7639:
 - WP-SI01 Consolidated Source Regression: run 50568317653, 265/265 passed.
 
 PR #109 remains Draft/open/unmerged. main untouched. No deployment or operational acceptance. Continue WP-SI04 source audit; no paid tools or live data operations.
+
+
+## SI04-F10 implementation refinement — structural reparent precedence (2026-12-20)
+
+A source review identified an interaction between the newly approved structural-reparent baseline rule and the pre-existing manual-weight-only recalculation deferral. If both changes were submitted together, the prior condition could skip Project roll-up and defer the structural baseline, contrary to the approved requirement.
+
+**Correction:** manual weight-only edits still defer until explicit approved recalculation. When a save also reparents an Activity or Task, the structural change takes precedence: it forces Project roll-up and, after successful roll-up, baseline revision capture. This applies to Activity-to-Module and Task-to-Module/Activity moves.
+
+Regression coverage added for both save paths. Exact-head CI for the new source/test commits is pending; do not treat the earlier green 135/135 and 265/265 run as verification of this refinement.
