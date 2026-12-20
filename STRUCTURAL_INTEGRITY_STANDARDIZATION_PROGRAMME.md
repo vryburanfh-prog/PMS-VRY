@@ -569,3 +569,18 @@ Effective WBS progress is now used by Project Overview, weekly narrative Module 
 Latest regression suite evidence is recorded in ROADMAP.md and SESSION_HANDOFF.md; all listed source/mock suites passed (including WP-SI01 238/238, WP-SI02 129/129, WBS Consumer 108/108 and Progress Measurement 11/11). WP-SI03 remains In Progress until the separate scheduling findings G01–G10 and G12–G17 receive final rule reconciliation and the formal exit gate is approved. WP-SI04 remains blocked.
 
 No live Sheets/Drive, runtime/browser/identity acceptance, production deployment, merge, paid service, trigger/email or destructive test occurred.
+
+
+## 2026-12-20 — Owner-directed WP-SI07 / WP-SI08 scope amendment
+
+**Owner decision:** The programme owner directed that the Frontend–API–Process Flow Alignment Audit be executed first under WP-SI07 and that the original WP-SI07 scope be deferred unchanged to WP-SI08.
+
+This decision supersedes earlier charter wording that capped the programme at WP-SI06 or stated that no WP-SI07 should be introduced. That wording remains as historical programme history and is no longer the governing sequence.
+
+**Current order:** WP-SI01 through WP-SI06 remain closed at their recorded source-development level; **WP-SI07 — Frontend–API–Process Flow Alignment Audit is now IN PROGRESS**; **WP-SI08 — original WP-SI07 scope is DEFERRED and NOT STARTED**.
+
+The current repository charter does not contain a separate detailed definition for the original WP-SI07 scope. Therefore WP-SI08 is not reinterpreted or expanded here; the original owner-approved scope must be carried forward intact from its prior owner scope record at WP-SI08 kickoff.
+
+WP-SI07 is audit-first. It maps frontend forms and interactions to API signatures, dispatcher/permissions, server validation, database schemas, response handling and end-to-end process flow. It does not authorize application code changes, schema changes, EVM policy decisions, live Sheets/Drive operations, deployment, merge or paid services. The audit artifact is WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
+
+The initial source baseline is ebb092de9b8c2072eacdb6360b1acc110e2024b3 on the existing branch pms-modernization/workspace-actions-and-compact-forms / PR #109. PR #109 remains Draft/Open/Unmerged; the main branch is unchanged.
