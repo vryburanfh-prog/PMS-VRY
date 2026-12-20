@@ -756,7 +756,10 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
   };
   const snapshot = {
     progressConfiguration: { Progress_Method: project.Progress_Method, Rollup_Weight_Basis: project.Rollup_Weight_Basis },
-    projectSchedule: { Baseline_Start_Date: project.Baseline_Start_Date, Baseline_Finish_Date: project.Baseline_Finish_Date },
+    projectSchedule: {
+      Baseline_Start_Date: project.Baseline_Start_Date, Baseline_Finish_Date: project.Baseline_Finish_Date,
+      Baseline_Duration: '', Planned_Start_Date: '', Planned_Finish_Date: '', Planned_Duration: ''
+    },
     mainWbs: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
     subWbs: [], activities: [{ Project_ID: 'P1', Activity_ID: 'T1', Main_WBS_ID: 'M1', Activity_Weight: 100 }],
     dependencies: []
