@@ -10571,8 +10571,10 @@ function buildDatabaseImportPreflight_(source, target) {
       var type = String(row.Dependency_Type || 'FS').trim().toUpperCase(), lag = Number(row.Lag_Or_Lead_Days || 0);
       if (['FS', 'SS', 'FF', 'SF'].indexOf(type) === -1) addIssue('INVALID_DEPENDENCY_TYPE', DB_CONFIG.TABS.DEPENDENCIES, row._importRow, 'Dependency_Type', 'Active dependency type must be FS, SS, FF or SF.', type);
       if (!Number.isFinite(lag)) addIssue('INVALID_DEPENDENCY_LAG', DB_CONFIG.TABS.DEPENDENCIES, row._importRow, 'Lag_Or_Lead_Days', 'Active dependency lag must be numeric.', row.Lag_Or_Lead_Days);
-      (edgesBySuccessor[successorId] ||= []).push(row);
-      (graph[predecessorId] ||= []).push(successorId);
+      if (!edgesBySuccessor[successorId]) edgesBySuccessor[successorId] = [];
+      edgesBySuccessor[successorId].push(row);
+      if (!graph[predecessorId]) graph[predecessorId] = [];
+      graph[predecessorId].push(successorId);
       indegree[successorId] = (indegree[successorId] || 0) + 1;
     });
     Object.keys(edgesBySuccessor).forEach(function(successorId) {
