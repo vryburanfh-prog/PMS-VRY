@@ -2571,7 +2571,7 @@ Owner approval covers F09–F13, including F13 Option B. Implementation is on th
 
 Schema v7 is 30 tabs / 462 ordered headers. Schema-v6 source/destination restore mapping and backup-first destination migration are covered; Start Fresh appends old ancillary headers only after backup and journal creation.
 
-**Verified Node/source-mock evidence:** API Dispatcher Contract passed at 61778e142d9eac6fb3a374b376156ba93e73a00a; WP-SI01/WP-SI02 and database import preflight passed at c2d6c1bc28b8df46109ed9743f65f497605eaff4; Start Fresh, composite permission, schema and related tests passed at 89ace8432d7fee95341dddaa5fe20e16bf820840. The focused API workflow includes F09–F13 regressions and active-project/governance checks.
+**Verified Node/source-mock evidence:** API Dispatcher Contract passed on f1c738157751a5a1c94a05c791e98c8866b2795e (run 50622653847), including the explicit schema-migration safeguards; WP-SI01, WP-SI02, WP-SI03, Database Schema, Database Import/Restore and Composite Permission passed on ac378013ec2558b9218eef1e9110f3f270283993 (runs 50622633993, 50622634055, 50622634039, 50622633984, 50622634013 and 50622633985); Start Fresh, Weekly Report and Progress Log regression suites passed on their latest recorded checkpoints. The focused API workflow includes F09–F13 regressions and active-project/governance checks.
 
 **Next:** consolidate the complete WP-SI07 field/schema/permission/process matrix, inspect the latest exact PR head, run the final combined source regression set, then prepare a WP-SI07 exit assessment. Do not start WP-SI08 or close WP-SI07 prematurely.
 
