@@ -1878,3 +1878,8 @@ A final read-side trace found raw stored progress fallbacks in WBS/Schedule, Gan
 **Verification:** code commit 94dfa64206dcec2cc98389a5591734133d43916c; WBS Consumer 138/138 (run 50569537430); WP-SI01 Consolidated 268/268 (run 50569537449); WP-SI02 Source Integrity 154/154 (run 50569560051); WP-SI03 Progress Measurement 11/11 (run 50569527568); Project Progress/Client Presentation Security 36/36 (run 50569527614). Other affected suites on the same code commit passed, including Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
 
 The source-level consumer audit is complete. WP-SI04 remains open for one owner decision: whether an explicit weighted recalculation with no baseline-defining change should create a new baseline revision. The exit-gate recommendation is to create a revision only when baseline-defining state differs from the latest approved baseline, while still detecting deferred manual weight changes.
+
+
+## WP-SI04 update — 2026-12-20 (owner decision approved)
+
+The owner approved the change-aware baseline revision policy. Implementation is on the active modernization branch: no new revision for unchanged weighted recalculation; create a revision for baseline-defining changes; detect deferred manual weight edits; exclude actual progress/operational timestamps; create initial baseline when missing; fail closed on malformed latest snapshot; preserve explicit manual baseline capture. Project-level baseline/planned schedule fields are included in new snapshots. Regression tests were added. Exact-head CI remains the immediate verification gate; do not close WP-SI04 until green evidence is recorded.
