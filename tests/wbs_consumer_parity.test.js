@@ -42,8 +42,7 @@ function loadFunction(source, name, globals) {
       if (typeof sandbox[helper] !== 'function') new vm.Script(extractFunction(code, helper)).runInContext(sandbox);
     });
   }
-  new vm.Script(extractFunction(source, name) + '
-; globalThis.result = ' + name + ';').runInContext(sandbox);
+  new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
 
