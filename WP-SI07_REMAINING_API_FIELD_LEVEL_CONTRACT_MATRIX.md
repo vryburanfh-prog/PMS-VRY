@@ -1031,3 +1031,12 @@ When Project progress is unavailable, `apiGetProjectOverviewData` sets effective
 **Implemented bounded correction:** backend preserves null for earned weight when effective actual is null. Frontend uses `formatProjectProgress_` for Current WBS Actual, Earned Weight and Assigned Weight. The shared formatter displays null/undefined as `N/A` while retaining valid zero as `0.0%`. No calculation, schema, permission, or feature changes.
 
 Two tests added to `tests/wp_si07_frontend_api_alignment.test.js` for backend null preservation and UI null-versus-zero behavior. Source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Exact-head push runs 50648844360 (Progress Log Lifecycle Governance Regression) and 50648844423 (API Dispatcher Contract Regression) were queued and had not started at last check. F37 is therefore implemented but not yet CI-verified; keep it open pending completed exact-head runs.
+
+
+## 46. B30 — SI07-F37 Project Overview null-to-zero mismatch — CLOSED
+
+Implemented and verified at source level. Backend preserves `Earned_Weight: null` when effective Module progress is unavailable; the frontend narrative formats Current WBS Actual and Earned / Assigned Weight through `formatProjectProgress_`. Null/undefined displays N/A; numeric zero remains 0.0%. No progress calculation, schema, permission, or feature change.
+
+Two focused F37 regressions were added to `tests/wp_si07_frontend_api_alignment.test.js`. Exact tested source/test head `3707e2951e15d2d8a3c0291f7329351e7c46df4b`: API Dispatcher Contract Regression **71/71 passed** (run 50649207295); Progress Log Lifecycle Governance Regression **22/22 passed** (run 50649207296); all **4/4 PR workflows** succeeded (50649211052, 50649211022, 50649210978, 50649210963). Initial test-only regex syntax issue was corrected and the final exact-head run passed.
+
+F37 closed at source level only. WP-SI07 remains active; no merge/deploy/live operational acceptance.

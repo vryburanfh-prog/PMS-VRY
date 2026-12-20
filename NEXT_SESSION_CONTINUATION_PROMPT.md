@@ -2592,3 +2592,12 @@ The owner approved SI07-F37. Implemented in the existing branch: `apiGetProjectO
 Exact source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Push Actions runs 50648844360 and 50648844423 were queued at last inspection. CI is pending; verify exact-head workflow status and review failures before marking F37 closed. No claims of passing tests until successful results are returned.
 
 Continue WP-SI07 crosswalk after F37 verification. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.
+
+
+## Latest continuation checkpoint — SI07-F37 closed at source level (2026-12-21)
+
+F37 has been implemented and verified. `apiGetProjectOverviewData` preserves null `Earned_Weight` when effective Module progress is unavailable; the Project Overview weekly narrative uses `formatProjectProgress_` for Current WBS Actual and Earned / Assigned Weight, showing N/A for unavailable values while preserving 0.0% for valid zero. Two focused regression tests were added. An initial test-only regex syntax error was corrected.
+
+Exact tested source/test head: `3707e2951e15d2d8a3c0291f7329351e7c46df4b`. API Dispatcher Contract Regression 50649207295: 71/71 passed; Progress Log Lifecycle Governance Regression 50649207296: 22/22 passed; all 4/4 PR workflows succeeded (50649211052, 50649211022, 50649210978, 50649210963). F37 is closed at source level only.
+
+Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.

@@ -2892,3 +2892,10 @@ Next: continue remaining WP-SI07 API-family nested response/schema-field and con
 - Source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`.
 - Exact-head push runs 50648844360 and 50648844423 were queued at last inspection; verification remains pending. Do not mark F37 closed until they complete successfully.
 - Continue WP-SI07 after verifying CI and inspecting remaining multi-collection/nullability/permission/conditional-flow contracts. Same branch and Draft PR #109; no merge/deploy/live validation. WP-SI08 and WP-FIN01 remain retired; preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## SI07-F37 completion — 2026-12-21
+
+F37 is CLOSED at source level. Project Overview weekly-narrative API output now preserves null Earned_Weight whenever effective Module progress is unavailable. The frontend formats Current WBS Actual and Earned / Assigned Weight with the shared formatter: unavailable values show N/A; valid zero remains 0.0%. Two focused regressions were added. Exact tested source/test head `3707e2951e15d2d8a3c0291f7329351e7c46df4b`: API Dispatcher Contract 71/71 pass (50649207295), Progress Log Lifecycle Governance 22/22 pass (50649207296), and 4/4 PR workflows successful (50649211052, 50649211022, 50649210978, 50649210963). A test-only regex syntax issue in an earlier attempt was corrected before final success.
+
+Next: continue remaining WP-SI07 API-family nested response/schema-field, nullable-state, permission-filtering and conditional success/failure/transport crosswalk. F37 closure does not close WP-SI07. Same branch and Draft PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.

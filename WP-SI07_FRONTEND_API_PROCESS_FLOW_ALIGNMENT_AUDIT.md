@@ -1401,3 +1401,25 @@ Two tests were added to `tests/wp_si07_frontend_api_alignment.test.js`: one asse
 Exact source/test head: `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Push workflow runs 50648844360 and 50648844423 were created but remained queued at last inspection. CI results are **pending**, not passed. Keep F37 open until exact-head runs complete and test outcomes are reviewed.
 
 **Boundary:** no merge/deploy, Apps Script runtime, browser acceptance, or live Sheets/Drive validation. WP-SI07 remains ACTIVE.
+
+
+## SI07-F37 — CLOSED at source level (2026-12-21)
+
+### Final implementation
+
+- `Code.gs`: weekly-narrative `Earned_Weight` remains null when `effectiveActual === null`, preventing JavaScript null arithmetic from converting unavailable progress to zero.
+- `index.html`: Current WBS Actual and Earned / Assigned Weight use `formatProjectProgress_`; null/undefined renders as N/A, while numeric zero remains 0.0%.
+- Two regressions in `tests/wp_si07_frontend_api_alignment.test.js` cover the backend null-preserving contract and frontend null-versus-zero formatting/rendering contract.
+- No schema, calculation method, permissions, or feature behavior changed.
+
+### Final CI evidence
+
+Exact tested source/test head: `3707e2951e15d2d8a3c0291f7329351e7c46df4b`.
+
+- API Dispatcher Contract Regression run 50649207295: **71 tests, 71 passed, 0 failed**.
+- Progress Log Lifecycle Governance Regression run 50649207296: **22 tests, 22 passed, 0 failed**.
+- Associated PR workflows: **4/4 successful** — 50649211052, 50649211022, 50649210978, 50649210963.
+
+An earlier test-only regex syntax issue caused an initial failed attempt; it was corrected. The final exact-head tests and workflows all passed. F37 is closed at source level; WP-SI07 remains ACTIVE and operational validation remains deferred.
+
+**Boundary:** no merge/deploy, Apps Script runtime, browser acceptance, or live Google Sheets/Drive validation.

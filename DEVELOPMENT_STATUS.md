@@ -4304,3 +4304,12 @@ Owner approved the bounded correction. In `Code.gs`, `apiGetProjectOverviewData`
 Added two F37 regressions in `tests/wp_si07_frontend_api_alignment.test.js`: backend null-preservation/source contract and frontend null-versus-zero formatting/rendering contract. Source/test commits: `efa735bf2d98625b36e7d0b9d216d4667e9e31a1`, `4a5808a93aa4e23aa39c41c76c1d2153013889ea`, `8ae38ea06a5f27d81825a51f2a26b3148650034c`. Exact-head Actions runs 50648844360 and 50648844423 were created but remain **queued** at last inspection; therefore CI is not yet verified and F37 remains IMPLEMENTED / VERIFICATION PENDING. Do not claim tests passed until runs complete.
 
 WP-SI07 remains ACTIVE. No merge, deployment, Apps Script runtime, browser acceptance or live Sheets/Drive testing. Owner-led live validation remains after source closure.
+
+
+## SI07-F37 — CLOSED at source level (2026-12-21)
+
+F37 implementation and exact-head verification are complete. Backend preserves null `Earned_Weight` when effective Module progress is unavailable; the Project Overview narrative uses `formatProjectProgress_` for Current WBS Actual and Earned / Assigned Weight, so unavailable values display N/A while legitimate zero remains 0.0%. Two F37 regression tests were added. An initial test-only regex syntax error was corrected; no application-source defect was implicated.
+
+Exact tested source/test head: `3707e2951e15d2d8a3c0291f7329351e7c46df4b`. API Dispatcher Contract Regression run 50649207295: **71/71 passed, 0 failed**. Progress Log Lifecycle Governance Regression run 50649207296: **22/22 passed, 0 failed**. All **4/4 PR workflows** on the same tested head succeeded (runs 50649211052, 50649211022, 50649210978, 50649210963). F37 is closed at source level only.
+
+WP-SI07 remains ACTIVE. No merge/deployment, Apps Script runtime, browser acceptance or live Sheets/Drive validation. Continue remaining API/frontend response and conditional-flow crosswalk. WP-SI08 and WP-FIN01 remain retired; F27/F28 and financial/currency/EVM policy questions remain explicit unresolved limitations.
