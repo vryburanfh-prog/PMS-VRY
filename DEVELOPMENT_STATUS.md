@@ -4272,3 +4272,12 @@ Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/u
 - **Verification boundary:** source/mock regression and GitHub Actions only. Apps Script runtime, browser, live Google Sheets/Drive, identity/role and operational acceptance remain deferred to the owner's planned post-WP-SI07 live validation.
 
 **WP-SI07 remains ACTIVE / IN PROGRESS.** Continue the remaining nested API response/schema-field crosswalk and conditional success/failure process-flow reconciliation, then prepare the source-level exit review and owner-led live-validation checklist. Do not close WP-SI07 or merge/deploy based solely on this finding's verification.
+
+
+## SI07-F35 — API inventory and PMO digest ledger crosswalk (2026-12-21)
+
+A fresh branch-wide static scan reconciled **80** frontend API invocation expressions / **72** distinct names including `apiDispatch` / **71** private dashboard APIs. All 71 private methods are defined across the six root `.gs` files and included in the Security dispatcher allowlist. The allowlist has 74 names; three are not direct dashboard callsites (`apiImportDatabaseFromGoogleSheet`, `apiLoginWithGoogleCredential`, `apiSaveProjectWbsDepth`) and are not classified as missing UI methods. This corrects older 75/77 invocation-expression counts; the 71 private-method count remains consistent.
+
+The nested response contract for `apiGetPmoDigestDispatchLedger` and `apiReconcilePmoDigestDispatch` was traced from `DigestDispatchLedger.gs` to the frontend renderer/reconciliation handler. Success envelopes, record arrays, identity/status fields and omission of the private recipients fingerprint align. Existing digest-ledger, digest-integrity and dispatcher-contract tests cover this slice. No source correction was warranted.
+
+WP-SI07 remains ACTIVE. Continue remaining multi-collection read payload, schema-field, nullable-state, permission-filtering and conditional failure/transport reconciliation. WP-SI08 and WP-FIN01 remain retired from the roadmap, not deferred packages. Keep F27/F28 and financial/currency/EVM policy questions as explicit unresolved limitations. No merge, deployment or live testing; owner-led live validation remains after WP-SI07 source closure.
