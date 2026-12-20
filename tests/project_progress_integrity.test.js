@@ -307,6 +307,7 @@ test('Missing project row is distinct from a valid zero-value project and blocks
 
   let sheetCreated = false;
   const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
+    withWbsExecutionMutationLock_: callback => callback(),
     assertPrivilegedManagementRole_: () => ({}),
     assertPermission_: () => ({ userEmail: 'admin@example.test' }),
     assertPhase19PortfolioSnapshotScope_: () => {},
@@ -492,7 +493,7 @@ test('Core Apps Script source parses after Financial committed aggregation chang
 test('Snapshot capture persists unavailable committed value as blank/null, not zero', () => {
   let appended = null;
   const headers = ['Snapshot_ID', 'Project_ID', 'Label', 'Captured_By', 'Captured_At', 'Total_Budget',
-    'Total_Committed', 'Total_Actual', 'Budget_Variance', 'Open_Escalations', 'Overdue_Items', 'High_Alerts', 'Notes'];
+    'Total_Committed', 'Total_Actual', 'Budget_Variance', 'Open_Escalations', 'Overdue_Items', 'High_Alerts', 'Notes', 'Request_Key'];
   const sheet = {
     getLastColumn: () => headers.length,
     getLastRow: () => 2,
