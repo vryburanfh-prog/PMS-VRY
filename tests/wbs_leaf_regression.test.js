@@ -74,7 +74,8 @@ function sourceFunction(source, name, globals) {
   }
   if (typeof sandbox.getEffectiveTaskActualProgress_ !== 'function') {
     sandbox.getEffectiveTaskActualProgress_ = loadDatabaseDependency('getEffectiveTaskActualProgress_', {
-      normalizeProgressMethod_: sandbox.normalizeProgressMethod_
+      normalizeProgressMethod_: sandbox.normalizeProgressMethod_,
+      hasApprovedProgressEvidenceForTask_: sandbox.hasApprovedProgressEvidenceForTask_
     });
   }
   if (typeof sandbox.getEffectiveActivityActualProgress_ !== 'function') {
