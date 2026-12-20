@@ -3376,7 +3376,11 @@ function auditProjectBaselinePartialFailure_(ctx, baselineId, projectId, stage, 
 
 
 function normalizeProjectBaselineDefiningValue_(value) {
-  if (Array.isArray(value)) return value.map(normalizeProjectBaselineDefiningValue_);
+  if (Array.isArray(value)) {
+    return value.map(normalizeProjectBaselineDefiningValue_).sort(function (a, b) {
+      return JSON.stringify(a).localeCompare(JSON.stringify(b));
+    });
+  }
   if (!value || typeof value !== 'object') return value;
   const excluded = /(^|_)(actual|planned|current|earned|forecast|variance|percent_complete|completion_percent|status|status_date|updated|created|modified|last_updated|last_modified|timestamp|remarks|comments|notes|progress_update)(_|$)/i;
   const normalized = {};
@@ -3405,6 +3409,7 @@ function buildProjectBaselineDefiningState_(projectRecord, snapshot) {
       Planned_Finish_Date: project.Planned_Finish_Date || '',
       Planned_Duration: project.Planned_Duration || ''
     },
+    projectSchedule: normalizeProjectBaselineDefiningValue_(source.projectSchedule || null),
     mainWbs: normalizeProjectBaselineDefiningValue_(source.mainWbs || []),
     subWbs: normalizeProjectBaselineDefiningValue_(source.subWbs || []),
     activities: normalizeProjectBaselineDefiningValue_(source.activities || []),
@@ -3439,6 +3444,14 @@ function captureWeightedRecalculationBaselineIfChanged_(approvalCtx, projectId, 
     progressConfiguration: {
       Progress_Method: String(currentProject.Progress_Method || ''),
       Rollup_Weight_Basis: getProjectRollupWeightBasis_(currentProject)
+    },
+    projectSchedule: {
+      Baseline_Start_Date: currentProject.Baseline_Start_Date || '',
+      Baseline_Finish_Date: currentProject.Baseline_Finish_Date || '',
+      Baseline_Duration: currentProject.Baseline_Duration || '',
+      Planned_Start_Date: currentProject.Planned_Start_Date || '',
+      Planned_Finish_Date: currentProject.Planned_Finish_Date || '',
+      Planned_Duration: currentProject.Planned_Duration || ''
     },
     mainWbs: getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
     subWbs: getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
@@ -3510,6 +3523,14 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
       Progress_Method: String(projectRecord.Progress_Method || ''),
       Rollup_Weight_Basis: getProjectRollupWeightBasis_(projectRecord),
       calculationContractVersion: 'WP-SI03-1'
+    },
+    projectSchedule: {
+      Baseline_Start_Date: projectRecord.Baseline_Start_Date || '',
+      Baseline_Finish_Date: projectRecord.Baseline_Finish_Date || '',
+      Baseline_Duration: projectRecord.Baseline_Duration || '',
+      Planned_Start_Date: projectRecord.Planned_Start_Date || '',
+      Planned_Finish_Date: projectRecord.Planned_Finish_Date || '',
+      Planned_Duration: projectRecord.Planned_Duration || ''
     },
     capturedAt: getNowTimestamp_(),
     mainWbs: mainWbs,
