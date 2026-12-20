@@ -1,6 +1,6 @@
 # WP-SI07 — Frontend–API–Process Flow Alignment Audit
 
-**Status:** IN PROGRESS — source inventory and critical-path contract trace completed; owner disposition and remaining contract closure pending  
+**Status:** IN PROGRESS — source inventory and critical-path remediation completed; owner-approved F09–F13 implemented; field-level API matrix tranche B2 underway  
 **Owner authorization:** Programme owner instruction dated 2026-12-20  
 **Source baseline:** ebb092de9b8c2072eacdb6360b1acc110e2024b3  
 **Branch / PR:** pms-modernization/workspace-actions-and-compact-forms / PR #109 (Draft / Open / Unmerged)  
@@ -812,11 +812,16 @@ The current source scan counts 80 frontend API invocation expressions (75 direct
 **Residual operational risks:** Apps Script runtime, browser/accessibility/responsive behavior, live Google Sheets headers/data, real identity and role enforcement, real multi-user concurrency, backup/restore on live Drive, email delivery, installed triggers, export/print rendering and production/operator acceptance remain unverified. The explicit schema-v7 migration API has not been invoked on the live database. No merge, deployment, paid service or live data operation was performed.
 
 
-### Dormant API lifecycle disposition — source review recommendation
+### Dormant API lifecycle disposition — owner-approved (2026-12-20)
 
 Two allowlisted methods are not called by the current dashboard:
 
 - `apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId)` is a backward-compatible alias that delegates directly to `apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId)`. It inherits the canonical Administrator-only preflight, backup and restore behavior; it does not implement a separate import path.
 - `apiSaveProjectWbsDepth(projectId, depth)` is a guarded compatibility endpoint. The active application uses the fixed two-tier WBS depth; this endpoint validates privileged WBS edit access and returns `{success:true, depth:2, fixed:true}` without mutating data.
 
-**Recommended default:** retain both as non-UI compatibility endpoints for now, do not expose them in new frontend workflows, and require an explicit owner decision before removal or formal API deprecation. This avoids an unnecessary API break while keeping the active UI on canonical methods. The lifecycle decision is documented as a recommendation, not an owner-approved removal.
+**Owner-approved disposition:** retain both as non-UI compatibility endpoints; do not expose them in new frontend workflows; do not remove or formally deprecate them in WP-SI07. Any future removal/deprecation requires a separate owner decision and compatibility impact review.
+
+
+### Field-level contract matrix tranche B2 — 2026-12-20
+
+The authoritative matrix is `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` (Sections 8–12). It consolidates the 71-method frontend inventory, 75 direct call expressions, request signatures, major payload fields, permissions, schema mappings, exact Project Controls registry required fields/enums/date validation, Progress Log measurement/evidence rules, Weekly Report lifecycle, digest trigger options, presentation scope and owner-approved dormant API retention. Remaining work is exact full response-property transcription for selected read models, full UI form-to-header reconciliation, dispatcher failure-envelope verification, and final exact-head source regression reconciliation. The matrix does not claim all response shapes are closed.
