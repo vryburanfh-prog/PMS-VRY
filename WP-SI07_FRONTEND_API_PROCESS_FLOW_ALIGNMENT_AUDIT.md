@@ -516,3 +516,45 @@ No additional SI07 finding is recorded from these read-model and resource-direct
 The remaining WP-SI07 reconciliation is to consolidate the complete field/schema/permission/process matrix and disposition register, then assess the exit gate. F06–F13 remain awaiting owner disposition except for dependencies explicitly assigned to WP-FIN01. This documentation-only pass does not authorize implementation of those findings.
 
 Operational residual risks remain unchanged: Apps Script runtime, browser/accessibility/responsive behavior, live Sheets/Drive, identity/role behavior, real concurrency, trigger/email execution and production acceptance are not verified. WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**.
+
+
+## 2026-12-20 — Existing regression coverage and remaining test gaps for F06–F13
+
+**Scope:** Reviewed the current branch's focused Node/source-mock regression tests for digest dispatch, PMO snapshots, ancillary table integrity, Project Controls, Team Workload, API dispatch and the dedicated WP-SI07 alignment suite. This is a test-coverage review, not execution of the tests and not a claim of runtime validation.
+
+### Coverage confirmed from test source
+
+| Finding / area | Existing test evidence | Coverage boundary / remaining gap |
+|---|---|---|
+| F01 | `tests/wp_si07_frontend_api_alignment.test.js` verifies both Approved and Rejected confirmation cancellation configure no review RPC. | Focused source-mock UI contract; does not prove browser dialog behavior. |
+| F04 | Same suite executes the Gantt quick-update function with initialized permission context and verifies role-based measured-progress rejection. | Does not exercise live Apps Script execution or every role/method combination. |
+| F05 | Same suite verifies explicit success, returned record identity and Project scope, plus required save-form checks and refresh-before-retry wording. | Static/source-mock contract; not an end-to-end browser workflow. |
+| F06 | `tests/pmo_digest_dispatch_integrity.test.js` covers server-generated body, source permission denial, SENT_AUDIT_FAILED, invalid recipients and trigger replacement/rollback. | No focused UI regression was found proving that the manual dispatch UI accepts only the backend's `SENT` plus nonblank `dispatchId` response. |
+| F07 | Digest tests establish that dispatch ignores caller-supplied body and rebuilds content server-side. | No test proves preview options and manual/scheduled dispatch defaults are identical, nor documents the intended options policy. |
+| F08 | Digest tests cover audit failure after successful send and trigger configuration recovery. | No test proves concurrent/manual-vs-scheduled duplicate suppression or durable pending/sent/uncertain request identity. Mail delivery ambiguity remains unresolved by tests. |
+| F09 | Several module-specific response and recovery tests exist; the WP-SI07 suite covers positive identity/scope for selected save forms. | No common delete-response contract test was identified that verifies deleted identity, Project scope and operation outcome across all delete callbacks. |
+| F10 | Project Controls and Team Workload tests validate field/WBS rules and server-side validation calls. | These tests do not demonstrate serialization across lookup, ID allocation, write and audit, or deterministic concurrent collision behavior. |
+| F11 | `tests/ancillary_table_integrity.test.js` verifies snapshot request-key handling, idempotency conflict, rollback/uncertain outcomes, and UI key reuse. `tests/pmo_snapshot_scope.test.js` verifies visibility/scope guards. | Existing tests do not run concurrent same-key captures against a shared fake sheet/lock. They therefore do not disprove the lookup/append race recorded in F11. |
+| F12 | Ancillary integrity test checks escalation Project ownership and compensation paths. | No concurrent create/update or operation-isolated rollback test was identified. |
+| F13 | Scope and candidate promotion are source-traced in this audit. | No focused test was identified for cross-Project resource-capacity candidate promotion into a canonical single-Project or portfolio-level escalation scope. |
+
+### Additional observation — CI applicability
+
+The latest documentation-only commit triggered Weekly Report Contract, Weekly Report Mutation Recovery and Progress Log Lifecycle workflows successfully. Those green runs are not evidence that the F06–F13 test gaps above have been closed. The dedicated API dispatcher / WP-SI07 alignment workflow was not among the runs observed on the documentation-only head; the existing test file is present in the branch, but a passing run on this exact head was not established by this review.
+
+### Required test plan before closure
+
+1. F06: UI/backend response-contract test for `SENT`, nonblank `dispatchId`, failed/partial/unknown outcomes, and duplicate-send-safe operator messaging.
+2. F07: golden-output test proving the preview and dispatch use the same validated options and generated content, or proving both intentionally use the same defaults.
+3. F08: deterministic concurrent manual/scheduled request tests, stable run identity, and recovery tests for send success followed by audit/state persistence failure.
+4. F09: parameterized delete response tests for each audited module, including unknown/partial outcome and refresh-before-retry.
+5. F10: deterministic lock-boundary tests for concurrent identity allocation, update collision, and audit failure across Project Controls and Team Workload.
+6. F11: concurrent same-idempotency-key capture test proving exactly one durable snapshot and operation-specific rollback.
+7. F12: concurrent escalation create/update and audit-failure tests proving re-read and rollback isolation.
+8. F13: candidate-promotion tests proving a multi-Project source cannot be written into a single Project_ID field and that the selected portfolio/Project scope is authorized.
+
+### Conclusion
+
+Existing source/mock tests give useful coverage of the earlier F01/F04/F05 corrections and selected failure/scope paths for F06–F13. They do **not** close the concurrency, preview parity, delete identity, or cross-Project promotion gaps. No additional numbered finding is added; these are verification gaps attached to F06–F13.
+
+WP-SI07 remains **IN PROGRESS**. No test was run by this documentation-only review; no source, test, schema, workflow, live data, email, trigger or deployment was changed.
