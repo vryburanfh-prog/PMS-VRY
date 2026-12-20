@@ -2152,3 +2152,12 @@ This section supersedes older continuation text above that says WP-SI04 is block
 **Next actions:** continue SI04-F10 edge-case review for combined parent/weight changes, baseline capture uncertainty and reconciliation. Then complete remaining SI04 calculation/consumer audit and prepare the WP-SI04 exit-gate evidence. Preserve manual weighting's approved-recalculation deferral. Do not claim operational acceptance.
 
 **Operating boundary:** same single branch; zero-cost tools only; no merge, deployment, live Sheets/Drive, Apps Script runtime, browser identity/role, live trigger/email, or destructive test.
+
+
+## SI04-F10 implementation refinement — structural reparent precedence (2026-12-20)
+
+A source review identified an interaction between the newly approved structural-reparent baseline rule and the pre-existing manual-weight-only recalculation deferral. If both changes were submitted together, the prior condition could skip Project roll-up and defer the structural baseline, contrary to the approved requirement.
+
+**Correction:** manual weight-only edits still defer until explicit approved recalculation. When a save also reparents an Activity or Task, the structural change takes precedence: it forces Project roll-up and, after successful roll-up, baseline revision capture. This applies to Activity-to-Module and Task-to-Module/Activity moves.
+
+Regression coverage added for both save paths. Exact-head CI for the new source/test commits is pending; do not treat the earlier green 135/135 and 265/265 run as verification of this refinement.
