@@ -2366,3 +2366,6 @@ Continue on the existing branch only. F09: Project Controls, Team Workload, Week
 
 
 **Latest WP-SI07 checkpoint (2026-12-20):** B12 added F14–F16 (digest-trigger state/cleanup visibility, blank hour normalization, and Client Presentation selection truncation). B13 confirmed 75 direct call expressions across 71 private APIs, all defined and allowlisted, and found F17: `refreshUsersList()` has no failure callback for its `apiGetBootstrapData()` refresh. F14–F17 await owner disposition; no code changes have been made for these findings. Continue exact nested response-property and schema-v7 crosswalk work. WP-SI07 is ACTIVE / IN PROGRESS; WP-SI08 is the deferred original scope.
+
+
+**Latest B14 continuation note:** F18–F21 are now recorded: Gantt quick-update malformed-success acceptance; Project-scope confirmation gaps in WBS/Progress Log/baseline mutations; digest reconciliation key/status confirmation; and typed success validation for schema migration/Start Fresh. F14–F21 await owner disposition. Continue exact per-method nested response/schema reconciliation; do not implement these findings before approval.
