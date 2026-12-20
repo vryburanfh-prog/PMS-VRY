@@ -575,3 +575,10 @@ test('Project Overview separates current WBS progress from the submitted Weekly 
   assert.match(html, /Reported_Snapshot_Actual_Progress/);
   assert.match(html, /Reported_Snapshot_Planned_Progress/);
 });
+
+
+test('Project Overview does not present weighted WBS progress as monetary Earned Value', () => {
+  assert.match(html, /Earned Project Weight/);
+  assert.match(html, /Weighted WBS accomplishment \(not monetary EV\)/);
+  assert.doesNotMatch(html, /Earned Value Management|\bCPI\b|\bSPI\b|\bEAC\b/);
+});
