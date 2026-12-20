@@ -310,3 +310,22 @@ All listed runs are free GitHub Actions source/mock checks. These results do not
 - `getPhase10StorageContract_`, `normalizePhase10Record_` and `buildPhase10PhysicalRecord_` map only explicitly approved aliases. Unsupported nonblank values fail closed. Canonical/legacy conflicts, duplicate identities and conflicting identity values are reported and block mutation rather than selecting a winner silently.
 - The UI uses `getPhase10WriteCompatibility_` to disable create/edit when the physical layout cannot safely persist all required form fields; it keeps existing records visible and allows separately permission-gated deletion. The read-only legacy state is disclosed with unsupported field names.
 - This preserves data rather than pretending that legacy procurement quantity/status fields are equivalent to newer quantity/cost/delivery fields. Resolving the field-contract gap requires a separately approved schema/semantic decision; no schema or data migration is proposed by this audit.
+
+
+## 14. Reporting, export and executive-consumer cross-check
+
+The reporting/export source trace was cross-checked against the existing WP-SI04/WP-SI05 evidence and current regression suites:
+
+| Surface | Source contract / consumer | Existing regression evidence | SI06 disposition |
+|---|---|---|---|
+| Scoped CSV exports | `apiExportScopedDatasetCsv` accepts only the four exact dataset keys, applies dataset-specific project/permission scope, serializes before recording successful export audit, and withholds `csvContent` when the audit outcome is uncertain. | `tests/scoped_csv_contract.test.js` covers exact keys, zero-row exports, unavailable reads, audit failure, permission denial and source mapping. | Conformant at source/mock level for the reviewed contract. |
+| Phase 10 reconciliation CSV | Project-scoped Procurement and Financial Monitoring view permissions are both required. Export rows contain issue metadata/field names and omit underlying cell values; CSV cells are escaped and formula-safe. | `tests/phase10_schema_adapter.test.js` covers metadata redaction, CSV escaping and permission scope. | Conformant at source/mock level; F01 dispatcher availability correction separately applied and verified. |
+| Portfolio / Executive Dashboard | Financial fields are permission-scoped; unavailable committed amounts remain null/unavailable rather than being coerced to zero. Current WBS progress uses the effective execution-leaf projection and is not presented as monetary Earned Value. | WP-SI04 consumer parity evidence and WP-SI05 reporting reconciliation tests; current source/mock CI recorded in package audits. | Existing package evidence retained; no new defect confirmed in this bounded cross-check. |
+| PMO digest / scheduled dispatch | Digest content is rebuilt server-side; caller-supplied body is ignored. Permission failure prevents sending; sent-but-audit-failed outcome is explicit; trigger replacement preserves old configuration on failed replacement. | `tests/pmo_digest_dispatch_integrity.test.js` covers dispatch, permissions, uncertain audit outcome and trigger replacement. | Conformant at source/mock level for the reviewed contract; actual email/trigger execution remains untested. |
+| Project Overview / Module reports / Weekly Reports | Current WBS progress is kept distinct from historical report snapshots; Module/report consumers and legacy aliases are covered in the closed WP-SI04/WP-SI05 audits. | `WP-SI04_CONSUMER_PARITY_AUDIT.md`, `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md` and their recorded suites. | Reuse the completed package evidence; browser/report visual acceptance remains outstanding. |
+
+This is a cross-check of documented source contracts and test coverage, not a claim that every report column, chart, print layout, or real-world export has been independently revalidated in a browser. No live email, trigger, file export, spreadsheet, or production operation was performed.
+
+### 14.1 Remaining conformance item
+
+SI06-F04 remains the only newly identified reporting/financial/procurement response-shape mismatch in this pass. It is not part of the three previously approved corrections and remains unimplemented pending a separate owner decision.
