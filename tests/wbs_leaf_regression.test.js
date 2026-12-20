@@ -203,7 +203,7 @@ test('WBS weight revisions require approval and a controlled baseline checkpoint
   }
   const recalc = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
   assert.match(recalc, /assertPermission_\('WBS_Schedule', 'approve'/);
-  assert.match(recalc, /captureApprovedWbsWeightBaselineRevision_/);
+  assert.match(recalc, /captureWeightedRecalculationBaselineIfChanged_/);
 });
 
 test('manual WBS weighting validates each immediate-child allocation without normalization', () => {
