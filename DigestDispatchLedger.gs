@@ -20,7 +20,8 @@ function apiGetPmoDigestDispatchLedger(activeProjectId,limit){
   var rows=s.getRange(2,1,n-1,PMO_DIGEST_LEDGER_HEADERS_.length).getValues(),max=Math.max(1,Math.min(100,Number(limit)||30));
   return{success:true,ledgerInitialized:true,records:rows.slice(-max).reverse().map(function(row){var r=pmoDigestLedgerRecord_(row);delete r.Recipients_Fingerprint;return r;})};
  });
-}function apiReconcilePmoDigestDispatch(requestKey,resolution,reason,evidenceReference){
+}
+function apiReconcilePmoDigestDispatch(requestKey,resolution,reason,evidenceReference){
  var key=String(requestKey||'').trim(),state=String(resolution||'').trim().toUpperCase(),notes=String(reason||'').trim(),evidence=String(evidenceReference||'').trim();
  if(!key)throw new Error('Request_Key is required.');
  if(['RECONCILED_SENT','RECONCILED_NOT_SENT'].indexOf(state)===-1)throw new Error('Invalid reconciliation state.');

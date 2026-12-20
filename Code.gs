@@ -9646,9 +9646,8 @@ function apiStartFreshDatabase(confirmationText) {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
 
-  // Clear operational data across all 29 schema-defined application tabs.
-  // Identity, authentication, permissions, settings, audit and workbook-only
-  // tabs are deliberately preserved. Clearing Client_Presentations revokes
+  // Clear only configured operational tables. Identity, authentication, permissions,
+  // settings, audit history, PMO digest dispatch ledger and workbook-only tabs are preserved. Clearing Client_Presentations revokes
   // every previously issued public share token.
   var requiredResetTabs = [
     DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, DB_CONFIG.TABS.PROJECTS,
@@ -9826,7 +9825,7 @@ function apiCreateDatabaseTemplateCopy() {
  * reported as excluded; no source or destination data is changed.
  */
 /**
- * Map the exact schema-v5 Weekly_Reports header layout to v5 by appending
+ * Map the exact schema-v6 Weekly_Reports header layout to v5 by appending
  * blank provenance fields. Historical provenance is intentionally unknown.
  */
 function mapSchemaV4WeeklyRowsToV5_(tabName, headers, rows, expectedHeaders) {
@@ -9972,9 +9971,9 @@ function buildDatabaseImportPreflight_(source, target) {
     if (srcFormulaCount) addIssue('SOURCE_FORMULAS_NOT_SUPPORTED', tabName, 0, '', 'Source contains formulas; the current import contract transfers values only and will not silently convert formulas.', srcFormulaCount);
     if (dstFormulaCount) addIssue('DESTINATION_FORMULAS_WOULD_BE_CLEARED', tabName, 0, '', 'Destination contains formulas in the data area; import would clear them.', dstFormulaCount);
 
-    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 5;
+    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 6;
     if (srcHeaders.length === expected.length && srcHeaders.every(function(header, index) { return header === expected[index]; })) {
-      sourceVersion = 5;
+      sourceVersion = 6;
     } else {
       var mappedV4 = mapSchemaV4WeeklyRowsToV5_(tabName, srcHeaders, rawRows, expected);
       if (mappedV4 && mappedV4.valid) {
@@ -9982,7 +9981,7 @@ function buildDatabaseImportPreflight_(source, target) {
         rows = mappedV4.rows;
         effectiveHeaders = expected.slice();
         effectiveCols = expected.length;
-        addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V5', tabName,
+        addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V6', tabName,
           'Exact schema-v4 Weekly Report headers were mapped by appending blank Snapshot_Source and Snapshot_As_Of values. Historical provenance remains unknown.', mappedV4.addedFields.length);
       } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
         var schemaV4Headers = tabName === 'Weekly_Reports' ? expected.slice(0, expected.length - 2) : expected;
@@ -9992,7 +9991,7 @@ function buildDatabaseImportPreflight_(source, target) {
           rows = mappedV3.rows.map(function(row) { return row.concat(['', '']); });
           effectiveHeaders = expected.slice();
           effectiveCols = expected.length;
-          addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V5', tabName,
+          addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V6', tabName,
             'Exact schema-v3 Weekly Report headers were mapped by field name; post-v3 fields and snapshot provenance were left blank, and legacy reports remain Submitted by default.', mappedV3.addedFields.length + 2);
         } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
           var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, schemaV4Headers);
@@ -10001,21 +10000,21 @@ function buildDatabaseImportPreflight_(source, target) {
             rows = mappedV2.rows.map(function(row) { return row.concat(['', '']); });
             effectiveHeaders = expected.slice();
             effectiveCols = expected.length;
-            addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V5', tabName,
+            addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V6', tabName,
               'Exact schema-v2 source headers were mapped by field name; post-v2 fields and snapshot provenance were left blank to preserve historical reporting behavior.', mappedV2.addedFields.length + 2);
           } else {
             addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v6 or an approved schema-v2/v3/v4 legacy manifest.');
           }
         } else {
-          addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v5 or an approved schema-v2/v3/v4 legacy manifest.');
+          addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v6 or an approved schema-v2/v3/v4 legacy manifest.');
         }
       } else {
-        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v5 or an approved schema-v2/v3/v4 legacy manifest.');
+        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v6 or an approved schema-v2/v3/v4 legacy manifest.');
       }
     }
     if (tabName === 'Weekly_Reports') weeklySourceVersion = sourceVersion;
-    if (sourceVersion === 5 && srcCols !== dstCols) {
-      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v5 source and destination headers differ in count or order.');
+    if (sourceVersion === 6 && srcCols !== dstCols) {
+      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v6 source and destination headers differ in count or order.');
     }
     var primaryKey = expected[0] || effectiveHeaders[0] || '', seenIds = Object.create(null), nonBlankRows = 0;
     rows.forEach(function(row, index) {
