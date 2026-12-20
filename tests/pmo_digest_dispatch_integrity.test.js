@@ -112,6 +112,9 @@ test('F06: digest UI accepts only a typed SENT response with a dispatch identity
   assert.match(html, /Dispatch ID: ' \+ res\.dispatchId/);
   assert.match(html, /verification before retrying/);
   assert.match(html, /RECONCILED_NOT_SENT/);
+  assert.match(html, /apiGetPmoDigestDispatchLedger/);
+  assert.match(html, /apiReconcilePmoDigestDispatch/);
+  assert.match(html, /function reconcilePmoDigestDispatch_/);
 });
 
 test('F07: digest preview is read-only and the same bounded options are passed to manual dispatch', () => {
