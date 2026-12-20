@@ -476,3 +476,26 @@ test('F48: Portfolio API returns only KPIs consumed by the current dashboard', (
   assert.doesNotMatch(api, /DB_CONFIG\.TABS\.(?:PERMITS|APPROVALS|TEAM_WORKLOAD|PROCUREMENT|FINANCIAL)/);
   assert.match(api, /assertCompositeSourcePermissions_\(ctx, \['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables'\]\)/);
 });
+
+test('B40: Project Overview response summary fields align with overview renderer and weighted chart', () => {
+  const api = extractFunction(code, 'apiGetProjectOverviewData');
+  const renderer = extractFunction(html, 'renderProjectOverview_');
+  const rows = extractFunction(html, 'getOverviewWeightedRows_');
+  const chart = extractFunction(html, 'updateProjectMainWbsChart_');
+  [
+    /project: project/, /mainWbs:/, /subWbs:/, /activities:/,
+    /deliverables:/, /risks:/, /issues:/, /milestones:/,
+    /weeklyNarratives:/, /currentReportingWeek:/, /milestoneSummary:/,
+    /progressSummary:/, /orphanTaskCount:/, /orphanTasks:/
+  ].forEach(pattern => assert.match(api, pattern));
+  [
+    /data\.project/, /data\.deliverables/, /data\.risks/, /data\.issues/,
+    /data\.milestones/, /data\.weeklyNarratives/, /data\.currentReportingWeek/,
+    /data\.milestoneSummary/, /data\.orphanTaskCount/, /data\.orphanTasks/
+  ].forEach(pattern => assert.match(renderer, pattern));
+  assert.match(rows, /data\.mainWbs/);
+  assert.match(rows, /data\.subWbs/);
+  assert.match(rows, /data\.activities/);
+  assert.match(chart, /getOverviewWeightedRows_\(selected\)/);
+  assert.match(renderer, /getOverviewWeightedRows_\('ALL_MAIN'\)/);
+});
