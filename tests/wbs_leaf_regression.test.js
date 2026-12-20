@@ -248,7 +248,8 @@ test('Progress Log submission is evidence-only and protects reviewed logs from t
   assert.match(save, /if \(isTeamMember && isUpdate\)/);
   assert.match(save, /ownerEmail\.toLowerCase\(\) !== String\(ctx\.email\)\.toLowerCase\(\)/);
   assert.match(save, /Reviewed Daily Progress Logs cannot be edited by Project Team Members/);
-  assert.match(save, /const statusVal = isTeamMember \? \(existing \? String\(existing\.Approval_Status \|\| 'Submitted'\) : 'Submitted'\)/);
+  assert.match(save, /const statusVal = 'Submitted';/);
+  assert.match(save, /String\(existing\.Approval_Status \|\| 'Submitted'\) !== 'Submitted'/);
   assert.match(save, /Submission is evidence only/);
   assert.match(save, /rollupSummary: null/);
   assert.doesNotMatch(save, /applyApprovedProgressLogToExecutionTarget_/);
