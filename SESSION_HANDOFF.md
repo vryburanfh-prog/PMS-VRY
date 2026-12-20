@@ -2427,3 +2427,40 @@ Proceed with Workstream B policy design and prepare explicit programme-owner dec
 
 ### Boundaries / residual risks
 No application code, schema-v5 headers, existing financial/procurement rows, historical records, live Google Sheets/Drive, deployment, merge, or paid service was changed or authorized. No CI run is claimed for the documentation-only audit. Apps Script runtime, live workbook headers/data, Google identity/roles, browser UX, exports, triggers/email, import/restore and production acceptance remain operational residual risks. Follow-on implementation requires separate approval after policy design.
+
+
+## 2026-12-20 — WP-SI07 audit handoff / WP-SI08 deferred
+
+**Active work package:** WP-SI07 — Frontend–API–Process Flow Alignment Audit.  
+**Deferred:** WP-SI08 — original WP-SI07 scope, unchanged / not started.  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms.  
+**PR:** #109 — Draft / Open / Unmerged.  
+**Audit source baseline:** ebb092de9b8c2072eacdb6360b1acc110e2024b3.  
+**Primary artifact:** WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
+
+The owner directed this order on 2026-12-20. It supersedes the older charter's fixed six-package/no-SI07 language. The original WP-SI07 scope is not separately defined in the current programme files; do not invent or change that scope. Carry it intact to WP-SI08 when authorized.
+
+### Completed in this checkpoint
+- Traced the dashboard's tokenized API dispatcher, endpoint allowlist and backend method definitions.
+- Identified 69 unique private dashboard API methods; all match the allowlist and server definitions. Two allowlisted methods are not referenced by the current UI and require lifecycle classification, not automatic removal.
+- Mapped the main UI form/process paths for Project, Module, Activity, Task, Gantt, Progress Log, Weekly Reports, Project Controls, workload, Finance/Procurement, user admin, PMO, exports and client presentation.
+- Recorded SI07-F01 through F05 in the dedicated audit.
+- Reconfirmed the existing combined Finance/Procurement view-permission dependency and schema-v5 fail-closed compatibility controls.
+- Confirmed current user-admin source returns Has_Password_Login and hides Reset Password for Google-only users; this is source evidence only.
+
+### Findings to carry forward
+1. SI07-F01 (High): reviewer confirmation Cancel still submits an Approved decision with schedule application false; user cancellation does not cancel approval.
+2. SI07-F02 (Medium): Finance/Procurement save APIs do not validate nonblank Main_WBS_ID against the same Project; current schema-v5 gate blocks unsupported writes but the canonical path needs validation before enablement.
+3. SI07-F03 (Medium): finance/procurement amounts have no explicit project currency code in the returned API/UI display.
+4. SI07-F04 (Medium): Gantt measured-progress backend branch references ctx before its declaration; current UI disables measured Actual_Progress edits.
+5. SI07-F05 (Low): several save handlers accept anything except explicit success:false, and Project Register does not verify the response before clearing the form.
+
+### Next actions
+- Complete the remaining request/response field, validation, permission and data-source matrix. Reuse prior SI04/SI05/SI06 and WP-FIN01 audit evidence instead of reopening closed findings.
+- Prepare a bounded owner decision for each SI07 finding. No application behavior change is authorized merely by recording a finding.
+- Keep WP-FIN01 Workstream B distinct; resolve currency/EVM rules there before proposing any financial model implementation.
+- Add deterministic tests only after the specific correction is approved; tie every run to the exact tested commit.
+- Keep PR #109 Draft/open/unmerged, same branch only. Do not merge, deploy, run live Sheets/Drive operations, change accounts/roles, run production acceptance or use paid services.
+- Preserve operational residual risks: Apps Script runtime, browser/accessibility, live spreadsheet data, identity/permissions, import/restore, triggers/email, live export/report rendering and production/operator acceptance.
+
+No application source, schema, test behavior or live system was changed in this audit checkpoint. No CI run is claimed.
