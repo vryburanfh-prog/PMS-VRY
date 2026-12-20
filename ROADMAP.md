@@ -1683,3 +1683,13 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - G01–G08 and G11 and G14 are corrected/resolved at source or documented rule-contract level. G09–G10 and G12–G13, G15–G17 remain open.
 - Apps Script runtime timezone and browser acceptance remain Not Tested. No live Sheets/Drive, deployment, merge, paid service or destructive operation.
 - Next: resolve G09 dependency lag precision/range, then G10 unavailable variance semantics, G12/G15 duration/date validation parity, and G16/G17 Project actual-date reporting. WP-SI04 remains blocked.
+
+
+## WP-SI03 dependency lag and variance checkpoint — 2026-12-20
+
+- G09 precision corrected: Task writer, dependency projection and import/restore preflight now consistently require finite safe whole calendar-day lag/lead values. Negative values represent lead; positive values represent lag. No arbitrary business maximum/minimum is imposed; the practical range remains an open policy decision.
+- G10 corrected: schedule variance is null/unavailable when either baseline or comparison finish is missing/invalid; a valid equal pair is numeric zero. UI displays an em dash for unavailable variance.
+- CI at tested checkout `9970f06d23fdbc5cff195d1eb662b78e1e80eac9`: WBS Consumer Parity **114/114** (50562763927); WP-SI01 Consolidated **244/244** (50562763930).
+- G01–G10 except G09's business range, G11 and G14 are corrected/resolved at source or rule-contract level. G12–G13, G15 date/duration validation and G16–G17 remain open.
+- No schema/header changes, historical row rewrites, live Sheets/Drive, Apps Script runtime/browser/identity acceptance, deployment, merge or paid services.
+- Next: close duration and date-pair validation parity (G12/G15) across Module, Activity, Task and import/restore, without changing existing calendar-day duration semantics. Then finish Project actual-date reporting (G16/G17) and formal exit assessment. WP-SI04 remains blocked.
