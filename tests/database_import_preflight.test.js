@@ -33,6 +33,7 @@ function loadFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
+  new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -412,4 +413,40 @@ test('exact schema-v3 Weekly Reports map additively to schema-v4 retention field
   const weekly = result.plan.find(x => x.tab === 'Weekly_Reports');
   assert.equal(weekly.cols, schema.tabs.find(x => x.name === 'Weekly_Reports').headers.length);
   assert.equal(weekly.sourceSchemaVersion, 3);
+});
+
+
+test('restore preflight rejects malformed canonical ISO Weekly Report periods', () => {
+  const source = workbook('SOURCE-ISO-1234567890123456789012345');
+  const target = workbook('TARGET-ISO-1234567890123456789012345');
+  const weekly = source.sheets.find(x => x.state.name === 'Weekly_Reports');
+  const values = Array(weekly.state.headers.length).fill('');
+  const set = (field, value) => { values[weekly.state.headers.indexOf(field)] = value; };
+  set('Report_ID', 'WKR-ISO-BAD');
+  set('Project_ID', 'PRJ-ISO');
+  set('Reporting_Week', '2026-W51');
+  set('Reporting_Period', '2026-12-15 to 2026-12-21');
+  set('Overall_Planned_Progress', 20);
+  set('Overall_Actual_Progress', 10);
+  weekly.state.rows = [values];
+  const result = getPreflight(source, target);
+  assert.ok(result.report.issues.some(x => x.code === 'INVALID_WEEKLY_REPORT_ISO_PERIOD' && x.row === 2));
+});
+
+test('restore preflight preserves legacy non-ISO Weekly Report labels with an explicit warning', () => {
+  const source = workbook('SOURCE-LEGACY-WEEK-123456789012345678901234');
+  const target = workbook('TARGET-LEGACY-WEEK-123456789012345678901234');
+  const weekly = source.sheets.find(x => x.state.name === 'Weekly_Reports');
+  const values = Array(weekly.state.headers.length).fill('');
+  const set = (field, value) => { values[weekly.state.headers.indexOf(field)] = value; };
+  set('Report_ID', 'WKR-LEGACY');
+  set('Project_ID', 'PRJ-LEGACY');
+  set('Reporting_Week', 'W51');
+  set('Reporting_Period', '14–20 December 2026');
+  set('Overall_Planned_Progress', 20);
+  set('Overall_Actual_Progress', 10);
+  weekly.state.rows = [values];
+  const result = getPreflight(source, target);
+  assert.ok(result.report.warnings.some(x => x.code === 'LEGACY_WEEKLY_REPORT_PERIOD_FORMAT'));
+  assert.equal(result.report.issues.some(x => x.code === 'INVALID_WEEKLY_REPORT_ISO_PERIOD'), false);
 });
