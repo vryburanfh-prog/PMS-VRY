@@ -836,3 +836,59 @@ F30/F31 await owner disposition. No source changes are authorized by this audit 
 | SI07-F31 | Approved | System Readiness Activity tab label changed from `Sub-WBS / Tasks` to `Activity`. | WBS Leaf Regression asserts the canonical Activity label and rejects the legacy label. |
 
 WP-SI08 and WP-FIN01 are removed from the active programme and future roadmap by owner direction. Prior material remains historical only. F27/F28 and financial/currency/EVM policy questions remain unresolved limitations to be disclosed in WP-SI07 exit reporting and the owner's live validation. WP-SI07 remains the final active source-development work package; user-led live testing follows source-level closure.
+
+
+## 36. B22 — Full current-source API inventory and syntax revalidation (2026-12-20)
+
+### Exact source set
+
+All eight current application source files were re-read at the active branch: `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `DigestDispatchLedger.gs`, `ProgressMeasurement.gs`, `Security.gs`, `index.html`, and `Presentation.html`. This corrects the earlier partial source scan that initially omitted the separate digest-ledger file from the first API-definition count.
+
+### API method parity
+
+| Measure | Current source result |
+|---|---:|
+| Direct private API invocation expressions in dashboard | 75 |
+| Distinct dashboard private API methods | 71 |
+| Dashboard methods with a server definition | 71 / 71 |
+| Dashboard methods in `PMS_API_ALLOWLIST_` | 71 / 71 |
+| Allowlist entries total | 74 |
+| Allowlist entries without dashboard callers | 3 |
+| Dashboard methods missing a definition or allowlist entry | 0 |
+
+The three allowlist entries without dashboard callers are `apiImportDatabaseFromGoogleSheet` (approved compatibility alias to restore), `apiSaveProjectWbsDepth` (fixed-depth compatibility endpoint), and `apiLoginWithGoogleCredential` (separate authentication route). `apiDispatch` is the transport dispatcher and is not counted as a private business API.
+
+### Static syntax checks
+
+- `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `DigestDispatchLedger.gs`, `ProgressMeasurement.gs`, and `Security.gs`: each compiled successfully with a JavaScript syntax-only compile.
+- `index.html`: the single inline application script compiled after replacing its one Apps Script template expression (`<?!= JSON.stringify(googleClientId || '') ?>`) with an empty JavaScript string solely for parsing. No application source was altered.
+- `Presentation.html`: inline JavaScript compiled successfully without source transformation.
+- No `Schedule_Activities` or `Sub-WBS` string remains in the eight current application source files. The canonical hierarchy remains Project → Module → Activity → Task; internal physical legacy tab identifiers such as `Main_WBS` / `Sub_WBS` are preserved for compatibility and are not user-facing UI labels.
+
+### Exact tested-source equivalence
+
+At the documentation checkpoint, the following current application/test blobs were byte-identical to source/test commit `bda0903bb1b2b6b35346213b53838af1db79454a`:
+
+| File | Blob SHA |
+|---|---|
+| `Code.gs` | `a3d012e3737465fd001f91c7aaede0cb9c925e71` |
+| `Database.gs` | `be8dbefac85ecdf0a993c59350a2890528294056` |
+| `DatabaseSchema.gs` | `95d9f62c817af7e52635178f3860fc3c61073511` |
+| `DigestDispatchLedger.gs` | `51507db1db930130beb78e3cd2441ddc6927e083` |
+| `ProgressMeasurement.gs` | `4aa13498bcc8b6a65d2e4a49a050cfdd85435b13` |
+| `Security.gs` | `cb2c44ff51ef1dc7e1d5cb0ec86badae37cfa600` |
+| `index.html` | `316a3ffbad1932f5ad4dbc507dca1c4bdc4aa4b9` |
+| `Presentation.html` | `ecc74e4ac5077826b04035fa630c73cd641a622d` |
+| `tests/wbs_leaf_regression.test.js` | `dae7d4c5b08828cf95f540315b2d3ce04a9b4141` |
+
+Commit `bda0903bb1b2b6b35346213b53838af1db79454a` had **15/15 push-triggered GitHub Actions workflows successful, 0 failed**. This is source/mock CI evidence only; it is not runtime/browser/Sheets/identity acceptance.
+
+### B22 disposition and remaining work
+
+- No new missing API definition, allowlist mismatch, syntax defect, or legacy `Schedule_Activities` / `Sub-WBS` source string was found in this tranche.
+- The API parity check does not complete the nested response contract: wrapper-to-locked-helper return shapes, optional/conditional response branches, nested record fields, caller-specific success checks and schema persistence mappings still require final reconciliation across the full 71-method set.
+- Schema v7 remains 30 application-owned tabs / 462 ordered headers. No schema/header or live workbook change is proposed by B22.
+- The intentionally disabled database-template generation remains disabled because the documented Procurement/Financial field-contract differences are unresolved. Do not enable it as part of documentation completion.
+- F27/F28 and the financial/currency/EVM questions formerly associated with F02/F03 remain unresolved limitations. WP-FIN01 retirement does not resolve them.
+
+**Next:** finish the remaining nested mutation/read response and schema-field crosswalk; reconcile all conditional success/failure paths; then prepare the WP-SI07 source-level exit review and owner-led live-validation checklist. WP-SI07 remains ACTIVE / IN PROGRESS.
