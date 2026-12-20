@@ -58,7 +58,7 @@ test('Escalation and Snapshot ensure/read paths validate existing headers', () =
 });
 
 test('Escalation update checks Project ownership and compensates failed writes or audits', () => {
-  const body = extractFunction(code, 'apiUpsertEscalationItem');
+  const body = extractFunction(code, 'apiUpsertEscalationItemLocked_');
   assert.match(body, /Escalation does not belong to the selected Project scope/);
   assert.match(body, /WRITE_ROLLED_BACK/);
   assert.match(body, /UNKNOWN_DO_NOT_RETRY/);
@@ -67,7 +67,7 @@ test('Escalation update checks Project ownership and compensates failed writes o
 });
 
 test('Snapshot capture supports request-key idempotency and explicit uncertain outcomes', () => {
-  const body = extractFunction(code, 'apiCapturePmoSnapshot');
+  const body = extractFunction(code, 'apiCapturePmoSnapshotLocked_');
   assert.match(body, /p\.Idempotency_Key/);
   assert.match(body, /IDEMPOTENCY_CONFLICT/);
   assert.match(body, /existingSnapshot/);
