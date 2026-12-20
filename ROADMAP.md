@@ -1693,3 +1693,14 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - G01–G10 except G09's business range, G11 and G14 are corrected/resolved at source or rule-contract level. G12–G13, G15 date/duration validation and G16–G17 remain open.
 - No schema/header changes, historical row rewrites, live Sheets/Drive, Apps Script runtime/browser/identity acceptance, deployment, merge or paid services.
 - Next: close duration and date-pair validation parity (G12/G15) across Module, Activity, Task and import/restore, without changing existing calendar-day duration semantics. Then finish Project actual-date reporting (G16/G17) and formal exit assessment. WP-SI04 remains blocked.
+
+
+## WP-SI03 date-pair and duration validation checkpoint — 2026-12-20
+
+- G12/G15 source corrections: Module/Activity save validates Baseline and Actual date pairs; Task save validates Baseline, Forecast and Actual pairs; Gantt Quick Edit applies the same date checks.
+- Populated dates must be valid calendar dates; when both endpoints exist, Finish must be on or after Start. Explicit Module/Activity Baseline_Duration and Actual_Duration and Task Baseline_Duration must be finite and non-negative. Decimal durations and zero-duration records remain valid; inclusive calendar-day derivation is unchanged.
+- Shared import/restore preflight rejects reversed WBS date pairs and negative durations, as well as invalid whole-day dependency lag.
+- CI at checkout `c3548fca5a3fb8a0e795b1ec55461c715c75b55b`: WBS Leaf **98/98** (50563026881), WBS Consumer Parity **116/116** (50563026873), WP-SI01 Consolidated **246/246** (50563026879).
+- G12/G15 validation parity is corrected at source level and CI-verified. G09 business lag range, G13 and G16–G17 remain open.
+- No live Sheet/Drive, import/restore, runtime/browser/identity acceptance, deployment, merge, paid service or destructive test.
+- Next: complete G13 cross-consumer schedule date projection and G16/G17 Project actual-date read/report parity. WP-SI04 remains blocked.
