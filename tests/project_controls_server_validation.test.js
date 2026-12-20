@@ -78,6 +78,7 @@ test('Project Controls API rejects unallowlisted fields and never trusts caller 
     validateProjectControlRecord_: loadFunction('validateProjectControlRecord_', {}),
     assertProjectControlWbsScope_: () => {},
     findRecordRowById_: () => null,
+    assertRecordProjectOwnership_: () => {},
     assertPermission_: () => ({ user: { fullName: 'Tester' } }),
     generateNextId_: () => 'MLS-0001',
     computeRiskRatingLabel_: () => ({ label: '3 - Medium' }),
