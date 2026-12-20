@@ -3845,3 +3845,8 @@ Five source-level findings were recorded:
 The audit re-confirms the combined Finance/Procurement view-permission limitation already recorded in WP-FIN01; it is cross-referenced, not duplicated. The schema-v5 compatibility gate remains fail-closed. Existing user-admin source path now hides Reset Password when Has_Password_Login is false and validates returned status identity; live deployed behavior remains unverified.
 
 No application code, test behavior, schema, database, permissions, or live Google services were changed. No CI run is claimed for this documentation-only checkpoint. WP-SI07 remains open pending completion of the remaining request/response contract reconciliation, owner dispositions and any separately approved bounded remediation. WP-SI08 remains DEFERRED / NOT STARTED; its original scope is not redefined.
+
+
+## 2026-12-20 — WP-SI07 frontend callsite/signature reconciliation
+
+A second static scan of the dashboard's RPC proxy found **77 frontend .api*() invocation expressions**, including dispatcher calls, covering **69 distinct private API methods**. All 69 private methods have matching server definitions and are present in the dispatcher allowlist. The scan found **no required-argument arity mismatch**. The two calls with fewer supplied arguments omit only trailing optional/defaulted parameters: Progress Log submission omits the legacy applyToSchedule argument, and an older user-status helper omits the optional audit reason. The complete method inventory and exceptions are recorded in WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md. This is static source inspection, not runtime or browser validation; WP-SI07 remains IN PROGRESS.
