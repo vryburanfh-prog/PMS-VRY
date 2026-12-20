@@ -3810,3 +3810,16 @@ SI06-F04 is implemented and source/mock regression-verified. Database Schema Reg
 ## 2026-12-20 — WP-SI06 formally closed
 
 Programme owner approved formal closure of WP-SI06 at source-development level only. F01–F04 are resolved with source/mock regression evidence. Operational acceptance risks remain open: Apps Script runtime, browser/responsive/accessibility, live Sheets/Drive, identity/roles, live restore/recovery, triggers/email, live exports/report rendering and production/operator acceptance. No merge, deployment, live-data operation or paid service is authorized by this closure. PR #109 remains Draft/Open/Unmerged.
+
+## WP-FIN01 — Financial Data Integrity & EVM Readiness (2026-12-20)
+
+**Status:** ACTIVE — Workstream A source audit completed; Workstream B policy design is next.  
+**Approval:** Programme owner approved WP-FIN01 and commencement of Workstream A.  
+**Branch / PR:** `pms-modernization/workspace-actions-and-compact-forms` / PR #109 (Draft, Open, Unmerged).  
+**Audit deliverable:** [WP-FIN01_SOURCE_TO_CONSUMER_AUDIT.md](WP-FIN01_SOURCE_TO_CONSUMER_AUDIT.md).
+
+Workstream A inspected schema-v5 financial/procurement contracts, adapters, CRUD, permissions, portfolio/executive metrics, alerts, exports, PMO snapshots and baseline boundaries. It identified currency-blind aggregation, budget/actual missing-value coercion, combined endpoint permission coupling, missing time-phased actual-cost provenance, project-vs-line budget reconciliation gaps and the existing procurement canonical-field/schema mismatch. The audit confirms that the current WBS progress model is not monetary EV.
+
+**Next:** Workstream B — programme-owner policy design for cost-account/WBS ownership, budget authority/reconciliation, currency, commitment vs actual/invoice/payment/forecast, time-phased PMB, status date/period close, EV earning rules and financial baseline governance.
+
+No application code, schema, financial/procurement rows, live workbook, deployment or merge was changed by Workstream A. No CI run is claimed for this documentation-only audit. Operational validation limitations remain unchanged.
