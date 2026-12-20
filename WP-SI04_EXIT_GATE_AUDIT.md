@@ -1,9 +1,9 @@
 # WP-SI04 — Exit Gate Audit
 
-**Status:** FINAL SOURCE REVIEW AND REGRESSION PASS; FORMAL CLOSURE PENDING  
+**Status:** CLOSED — SOURCE-LEVEL; OWNER APPROVED 2026-12-20  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
-**Decision:** The owner approved the change-aware baseline revision policy on 2026-12-20. Implementation and deterministic regression tests are committed; exact-head CI passed; formal WP-SI04 closure remains a separate owner decision. Operational limitations remain explicit residual risks, not passed criteria.
+**Decision:** Owner explicitly approved formal WP-SI04 closure on 2026-12-20, accepting the operational validation limitations as documented residual risks. Source-level exit criteria and expanded deterministic regression evidence are complete. This closure is not operational/production acceptance.
 
 ## 1. Exit criteria assessment
 
@@ -45,7 +45,7 @@ All suites passed with zero skips. They are Node source/mock tests, not operatio
 
 1. Final source review is complete: all fields in the documented progress/schedule baseline contract are covered, including Project progress configuration/schedule, Module/Activity/Task row fields and active dependencies. Separate financial/risk/resource/procurement records are explicitly outside this baseline contract.
 2. Operational residual risks remain: Apps Script runtime/browser/live Sheets/Drive/identity/role validation is excluded and unpassed.
-3. Obtain the owner's separate formal WP-SI04 closure decision. Approval of SI04-F13 policy is not, by itself, closure approval.
+3. **Closed:** the owner formally approved WP-SI04 closure on 2026-12-20. Operational validation limitations remain residual risks and must be completed in a separately authorized acceptance stage.
 
 The owner decision is closed. Consumer field-level source review is recorded in WP-SI04_CONSUMER_PARITY_AUDIT.md.
 
@@ -67,7 +67,7 @@ Not performed and not claimed:
 - Use zero-cost tools only.
 - No deployment, paid service, live data mutation or destructive test.
 
-WP-SI04 remains open only for the owner's formal closure decision; operational validation limitations remain residual risks and are not exit criteria claimed as passed.
+WP-SI04 is formally CLOSED at source-development level by owner approval dated 2026-12-20. Operational validation limitations remain residual risks and are not exit criteria claimed as passed.
 
 
 ## 6. Owner decision and implementation update — 2026-12-20
@@ -99,3 +99,12 @@ Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
 - WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
 
 Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
+
+
+## 7. Formal owner closure decision — 2026-12-20
+
+**Decision: APPROVED — WP-SI04 formally closed at source-development level.** The owner approved closure with Apps Script runtime, browser acceptance, live Google Sheets/Drive, Google identity/role, live triggers/notifications/email and production acceptance explicitly retained as outstanding residual risks.
+
+This decision confirms completion of the agreed source-level work package; it does not certify runtime/production readiness, authorize deployment, authorize live data operations, or authorize merging PR #109. PR #109 remains Draft/open/unmerged and `main` remains untouched.
+
+**Next package:** WP-SI05 — Progress Logs, Reporting & Performance Reconciliation. Its kickoff is limited to source audit, lifecycle tracing, consumer mapping and evidence-backed gap registration before implementation.
