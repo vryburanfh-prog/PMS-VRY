@@ -438,7 +438,7 @@ test('F46: Gantt progress and earned-weight indicators preserve unavailable valu
   const formatter = extractFunction(html, 'formatGanttNullablePercent_');
   assert.match(renderer, /actualPct: m\.Effective_Actual_Progress \?\? m\.Actual_Progress \?\? null/);
   assert.match(renderer, /actualPct: s\.Effective_Actual_Progress \?\? s\.Actual_Progress \?\? null/);
-  assert.match(renderer, /r\.equivalentProgress = r\.actualPct === null \|\| r\.actualPct === undefined/);
+  assert.match(renderer, /progressValue !== null && Number\.isFinite\(progressValue\)/);
   assert.match(renderer, /r\.earnedWeight = r\.equivalentProgress === null \? null/);
   assert.match(renderer, /earnedAvailable = mainRows\.length > 0 && mainRows\.every\(row => row\.earnedWeight !== null/);
   assert.match(renderer, /earnedAvailable[\s\S]*?\?\s*mainRows\.reduce[\s\S]*?:\s*'N\/A'/);
