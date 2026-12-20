@@ -345,8 +345,8 @@ function loadExecutiveDashboardFixture(options = {}) {
     Team_Workload: [],
     Financial_Monitoring: options.financialRows || [],
     Procurement_Logistics: options.procurementRows || [],
-    Progress_Logs: [],
-    Weekly_Reports: [],
+    Progress_Logs: options.progressRows || [],
+    Weekly_Reports: options.weeklyRows || [],
     Audit_Logs: []
   };
   const names = {
@@ -361,7 +361,7 @@ function loadExecutiveDashboardFixture(options = {}) {
     getTableRecords_: () => [],
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     buildProjectWbsProgressProjection_: () => ({ rollupWeightBasis: 'LEGACY_COMPATIBILITY', mainWeightById: {}, subWeightById: {}, subProgressById: {}, activityWeightById: {}, activityProgressById: {}, orphanTasks: [] }),
-    calculateProjectProgressSummaryFromProjection_: () => ({ available: false, reason: 'NO_ACTIVE_MODULES', rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
+    calculateProjectProgressSummaryFromProjection_: () => options.progressSummary || ({ available: false, reason: 'NO_ACTIVE_MODULES', rollupWeightBasis: 'LEGACY_COMPATIBILITY', orphanTaskCount: 0 }),
     resolvePhase11TabName_: kind => names[kind],
     safePhase11Records_: name => { reads.push(name); return data[name] || []; },
     getPhase10StorageContract_: () => ({ headers: options.financialHeaders || ['Financial_ID', 'Project_ID', 'Committed_Amount'] }),
@@ -394,6 +394,24 @@ test('Financial committed aggregation uses canonical or approved legacy Financia
   const invalid = summarize([{ Committed_Amount: 'not-a-number' }], ['Committed_Amount']);
   assert.equal(invalid.available, false);
   assert.equal(invalid.reason, 'NON_NUMERIC_VALUE');
+});
+
+test('Executive current progress remains WBS-derived while submitted logs and reports contribute counts only', () => {
+  const fixture = loadExecutiveDashboardFixture({
+    progressRows: [{ Project_ID: 'PRJ-1', Reported_Progress_Pct: 99 }],
+    weeklyRows: [{ Project_ID: 'PRJ-1', Overall_Actual_Progress: 88, Overall_Planned_Progress: 95 }],
+    progressSummary: {
+      available: true, overallActual: 42.5, overallPlanned: 60,
+      rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTaskCount: 0
+    }
+  });
+  const project = fixture.result.projectRows.find(row => row.Project_ID === 'PRJ-1');
+  assert.equal(project.Progress_Logs_Count, 1);
+  assert.equal(project.Weekly_Reports_Count, 1);
+  assert.equal(project.Latest_Progress, 42.5);
+  assert.equal(project.Planned_Progress, 60);
+  assert.notEqual(project.Latest_Progress, 99);
+  assert.notEqual(project.Latest_Progress, 88);
 });
 
 test('Executive project rows and portfolio summary expose committed amounts from Financial_Monitoring only', () => {
