@@ -4075,3 +4075,24 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Confirmed all 71 methods are defined and allowlisted; no excess arguments and no missing required arguments were found. Two trailing optional/legacy arguments are omitted: unused applyToSchedule on apiSaveProgressLog and optional audit reason on apiToggleUserStatus (server default applies).
 - This confirms method/signature arity only. Full nested response-property and exact schema-v7 field crosswalk remains open. F14–F21 await owner disposition; no code or tests changed.
 - Continue WP-SI07 on the same branch; WP-SI08 remains the original WP-SI07 scope, deferred unchanged. Do not close WP-SI07 until the remaining response/schema crosswalk, owner dispositions, focused regressions and exit review are complete.
+
+
+## WP-SI07 — Approved F14–F21 remediation implementation checkpoint (2026-12-20)
+
+The owner approved all eight findings F14–F21. Bounded source/UI corrections have been implemented on the existing development branch; focused regression coverage was added and wired into the API Dispatcher Contract workflow. This section supersedes earlier statements that F14–F21 awaited owner disposition.
+
+Implemented:
+- F14: Digest status counts only the configured trigger UID; stale matching triggers are reported separately and cleanup warnings are shown to administrators. The configured trigger UID is not exposed in the UI response.
+- F15: A blank trigger-hour input maps to the documented default 08:00; explicit 0 remains valid.
+- F16: Client Presentation selection is visibly capped at 200 WBS items; the server rejects payloads above 200 instead of silently truncating them.
+- F17: User-list refresh now has a failure callback that distinguishes a confirmed status mutation from a failed list refresh.
+- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollupSummary for Task quick-update; rollSummary for leaf Activity progress).
+- F19: WBS archive/delete typed responses now include Project_ID; the UI checks Project scope for archive/delete, Progress Log review and baseline capture.
+- F20: Digest reconciliation returns Request_Key; the UI requires exact Request_Key, requested resolution status and a nonblank Dispatch_ID.
+- F21: Schema-v7 migration and Start Fresh UI handlers fail closed on malformed/unknown success responses. Start Fresh's typed success now includes backupId, which the UI verifies with operationId, backupUrl, clearedTabs and counts.
+
+Implementation commits: 952baea7583a7292d7da23c36096cd7d1927a0cf and fd7445c3a6de2f710ebb566f4ea274bbbb9075fc; focused test/workflow commit: e163847fe9b1d6b66450ce3efd199c77847e3771.
+
+The new tests/wp_si07_f14_f21_regression.test.js covers the eight finding groups and is included in .github/workflows/api-dispatch-contract.yml. Exact-head CI is currently pending; do not mark the remediations regression-verified until the focused workflow and relevant existing workflows finish successfully on the exact tested head. The branch remains PR #109 Draft/open/unmerged; main remains untouched. No deployment, Apps Script runtime, browser, live Sheets/Drive, trigger execution, email dispatch or paid service was used.
+
+WP-SI07 remains ACTIVE / IN PROGRESS. Full nested response-property coverage for all 71 private dashboard APIs and the residual exact schema-v7 form/header crosswalk remain open. WP-SI08 remains DEFERRED / NOT STARTED and retains the original WP-SI07 scope.
