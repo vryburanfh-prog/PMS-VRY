@@ -198,3 +198,10 @@ test('F05: snapshot and escalation mutation callers require their identity-bound
   assert.match(html, /isConfirmedEscalationMutation_\(res, row\.Escalation_ID/);
   assert.match(html, /isConfirmedEscalationMutation_\(res, payload\.Escalation_ID/);
 });
+
+
+test('F05: password reset confirmation must match the requested User_ID', () => {
+  const body = extractFunction(html, 'resetPasswordForUser_');
+  assert.match(body, /res\.success !== true \|\| String\(res\.userId \|\| ''\) !== String\(userId\)/);
+  assert.match(body, /Do not share the temporary password until the reset is confirmed/);
+});
