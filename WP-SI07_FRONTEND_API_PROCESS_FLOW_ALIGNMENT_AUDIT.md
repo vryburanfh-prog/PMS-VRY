@@ -1161,3 +1161,16 @@ A focused regression executes the actual renderer with a representative Activity
 **Verification:** exact tested source/test commit `671cd41e888f87893fe77ac1d0370bebb77ea627`; GitHub Actions **14/14 checks successful**, including Progress Log Lifecycle. F29 is implemented and verified at source/CI level. Browser acceptance remains deferred to the user's final operational validation stage.
 
 No live Google Sheets or Drive operation was performed. F27–F28 remain deferred schema decisions. Remaining API nested response crosswalk and WP-SI07 source-level exit review remain open. WP-SI07 ACTIVE / IN PROGRESS; WP-SI08 DEFERRED / NOT STARTED.
+
+
+## WP-SI07 continuation — B21 read-response contract tranche and new findings (2026-12-20)
+
+- Re-read all eight current application source files and traced seven remaining dashboard read APIs plus the separate public Client Presentation retrieval endpoint.
+- Confirmed the response/consumer contracts for WBS and schedule, Gantt/baselines, Project Controls registry, Progress/Weekly Reports, project reference-name directory, digest trigger status/history, system readiness, and published Client Presentation retrieval.
+- Identified **SI07-F30**: the WBS API returns `canEditActivities`, and the WBS list displays Task Edit actions using that capability, but `editActivity()` checks the nonexistent `APP_STATE.wbsData.canEditTasks`. The Task edit action therefore exits before opening the form. Existing regression coverage missed this because its negative assertion checks `data.canEditTasks`, not the actual `APP_STATE.wbsData.canEditTasks` access.
+- Identified **SI07-F31**: the System Readiness API labels the canonical `Activity` sheet as `Sub-WBS / Tasks`; the UI renders that stale label directly, contrary to the approved Project → Module → Activity → Task terminology.
+- F30/F31 are documented source findings awaiting owner disposition. Recommended fixes are limited to aligning the Task editor guard with the existing `canEditActivities` capability and correcting the readiness label to `Activity`, with focused regressions. No code, schema, live data, permission, deployment or operational behavior was changed in this audit checkpoint.
+- The API inventory remains 75 direct frontend invocation expressions / 71 distinct private dashboard API methods, all previously reconciled to server definitions and the dispatcher allowlist. B21 advances the read-response tranche but does not complete nested response/field coverage for all 71 APIs.
+- F14–F26 and F29 remain owner-approved and source-implemented with their recorded regression evidence. F27/F28 remain deferred schema decisions pending final live-sheet and historical-consumer verification. F30/F31 await owner disposition.
+- WP-SI07 remains ACTIVE / IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED. PR #109 remains Draft/open/unmerged; main untouched. Zero-cost only; no deployment, live Sheets/Drive mutation, trigger execution, email dispatch, destructive tests or operational acceptance.
+- Next: obtain owner disposition for F30/F31; after approval, implement only the two bounded corrections with focused tests, rerun affected exact-head regressions, then continue the remaining all-API response/schema crosswalk and WP-SI07 exit review.

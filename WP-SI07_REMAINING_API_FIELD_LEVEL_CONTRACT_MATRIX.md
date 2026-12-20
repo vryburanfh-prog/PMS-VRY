@@ -790,3 +790,31 @@ F29 awaits owner disposition. F14–F26 are implemented; F27–F28 remain deferr
 | `items[].module = 'Activity'` | `#cw-module-filter` | `it.module !== st.moduleFilter` | Activity option submits `Activity` and is labeled Activity; Activity rows remain visible under this filter. |
 
 Regression executes `renderCrossWorkContent_` with an Activity row and verifies rendered output and selected option. Exact-head CI: 14/14 successful at `671cd41e888f87893fe77ac1d0370bebb77ea627`. No API/database schema change. Browser acceptance remains pending final operational validation.
+
+
+## 34. B21 — Remaining read-response consumer tranche and F30–F31 (2026-12-20)
+
+| API / route | Backend response contract | Frontend consumer / disposition |
+|---|---|---|
+| `apiGetProjectWbsAndSchedule` | `success`, `progressSummary`, `rollupWeightBasis`, `legacyProgressMethod`, `mainWbs[]`, `subWbs[]`, `activities[]`, `progressIntegrity`, `dependencies[]`, `dependencyIntegrity`, hierarchy depth and WBS/Schedule capability flags including `canManageWbs`, `canCreateActivities`, `canEditActivities`. | WBS loader validates success and stores the response; tree/dependency renderers consume the arrays and integrity projections. The Task editor's separate `editActivity()` guard reads `APP_STATE.wbsData.canEditTasks`, which the API does not return. See F30. |
+| `apiGetGanttAndBaselines` | `success`, project with effective progress/data-quality state, Module/Activity/Task collections, orphan-task and dependency-integrity diagnostics, baselines and edit/approval capability flags. | Gantt loader and renderers consume project progress, baselines, orphan/dependency warnings and capability flags. No additional top-level mismatch found in this tranche. |
+| `apiGetProjectControlRegistry` | `success`, `registryKey`, `idCol`, raw canonical `records[]`, Module lookup rows `mainWbs[{id,name}]`, Activity lookup rows `subWbs[{id,parentId,name}]`, and `permissions{create,edit,delete,approve}`. | Registry loader maps each returned field into the registry state and the editor/table consumes the same lookup and permission property names. |
+| `apiGetProgressAndWeeklyReports` | `success`, scoped `project`, `logs[]`, `weeklyReports[]`, Module/Activity lookup rows, active `activities[]`, `allActivities[]`, hierarchy depth and granular Progress/Weekly permission flags. | Phase 8 state and renderers consume the returned project, log/report collections, WBS selectors and permissions. Approved-vs-applied Progress Log semantics remain governed by F24. |
+| `apiGetProjectReferenceNames` | Purpose-built lookup maps: `project`, `mainWbs`, `subWbs`, `activities`, `employees`; this endpoint intentionally returns a directory object rather than a generic success envelope. | Record-details modal stores the directory and uses it for reference-name resolution; failure callback resets loading state. |
+| `apiGetDigestTriggerStatus` | `success`, `isAdmin`, `config{enabled,frequency,hourOfDay,recipients,projectId}`, active/stale trigger counts, cleanup warning and `history[]`. Recipients are redacted for non-administrators. | Digest schedule renderer consumes the config, admin visibility, trigger counts/warning and history. F14/F15 already cover trigger identity/status and blank-hour semantics. |
+| `apiGetSystemReadinessStatus` | `success`, spreadsheet/user/role context, tab counts, missing-critical count, trigger count and `tabChecks[]{key,tabName,label,critical,present}`. | Readiness renderer consumes all returned counters and each tab-check property. The Activity entry is currently labeled `Sub-WBS / Tasks`; see F31. |
+| `apiGetPublishedClientDeckByToken` (public presentation route) | Invalid/missing tokens return `success:false,error`; published token returns `success:true,deck` after server-side payload sanitization. | `Presentation.html` validates the token, checks `success`, and passes `result.deck` to the renderer. The public route's response shape matches its consumer. |
+
+### SI07-F30 — WBS Task editor checks a capability the API never returns
+
+**Severity:** Medium. The Task Edit action is rendered when `canEditScheduleActivity_()` sees `data.canEditActivities` as true. However, the click handler `editActivity()` exits unless `APP_STATE.wbsData.canEditTasks` is truthy. The `apiGetProjectWbsAndSchedule` response exposes `canEditActivities`, not `canEditTasks`; therefore the displayed Task Edit action cannot open the editor. The existing WBS Leaf test's negative assertion checks `data.canEditTasks` and misses the actual state-qualified property reference.
+
+**Recommended bounded correction:** use the same `canEditActivities` capability in `editActivity()` and add a regression that extracts the actual `editActivity` function, requires the returned capability name and rejects `canEditTasks`. No backend or schema change is needed.
+
+### SI07-F31 — System Readiness labels the Activity tab with legacy terminology
+
+**Severity:** Low. `apiGetSystemReadinessStatus` returns the canonical `Activity` tab with label `Sub-WBS / Tasks`; `renderCutoverReadinessContent_()` renders `tabChecks[].label` directly. This conflicts with the approved Project → Module → Activity → Task vocabulary.
+
+**Recommended bounded correction:** change the label to `Activity` and add a regression asserting the API's readiness-tab label matches the canonical hierarchy. No sheet name, API key, or schema header changes are needed.
+
+F30/F31 await owner disposition. No source changes are authorized by this audit entry. B21 covers the listed read-response consumers only; the complete 71-method nested request/response, mutation lifecycle and schema-field crosswalk remains open.
