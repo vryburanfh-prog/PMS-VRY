@@ -10427,7 +10427,8 @@ function buildDatabaseImportPreflight_(source, target) {
       if (tabName === DB_CONFIG.TABS.PROJECTS) return;
       (recordsByTab[tabName] || []).forEach(function(row) {
         var pid = String(row.Project_ID || '').trim();
-        if (pid && !projectById[pid]) addIssue('UNKNOWN_PROJECT_REFERENCE', tabName, row._importRow, 'Project_ID', 'Project reference does not exist in imported Projects.', pid);
+        var allowedPortfolioSentinel = tabName === 'PMO_Snapshots' && pid === 'PORTFOLIO';
+        if (pid && !allowedPortfolioSentinel && !projectById[pid]) addIssue('UNKNOWN_PROJECT_REFERENCE', tabName, row._importRow, 'Project_ID', 'Project reference does not exist in imported Projects.', pid);
       });
     });
     (recordsByTab[DB_CONFIG.TABS.TEAM_WORKLOAD] || []).forEach(function(row) {
