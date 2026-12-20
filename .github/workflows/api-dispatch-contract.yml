@@ -1,0 +1,34 @@
+name: API Dispatcher Contract Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "Code.gs"
+      - "Database.gs"
+      - "DatabaseSchema.gs"
+      - "Security.gs"
+      - "index.html"
+      - "tests/api_dispatch_contract.test.js"
+      - ".github/workflows/api-dispatch-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-dispatch-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dashboard API dispatcher contract tests
+        run: node --test tests/api_dispatch_contract.test.js
