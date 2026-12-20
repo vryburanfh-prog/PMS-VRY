@@ -1786,3 +1786,13 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - **Commits:** source `de1532bc810fb416603b6a8bcccf8b8b04795d62`; regression `f383cd258d3fd4d6988e4fff70654721223c2107`.
 - **CI:** no exact-commit Actions run or combined status returned; pending/not claimed.
 - **Controls:** active branch only; no main change, merge, deployment, live data mutation, paid service or destructive test.
+
+
+## WP-SI04 continuation — SI04-F07 rounding-stage parity (2026-12-20)
+
+- **Finding:** persisted roll-up rounds Task-bearing Activity planned/actual values to two decimals before Module aggregation. Read-side summary previously used unrounded Task-earned values for Project and Module calculations, creating small possible parity differences.
+- **Correction:** read-side Task-bearing Activity actual/planned values are now rounded to two decimals before both Module-local and Project-level aggregation, matching persisted roll-up stages.
+- **Regression:** two MANUAL_PERCENT Tasks at 0.009% under a 50%-weighted Activity produce 0.01% at Activity, Module and Project levels after the same intermediate rounding.
+- **Verification:** actual current-branch pure helpers executed in isolated V8 and returned 0.01% at Activity/Module/Project levels; syntax compilation passed for ProgressMeasurement.gs and tests/wbs_consumer_parity.test.js.
+- **Commits:** source `c50d71e28669735000eee113470bd0a177bbc203`; regression `26f10145c9e523f47745a1ba672451232b80d7b5`.
+- **CI:** no exact-commit GitHub Actions run or combined status returned; full Node/CI remains pending/not claimed.
