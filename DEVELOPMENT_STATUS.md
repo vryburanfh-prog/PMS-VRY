@@ -3636,3 +3636,8 @@ Expanded cases include measurement-method/target changes, roll-up-basis changes,
 ## 2026-12-20 — WP-SI05 kickoff
 
 WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — is active for source audit only. Initial inventory and audit questions are recorded in `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md`. Confirmed paths include Progress_Updates save/review/application, Weekly_Reports normalization/save/delete, Project Overview weekly narratives, Portfolio and Executive Dashboard current-state consumers, and Phase 8 CSV/print exports. No application source or database schema was changed. Complete lifecycle, permission, transaction/recovery, snapshot and cross-consumer matrices before implementation.
+
+
+## 2026-12-20 — WP-SI05 security/output remediation checkpoint
+
+WP-SI05 remains active. Source audit findings F01–F15 are recorded in `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md`. Implemented F01 (remove inert save-time apply checkbox/argument), F09 (stable canonical Progress Log CSV columns), F10 (escape Progress Log table values), F11 (escape Phase 8 print values), and F12 (spreadsheet formula-safe CSV encoder). Added `tests/progress_reporting_security.test.js` and `.github/workflows/progress-reporting-security.yml`. Focused CI run 50572442958 passed 7/7. Eight affected/existing regression workflows also passed on source head `1f8f083352fe09b05a263414f6293342b1a8a8b7` (runs 50572346713, 50572346774, 50572346738, 50572346742, 50572346731, 50572346719, 50572346717, 50572346781). No schema or live data changes. F02–F08/F13 remain open for policy decisions/design. No Apps Script runtime/browser/live Sheets/Drive/identity/production acceptance claimed.
