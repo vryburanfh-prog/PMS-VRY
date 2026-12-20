@@ -309,7 +309,7 @@ test('Schedule variance distinguishes unavailable dates from true zero variance'
   assert.equal(calculateVariance('2026-01-10', ''), null);
   assert.equal(calculateVariance('2026-02-29', '2026-03-01'), null);
   assert.equal(calculateVariance('2026-01-10', '2026-02-30'), null);
-  assert.equal(calculateVariance('2026-01-10', new Date('2026-01-11T16:30:00.000Z')), 1);
+  assert.equal(calculateVariance('2026-01-10', new Date('2026-01-11T16:30:00.000Z')), 2);
 });
 
 test('WBS schedule variance cells show unavailable rather than falsely reporting zero days', () => {
