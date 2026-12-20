@@ -234,3 +234,16 @@ Operational actual/progress/status/timestamp/audit fields are excluded. Actual p
 A missing baseline creates the initial revision. A malformed latest snapshot fails closed with an uncertainty result and no automatic revision. Explicit manual baseline capture retains its separate always-capture behavior. New snapshots include project-level schedule baseline/planned fields; legacy snapshots without these fields will be refreshed once when next recalculated.
 
 Regression coverage includes actual-only no-change, changed Activity weight, changed parent, changed project schedule, changed dependency lag, unchanged recalculation, changed recalculation and initial-baseline creation. Exact-head CI pending.
+
+
+## SI04-F13 exact-head verification — 2026-12-20
+
+Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit: `b1368e4b00527fc66baff0265e4bbac0db7e8f37`.
+- WP-SI01 Consolidated Source Regression: 270/270 passed, run `50570765697`.
+- WBS Consumer Parity Regression: 140/140 passed, run `50570765686`.
+- WP-SI02 Source Integrity: passed, run `50570755038`.
+- WP-SI03 Progress Measurement Contract: passed, run `50570755054`.
+- Project Progress / Client Presentation Security: passed, run `50570755004`.
+- WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
+
+All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
