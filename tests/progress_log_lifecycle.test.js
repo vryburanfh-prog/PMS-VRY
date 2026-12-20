@@ -100,3 +100,11 @@ test('Applied Progress Logs cannot be rejected through the review endpoint', () 
   assert.match(review, /normalized === 'Rejected' && hasProgressLogBeenApplied_\(logId\)/);
   assert.match(review, /cannot be rejected/);
 });
+
+test('Progress Log form does not expose approval-status or submitter overrides', () => {
+  assert.doesNotMatch(html, /id="p8-log-status"/);
+  assert.match(html, /id="p8-log-by" readonly/);
+  const submit = extractFunction(html, 'submitDailyLogForm');
+  assert.match(submit, /Approval_Status: 'Submitted'/);
+  assert.doesNotMatch(submit, /Submitted_By:/);
+});
