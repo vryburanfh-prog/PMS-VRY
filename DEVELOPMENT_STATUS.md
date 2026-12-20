@@ -4388,3 +4388,18 @@ The WBS/Schedule and Gantt/Baselines read models were reconciled at top-level an
 Added two source-contract regressions in `tests/wp_si07_frontend_api_alignment.test.js`. Exact tested source/test head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API Dispatcher Contract 82/82 (50652807623); Progress Log Lifecycle 22/22 (50652807582); associated PR workflows 4/4 — Weekly Report Contract 21/21 (50652812024), Weekly Report Mutation Recovery 11/11 (50652812047), Project Controls Registry Mutation Recovery 9/9 (50652812062), Progress Log Lifecycle 22/22 (50652812029). All successful. No application source/schema change in B39.
 
 B39 closes the WBS/Schedule and Gantt/Baselines response-consumer crosswalk at source level. WP-SI07 remains ACTIVE for remaining API families, complete mutation response variants, exact ordered schema-v7 mapping, and final exit review. No live runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F45 / F46 — Project Overview and Gantt null-versus-zero display — CLOSED (2026-12-21)
+
+### F45 — Project Overview weighted chart
+
+`apiGetProjectOverviewData` correctly returns `null` for unavailable Module/Activity/Task progress and earned project weight. The frontend `getOverviewWeightedRows_` previously coerced null progress to zero, then chart summaries and the earned-weight total presented 0.00%. Updated row derivation to preserve null; earned weight is null when progress is unavailable; chart datasets retain null points; accessible summaries and earned-weight label render N/A. Numeric zero remains 0. Added focused regression.
+
+### F46 — Gantt progress and earned-weight indicators
+
+`apiGetGanttAndBaselines` already returns null effective progress when project progress is unavailable. Gantt row construction previously coerced null to zero, then calculated zero earned weight and displayed 0.0%/0.00%. Updated Module/Activity/Task/orphan row derivation to preserve null, guarded non-finite values, made earned-weight total N/A when any Main row is unavailable, and formatted row progress/earned values as N/A. Timeline progress overlay remains empty rather than fabricating zero. Numeric zero remains a real 0.0%/0.00%. Added focused regression.
+
+Exact tested source/test head `87da27638c94816f2ce9a047bd2b752b9929f128`: API Dispatcher Contract 84/84 (50653257127), Project Progress Integrity 37/37 (50653257060), WBS Consumer Parity 141/141 (50653257084), WBS Leaf 105/105 (50653257267), WP-SI01 Consolidated Source 307/307 (50653257097), WP-SI02 Source Integrity 182/182 (50653257052); all 12/12 triggered push workflows succeeded. Four associated PR workflows also succeeded on the immediately preceding test commit (50653216845, 50653216841, 50653216835, 50653216824). No backend calculation/schema/permission change. F45/F46 closed at source level only.
+
+WP-SI07 remains ACTIVE for remaining nested API response/mutation contracts, exact ordered schema-v7 mapping, conditional failure/uncertain outcomes, and final source exit review. No merge/deploy or live Apps Script/browser/Sheets/Drive validation.
