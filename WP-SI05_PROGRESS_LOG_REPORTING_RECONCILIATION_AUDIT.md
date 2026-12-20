@@ -555,3 +555,19 @@ The ISO calendar control now covers both new Weekly Report saves and restore pre
 - WP-SI01 Consolidated: **281/281 passed**, run **50577750176**.
 
 The restore-preflight and consolidated runs tested commit `c76b67b903992b05e0da177e7b37d3afca370545`; the final Weekly Report form/contract test ran on `44e899e525a379788ea7500f51459f9d3b522815`. These are source/mock checks only. Apps Script runtime/browser/live Sheets/Drive, identity/role and production acceptance remain excluded.
+
+
+## 2026-12-20 — Approved schema v5 Weekly Report snapshot provenance
+
+**Owner approval:** Add `Snapshot_Source` and `Snapshot_As_Of` to Weekly_Reports, distinguishing system-derived WBS snapshots from user-attested manual values.
+
+Implemented on the existing modernization branch:
+- Database schema advanced from v4 to v5; the 28-tab manifest now contains 435 application-owned headers (two additive Weekly_Reports fields).
+- New reports default to `SYSTEM_WBS`. The server recalculates planned/actual project progress from the active WBS projection and does not trust client-supplied percentages for this source.
+- `USER_ATTESTED` accepts the submitted planned/actual percentages after finite 0–100 validation.
+- `Snapshot_As_Of` is generated server-side at save time. It is refreshed when a snapshot is updated.
+- The UI makes the source explicit, enables percentage inputs only for user-attested snapshots, and shows provenance/timestamp in report cards and CSV exports.
+- Historical records are not backfilled or classified. Blank provenance remains unknown; editing a legacy report preserves its original percentages and blank timestamp unless a source is explicitly substantiated.
+- Restore preflight maps exact schema-v4 Weekly_Reports to v5 by appending blank provenance fields. Schema-v2/v3 compatibility paths remain in place and also leave provenance blank.
+
+**Validation boundary:** No live spreadsheet header migration or data mutation was performed. CI/mock tests are pending for the current head. Apps Script runtime/browser acceptance, live Sheets/Drive validation, identity/role acceptance, deployment and merge remain excluded.
