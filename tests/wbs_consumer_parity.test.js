@@ -653,6 +653,9 @@ test('Client Presentation scope and deck facts use effective progress and preser
   assert.match(csv, /Progress_Data_Quality: 'UNAVAILABLE'/);
 
   assert.match(moduleReport, /planned: summary\.available \? summary\.overallPlanned : null/);
+  assert.match(moduleReport, /unavailableReason: summary\.available \? ''/);
+  assert.match(html, /Current WBS progress unavailable/);
+  assert.doesNotMatch(html, /Number\(res\.currentProgress\.actual\|\|0\)\.toFixed/);
   assert.match(moduleReport, /actual: summary\.available \? summary\.overallActual : null/);
   assert.match(html, /Progress unavailable/);
   assert.match(html, /progressLabel\(m\.progress\)/);
