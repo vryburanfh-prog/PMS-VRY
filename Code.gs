@@ -4295,6 +4295,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
+    allActivities: allActivities,
     wbsHierarchyDepth: 2,
     permissions: {
       progressCreate: Boolean(progPerms.create),
