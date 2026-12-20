@@ -5603,6 +5603,7 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
   return withWbsExecutionMutationLock_(function () {
     return apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId);
   });
+}
 
 function apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId) {
   if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
