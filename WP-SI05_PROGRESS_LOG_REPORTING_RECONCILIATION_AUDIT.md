@@ -230,7 +230,7 @@ The following findings are grounded in the current branch source. Severity is pr
 - Project Overview filters voided reports before selecting current-week/module narratives.
 - Database restore preflight supports schema-v2 to v4 and schema-v3 to v4 additive mapping; lifecycle/correction metadata is left blank in restored legacy rows and normalized to Submitted.
 
-**Verification scope:** Source-level Node/mock regression only. No live Google Sheet migration or Apps Script runtime operation has been executed. The four new columns will be appended by the app's migration/mutation path when this code is later deployed and invoked.
+**Verification scope:** Source-level Node/mock regression only. Weekly Report Contract, Weekly Report Mutation Recovery, Database Schema, Database Import Preflight, WP-SI01, WP-SI02 and WP-SI03 suites passed on the final relevant revisions. No live Google Sheet migration or Apps Script runtime operation has been executed. The five new columns will be appended by the app's migration/mutation path when this code is later deployed and invoked.
 
 ### SI05-F08 — Weekly Report period identity and snapshot provenance are weakly specified
 **Severity:** Medium — reporting comparability  
