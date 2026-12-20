@@ -810,3 +810,13 @@ The current source scan counts 80 frontend API invocation expressions (75 direct
 3. Reconcile the remaining matrix and decisions into the final WP-SI07 exit recommendation. Do not close WP-SI07 or start WP-SI08 yet.
 
 **Residual operational risks:** Apps Script runtime, browser/accessibility/responsive behavior, live Google Sheets headers/data, real identity and role enforcement, real multi-user concurrency, backup/restore on live Drive, email delivery, installed triggers, export/print rendering and production/operator acceptance remain unverified. The explicit schema-v7 migration API has not been invoked on the live database. No merge, deployment, paid service or live data operation was performed.
+
+
+### Dormant API lifecycle disposition — source review recommendation
+
+Two allowlisted methods are not called by the current dashboard:
+
+- `apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId)` is a backward-compatible alias that delegates directly to `apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId)`. It inherits the canonical Administrator-only preflight, backup and restore behavior; it does not implement a separate import path.
+- `apiSaveProjectWbsDepth(projectId, depth)` is a guarded compatibility endpoint. The active application uses the fixed two-tier WBS depth; this endpoint validates privileged WBS edit access and returns `{success:true, depth:2, fixed:true}` without mutating data.
+
+**Recommended default:** retain both as non-UI compatibility endpoints for now, do not expose them in new frontend workflows, and require an explicit owner decision before removal or formal API deprecation. This avoids an unnecessary API break while keeping the active UI on canonical methods. The lifecycle decision is documented as a recommendation, not an owner-approved removal.
