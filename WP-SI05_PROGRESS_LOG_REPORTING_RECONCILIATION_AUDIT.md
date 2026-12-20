@@ -535,3 +535,23 @@ The CI checkout included the Code.gs implementation and new regression tests. Su
 **Not decided by this approval:** Whether duplicate Project + Module + ISO Week submissions should be blocked or handled through an explicit revision workflow. No new duplicate hard-block was introduced. Existing deterministic latest-report selection remains in place.
 
 **Compatibility boundary:** This change is currently enforced at the Weekly Report API save boundary. Restore/import preflight and Apps Script runtime/browser acceptance still require separate verification before calling the calendar control fully operational. No live Sheet data was changed.
+
+
+### SI05-F08/F13 implementation verification update
+
+The ISO calendar control now covers both new Weekly Report saves and restore preflight:
+- New saves require exact ISO week-year format and the matching Monday–Sunday period.
+- Restore preflight rejects malformed or mismatched records when either field uses canonical ISO syntax.
+- Legacy non-ISO historical labels remain importable with an explicit `LEGACY_WEEKLY_REPORT_PERIOD_FORMAT` warning; rows are not rewritten.
+- Weekly Report form placeholders now show the required ISO week and Monday–Sunday period convention.
+- No duplicate Project/Module/Week hard block was introduced; that policy remains undecided.
+
+**Zero-cost Node/mock regression evidence:**
+- Weekly Report Contract: **15/15 passed**, run **50577815423**.
+- Weekly Report Mutation Recovery: **11/11 passed**, run **50577815241**.
+- Progress Log Lifecycle: **8/8 passed**, run **50577815242**.
+- Database Import Preflight: **20/20 passed**, run **50577750105**.
+- WP-SI02 Source Integrity: **164/164 passed**, run **50577750109**.
+- WP-SI01 Consolidated: **281/281 passed**, run **50577750176**.
+
+The restore-preflight and consolidated runs tested commit `c76b67b903992b05e0da177e7b37d3afca370545`; the final Weekly Report form/contract test ran on `44e899e525a379788ea7500f51459f9d3b522815`. These are source/mock checks only. Apps Script runtime/browser/live Sheets/Drive, identity/role and production acceptance remain excluded.
