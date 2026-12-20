@@ -7544,20 +7544,24 @@ ${!displayedAlertCount
 
       const alertOpts = APP_STATE.alertsState || {};
       const schedOpts = APP_STATE.scheduleRiskState || {};
+      const digestOptions = {
+        maxAllocPct: alertOpts.maxAllocPct || 100,
+        budgetWarnPct: alertOpts.budgetWarnPct || 85,
+        lookaheadDays: schedOpts.lookaheadDays || 7
+      };
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
-          renderPmoDigestContent_(res);
+          if (!res || !res.success) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The server did not return a verified digest preview.</div>';
+            return;
+          }
+          renderPmoDigestContent_(res, digestOptions);
         })
         .withFailureHandler(err => {
           body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to build digest: ${escapeHtmlSafe_(err.message)}</div>`;
         })
-        .apiBuildUnifiedPmoDigest(APP_STATE.selectedProjectId || '', {
-          maxAllocPct: alertOpts.maxAllocPct || 100,
-          budgetWarnPct: alertOpts.budgetWarnPct || 85,
-          lookaheadDays: schedOpts.lookaheadDays || 7
-        });
+        .apiBuildUnifiedPmoDigest(APP_STATE.selectedProjectId || '', digestOptions);
     }
 
     function closePmoDigestModal() {
@@ -7565,10 +7569,13 @@ ${!displayedAlertCount
       if (modal) closeAuxiliaryModal_(modal);
     }
 
-    function renderPmoDigestContent_(res) {
+    function renderPmoDigestContent_(res, requestedDigestOptions) {
       const body = document.getElementById('pmo-digest-body');
       if (!body) return;
       const c = res.counts || {};
+      const digestOptions = res.options || requestedDigestOptions || {
+        maxAllocPct: 100, budgetWarnPct: 85, lookaheadDays: 7
+      };
       const pid = APP_STATE.selectedProjectId || '';
       const defaultSubj = 'PMO Health & Escalation Digest' + (pid ? ' — ' + pid : '');
 
@@ -7594,12 +7601,17 @@ ${!displayedAlertCount
 
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-slate-800">Digest Brief Preview</label>
+            <label class="font-bold text-slate-800">Read-only Dispatch Preview</label>
+            <span class="text-[10px] text-slate-500">The server regenerates this content at dispatch using the same thresholds and lookahead. Preview text cannot be edited.</span>
             <button type="button" onclick="copyUnifiedDigestText_()" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
               Copy Digest
             </button>
           </div>
-          <textarea id="unified-digest-textarea" rows="13" class="w-full font-mono text-[11px] p-3 rounded-lg border border-slate-300 bg-slate-50 text-slate-800">${escapeHtmlSafe_(res.digestText || '')}</textarea>
+          <textarea id="unified-digest-textarea" rows="13" readonly aria-readonly="true"
+            data-max-alloc-pct="${Number(digestOptions.maxAllocPct) || 100}"
+            data-budget-warn-pct="${Number(digestOptions.budgetWarnPct) || 85}"
+            data-lookahead-days="${Number(digestOptions.lookaheadDays) || 7}"
+            class="w-full font-mono text-[11px] p-3 rounded-lg border border-slate-300 bg-slate-100 text-slate-800 cursor-not-allowed">${escapeHtmlSafe_(res.digestText || '')}</textarea>
         </div>
 
         <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
@@ -7635,7 +7647,12 @@ ${!displayedAlertCount
     function sendUnifiedDigestEmail_() {
       const toVal = document.getElementById('digest-recipient-email')?.value || '';
       const subjVal = document.getElementById('digest-subject-line')?.value || '';
-      const bodyVal = document.getElementById('unified-digest-textarea')?.value || '';
+      const preview = document.getElementById('unified-digest-textarea');
+      const digestOptions = preview ? {
+        maxAllocPct: Number(preview.dataset.maxAllocPct) || 100,
+        budgetWarnPct: Number(preview.dataset.budgetWarnPct) || 85,
+        lookaheadDays: Number(preview.dataset.lookaheadDays) || 7
+      } : { maxAllocPct: 100, budgetWarnPct: 85, lookaheadDays: 7 };
       const btn = document.getElementById('btn-send-pmo-digest');
 
       if (btn) {
@@ -7649,20 +7666,23 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = '✉ Send Digest Email';
           }
-          if (!res || res.success !== true || !Array.isArray(res.recipients) || !res.recipients.length) {
-            alert((res && res.error) || 'The server did not confirm digest email dispatch. Check the recipient and delivery status before retrying.');
+          if (!res || res.success !== true || res.status !== 'SENT' ||
+              typeof res.dispatchId !== 'string' || !res.dispatchId.trim()) {
+            alert('The server did not return a verified SENT confirmation. Check dispatch history and email delivery before attempting another send.');
             return;
           }
-          alert('PMO digest email sent and recorded in Audit Logs.');
+          alert('PMO digest email sent and recorded. Dispatch ID: ' + res.dispatchId +
+            '. Recipients: ' + (Number(res.recipientsCount) || 0) + '.');
         })
         .withFailureHandler(err => {
           if (btn) {
             btn.disabled = false;
             btn.textContent = '✉ Send Digest Email';
           }
-          alert('Dispatch failed: ' + (err && err.message ? err.message : err));
+          const message = err && err.message ? err.message : String(err || 'Unknown dispatch error');
+          alert('Dispatch outcome requires verification before retrying: ' + message);
         })
-        .apiDispatchPmoDigestEmail(toVal, subjVal, bodyVal, APP_STATE.selectedProjectId || '');
+        .apiDispatchPmoDigestEmail(toVal, subjVal, '', APP_STATE.selectedProjectId || '', digestOptions);
     }
 
     // ========================================================================
