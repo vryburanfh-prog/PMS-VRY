@@ -2973,3 +2973,10 @@ F45–F47 source-level completion; continue remaining API nested response/mutati
 F48 is CLOSED at source level. Portfolio now returns only the 13 KPI fields consumed by the current dashboard. Removed six unused KPI values and unused `moduleVisibility`, along with Permits/Approvals/Team_Workload/Procurement/Financial reads and the associated Phase 10 lock. Composite permission requirements now match the five source modules actually consumed. Dedicated Procurement/Financial modules and Executive Dashboard remain unchanged. Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head workflows and 4/4 PR workflows successful.
 
 Continue remaining API response/mutation contract crosswalk and ordered schema-v7 mapping. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## SI07 B40 completion — 2026-12-21
+
+B40 reconciled `apiGetProjectOverviewData` with the Project Overview renderer, weighted chart, weekly narrative panel, and client report output. Nested fields and record arrays consumed by the UI are present. Milestones are summarized through `milestoneSummary`; no separate milestone array is expected. No application source change. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful. Source-level closure only.
+
+Continue remaining API response/mutation contract crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
