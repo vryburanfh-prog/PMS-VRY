@@ -2559,7 +2559,7 @@ CI evidence for this exact increment is not yet complete. Existing queued/runnin
 
 **Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
-**Latest source/test head at this checkpoint:** `61778e142d9eac6fb3a374b376156ba93e73a00a`  
+**Latest source/test head at this checkpoint:** `f1c738157751a5a1c94a05c791e98c8866b2795e`  
 **Main:** untouched; branch remains ahead of main.
 
 Owner approval covers F09–F13, including F13 Option B. Implementation is on the existing development branch:
