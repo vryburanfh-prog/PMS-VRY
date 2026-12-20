@@ -230,6 +230,9 @@ test('Weekly Report UI submit, display, edit, print and CSV export use canonical
   assert.match(html, /SYSTEM_WBS/);
   assert.match(html, /USER_ATTESTED/);
   assert.match(html, /Snapshot_As_Of/);
+  assert.match(html, /value="UNCLASSIFIED_LEGACY" disabled/);
+  assert.match(extractFunction(html, 'editWeeklyReport'), /legacySourceOption\.disabled = Boolean/);
+  assert.match(extractFunction(html, 'resetWeeklyReportForm'), /legacySourceOption\.disabled = true/);
   assert.doesNotMatch(html, /Ongoing_Tasks|Pending_Tasks|Management_Support_Needed/);
 });
 
