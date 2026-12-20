@@ -10426,13 +10426,30 @@ function buildDatabaseImportPreflight_(source, target) {
       });
     });
 
+    var legacyWeeklyPeriodCount = 0;
     (recordsByTab[DB_CONFIG.TABS.WEEKLY_REPORTS] || []).forEach(function(row) {
       if (blank(row.Reporting_Week) || blank(row.Reporting_Period)) {
         addIssue('MISSING_WEEKLY_REPORT_PERIOD', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Reporting_Week/Reporting_Period', 'Both Reporting Week and Reporting Period are required.');
+      } else {
+        var weekText = String(row.Reporting_Week || '').trim();
+        var periodText = String(row.Reporting_Period || '').trim();
+        var hasCanonicalIsoShape = /^\\d{4}-W\\d{2}$/.test(weekText) || /^\\d{4}-\\d{2}-\\d{2}\\s+to\\s+\\d{4}-\\d{2}-\\d{2}$/.test(periodText);
+        if (hasCanonicalIsoShape) {
+          try {
+            validateWeeklyReportPeriod_(weekText, periodText);
+          } catch (periodError) {
+            addIssue('INVALID_WEEKLY_REPORT_ISO_PERIOD', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow,
+              'Reporting_Week/Reporting_Period', periodError.message, weekText + ' | ' + periodText);
+          }
+        } else {
+          legacyWeeklyPeriodCount++;
+        }
       }
       if (!validPct(row.Overall_Planned_Progress)) addIssue('INVALID_WEEKLY_PLANNED_PROGRESS', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Overall_Planned_Progress', 'Planned progress snapshot must be between 0 and 100.', row.Overall_Planned_Progress);
       if (!validPct(row.Overall_Actual_Progress)) addIssue('INVALID_WEEKLY_ACTUAL_PROGRESS', DB_CONFIG.TABS.WEEKLY_REPORTS, row._importRow, 'Overall_Actual_Progress', 'Actual progress snapshot must be between 0 and 100.', row.Overall_Actual_Progress);
     });
+    if (legacyWeeklyPeriodCount) addWarning('LEGACY_WEEKLY_REPORT_PERIOD_FORMAT', DB_CONFIG.TABS.WEEKLY_REPORTS,
+      'Legacy Weekly Report period labels were retained without rewriting. Review these rows before relying on ISO-week comparisons.', legacyWeeklyPeriodCount);
 
     Object.keys(recordsByTab).forEach(function(tabName) {
       if ([DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS,
