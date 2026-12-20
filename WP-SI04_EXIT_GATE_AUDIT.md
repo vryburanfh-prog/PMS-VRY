@@ -1,9 +1,9 @@
 # WP-SI04 — Exit Gate Audit
 
-**Status:** SOURCE IMPLEMENTATION COMPLETE; EXACT-HEAD CI PENDING  
+**Status:** SOURCE-LEVEL IMPLEMENTATION AND REGRESSION PASS; FORMAL CLOSURE PENDING  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
-**Decision:** The owner approved the change-aware baseline revision policy on 2026-12-20. Implementation and deterministic regression tests are committed; exact-head CI must pass before the source-level exit gate can be reconsidered. Operational limitations remain explicit residual risks, not passed criteria.
+**Decision:** The owner approved the change-aware baseline revision policy on 2026-12-20. Implementation and deterministic regression tests are committed; exact-head CI passed; formal WP-SI04 closure remains a separate owner decision. Operational limitations remain explicit residual risks, not passed criteria. Operational limitations remain explicit residual risks, not passed criteria.
 
 ## 1. Exit criteria assessment
 
@@ -44,9 +44,9 @@ All suites passed with zero skips. They are Node source/mock tests, not operatio
 
 ## 3. Remaining source-level work before closure
 
-1. Confirm exact-head CI for the change-aware baseline implementation and new regression cases.
-2. Review any failures, correct them on this same branch, and rerun affected suites.
-3. Refresh final exit-gate evidence and confirm no unreviewed baseline-defining fields remain outside the comparison contract.
+1. Complete final source review of the baseline-defining field comparison and confirm no required baseline field is omitted.
+2. Review the operational residual-risk register; excluded Apps Script runtime/browser/live Sheets/Drive/identity/role validation must remain explicitly unpassed.
+3. Obtain the owner's separate formal WP-SI04 closure decision. This approval of SI04-F13 policy is not, by itself, closure approval.
 
 The owner decision is closed. Consumer field-level source review is recorded in WP-SI04_CONSUMER_PARITY_AUDIT.md.
 
@@ -74,3 +74,16 @@ WP-SI04 remains open until the remaining source-level items are closed and the o
 ## 6. Owner decision and implementation update — 2026-12-20
 
 Owner approved the no-duplicate-revision rule. Implementation is committed in Code.gs and tests/wbs_consumer_parity.test.js. The comparison covers progress configuration, project schedule, WBS relationships/weights/measurement targets and active dependencies; actual progress and operational timestamps are excluded. A malformed latest snapshot fails closed. Initial baseline creation and explicit manual capture remain supported. Exact-head CI is pending; WP-SI04 remains open until it passes and evidence is refreshed.
+
+
+## SI04-F13 exact-head verification — 2026-12-20
+
+Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit: `b1368e4b00527fc66baff0265e4bbac0db7e8f37`.
+- WP-SI01 Consolidated Source Regression: 270/270 passed, run `50570765697`.
+- WBS Consumer Parity Regression: 140/140 passed, run `50570765686`.
+- WP-SI02 Source Integrity: passed, run `50570755038`.
+- WP-SI03 Progress Measurement Contract: passed, run `50570755054`.
+- Project Progress / Client Presentation Security: passed, run `50570755004`.
+- WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
+
+All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
