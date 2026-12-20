@@ -50,6 +50,7 @@ test('Project Controls validator enforces required fields, enumerations, dates, 
 test('Project Controls WBS scope requires paired Module/Activity and active same-Project parents', () => {
   const assertScope = loadFunction('assertProjectControlWbsScope_', {
     DB_CONFIG: { TABS: { MAIN_WBS: 'Module', SUB_WBS: 'Activity' } },
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     findRecordRowById_: (table, key, id) => {
       if (table === 'Module' && id === 'M1') return { Project_ID: 'P1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' };
       if (table === 'Activity' && id === 'A1') return { Project_ID: 'P1', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', Is_Archived: 'FALSE' };
