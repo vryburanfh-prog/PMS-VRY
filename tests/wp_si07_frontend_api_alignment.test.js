@@ -309,3 +309,17 @@ test('F38: Portfolio KPI renderer consumes the unavailable progress count', () =
   const renderer = extractFunction(html, 'renderKPIs');
   assert.match(renderer, /label: 'Progress Unavailable', val: formatPortfolioKpiValue_\(k\.progressUnavailableProjects, \{ maximumFractionDigits: 0 \}\)/);
 });
+
+test('F39: Gantt excludes archived Module, Activity and Task rows using shared archive semantics', () => {
+  const body = extractFunction(code, 'apiGetGanttAndBaselines');
+  assert.equal((body.match(/!isTruthySheetFlag_\(r\.Is_Archived\)/g) || []).length, 3);
+  assert.doesNotMatch(body, /String\(r\.Is_Archived \|\| ''\)\.toUpperCase\(\) !== 'TRUE'/);
+  assert.match(code, /function isTruthySheetFlag_\(val\)[\s\S]{0,260}normalized === 'TRUE' \|\| normalized === 'YES' \|\| normalized === '1'/);
+});
+
+test('F39: WBS/Schedule and Gantt use the same archive flag helper for hierarchy rows', () => {
+  const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
+  const schedule = extractFunction(code, 'apiGetProjectWbsAndSchedule');
+  assert.equal((gantt.match(/!isTruthySheetFlag_\(r\.Is_Archived\)/g) || []).length, 3);
+  assert.equal((schedule.match(/!isTruthySheetFlag_\(r\.Is_Archived\)/g) || []).length, 3);
+});
