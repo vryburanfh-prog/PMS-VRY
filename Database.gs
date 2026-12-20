@@ -550,7 +550,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
   const subs = validation.activeSubRows;
   const tasksInput = (activities || []).filter(function (task) {
     return String(task.Project_ID || '').trim() === String(project && project.Project_ID || '').trim() &&
-      String(task.Is_Archived || '').toUpperCase() !== 'TRUE';
+      !isTruthySheetFlag_(task.Is_Archived);
   });
   const tasksBySubId = validation.tasksBySubId;
   const directTasksByMainId = validation.directTasksByMainId;
@@ -736,7 +736,7 @@ function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
   const pid = String(projectId || '').trim();
   const activeMainRows = (mainRows || []).filter(function(main) {
     return String(main.Project_ID || '').trim() === pid &&
-      String(main.Is_Archived || '').toUpperCase() !== 'TRUE';
+      !isTruthySheetFlag_(main.Is_Archived);
   });
   const activeMainById = Object.create(null);
   activeMainRows.forEach(function(main) {
@@ -746,7 +746,7 @@ function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
   const activeSubRows = (subRows || []).filter(function(sub) {
     const parentId = String(sub.Parent_Main_WBS_ID || '').trim();
     return String(sub.Project_ID || '').trim() === pid &&
-      String(sub.Is_Archived || '').toUpperCase() !== 'TRUE' &&
+      !isTruthySheetFlag_(sub.Is_Archived) &&
       Boolean(activeMainById[parentId]);
   });
   const activeSubById = Object.create(null);
@@ -756,7 +756,7 @@ function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
   });
   const activeTasks = (taskRows || []).filter(function(task) {
     return String(task.Project_ID || '').trim() === pid &&
-      String(task.Is_Archived || '').toUpperCase() !== 'TRUE';
+      !isTruthySheetFlag_(task.Is_Archived);
   });
   const validTasks = [];
   const orphanTasks = [];
