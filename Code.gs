@@ -854,6 +854,7 @@ function apiGetPortfolioData(filters) {
       projectsAhead: aheadCount,
       projectsBehind: behindCount,
       avgPortfolioProgress: avgPortfolioProgress,
+      progressUnavailableProjects: progressUnavailableCount,
       delayedMilestones: delayedMilestones,
       criticalRisks: criticalRisks,
       openIssues: openIssues,
