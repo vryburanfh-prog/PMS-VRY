@@ -3469,3 +3469,12 @@ SI04-F05 corrected zero-weight Module read-side reporting. Module-local progress
 - Added regression coverage for unavailable Project progress, empty Module 0% behavior, and zero total technical weights at Project, Module and Activity Task peer levels.
 - Test commit: `30926586c25228d737102d23a4bd4af3b5827a96`; GitHub Actions verification pending at time of handoff.
 - No production source or schema change in this increment.
+
+
+## Session handoff — WP-SI04 SI04-F08 CI verification (2026-12-20)
+
+Exact test checkout `30926586c25228d737102d23a4bd4af3b5827a96`:
+- WBS Consumer Parity Regression run `50566342650`: **131 passed / 0 failed / 0 skipped**.
+- WP-SI01 Consolidated Source Regression run `50566342598`: **261 passed / 0 failed / 0 skipped**.
+
+The empty-scope and zero-technical-denominator cases are now covered by the passing zero-cost Node source/mock workflows. Runtime/browser/live-Sheets/identity/production acceptance remains outstanding.
