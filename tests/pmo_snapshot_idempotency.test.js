@@ -60,10 +60,22 @@ test('F11: snapshot idempotency persists the exact raw request key and uses a co
 test('F11: same-key retry resolves before recalculating metrics or appending a new row', () => {
   const body = extractFunction(code, 'apiCapturePmoSnapshotLocked_');
   const lookup = body.indexOf('existingSnapshot = priorRows.find');
-  const retry = body.indexOf('return apiGetSnapshotsAndTemplatesData(activeProjectId)');
+  const retry = body.indexOf('var replayResult = apiGetSnapshotsAndTemplatesData(activeProjectId)');
   const metrics = body.indexOf('computePhase19CurrentMetrics_(targetPid)');
   const append = body.indexOf('sheet.appendRow(rowValues)');
   assert.ok(lookup >= 0 && retry > lookup && metrics > retry && append > metrics);
+  assert.match(body, /replayResult\.mutation = \{/);
+  assert.match(body, /status: 'ALREADY_CAPTURED'/);
+  assert.match(body, /snapshotId: String\(existingSnapshot\.Snapshot_ID/);
+});
+
+test('F11: new snapshot response returns identity-bound mutation confirmation', () => {
+  const body = extractFunction(code, 'apiCapturePmoSnapshotLocked_');
+  assert.match(body, /refreshed\.mutation = \{/);
+  assert.match(body, /status: 'CAPTURED'/);
+  assert.match(body, /snapshotId: record\.Snapshot_ID/);
+  assert.match(body, /requestKey: requestKey/);
+  assert.match(body, /projectId: record\.Project_ID/);
 });
 
 test('F11: legacy PMO_Snapshots reads require explicit backup-first schema-v7 migration', () => {
@@ -84,9 +96,24 @@ test('F11: browser retains the same request key until a confirmed snapshot respo
   const body = html.slice(start, end);
   assert.match(body, /if \(!phase19PendingRequestKey_\)/);
   assert.match(body, /Idempotency_Key: phase19PendingRequestKey_/);
+  assert.match(body, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, payload\.Project_ID\)/);
   assert.match(body, /phase19PendingRequestKey_ = ''/);
+  const validator = extractFunction(html, 'isConfirmedSnapshotMutation_');
+  assert.match(validator, /mutation\.snapshotId/);
+  assert.match(validator, /mutation\.requestKey/);
+  assert.match(validator, /mutation\.projectId/);
+  assert.match(validator, /row\.Request_Key/);
 });
 
+
+test('F13/F05: escalation upsert returns typed mutation identity with refreshed collection', () => {
+  const body = extractFunction(code, 'apiUpsertEscalationItemLocked_');
+  assert.match(body, /refreshed\.mutation = \{/);
+  assert.match(body, /escalationId: record\.Escalation_ID/);
+  assert.match(body, /scopeType: scopeType/);
+  assert.match(body, /projectId: record\.Project_ID/);
+  assert.match(body, /linkedProjectIds: linkedProjectIds\.slice\(\)/);
+});
 
 test('F13: schema v7 defines explicit portfolio scope and normalized escalation project links', () => {
   assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
