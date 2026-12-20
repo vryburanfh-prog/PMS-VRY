@@ -1999,14 +1999,19 @@ Completed the source-level cross-check of Project → Module → Activity → Ta
 
 ## 2026-12-20 — WP-SI06 consolidated finding disposition
 
-SI06-F01/F02/F03 are implemented and source/mock regression-verified. SI06-F04 is a new Low-severity conditional procurement API/UI response mismatch and remains pending owner decision. Cross-domain positions and exit recommendation are consolidated in Section 16 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Resolve F04 by approval or explicit acceptance, then perform final SI06 exit review; operational acceptance limitations remain residual risks.
+SI06-F01/F02/F03 are implemented and source/mock regression-verified. SI06-F04 was a Low-severity conditional procurement API/UI response mismatch; it has since been implemented and regression-verified. The programme owner approved formal WP-SI06 closure at source-development level on 2026-12-20. Operational acceptance limitations remain open residual risks.
 
 
 ## 2026-12-20 — WP-SI06 F04 approved implementation
 
-Owner approved and the bounded SI06-F04 correction is implemented: Procurement/Financial API summary now includes the helper-derived `deliveryStatusFieldAvailable` flag, with a regression assertion in `tests/phase10_schema_adapter.test.js`. No schema, procurement data, historical rows or live database changes. CI confirmation and final SI06 exit review remain.
+Owner approved and the bounded SI06-F04 correction is implemented: Procurement/Financial API summary now includes the helper-derived `deliveryStatusFieldAvailable` flag, with a regression assertion in `tests/phase10_schema_adapter.test.js`. No schema, procurement data, historical rows or live database changes. CI confirmation and final SI06 exit review completed; the programme owner subsequently approved source-development closure.
 
 
 ## 2026-12-20 — WP-SI06 final source-level review
 
-All four SI06 findings F01–F04 are implemented and source/mock regression-verified. F04 validation: Database Schema Regression 49/49 (50584387208), WP-SI01 Consolidated Source Regression passed (50584387231), Progress Log Lifecycle Governance Regression passed (50584387200). The final audit recommends source-development closure only, retaining all operational validation limitations as residual risks. Formal closure awaits owner approval; no merge, deployment, live data operation or paid service.
+All four SI06 findings F01–F04 are implemented and source/mock regression-verified. F04 validation: Database Schema Regression 49/49 (50584387208), WP-SI01 Consolidated Source Regression passed (50584387231), Progress Log Lifecycle Governance Regression passed (50584387200). The final audit recommends source-development closure only, retaining all operational validation limitations as residual risks. Formal source-development closure was approved by the programme owner on 2026-12-20. No merge, deployment, live data operation or paid service.
+
+
+## 2026-12-20 — WP-SI06 formally closed
+
+WP-SI06 is CLOSED at source-development level by programme-owner approval. All findings F01–F04 are resolved and source/mock regression-verified. Carry forward all Apps Script runtime, browser/accessibility, live Sheets/Drive, identity/roles, restore/recovery, trigger/email, live export/report and production/operator acceptance limitations as OPEN operational risks. This does not authorize merge or deployment. PR #109 remains Draft/Open/Unmerged on the existing single branch.
