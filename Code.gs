@@ -5087,13 +5087,23 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   const defaultPlanned = progressSummary.available ? progressSummary.overallPlanned : null;
   const defaultActual = progressSummary.available ? progressSummary.overallActual : null;
 
-  const snapshotSource = normalizeWeeklyReportSnapshotSource_(payload.Snapshot_Source);
+  const requestedSnapshotSource = String(payload.Snapshot_Source || '').trim().toUpperCase();
+  const preserveUnknownLegacySnapshot = isUpdate &&
+    requestedSnapshotSource === 'UNCLASSIFIED_LEGACY' &&
+    !String(existing.Snapshot_Source || '').trim();
+  const snapshotSource = preserveUnknownLegacySnapshot
+    ? ''
+    : normalizeWeeklyReportSnapshotSource_(requestedSnapshotSource || (isUpdate ? existing.Snapshot_Source : 'SYSTEM_WBS'));
   const plannedPct = snapshotSource === 'SYSTEM_WBS'
     ? (defaultPlanned === null ? NaN : defaultPlanned)
-    : Number(payload.Overall_Planned_Progress);
+    : snapshotSource === 'USER_ATTESTED'
+      ? Number(payload.Overall_Planned_Progress)
+      : Number(existing.Overall_Planned_Progress);
   const actualPct = snapshotSource === 'SYSTEM_WBS'
     ? (defaultActual === null ? NaN : defaultActual)
-    : Number(payload.Overall_Actual_Progress);
+    : snapshotSource === 'USER_ATTESTED'
+      ? Number(payload.Overall_Actual_Progress)
+      : Number(existing.Overall_Actual_Progress);
   if (!Number.isFinite(plannedPct) || plannedPct < 0 || plannedPct > 100) {
     throw new Error('Overall Planned Progress must be a finite number between 0 and 100.');
   }
@@ -5119,7 +5129,7 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
     Overall_Planned_Progress: plannedPct,
     Overall_Actual_Progress: actualPct,
     Snapshot_Source: snapshotSource,
-    Snapshot_As_Of: getNowTimestamp_(),
+    Snapshot_As_Of: snapshotSource ? getNowTimestamp_() : String(existing && existing.Snapshot_As_Of || ''),
     Project_Status: String((proj && proj.Project_Status) || payload.Project_Status || '').trim(),
     Management_Attention_Required: normalizedPayload.Management_Attention_Required,
     // Submission attribution is immutable after initial creation. Edits are
