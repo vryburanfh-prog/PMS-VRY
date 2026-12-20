@@ -128,5 +128,5 @@ test('Public Weekly Report endpoints serialize save and delete through the same 
   assert.match(save, /apiSaveWeeklyReportLocked_/);
   assert.match(del, /withWeeklyReportMutationLock_/);
   assert.match(del, /apiDeleteWeeklyReportLocked_/);
-  assert.match(del, /invalidateTableCache_/);
+  assert.match(extractFunction(code, 'apiDeleteWeeklyReportLocked_'), /invalidateTableCache_/);
 });
