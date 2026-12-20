@@ -456,3 +456,23 @@ test('F47: Progress Log form does not prefill unavailable Task progress as zero'
   assert.match(handler, /Current progress is unavailable; do not assume 0%/);
   assert.doesNotMatch(handler, /act\.actualPct \|\| 0/);
 });
+
+test('F48: Portfolio API returns only KPIs consumed by the current dashboard', () => {
+  const api = extractFunction(code, 'apiGetPortfolioData');
+  const renderer = extractFunction(html, 'renderKPIs');
+  const activeKeys = [
+    'totalProjects', 'activeProjects', 'completedProjects', 'onHoldProjects', 'delayedProjects',
+    'projectsAhead', 'projectsBehind', 'avgPortfolioProgress', 'progressUnavailableProjects',
+    'delayedMilestones', 'criticalRisks', 'openIssues', 'pendingDeliverables'
+  ];
+  activeKeys.forEach(key => {
+    assert.match(api, new RegExp(key + ':'));
+    assert.match(renderer, new RegExp('k\\.' + key + '\\b'));
+  });
+  [
+    'pendingPermitsAndApprovals', 'avgResourceUtilization', 'totalProcurementItems',
+    'delayedProcurementItems', 'totalBudget', 'totalActualSpend', 'moduleVisibility'
+  ].forEach(key => assert.doesNotMatch(api, new RegExp(key)));
+  assert.doesNotMatch(api, /DB_CONFIG\.TABS\.(?:PERMITS|APPROVALS|TEAM_WORKLOAD|PROCUREMENT|FINANCIAL)/);
+  assert.match(api, /assertCompositeSourcePermissions_\(ctx, \['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables'\]\)/);
+});
