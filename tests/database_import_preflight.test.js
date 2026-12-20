@@ -475,7 +475,7 @@ test('exact schema-v4 Weekly Reports map to v5 with blank, unknown provenance fi
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 4);
   assert.equal(result.report.destinationSchemaVersion, 7);
-  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V4_SOURCE_MAPPED_TO_V6'));
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V4_SOURCE_MAPPED_TO_V7'));
   const weeklyPlan = result.plan.find(x => x.tab === 'Weekly_Reports');
   const sourceFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_Source');
   const asOfFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_As_Of');
