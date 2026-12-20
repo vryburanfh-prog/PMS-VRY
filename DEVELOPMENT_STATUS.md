@@ -3602,3 +3602,16 @@ The source-level consumer audit is complete. WP-SI04 remains open for one owner 
 Owner approved change-aware baseline revision behavior. Weighted recalculation now compares current baseline-defining state with the latest approved snapshot and skips duplicate revisions when unchanged. Baseline-defining state includes progress method/weight basis, project schedule dates/durations, WBS identity/parent/weight/measurement/target fields and active dependencies. Actual progress, operational status and timestamps are excluded. Deferred manual weight edits are detected at recalculation. Initial baseline creation and explicit manual capture remain available; malformed latest snapshots fail closed. Project schedule fields are now persisted in new baseline snapshots.
 
 Implementation commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e; d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. WP-SI01 Consolidated run 50570389735 was queued for the regression commit; exact-head result must be checked before claiming pass. PR #109 remains Draft/open/unmerged; main untouched; no deployment or live data operations.
+
+
+## SI04-F13 exact-head verification — 2026-12-20
+
+Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit: `b1368e4b00527fc66baff0265e4bbac0db7e8f37`.
+- WP-SI01 Consolidated Source Regression: 270/270 passed, run `50570765697`.
+- WBS Consumer Parity Regression: 140/140 passed, run `50570765686`.
+- WP-SI02 Source Integrity: passed, run `50570755038`.
+- WP-SI03 Progress Measurement Contract: passed, run `50570755054`.
+- Project Progress / Client Presentation Security: passed, run `50570755004`.
+- WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
+
+All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
