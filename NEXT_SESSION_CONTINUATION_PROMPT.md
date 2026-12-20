@@ -2459,3 +2459,14 @@ Application source changes are limited to Code.gs and index.html; regression cov
 - Identified one additional confirmed frontend filter mismatch: the cross-module work API emits module='Activity' for its Activity records, while the UI filter option submits 'Sub_WBS'. Because the renderer filters by exact equality, selecting that option hides all Activity records. Its visible option label also retains the old Sub_WBS terminology. Recorded as F29; no source change has been made pending owner disposition.
 - F29 is a bounded UI correction candidate: align the option value to Activity and display the current hierarchy terminology; add a regression verifying the Activity filter returns Activity rows.
 - F14–F26 are owner-approved and source-implemented. F27–F28 remain deferred schema decisions. WP-SI07 remains ACTIVE / IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
+
+## WP-SI07 continuation — F29 approved, implemented and verified (2026-12-20)
+
+Owner approved F29. The cross-module work filter option now submits the API's canonical module value `Activity` and displays the current label `Activity` instead of legacy `Sub_WBS (Tasks)`. The strict-equality renderer behavior is unchanged. A focused regression executes the renderer with an Activity API row and verifies that the row remains visible and the Activity option is selected.
+
+- F29 implementation commit: `671cd41e888f87893fe77ac1d0370bebb77ea627`.
+- Exact-head GitHub Actions: **14/14 successful**; includes Progress Log Lifecycle regression with the new WP-SI07 test file.
+- No backend endpoint, database schema/header, live Google Sheet, Drive artifact, or runtime data was changed.
+- PR #109 remains Open / Draft / Unmerged. Main remains untouched.
+- F27–F28 remain deferred until final live database/historical-consumer audit.
+- WP-SI07 remains ACTIVE / IN PROGRESS; remaining nested API response-property crosswalk and source-level exit review remain open. WP-SI08 remains DEFERRED / NOT STARTED.

@@ -298,3 +298,11 @@ Focused suite: 21/21 passed. Exact-head CI: 14/14 successful at 62aa74b6cd35c4e7
 | F29 — Cross-module Activity filter submits legacy Sub_WBS instead of API module Activity | Medium | Newly identified; awaiting owner disposition | Change UI filter value/label to Activity and add a regression proving Activity rows survive the strict-equality filter. No server or database schema change. |
 
 B19 traced 13 additional read-model API/renderer pairs. Their principal response shapes align except for the F29 filter-value mismatch. F29 has not been implemented pending owner approval.
+
+## 2026-12-20 — B20 disposition and implementation of F29
+
+| Finding | Severity | Disposition | Implementation / evidence |
+|---|---|---|---|
+| F29 — Cross-module Activity filter submits legacy Sub_WBS instead of API module Activity | Medium | OWNER APPROVED — IMPLEMENTED | Filter option now submits `Activity` and displays the current label. Focused regression executes the renderer with an Activity API row and verifies it remains visible. Exact-head CI: 14/14 successful at `671cd41e888f87893fe77ac1d0370bebb77ea627`. |
+
+F14–F26 and F29 are owner-approved and source-implemented with regression evidence. F27–F28 remain deferred schema decisions pending final live database audit. Remaining nested API response crosswalk and WP-SI07 source exit review remain open. WP-SI07 ACTIVE / IN PROGRESS; WP-SI08 DEFERRED / NOT STARTED.

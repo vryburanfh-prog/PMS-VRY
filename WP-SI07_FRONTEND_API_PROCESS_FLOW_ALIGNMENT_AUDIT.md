@@ -1151,3 +1151,13 @@ No live backup, template, restore, user mutation, progress review, spreadsheet o
 **Recommended bounded correction:** change the option value to Activity, use the current Activity label, and add a regression that feeds an Activity item through the same exact-equality filter path and proves it remains visible. Do not change server module keys or database tab names as part of this UI fix.
 
 No F29 implementation has been made; it awaits owner disposition. B19 is a source-level consumer audit only. No runtime/browser/live database test was performed.
+
+## B20 — Owner-approved F29 correction and verification (2026-12-20)
+
+Owner approved the bounded F29 correction. In `renderCrossWorkContent_`, the Activity option now has `value="Activity"` and visible text `Activity`. This aligns the submitted filter value with the server's `module: 'Activity'` record value and the existing strict-equality predicate. No API or schema behavior was changed.
+
+A focused regression executes the actual renderer with a representative Activity row while `moduleFilter='Activity'`, then asserts the row title is rendered, the Activity option is selected, and the no-match state is absent.
+
+**Verification:** exact tested source/test commit `671cd41e888f87893fe77ac1d0370bebb77ea627`; GitHub Actions **14/14 checks successful**, including Progress Log Lifecycle. F29 is implemented and verified at source/CI level. Browser acceptance remains deferred to the user's final operational validation stage.
+
+No live Google Sheets or Drive operation was performed. F27–F28 remain deferred schema decisions. Remaining API nested response crosswalk and WP-SI07 source-level exit review remain open. WP-SI07 ACTIVE / IN PROGRESS; WP-SI08 DEFERRED / NOT STARTED.

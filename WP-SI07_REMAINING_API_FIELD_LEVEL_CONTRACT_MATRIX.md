@@ -782,3 +782,11 @@ Thirteen read-model API/renderer pairs were traced: alert thresholds, bootstrap,
 | F29 — Cross-module Activity filter uses legacy Sub_WBS value | API emits module='Activity'; UI option submits 'Sub_WBS'; renderer filters by strict equality, so selecting the option yields no Activity rows. Option label also retains legacy Sub_WBS (Tasks). | Use value='Activity' and current Activity label; add regression for exact-equality filter behavior. No server or schema change. |
 
 F29 awaits owner disposition. F14–F26 are implemented; F27–F28 remain deferred schema decisions. This read-model tranche does not complete the full 71-method response crosswalk.
+
+## 33. B20 — F29 cross-module Activity filter correction
+
+| API field | Frontend control | Renderer predicate | Corrected contract |
+|---|---|---|---|
+| `items[].module = 'Activity'` | `#cw-module-filter` | `it.module !== st.moduleFilter` | Activity option submits `Activity` and is labeled Activity; Activity rows remain visible under this filter. |
+
+Regression executes `renderCrossWorkContent_` with an Activity row and verifies rendered output and selected option. Exact-head CI: 14/14 successful at `671cd41e888f87893fe77ac1d0370bebb77ea627`. No API/database schema change. Browser acceptance remains pending final operational validation.
