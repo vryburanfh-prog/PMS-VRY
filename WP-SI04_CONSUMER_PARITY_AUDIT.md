@@ -76,3 +76,14 @@ The final consumer review found and corrected several raw-progress fallbacks:
 - Other affected suites on the same code commit passed: Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
 
 All evidence is zero-cost Node source/mock testing. Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain untested.
+
+
+## 6. SI04-F13 — baseline-defining state comparison
+
+The approved change-aware baseline revision rule is implemented in Code.gs. The current comparison includes Project progress method/roll-up weight basis and project baseline/planned schedule dates; full Module, Activity and Task rows (including identity, parent links, weights, target quantities, measurement methods and structured schedule/planning fields); and active schedule dependencies. The source schema maps MAIN_WBS to Module, SUB_WBS to Activity and ACTIVITIES to Task, so all three execution WBS levels are covered.
+
+Operational actual quantities/progress, planned progress, status, timestamps, audit metadata and free-text remarks/comments/notes are excluded from the revision signature. Actual-only movement does not create a baseline revision. Deferred manual weight-only edits are detected at the next approved weighted recalculation. Initial baseline creation is supported; malformed latest snapshot JSON fails closed. Explicit manual baseline capture remains a separate always-capture action.
+
+The baseline snapshot itself contains only progress configuration, project schedule, Module/Activity/Task rows and active dependencies; it does not include the separate Financial_Monitoring, Risks, Issues, Team_Workload or Procurement_Logistics records. Those datasets are therefore outside this WP-SI04 progress/schedule baseline comparison, not silently omitted from a broader snapshot.
+
+Regression coverage now includes actual-only change exclusion, weight/parent/schedule/measurement/target/method/dependency/roll-up-basis changes, row-order normalization, unchanged recalculation, changed recalculation, initial baseline creation and malformed snapshot fail-closed behavior. Expanded exact-head CI is pending.
