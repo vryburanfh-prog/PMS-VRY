@@ -2576,3 +2576,10 @@ WP-SI07 is the final active source-development package. WP-SI08 and WP-FIN01 are
 A source/schema mismatch was found in `apiGetCrossModuleWorkData`: Activity rows are read from the canonical Activity sheet, but the date fallback lists omit `Baseline_Start_Date`, `Baseline_Finish_Date`, and `Actual_Finish_Date`. Baseline-only rows can have blank date windows and may not be classified overdue/due soon. Proposed bounded correction: add canonical baseline fields to existing fallback lists and Actual_Finish_Date as final fallback; preserve compatibility candidates; add a deterministic regression. No source change has been made pending owner approval. See F36 / B29.
 
 Do not merge/deploy or perform live Apps Script/browser/Sheets/Drive validation. WP-SI07 remains the final active source-development package; WP-SI08 and WP-FIN01 remain retired. Preserve zero-cost and single-branch controls.
+
+
+## Latest checkpoint — SI07-F36 closed at source level (2026-12-21)
+
+Approved F36 correction is implemented and verified. `apiGetCrossModuleWorkData` Activity date mapping prioritizes `Baseline_Start_Date` / `Baseline_Finish_Date`, retains legacy aliases, and uses `Actual_Finish_Date` as final finish fallback. Two tests verify baseline-only date windows, overdue/due-soon classification, actual-finish fallback and field order. Final focused API Dispatcher Contract suite: 69/69 passed, 0 failed (run 50648060991). Latest exact source head `582b35710695dee46e73d3e8b5beea6ed3943605`: 15/15 push and 4/4 PR workflows successful. The first test attempt revealed a test-fixture regex issue; corrected and rerun successfully.
+
+Continue the remaining WP-SI07 nested response/schema-field and conditional success/failure/transport crosswalk. F36 closure does not close WP-SI07. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Preserve F27/F28 and financial/currency/EVM policy limitations. User-led live validation occurs only after WP-SI07 source closure.
