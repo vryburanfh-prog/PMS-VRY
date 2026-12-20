@@ -1,6 +1,6 @@
 > **WP-SI07 / WP-SI08 SCOPE CLARIFICATION — 2026-12-20:** WP-SI07 is the active Frontend–API–Process Flow Alignment work package. WP-SI08 is the original scope formerly assigned to WP-SI07 and is deferred / not started. Any historical phrase saying “WP-SI07 paused in its original scope” refers only to deferral of that original scope to WP-SI08; it does **not** pause the active API/frontend alignment work. Do not move, pause, close or re-scope either package without a new explicit owner decision.
 
-> **LATEST HANDOFF — 2026-12-20:** WP-SI01–WP-SI06 are closed at their documented source-development boundaries. **WP-SI07 is ACTIVE / IN PROGRESS** for API/frontend alignment. F01/F04/F05, F06–F26 and F29 are owner-approved and source-implemented; F27/F28 remain deferred schema decisions; F30/F31 await owner disposition. Schema v7 is 30 tabs / 462 ordered headers; 71/71 private dashboard API methods are defined and allowlisted, with complete nested response/schema-field reconciliation still in progress. F02/F03 remain WP-FIN01 dependencies; WP-SI08 remains deferred unchanged. Continue only on pms-modernization/workspace-actions-and-compact-forms; PR #109 Draft/open/unmerged; main untouched; zero-cost only; no merge, deployment or live operations.
+> **LATEST HANDOFF — 2026-12-20:** WP-SI01–WP-SI06 are closed at their documented source-development boundaries. **WP-SI07 is the FINAL ACTIVE SOURCE-DEVELOPMENT WORK PACKAGE.** F01/F04/F05, F06–F26, F29, F30 and F31 are owner-approved and source-implemented with regression evidence. F27/F28 and financial/currency policy questions remain unresolved limitations to be explicitly carried into the exit report and owner-led live validation. Schema v7 is 30 tabs / 462 ordered headers; 71/71 private dashboard API methods are defined and allowlisted; complete nested response/schema-field reconciliation remains in progress. WP-SI08 and WP-FIN01 are removed from the active programme by owner direction; historical records remain audit-only. After WP-SI07 source-level closure, the user conducts live testing and validation. Continue only on pms-modernization/workspace-actions-and-compact-forms; PR #109 Draft/open/unmerged; main untouched; zero-cost only; no merge, deployment or live operations.
 
 > **HISTORICAL HANDOFF — WP-SI06 kickoff (superseded by the current WP-SI07 handoff above):** WP-SI04 was formally closed at source-development level. WP-SI05 was formally CLOSED at source-development level by explicit owner approval on 2026-12-20. **WP-SI06 — UI/UX, Database & System-Wide Conformance — was then active for audit/discovery only.** Operational runtime/browser/live-data/identity/trigger/email/production checks remain residual risks. Continue only on `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost only; no merge, deployment or live operations.
 
@@ -2391,7 +2391,7 @@ All four conformance findings are resolved at source/mock level. F04 affected re
 
 WP-SI06 is formally CLOSED at source-development level, with programme-owner approval. F01–F04 are implemented and source/mock regression-verified. Continue the modernization roadmap with the next approved work package, not by reopening SI06 absent new evidence. Keep all operational validation limitations explicitly OPEN: Apps Script runtime, browser/responsive/accessibility, live Sheets/Drive, identity/roles, live restore/recovery, trigger/email, live exports/report rendering and production/operator acceptance. PR #109 remains Draft/Open/Unmerged; preserve the single branch, zero-cost constraints, and no merge/deployment/live-data changes without separate approval.
 
-## WP-FIN01 Session Handoff — 2026-12-20
+## Historical archive — WP-FIN01 handoff (retired by owner direction)
 
 **Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
@@ -2431,7 +2431,7 @@ Proceed with Workstream B policy design and prepare explicit programme-owner dec
 No application code, schema-v5 headers, existing financial/procurement rows, historical records, live Google Sheets/Drive, deployment, merge, or paid service was changed or authorized. No CI run is claimed for the documentation-only audit. Apps Script runtime, live workbook headers/data, Google identity/roles, browser UX, exports, triggers/email, import/restore and production acceptance remain operational residual risks. Follow-on implementation requires separate approval after policy design.
 
 
-## 2026-12-20 — WP-SI07 audit handoff / WP-SI08 deferred
+## Historical archive — earlier WP-SI07 / WP-SI08 sequencing (superseded by owner direction)
 
 **Active work package:** WP-SI07 — Frontend–API–Process Flow Alignment Audit.  
 **Deferred:** WP-SI08 — original WP-SI07 scope, unchanged / not started.  

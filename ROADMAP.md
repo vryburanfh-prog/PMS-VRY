@@ -1,6 +1,6 @@
-> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06, WP-UX01–06 and WP-SI01–WP-SI06 are closed at their documented source-level boundaries. **WP-SI07 — Frontend–API–Process Flow Alignment — is ACTIVE / IN PROGRESS.** F01/F04/F05 and F06–F26/F29 are owner-approved and source-implemented with recorded source/mock regression evidence. F27/F28 remain deferred schema decisions; new findings F30/F31 await owner disposition. The 71-method API definition/allowlist inventory is reconciled, but complete nested response/schema-field crosswalk and source-level exit review remain open. F02/F03 remain WP-FIN01 dependencies; WP-SI08 retains the original WP-SI07 scope and remains DEFERRED / NOT STARTED. Continue on the single branch `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost only; no deployment or live data mutation.
+> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06, WP-UX01–06 and WP-SI01–WP-SI06 are closed at their documented source-level boundaries. **WP-SI07 — Frontend–API–Process Flow Alignment — is the FINAL ACTIVE SOURCE-DEVELOPMENT WORK PACKAGE.** F01/F04/F05, F06–F26, F29, F30 and F31 are owner-approved and source-implemented with recorded regression evidence. F27/F28 and the financial/currency policy questions remain unresolved limitations for the exit report and owner-led live validation; no policy is inferred. Complete nested response/schema-field crosswalk and source-level exit review remain open. WP-SI08 and WP-FIN01 are REMOVED from the active roadmap by owner direction; historical material is retained as audit history only. After WP-SI07 source-level closure, proceed to owner-led live testing and validation. Continue on the single branch `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost only; no deployment or live data mutation.
 
-**Status:** WBS-LEAF-01 through WBS-LEAF-06, WP-UX01–06 and WP-SI01–WP-SI06 closed at source level; WP-SI07 active for API/frontend alignment; WP-SI08 deferred  
+**Status:** WBS-LEAF-01 through WBS-LEAF-06, WP-UX01–06 and WP-SI01–WP-SI06 closed at source level; WP-SI07 final active source-development package; owner-led live validation follows  
 **Date:** 2026-12-20  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`
@@ -2016,7 +2016,7 @@ All four SI06 findings F01–F04 are implemented and source/mock regression-veri
 
 WP-SI06 is CLOSED at source-development level by programme-owner approval. All findings F01–F04 are resolved and source/mock regression-verified. Carry forward all Apps Script runtime, browser/accessibility, live Sheets/Drive, identity/roles, restore/recovery, trigger/email, live export/report and production/operator acceptance limitations as OPEN operational risks. This does not authorize merge or deployment. PR #109 remains Draft/Open/Unmerged on the existing single branch.
 
-## WP-FIN01 — Financial Data Integrity & EVM Readiness
+## Historical record — WP-FIN01 (removed from active programme by owner direction)
 
 **Programme status (2026-12-20): ACTIVE; Workstream A complete, Workstream B pending owner policy decisions.**
 
@@ -2031,7 +2031,7 @@ Approved by the programme owner after closure of WP-SI06. Work continues on the 
 Current WBS physical/weighted progress is not monetary EV. Do not relabel it, derive EV from elapsed duration, or substitute procurement commitments/cash payments for actual cost. No schema-v5, historical financial/procurement data, live workbook, deployment, merge or paid service is authorized by the WP-FIN01 kickoff.
 
 
-## 2026-12-20 — Owner-directed WP-SI07 and WP-SI08 sequence
+## Historical record — superseded WP-SI07 / WP-SI08 sequencing decision
 
 The programme owner approved the recommended Frontend–API–Process Flow Alignment Audit as the next WP-SI07. The original WP-SI07 scope is moved intact to WP-SI08 and remains deferred. This owner decision supersedes prior charter wording that stopped at WP-SI06 or prohibited a WP-SI07.
 
