@@ -18,7 +18,7 @@
 | R10 | Planned vs actual | Planned_Progress and physical actual progress remain separate; Weekly Reports are historical submitted snapshots. | Source-observed; consumer semantics pending. |
 | R11 | Status effects | Legacy Task Completed/0% promotion differs by legacy weighting mode; explicit methods have their own validation. | Compatibility behavior; requires explicit edge-case tests. |
 | R12 | EVM | Aggregate budget/spend/commitments/forecast are not PV/EV/AC. No EVM indices without WBS-linked time-phased source data. | Capability boundary; verify labels and outputs. |
-| R13 | Rounding | Effective quantity progress and roll-up summaries round to two decimals at defined stages. | Audit exact intermediate/final rounding and consumer consistency. |
+| R13 | Rounding | Effective quantity progress and roll-up summaries round to two decimals at defined stages; derived Activity precision must be applied before Module/Project aggregation to match persisted roll-up. | **SI04-F07 aligned read-side intermediate rounding with persisted Activity → Module → Project stages; focused actual-source check passed; full CI pending.** |
 | R14 | Direct Module Task | Read-side projection and persisted roll-up must use effective Task progress, including explicit measurement methods. | **Corrected in source; regression added; CI pending.** |
 | R15 | Technical roll-up basis | When TECHNICAL_WBS_WEIGHT is selected, every sibling numerator and denominator must use WBS_Weight / Activity_Weight, not legacy quantity/duration fallbacks; zero weight is valid when the peer group has a positive denominator. | **Corrected in source; regression added; CI pending.** |
 | R16 | Planned progress bounds | Planned_Progress must remain 0–100. Persisted recalculation clamps values; read-side summary previously used raw values, and three WBS save APIs did not range-check explicitly submitted values. | **Corrected in source; regression added; CI pending.** |
@@ -97,3 +97,14 @@ A regression now covers legacy Completed/0%, QUANTITY-derived progress, MANUAL_P
 **Source commit:** `de1532bc810fb416603b6a8bcccf8b8b04795d62`.  
 **Regression commit:** `f383cd258d3fd4d6988e4fff70654721223c2107`.  
 **CI:** no GitHub Actions runs or combined status were returned for the exact test commit; full CI remains pending and is not claimed passed.
+
+
+## SI04-F07 — intermediate rounding parity
+
+**Finding:** persisted roll-up rounds a Task-bearing Activity's derived planned/actual percentages to two decimals before the parent Module consumes them. The read-side summary previously used unrounded Task-weighted earned values directly for Project aggregation and used unrounded Activity values for Module-local aggregation. This could produce a one-hundredth percentage-point difference between persisted parent progress and read-side consumers near rounding boundaries.
+
+**Correction:** the read-side summary now rounds Task-bearing Activity actual and planned percentages to two decimals before using them in both Project-level and Module-local aggregation. Activity-leaf values remain governed by their stored/effective leaf progress. Final Module and Project summaries retain two-decimal rounding.
+
+**Regression:** `tests/wbs_consumer_parity.test.js` adds a technical-weight fixture with two MANUAL_PERCENT Tasks at 0.009% under an Activity with 50% Module weight, alongside a 50% leaf Activity at zero. The derived Activity rounds to 0.01%; Module and Project actual/planned summaries also resolve to 0.01%, matching the persisted aggregation stages.
+
+**Verification:** the actual current-branch `ProgressMeasurement.gs` and `Database.gs` helper source executed in an isolated V8 environment. Result: Activity A1 0.01% actual/planned; Module M1 0.01%; Project 0.01% actual/planned. Syntax compilation passed for `ProgressMeasurement.gs` and the updated consumer test file. Full Node suite and CI remain pending/not claimed.
