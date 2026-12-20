@@ -645,6 +645,7 @@ function apiGetProjectOverviewData(projectId) {
 
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']);
 
   filters = filters || {};
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
@@ -804,8 +805,8 @@ function apiGetPortfolioData(filters) {
       delayedMilestones: delayedMilestones,
       criticalRisks: criticalRisks,
       openIssues: openIssues,
-      pendingDeliverables: pendingDeliverables,
-    },
+      pendingDeliverables: pendingDeliverables
+    }
   };
 }
 
