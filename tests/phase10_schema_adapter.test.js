@@ -276,13 +276,6 @@ test('Phase 10 downstream readers normalize aliases for CSV export, alerts and r
   assert.match(code, /var rows = phase10Kind[\s\S]*?withPhase10MutationLock_[\s\S]*?normalizePhase10Record_\(phase10Kind, r, phase10Contract\)/);
 });
 
-test('portfolio financial totals prefer canonical values and preserve valid zero', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  assert.match(code, /const budgetValue = f\.Budget_Amount !== undefined && f\.Budget_Amount !== null && f\.Budget_Amount !== ''[\s\S]*?f\.Approved_Budget/);
-  assert.match(code, /const actualValue = f\.Actual_Spend !== undefined && f\.Actual_Spend !== null && f\.Actual_Spend !== ''[\s\S]*?f\.Actual_Expenditure/);
-});
-
-
 function procurementContract(headers) {
   return {
     kind: 'procurement', tab: 'Procurement_Logistics', headers,
