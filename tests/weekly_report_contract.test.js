@@ -207,6 +207,9 @@ test('Weekly Report UI submit, display, edit, print and CSV export use canonical
   assert.match(html, /'Ongoing_Activities', 'Accomplishments', 'Pending_Activities'/);
   assert.match(html, /placeholder=\"e\.g\. 2026-W47\"/);
   assert.match(html, /Mon–Sun/);
+  assert.match(html, /SYSTEM_WBS/);
+  assert.match(html, /USER_ATTESTED/);
+  assert.match(html, /Snapshot_As_Of/);
   assert.doesNotMatch(html, /Ongoing_Tasks|Pending_Tasks|Management_Support_Needed/);
 });
 
@@ -347,6 +350,94 @@ test('new Weekly Report correction must reference a voided report in the same pr
   assert.equal(inserted.Corrects_Report_ID, 'WKR-VOID');
 });
 
+
+test('snapshot source normalizer accepts only the two approved provenance values', () => {
+  const normalizeSource = loadFunction(code, 'normalizeWeeklyReportSnapshotSource_', {});
+  assert.equal(normalizeSource('SYSTEM_WBS'), 'SYSTEM_WBS');
+  assert.equal(normalizeSource('user_attested'), 'USER_ATTESTED');
+  assert.throws(() => normalizeSource('UNKNOWN'), /Snapshot Source/);
+});
+
+test('Weekly Report system snapshot ignores client percentages and stamps server time', () => {
+  let saved = null;
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: table => table === 'Projects' ? { Project_ID: 'PRJ-1', Project_Manager: 'PM' } : null,
+    assertRecordProjectOwnership_: () => true,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    generateNextId_: () => 'WKR-SYSTEM',
+    getNowTimestamp_: () => '2026-12-20T08:30:00+08:00',
+    insertRecord_: (table, record) => { saved = Object.assign({}, record); },
+    writeAuditLog_: () => {}
+  });
+  const result = save('PRJ-1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Snapshot_Source: 'SYSTEM_WBS', Overall_Planned_Progress: 99, Overall_Actual_Progress: 98
+  });
+  assert.equal(result.success, true);
+  assert.notEqual(saved.Overall_Planned_Progress, 99);
+  assert.notEqual(saved.Overall_Actual_Progress, 98);
+  assert.equal(saved.Snapshot_Source, 'SYSTEM_WBS');
+  assert.equal(saved.Snapshot_As_Of, '2026-12-20T08:30:00+08:00');
+});
+
+test('Weekly Report user-attested snapshot stores supplied percentages with server timestamp', () => {
+  let saved = null;
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: table => table === 'Projects' ? { Project_ID: 'PRJ-1', Project_Manager: 'PM' } : null,
+    assertRecordProjectOwnership_: () => true,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    generateNextId_: () => 'WKR-ATTESTED',
+    getNowTimestamp_: () => '2026-12-20T08:31:00+08:00',
+    insertRecord_: (table, record) => { saved = Object.assign({}, record); },
+    writeAuditLog_: () => {}
+  });
+  const result = save('PRJ-1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Snapshot_Source: 'USER_ATTESTED', Overall_Planned_Progress: 71.25, Overall_Actual_Progress: 64.5
+  });
+  assert.equal(result.success, true);
+  assert.equal(saved.Overall_Planned_Progress, 71.25);
+  assert.equal(saved.Overall_Actual_Progress, 64.5);
+  assert.equal(saved.Snapshot_Source, 'USER_ATTESTED');
+  assert.equal(saved.Snapshot_As_Of, '2026-12-20T08:31:00+08:00');
+});
+
+test('legacy report edit preserves unknown snapshot provenance and original percentages', () => {
+  let saved = null;
+  const existing = {
+    Report_ID: 'WKR-LEGACY', Project_ID: 'PRJ-1', Reporting_Week: '2026-W51',
+    Reporting_Period: '2026-12-14 to 2026-12-20', Overall_Planned_Progress: 33,
+    Overall_Actual_Progress: 27, Report_Status: 'Submitted', Snapshot_Source: '', Snapshot_As_Of: ''
+  };
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: (table, column, id) => table === 'Projects'
+      ? { Project_ID: 'PRJ-1', Project_Manager: 'PM' } : table === 'Weekly_Reports' ? existing : null,
+    assertRecordProjectOwnership_: () => true,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    getNowTimestamp_: () => '2026-12-20T08:32:00+08:00',
+    updateRecordById_: (table, key, id, record) => { saved = Object.assign({}, record); },
+    writeAuditLog_: () => {}
+  });
+  const result = save('PRJ-1', {
+    Report_ID: 'WKR-LEGACY', Reporting_Week: '2026-W51',
+    Reporting_Period: '2026-12-14 to 2026-12-20', Snapshot_Source: 'UNCLASSIFIED_LEGACY',
+    Overall_Planned_Progress: 90, Overall_Actual_Progress: 90
+  });
+  assert.equal(result.success, true);
+  assert.equal(saved.Overall_Planned_Progress, 33);
+  assert.equal(saved.Overall_Actual_Progress, 27);
+  assert.equal(saved.Snapshot_Source, '');
+  assert.equal(saved.Snapshot_As_Of, '');
+});
 
 test('ISO 8601 Weekly Report periods require the exact matching Monday–Sunday range', () => {
   const validate = loadFunction(code, 'validateWeeklyReportPeriod_', {});
