@@ -1107,3 +1107,10 @@ Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API 84/84, Project
 The Progress Log Task selection handler no longer converts `actualPct: null` to 0. It resets the percentage input for Quantity-based or unavailable progress, preserves numeric zero as a real value, clears stale prior-Task percentages on selection change, and displays an explicit warning not to assume zero. Added a focused regression.
 
 Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182, Project Progress Integrity 37/37, Database Import Preflight 24/24; all 12/12 exact-head push workflows succeeded. Four associated PR workflows passed on the immediately preceding test commit. Source-level closure only.
+
+
+## 56. B43 — SI07-F48 Portfolio API payload minimization — CLOSED
+
+The Portfolio dashboard consumes 13 KPI fields. Removed six unconsumed KPI fields (`pendingPermitsAndApprovals`, `avgResourceUtilization`, procurement counts, budget and actual spend) and unused `moduleVisibility`. Removed the corresponding Permits, Approvals, Team_Workload, Procurement and Financial reads/calculations and unnecessary Phase 10 lock. Composite source permissions now cover only WBS_Schedule, Milestones, Risks, Issues and Deliverables, which the current Portfolio dashboard actually reads. Procurement/Financial functionality remains in their dedicated modules and Executive Dashboard. No visible feature/schema/permission grant change.
+
+F48 regression and updated composite-permission/Phase 10 tests. Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head workflows and 4/4 PR workflows successful. Source-level closure only.
