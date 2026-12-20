@@ -2658,3 +2658,10 @@ Continue WP-SI07 API/frontend contract and process-flow crosswalk. Keep branch `
 B39 confirmed that `apiGetProjectWbsAndSchedule` and `apiGetGanttAndBaselines` expose the fields consumed by their current loaders, renderers, dependency/integrity panels, and edit capability gates. Two focused tests added; exact head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API 82/82, Progress Log 22/22, PR workflows 4/4 successful (21/21, 11/11, 9/9, 22/22). No application source/schema change.
 
 Continue remaining nested read/mutation response crosswalk, exact ordered schema-v7 field mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired; preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## Latest continuation checkpoint — F45/F46 null-versus-zero presentation corrections complete (2026-12-21)
+
+F45 corrected Project Overview weighted progress rows/chart/earned-weight total; F46 corrected Gantt Module/Activity/Task progress and earned-weight columns/total. Both preserve unavailable nulls as N/A and keep numeric zero distinct. Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API 84/84, Project Progress Integrity 37/37, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182; 12/12 exact-head push workflows successful. Four associated PR workflows passed on the immediately preceding test commit.
+
+Continue full 71-method nested read/mutation response crosswalk, exact ordered schema-v7 field mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
