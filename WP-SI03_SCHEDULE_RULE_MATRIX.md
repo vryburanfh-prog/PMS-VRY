@@ -94,7 +94,7 @@ No application source code has been changed under WP-SI03 at this checkpoint.
 | ID | Finding | Status |
 |---|---|---|
 | SI03-G11 | Gantt tick labels may display the previous calendar date in positive UTC offsets because local-midnight dates are formatted as UTC ISO dates. | Confirmed source defect candidate |
-| SI03-G12 | Explicit duration overrides lack visible finite/nonnegative validation in the inspected Module/Activity/Task save paths. | Validation gap candidate; full writer trace required |
+| SI03-G12 | Explicit duration overrides lacked finite/nonnegative validation in Module/Activity/Task save paths; reversed date pairs could silently calculate as zero. | **Corrected at source level:** Module, Activity and Task save plus Gantt Quick Edit validate populated date values and start/finish ordering; explicit Module/Activity Baseline_Duration and Actual_Duration and Task Baseline_Duration must be finite and non-negative. Inclusive calendar-day derivation is unchanged. |
 | SI03-G13 | Project Overview, Portfolio and WBS print/export expose different schedule-date subsets and fallback semantics. | Audit in progress |
 
 These findings are source-observed only. No live spreadsheet values or browser behavior were tested; no code change has been made.
@@ -117,7 +117,7 @@ These findings are source-observed only. No live spreadsheet values or browser b
 
 | ID | Finding | Status |
 |---|---|---|
-| SI03-G15 | Import/restore validated WBS dates individually and durations for finiteness but not WBS date-pair order or nonnegative duration; decimal dependency lag was accepted by preflight but rejected by projection. | **Dependency lag parity corrected:** import/restore preflight now rejects non-integer and unsafe lag values. WBS date-pair ordering and negative duration validation remain open under G12/G15. |
+| SI03-G15 | Import/restore validated WBS dates individually and durations for finiteness but not WBS date-pair order or nonnegative duration; decimal dependency lag was accepted by preflight but rejected by projection. | **Corrected at source level:** shared import/restore preflight now rejects invalid date-pair ordering, negative duration values and non-integer/unsafe dependency lag values across Module, Activity, Task and Schedule_Dependencies. |
 ## 11. Project-level date semantics
 
 - Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. Project update accepts Contract_Start_Date, Contract_Completion_Date, Actual_Start_Date, Forecast_Completion_Date and Actual_Completion_Date independently.
@@ -277,3 +277,15 @@ Source trace confirms the consumers serve different purposes:
 - Regression CI at exact checkout `9970f06d23fdbc5cff195d1eb662b78e1e80eac9`: WBS Consumer Parity **114/114** (run 50562763927); WP-SI01 Consolidated **244/244** (run 50562763930).
 - No schema/header change or live record rewrite. Historical stored zero values cannot be retroactively distinguished from previously missing/invalid date pairs and are not rewritten.
 - G10 is corrected at source level and CI-verified. G09 precision is corrected but its business range remains open. G12–G13, G15 date/duration validation and G16–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 23. WBS date-pair and duration validation parity — G12/G15 (2026-12-20)
+
+- Module and Activity save paths validate Baseline and Actual date pairs. Task save validates Baseline, Forecast and Actual date pairs. Gantt Quick Edit applies the same date-value and pair-order validation before writing.
+- Any populated schedule date must be a real `YYYY-MM-DD` calendar date (or a valid Sheet Date object normalized in the configured script timezone). When both endpoints exist, Finish must be on or after Start.
+- Explicit Module/Activity Baseline_Duration and Actual_Duration, and Task Baseline_Duration, must be finite and non-negative. Decimal calendar-day duration values remain allowed; no arbitrary upper bound was introduced. Zero-duration records remain valid.
+- Derived inclusive calendar-day duration semantics remain unchanged. Missing endpoints continue to produce the existing derived duration fallback; invalid/reversed endpoints are now rejected rather than silently becoming zero.
+- Import/restore preflight now applies date-pair ordering and negative-duration checks for Module, Activity and Task, alongside whole-day dependency lag validation.
+- Regression CI at checkout `c3548fca5a3fb8a0e795b1ec55461c715c75b55b`: WBS Leaf **98/98** (50563026881), WBS Consumer Parity **116/116** (50563026873), WP-SI01 Consolidated **246/246** (50563026879).
+- These are source/mock tests only. No live import/restore, spreadsheet mutation, Apps Script runtime or browser acceptance was performed.
+- G12 and G15 date/duration/lag validation parity are corrected at source level and CI-verified. G09 business lag range, G13, G16–G17 remain open; WP-SI03 remains In Progress.
