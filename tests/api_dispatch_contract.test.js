@@ -10,6 +10,8 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
+const serverSource = code + '\\n' + security + '\\n' + database;
 const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
 
 function readAllowlist() {
