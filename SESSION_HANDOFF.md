@@ -2388,3 +2388,42 @@ All four conformance findings are resolved at source/mock level. F04 affected re
 ## 2026-12-20 — WP-SI06 closure confirmed / next-session handoff
 
 WP-SI06 is formally CLOSED at source-development level, with programme-owner approval. F01–F04 are implemented and source/mock regression-verified. Continue the modernization roadmap with the next approved work package, not by reopening SI06 absent new evidence. Keep all operational validation limitations explicitly OPEN: Apps Script runtime, browser/responsive/accessibility, live Sheets/Drive, identity/roles, live restore/recovery, trigger/email, live exports/report rendering and production/operator acceptance. PR #109 remains Draft/Open/Unmerged; preserve the single branch, zero-cost constraints, and no merge/deployment/live-data changes without separate approval.
+
+## WP-FIN01 Session Handoff — 2026-12-20
+
+**Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**PR:** #109 — Draft / Open / Unmerged  
+**Latest commit:** `9fd72049dab425fbed9cedcf5f1c341cbd46fcd1`  
+**Current work package:** WP-FIN01 — Financial Data Integrity & EVM Readiness  
+**State:** Programme owner approved WP-FIN01. Workstream A source audit is complete; Workstream B policy design is next.
+
+### Completed this session
+- Inspected active-branch schema-v5 physical fields and Project Register financial fields.
+- Traced Phase 10 financial/procurement storage adapters, alias normalization, compatibility checks, diagnostics, CRUD, permissions and recovery.
+- Traced portfolio/executive metrics, alert thresholds, scoped CSV exports, PMO snapshot metrics and existing Project_Baselines snapshot scope.
+- Added [WP-FIN01_SOURCE_TO_CONSUMER_AUDIT.md](WP-FIN01_SOURCE_TO_CONSUMER_AUDIT.md).
+- Recorded WP-FIN01 status and next steps in ROADMAP.md and DEVELOPMENT_STATUS.md.
+
+### Key findings to carry forward
+1. Current schema-v5 Financial_Monitoring has 12 legacy physical headers; Procurement_Logistics has 17. Canonical full-form fields are missing and current UI compatibility gates correctly block unsupported create/edit.
+2. Approved financial aliases are narrow; Payment_Status is not Financial_Status; Payment_Milestone is not a WBS/cost account; procurement quantity stages and manufacturing/logistics statuses must not be collapsed.
+3. Financial budget/actual totals are coerced to zero for missing/invalid values in several consumers.
+4. Financial totals are currency-blind despite Project-level Currency and no transaction currency on financial/procurement rows.
+5. Combined Procurement/Financial read endpoint requires both view permissions, unlike separate permission handling in portfolio/executive consumers and exports.
+6. Current baseline snapshots exclude Financial/Procurement; no time-phased PMB, dated actual-cost ledger, status-date EVM series or monetary PV/EV/AC exists.
+7. SI-D08 remains authoritative: committed cost comes only from Financial_Monitoring; procurement must not be substituted.
+
+### Next session / next work
+Proceed with Workstream B policy design and prepare explicit programme-owner decision recommendations covering:
+- Project Approved_Budget vs sum of Financial line budgets and Contract_Value distinction.
+- Control-account / work-package / WBS cost ownership, including shared/indirect cost treatment.
+- Single-currency-per-project constraint vs multi-currency/FX governance.
+- Commitment, incurred/accrued actual, invoice, payment, forecast and procurement receipt/acceptance definitions.
+- Actual-cost transaction granularity, provenance, posting periods and late postings.
+- Time-phased budget distribution, reporting-period granularity, status date and period close.
+- EV earning methods by work type; keep WBS physical progress separate from EV.
+- PMB approval/revision history and reproducible status-date results.
+- Forecast assumptions and explicit unavailable/not-calculable behavior.
+
+### Boundaries / residual risks
+No application code, schema-v5 headers, existing financial/procurement rows, historical records, live Google Sheets/Drive, deployment, merge, or paid service was changed or authorized. No CI run is claimed for the documentation-only audit. Apps Script runtime, live workbook headers/data, Google identity/roles, browser UX, exports, triggers/email, import/restore and production acceptance remain operational residual risks. Follow-on implementation requires separate approval after policy design.
