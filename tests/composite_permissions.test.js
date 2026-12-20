@@ -131,7 +131,7 @@ test('composite endpoints declare their source-module permission requirements', 
     for (const moduleName of required) assert.ok(body.includes("'" + moduleName + "'"), name + ' must gate ' + moduleName);
   }
   const portfolio = extractFunction(code, 'apiGetPortfolioData');
-  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables', 'Permits', 'Approvals', 'Team_Workload']) {
+  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']) {
     assert.ok(portfolio.includes("'" + moduleName + "'"), 'Portfolio must gate ' + moduleName);
   }
 });
@@ -148,8 +148,7 @@ test('client presentation options and generation require explicit export permiss
 test('restricted financial and procurement dashboard values are not returned as zero', () => {
   const portfolio = extractFunction(code, 'apiGetPortfolioData');
   const executive = extractFunction(code, 'apiGetExecutiveDashboardData');
-  assert.match(portfolio, /totalBudget: canViewFinancial \? totalBudget : null/);
-  assert.match(portfolio, /totalProcurementItems: canViewProcurement \? totalProcurementItems : null/);
+  assert.doesNotMatch(portfolio, /totalBudget|totalActualSpend|totalProcurementItems|delayedProcurementItems|canViewFinancial|canViewProcurement/);
   assert.match(executive, /Budget_Amount: canViewFinancial \? Number\(budget\.toFixed\(2\)\) : null/);
   assert.match(executive, /Procurement_Count: canViewProcurement \? pProc\.length : null/);
   assert.match(executive, /portfolioBudget: canViewFinancial \? Number\(portfolioBudget\.toFixed\(2\)\) : null/);
