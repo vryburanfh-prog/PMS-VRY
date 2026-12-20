@@ -84,7 +84,7 @@ function sourceFunction(source, name, globals) {
   if (typeof sandbox.validateTaskParentChain_ !== 'function') {
     sandbox.validateTaskParentChain_ = loadDatabaseDependency('validateTaskParentChain_');
   }
-  ['validateScheduleDateValue_', 'validateScheduleDatePair_', 'validateNonNegativeScheduleDuration_'].forEach(function(helper) {
+  ['validateScheduleDateValue_', 'validateScheduleDatePair_', 'validateNonNegativeScheduleDuration_', 'assertProgressPercentInput_'].forEach(function(helper) {
     if (typeof sandbox[helper] !== 'function') {
       new vm.Script(extractFunction(code, helper), { filename: helper + '.gs' }).runInContext(sandbox);
     }
