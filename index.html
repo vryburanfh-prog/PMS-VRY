@@ -6706,8 +6706,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       const isNumeric = typeof value === 'number' && Number.isFinite(value);
       let text = value === null || value === undefined ? '' : String(value);
       // CSV quoting does not neutralize spreadsheet formulas in untrusted text.
-      const formulaProbe = text.replace(/^[\\s\\u0000-\\u001F\\uFEFF]+/, '');
-      if (!isNumeric && /^[=+\\-@]/.test(formulaProbe)) text = "'" + text;
+      const formulaProbe = text.replace(/^[\s\u0000-\u001F\uFEFF]+/, '');
+      if (!isNumeric && /^[=+\-@]/.test(formulaProbe)) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
     }
 
