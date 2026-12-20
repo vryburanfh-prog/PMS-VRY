@@ -182,6 +182,23 @@ test('schema-v6 restore maps escalation scope and snapshot keys, and treats the 
   assert.equal(linkPlan.sourceSchemaVersion, 6);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V6_RESTORE_COMPATIBILITY'));
   assert.ok(result.report.warnings.some(x => x.code === 'LEGACY_PORTFOLIO_ESCALATION_UNLINKED'));
+
+  const legacyTarget = workbook('TARGET-V6-123456789012345678901234', { schemaVersion: 6 });
+  const legacyDestinationPlan = getPreflight(source, legacyTarget);
+  assert.equal(legacyDestinationPlan.report.canImport, true, JSON.stringify(legacyDestinationPlan.report.issues));
+  assert.equal(legacyDestinationPlan.plan.find(x => x.tab === 'Escalations').destinationLegacy, true);
+  assert.equal(legacyDestinationPlan.plan.find(x => x.tab === 'PMO_Snapshots').destinationLegacy, true);
+  assert.equal(legacyDestinationPlan.plan.find(x => x.tab === 'Escalation_Project_Links').dst, null);
+});
+
+test('schema-v6 restore creates or appends v7 ancillary headers only after a verified full backup', () => {
+  const restore = extractFunction(code, 'apiRestoreDatabaseFromGoogleSheet');
+  const backup = restore.indexOf("makeCopy('PMO_PRE_RESTORE_BACKUP_");
+  const migration = restore.indexOf("persistenceStage = 'DESTINATION_SCHEMA_MIGRATION'");
+  const insert = restore.indexOf('target.insertSheet(item.tab)');
+  const appendHeader = restore.indexOf('item.dst.insertColumnAfter(item.cols - 1)');
+  assert.ok(backup >= 0 && migration > backup && insert > migration && appendHeader > migration);
+  assert.match(restore, /backup could not be verified through Drive/);
 });
 
 test('restore preflight rejects mixed schema-v2 and schema-v4 source tabs', () => {
