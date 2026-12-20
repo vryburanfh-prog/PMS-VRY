@@ -2874,3 +2874,10 @@ Continue WP-SI07; do not declare package closure. Remaining priority is nested A
 Cross-Module Work's Activity source reads the canonical Activity sheet but omits `Baseline_Start_Date` / `Baseline_Finish_Date` and `Actual_Finish_Date` from its date fallback lists. Baseline-only Activity rows can lose their date window and avoid overdue/due-soon classification. The bounded recommendation is to add canonical baseline dates and actual finish as fallback candidates and add a focused regression. Owner disposition is pending; no source change has been made. See audit F36 / matrix B29.
 
 Continue WP-SI07 only; WP-SI08 and WP-FIN01 remain retired from the roadmap. Keep same branch, zero-cost, no merge/deploy, and defer live validation until WP-SI07 source closure.
+
+
+## SI07-F36 completion — 2026-12-21
+
+F36 is CLOSED at source level. Activity date mapping in `apiGetCrossModuleWorkData` prioritizes canonical `Baseline_Start_Date` / `Baseline_Finish_Date`, retains legacy aliases, and uses `Actual_Finish_Date` last. Two deterministic tests cover baseline-only windows, overdue/due-soon classification, actual-finish fallback and candidate order. Final focused API Dispatcher suite: 69/69 pass, 0 fail (run 50648060991). Latest exact source head `582b35710695dee46e73d3e8b5beea6ed3943605`: 15/15 push and 4/4 PR workflows success. A first test-only fixture regex issue was corrected before final verification.
+
+Next: continue remaining WP-SI07 API-family nested response/schema-field and conditional success/failure/transport reconciliation. Do not treat F36 as WP-SI07 closure. Same branch and PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
