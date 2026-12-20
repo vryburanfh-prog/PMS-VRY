@@ -1,0 +1,85 @@
+# WP-SI04 — Progress Measurement & Calculation Governance Audit
+
+**Status:** IN PROGRESS — kickoff and source-level governance review  
+**Kickoff / owner authorization:** 2026-12-20  
+**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
+**Only development branch:** pms-modernization/workspace-actions-and-compact-forms  
+**Predecessor:** WP-SI03 — CLOSED at source-level completion; operational validation remains an accepted residual risk.
+
+## 1. Purpose and boundary
+
+WP-SI04 is the fourth fixed work package in the approved Structural Integrity programme: **Progress Measurement & Calculation Governance**. Its gate is one authoritative calculation specification and cross-consumer parity evidence.
+
+WP-SI03 implemented the approved seven-field progress-measurement/schema-v3 increment and completed the initial source-level consumer corrections. WP-SI04 must not blindly repeat that implementation. It will independently verify that the implemented calculation contracts are complete, internally coherent, correctly applied across all consumers, and adequately governed for changes, exceptions and unavailable data.
+
+This package is an assurance and reconciliation workstream first. No source behavior or schema change is implied by kickoff. Any defect must be demonstrated against the source, its consumers and deterministic tests before a narrowly scoped correction is proposed.
+
+## 2. Binding calculation principles
+
+- Keep execution measurement method separate from roll-up weight basis.
+- Quantity-based physical progress is preferred for countable work; target must be positive, actual non-negative, units consistent, and actual quantity cannot silently exceed approved target.
+- Binary milestone measurement is Task-only and earns 100% only with approved evidence.
+- Evidence-based manual percentage is a controlled exception; parent progress remains derived.
+- LOE remains reserved/disabled until time-phased earning and calendar rules exist.
+- Activity is a progress-owning execution leaf only when it has no active Tasks; Task-bearing Activity progress is derived from Tasks.
+- Preserve direct Module-to-Task compatibility.
+- Planned progress, physical actual progress, schedule variance and EVM measures are distinct.
+- Do not label aggregate financial monitoring as EVM. PV/EV/AC, SV/SPI, CV/CPI and EAC remain unavailable unless a suitable time-phased WBS-linked baseline and actual-cost model exists.
+- Use the same authoritative server-side calculation and provenance across UI, WBS, Gantt, Overview, Portfolio, Progress Log, Client Presentation, weekly reports, PMO snapshots and exports.
+- Preserve legacy Progress_Method behavior for records with blank new measurement fields; do not silently reinterpret historical rows.
+- Keep baseline/method/weight revisions auditable; uncertain partial failures must not invite blind retries.
+
+## 3. WP-SI04 audit workstreams
+
+| ID | Workstream | Required evidence |
+|---|---|---|
+| SI04-01 | Calculation source-of-truth map | Every persisted input, derived value, helper, writer, reader and consumer mapped; identify duplicate or divergent calculation paths. |
+| SI04-02 | Measurement-method contract | Legacy, quantity, manual percentage, binary milestone and disabled LOE behavior; entity-level eligibility, validation, evidence and blank/default behavior. |
+| SI04-03 | Roll-up and weighting mathematics | Module/Activity/Task/Project denominators, zero/missing weights, manual 100% allocations, direct Module-to-Task compatibility, empty scope, archived/orphan/cross-project records and rounding. |
+| SI04-04 | Planned vs actual/status-date semantics | Planned progress, physical actual, status date, report-period snapshots, actual/forecast/baseline distinctions and unavailable states. |
+| SI04-05 | Cross-consumer parity | Project Overview, WBS, Gantt, Progress Log, Client Presentation, Portfolio, Executive Dashboard, Weekly Reports, PMO snapshots, print/export and APIs use compatible definitions and labels. |
+| SI04-06 | Baseline/change governance | Policy/weight/method/target changes, approval boundaries, baseline revisions, audit events, rollback/partial-failure/uncertain-state handling. |
+| SI04-07 | Financial/EVM capability boundary | Verify that no report or UI mislabels budget, actual spend, commitments or forecast as PV/EV/AC or EVM indices. |
+| SI04-08 | Deterministic verification and exit | Add/fix source/mock tests only for demonstrated gaps; run relevant free CI suites; record exact commit SHAs, limitations and residual risks. |
+
+## 4. Initial source-level observations (not yet a final finding)
+
+- ProgressMeasurement.gs provides pure helpers for measurement validation, effective execution progress, roll-up basis validation, weight validation, schema-v2-to-v3 row mapping and project summary calculations.
+- The helper explicitly rejects LOE as not enabled; binary milestone measurement is restricted to Tasks; quantity measurement validates positive target, non-negative actual, unit and actual-not-over-target.
+- Legacy records with blank Progress_Measurement_Method are routed through compatibility behavior, including the existing Task effective-progress helper.
+- Project roll-up basis supports legacy compatibility, technical WBS weight and manual WBS weight.
+- The approved schema-v3 increment adds fields to Projects, Activity, Task and Progress_Updates; the authoritative schema/restore compatibility contract remains in the WP-SI03 records.
+- Existing reports and snapshots have different meanings. Weekly Reports and PMO snapshots must not be treated as current WBS state or EVM baselines.
+- These are kickoff observations only. Full call-graph, edge-case and consumer verification is still required; no new CI run is claimed by this kickoff document.
+
+## 5. Required outputs
+
+1. WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md
+2. WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md
+3. WP-SI04_CONSUMER_PARITY_AUDIT.md
+4. WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md
+5. WP-SI04_EXIT_GATE_AUDIT.md
+6. Updated ROADMAP.md and DEVELOPMENT_STATUS.md.
+
+These are evidence artifacts. No new schema, field, hierarchy level, EVM engine, dashboard, report or paid dependency is authorized by this package kickoff.
+
+## 6. Acceptance / exit gate
+
+WP-SI04 may close only when:
+- One authoritative calculation specification maps persisted inputs to derived results at each hierarchy level.
+- Every affected consumer is traced to the authoritative calculation or an explicitly documented historical snapshot contract.
+- Legacy and schema-v3 records have deterministic, non-destructive compatibility behavior.
+- Weight denominators, zero/missing values, empty parents, archived/orphan records, rounding and unavailable states are explicitly specified and tested.
+- Baseline and progress-policy change paths preserve approval, audit, rollback and uncertain-state protections.
+- No EVM claim exceeds available PV/EV/AC source capability.
+- Relevant zero-cost source/mock CI suites pass at exact recorded commits.
+- Operational acceptance limitations remain separately disclosed; static/mock tests are not described as runtime acceptance.
+
+## 7. Operating controls
+
+- Continue only on pms-modernization/workspace-actions-and-compact-forms; do not create a parallel branch.
+- Zero-cost tools only.
+- No merge to main, deployment, live Google Sheets/Drive mutation, account/role changes, live trigger/email execution, destructive tests or paid services.
+- Do not modify historical records or silently normalize weights.
+- Do not add schema fields or change business semantics without a complete impact analysis and separate explicit approval.
+- WP-SI03's accepted operational residual risks remain open and are not inherited as completed acceptance evidence for WP-SI04.
