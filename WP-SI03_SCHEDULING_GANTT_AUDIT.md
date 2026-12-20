@@ -413,3 +413,13 @@ Source review confirms that Schedule_Dependencies is used for authoritative rela
 - Regression CI at tested checkout `c3548fca5a3fb8a0e795b1ec55461c715c75b55b`: WBS Leaf **98/98** (50563026881), WBS Consumer Parity **116/116** (50563026873), WP-SI01 Consolidated **246/246** (50563026879).
 - No live workbook preflight/restore was executed. No live rows, historical values, schema headers or IDs were changed.
 - **Disposition:** G12 and G15 validation parity corrected at source level and CI-verified. G09 business lag range, G13, G16–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 8.22 Project forecast and actual-date reporting — G13/G16/G17 (2026-12-20)
+
+- **G13:** hierarchical WBS print/export now includes baseline, forecast and actual start/finish for Tasks, and baseline/actual start/finish for Module/Activity. Project Overview and Client Presentation expose Project actual dates. Portfolio remains milestone-focused; its late-milestone KPI uses the milestone forecast field rather than pretending to be a full WBS schedule view.
+- **G16:** Project creation no longer defaults blank Forecast_Completion_Date to Contract_Completion_Date. A contract date is not silently asserted as the current forecast. Existing Projects are not bulk-rewritten.
+- **G17:** Project Overview API/visible summary, Client Presentation fact packet and Project WBS summary now include Project Actual_Start_Date and Actual_Completion_Date.
+- Regression CI at checkout `51a15f72ba480400e06bed2eec00aadf76a26a0e`: WBS Consumer Parity **118/118** (50563268879); WP-SI01 Consolidated **248/248** (50563268887).
+- No schema/header change, live row rewrite, Apps Script runtime/browser/identity acceptance, deployment or merge.
+- G13/G16/G17 are corrected at source/UI level and CI-verified. G09 practical business lag range remains the only unresolved item in the numbered G01–G17 schedule-rule register; WP-SI03 still requires a final policy reconciliation and formal exit gate.
