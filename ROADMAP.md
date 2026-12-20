@@ -1715,3 +1715,14 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - G01–G17 are now corrected/resolved at source/UI or documented rule-contract level except the unapproved practical maximum/minimum range for whole-day dependency lag/lead (G09). G11 remains corrected from the earlier timezone tick fix.
 - No live Sheet/Drive, Apps Script runtime/browser/identity acceptance, deployment, merge, paid service or destructive test.
 - Next: document the remaining G09 lag/lead range decision (preserve signed whole-day values without arbitrary cap unless a business rule is approved), complete the baseline/policy failure reconciliation audit, and prepare the WP-SI03 formal exit gate. WP-SI04 remains blocked until that gate is passed.
+
+
+## WP-SI03 source-level exit-gate checkpoint — 2026-12-20
+
+- All numbered schedule rules G01–G17 have been corrected/resolved at source level or by an explicit rule/capability contract. G01–G03 forecast independence/UI parity; G04–G07 duration/calendar, consumer precedence and CPM boundary; G08/G14 timezone; G09 signed whole-day lag/lead with no arbitrary cap; G10 nullable variance; G11 Gantt tick labels; G12/G15 date/duration/import parity; G13 WBS export parity; G16/G17 Project forecast and actual dates.
+- Progress-measurement schema/API and SI03-G28–G43 consumer parity are implemented at source level.
+- Policy/weight baseline failure paths were audited: approval-before-write; policy rollback on roll-up failure; distinct rollback/audit failures; uncertain baseline capture reporting; baseline insert/audit partial-failure breadcrumbs; manual-weight staging; no automatic retries; UI DO NOT RETRY warnings.
+- Final regression evidence: WBS Leaf **101/101** (run 50563550686); WBS Consumer Parity **122/122** (run 50563555137); WP-SI01 Consolidated **252/252** (run 50563555105). Source/mock tests only.
+- Formal source-level exit audit created: `WP-SI03_EXIT_GATE_AUDIT.md`.
+- **Disposition:** source-level criteria met; WP-SI03 remains **In Progress — Formal Closure Pending Owner Sign-Off** because Apps Script runtime, browser, live Sheets/Drive, identity/role and operational acceptance were not performed. The programme owner must explicitly accept these residual limitations or schedule the authorized operational acceptance stage.
+- No deployment, merge, paid service, live data mutation or destructive test. WP-SI04 remains blocked.
