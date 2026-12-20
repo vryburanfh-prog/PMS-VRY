@@ -98,3 +98,57 @@ Before closing any finding, add tests for:
 ## Owner decision requested
 
 Approve or revise the recommended dispositions for F09–F13, especially the portfolio-level Option B model for F13. No F09–F13 source/schema changes will be made until the owner disposition is recorded.
+
+
+## Source-baseline verification (2026-12-20)
+
+The following points were verified directly against the current branch source at `0b2bc53ae089d45c7e395ffe6e80dfeb90e6e900`. This is a source inspection, not a runtime reproduction.
+
+### F09 — Confirmed response-contract gap
+
+- `apiDeleteProjectControlRecord` deletes the row, writes an audit record, and returns only `{ success: true }`; it does not return the deleted record identity or a typed terminal status.
+- `apiDeleteTeamWorkloadAssignment` follows the same generic-success response pattern.
+- Both implementations perform a pre-delete lookup and then delete by the previously read row index without a shared mutation lock. The response cannot prove which exact identity was removed to the caller.
+- Recommendation remains: use typed, identity-bound outcomes and require the UI to verify the returned identity before removing the row locally. Include failure/unknown states rather than treating any truthy success as sufficient.
+
+### F10 — Confirmed inconsistent mutation boundaries
+
+- `apiSaveProjectControlRecord` performs lookup, ID generation, validation, update/insert and audit without a common lock.
+- `apiDeleteProjectControlRecord` is likewise not serialized.
+- `apiSaveTeamWorkloadAssignment` and `apiDeleteTeamWorkloadAssignment` also lack a common lock around lookup/validation/write/audit.
+- The Task/WBS domain already has a dedicated `withWbsExecutionMutationLock_` pattern. The F10 implementation should reuse the repository's lock conventions where possible, but must not blindly nest a non-reentrant lock. A shared wrapper or explicitly locked internal functions should make lock ownership clear.
+- Capacity rules must be checked inside the critical section against fresh rows. Existing workload validation alone cannot prevent two concurrent requests from both passing a stale capacity check.
+
+### F11 — Existing partial idempotency needs hardening, not replacement by assumption
+
+- `apiCapturePmoSnapshot` already accepts `Idempotency_Key` and derives `Snapshot_ID = 'SNP-REQ-' + sanitizedKey`.
+- It performs a lookup before append but does not serialize lookup/reservation/append/audit.
+- Sanitization can collapse distinct raw keys into the same derived ID; the stored row does not retain the original request key or a scope fingerprint.
+- The current rollback searches by generated Snapshot_ID and can delete matching rows; the new design must prove it only compensates the row created by the current operation.
+- Recommendation refined: retain compatibility with existing `Snapshot_ID` rows and legacy `Idempotency_Key` clients; introduce a dedicated `Request_Key` column for exact raw-key identity (bounded and validated), a scope fingerprint, and lock-protected same-key reservation/append. Do not silently reinterpret historical IDs.
+
+### F12 — Confirmed escalation upsert race and scope defect
+
+- `apiUpsertEscalationItem` reads the escalation row, validates its Project scope, generates a time/random ID for new records, then appends or updates without a lock.
+- Its failure compensation restores an update or searches/deletes by the generated ID. Under concurrent writes, the read/validate/write/rollback sequence is not protected as one operation.
+- The same function currently stores portfolio scope as the literal `Project_ID: 'PORTFOLIO'`; the reader treats blank Project_ID as global-viewer-only and filters nonblank values through visible Project IDs. This is an inconsistent scope representation that F13 must normalize deliberately.
+- Recommendation remains: lock the complete upsert and re-read the record under lock; validate the explicit scope and preserve the stable identity for updates.
+
+### F13 — Confirmed portfolio-capacity misclassification
+
+- The resource-capacity alert builder creates a comma-separated project list in `projectId` when one employee exceeds the allocation threshold across several projects.
+- `apiGetEscalationsData` then converts that value to one Project by taking only the first comma-separated segment. The resulting candidate can be presented as a Project-level escalation even though the underlying condition spans a portfolio set.
+- The existing escalation schema has only one `Project_ID` and no scope discriminator or normalized project links.
+- Recommendation remains Option B: explicit `Scope_Type`, blank Project_ID for portfolio records, and a normalized child link table. The reader, writer, permissions, filters, UI and resource-capacity candidate projection must all be changed together; a schema-only change would not solve the defect.
+
+## Implementation sequencing recommendation
+
+If the owner approves the package, implement in this order:
+
+1. F09 shared typed delete result contract and identity verification, with tests for each migrated delete API.
+2. F10 lock ownership helper and Project Controls / Team Workload serialized mutations.
+3. F11 snapshot request-key schema migration and append-once workflow, retaining legacy compatibility.
+4. F12 escalation upsert serialization and scope validation using the existing single-project model.
+5. F13 portfolio scope schema and end-to-end reader/writer/UI/resource-capacity integration.
+
+F12 precedes F13 so the upsert workflow is safe before its scope model is expanded. F13 must include schema versioning, import preflight, backup/restore, Start Fresh and permission regression coverage. No production/live-sheet migration is included in this source-only scope.
