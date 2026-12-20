@@ -8177,11 +8177,32 @@ function apiGetEscalationsData(activeProjectId) {
     }
   });
 
-  var escalations = readPhase18RowsSafe_().filter(function(row) {
-    var rPid = String(row.Project_ID || '').trim();
-    if (!rPid) return ctx.isGlobalViewer;
-    return visibleIds.has(rPid);
-  }).reverse();
+  var portfolioAuthority = ['Administrator', 'Project Director'].indexOf(normalizeRoleName_(ctx.role)) !== -1;
+  var linksByEscalation = {};
+  readPhase18LinksSafe_().forEach(function(link) {
+    var key = String(link.Escalation_ID || '').trim();
+    if (!key) return;
+    if (!linksByEscalation[key]) linksByEscalation[key] = [];
+    linksByEscalation[key].push(String(link.Project_ID || '').trim());
+  });
+  var escalations = readPhase18RowsSafe_().map(function(row) {
+    var copy = Object.assign({}, row);
+    var scope = String(copy.Scope_Type || (String(copy.Project_ID || '').trim() === 'PORTFOLIO' ? 'PORTFOLIO' : 'PROJECT')).toUpperCase();
+    copy.Scope_Type = scope;
+    if (scope === 'PORTFOLIO') {
+      var allLinks = linksByEscalation[String(copy.Escalation_ID || '').trim()] || [];
+      var visibleLinks = allLinks.filter(function(projectId) { return visibleIds.has(projectId); });
+      if (!portfolioAuthority && !visibleLinks.length) return null;
+      copy.Linked_Project_IDs = portfolioAuthority ? allLinks : visibleLinks;
+      copy.Linked_Project_Count = allLinks.length;
+      return copy;
+    }
+    var rPid = String(copy.Project_ID || '').trim();
+    if (!rPid || !visibleIds.has(rPid)) return null;
+    copy.Linked_Project_IDs = [];
+    copy.Linked_Project_Count = 0;
+    return copy;
+  }).filter(Boolean).reverse();
 
   // Build candidate exceptions from live alerts & schedule risk
   var candidates = [];
@@ -8190,7 +8211,9 @@ function apiGetEscalationsData(activeProjectId) {
     (aRes.alerts || []).forEach(function(a) {
       if (a.severity === 'HIGH' || a.severity === 'MEDIUM') {
         candidates.push({
-          projectId: String(a.projectId || pid || '').split(',')[0].trim(),
+          projectId: String(a.projectId || pid || '').trim(),
+          projectIds: Array.isArray(a.projectIds) ? a.projectIds.slice() : (String(a.projectId || pid || '').trim() ? [String(a.projectId || pid || '').trim()] : []),
+          scopeType: Array.isArray(a.projectIds) && a.projectIds.length > 1 ? 'PORTFOLIO' : 'PROJECT',
           sourceType: a.category.toUpperCase().indexOf('BUDGET') !== -1 ? 'BUDGET' : 'RESOURCE',
           severity: a.severity === 'HIGH' ? 'CRITICAL' : 'MEDIUM',
           title: a.title,
