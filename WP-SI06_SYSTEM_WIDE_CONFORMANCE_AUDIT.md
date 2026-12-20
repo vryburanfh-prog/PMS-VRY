@@ -301,7 +301,7 @@ All listed runs are free GitHub Actions source/mock checks. These results do not
 
 **Proposed bounded correction:** Add `deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable` to the API `summary` object and add a regression asserting the helper-derived value is included in the response contract. Do not change delivery-state classification, schema headers, procurement data, or historical rows.
 
-**Disposition:** Owner approved the bounded correction on 2026-12-20. `Code.gs` now includes `deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable` in the API `summary`. `tests/phase10_schema_adapter.test.js` now asserts that the API response contract exposes the helper-derived flag. No delivery classification, schema header, procurement data or historical row was changed. Focused CI validation is pending.
+**Disposition:** Owner approved the bounded correction on 2026-12-20. `Code.gs` now includes `deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable` in the API `summary`. `tests/phase10_schema_adapter.test.js` now asserts that the API response contract exposes the helper-derived flag. No delivery classification, schema header, procurement data or historical row was changed. Focused CI validation passed.
 
 ### 13.1 Procurement and financial legacy-schema handling — conformant with accepted limitation
 
@@ -367,17 +367,39 @@ The source and existing regression evidence remain aligned with the approved **P
 | SI06-F01 — private dispatcher allowlist parity | High | **Implemented and source/mock regression-verified** | Five methods added; operation-level authorization retained; dedicated dispatcher test and workflow passed. |
 | SI06-F02 — stale schema-v2 / 421-field restore disclosure | Medium | **Implemented and source/mock regression-verified** | UI now states schema-v5 / 435 ordered headers; dependent stale assertion updated; WP-SI02 rerun passed. |
 | SI06-F03 — blank-template action appears enabled while server gate is false | Medium | **Implemented and source/mock regression-verified** | UI control visibly disabled with reason; server readiness flag and Administrator guard remain unchanged; schema regression passed. |
-| SI06-F04 — procurement delivery-status availability omitted from API summary | Low | **Implemented; source/mock regression added; CI pending** | One response property propagated from the existing helper; regression asserts API contract. No schema/data change. |
+| SI06-F04 — procurement delivery-status availability omitted from API summary | Low | **Implemented and source/mock regression-verified** | One response property propagated from the existing helper; regression asserts API contract. No schema/data change. |
 
 ### 16.1 Cross-domain source-level position
 
 - UI/API authorization and dispatcher parity: corrected and regression-verified for the five identified methods.
 - Database schema/restore compatibility: schema-v5 disclosure corrected; explicit v2/v3/v4 additive source mapping and fail-closed header validation documented; restore remains sequential/non-atomic.
 - Template readiness: server gate preserved; unavailable UI state corrected.
-- Procurement/Financial: approved aliases, conflict diagnostics, fail-closed writes and legacy read-only behavior are documented; SI06-F04 response propagation is implemented with a focused regression, pending CI confirmation.
+- Procurement/Financial: approved aliases, conflict diagnostics, fail-closed writes and legacy read-only behavior are documented; SI06-F04 response propagation is implemented with a focused regression, source/mock regression-verified.
 - Reporting/export/Portfolio/Executive Dashboard/PMO: existing source/mock package evidence cross-checked; no additional defect confirmed in this pass.
 - WBS hierarchy/scheduling/dependencies/archive/reparent/delete/recovery: existing source/mock package evidence cross-checked; no additional defect confirmed in this pass.
 
 ### 16.2 Exit recommendation
 
-The four owner-approved corrections are implemented at source level. SI06-F04 adds one API summary property and a regression assertion, with no schema or data impact. Confirm the focused and affected CI runs, then perform a final SI06 exit review. Do not claim runtime/browser/live database/identity/trigger/email/production acceptance. Those limitations remain residual risks and require a separately authorized operational acceptance stage.
+The four owner-approved corrections are implemented at source level. SI06-F04 adds one API summary property and a regression assertion, with no schema or data impact. Confirm the focused and affected CI runs, then seek owner approval for source-level closure after the final exit review. Do not claim runtime/browser/live database/identity/trigger/email/production acceptance. Those limitations remain residual risks and require a separately authorized operational acceptance stage.
+
+
+## 17. Final source-level exit review — 2026-12-20
+
+### 17.1 Finding closure
+
+- SI06-F01 (High): private dispatcher allowlist parity — implemented; operation-level authorization retained; dedicated dispatcher regression passed (run `50582501639`).
+- SI06-F02 (Medium): stale schema-v2 / 421-field disclosure — corrected to schema-v5 / 435 ordered headers; dependent source-integrity regression passed (run `50582583123`).
+- SI06-F03 (Medium): blank-template action state — visibly disabled with reason; server-side readiness gate remains false; related schema regression passed (run `50582441250`).
+- SI06-F04 (Low): procurement delivery-status availability propagation — implemented and regression-verified; Database Schema Regression 49/49 (run `50584387208`), WP-SI01 Consolidated Source Regression passed (run `50584387231`), Progress Log Lifecycle Governance Regression passed (run `50584387200`).
+
+### 17.2 Exit assessment
+
+All four findings are resolved at source/mock level. The scoped reporting/export, portfolio/PMO, WBS hierarchy, schedule/dependency, permission, restore compatibility and mutation-recovery reviews found no additional confirmed defect in the audited paths. This is a bounded source-level conformance result, not certification that the entire live application is operationally accepted.
+
+### 17.3 Residual operational acceptance risks
+
+The following remain explicitly unverified and must be carried into a separately authorized operational acceptance stage: Apps Script runtime behavior; browser and responsive/assistive-tech UX; live Google Sheets/Drive schemas and data; Google identity, roles and permissions; live import/restore and recovery; trigger/email execution; exports and rendered reports in the live app; production deployment and operator acceptance. Script locks do not provide multi-tab transactions and do not serialize manual spreadsheet edits.
+
+### 17.4 Recommendation
+
+**Recommend WP-SI06 closure at source-development level only**, with all residual risks in Section 17.3 retained as open operational acceptance items. Do not merge PR #109, deploy, modify live Sheets/Drive, or claim production readiness as part of this closure. Formal package closure remains subject to the programme owner's explicit approval.
