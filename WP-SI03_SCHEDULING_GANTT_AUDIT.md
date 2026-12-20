@@ -382,3 +382,15 @@ These corrections preserve stored raw values and change only read/report project
 Source review confirms that Schedule_Dependencies is used for authoritative relationship storage, predecessor validation, cycle detection, integrity diagnostics and Gantt display. No CPM forward/backward pass, total-float calculation, calculated critical path, dependency-driven date propagation or automatic successor rescheduling is implemented. Task `Is_Critical` is manually editable and rendered as a CP badge; it is not computed from the dependency network.
 
 **Disposition:** retain the existing dependency and manual critical-designation behavior. Product/report language must describe dependency-linked schedule monitoring with manually designated critical Tasks, not CPM or calculated critical path. No source/schema behavior changed. G07 is resolved by explicit capability boundary; G08–G10 and G12–G17 remain open.
+
+
+## 8.19 Timezone-stable date-only handling — G08/G14 (2026-12-20)
+
+- Replaced Schedule Risk's generic date-only `new Date(string)` plus local normalization with strict calendar-date parsing. Valid `YYYY-MM-DD` strings are round-trip validated and represented as UTC-midnight calendar-day values; impossible dates are rejected.
+- Sheet Date objects and timestamp-like values are normalized using `Session.getScriptTimeZone()`.
+- Schedule Risk's current date and lookahead cutoff now use the configured Apps Script timezone and UTC-day arithmetic.
+- Project Overview reporting-week current date now uses the configured Apps Script timezone, aligning it with Portfolio and Schedule Risk. The existing script manifest timezone is Asia/Hong_Kong; the code now follows the configured setting rather than hard-coding a second timezone.
+- Gantt's date-only axis parser continues to construct local calendar dates for browser rendering, with tick labels using local components (G11 fix). It does not persist browser-local timestamp values.
+- Regression tests cover strict leap-day validity, invalid date rejection, positive UTC+8 midnight normalization, and configured-timezone use. WBS Consumer Parity run `50562408749`: **111/111 passed**; WP-SI01 Consolidated run `50562408829`: **241/241 passed**; exact checkout `01425690b7487e9f37d352ab9cde824d6b45b8f1`.
+- No schema, stored date, live spreadsheet, deployment or runtime/browser behavior was changed or tested.
+- **Disposition:** G08/G14 corrected at source level and CI-verified. G09–G10 and G12–G13, G15–G17 remain open. WP-SI03 remains In Progress.
