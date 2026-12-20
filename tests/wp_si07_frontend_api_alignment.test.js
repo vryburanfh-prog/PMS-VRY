@@ -290,7 +290,7 @@ test('F37: Project Overview formats unavailable progress as N/A while preserving
   const valueParser = extractFunction(html, 'portfolioProgressValue_');
   assert.match(valueParser, /value === null \|\| value === undefined \|\| value === ''\) return null/);
   assert.match(valueParser, /Number\.isFinite\(numeric\) \? numeric : null/);
-  assert.match(formatter, /numeric === null \? 'N\\/A' : numeric\.toFixed\(1\) \+ '%'/);
+  assert.ok(formatter.includes("numeric === null ? 'N/A' : numeric.toFixed(1) + '%'"));
   const renderer = extractFunction(html, 'renderProjectOverview_');
   assert.match(renderer, /formatProjectProgress_\(r\.Actual_Progress\)/);
   assert.match(renderer, /\$\{formatProjectProgress_\(r\.Earned_Weight\)\} \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
