@@ -1636,3 +1636,18 @@ No mismatch requiring application source change was found. Added a focused sourc
 ### CI evidence
 
 Exact tested head `f28950d8c5938433a4221f50bee24c519c5bbf25`: API Dispatcher Contract 50655646348 **89/89**; Progress Log Lifecycle 50655646344 **22/22**; Weekly Report Mutation Recovery 50655652145 **11/11**. All successful. B41 source-level closure only.
+
+
+## SI07-F50 — Project Controls Registry internal metadata minimization (2026-12-21)
+
+### Finding
+
+`Database.gs:getTableRecords_` attaches `_rowIndex` to every record for server-side row operations. `apiGetProjectControlRegistry` returned its raw records to the client without removing that internal field. The current frontend contains no `_rowIndex` consumer; registry edits/deletes are performed by stable record identifiers.
+
+### Correction
+
+The API now clones each project-scoped record and deletes `_rowIndex` before returning the `records` array. No row operation, ID, permission, UI behavior or database schema changed. Added a focused regression.
+
+### CI evidence
+
+Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90; Database Schema 48/48; WP-SI02 181/181; WBS Consumer Parity 141/141; WP-SI01 306/306; Progress Measurement 12/12; Project Controls Registry Recovery 9/9; Import Preflight 24/24; all 15/15 triggered push workflows succeeded. F50 source-level closure only.
