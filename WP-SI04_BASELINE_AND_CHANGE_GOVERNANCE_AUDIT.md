@@ -79,8 +79,14 @@ Implemented on the active branch:
 
 New baseline snapshots store project-level schedule baseline/planned dates. Existing snapshots without this field cause a one-time refresh revision on the next approved weighted recalculation because their project-schedule baseline state cannot be proven from the older snapshot.
 
-Implementation commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e; d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. Exact-head CI pending.
+Implementation commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e; d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. Exact-head CI passed on the initial SI04-F13 test set; expanded edge-case CI is recorded below.
 
+
+## SI04-F13 final source review and expanded regression — 2026-12-20
+
+The final source review confirms that `DB_CONFIG.TABS.ACTIVITIES` maps to the `Task` sheet and `SUB_WBS` maps to the `Activity` sheet; the comparison therefore covers the approved Project → Module → Activity → Task hierarchy. `apiCreateProjectBaselineLocked_` snapshots exactly the Project's Module, Activity and Task rows plus active `Schedule_Dependencies`; it does not snapshot separate financial, risk, change, resource or procurement collections, so those are not part of this progress/schedule baseline comparison contract.
+
+The normalizer compares complete WBS row records after excluding operational actual/progress/status/timestamp/audit fields and free-text notes/comments/remarks. It retains identity, parent links, weights, target quantities, measurement methods, dates/durations and other structured planning fields. Dependency comparison is limited to active dependency rows. New tests additionally cover measurement method/target changes, roll-up basis changes, row-order invariance and malformed latest snapshots (fail-closed).
 
 ## SI04-F13 exact-head verification — 2026-12-20
 
