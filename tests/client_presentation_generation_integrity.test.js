@@ -71,6 +71,7 @@ test('Public deck reader validates headers and still requires explicit PUBLISHED
 test('Client Presentation preserves unavailable progress instead of substituting stored WBS percentages', () => {
   const body = extractFunction(code, 'apiGenerateClientPresentation');
   assert.match(body, /Progress_Data_Quality: progressSummary\.available/);
+  assert.match(body, /Progress_Unavailable_Reason: progressSummary\.available/);
   assert.match(body, /actualPct: progressSummary\.available && progressSummary\.modules/);
   assert.match(body, /plannedPct: progressSummary\.available && progressSummary\.modules/);
   assert.match(body, /Effective_Actual_Progress: summary \? summary\.actual : null/);
