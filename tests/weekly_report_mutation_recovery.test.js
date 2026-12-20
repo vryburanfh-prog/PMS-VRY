@@ -31,7 +31,7 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(name, globals) {
-  const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }) }, globals || {});
+  const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }), normalizeWeeklyReportRecord_: record => Object.assign({}, record || {}, { Report_Status: String(record && record.Report_Status || 'Submitted') }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
@@ -207,7 +207,7 @@ test('Voiding requires a reason and retains the record with actor, timestamp and
   assert.equal(audit[1], 'VOID_WEEKLY_REPORT');
 });
 
-test('Approved and already-voided Weekly Reports cannot be voided again', () => {
+test('Draft and already-voided Weekly Reports cannot be voided again', () => {
   for (const state of ['Draft', 'Voided']) {
     const voidReport = loadFunction('apiVoidWeeklyReportLocked_', {
       DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
