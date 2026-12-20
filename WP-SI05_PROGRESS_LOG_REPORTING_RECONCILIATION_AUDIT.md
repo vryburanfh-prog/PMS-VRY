@@ -604,3 +604,21 @@ The schema v5 provenance control is now carried through all reviewed consumers:
 - WP-SI03 Progress Measurement Contract: success, run 50579771247.
 
 These remain Node/source/mock tests. Live spreadsheet migration, Apps Script runtime/browser, live Sheets/Drive, identity/role and production acceptance remain excluded. PR #109 remains draft/open/unmerged.
+
+
+### Final source-completion verification — latest branch head
+
+**Source/test head:** e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17
+
+After the final UI guard (the unclassified legacy option is available only while editing an existing legacy report) and server-timestamp anti-spoof regression were added, the following exact-head/affected source suites passed:
+- Weekly Report Contract: success, run 50580196458.
+- WP-SI01 Consolidated Source Regression: success, run 50580196362.
+- WP-SI02 Source Integrity Regression: success, run 50580196192.
+- Project Progress and Client Presentation Security: success, run 50580166010.
+- Database Import Preflight and Recovery: success, run 50580166053.
+- Database Schema v5: success, run 50579771194.
+- WP-SI03 Progress Measurement Contract: success, run 50579771247.
+- Weekly Report Mutation Recovery: success, run 50579771145.
+- Executive WBS-vs-history parity test: included in WP-SI01 run 50580008054 and latest WP-SI01 run 50580196362; both successful.
+
+**WP-SI05 source status:** all identified source-level findings F01–F15 have either been resolved/verified or explicitly retained as policy/operational boundaries. F13 duplicate handling remains non-blocking by design: duplicate submissions are allowed, with immutable submission chronology and stable Report_ID tie-break; no duplicate hard-block was approved. The work package is ready for owner review of source-level closure, with operational validation limitations retained as residual risks.
