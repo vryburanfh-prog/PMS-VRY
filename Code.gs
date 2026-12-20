@@ -8234,7 +8234,8 @@ var PHASE19_HEADERS_ = [
   'Open_Escalations',
   'Overdue_Items',
   'High_Alerts',
-  'Notes'
+  'Notes',
+  'Request_Key'
 ];
 
 
@@ -8255,6 +8256,14 @@ function ensurePhase19Sheet_() {
   }
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+    return sheet;
+  }
+  var actual = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(h) { return String(h || '').trim(); });
+  var legacy = PHASE19_HEADERS_.slice(0, PHASE19_HEADERS_.length - 1);
+  if (JSON.stringify(actual) === JSON.stringify(legacy)) {
+    sheet.insertColumnAfter(actual.length);
+    sheet.getRange(1, actual.length + 1).setValue('Request_Key');
+    actual.push('Request_Key');
   }
   assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, tabName);
   return sheet;
@@ -8422,6 +8431,12 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
  */
 
 function apiCapturePmoSnapshot(payload, activeProjectId) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiCapturePmoSnapshotLocked_(payload, activeProjectId);
+  });
+}
+
+function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
   assertPrivilegedManagementRole_(targetPid || null);
@@ -8434,15 +8449,28 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
   assertAncillarySheetHeaders_(sheet, PHASE19_HEADERS_, resolvePhase19TabName_());
 
-  var requestKey = String(p.Idempotency_Key || '').trim();
+  var requestKey = String(p.Idempotency_Key == null ? '' : p.Idempotency_Key);
+  if (requestKey.length > 200) throw new Error('Idempotency_Key must not exceed 200 characters.');
   var snapshotId = '';
-  if (requestKey) {
-    var safeKey = requestKey.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
-    if (!safeKey) throw new Error('Idempotency_Key must contain at least one letter or number.');
-    snapshotId = 'SNP-REQ-' + safeKey;
-    var existingSnapshot = readPhase19RowsSafe_().find(function (row) {
-      return String(row.Snapshot_ID || '').trim() === snapshotId;
-    });
+  var existingSnapshot = null;
+  if (requestKey !== '') {
+    var digestBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, requestKey, Utilities.Charset.UTF_8);
+    var digestKey = Utilities.base64EncodeWebSafe(digestBytes).replace(/=+$/g, '');
+    snapshotId = 'SNP-REQ-' + digestKey;
+    var priorRows = readPhase19RowsSafe_();
+    existingSnapshot = priorRows.find(function (row) {
+      return String(row.Request_Key == null ? '' : row.Request_Key) === requestKey;
+    }) || null;
+    // Preserve retry compatibility for records created before Request_Key was introduced.
+    if (!existingSnapshot) {
+      var legacySafeKey = requestKey.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
+      if (legacySafeKey) {
+        existingSnapshot = priorRows.find(function (row) {
+          return !String(row.Request_Key == null ? '' : row.Request_Key) &&
+            String(row.Snapshot_ID || '').trim() === 'SNP-REQ-' + legacySafeKey;
+        }) || null;
+      }
+    }
     if (existingSnapshot) {
       if (String(existingSnapshot.Project_ID || '').trim() !== (targetPid || 'PORTFOLIO')) {
         throw new Error('IDEMPOTENCY_CONFLICT: This snapshot request key was already used for a different Project scope.');
@@ -8458,6 +8486,7 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
 
   var record = {
     Snapshot_ID: snapshotId || ('SNP-' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
+    Request_Key: requestKey,
     Project_ID: targetPid || 'PORTFOLIO',
     Label: label,
     Captured_By: actor,
