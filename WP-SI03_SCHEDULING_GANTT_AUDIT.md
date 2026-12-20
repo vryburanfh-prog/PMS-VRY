@@ -394,3 +394,12 @@ Source review confirms that Schedule_Dependencies is used for authoritative rela
 - Regression tests cover strict leap-day validity, invalid date rejection, positive UTC+8 midnight normalization, and configured-timezone use. WBS Consumer Parity run `50562408749`: **111/111 passed**; WP-SI01 Consolidated run `50562408829`: **241/241 passed**; exact checkout `01425690b7487e9f37d352ab9cde824d6b45b8f1`.
 - No schema, stored date, live spreadsheet, deployment or runtime/browser behavior was changed or tested.
 - **Disposition:** G08/G14 corrected at source level and CI-verified. G09–G10 and G12–G13, G15–G17 remain open. WP-SI03 remains In Progress.
+
+
+## 8.20 Dependency lag and schedule variance rules — G09/G10 (2026-12-20)
+
+- **G09 precision:** dependency lag/lead is now a signed whole calendar-day integer. Positive values are lag; negative values are lead; zero is none. Task writer, dependency projection and import/restore preflight use `Number.isSafeInteger`, removing the prior decimal write/read mismatch. No arbitrary business min/max was introduced; the practical business range remains open. Historical invalid active relations are diagnosed, not auto-repaired.
+- **G10 availability:** `calculateScheduleVarianceDays_` now returns `null` when either baseline finish or actual/current forecast finish is missing or invalid. Valid equal dates return 0; signed differences remain positive/negative calendar-day offsets. Date-only values use strict calendar validation and UTC-day arithmetic; Date objects normalize using the configured Apps Script timezone. WBS UI displays an em dash for unavailable variance.
+- Regression at checkout `9970f06d23fdbc5cff195d1eb662b78e1e80eac9`: WBS Consumer Parity **114/114** (50562763927); WP-SI01 Consolidated **244/244** (50562763930).
+- No schema/header change, live row rewrite, runtime/browser/identity test or deployment. Historical stored zero variance values are not rewritten because their original missing-date state cannot be inferred.
+- G09 precision and G10 availability semantics are corrected at source level and CI-verified. G09 business range, G12–G13, G15 date/duration validation and G16–G17 remain open.
