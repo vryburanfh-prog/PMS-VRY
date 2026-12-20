@@ -46,7 +46,7 @@ Baseline creation is a new revision record; it is not a live database migration 
 ## 5. Known governance limitations
 
 1. Manual weight-only edits intentionally remain deferred until an approved recalculation. Operators must not treat the save response as a completed baseline revision.
-2. Explicit weighted recalculation currently creates a baseline checkpoint even if the method is unchanged. A future policy decision may distinguish recalculation from baseline revision.
+2. Explicit weighted recalculation now creates a revision only when baseline-defining state differs from the latest approved baseline. Unchanged recalculations do not create duplicate revisions.
 3. Weekly Report edits are permission-checked and audited but overwrite the same Report_ID; they are not immutable revision snapshots.
 4. The baseline snapshot includes active dependencies; inactive dependency history remains in the dependency/audit records, not as active baseline relationships.
 5. Baseline capture is not a single atomic transaction with every WBS row mutation. Its uncertainty state and reconciliation instructions are therefore material controls.
@@ -62,3 +62,21 @@ Baseline creation is a new revision record; it is not a live database migration 
 - Additional suites: Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
 
 All are zero-cost Node source/mock tests. No Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance is claimed.
+
+
+## 7. Approved change-aware revision policy — 2026-12-20
+
+The programme owner approved the recommendation that a weighted recalculation must not create a duplicate baseline revision when baseline-defining state is unchanged.
+
+Implemented on the active branch:
+- Compare latest approved baseline against current Project progress configuration, project baseline/planned schedule dates, Module/Activity/Task structural and weighting fields, target/method fields, and active dependency definitions.
+- Normalize object key order and row ordering before comparison.
+- Exclude operational actual/progress/status/timestamp/audit fields so normal execution progress does not trigger a baseline revision.
+- Detect deferred manual WBS weight edits because weight fields remain part of baseline-defining state.
+- Create the initial baseline if none exists; create a revision on a detected baseline-defining difference; otherwise return unchanged/no-new-revision.
+- If latest stored snapshot is malformed, fail closed and require inspection rather than silently creating another revision.
+- Explicit manual baseline capture remains unchanged and can still create a revision.
+
+New baseline snapshots store project-level schedule baseline/planned dates. Existing snapshots without this field cause a one-time refresh revision on the next approved weighted recalculation because their project-schedule baseline state cannot be proven from the older snapshot.
+
+Implementation commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e; d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. Exact-head CI pending.
