@@ -10433,7 +10433,7 @@ function buildDatabaseImportPreflight_(source, target) {
       } else {
         var weekText = String(row.Reporting_Week || '').trim();
         var periodText = String(row.Reporting_Period || '').trim();
-        var hasCanonicalIsoShape = /^\\d{4}-W\\d{2}$/.test(weekText) || /^\\d{4}-\\d{2}-\\d{2}\\s+to\\s+\\d{4}-\\d{2}-\\d{2}$/.test(periodText);
+        var hasCanonicalIsoShape = /^\d{4}-W\d{2}$/.test(weekText) || /^\d{4}-\d{2}-\d{2}\s+to\s+\d{4}-\d{2}-\d{2}$/.test(periodText);
         if (hasCanonicalIsoShape) {
           try {
             validateWeeklyReportPeriod_(weekText, periodText);
