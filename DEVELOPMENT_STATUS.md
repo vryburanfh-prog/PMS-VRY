@@ -3656,3 +3656,17 @@ Progress Log form now removes the approval-status selector and uses read-only au
 ## 2026-12-20 — WP-SI05 Weekly Report mutation recovery
 
 F05 implemented at source level. Weekly Report create/update/delete endpoints now share a script lock; create/update and delete distinguish mutation from primary audit stages, re-read persistence after failures, and attempt a best-effort WEEKLY_REPORT_MUTATION_PARTIAL_FAILURE audit event while preserving the original error. Delete invalidates the Weekly_Reports cache. No speculative retry or restore. Dedicated recovery suite passed 6/6 (run 50574126725, job 156052544672, head 0f8c38f01cf3b81d237c25729e482cdf2b34b1e8); Progress Log lifecycle suite passed 8/8 (run 50574126751, job 156052544989). Weekly Report Contract, WP-SI01 and WP-SI02 passed on bef92051941d04b52c0924a0017a965d49ed4b28. F06/F15 attribution, F07 retention, F08/F13 calendar/provenance remain open. Lock covers only these API endpoints; no live/production acceptance claimed.
+
+
+## 2026-12-20 — WP-SI05 F06/F15 approved provenance controls implemented
+
+The owner approved four schema-neutral controls for Weekly Report original submission provenance and Project Overview narrative selection. Implemented on the existing modernization branch:
+
+1. New Weekly Reports capture the authenticated original submitter; edits preserve the existing `Submitted_By` value.
+2. New Weekly Reports capture the original submission timestamp; edits preserve `Submission_Date` (legacy `Created_At` fallback only).
+3. The existing `UPDATE_WEEKLY_REPORT` audit event records the editor and before/after values; no Updated_By/Updated_Date schema columns were added.
+4. Project Overview latest-report selection uses immutable submission chronology and a deterministic `Report_ID` tie-break for equal/missing timestamps.
+
+Code commit: `23c805ff885b6febd28d57f3bc49a26a32a96e14`. Regression commit: `1105dce3f4d2ca8d5beeaa773f4e26df415a8f0c`. Audit documentation commit: `744c8436cef061ea077c3f792548999ead97bf0f`.
+
+New tests cover preservation of original submitter/date during update, audit attribution of the editor, chronological latest-report choice and deterministic tie handling. Exact-head CI remains to be confirmed; earlier workflow runs are not evidence for the final combined test/documentation head. No schema/header migration, historical-row rewrite, live Sheets/Drive mutation, Apps Script runtime/browser acceptance, deployment, merge or paid service occurred. WP-SI05 remains OPEN pending exact-head regression and remaining F07/F08/F13 policy decisions.
