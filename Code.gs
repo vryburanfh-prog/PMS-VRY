@@ -10219,7 +10219,7 @@ function buildDatabaseImportPreflight_(source, target) {
     inspectHeaderQuality(srcHeaders, 'Source');
     inspectHeaderQuality(dstHeaders, 'Destination');
     var destinationLegacy = false;
-    if (!expected.length || (dst && (dstHeaders.length !== expected.length || dstHeaders.some(function(header, index) { return header !== expected[index]; }))) {
+    if (!expected.length || (dst && (dstHeaders.length !== expected.length || dstHeaders.some(function(header, index) { return header !== expected[index]; })))) {
       var expectedLegacy = expected.slice(0, Math.max(0, expected.length - 1));
       destinationLegacy = (tabName === 'Escalations' || tabName === 'PMO_Snapshots') &&
         JSON.stringify(dstHeaders) === JSON.stringify(expectedLegacy);
