@@ -1599,9 +1599,8 @@ function auditMainWbsSavePartialFailure_(ctx, moduleId, projectId, stage, flags,
 
 function validateScheduleDateValue_(value, fieldName) {
   if (value === null || value === undefined || String(value).trim() === '') return null;
-  const timeZone = Session.getScriptTimeZone() || 'UTC';
   const text = Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())
-    ? Utilities.formatDate(value, timeZone, 'yyyy-MM-dd')
+    ? Utilities.formatDate(value, Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd')
     : String(value).trim();
   const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) throw new Error(fieldName + ' must be a valid YYYY-MM-DD calendar date.');
