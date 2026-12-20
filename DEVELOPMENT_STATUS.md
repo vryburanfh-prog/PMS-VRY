@@ -3711,3 +3711,9 @@ Exact zero-cost regression evidence: Weekly Report Contract **15/15** (505778154
 ## 2026-12-20 — Weekly Report snapshot provenance (schema v5)
 
 Owner approved and source implementation added two Weekly_Reports fields: `Snapshot_Source` and `Snapshot_As_Of`. New reports default to server-calculated WBS values (`SYSTEM_WBS`); manually attested values require explicit `USER_ATTESTED`. Server-generated timestamps identify snapshot time. Client-supplied percentages are ignored for system snapshots. Legacy reports remain unclassified and their values/timestamps are not inferred. Restore preflight supports schema v4 to v5 by appending blank provenance fields, retaining schema v2/v3 compatibility. Manifest count: 28 tabs / 435 headers. CI for the current implementation is pending; no live Sheet migration, deployment or merge.
+
+### WP-SI05 schema v5 — regression verified
+
+Snapshot provenance is implemented and covered by green source/mock regressions. Current branch head: `6e34cc5c3e38316c4009bb3912df7f55aa8c05f8`.
+
+Green evidence: Weekly Report Contract (50579484325); Weekly Report Mutation Recovery (50579373253); Database Schema v5 (50579373235); Database Import Preflight/Recovery (50579466583); WP-SI01 Consolidated (50579484328); WP-SI02 (50579484314); WP-SI03 Progress Measurement Contract (50579373270); Progress Log Lifecycle (50579373255); Progress Reporting Output Security (50579466619). All successful. Schema manifest is 28 tabs / 435 headers. Legacy provenance remains blank/unknown; restore compatibility appends blank values. PR #109 remains draft, open and unmerged. No live Sheet migration, deployment, merge or operational acceptance.
