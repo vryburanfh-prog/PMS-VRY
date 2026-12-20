@@ -51,7 +51,7 @@ Baseline creation is a new revision record; it is not a live database migration 
 4. The baseline snapshot includes active dependencies; inactive dependency history remains in the dependency/audit records, not as active baseline relationships.
 5. Baseline capture is not a single atomic transaction with every WBS row mutation. Its uncertainty state and reconciliation instructions are therefore material controls.
 
-## 6. Verification
+## 6. Earlier verification history
 
 - Code commit: 60d9c65f36e016099f60cf4a3860d41fecd52349.
 - Regression commit: b8ad8fb7e18ab715d59975a6531bb7dbaaaaa671.
@@ -80,3 +80,16 @@ Implemented on the active branch:
 New baseline snapshots store project-level schedule baseline/planned dates. Existing snapshots without this field cause a one-time refresh revision on the next approved weighted recalculation because their project-schedule baseline state cannot be proven from the older snapshot.
 
 Implementation commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e; d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. Exact-head CI pending.
+
+
+## SI04-F13 exact-head verification — 2026-12-20
+
+Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit: `b1368e4b00527fc66baff0265e4bbac0db7e8f37`.
+- WP-SI01 Consolidated Source Regression: 270/270 passed, run `50570765697`.
+- WBS Consumer Parity Regression: 140/140 passed, run `50570765686`.
+- WP-SI02 Source Integrity: passed, run `50570755038`.
+- WP-SI03 Progress Measurement Contract: passed, run `50570755054`.
+- Project Progress / Client Presentation Security: passed, run `50570755004`.
+- WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
+
+All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
