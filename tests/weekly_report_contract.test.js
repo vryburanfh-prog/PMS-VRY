@@ -34,7 +34,7 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(source, name, globals) {
-  const sandbox = Object.assign({}, globals || {});
+  const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
@@ -274,4 +274,34 @@ test('Project Overview latest Weekly Report selection is chronological and deter
   assert.equal(isLater(sameTimeHigherId, sameTimeLowerId), true);
   assert.equal(isLater(sameTimeLowerId, sameTimeHigherId), false);
   assert.equal(isLater({ Report_ID: 'WKR-0002' }, { Report_ID: 'WKR-0001' }), true);
+});
+
+
+test('Weekly Report lifecycle defaults legacy blank status to Submitted and preserves explicit states', () => {
+  assert.equal(normalize({ Report_ID: 'WKR-OLD' }).Report_Status, 'Submitted');
+  assert.equal(normalize({ Report_Status: 'Approved' }).Report_Status, 'Approved');
+  assert.equal(normalize({ Report_Status: 'Voided', Void_Reason: 'Superseded' }).Void_Reason, 'Superseded');
+});
+
+test('Weekly Report save creates new reports as Submitted and never trusts a client-supplied lifecycle state', () => {
+  let saved = null;
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: (table) => table === 'Projects' ? { Project_ID: 'PRJ-1', Project_Manager: 'PM' } : null,
+    assertRecordProjectOwnership_: () => true,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    generateNextId_: () => 'WKR-9001',
+    getNowTimestamp_: () => '2026-12-20T00:00:00Z',
+    insertRecord_: (table, record) => { saved = Object.assign({}, record); },
+    writeAuditLog_: () => {}
+  });
+  const result = save('PRJ-1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Overall_Planned_Progress: 20, Overall_Actual_Progress: 10, Report_Status: 'Approved'
+  });
+  assert.equal(result.success, true);
+  assert.equal(saved.Report_Status, 'Submitted');
+  assert.equal(saved.Void_Reason, '');
 });
