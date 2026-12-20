@@ -1398,9 +1398,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const method = String(p.Progress_Method || 'Approved Activity Weights');
       const manualMode = method === 'Manually Approved WBS Weights';
       const earnedRows = getOverviewWeightedRows_('ALL_MAIN');
-      const earnedTotal = Math.max(0, Math.min(100, earnedRows.reduce((sum, row) => sum + (Number(row.earned) || 0), 0)));
+      const earnedTotalAvailable = earnedRows.length > 0 && earnedRows.every(row => row.earned !== null && row.earned !== undefined && Number.isFinite(Number(row.earned)));
+      const earnedTotal = earnedTotalAvailable ? Math.max(0, Math.min(100, earnedRows.reduce((sum, row) => sum + Number(row.earned), 0))) : null;
       const earnedLabel = document.getElementById('overview-earned-weight');
-      if (earnedLabel) earnedLabel.textContent = earnedTotal.toFixed(2) + '%';
+      if (earnedLabel) earnedLabel.textContent = earnedTotal === null ? 'N/A' : earnedTotal.toFixed(2) + '%';
       updateProjectMainWbsChart_();
     }
 
@@ -1410,17 +1411,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const subs = data.subWbs || [];
       const activities = data.activities || [];
       const byId = new Map(main.map(item => [String(item.id), item]));
-      const earned = (weight, progress) => Number(weight || 0) * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
+      const earned = (weight, progress) => progress === null || progress === undefined || progress === '' ? null : Number(weight || 0) * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
       const activityRow = (activity, level) => {
         const weight = Number(activity.assignedProjectWeight) || 0;
-        const progress = Number(activity.effectiveActualProgress ?? activity.progress) || 0;
+        const rawProgress = activity.effectiveActualProgress ?? activity.progress;
+        const progress = rawProgress === null || rawProgress === undefined || rawProgress === '' ? null : Number(rawProgress);
         return { id: activity.id, name: activity.name || activity.id, level: level,
           weight: weight, earned: earned(weight, progress), progress: progress, status: activity.status || '' };
       };
       if (selected === 'ALL_MAIN') {
         return main.map(item => {
           const weight = Number(item.assignedProjectWeight) || 0;
-          const progress = Number(item.progress) || 0;
+          const progress = item.progress === null || item.progress === undefined || item.progress === '' ? null : Number(item.progress);
           return { id: item.id, name: item.name || item.id, level: 'Module',
             weight: weight, earned: earned(weight, progress), progress: progress, status: item.status || '' };
         });
@@ -1431,7 +1433,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const childSubs = subs.filter(item => String(item.parentId) === id);
         const rows = childSubs.map(item => {
           const weight = Number(item.assignedProjectWeight) || 0;
-          const progress = Number(item.progress) || 0;
+          const progress = item.progress === null || item.progress === undefined || item.progress === '' ? null : Number(item.progress);
           return { id: item.id, name: item.name || item.id, level: 'Activity',
             weight: weight, earned: earned(weight, progress), progress: progress, status: item.status || '' };
         });
@@ -1467,21 +1469,22 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
        }
        const summary = document.getElementById('project-main-wbs-chart-summary');
        if (summary) {
+         const displayPercent = (value, digits) => value === null || value === undefined || value === '' ? 'N/A' : Number(value).toFixed(digits) + '%';
          const preview = rows.slice(0, 8).map(row => actualMode
-           ? `${row.level} ${row.name || row.id}: ${(Number(row.progress) || 0).toFixed(1)}% actual`
-           : `${row.level} ${row.name || row.id}: ${(Number(row.weight) || 0).toFixed(2)}% assigned, ${(Number(row.earned) || 0).toFixed(2)}% earned`);
+           ? `${row.level} ${row.name || row.id}: ${displayPercent(row.progress, 1)} actual`
+           : `${row.level} ${row.name || row.id}: ${displayPercent(row.weight, 2)} assigned, ${displayPercent(row.earned, 2)} earned`);
          summary.textContent = rows.length
            ? `${actualMode ? 'Actual completion' : 'Assigned and earned project weight'} for ${rows.length} selected hierarchy item(s). ${preview.join('; ')}${rows.length > preview.length ? `; and ${rows.length - preview.length} more item(s)` : ''}.`
            : 'No Module, Activity, or Task records match the selected project progress filter.';
        }
       if (canvas && window.Chart) {
         const datasets = actualMode
-          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => Number(x.progress) || 0), backgroundColor: 'rgba(79,70,229,0.82)' }]
+          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => x.progress === null || x.progress === undefined ? null : Number(x.progress)), backgroundColor: 'rgba(79,70,229,0.82)' }]
           : [
               { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight) || 0), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
-              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => Number(x.earned) || 0), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
+              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => x.earned === null || x.earned === undefined ? null : Number(x.earned)), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
             ];
-        const options = { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + Number(c.raw || 0).toFixed(2) + '%' } } } };
+        const options = { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + (c.raw === null || c.raw === undefined ? 'N/A' : Number(c.raw).toFixed(2) + '%') } } } };
         const existingChart = APP_STATE.projectOverviewWbsChart;
         if (existingChart && existingChart.canvas === canvas) {
           // Reuse the existing Chart.js instance for filter/toggle changes instead of
