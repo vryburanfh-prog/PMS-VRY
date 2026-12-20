@@ -8,6 +8,7 @@ const test = require('node:test');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const ledgerCode = fs.readFileSync(path.join(__dirname, '..', 'DigestDispatchLedger.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -31,10 +32,30 @@ function extractFunction(source, name) {
   return source.slice(start, i);
 }
 
+function createLedgerGlobals() {
+  let rows = [];
+  const sheet = {
+    getLastRow: () => rows.length,
+    getLastColumn: () => rows.length ? rows[0].length : 0,
+    setFrozenRows: () => {},
+    getRange: (r, c, nr, nc) => ({
+      getDisplayValues: () => rows.slice(r - 1, r - 1 + nr).map(row => row.slice(c - 1, c - 1 + nc).map(v => v instanceof Date ? v.toISOString() : String(v == null ? '' : v))),
+      getValues: () => rows.slice(r - 1, r - 1 + nr).map(row => row.slice(c - 1, c - 1 + nc)),
+      setValues: values => values.forEach((value, i) => { rows[r - 1 + i] = value.slice(); })
+    })
+  };
+  const ss = { getSheetByName: () => rows.length ? sheet : null, insertSheet: () => sheet };
+  return {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ss,
+    SpreadsheetApp: { flush: () => {} },
+    Utilities: { getUuid: () => 'fixed-id', DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF_8' }, computeDigest: () => Array(32).fill(1) }
+  };
+}
 function loadFunction(name, globals) {
-  const sandbox = Object.assign({}, globals || {});
+  const sandbox = Object.assign(createLedgerGlobals(), globals || {});
   vm.createContext(sandbox);
-  new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  new vm.Script(ledgerCode + '\n' + extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
 
@@ -48,7 +69,7 @@ test('Digest dispatch ignores caller-supplied body and sends a fresh server-gene
     MailApp: { sendEmail: (to, subject, body) => { sent = { to, subject, body }; } },
     writeAuditLog_: (...args) => { audited = args; }
   });
-  const result = dispatch('one@example.invalid,two@example.invalid', 'Weekly PMO', 'ATTACKER CONTROLLED BODY', 'P1', { maxAllocPct: 125, budgetWarnPct: 90, lookaheadDays: 14 });
+  const result = dispatch('one@example.invalid,two@example.invalid', 'Weekly PMO', 'ATTACKER CONTROLLED BODY', 'P1', { maxAllocPct: 125, budgetWarnPct: 90, lookaheadDays: 14 }, '123e4567-e89b-42d3-a456-426614174000');
   assert.equal(built, 1);
   assert.deepEqual(sent, { to: 'one@example.invalid,two@example.invalid', subject: 'Weekly PMO', body: 'SERVER DIGEST' });
   assert.equal(result.status, 'SENT');
@@ -107,7 +128,7 @@ test('Digest dispatch does not send when server-side source permission checks fa
     MailApp: { sendEmail: () => { sent = true; } },
     writeAuditLog_: () => {}
   });
-  assert.throws(() => dispatch('manager@example.invalid', '', 'caller body', 'P1'), /Financial_Monitoring\.view/);
+  assert.throws(() => dispatch('manager@example.invalid', '', 'caller body', 'P1', {}, '123e4567-e89b-42d3-a456-426614174000'), /Financial_Monitoring\.view/);
   assert.equal(sent, false);
 });
 
@@ -121,7 +142,7 @@ test('Digest dispatch reports SENT_AUDIT_FAILED without suggesting resend after 
     MailApp: { sendEmail: () => { sent = true; } },
     writeAuditLog_: () => { throw new Error('audit unavailable'); }
   });
-  assert.throws(() => dispatch('manager@example.invalid', '', 'ignored', ''), /SENT_AUDIT_FAILED.*Do not resend/);
+  assert.throws(() => dispatch('manager@example.invalid', '', 'ignored', '', {}, '123e4567-e89b-42d3-a456-426614174000'), /SENT_AUDIT_FAILED.*Do not resend/);
   assert.equal(sent, true);
 });
 
@@ -135,7 +156,7 @@ test('Digest dispatch rejects invalid recipients before building or sending', ()
     MailApp: { sendEmail: () => { sent++; } },
     writeAuditLog_: () => {}
   });
-  assert.throws(() => dispatch('not-an-email', '', 'ignored', ''), /Invalid digest recipient/);
+  assert.throws(() => dispatch('not-an-email', '', 'ignored', '', {}, '123e4567-e89b-42d3-a456-426614174000'), /Invalid digest recipient/);
   assert.equal(built, 0);
   assert.equal(sent, 0);
 });
@@ -159,7 +180,7 @@ test('Digest trigger configuration preserves hour zero and ignores stale trigger
   });
   assert.equal(run('old-uid').status, 'STALE_TRIGGER_IGNORED');
   assert.equal(sendCalls.length, 0);
-  const result = run('new-uid');
+  const result = run('new-uid', { year: 2026, month: 12, 'day-of-month': 20, hour: 8, minute: 30, second: 0, timezone: 'Asia/Manila', triggerUid: 'new-uid' });
   assert.equal(result.status, 'SENT');
   assert.equal(sendCalls.length, 1);
   assert.equal(sendCalls[0][2], 'SCHEDULED SERVER DIGEST');
