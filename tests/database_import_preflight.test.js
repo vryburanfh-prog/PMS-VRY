@@ -410,7 +410,7 @@ test('exact schema-v3 Weekly Reports map additively to schema-v7 with retention 
   const result = getPreflight(source, workbook('TARGET-V4-123456789012345678901234'));
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 3);
-  assert.equal(result.report.destinationSchemaVersion, 6);
+  assert.equal(result.report.destinationSchemaVersion, 7);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V7'));
   const weekly = result.plan.find(x => x.tab === 'Weekly_Reports');
   assert.equal(weekly.cols, schema.tabs.find(x => x.name === 'Weekly_Reports').headers.length);
@@ -474,7 +474,7 @@ test('exact schema-v4 Weekly Reports map to v5 with blank, unknown provenance fi
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 4);
-  assert.equal(result.report.destinationSchemaVersion, 6);
+  assert.equal(result.report.destinationSchemaVersion, 7);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V4_SOURCE_MAPPED_TO_V6'));
   const weeklyPlan = result.plan.find(x => x.tab === 'Weekly_Reports');
   const sourceFieldIndex = schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Snapshot_Source');
