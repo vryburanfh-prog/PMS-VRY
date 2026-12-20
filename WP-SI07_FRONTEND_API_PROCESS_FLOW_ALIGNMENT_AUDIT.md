@@ -1,0 +1,273 @@
+# WP-SI07 — Frontend–API–Process Flow Alignment Audit
+
+**Status:** IN PROGRESS — source inventory and critical-path contract trace completed; owner disposition and remaining contract closure pending  
+**Owner authorization:** Programme owner instruction dated 2026-12-20  
+**Source baseline:** ebb092de9b8c2072eacdb6360b1acc110e2024b3  
+**Branch / PR:** pms-modernization/workspace-actions-and-compact-forms / PR #109 (Draft / Open / Unmerged)  
+**Predecessor:** WP-SI06 formally closed at source-development level on 2026-12-20  
+**Deferred package:** WP-SI08 — original WP-SI07 scope, deferred unchanged
+
+## 1. Owner-directed scope amendment
+
+The programme owner explicitly directed that the recommended Frontend–API–Process Flow Alignment Audit be executed as WP-SI07, and that the original WP-SI07 scope be moved to WP-SI08.
+
+This is a superseding owner-directed amendment to the earlier programme charter. The previous charter text limiting the sequence to WP-SI01–WP-SI06 and stating that no WP-SI07 should be introduced is retained as historical context, but no longer governs the current approved sequence.
+
+The current order is:
+
+1. WP-SI01 — System Architecture & Source-of-Truth Audit — closed.
+2. WP-SI02 — WBS & Database Structural Integrity — closed.
+3. WP-SI03 — Scheduling & Gantt Standardization — closed.
+4. WP-SI04 — Progress Measurement & Calculation Governance — closed.
+5. WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — closed.
+6. WP-SI06 — UI/UX, Database & System-Wide Conformance — closed.
+7. **WP-SI07 — Frontend–API–Process Flow Alignment Audit — active.**
+8. **WP-SI08 — original WP-SI07 scope — deferred; not started.**
+
+The audited repository charter does not contain a separate detailed charter defining the original WP-SI07 scope. Accordingly, WP-SI08 is recorded as the unchanged deferred owner scope; this audit does not infer, rewrite, split or expand it. Its exact approved scope must be carried forward from the programme owner's prior scope record when WP-SI08 is formally opened.
+
+## 2. Purpose and audit boundary
+
+Verify that every meaningful user-facing workflow is aligned with the backend API contract and the underlying data/permission/process rules. The trace covers:
+
+- Screen and form inputs, default values, field names and payload construction.
+- API method availability, signatures, dispatcher allowlisting, authentication and module/project permissions.
+- Backend required-field checks, type/range/date validation, project ownership and parent-reference checks.
+- Physical schema compatibility, canonical-to-legacy mapping and read/write gates.
+- Response envelopes, success/failure handling, confirmation prompts, refresh behavior and uncertain outcomes.
+- Process sequencing for WBS, scheduling, progress evidence/review/application, weekly reporting, financial/procurement, user administration, reporting, exports, presentation generation and database transfer.
+- Existing regression coverage and residual operational validation gaps.
+
+This package is an audit and alignment decision package, not implementation authorization. No application source, schema, data, permission, workflow or user record was changed under WP-SI07. Findings requiring behavior changes must be separately approved before implementation.
+
+## 3. Evidence and method
+
+The audit used the exact source baseline above and inspected index.html, Code.gs, Security.gs, DatabaseSchema.gs, relevant Node/source/mock tests and the existing WP-SI04, WP-SI05, WP-SI06 and WP-FIN01 audit records.
+
+No Apps Script runtime, browser session, live Google Sheet/Drive, Google identity, email/trigger, deployment or production test was performed. Repository source inspection cannot establish live deployed-version parity or prove the behavior of the live workbook.
+
+## 4. Frontend/API inventory
+
+### 4.1 Dispatcher and endpoint parity
+
+The dashboard uses the PMS_SERVER_RUN proxy to route private methods through apiDispatch(method, args, token). Login and logout use dedicated dispatcher paths. The private method allowlist is in Security.gs.
+
+The final identifier inventory found:
+
+- **69 distinct allowlisted API methods referenced by index.html.**
+- All 69 have a matching backend function definition and appear in the private API allowlist.
+- **Two allowlisted methods are not referenced by the current index.html:** apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. They are classified as dormant/alternate/legacy candidates, not as defects merely because no dashboard caller was found.
+- apiDispatch, apiLoginWithPassword and apiLogout are dispatcher/authentication control names and are not counted as private allowlisted endpoints.
+- Gantt quick-edit uses a proxy variable for two conditional API calls; the static inventory includes both apiQuickUpdateGanttActivity and apiUpdateLeafActivityProgress.
+- The existing api_dispatch_contract regression asserts that dashboard API identifiers are allowlisted and that allowlisted method names resolve to server functions.
+
+This corrects the earlier preliminary call-count estimates in the session: the verified unique private dashboard inventory is 69 methods, not 63 or 65.
+
+### 4.2 API grouping
+
+| Domain | Dashboard/API coverage |
+|---|---|
+| Authentication and session | apiGetSessionContext, apiGetBootstrapData, apiLoginWithGoogleCredential, password-login dispatch, apiLogout |
+| Project and portfolio | Project Register, Project Overview, Portfolio, Executive Dashboard, Project Module reports, project references, snapshots and baseline APIs |
+| WBS and schedule | Module, Activity, Task, dependency/Gantt reads and updates, leaf Activity updates, weighted recalculation, baseline creation, archive/delete/restore |
+| Progress and reporting | Progress Log save/review, Weekly Report save/delete/void, report consumers, CSV/print/report exports |
+| Project Controls and resources | Registry reads/writes/deletes, team workload, employee directory, cross-module work, risk, alert thresholds and escalations |
+| Finance and procurement | Combined procurement/financial read, separate save/delete APIs, schema diagnostics, reconciliation export |
+| User administration | User list/create/update/status, password reset and deletion |
+| PMO and client outputs | Digest build/dispatch, digest trigger status/configuration, PMO snapshot capture/read, client presentation options/generation |
+| Data transfer and system state | Backup copy, template readiness, restore preview/execution, Start Fresh, system readiness |
+
+### 4.3 Form-to-process alignment observed
+
+| UI workflow | Main payload/API path | Source-level alignment |
+|---|---|---|
+| Project Register | Project fields, Currency, progress method and roll-up basis → apiCreateProject / apiUpdateProject | Required project name and supported progress-policy values are validated server-side. The Project form does not verify a positive success envelope before resetting; see SI07-F05. |
+| Module | Project_ID, Module_Name, WBS_Weight and baseline dates → apiSaveMainWbs | Server validates required Module name, date pairs, durations, progress bounds, project permission and duplicate active Module code. |
+| Activity | Parent Module, Task_Name, weighting, measurement settings, quantities, schedule and dependency fields → apiSaveSubWbs | Server validates parent existence/ownership, archive state, schedule dates, progress measurement and whether the Activity is a leaf or Task-bearing parent. UI suppresses parent-level execution fields when active Tasks exist. |
+| Task | Module/Activity parent, Activity_Name, weight, measurement fields, schedule, dependency and critical flag → apiSaveActivity | Server validates the Project/Module/Activity chain, rejects cross-project or archived parents and governs reparent/weight changes. Legacy API function names map to the canonical Task table. |
+| Gantt quick edit | Schedule fields and, for unmeasured records only, Actual_Progress → apiQuickUpdateGanttActivity or apiUpdateLeafActivityProgress | UI disables direct actual-progress editing whenever a measurement method is assigned; measured execution is routed through Progress Logs. A latent backend validation defect is recorded as SI07-F04. |
+| Daily Progress Log | Execution scope, date, quantity/percentage, notes, evidence and correction link → apiSaveProgressLog | UI fixes new/updated records to Submitted; backend independently validates execution scope and measurement/evidence. Reviewer approval and schedule application are separate backend outcomes. One confirmation-cancellation defect remains; see SI07-F01. |
+| Weekly Report | ISO reporting week/period, Module, narrative, snapshot source and progress values → apiSaveWeeklyReport | Existing backend rules preserve immutable submission attribution and snapshot provenance under the WP-SI05 contract. |
+| Project Controls registry | Registry-specific field set → apiSaveProjectControlRecord | Server enforces configured field allowlists, validation and WBS scope checks. |
+| Team workload | Employee, Module/Activity scope, allocation and date range → apiSaveTeamWorkloadAssignment | Separate server validation and project scope controls exist; full allocation/business-policy limits remain governed by existing SI02 evidence. |
+| Procurement | PO/reference, description, Module, vendor, quantity, costs, ETA and delivery status → apiSaveProcurementItem | Current schema-v5 compatibility gate safely blocks unsupported full-form writes. Optional Module reference is not validated by the save API; see SI07-F02. |
+| Financial Monitoring | Category, description, Module, budget, committed, actual and status → apiSaveFinancialItem | Current schema-v5 compatibility gate safely blocks unsupported full-form writes. Optional Module reference is not validated by the save API; see SI07-F02. |
+| User administration | User profile, project assignments, authentication mode and status → user-admin APIs | Current list API exposes Has_Password_Login and UI only shows Reset Password for active password-login users; server independently rejects reset when no credential exists. Status actions verify returned User_ID and Is_Active in the current management table. |
+| PMO/export/presentation | Project scope, filters, presentation focus, snapshot and digest configuration → corresponding APIs | Server-side module permission checks and output-scoping controls exist; external email, live sharing and actual export behavior remain untested operationally. |
+
+## 5. Findings and dispositions
+
+Severity describes source-level control risk, not measured production impact.
+
+### SI07-F01 — Cancelling the approval confirmation still approves the Progress Log
+
+**Severity:** High — workflow/approval integrity  
+**Source:** index.html, reviewDailyLog, approximately lines 4700–4724; Code.gs, apiReviewProgressLogLocked_.
+
+The UI prompts the reviewer to approve a log and apply its progress snapshot. When the reviewer selects Cancel, applyToSchedule becomes false, but the frontend only exits when the decision is Rejected. It still calls apiReviewProgressLog with decision Approved and applyToSchedule false.
+
+The backend accepts this combination: it records Approval_Status = Approved and its review audit; it skips the schedule-application step when applyToSchedule is false. The UI therefore changes the record to Approved even though the reviewer cancelled the only confirmation shown.
+
+**Required disposition:** The confirmation must be an actual cancellation gate for both decisions. If approval-without-application is an intended supported process, expose it as a separate, explicit reviewer action with wording that clearly says the log will be approved but will not update execution progress. Do not silently reinterpret Cancel as that action.
+
+**Regression gap:** Add a deterministic UI/API contract test proving that a false confirmation causes no review RPC. Separately test any deliberately supported Approved-but-not-applied path and its response/audit wording.
+
+### SI07-F02 — Financial and Procurement saves do not validate the optional Module reference against the Project
+
+**Severity:** Medium — referential integrity; conditional on a schema that supports full-form writes  
+**Source:** Code.gs, apiSaveProcurementItem (approximately lines 6299–6395) and apiSaveFinancialItem (approximately lines 6445–6535); index.html procurement/financial form payload builders.
+
+The UI obtains its optional Module choices from the selected project's WBS list, which is a useful client-side constraint. However, the two save APIs copy payload.Main_WBS_ID into the record without resolving the referenced Module and checking that it exists, belongs to the supplied Project_ID and satisfies the chosen archive/reference policy.
+
+The APIs do validate that an existing financial/procurement record belongs to the supplied Project when updating it. That is not the same as validating the new or changed Module foreign key. The existing Phase 10 tests cover cross-project ownership of the financial/procurement record itself, but the inspected cases do not establish cross-project validation for the supplied Main_WBS_ID.
+
+**Current-schema boundary:** Schema-v5 compatibility checks fail closed for unsupported canonical fields and the UI disables create/edit when those fields cannot be physically stored. This reduces immediate exposure on the current legacy schema. It does not remove the API contract gap once an approved canonical schema enables these writes.
+
+**Required disposition:** Before any schema/feature implementation enables these fields, validate a nonblank Main_WBS_ID server-side against the same Project_ID and an explicitly approved active/archived reference rule. Add tests for valid same-project, unknown, cross-project and archived Module references. Preserve blank values if unassigned line items are permitted by the later financial policy.
+
+### SI07-F03 — Financial and procurement amounts are rendered without a project currency identifier
+
+**Severity:** Medium — financial presentation / interpretation  
+**Source:** index.html, formatCurrencyNum (approximately line 5576) and renderProcurementAndFinancialsView / renderFinancialsSubpanel; Code.gs, apiGetProcurementFinancialData (approximately line 6046).
+
+The Project Register contains a Currency field, but the procurement/financial read API returns projectId and the financial/procurement collections without the Project Currency. The formatter emits a locale-formatted number with two decimal places but no currency code or symbol. Summary cards and line-item amount cells therefore display monetary amounts without identifying their denomination.
+
+This is a frontend/API presentation gap, distinct from the broader currency-blind portfolio aggregation and multi-currency policy questions already documented in WP-FIN01.
+
+**Required disposition:** Once WP-FIN01 Workstream B confirms the governing currency policy, return the project's reporting currency in the workspace API contract and display it consistently beside all budget, commitment, actual, variance and procurement cost values. Do not infer currency from browser locale or hard-code USD. Do not introduce FX conversion in WP-SI07.
+
+### SI07-F04 — Gantt Task quick-update has a latent temporal-dead-zone error in its measured-progress validation path
+
+**Severity:** Medium — latent API-path failure; normal dashboard path currently suppresses the triggering input  
+**Source:** Code.gs, apiQuickUpdateGanttActivityLocked_ (approximately lines 3729–3747); index.html, Gantt quick-edit handlers (approximately lines 3045–3106).
+
+The backend checks isPrivilegedProjectRole_(ctx.role) when a caller supplies Actual_Progress for a measured Task, but declares const ctx = assertPermission_(...) only after that check. Under JavaScript lexical scoping, ctx is in its temporal dead zone at the point of use, so a caller entering this branch receives a ReferenceError rather than the intended authorization/evidence validation.
+
+The current dashboard disables the Actual_Progress field whenever Progress_Measurement_Method is nonblank and omits the property from the Gantt payload in that state. Thus the normal UI flow does not currently enter this branch. The private API remains available through the dispatcher, so a direct or future client caller can still trigger it.
+
+The same branch requires a privileged documented correction and evidence notes, while the current Gantt quick-edit payload does not include a Remarks/evidence field for that measured-progress path.
+
+**Required disposition:** Decide whether measured actual progress should be categorically rejected from this Gantt API (and handled only through Progress Logs) or support a separate evidence-backed correction path. Then ensure authorization context is initialized before any role check and add a regression for the chosen contract. Do not weaken the Progress Log approval/evidence policy.
+
+### SI07-F05 — Save-success response validation is inconsistent across forms
+
+**Severity:** Low — client confirmation / failure clarity  
+**Source:** index.html, Project form submit handler; handleSaveMainWbs, handleSaveSubWbs, handleSaveActivity, submitDailyLogForm, submitWeeklyReportForm, submitControlsRegistryForm, submitProcurementForm and submitFinancialForm.
+
+Several form callbacks treat only an explicit success:false as failure and otherwise clear/reset the form or refresh the view. The Project Register callback does not verify the returned success flag or project identity before resetting the form. Other workflows use the stronger pattern of requiring success:true and validating the returned entity or identity, such as the user-status, workload, Progress Log review and export flows.
+
+The inspected backend save APIs ordinarily return success:true or throw on failure, so this is not evidence that current successful writes are failing. It is a response-contract resilience gap: a null, undefined or malformed success response can be presented as completed by the weaker handlers.
+
+**Required disposition:** Standardize mutation response contracts and require success:true plus the expected returned record/identity before clearing the form or presenting success. Where an API intentionally returns a compound outcome (for example, baseline capture or Progress Log application), validate and display each outcome separately. Preserve refresh-before-retry behavior when persistence is uncertain.
+
+## 6. Reconfirmed dependencies and conformant controls
+
+These items were checked during the UI/API trace but are already documented in prior packages. They are not duplicated as new SI07 findings.
+
+### 6.1 Combined Procurement / Financial read permission
+
+The dashboard presents Procurement & Logistics and Financial Monitoring as separate subtabs but loads both collections through apiGetProcurementFinancialData. That endpoint requires both Procurement_Logistics.view and Financial_Monitoring.view before returning either dataset. This can block a user who is authorized for only one module.
+
+This is an existing WP-FIN01 finding and remains a cross-package dependency, not a new SI07 defect. Any future split or permission-aware response requires a bounded decision and regression plan; do not silently change the current permission contract in this audit.
+
+### 6.2 Schema-v5 Finance / Procurement compatibility gate
+
+The frontend's full-form fields include canonical Financial_Status and new procurement quantity/cost/delivery fields. The current physical schema-v5 headers retain legacy Financial_Monitoring and Procurement_Logistics layouts. The adapter maps only approved aliases and does not equate Payment_Status with Financial_Status or collapse procurement quantity stages/status meanings. The API returns write-compatibility diagnostics and the UI disables create/edit when required fields are unsupported while preserving safe read/delete behavior.
+
+**Disposition:** Conformant with an accepted legacy-schema limitation. Do not remove the fail-closed gate or create alias mappings without an approved semantic mapping and schema decision. This is already recorded in WP-FIN01.
+
+### 6.3 Progress measurement and WBS process
+
+The UI distinguishes Module, Activity and Task presentation while retaining legacy API function names for some canonical tables. Activity-level execution is editable only where it is a leaf; Task-bearing Activities are calculated parents. The backend validates parent ownership, archive state, schedule date pairs, weighting/reparent permissions and measurement constraints.
+
+Measured Task/Activity progress is not directly editable from the Gantt quick-edit UI. Quantity, evidence-backed manual percentage and binary milestone methods flow through Progress Log controls; Level of Effort remains disabled in the UI until a supported time-phased earning/calendar contract exists. Duration-Based Weighting is a roll-up weight basis, not a substitute for elapsed-time physical accomplishment. This matches the prior WP-SI03/WP-SI04 policy boundary.
+
+### 6.4 Progress Log and Weekly Report evidence
+
+Progress Log submission sets the initial state to Submitted and does not expose submitter/approval overrides. Server validation checks execution scope and measurement evidence. Only the dedicated review endpoint changes review state; reviewed logs are immutable and corrections use a new linked log. Applied logs cannot be rejected through the normal review endpoint. Weekly Reports preserve original submission attribution and snapshot provenance under the previously approved SI05 contract.
+
+### 6.5 User administration source path
+
+The current user-list API returns Has_Password_Login from active Auth_Credentials. The current admin table renders Reset Password only when that flag is true and the role is not Administrator; the reset API independently rejects accounts without a password credential and prohibits password reset for Administrator accounts. The current status handler verifies the returned User_ID and Is_Active flag before refreshing the list.
+
+This source path addresses the previously reported UI concern about exposing Reset Password for Google-only users. It does not prove that the live deployed Apps Script version matches this repository head; live user testing remains outside this audit.
+
+### 6.6 Authentication and API allowlisting
+
+Private dashboard calls use the tokenized dispatcher and are checked against the allowlist. The dispatcher sets request-scoped authentication context and private endpoints retain operation-level permission checks. The existing api_dispatch_contract regression covers dashboard allowlist parity and backend function resolution.
+
+## 7. Existing regression evidence and targeted test plan
+
+Relevant existing suites include:
+
+- tests/api_dispatch_contract.test.js — dashboard/allowlist parity and backend API resolution.
+- tests/composite_permissions.test.js — composite source permission gates and protected data projections.
+- tests/phase10_schema_adapter.test.js — Finance/Procurement schema aliases, write compatibility, CRUD and current record project ownership.
+- tests/progress_log_lifecycle.test.js — Submitted-only lifecycle, reviewed-record immutability and UI action visibility.
+- tests/user_admin_mutation_integrity.test.js — serialized user-administration mutations and administrator safeguards.
+- tests/project_controls_server_validation.test.js and tests/team_workload_server_validation.test.js — Project Controls and workload server-side validation.
+- tests/weekly_report_contract.test.js and tests/weekly_report_mutation_recovery.test.js — Weekly Report API, snapshot and recovery contracts.
+
+The inspected repository test inventory contains source/mock tests, including static UI assertions, but no browser-driven UI acceptance suite. The following regression cases should be added if the corresponding remediations are approved:
+
+1. Approval confirmation Cancel causes no Progress Log review RPC or state change.
+2. Approval without application, if retained, is an explicit separate user action and returns a distinct outcome.
+3. Financial/Procurement Main_WBS_ID must belong to the supplied Project and follow the approved archive rule.
+4. Gantt measured-progress path follows the chosen supported/unsupported contract and never throws a temporal-dead-zone ReferenceError.
+5. Mutation forms do not reset or report success unless success:true and the expected record identity are returned.
+6. Finance/Procurement workspace labels every displayed monetary value with the project's reporting currency.
+7. If independent module viewing is approved, a user with only Procurement or only Financial_Monitoring view access can load that permitted subtab without receiving the other module's data.
+
+No CI run is claimed for this documentation-only audit checkpoint.
+
+## 8. Prioritized disposition
+
+| Priority | Item | Disposition |
+|---|---|---|
+| P1 | SI07-F01 approval confirmation cancellation | Owner decision and bounded UI/API correction recommended before operational reviewer use |
+| P2 | SI07-F02 financial/procurement Module-reference validation | Resolve before any canonical schema/feature path enables full-form writes |
+| P2 | SI07-F03 money values lack currency label | Align after WP-FIN01 Workstream B currency decision |
+| P2 | SI07-F04 Gantt measured-progress temporal-dead-zone | Decide whether measured corrections are forbidden or explicitly supported; fix/test only after scope decision |
+| P3 | SI07-F05 strict mutation success-envelope checks | Standardize as a reliability hardening pass |
+| Existing dependency | Combined Finance/Procurement read permission | Retain in WP-FIN01; do not duplicate or silently change |
+| Existing limitation | Schema-v5 read-only form compatibility | Preserve fail-closed behavior pending schema/business decisions |
+
+## 9. Scope boundaries and operational residual risks
+
+WP-SI07 does not authorize application source fixes, behavior-changing test changes, schema/header changes, migration, financial/EVM policy decisions assigned to WP-FIN01 Workstream B, reopening WP-SI01–WP-SI06 without a new material defect, starting WP-SI08, live Sheets/Drive changes, account or role operations, live restore, production test, deployment, merge, paid services, triggers or email dispatch.
+
+The following remain unverified and must be retained as operational residual risks: Apps Script runtime behavior, browser interaction/accessibility/responsive rendering, live spreadsheet headers and data, Google identity and effective role permissions, real concurrency and recovery, live import/restore, trigger/email behavior, live export/print rendering and production/operator acceptance.
+
+## 10. WP-SI07 exit gate
+
+WP-SI07 may be recommended for source-level closure only after:
+
+1. The remaining frontend-to-API request/response contract inventory is reconciled against the endpoint signature list and relevant schema/permission contract.
+2. Each confirmed finding is either owner-approved for a bounded remediation, explicitly accepted as a limitation, or transferred to the correct dependent work package.
+3. Any approved source changes have deterministic regression evidence on the exact tested commit.
+4. The final interface/process matrix, residual risks and owner decisions are recorded.
+5. The closure statement clearly excludes live operational acceptance.
+
+WP-SI07 does not claim production readiness. WP-SI08 remains Deferred and unchanged until WP-SI07 exits and the owner explicitly authorizes its kickoff.
+
+## Appendix A — complete private dashboard API method inventory
+
+The 69 distinct referenced methods at the source baseline are:
+
+**Administration:** apiAdminDeleteUser, apiAdminResetPassword, apiCreateUser, apiGetRoleAccessAdminData, apiGetUsersList, apiToggleUserStatus, apiUpdateUser.
+
+**Project / WBS / schedule:** apiArchiveProject, apiCreateProject, apiCreateProjectBaseline, apiDeleteWbsRecord, apiGetGanttAndBaselines, apiGetPortfolioData, apiGetProjectRegisterData, apiGetProjectWbsAndSchedule, apiQuickUpdateGanttActivity, apiRecalculateWeightedProgress, apiSaveActivity, apiSaveMainWbs, apiSaveSubWbs, apiSetWbsRecordArchived, apiUpdateLeafActivityProgress, apiUpdateProject.
+
+**Progress / reports / registry / workload:** apiDeleteProjectControlRecord, apiDeleteTeamWorkloadAssignment, apiDeleteWeeklyReport, apiGetProjectControlRegistry, apiGetProjectEmployeeDirectory, apiGetProjectModuleReportData, apiGetProgressAndWeeklyReports, apiGetProjectOverviewData, apiGetProjectReferenceNames, apiGetTeamWorkloadData, apiReviewProgressLog, apiSaveProgressLog, apiSaveProjectControlRecord, apiSaveTeamWorkloadAssignment, apiSaveWeeklyReport, apiVoidWeeklyReport.
+
+**Finance / procurement:** apiDeleteFinancialItem, apiDeleteProcurementItem, apiExportPhase10ReconciliationReport, apiGetProcurementFinancialData, apiSaveFinancialItem, apiSaveProcurementItem.
+
+**PMO / executive / risk / presentation:** apiBuildUnifiedPmoDigest, apiCapturePmoSnapshot, apiDispatchPmoDigestEmail, apiGenerateClientPresentation, apiGetAlertThresholdsData, apiGetCrossModuleWorkData, apiGetDigestTriggerStatus, apiGetEscalationsData, apiGetExecutiveDashboardData, apiGetPresentationScopeOptions, apiGetScheduleRiskData, apiSaveDigestTriggerConfig, apiUpsertEscalationItem.
+
+**Backup / restore / export / readiness / session:** apiCreateDatabaseBackupCopy, apiCreateDatabaseTemplateCopy, apiExportScopedDatasetCsv, apiGetBootstrapData, apiGetSessionContext, apiGetSnapshotsAndTemplatesData, apiGetSystemReadinessStatus, apiLoginWithGoogleCredential, apiPreviewDatabaseRestoreFromGoogleSheet, apiRestoreDatabaseFromGoogleSheet, apiStartFreshDatabase.
+
+**Allowlisted but not referenced by the current dashboard:** apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. Confirm their intended lifecycle before exposing, retaining indefinitely or deprecating them.
+
+---
+
+**Checkpoint:** Source-only UI/API/process trace recorded against ebb092de9b8c2072eacdb6360b1acc110e2024b3. No application behavior, schema, live data or deployment was changed. WP-SI07 remains In Progress; WP-SI08 remains Deferred.
