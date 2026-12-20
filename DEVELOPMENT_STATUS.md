@@ -3922,3 +3922,19 @@ Documentation-only follow-up commits were made after source/test checkpoint 0848
 - F10: full-operation mutation locks are inconsistent. Project Controls registry and Team Workload create/delete paths do not serialize identity allocation, validation, persistence and audit as one operation. Lower-level append/update locks do not close the ID-allocation race because `generateNextId_` is outside that critical section.
 - No code, tests, workflows, schema or live data changed for this audit increment. F09/F10 require owner disposition before behavior-changing implementation.
 - WP-SI07 remains IN PROGRESS. WP-SI08 remains DEFERRED. Continue remaining API contract reconciliation and then prepare the exit-gate assessment.
+
+
+## 2026-12-20 — WP-SI07 approved F09–F13 implementation checkpoint
+
+The owner approved the complete F09–F13 package, including F13 Option B. Source/UI/schema implementation is recorded in the WP-SI07 audit and finding disposition register.
+
+- F09 typed delete outcomes and frontend identity/scope confirmation implemented.
+- F10 Project Controls and Team Workload save/delete workflows serialized under the shared re-entrant WBS mutation lock.
+- F11 snapshot exact-key persistence, SHA-256 stable Snapshot_ID, same-key retry/conflict handling and schema-v7 migration implemented.
+- F12 escalation upsert and reads serialized.
+- F13 portfolio scope and normalized Escalation_Project_Links implemented, with Administrator/Project Director governance and scoped visibility for other users.
+- Schema v7: 30 application-owned tabs / 462 ordered headers. Schema-v6 import/restore and Start Fresh compatibility implemented.
+
+Source/mock CI checkpoints: API Dispatcher passed on 61778e142d9eac6fb3a374b376156ba93e73a00a; WP-SI01, WP-SI02 and Database Import Preflight passed on c2d6c1bc28b8df46109ed9743f65f497605eaff4; Start Fresh, Composite Permission, Database Schema and related regressions passed on 89ace8432d7fee95341dddaa5fe20e16bf820840. See WP-SI07 audit for run IDs and scope.
+
+**WP-SI07 remains OPEN / IN PROGRESS.** Node source/mock tests do not establish Apps Script runtime, live Sheets/Drive, real multi-user concurrency, browser/accessibility, identity/role deployment, email/trigger or production acceptance. F02/F03 remain WP-FIN01 dependencies. WP-SI08 remains deferred unchanged. No merge, deployment, live data operation or paid service was performed.
