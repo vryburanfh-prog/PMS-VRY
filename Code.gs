@@ -2264,7 +2264,7 @@ function apiSaveSubWbsLocked_(payload) {
     (projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && projectProgressMethod === 'Manually Approved WBS Weights');
   let rollSummary = null;
   try {
-    if (!(weightChanged && manualWeighting)) rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+    if (!(weightChanged && manualWeighting && !activityReparented)) rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
   } catch (rollupError) {
     try {
       writeAuditLog_(ctx, 'SUB_WBS_ROLLUP_FAILED', 'WBS_Schedule', record.Sub_WBS_ID,
@@ -2278,9 +2278,9 @@ function apiSaveSubWbsLocked_(payload) {
   const baselineReason = activityReparented && weightChanged
     ? 'Approved Activity WBS reparent and weight revision'
     : activityReparented ? 'Approved Activity WBS reparent revision' : 'Approved Activity WBS weight change';
-  const baselineCapture = (weightChanged && manualWeighting)
+  const baselineCapture = (weightChanged && manualWeighting && !activityReparented)
     ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false,
-        reason: activityReparented ? 'Reparent and manual weight revision require approved recalculation' : 'Manual weighting revision requires approved recalculation' }
+        reason: 'Manual weighting revision requires approved recalculation' }
     : (weightChanged || activityReparented)
       ? captureApprovedWbsWeightBaselineRevision_(baselineApprovalCtx, record.Project_ID, 'Activity', record.Sub_WBS_ID,
           existing, record, baselineReason)
@@ -2693,7 +2693,7 @@ function apiSaveActivityLocked_(payload) {
     const manualWeighting = projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
       (projectRollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && projectProgressMethod === 'Manually Approved WBS Weights');
     let rollSummary = null;
-    if (!(weightChanged && manualWeighting)) {
+    if (!(weightChanged && manualWeighting && !taskReparented)) {
       rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
       failureFlags.rollupCompleted = true;
     }
@@ -2709,9 +2709,9 @@ function apiSaveActivityLocked_(payload) {
     const baselineReason = taskReparented && weightChanged
       ? 'Approved Task WBS reparent and Activity_Weight revision'
       : taskReparented ? 'Approved Task WBS reparent revision' : 'Approved Task Activity_Weight change';
-    const baselineCapture = (weightChanged && manualWeighting)
+    const baselineCapture = (weightChanged && manualWeighting && !taskReparented)
       ? { required: true, success: false, deferredUntilRecalculation: true, uncertain: false,
-          reason: taskReparented ? 'Reparent and manual weight revision require approved recalculation' : 'Manual weighting revision requires approved recalculation' }
+          reason: 'Manual weighting revision requires approved recalculation' }
       : (weightChanged || taskReparented)
         ? captureApprovedWbsWeightBaselineRevision_(baselineApprovalCtx, record.Project_ID, 'Task', record.Activity_ID,
             existing, record, baselineReason)
