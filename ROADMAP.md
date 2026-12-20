@@ -1995,3 +1995,8 @@ Cross-checked scoped CSV, Phase 10 reconciliation export, Portfolio/Executive Da
 ## 2026-12-20 — WP-SI06 hierarchy and recovery cross-check
 
 Completed the source-level cross-check of Project → Module → Activity → Task execution ownership, direct Module→Task compatibility, orphan handling, Activity leaf/Task-bearing transitions, schedule dependency authority, WBS locks, reparent compensation, archive/restore and delete protections. Existing SI01/SI03/SI04 audits and WBS/dependency regression suites provide source/mock evidence; no additional defect confirmed in this pass. Locks do not make multi-tab writes transactional or serialize manual spreadsheet edits. See Section 15 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
+
+
+## 2026-12-20 — WP-SI06 consolidated finding disposition
+
+SI06-F01/F02/F03 are implemented and source/mock regression-verified. SI06-F04 is a new Low-severity conditional procurement API/UI response mismatch and remains pending owner decision. Cross-domain positions and exit recommendation are consolidated in Section 16 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Resolve F04 by approval or explicit acceptance, then perform final SI06 exit review; operational acceptance limitations remain residual risks.
