@@ -3478,3 +3478,18 @@ Exact test checkout `30926586c25228d737102d23a4bd4af3b5827a96`:
 - WP-SI01 Consolidated Source Regression run `50566342598`: **261 passed / 0 failed / 0 skipped**.
 
 The empty-scope and zero-technical-denominator cases are now covered by the passing zero-cost Node source/mock workflows. Runtime/browser/live-Sheets/identity/production acceptance remains outstanding.
+
+
+## Session handoff — WP-SI04 SI04-F09 snapshot presentation (2026-12-20)
+
+### Completed
+- Added separate API fields for current WBS progress and the saved Weekly Report actual/planned snapshot plus submission date.
+- Project Overview now labels the calculated value "Current WBS Actual" and displays the submitted snapshot separately.
+- Documented that Weekly Report edits are permission-checked and audited but overwrite the same report record; no immutable revision ledger is claimed.
+- Confirmed Daily Progress Log submission is evidence-only; approved application is separate and idempotency/order controlled.
+
+### CI evidence
+- Checkout `919398d5dea2bf41533e204d046ed2ffb99197fb`: WBS Consumer 132/132; WP-SI01 Consolidated 262/262; Weekly Report Contract 7/7; Project Progress/Security 36/36; Database Import 17/17; Dependency/Archive 9/9; WBS Leaf 104/104.
+- Checkout `7bde940c16237a71bd46afc31e6f4ab44c488a9e`: WP-SI02 Source Integrity 147/147.
+
+Operational Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain not tested.
