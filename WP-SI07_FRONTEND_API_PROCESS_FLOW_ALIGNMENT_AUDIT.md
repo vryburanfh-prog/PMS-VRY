@@ -1606,3 +1606,8 @@ No response-consumer mismatch requiring application source changes was found. Ad
 ### CI evidence
 
 Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API Dispatcher Contract 50654570476 **87/87**; Progress Log Lifecycle 50654570471 **22/22**; PR workflows 4/4 successful — 50654574818, 50654574829, 50654574825, 50654574822. B40 source-level closure only.
+
+
+## SI07-F49 — Progress Log all-Task edit consumer alignment (2026-12-21)
+
+The API's `allActivities` array is not dead payload: it is required by the existing `editDailyLog` handler to resolve an existing Progress Log's Task, including Tasks not present in the filtered new-log selection list. The loader previously stored only `activities`, so the edit handler fell back to the filtered list. Restored/retained `allActivities: allActivities` in the API response, stored it in `APP_STATE.phase8State`, and initialized the default state with `allActivities: []`. New-log selection remains filtered to `activities`; edit resolution uses `allActivities`. Focused regression added. Exact-head CI pending.
