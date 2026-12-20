@@ -421,10 +421,6 @@ test('exact schema-v3 Weekly Reports map additively to schema-v5 with retention 
 test('restore preflight rejects malformed canonical ISO Weekly Report periods', () => {
   const source = workbook('SOURCE-ISO-1234567890123456789012345');
   const target = workbook('TARGET-ISO-1234567890123456789012345');
-  const projects = source.sheets.find(x => x.state.name === 'Projects');
-  const projectValues = Array(projects.state.headers.length).fill('');
-  projectValues[0] = 'PRJ-V4';
-  projects.state.rows = [projectValues];
   const weekly = source.sheets.find(x => x.state.name === 'Weekly_Reports');
   const values = Array(weekly.state.headers.length).fill('');
   const set = (field, value) => { values[weekly.state.headers.indexOf(field)] = value; };
@@ -461,6 +457,10 @@ test('restore preflight preserves legacy non-ISO Weekly Report labels with an ex
 test('exact schema-v4 Weekly Reports map to v5 with blank, unknown provenance fields', () => {
   const source = workbook('SOURCE-V4-123456789012345678901234', { schemaVersion: 4 });
   const target = workbook('TARGET-V5-123456789012345678901234');
+  const projects = source.sheets.find(x => x.state.name === 'Projects');
+  const projectValues = Array(projects.state.headers.length).fill('');
+  projectValues[0] = 'PRJ-V4';
+  projects.state.rows = [projectValues];
   const weekly = source.sheets.find(x => x.state.name === 'Weekly_Reports');
   const values = Array(weekly.state.headers.length).fill('');
   const set = (field, value) => { values[weekly.state.headers.indexOf(field)] = value; };
