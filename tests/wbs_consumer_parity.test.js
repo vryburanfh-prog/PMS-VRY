@@ -677,7 +677,8 @@ test('WBS, Gantt, Overview and Progress Log consumers do not substitute raw prog
   assert.match(overview, /const moduleSummary = progressSummary\.available \? progressSummary\.modules\[id\] : null/);
   assert.match(overview, /earnedProjectWeight: progress === null \? null/);
   assert.match(overview, /const effectiveActual = progressSummary\.available && moduleSummary/);
-  assert.match(overview, /activitySummary \? Number\(activitySummary\.planned\)/);
+  assert.match(overview, /planned: planned/);
+  assert.doesNotMatch(overview, /activitySummary \? Number\(activitySummary\.planned\)/);
 
   assert.match(progressLog, /actualPct: progressSummary\.available/);
   assert.match(progressLog, /Progress_Unavailable_Reason: progressSummary\.available/);
