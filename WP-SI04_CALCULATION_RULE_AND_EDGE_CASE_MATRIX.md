@@ -13,7 +13,7 @@
 | R05 | LOE | Not enabled until time-phased earning and calendar contract exist. | Explicitly disabled. |
 | R06 | Leaf ownership | Activity owns progress only when it has no active Tasks; otherwise Tasks own progress. Direct Module→Task compatibility remains supported. | Source contract; verify all calculations and status roll-up. |
 | R07 | Roll-up weights | LEGACY_COMPATIBILITY, TECHNICAL_WBS_WEIGHT and MANUAL_WBS_WEIGHT; manual sibling groups must total 100% within 0.01 tolerance; technical denominators require positive total weight where children exist. | Source-observed; full path parity pending. |
-| R08 | Empty scope | Empty Project/Module/Activity and zero denominators must not imply completion; unavailable vs zero must be explicit and consistent. | Audit pending. |
+| R08 | Empty scope | A Project with no active Modules has unavailable Project progress; an active empty Module resolves to 0% local progress; non-empty technical peer groups with zero total weight fail closed. Empty scope must not imply completion. | **Source behavior mapped; regression added; exact-head CI pending.** |
 | R09 | Invalid hierarchy | Parent-chain validator classifies orphan/invalid records; invalid records must not silently enter valid earned weight or change Activity execution ownership. | **SI04-F06 corrected read-side grouping to use validated Task maps; focused actual-source check passed; full CI pending.** |
 | R10 | Planned vs actual | Planned_Progress and physical actual progress remain separate; Weekly Reports are historical submitted snapshots. | Source-observed; consumer semantics pending. |
 | R11 | Status effects | Legacy Task Completed/0% promotion differs by legacy weighting mode; explicit methods have their own validation. | Compatibility behavior; requires explicit edge-case tests. |
@@ -124,3 +124,13 @@ Those test defects were corrected without changing production calculation behavi
 - **WP-SI01 Consolidated Source Regression:** Actions run `50566189080` — **260/260 passed, 0 failed, 0 skipped**.
 
 These are zero-cost GitHub Actions Node source/mock regression suites. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance.
+
+
+## SI04-F08 — empty-scope and zero-denominator contract
+
+Source audit confirms three distinct states:
+- **No active Modules in a Project:** the read-side summary returns `available=false`, reason `NO_ACTIVE_MODULES`, and null overall planned/actual progress. Portfolio, Project Register, Overview, Gantt, Progress Log and Executive Dashboard paths use the shared summary and surface unavailable/null rather than interpreting this as 0% completion. The persisted Project roll-up writer stores 0 as a neutral storage value when no Modules exist; the shared read-side API remains the authoritative availability signal.
+- **Active Module with no active Activities or direct Tasks:** local planned/actual progress resolves to 0%; its empty status preserves On Hold, Cancelled or Closed, otherwise Not Started. It is not marked complete.
+- **Non-empty TECHNICAL_WBS_WEIGHT peer group with zero total:** projection rejects zero total Project Module, Module child, or Activity Task weights. It does not normalize or silently assign minimum weights under the technical basis. Legacy compatibility fallback and manual 100% allocation validation remain separate contracts.
+
+Regression coverage was added for no active Modules, an empty active Module, zero Project technical denominator, zero Module-child denominator and zero Activity-Task denominator. Exact-head Actions verification is pending for test commit `30926586c25228d737102d23a4bd4af3b5827a96`.
