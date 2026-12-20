@@ -3391,3 +3391,8 @@ SI04-F03 found that Module/Activity/Task save APIs did not consistently range-ch
 ## 2026-12-20 — WP-SI04 fourth rule review
 
 SI04-F04 reviewed status versus measured progress. The existing contract is retained: legacy Completed/0% Task compatibility promotes to 100%; explicit quantity/manual/binary methods use method-specific effective progress; binary 100% requires matching approved evidence. Parent status ignores Cancelled children, while weighted progress retains their assigned weight until an approved scope/weight revision and baseline change. This is documented as an explicit governance boundary, not silently changed. Added a deterministic regression for legacy completion, quantity, manual and binary milestone evidence behavior. No production source change. CI remains pending/not claimed.
+
+
+## 2026-12-20 — WP-SI04 focused pure-function verification checkpoint
+
+A focused JavaScript/V8 sandbox check was run against the active-branch source for SI04-F04 and the SI04-F03 submitted-progress guard. Confirmed: legacy Completed/0% Task resolves to 100%; QUANTITY resolves from 50/200 to 25% rather than raw Actual_Progress; MANUAL_PERCENT preserves 37.5%; MILESTONE_BINARY 100% is rejected without approved evidence and accepted when the evidence lookup confirms approval; submitted progress boundaries accept 0/100 and reject -1/101. This is a focused helper-level check only—not execution of the repository's complete Node regression suites, GitHub Actions CI, Apps Script runtime, browser, or live Sheets. No CI pass is claimed.
