@@ -4768,7 +4768,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <select id="p8-wk-snapshot-source" onchange="updateWeeklyReportSnapshotInputs()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="SYSTEM_WBS">System-calculated from current WBS</option>
                     <option value="USER_ATTESTED">User-attested values (manual)</option>
-                    <option value="UNCLASSIFIED_LEGACY">Unknown legacy source — preserve as recorded</option>
+                    <option value="UNCLASSIFIED_LEGACY" disabled>Unknown legacy source — preserve as recorded</option>
                   </select>
                   <p id="p8-wk-snapshot-help" class="text-[10px] text-slate-500 mt-1">The server recalculates the project WBS progress when this report is saved. Snapshot time is recorded automatically.</p>
                 </div>
@@ -4899,6 +4899,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p8-wk-period').value = r.Reporting_Period || '';
       document.getElementById('p8-wk-main').value = r.Main_WBS_ID || '';
       document.getElementById('p8-wk-lead').value = r.Responsible_Team_Lead || '';
+      const legacySourceOption = document.querySelector('#p8-wk-snapshot-source option[value="UNCLASSIFIED_LEGACY"]');
+      if (legacySourceOption) legacySourceOption.disabled = Boolean(String(r.Snapshot_Source || '').trim());
       document.getElementById('p8-wk-snapshot-source').value = r.Snapshot_Source || 'UNCLASSIFIED_LEGACY';
       document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress ?? '';
       document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress ?? '';
@@ -4952,6 +4954,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (titleEl) titleEl.textContent = '+ Create / Edit Weekly Project Report';
       const snapshotSource = document.getElementById('p8-wk-snapshot-source');
       if (snapshotSource) snapshotSource.value = 'SYSTEM_WBS';
+      const legacySourceOption = document.querySelector('#p8-wk-snapshot-source option[value="UNCLASSIFIED_LEGACY"]');
+      if (legacySourceOption) legacySourceOption.disabled = true;
       updateWeeklyReportSnapshotInputs();
     }
 
