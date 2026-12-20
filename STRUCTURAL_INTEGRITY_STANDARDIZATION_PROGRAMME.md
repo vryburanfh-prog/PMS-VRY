@@ -559,3 +559,13 @@ No live Sheet, runtime/browser/identity, import/restore, public token, migration
 The programme owner approved formal WP-SI02 closure at the documented source/mock acceptance level. WP-SI02 is **CLOSED**; the exit evidence and acceptance boundary are recorded in WP-SI02_EXIT_GATE_AUDIT.md. Live Sheets/Drive, Apps Script runtime, browser, identity/role and production acceptance are not implied.
 
 WP-SI03 — Scheduling & Gantt Standardization is now **IN PROGRESS**. Its kickoff source map, fixed scope, initial verified observations, unresolved semantic questions and work sequence are recorded in WP-SI03_SCHEDULING_GANTT_AUDIT.md. Initial work is source discovery and rule mapping only. Do not begin implementation until the cross-consumer schedule rule matrix and evidence-backed gap register are prepared. WP-SI04 remains blocked until WP-SI03 formal exit. The fixed six-package programme sequence and single approved branch remain unchanged.
+
+## WP-SI03 progress implementation and final consumer checkpoint — 2026-12-20
+
+The seven-field Project Controls progress-measurement/API increment is approved and implemented at source level on the existing single branch. Schema v3 has 28 application-owned tabs and 428 ordered headers; the restore preview maps exact schema-v2 inputs to v3 by appending blank values, blocks mixed/unknown source versions and keeps destination validation strict. No live migration, restore or baseline capture was run.
+
+Effective WBS progress is now used by Project Overview, weekly narrative Module outputs, Project Register, Portfolio, Executive Dashboard, WBS, Gantt, Progress Log target reads, Client Presentation (OVERALL/WBS/CUSTOM scopes), WBS hierarchy print/export and Project Progress report export. Final corrections SI03-G41–G43 removed three remaining raw-progress report paths.
+
+Latest regression suite evidence is recorded in ROADMAP.md and SESSION_HANDOFF.md; all listed source/mock suites passed (including WP-SI01 238/238, WP-SI02 129/129, WBS Consumer 108/108 and Progress Measurement 11/11). WP-SI03 remains In Progress until the separate scheduling findings G01–G10 and G12–G17 receive final rule reconciliation and the formal exit gate is approved. WP-SI04 remains blocked.
+
+No live Sheets/Drive, runtime/browser/identity acceptance, production deployment, merge, paid service, trigger/email or destructive test occurred.
