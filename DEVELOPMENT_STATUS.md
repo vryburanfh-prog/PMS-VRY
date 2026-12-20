@@ -3717,3 +3717,12 @@ Owner approved and source implementation added two Weekly_Reports fields: `Snaps
 Snapshot provenance is implemented and covered by green source/mock regressions. Current branch head: `6e34cc5c3e38316c4009bb3912df7f55aa8c05f8`.
 
 Green evidence: Weekly Report Contract (50579484325); Weekly Report Mutation Recovery (50579373253); Database Schema v5 (50579373235); Database Import Preflight/Recovery (50579466583); WP-SI01 Consolidated (50579484328); WP-SI02 (50579484314); WP-SI03 Progress Measurement Contract (50579373270); Progress Log Lifecycle (50579373255); Progress Reporting Output Security (50579466619). All successful. Schema manifest is 28 tabs / 435 headers. Legacy provenance remains blank/unknown; restore compatibility appends blank values. PR #109 remains draft, open and unmerged. No live Sheet migration, deployment, merge or operational acceptance.
+
+
+## 2026-12-20 — WP-SI05 reporting consumer parity
+
+Weekly Report snapshot provenance now flows through Project Overview separately from immutable submission time. The UI shows source, snapshot-as-of and submission time distinctly. Weekly workspace cards, CSV and print output also disclose provenance; module report export retains the fields. Restore preflight validates the source enum and requires a timezone-qualified ISO 8601 timestamp for classified snapshots. Incomplete/blank legacy provenance remains unclassified and is never inferred.
+
+Added an Executive Dashboard parity regression proving current progress comes from the effective WBS leaf projection while Progress Logs and Weekly Reports supply counts only. Duplicate same-week reports remain allowed; selection is deterministic by immutable submission chronology and Report_ID tie-break, with no hard-block policy introduced.
+
+Green zero-cost evidence: Database Import Preflight 50579791026; Weekly Report Contract 50579771106; WP-SI01 50580008054; Project Progress/Presentation Security 50580008071; WP-SI02 50579791016; WP-SI03 50579771247. Schema v5 (28 tabs / 435 headers) verified by Database Schema run 50579771194. Progress Log Lifecycle run 50580008047. All successful source/mock regressions; live Apps Script/browser/Sheets/Drive and production acceptance remain excluded.
