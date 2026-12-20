@@ -54,9 +54,10 @@ function createLedgerGlobals() {
 }
 function loadFunction(name, globals) {
   const defaults = createLedgerGlobals();
+  const defaultUtilities = defaults.Utilities;
   const supplied = globals || {};
   const sandbox = Object.assign(defaults, supplied);
-  sandbox.Utilities = Object.assign({}, defaults.Utilities, supplied.Utilities || {});
+  sandbox.Utilities = Object.assign({}, defaultUtilities, supplied.Utilities || {});
   vm.createContext(sandbox);
   new vm.Script(ledgerCode + '\n' + extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
@@ -105,10 +106,12 @@ test('Unified digest builder clamps preview options and returns the effective va
 });
 
 test('F06: digest UI accepts only a typed SENT response with a dispatch identity', () => {
-  assert.match(html, /res\.success !== true \|\| res\.status !== 'SENT'/);
+  assert.match(html, /res\.success !== true/);
+  assert.match(html, /res\.status === 'SENT' \|\| res\.status === 'ALREADY_SENT'/);
   assert.match(html, /typeof res\.dispatchId !== 'string' \|\| !res\.dispatchId\.trim\(\)/);
   assert.match(html, /Dispatch ID: ' \+ res\.dispatchId/);
-  assert.match(html, /delivery before attempting another send/);
+  assert.match(html, /verify before retrying/);
+  assert.match(html, /RECONCILED_NOT_SENT/);
 });
 
 test('F07: digest preview is read-only and the same bounded options are passed to manual dispatch', () => {
@@ -118,7 +121,7 @@ test('F07: digest preview is read-only and the same bounded options are passed t
   assert.match(html, /data-budget-warn-pct=/);
   assert.match(html, /data-lookahead-days=/);
   assert.match(html, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', APP_STATE\.selectedProjectId \|\| '', digestOptions, requestKey\)/);
-  assert.match(code, /apiBuildUnifiedPmoDigest\(pid, dispatchOptions\)/);
+  assert.match(code, /apiBuildUnifiedPmoDigest\(pid, options\)/);
 });
 
 test('Digest dispatch does not send when server-side source permission checks fail', () => {

@@ -36,7 +36,7 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
 test('schema defines 29 application-owned tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
-  assert.equal(schema.version, 5);
+  assert.equal(schema.version, 6);
   assert.equal(sandbox.PMS_DATABASE_SCHEMA_TEMPLATE_READY_, false);
   assert.equal(schema.tabs.length, 29);
   assert.deepEqual(

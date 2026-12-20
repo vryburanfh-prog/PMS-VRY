@@ -79,7 +79,7 @@ test('newly allowlisted endpoints retain their operation-level authorization che
     ['apiRestoreDatabaseFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/]
   ];
   for (const [name, guard] of checks) {
-    assert.match(extractTopLevelFunction(code, name), guard, name + ' must keep its operation-level authorization');
+    assert.match(extractTopLevelFunction(serverSource, name), guard, name + ' must keep its operation-level authorization');
   }
 });
 
