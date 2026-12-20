@@ -2159,3 +2159,5 @@ test('effective Task progress distinguishes legacy completion, measured quantity
   assert.equal(effective({ Activity_ID: 'TSK-MILESTONE-APPROVED', Progress_Measurement_Method: 'MILESTONE_BINARY', Actual_Progress: 100 }, 'Approved Activity Weights'), 100);
   assert.equal(effective({ Activity_ID: 'TSK-MANUAL', Progress_Measurement_Method: 'MANUAL_PERCENT', Actual_Progress: 37.5 }, 'Approved Activity Weights'), 37.5);
 });
+
+// WP-SI05 governance alignment: save-time Approval_Status is server-forced to Submitted.
