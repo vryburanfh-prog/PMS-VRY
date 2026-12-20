@@ -4097,13 +4097,53 @@ function assertProjectControlWbsScope_(projectId, cfg, record, existing) {
 /**
  * Creates or updates a record in any Phase 7 Project Controls registry tab.
  */
+function createProjectControlMutationContext_(operation, projectId, registryKey, recordId) {
+  return { operation:String(operation || 'PROJECT_CONTROLS_REGISTRY_MUTATION'),
+    projectId:String(projectId || '').trim(), registryKey:String(registryKey || '').trim(),
+    recordId:String(recordId || '').trim(), completedStages:[], currentStage:'',
+    writeAttempted:false, actorContext:null };
+}
+function runProjectControlMutationStep_(mutation, stageName, callback) {
+  mutation.currentStage=String(stageName || 'Unspecified write stage');
+  mutation.writeAttempted=true;
+  const result=callback();
+  mutation.completedStages.push(mutation.currentStage);
+  mutation.currentStage='';
+  return result;
+}
+function projectControlMutationFailureResult_(mutation, error) {
+  const message=String(error && error.message || error || 'Unknown Project Controls registry mutation failure');
+  if (!mutation || !mutation.writeAttempted) {
+    return {success:false,partialFailure:false,outcome:'rejected',error:message};
+  }
+  let journaled=false;
+  const details={Operation:mutation.operation,Project_ID:mutation.projectId,Registry_Key:mutation.registryKey,
+    Record_ID:mutation.recordId,Completed_Stages:mutation.completedStages.slice(),
+    Failed_Stage:mutation.currentStage || 'Unknown stage',Outcome:'UNCERTAIN'};
+  try {
+    writeAuditLog_(mutation.actorContext,'PROJECT_CONTROLS_REGISTRY_PARTIAL_FAILURE',
+      mutation.registryKey || 'Project_Controls',mutation.recordId || mutation.projectId,null,details,
+      'A Project Controls registry mutation failed after a write was attempted. Inspect the registry record and Audit_Logs before retrying.');
+    journaled=true;
+  } catch (auditError) { journaled=false; }
+  return {success:false,partialFailure:true,outcome:'uncertain',operation:mutation.operation,
+    projectId:mutation.projectId,registryKey:mutation.registryKey,recordId:mutation.recordId,
+    completedStages:mutation.completedStages.slice(),failedStage:mutation.currentStage || 'Unknown stage',
+    journaled:journaled,error:message};
+}
+
 function apiSaveProjectControlRecord(projectId, registryKey, payload) {
+  const recordId=payload && payload[CONTROLS_REGISTRY_CONFIG[registryKey] && CONTROLS_REGISTRY_CONFIG[registryKey].idCol] || '';
+  const mutation=createProjectControlMutationContext_(
+    String(recordId || '').trim() ? 'UPDATE_PROJECT_CONTROL_REGISTRY' : 'CREATE_PROJECT_CONTROL_REGISTRY',
+    projectId,registryKey,recordId);
   return withWbsExecutionMutationLock_(function () {
-    return apiSaveProjectControlRecordLocked_(projectId, registryKey, payload);
+    try { return apiSaveProjectControlRecordLocked_(projectId,registryKey,payload,mutation); }
+    catch (error) { return projectControlMutationFailureResult_(mutation,error); }
   });
 }
 
-function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload) {
+function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload, mutation) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -4123,7 +4163,11 @@ function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, registryKey + ' record');
 
   const ctx = assertPermission_(cfg.module, isUpdate ? 'edit' : 'create', pid);
+  mutation = mutation || createProjectControlMutationContext_(isUpdate ? 'UPDATE_PROJECT_CONTROL_REGISTRY' : 'CREATE_PROJECT_CONTROL_REGISTRY', pid, registryKey, rawId);
+  mutation.operation = isUpdate ? 'UPDATE_PROJECT_CONTROL_REGISTRY' : 'CREATE_PROJECT_CONTROL_REGISTRY';
+  mutation.projectId = pid; mutation.registryKey = registryKey; mutation.recordId = rawId; mutation.actorContext = ctx;
   const recordId = isUpdate ? rawId : generateNextId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad);
+  mutation.recordId = recordId;
 
   const cleanRecord = Object.assign({}, existing || {});
   Object.keys(payload).forEach(function (field) {
@@ -4143,12 +4187,20 @@ function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload) {
   }
 
   if (isUpdate) {
-    const res = updateRecordById_(cfg.tab, cfg.idCol, recordId, cleanRecord);
-    writeAuditLog_(ctx, 'UPDATE_' + cfg.module.toUpperCase(), cfg.module, recordId, res.previous, res.updated, 'Updated ' + registryKey + ' record');
+    const res = runProjectControlMutationStep_(mutation, 'Registry record updated', function () {
+      return updateRecordById_(cfg.tab, cfg.idCol, recordId, cleanRecord);
+    });
+    runProjectControlMutationStep_(mutation, 'UPDATE_' + cfg.module.toUpperCase() + ' audit written', function () {
+      return writeAuditLog_(ctx, 'UPDATE_' + cfg.module.toUpperCase(), cfg.module, recordId, res.previous, res.updated, 'Updated ' + registryKey + ' record');
+    });
     return { success: true, record: res.updated };
   }
-  insertRecord_(cfg.tab, cleanRecord);
-  writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
+  runProjectControlMutationStep_(mutation, 'Registry record inserted', function () {
+    return insertRecord_(cfg.tab, cleanRecord);
+  });
+  runProjectControlMutationStep_(mutation, 'CREATE_' + cfg.module.toUpperCase() + ' audit written', function () {
+    return writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
+  });
   return { success: true, record: cleanRecord };
 }
 
@@ -4158,12 +4210,14 @@ function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload) {
  */
 
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
+  const mutation=createProjectControlMutationContext_('DELETE_PROJECT_CONTROL_REGISTRY',projectId,registryKey,recordId);
   return withWbsExecutionMutationLock_(function () {
-    return apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId);
+    try { return apiDeleteProjectControlRecordLocked_(projectId,registryKey,recordId,mutation); }
+    catch (error) { return projectControlMutationFailureResult_(mutation,error); }
   });
 }
 
-function apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId) {
+function apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId, mutation) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
@@ -4177,11 +4231,17 @@ function apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId) 
     throw new Error('Record does not belong to the active project.');
   }
 
+  mutation = mutation || createProjectControlMutationContext_('DELETE_PROJECT_CONTROL_REGISTRY', pid, registryKey, recordId);
+  mutation.projectId = pid; mutation.registryKey = registryKey; mutation.recordId = String(recordId); mutation.actorContext = ctx;
   const ss = getMasterSpreadsheet_();
   const sheet = ss.getSheetByName(cfg.tab);
-  sheet.deleteRow(existing._rowIndex);
-
-  writeAuditLog_(ctx, 'DELETE_' + cfg.module.toUpperCase(), cfg.module, recordId, existing, null, 'Deleted ' + registryKey + ' record');
+  runProjectControlMutationStep_(mutation, 'Registry record deleted', function () {
+    sheet.deleteRow(existing._rowIndex);
+    invalidateTableCache_(cfg.tab);
+  });
+  runProjectControlMutationStep_(mutation, 'DELETE_' + cfg.module.toUpperCase() + ' audit written', function () {
+    return writeAuditLog_(ctx, 'DELETE_' + cfg.module.toUpperCase(), cfg.module, recordId, existing, null, 'Deleted ' + registryKey + ' record');
+  });
   return { success: true, status: 'DELETED', entityType: registryKey, recordId: String(recordId), projectId: pid, operationId: Utilities.getUuid(), compensationStatus: 'NOT_REQUIRED' };
 }
 
