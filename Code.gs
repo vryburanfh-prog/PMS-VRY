@@ -9805,7 +9805,7 @@ function buildDatabaseImportPreflight_(source, target) {
   var schema = getPMSDatabaseSchema_();
   var schemaByName = {};
   (schema.tabs || []).forEach(function(tab) { schemaByName[tab.name] = tab; });
-  // Full restore scope is the complete schema-v3 application manifest (28 tabs).
+  // Full restore scope is the complete schema-v4 application manifest (28 tabs).
   // Lazy-created application tabs are required for restore; absence never means empty.
   var requiredTabs = (schema.tabs || []).map(function(tab) { return tab.name; });
   var sourceNames = source.getSheets().map(function(sheet) { return sheet.getName(); });
@@ -9907,7 +9907,7 @@ function buildDatabaseImportPreflight_(source, target) {
     inspectHeaderQuality(srcHeaders, 'Source');
     inspectHeaderQuality(dstHeaders, 'Destination');
     if (!expected.length || dstHeaders.length !== expected.length || dstHeaders.some(function(header, index) { return header !== expected[index]; })) {
-      addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match the exact current schema-v3 ordered manifest.');
+      addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match the exact current schema-v4 ordered manifest.');
     }
     var srcLast = src.getLastRow(), dstLast = dst.getLastRow();
     var srcCount = Math.max(0, srcLast - 1), dstCount = Math.max(0, dstLast - 1);
@@ -9951,8 +9951,9 @@ function buildDatabaseImportPreflight_(source, target) {
     } else {
       addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v4 or the approved legacy schema manifests.');
     }
-    if (tabName === 'Weekly_Reports' || (sourceVersion === 2 && typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName])) {
-      sourceSchemaVersions[sourceVersion] = true;
+    if (tabName === 'Weekly_Reports') weeklySourceVersion = sourceVersion;
+    if (typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName]) {
+      progressSourceVersions[sourceVersion] = true;
     }
     if (sourceVersion === 4 && srcCols !== dstCols) {
       addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v4 source and destination headers differ in count or order.');
