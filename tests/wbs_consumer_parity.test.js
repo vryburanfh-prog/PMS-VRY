@@ -287,3 +287,32 @@ test('Dependency lag/lead uses signed whole calendar days consistently on write 
   assert.match(code, /Number\.isSafeInteger\(lag\)/);
   assert.match(code, /field === 'Lag_Or_Lead_Days' && !Number\.isSafeInteger\(numeric\)/);
 });
+
+
+test('Schedule variance distinguishes unavailable dates from true zero variance', () => {
+  const calculateVariance = loadFunction(database, 'calculateScheduleVarianceDays_', {
+    Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' },
+    Utilities: {
+      formatDate: (date, timeZone) => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(date);
+        const part = type => parts.find(item => item.type === type).value;
+        return part('year') + '-' + part('month') + '-' + part('day');
+      }
+    }
+  });
+  assert.equal(calculateVariance('2026-01-10', '2026-01-10'), 0);
+  assert.equal(calculateVariance('2026-01-10', '2026-01-12'), 2);
+  assert.equal(calculateVariance('2026-01-10', '2026-01-09'), -1);
+  assert.equal(calculateVariance('', '2026-01-12'), null);
+  assert.equal(calculateVariance('2026-01-10', ''), null);
+  assert.equal(calculateVariance('2026-02-29', '2026-03-01'), null);
+  assert.equal(calculateVariance('2026-01-10', '2026-02-30'), null);
+  assert.equal(calculateVariance('2026-01-10', new Date('2026-01-11T16:30:00.000Z')), 1);
+});
+
+test('WBS schedule variance cells show unavailable rather than falsely reporting zero days', () => {
+  assert.match(html, /Schedule_Variance_Days === null \|\| a\.Schedule_Variance_Days === undefined/);
+  assert.doesNotMatch(html, /a\.Schedule_Variance_Days \|\| 0\}d/);
+});
