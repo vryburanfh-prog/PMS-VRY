@@ -407,3 +407,31 @@ The following low-risk corrections were implemented without changing approval po
 - F02–F08/F13 are not changed by this remediation. No schema/header migration or live data operation occurred.
 
 **Current WP-SI05 state:** source audit expanded; first security/workflow-clarity corrections implemented and automated tests green. The work package remains open. Continue with owner decisions and Weekly Report transaction/recovery design before closure.
+
+
+## 20. Owner-approved Progress Log lifecycle governance — 2026-12-20
+
+The owner approved all three proposed controls. The following schema-neutral source implementation was made on the existing modernization branch:
+
+- **F02 — Review-only state transition:** `apiSaveProgressLogLocked_()` now forces every create/update to `Submitted`; the save payload cannot set `Approved` or `Rejected`. Only `apiReviewProgressLogLocked_()` performs a review decision.
+- **F03 — Reviewed evidence immutability:** every role is blocked from editing a log unless its current status is `Submitted`. The UI hides Edit, Approve and Reject actions for reviewed logs. Original submitter identity is retained on edits; the editor/reviewer remains represented through the existing audit events.
+- **Correction linkage:** a new Progress Log may carry `Correction_Of_Log_ID`. The API requires that the referenced record exists in the same project, is already Approved or Rejected, and has exactly the same Module/Activity/Task scope. The linkage is retained in the existing Notes field as `[Correction of LOG-ID]`; no new database header was added. Corrections are new Submitted logs and must pass the ordinary review/application process.
+- **F04 — No reject-after-apply:** the review endpoint refuses to reject a log that has a successful `APPLY_PROGRESS_LOG` audit event. Reviewed records are already immutable; no speculative rollback or automatic compensation is performed.
+
+### Source changes
+
+- `Code.gs`: save-state enforcement, immutable reviewed-record guard, submitter preservation, correction-reference validation, applied-log audit lookup and review transition guard.
+- `index.html`: correction-reference field/payload; Edit/Approve/Reject controls are shown only for Submitted logs.
+- `tests/progress_log_lifecycle.test.js`: seven focused lifecycle/governance tests.
+- `.github/workflows/progress-log-lifecycle.yml`: zero-cost Node 20 regression workflow.
+
+### Automated evidence
+
+- Progress Log Lifecycle Governance Regression: **7/7 passed, 0 failed, 0 skipped** — run **50573273129**, job **156049871162**, tested head **de409b364131aab0f773848cf4c357c365a018ae**.
+- This is deterministic Node/source-mock coverage. It does not establish Apps Script runtime, browser behavior, live Sheets persistence, Google identity/roles, or production acceptance.
+
+### Remaining WP-SI05 work
+
+F02–F04 are implemented at source level and covered by the focused suite. Continue with Weekly Report partial-failure recovery/concurrency (F05), original submission attribution and edit chronology (F06/F15), and the remaining reporting retention/calendar/snapshot provenance decisions (F07/F08/F13). Do not introduce new schema headers or change those business policies without separate approval.
+
+**WP-SI05 remains OPEN.** No schema migration, live data operation, deployment, merge or paid service was used.
