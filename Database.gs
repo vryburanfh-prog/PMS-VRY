@@ -889,7 +889,7 @@ function recalculateProjectProgressEngine_(projectId) {
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
       const directActs = (directTasksByMainId[mid] || []);
       const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method, Boolean((tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []).length)) / 100, 0)
-        + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Actual_Progress) / 100, 0);
+        + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * getEffectiveTaskActualProgress_(a, method) / 100, 0);
       const planned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
       main.Actual_Progress = Number(earned.toFixed(2));
@@ -979,7 +979,7 @@ const computeWeightedAvg = (items, isActivity) => {
       })),
       ...directActs.map(a => ({
         Planned_Progress: a.Planned_Progress,
-        Actual_Progress: a.Actual_Progress,
+        Actual_Progress: getEffectiveTaskActualProgress_(a, method),
         WBS_Weight: a.Activity_Weight,
         Baseline_Duration: a.Baseline_Duration,
         Status: a.Status
