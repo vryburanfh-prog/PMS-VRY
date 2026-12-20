@@ -1796,3 +1796,12 @@ SI04-F05 fixed read-side Module-local progress for zero-weight Modules. The Modu
 - **Verification:** actual current-branch pure helpers executed in isolated V8 and returned 0.01% at Activity/Module/Project levels; syntax compilation passed for ProgressMeasurement.gs and tests/wbs_consumer_parity.test.js.
 - **Commits:** source `c50d71e28669735000eee113470bd0a177bbc203`; regression `26f10145c9e523f47745a1ba672451232b80d7b5`.
 - **CI:** no exact-commit GitHub Actions run or combined status returned; full Node/CI remains pending/not claimed.
+
+
+## WP-SI04 verification checkpoint — SI04-F06/F07 CI pass (2026-12-20)
+
+- Exact test checkout: `906fd9ae6c62b00aec3d1411af3bfaca5d0172fa`.
+- WBS Consumer Parity Regression: Actions run `50566188953`, **130/130 passed**.
+- WP-SI01 Consolidated Source Regression: Actions run `50566189080`, **260/260 passed**.
+- Initial failed attempt (128/130 and 258/260) was traced to test-only fixture/helper setup. Those were corrected in `tests/wbs_consumer_parity.test.js` and `tests/wbs_leaf_regression.test.js`; the successful exact-head runs include the SI04-F06/F07 regression cases.
+- These remain zero-cost Node source/mock checks, not Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance.
