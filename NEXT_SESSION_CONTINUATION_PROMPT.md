@@ -2184,3 +2184,15 @@ The reparent governance refinement is now source-regression green.
 - Additional green suites on the code commit: Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
 
 These are zero-cost Node source/mock tests only. Runtime/browser/live Sheets/Drive/identity/role/production acceptance remains untested. PR #109 remains Draft/open/unmerged; main is untouched.
+
+
+## WP-SI04 continuation — approved reparent governance and exit evidence (2026-12-20)
+
+- Owner approved mandatory WBS_Schedule approval before Activity/Task structural parent changes and a new baseline revision after successful Project roll-up.
+- Activity reparent synchronizes child Task Module references with existing compensation/audit protections.
+- Task reparent now has a pre-write manual-allocation simulation across Module, Activity and Task sibling groups.
+- Structural reparent forces Project roll-up and baseline capture even when a manual weight change is bundled in the same save. Manual weight-only changes retain their approved-recalculation deferral.
+- Exact tested code commit: 60d9c65f36e016099f60cf4a3860d41fecd52349. Regression commit: b8ad8fb7e18ab715d59975a6531bb7dbaaaaa671.
+- WBS Consumer Parity 136/136 (50568709029); WP-SI01 Consolidated 266/266 (50568708973); WP-SI03 Progress Measurement 11/11 (50568691254); WP-SI02 Source Integrity 151/151 (50568691334); Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
+- Added WP-SI04_CONSUMER_PARITY_AUDIT.md, WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md and WP-SI04_EXIT_GATE_AUDIT.md. WP-SI04 remains open: field-level CSV/Client Presentation/Module report checks and the no-change explicit-recalculation baseline checkpoint policy remain unresolved.
+- PR #109 remains Draft/open/unmerged. main untouched. No deployment, live data mutation or operational acceptance.
