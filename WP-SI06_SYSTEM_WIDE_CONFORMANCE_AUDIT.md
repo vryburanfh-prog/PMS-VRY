@@ -402,4 +402,15 @@ The following remain explicitly unverified and must be carried into a separately
 
 ### 17.4 Recommendation
 
-**Recommend WP-SI06 closure at source-development level only**, with all residual risks in Section 17.3 retained as open operational acceptance items. Do not merge PR #109, deploy, modify live Sheets/Drive, or claim production readiness as part of this closure. Formal package closure remains subject to the programme owner's explicit approval.
+**CLOSED — WP-SI06 Structural Integrity & Project Controls / System-Wide Conformance is formally closed at source-development level**, approved by the programme owner on 2026-12-20. All four findings F01–F04 are resolved at source/mock level. All residual risks in Section 17.3 remain OPEN for a separately authorized operational acceptance stage. This closure does not authorize merge, deployment, live Sheets/Drive modification or production-readiness claims.
+
+
+### 17.5 Formal closure record
+
+**Status:** CLOSED — source-development scope only.
+
+**Owner decision:** Approved 2026-12-20.
+
+**Closure basis:** SI06-F01 through SI06-F04 implemented; associated source/mock regression evidence recorded in Sections 16–17; no additional confirmed defect in the bounded cross-domain audit paths.
+
+**Carry-forward:** Operational acceptance risks listed in Section 17.3 remain OPEN and must be addressed in a separately authorized work package. Closure does not imply live operational acceptance, production readiness, merge or deployment.
