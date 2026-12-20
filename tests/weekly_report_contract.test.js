@@ -315,3 +315,31 @@ test('Weekly Report lifecycle normalization is case-insensitive and Project Over
   assert.match(html, /apiVoidWeeklyReport/);
   assert.match(html, /Void reason:/);
 });
+
+
+test('new Weekly Report correction must reference a voided report in the same project', () => {
+  let inserted = null;
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: (table, column, id) => {
+      if (table === 'Projects') return { Project_ID: 'PRJ-1', Project_Manager: 'PM' };
+      if (table === 'Weekly_Reports' && id === 'WKR-VOID') return { Report_ID: id, Project_ID: 'PRJ-1', Report_Status: 'Voided' };
+      return null;
+    },
+    assertRecordProjectOwnership_: () => true,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    generateNextId_: () => 'WKR-CORR',
+    getNowTimestamp_: () => '2026-12-20T00:00:00Z',
+    insertRecord_: (table, record) => { inserted = record; },
+    writeAuditLog_: () => {}
+  });
+  const result = save('PRJ-1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Overall_Planned_Progress: 20, Overall_Actual_Progress: 10,
+    Corrects_Report_ID: 'WKR-VOID'
+  });
+  assert.equal(result.success, true);
+  assert.equal(inserted.Corrects_Report_ID, 'WKR-VOID');
+});
