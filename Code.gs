@@ -5582,7 +5582,7 @@ function apiSaveTeamWorkloadAssignmentLocked_(projectId, payload, mutation) {
     Assignment_ID:assignmentId,Employee_ID:String(payload.Employee_ID || (existing ? existing.Employee_ID : '')).trim(),
     Employee_Name:empName,Position:String(payload.Position || '').trim(),Department_Or_Team:String(payload.Department_Or_Team || '').trim(),
     Main_Scope_Of_Responsibility:String(payload.Main_Scope_Of_Responsibility || '').trim(),
-    Supporting_Scope:String(payload.Supporting_Scope || '').trim(),Assigned_Project_ID:pid,
+    Supporting_Scope:String(payload.Supporting_Scope || '').trim(),Assigned_Project_ID: pid,
     Main_WBS_ID:String(payload.Main_WBS_ID !== undefined ? payload.Main_WBS_ID : (existing ? existing.Main_WBS_ID : '') || '').trim(),
     Sub_WBS_ID:String(payload.Sub_WBS_ID !== undefined ? payload.Sub_WBS_ID : (existing ? existing.Sub_WBS_ID : '') || '').trim(),
     Assignment_Start_Date:String(payload.Assignment_Start_Date !== undefined ? payload.Assignment_Start_Date : (existing ? existing.Assignment_Start_Date : '') || '').trim(),
