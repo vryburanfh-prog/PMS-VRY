@@ -31,12 +31,14 @@ function extractFunction(source, name) {
   return source.slice(start, i);
 }
 
-test('Start Fresh covers 19 core reset tables plus all three optional application tabs', () => {
+test('Start Fresh covers 19 core reset tables plus all four optional application tabs', () => {
   const body = extractFunction(code, 'apiStartFreshDatabase');
-  for (const tab of ['Escalations', 'PMO_Snapshots', 'Client_Presentations']) assert.ok(body.includes("'" + tab + "'"));
+  for (const tab of ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations']) assert.ok(body.includes("'" + tab + "'"));
   assert.match(body, /PMS_DATABASE_SCHEMA_HEADERS_/);
   assert.match(body, /ordered headers do not match/);
   assert.match(body, /publicPresentationTokensRevoked/);
+  assert.match(body, /legacyHeaderMigration/);
+  assert.match(body, /migrationHeader/);
   assert.match(body, /Roles/);
   assert.match(body, /Import_Export_History/);
 });
@@ -45,15 +47,16 @@ test('Start Fresh creates a full backup and persistent journal before clearing a
   const body = extractFunction(code, 'apiStartFreshDatabase');
   const backupIndex = body.indexOf('makeCopy(');
   const journalIndex = body.indexOf("setProperty(journalKey");
+  const migrationIndex = body.indexOf('item.sheet.insertColumnAfter(item.lastCol)');
   const clearIndex = body.indexOf('dataRange.clearContent()');
-  assert.ok(backupIndex >= 0 && journalIndex > backupIndex && clearIndex > journalIndex);
+  assert.ok(backupIndex >= 0 && journalIndex > backupIndex && migrationIndex > journalIndex && clearIndex > migrationIndex);
   assert.match(body, /PARTIAL_UNKNOWN/);
   assert.match(body, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
   assert.match(body, /DATABASE_START_FRESH_PARTIAL_FAILURE/);
 });
 
 test('Start Fresh UI explains optional tabs, token revocation and no-retry recovery', () => {
-  assert.match(html, /Escalations, PMO_Snapshots and Client_Presentations/);
+  assert.match(html, /Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations/);
   assert.match(html, /public presentation tokens will be revoked/i);
   assert.match(html, /do not retry/i);
 });
