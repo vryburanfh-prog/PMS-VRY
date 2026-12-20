@@ -2323,3 +2323,8 @@ The authoritative source-level exit assessment is complete. The application/test
 ## 2026-12-20 — WP-SI05 closure / WP-SI06 handoff
 
 The owner approved WP-SI05 closure at source-development level. Four latest relevant PR-head CI checks passed (50580734792, 50580734784, 50580734791, 50580729967). WP-SI06 is the final fixed package. Begin with audit/discovery only: map current source, schema, API, permission, UX/UI, Gantt, progress, reports, import/export, audit and recovery contracts; classify conformance and residual risk. No new feature, schema mutation, deployment, merge, live operation or paid service.
+
+
+## 2026-12-20 — WP-SI06 active work package
+
+WP-SI05 has been formally closed by owner approval at source-development level. WP-SI06 — UI/UX, Database & System-Wide Conformance — is now the active final package, limited initially to audit/discovery. Read `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. First tasks: reconcile authoritative statuses across programme docs and build a source-to-contract-to-consumer matrix. Preserve Project → Module → Activity → Task, existing IDs, schema/headers, APIs, permissions and zero-cost controls. No new feature/schema change, live Sheets/Drive operation, deployment, merge or paid service. Keep PR #109 Draft/open/unmerged on the same branch. Browser/runtime/identity/live-data operational acceptance remains deferred and must not be claimed passed.
