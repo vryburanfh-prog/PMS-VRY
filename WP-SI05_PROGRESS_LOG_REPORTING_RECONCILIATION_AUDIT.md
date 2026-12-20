@@ -218,9 +218,19 @@ The following findings are grounded in the current branch source. Severity is pr
 
 ### SI05-F07 — Weekly Report deletion is hard deletion, not archival
 **Severity:** Medium — historical report retention  
-**Evidence:** `apiDeleteWeeklyReport()` calls `sheet.deleteRow(existing._rowIndex)` then records a deleted snapshot in Audit_Logs. No archive flag or soft-delete state is used in this endpoint.  
-**Confirmed impact:** Deleted reports disappear from the report list and API; recovery depends on a successfully written audit snapshot or external sheet backup.  
-**Recommendation:** Confirm whether weekly reports are intended to be editable/deletable records or controlled management evidence. Prefer a governed archive/void state for approved/final reports if retention is required. This is a records-management policy decision; do not introduce a new field or change deletion behavior without approval.
+**Original evidence:** `apiDeleteWeeklyReport()` physically removed the row and relied on an Audit_Logs snapshot for recovery. No archive/void lifecycle existed.
+
+**Owner decision approved 2026-12-20:** Draft reports may be permanently deleted by an authorized role. Submitted and Approved reports must be retained and may only be voided with a mandatory reason. Voided reports remain visible in historical Weekly Reports records and exports, but are excluded from active Project Overview narrative selection. Legacy rows with a blank/missing status are treated as Submitted; they are never inferred to be Draft.
+
+**Implemented source controls:**
+- Added `Report_Status`, `Voided_At`, `Voided_By`, and `Void_Reason` as four additive columns in schema v4. Existing columns retain their order; the runtime helper and Database migration append missing headers without rewriting historical rows.
+- New Weekly Reports are always created as Submitted; client-supplied status is ignored. Updates preserve the current lifecycle state. Approved and Voided reports are immutable; Submitted reports remain editable under existing edit permission.
+- Hard-delete endpoint now rejects every state except Draft (including legacy blank status). A dedicated locked void endpoint validates the reason, records authenticated actor/time/reason, retains the report row, and writes a `VOID_WEEKLY_REPORT` audit event with partial-failure reconciliation.
+- UI exposes “Delete draft” only for Draft records and “Void report” for Submitted/Approved records; the void reason is mandatory. Voided history remains visible and is included in Weekly Report CSV export.
+- Project Overview filters voided reports before selecting current-week/module narratives.
+- Database restore preflight supports schema-v2 to v4 and schema-v3 to v4 additive mapping; lifecycle metadata is left blank in restored legacy rows and normalized to Submitted.
+
+**Verification scope:** Source-level Node/mock regression only. No live Google Sheet migration or Apps Script runtime operation has been executed. The four new columns will be appended by the app's migration/mutation path when this code is later deployed and invoked.
 
 ### SI05-F08 — Weekly Report period identity and snapshot provenance are weakly specified
 **Severity:** Medium — reporting comparability  
