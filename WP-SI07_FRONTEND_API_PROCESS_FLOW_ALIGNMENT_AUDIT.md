@@ -613,3 +613,38 @@ This does not close F06–F13, which retain their specific owner decisions and r
 **WP-SI07 exit assessment:** The source-review coverage is now substantially reconciled across the dashboard's major workflow groups, but the package is **not ready for formal closure**. Remaining exit blockers are: (1) owner disposition for F06–F13; (2) WP-FIN01 decisions for F02–F03; (3) exact-head regression evidence for approved remediations and any future fixes; and (4) explicit lifecycle disposition for the two dormant allowlisted methods. Runtime/browser/live Sheets/Drive/identity/concurrency/email/trigger/production acceptance remain operational residual risks and are not silently converted into source-level pass criteria.
 
 No application source, test, schema, permissions, allowlist, workflow, live data, email, trigger or deployment was changed in this review. WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**.
+
+
+## 2026-12-20 — F06–F08 owner decision package (proposed policy; not implementation approval)
+
+The following recommended decisions are grounded in the current manual and scheduled digest flow. They are recorded for owner review. They do not authorize code, schema, trigger, email or live-data changes.
+
+### Current source contract observations
+
+- The backend manual dispatch returns `success: true`, `status: 'SENT'`, a nonblank `dispatchId`, `recipientsCount`, and `subject`.
+- The current manual UI instead checks `res.recipients` as a nonempty array. The backend does not return that field, so the UI's success condition does not match the actual API contract (F06).
+- The preview builder accepts `maxAllocPct`, `budgetWarnPct`, and `lookaheadDays`. The UI supplies the current alert/schedule values when building the preview.
+- Manual dispatch currently ignores the browser's digest body and rebuilds server-side using empty/default options. The editable textarea can therefore imply that edits will be sent when they are not. Scheduled dispatch also uses the default options (F07).
+- Manual and scheduled sends each create a fresh UUID dispatch ID, send email, then write an audit record. There is no durable pre-send reservation or shared deduplication identity. Mail send exceptions and post-send audit failures are distinguished as uncertain / already-sent outcomes, but there is no shared durable reconciliation ledger (F08).
+
+### Proposed owner decisions
+
+| Finding | Recommended decision | Rationale and control boundary |
+|---|---|---|
+| F06 — Manual dispatch response | **Adopt the backend's typed outcome contract.** The UI may display success only when `success === true`, `status === 'SENT'`, and `dispatchId` is a nonblank string. Display the dispatch ID and recipient count. Any thrown/unknown outcome must instruct the operator to verify delivery/history before attempting another send. | Aligns the consumer to the existing server contract; does not require changing the API return shape. |
+| F07 — Preview/dispatch parity | **The server-generated preview is the authoritative message.** Dispatch must receive the same bounded options used for preview, revalidate them server-side, and rebuild immediately before sending. The preview body should be read-only and explicitly labelled “preview; server regenerates at dispatch”; user-editable subject and recipients remain separate inputs. Do not accept a caller-edited body as the email body. Scheduled dispatch continues to use the saved/default schedule policy, not transient UI preview options. | Prevents a misleading editable preview and ensures manual dispatch uses the selected thresholds/lookahead without trusting client text. Scheduled settings remain independent and deterministic. |
+| F08 — Duplicate/uncertain dispatch | **Adopt at-most-once attempt semantics per intentional request/run, not content-based deduplication.** Each deliberate manual send gets a unique client-generated request key; each scheduled occurrence gets a deterministic key based on the configured trigger identity and scheduled occurrence. A durable server-side ledger must atomically reserve the key before sending and transition it through `PENDING` → `SENT` or `UNKNOWN` (and a safely classified pre-send rejection where applicable). A repeated key must never send again. `UNKNOWN` and `SENT_AUDIT_FAILED` require operator reconciliation; no automatic retry. A new manual request key is permitted only after the operator intentionally starts a new send. | Identical content may legitimately be sent in separate reporting cycles, so content hash alone is not a safe dedupe key. MailApp/GmailApp does not provide a transaction spanning email delivery and sheet/property persistence; exactly-once delivery cannot be guaranteed. Prefer preventing duplicate attempts and exposing uncertain outcomes over claiming exactly-once delivery. |
+
+### F08 ledger design boundary requiring a separate implementation proposal
+
+The ledger must be durable, auditable and concurrency-safe. A bounded script lock should cover key lookup, reservation and state transitions; email transmission must occur outside the lock to avoid holding a global lock over an external service call. The ledger must record request/run key, dispatch ID, scope, recipients (or a privacy-minimized recipient representation), subject, actor/trigger identity, timestamps, state, and reconciliation notes. The implementation proposal must compare an application-owned `PMO_Digest_Dispatches` table against the existing script-properties capacity/retention constraints before selecting storage. It must define stale `PENDING` recovery, retention/archival, access controls and how an administrator reconciles delivery without resending.
+
+No new tab, header, trigger schedule, recipient policy, or retention period is approved by this proposal. Do not implement F08 until the ledger storage and operational reconciliation policy are separately approved.
+
+### Recommended implementation order after owner approval
+
+1. F06: align the UI success check and operator messages to the existing typed backend response; add UI contract regression.
+2. F07: pass the validated preview options to manual dispatch, rebuild server-side with those options, make the preview read-only, and add preview/dispatch parity regression.
+3. F08: prepare a separate ledger/storage and recovery design; obtain approval for any schema/tab/header change before implementation. Then implement shared manual/scheduled request identity and at-most-once reservation, with deterministic concurrency/failure-injection tests.
+
+**Decision status:** Proposed, awaiting owner confirmation. No F06–F08 implementation is authorized by this decision package alone.
