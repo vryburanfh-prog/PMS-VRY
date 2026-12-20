@@ -2642,3 +2642,12 @@ F40–F43 have been implemented and source-verified using the existing shared ar
 Evidence: F40 API 76/76 + four PR workflows pass; F41 API 77/77 + four PR workflows pass; F42 preflight 24/24, WP-SI02 182/182, WP-SI01 307/307 + four PR workflows pass; F43 API 79/79, Progress Measurement 12/12, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, preflight 24/24 and associated PR workflows pass. Latest exact source/test head `dcd048654a92667c5699a33a1b872306290db98a`.
 
 Continue WP-SI07 API/frontend field-level and process-flow crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain removed. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## Latest continuation checkpoint — SI07-F44 closed at source level (2026-12-21)
+
+F44 aligned all five remaining frontend archive checks in `index.html` with the shared server archive semantics using client helper `isArchivedFlag_`. TRUE/YES/1 and boolean true are archived; false/blank remain active. Added regression. `Presentation.html` had no archive flag comparisons.
+
+Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, Progress Reporting Security 7/7; 12/12 triggered push workflows successful. F39–F44 archive consistency work closed at source level.
+
+Continue WP-SI07 API/frontend contract and process-flow crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Preserve F27/F28 and financial/currency/EVM policy limitations.
