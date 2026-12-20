@@ -1,6 +1,6 @@
 # WP-SI07 — Finding Disposition Register
 
-**Status:** F01/F04/F05 and F06–F13 are owner-approved and source-implemented with documented source/mock evidence; F02–F03 remain WP-FIN01 dependencies; new F14–F16 await owner disposition  
+**Status:** F01/F04/F05 and F06–F13 are owner-approved and source-implemented with documented source/mock evidence; F02–F03 remain WP-FIN01 dependencies; new F14–F21 await owner disposition  
 **As of:** 2026-12-20  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
