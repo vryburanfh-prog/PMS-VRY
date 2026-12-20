@@ -9831,7 +9831,7 @@ function buildDatabaseImportPreflight_(source, target) {
     sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs'],
     tables: [], issues: [], warnings: [], issueCount: 0, warningCount: 0
   };
-  var plan = [], recordsByTab = {}, sourceSchemaVersions = Object.create(null);
+  var plan = [], recordsByTab = {}, progressSourceVersions = Object.create(null), weeklySourceVersion = null;
   var maxExamples = 100;
   function addIssue(code, tab, row, field, message, value) {
     report.issueCount++;
@@ -9974,14 +9974,27 @@ function buildDatabaseImportPreflight_(source, target) {
     report.totalSourceRows += nonBlankRows; report.totalDestinationRows += dstCount;
   });
 
-  var detectedVersions = Object.keys(sourceSchemaVersions);
-  if (detectedVersions.length > 1) {
-    addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The versioned progress and Weekly Report schema tabs must use one exact source version. Mixed schema-v2/schema-v3/schema-v4 sources are blocked.');
+  var progressVersions = Object.keys(progressSourceVersions);
+  var mixedSourceVersions = false;
+  if (weeklySourceVersion !== null) {
+    // Weekly_Reports distinguishes v3 from v4; progress tabs are structurally
+    // identical between those releases and are compatible with either.
+    mixedSourceVersions = weeklySourceVersion === 2
+      ? progressVersions.some(function (version) { return version !== '2'; })
+      : progressVersions.indexOf('2') !== -1;
+    report.sourceSchemaVersion = Number(weeklySourceVersion);
+  } else {
+    mixedSourceVersions = progressVersions.length > 1;
+    report.sourceSchemaVersion = progressVersions.length === 1 ? Number(progressVersions[0]) : null;
   }
-  report.sourceSchemaVersion = detectedVersions.length === 1 ? Number(detectedVersions[0]) : null;
+  if (mixedSourceVersions) {
+    addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The versioned progress and Weekly Report schema tabs contain incompatible schema-v2/v3/v4 headers.');
+  }
   report.destinationSchemaVersion = schema.version;
   if (report.sourceSchemaVersion === 2) {
-    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v4 by appending blank values for the eleven post-v2 fields. Existing progress method, Weekly Report history and lifecycle state were not inferred or rewritten.', 7);
+    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v4 by appending blank values for the eleven post-v2 fields. Existing progress method, Weekly Report history and lifecycle state were not inferred or rewritten.', 11);
+  } else if (report.sourceSchemaVersion === 3) {
+    addWarning('SCHEMA_V3_RESTORE_COMPATIBILITY', '', 'The exact schema-v3 source was mapped to schema-v4 by appending blank Weekly Report retention fields. Legacy Weekly Reports default to Submitted; no existing report was classified as Draft.', 4);
   }
 
   if (plan.length === requiredTabs.length) {
