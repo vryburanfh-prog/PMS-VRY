@@ -2356,3 +2356,8 @@ F01/F04/F05 were owner-approved, implemented and regression-verified as recorded
 - F08: manual and scheduled dispatch paths have no stable idempotency/serialization guard; current trigger UID validation only rejects stale triggers.
 
 These are findings only; do not change behavior until owner approval. Preserve server-side digest reconstruction and permission checks. F02/F03 remain dependent on WP-FIN01. Continue the remaining frontend/API field-level contract audit and document evidence. WP-SI08 remains deferred. Zero-cost only; no new branch, merge, deployment, live Sheets/Drive, email/trigger execution, destructive testing or operational acceptance.
+
+
+## Latest WP-SI07 continuation override — cross-module mutation findings
+
+Continue on the existing branch only. F09: Project Controls, Team Workload, Weekly Report, Procurement and Financial delete paths use generic success-only responses; UI does not verify deleted identity, and recovery semantics differ. F10: Project Controls and Team Workload mutation sequences do not serialize the complete ID allocation/validation/write/audit lifecycle. The shared append/update helpers lock only individual writes; `generateNextId_` itself is unlocked, so simultaneous creates can plausibly allocate the same ID. These are source-level findings only; do not implement without explicit owner approval. Preserve module-specific rollback/partial-failure behavior. F01/F04/F05 remain implemented; F02/F03 remain WP-FIN01 dependencies; F06–F08 are digest findings. WP-SI07 stays active; WP-SI08 deferred. Zero-cost only; no merge, deployment, live Sheets/Drive, email, trigger or production operations.
