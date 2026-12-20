@@ -8404,7 +8404,16 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
   }
 
   try {
-    return apiGetEscalationsData(activeProjectId);
+    var refreshed = apiGetEscalationsData(activeProjectId);
+    refreshed.mutation = {
+      success: true,
+      status: existingRowIndex > 0 ? 'UPDATED' : 'CREATED',
+      escalationId: record.Escalation_ID,
+      scopeType: scopeType,
+      projectId: record.Project_ID,
+      linkedProjectIds: linkedProjectIds.slice()
+    };
+    return refreshed;
   } catch (refreshError) {
     throw new Error('SAVED_AUDITED_REFRESH_FAILED: Escalation ' + record.Escalation_ID +
       ' was saved and audited, but the refreshed list could not be loaded. Do not retry. ' + String(refreshError && refreshError.message || refreshError));
@@ -8665,7 +8674,15 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
       if (String(existingSnapshot.Project_ID || '').trim() !== (targetPid || 'PORTFOLIO')) {
         throw new Error('IDEMPOTENCY_CONFLICT: This snapshot request key was already used for a different Project scope.');
       }
-      return apiGetSnapshotsAndTemplatesData(activeProjectId);
+      var replayResult = apiGetSnapshotsAndTemplatesData(activeProjectId);
+      replayResult.mutation = {
+        success: true,
+        status: 'ALREADY_CAPTURED',
+        snapshotId: String(existingSnapshot.Snapshot_ID || ''),
+        requestKey: requestKey,
+        projectId: String(existingSnapshot.Project_ID || '')
+      };
+      return replayResult;
     }
   }
 
@@ -8739,7 +8756,15 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
   }
 
   try {
-    return apiGetSnapshotsAndTemplatesData(activeProjectId);
+    var refreshed = apiGetSnapshotsAndTemplatesData(activeProjectId);
+    refreshed.mutation = {
+      success: true,
+      status: 'CAPTURED',
+      snapshotId: record.Snapshot_ID,
+      requestKey: requestKey,
+      projectId: record.Project_ID
+    };
+    return refreshed;
   } catch (refreshError) {
     throw new Error('SAVED_AUDITED_REFRESH_FAILED: Snapshot ' + record.Snapshot_ID +
       ' was saved and audited, but the refreshed list could not be loaded. Do not retry. ' + String(refreshError && refreshError.message || refreshError));
