@@ -245,7 +245,7 @@ test('Escalations checks financial/procurement/workload permissions before readi
     WBS_Schedule: { view: true }, Milestones: { view: true }, Deliverables: { view: true }, Permits: { view: true },
     Team_Workload: { view: true }, Financial_Monitoring: { view: false }, Procurement_Logistics: { view: true }
   } };
-  const endpoint = loadFunction(code, 'apiGetEscalationsData', {
+  const endpoint = loadFunction(code, 'apiGetEscalationsDataLocked_', {
     assertPrivilegedManagementRole_: () => true,
     assertPermission_: () => ctx,
     assertCompositeSourcePermissions_: sourceGuard,
