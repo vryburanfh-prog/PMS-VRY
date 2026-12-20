@@ -90,3 +90,8 @@ The 12-function inventory is a source-search result, not a claim that all 12 sur
 - **Source commit:** 2d06e54b2d25a63d24535abf18f357b34936b6a2. **Test commit:** c3c61695f5f91aaefcc546162b688b87c40d6c16.
 - **Verification:** no matching CI run has been returned; status remains **PENDING — NOT CLAIMED PASS**.
 - **Scope:** no schema/header change, no live data mutation and no operational test.
+
+
+## 8. SI04-F03 — planned progress range and parity
+
+Module, Activity and Task save APIs now validate explicitly submitted Planned_Progress and Actual_Progress within the 0–100 range through assertProgressPercentInput_. The helper validates only fields present in the submitted payload, so an unrelated partial edit does not fail merely because an untouched legacy value is out of range. The read-side project summary now clamps planned Activity/Task values to 0–100, matching persisted recalculation. Regressions were added in tests/wbs_leaf_regression.test.js and tests/wbs_consumer_parity.test.js. CI remains pending; no pass is claimed.
