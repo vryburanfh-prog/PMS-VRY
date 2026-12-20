@@ -362,3 +362,48 @@ No high-impact policy change is authorized by this audit document. Low-risk UI c
 6. **Export contract:** F09 alongside F12.
 
 No implementation has been made for WP-SI05 at this checkpoint. F10–F12 are source findings ready for isolated deterministic tests; F02–F04 and F07/F08/F13 require owner policy direction before changing behavior.
+
+
+## 19. WP-SI05 source-only security and workflow-clarity remediation — 2026-12-20
+
+The following low-risk corrections were implemented without changing approval policy, database schema or historical records:
+
+- **F01 — Resolved:** Removed the inert save-time "Apply approved progress" checkbox and stopped passing its ignored argument from the form. The UI now matches the actual two-step model: submit evidence, then authorized reviewer decides and optionally applies progress through the dedicated review action. Server-side review/application behavior is unchanged.
+- **F09 — Resolved:** Progress Log CSV now uses a stable canonical column list aligned with the Progress_Updates contract instead of deriving columns from the first row.
+- **F10 — Resolved at the inspected UI sink:** Progress Log table values, including IDs, date, scope, quantity, percentage, submitter, status, Notes and tooltip attribute, are HTML-escaped. Unknown status values use a neutral CSS class rather than being reflected into styling.
+- **F11 — Resolved at the inspected print sink:** Progress Log and Weekly Report print output, project metadata, report title and narrative fields are HTML-escaped before insertion into the generated print document.
+- **F12 — Resolved for Phase 8 CSV:** Added `encodeCsvCellSafe_()` to quote/double quotes and prefix untrusted text cells whose first non-whitespace/control character is `=`, `+`, `-` or `@`. Finite numeric values remain numeric text. Both Progress Log and Weekly Report exports use the shared encoder.
+
+### Source changes
+
+- `index.html`: Progress Log submission form, `submitDailyLogForm()`, `renderDailyLogsTable()`, `exportPhase8Csv()`, `printPhase8View()`, and shared `encodeCsvCellSafe_()`.
+- `tests/progress_reporting_security.test.js`: new dependency-free security/contract regression tests.
+- `.github/workflows/progress-reporting-security.yml`: new focused Node 20 GitHub Actions workflow.
+
+### Exact automated evidence
+
+- Focused Progress Reporting Output Security Regression: **7/7 passed, 0 failed, 0 skipped** — run **50572442958**, job **156047250901**, tested head **87c988eeff9b99c1c0d02c98e09db098287bd40f**.
+- On the immediately preceding source-change head `1f8f083352fe09b05a263414f6293342b1a8a8b7`, all affected/existing workflows completed successfully:
+  - Weekly Report Contract Regression — run **50572346713**.
+  - Project Progress and Client Presentation Security Regression — run **50572346774**.
+  - Database Import Preflight and Recovery Regression — run **50572346738**.
+  - WP-SI02 Source Integrity Regression — run **50572346742**.
+  - Dependency and Archive Recovery Regression — run **50572346731**.
+  - WBS Leaf Regression — run **50572346719**.
+  - WBS Consumer Parity Regression — run **50572346717**.
+  - WP-SI01 Consolidated Source Regression — run **50572346781**.
+  All eight runs report completed/success.
+- These are zero-cost GitHub Actions Node/source/mock tests only. They do not establish Apps Script runtime, browser, live Sheets/Drive, Google identity/role, trigger/email or production acceptance.
+
+### Still open — owner policy decisions / further work
+
+- F02: review-only approval/rejection state transition; privileged save currently permits direct status assignment.
+- F03: reviewed/applied Progress Log edit immutability and correction/superseding-log mechanism.
+- F04: rejection after application; no speculative rollback.
+- F05: Weekly Report create/update/delete partial-failure recovery and concurrency strategy.
+- F06/F15: preserve original Weekly Report submitter and submission timestamp on edit; define update chronology.
+- F07: hard-delete versus archive/void retention policy for submitted/final Weekly Reports.
+- F08/F13: authoritative reporting calendar, week-period validation, snapshot provenance and duplicate report tie-break.
+- F02–F08/F13 are not changed by this remediation. No schema/header migration or live data operation occurred.
+
+**Current WP-SI05 state:** source audit expanded; first security/workflow-clarity corrections implemented and automated tests green. The work package remains open. Continue with owner decisions and Weekly Report transaction/recovery design before closure.
