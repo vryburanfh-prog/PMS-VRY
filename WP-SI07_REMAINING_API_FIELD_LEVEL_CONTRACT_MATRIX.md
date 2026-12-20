@@ -657,7 +657,7 @@ Implemented:
 - F15: A blank trigger-hour input maps to the documented default 08:00; explicit 0 remains valid.
 - F16: Client Presentation selection is visibly capped at 200 WBS items; the server rejects payloads above 200 instead of silently truncating them.
 - F17: User-list refresh now has a failure callback that distinguishes a confirmed status mutation from a failed list refresh.
-- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollupSummary for Task quick-update; rollSummary for leaf Activity progress).
+- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollSummary for Task quick-update; rollupSummary for leaf Activity progress).
 - F19: WBS archive/delete typed responses now include Project_ID; the UI checks Project scope for archive/delete, Progress Log review and baseline capture.
 - F20: Digest reconciliation returns Request_Key; the UI requires exact Request_Key, requested resolution status and a nonblank Dispatch_ID.
 - F21: Schema-v7 migration and Start Fresh UI handlers fail closed on malformed/unknown success responses. Start Fresh's typed success now includes backupId, which the UI verifies with operationId, backupUrl, clearedTabs and counts.
@@ -683,3 +683,34 @@ Successful GitHub Actions evidence on that exact commit:
 The initial API Dispatcher run on e163847fe9b1d6b66450ce3efd199c77847e3771 failed only because the F14 test fixture omitted isPhase17Admin_; the fixture was corrected and the exact-head rerun passed. Do not treat this as an application-code failure. These are Node.js source/mock tests, not Apps Script runtime, browser, live spreadsheet, trigger execution or email-delivery acceptance.
 
 Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest branch head after documentation-only updates: 0e27343538679014886e7e31b9d03a1f62b16c90. PR #109 remains Draft/open/unmerged; main is untouched. WP-SI07 remains ACTIVE / IN PROGRESS pending the remaining 71-method nested response-property review, exact schema-v7 form/header crosswalk and final exit review. WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## 29. B16 — Nested API response consumer audit and additional findings (2026-12-20)
+
+The frontend inventory is 75 direct call expressions / 71 distinct API methods: 26 read-model methods and 45 mutation/export/database/administration/dispatch/presentation methods. All 71 were previously confirmed defined and allowlisted. B16 began tracing nested UI consumer paths and exact server return shapes, including delegated renderers and state-backed render functions.
+
+| API / response branch | Server contract | Frontend consumer contract |
+|---|---|---|
+| `apiGetExecutiveDashboardData` | `projectRows[]`, `overallocatedPeople[]`, `auditLogs[]`, `reportText`, `moduleVisibility.*`, `summary.*`; project rows expose project identity/status, financial amounts/variance, progress quality and resource-overallocation values. | Executive dashboard renderer consumes the summary KPIs, project row fields, audit row aliases and report text. |
+| `apiGetProjectOverviewData` | Explicit projections for `mainWbs[]`, `subWbs[]`, `activities[]`, `orphanTasks[]`, `deliverables.*`, `milestoneSummary.*`, `risks.*`, `issues.*`, `weeklyNarratives[]`, plus project summary. | Overview renderer consumes project, WBS arrays, deliverable/risk/issue counts/status maps, milestone summary, orphan tasks and weekly narratives. |
+| `apiGetProjectEmployeeDirectory` | `{success, employees:[{name, employeeId, position}]}`. | Responsible-person datalist consumes `employees[].name`, `employeeId`, `position`. |
+| `apiGetProjectReferenceNames` | Direct map object: `project`, `mainWbs`, `subWbs`, `activities`, `employees`; no success envelope by design. | Record-details modal caches the direct lookup maps by Project. |
+| `apiGetDigestTriggerStatus` | `config.*`, `activeTriggerCount`, `staleTriggerCount`, `cleanupWarning`, `history[]`. | Digest schedule renderer consumes all those fields. |
+| `apiGetSystemReadinessStatus` | `tabChecks[]` with `key`, `tabName`, `label`, `critical`, `present`, plus readiness counts and identity. | Cutover readiness renderer uses tab rows and all displayed summary/identity values. |
+| `apiGetPresentationScopeOptions` | `mainWbs[]` / `subWbs[]` option projections, `progressSummary.*`, `counts.*`, `decks[]`. | Presentation form requires arrays and consumes WBS IDs/parent IDs/names/status/progress/weights and deck list. |
+| `apiUpdateLeafActivityProgress` | `activity`, `rollupSummary`. | Shared Gantt callback uses `rollupSummary` only for leaf Activity progress. |
+| `apiQuickUpdateGanttActivity` | `activity`, `rollSummary`. | Shared Gantt callback uses `rollSummary` only for Task quick-update. |
+| `apiReviewProgressLog` | `log`, `rollupSummary`, `application` (`applied`, reason/target and roll-up details when applicable). | Current UI validates Log_ID/Project_ID but ignores the application outcome; F24. |
+| `apiRestoreDatabaseFromGoogleSheet` | Success requires operation/backup identity, tab counts, updated tab list and preserved-tab list; uncertain failure includes stage and partial tab details. | Current UI only requires `success === true` for the success branch; F25. |
+
+### New response/process-flow findings (pending owner disposition)
+
+| Finding | Severity | Source/UI evidence | Recommended contract |
+|---|---|---|---|
+| F22 — Manual backup/template file creation does not verify typed file result | Medium | Both UI callbacks display `name` / `url` without checking success, file ID or URL. Backup creation can precede a failing audit write. | Require typed success and file reference; expose uncertain post-copy/audit outcomes and do not invite blind duplicate retries. Template additionally validates schema version/tab/header counts. |
+| F23 — Restore status message hardcodes 29 tabs | Low | Schema-v7 manifest has 30 tabs and preflight uses `plan.length`; UI confirmation is dynamic but subsequent status says 29-tab replacement. | Use the preflight's actual count; remove hardcoded scope. |
+| F24 — Progress Log review ignores schedule application result | Medium | Server can return approved `log` plus `application.applied:false` and reason; UI confirms only Log_ID/Project_ID. | Display separate approval and schedule-application outcomes, including reason/target and audit inspection guidance. |
+| F25 — Restore UI accepts incomplete typed success | Medium | UI checks only `success === true`; server success also returns operation ID, backup ID/URL, updated tabs and consistent counts. | Fail closed on missing IDs/references/arrays/count mismatches; show inspect/no-blind-retry state. |
+| F26 — Legacy user-status handler accepts any resolved response | Medium | Active `handleToggleUserActive()` success callback ignores returned user; newer handler checks exact User_ID and Is_Active. | Require `success === true`, matching User_ID and requested Is_Active; refresh/inspect otherwise. |
+
+No F22–F26 source/test changes were made; they await owner disposition. This is a partial nested response crosswalk, not completion of all 71 methods. Exact schema-v7 UI form/header reconciliation and operational acceptance remain open.

@@ -2691,7 +2691,7 @@ Implemented:
 - F15: A blank trigger-hour input maps to the documented default 08:00; explicit 0 remains valid.
 - F16: Client Presentation selection is visibly capped at 200 WBS items; the server rejects payloads above 200 instead of silently truncating them.
 - F17: User-list refresh now has a failure callback that distinguishes a confirmed status mutation from a failed list refresh.
-- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollupSummary for Task quick-update; rollSummary for leaf Activity progress).
+- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollSummary for Task quick-update; rollupSummary for leaf Activity progress).
 - F19: WBS archive/delete typed responses now include Project_ID; the UI checks Project scope for archive/delete, Progress Log review and baseline capture.
 - F20: Digest reconciliation returns Request_Key; the UI requires exact Request_Key, requested resolution status and a nonblank Dispatch_ID.
 - F21: Schema-v7 migration and Start Fresh UI handlers fail closed on malformed/unknown success responses. Start Fresh's typed success now includes backupId, which the UI verifies with operationId, backupUrl, clearedTabs and counts.
@@ -2717,3 +2717,13 @@ Successful GitHub Actions evidence on that exact commit:
 The initial API Dispatcher run on e163847fe9b1d6b66450ce3efd199c77847e3771 failed only because the F14 test fixture omitted isPhase17Admin_; the fixture was corrected and the exact-head rerun passed. Do not treat this as an application-code failure. These are Node.js source/mock tests, not Apps Script runtime, browser, live spreadsheet, trigger execution or email-delivery acceptance.
 
 Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest branch head after documentation-only updates: 0e27343538679014886e7e31b9d03a1f62b16c90. PR #109 remains Draft/open/unmerged; main is untouched. WP-SI07 remains ACTIVE / IN PROGRESS pending the remaining 71-method nested response-property review, exact schema-v7 form/header crosswalk and final exit review. WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## WP-SI07 continuation — B16 nested response audit (2026-12-20)
+
+- Rebuilt the current frontend API inventory: 75 direct invocation expressions / 71 distinct private methods (26 read-model endpoints and 45 other mutation/export/database/admin/dispatch/presentation endpoints); prior definition/allowlist parity remains 71/71.
+- Began nested response-consumer tracing across state-backed renderers, response helper functions and server return objects. Confirmed Project Overview, Executive Dashboard, digest trigger status, readiness, presentation scope options, employee directory and reference-map contracts; remaining nested row/conditional variants for all 71 methods are still open.
+- Reconfirmed the F18 roll-up mapping against endpoint implementations: leaf Activity progress returns `rollupSummary`; Task Gantt quick-update returns `rollSummary`. The shared UI mapping and regression expectation are aligned; test now asserts both backend endpoint fields.
+- Added source-only findings F22–F26 for manual backup/template result confirmation, 29-vs-30 restore status wording, ignored Progress Log application outcome, incomplete restore success validation, and the legacy user-status success handler. These findings await owner disposition; no F22–F26 implementation has been made.
+- F18 correction/test commit: `b062780978fa0085d3d829ed076d07bb5ef14b62`; endpoint-bound regression assertion commit: `daaea99a2537764815893b69cc1ac83cfb834b7b`. Exact-head CI for the latest changes is pending.
+- WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED. No merge, deployment, live Sheets/Drive change, browser/runtime acceptance, trigger execution, email dispatch or paid service was used.

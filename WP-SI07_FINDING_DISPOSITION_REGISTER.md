@@ -230,7 +230,7 @@ Implemented:
 - F15: A blank trigger-hour input maps to the documented default 08:00; explicit 0 remains valid.
 - F16: Client Presentation selection is visibly capped at 200 WBS items; the server rejects payloads above 200 instead of silently truncating them.
 - F17: User-list refresh now has a failure callback that distinguishes a confirmed status mutation from a failed list refresh.
-- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollupSummary for Task quick-update; rollSummary for leaf Activity progress).
+- F18: Gantt quick-update requires explicit success, the exact Activity_ID or leaf Activity Sub_WBS_ID, matching Project_ID and the correct roll-up response field (rollSummary for Task quick-update; rollupSummary for leaf Activity progress).
 - F19: WBS archive/delete typed responses now include Project_ID; the UI checks Project scope for archive/delete, Progress Log review and baseline capture.
 - F20: Digest reconciliation returns Request_Key; the UI requires exact Request_Key, requested resolution status and a nonblank Dispatch_ID.
 - F21: Schema-v7 migration and Start Fresh UI handlers fail closed on malformed/unknown success responses. Start Fresh's typed success now includes backupId, which the UI verifies with operationId, backupUrl, clearedTabs and counts.
@@ -256,3 +256,16 @@ Successful GitHub Actions evidence on that exact commit:
 The initial API Dispatcher run on e163847fe9b1d6b66450ce3efd199c77847e3771 failed only because the F14 test fixture omitted isPhase17Admin_; the fixture was corrected and the exact-head rerun passed. Do not treat this as an application-code failure. These are Node.js source/mock tests, not Apps Script runtime, browser, live spreadsheet, trigger execution or email-delivery acceptance.
 
 Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest branch head after documentation-only updates: 0e27343538679014886e7e31b9d03a1f62b16c90. PR #109 remains Draft/open/unmerged; main is untouched. WP-SI07 remains ACTIVE / IN PROGRESS pending the remaining 71-method nested response-property review, exact schema-v7 form/header crosswalk and final exit review. WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## 2026-12-20 — B16 new response/process-flow findings F22–F26
+
+| Finding | Severity | Disposition | Required bounded correction |
+|---|---|---|---|
+| F22 — Manual backup/template file creation does not verify typed file result | Medium | Newly identified; awaiting owner disposition | Require success, file ID/name/URL; template validates schema version/tab/header counts. Preserve and surface post-copy audit uncertainty; no blind retry. |
+| F23 — Restore status message hardcodes 29 tabs | Low | Newly identified; awaiting owner disposition | Replace hardcoded tab count with preflight plan/imported count. |
+| F24 — Progress Log review ignores schedule application outcome | Medium | Newly identified; awaiting owner disposition | Distinguish approved evidence from applied execution progress; display `application.applied`, reason and target. |
+| F25 — Restore UI accepts incomplete typed success | Medium | Newly identified; awaiting owner disposition | Require operation ID, backup ID/URL, updated-tab list, preserved-tab list and consistent counts before reporting completion. |
+| F26 — Legacy user-status handler accepts any resolved response | Medium | Newly identified; awaiting owner disposition | Require success, exact User_ID and requested Is_Active state; otherwise refresh and inspect. |
+
+F22–F26 are source-level findings only. No implementation or test change has been made for these five findings. F14–F21 remain owner-approved and source-implemented; F18 endpoint field mapping is leaf Activity `rollupSummary` / Task quick-update `rollSummary`. WP-SI07 remains ACTIVE / IN PROGRESS pending owner disposition, remaining nested API response crosswalk, exact schema-v7 form/header crosswalk and source-level exit review.
