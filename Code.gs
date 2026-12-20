@@ -5258,7 +5258,7 @@ function apiDeleteWeeklyReportLocked_(projectId, reportId) {
       prevClean, null, persistedRecord, persistedReadSucceeded, deleteError);
     throw deleteError;
   }
-  return { success: true };
+  return { success: true, status: 'DELETED', reportId: String(reportId), projectId: pid };
 }
 
 /** Voids a submitted/final Weekly Report while retaining its full historical row. */
@@ -5311,7 +5311,7 @@ function apiVoidWeeklyReportLocked_(projectId, reportId, reason) {
       auditCompleted, before, attempted, persisted, readSucceeded, voidError);
     throw voidError;
   }
-  return { success: true, report: attempted };
+  return { success: true, status: 'VOIDED', reportId: String(reportId), projectId: pid, report: attempted };
 }
 
 
@@ -6459,7 +6459,7 @@ function apiDeleteProcurementItem(projectId, procurementId) {
     }
     throw new Error('Procurement deletion was rolled back because its audit record could not be written: ' + auditError.message);
   }
-  return { success: true };
+  return { success: true, status: 'DELETED', entityType: 'Procurement', recordId: String(procurementId), projectId: pid };
   });
 }
 
@@ -6600,7 +6600,7 @@ function apiDeleteFinancialItem(projectId, financialId) {
     }
     throw new Error('Financial deletion was rolled back because its audit record could not be written: ' + auditError.message);
   }
-  return { success: true };
+  return { success: true, status: 'DELETED', entityType: 'Financial_Monitoring', recordId: String(financialId), projectId: pid };
   });
 }
 
