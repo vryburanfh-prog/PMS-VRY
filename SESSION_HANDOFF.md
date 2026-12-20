@@ -2338,3 +2338,8 @@ The initial UI-to-server audit recorded three source-level findings in `WP-SI06_
 ## 2026-12-20 — WP-SI06 continuation checkpoint
 
 Continue WP-SI06 audit/discovery on `pms-modernization/workspace-actions-and-compact-forms` and PR #109 (Draft/open/unmerged). Programme status reconciliation is recorded in Section 10 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`: WP-SI01–WP-SI05 closed at source-level boundaries; WP-UX01–WP-UX06 source-level complete; WP-SI06 active. The three findings in Section 9 remain proposed only; do not implement until owner approval. Next audit work is the source-to-contract-to-consumer map across schema, relationships, financial/procurement, reports, import/export, authorization and recovery. Preserve all zero-cost/no-merge/no-deployment/no-live-data controls.
+
+
+## 2026-12-20 — WP-SI06 transfer audit checkpoint
+
+Completed the schema-v5 transfer compatibility trace in Section 11 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Next continue the source-to-contract-to-consumer matrix across financial/procurement, reports/exports, hierarchy relationships, authorization and uncertain mutation recovery. Preserve the current three unapproved findings; do not implement them without owner approval. No live import/restore, schema change, deployment or merge.
