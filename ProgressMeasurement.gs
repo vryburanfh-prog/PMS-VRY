@@ -177,11 +177,13 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
           activityActualEarned += taskWeight * taskActual / 100;
           activityPlannedEarned += taskWeight * taskPlanned / 100;
         });
-        const activityActual = taskWeightTotal > 0 ? activityActualEarned / taskWeightTotal * 100 : 0;
-        const activityPlanned = taskWeightTotal > 0 ? activityPlannedEarned / taskWeightTotal * 100 : 0;
-        activitySummary[activityId] = { actual: Number(activityActual.toFixed(2)), planned: Number(activityPlanned.toFixed(2)) };
-        actualEarned += activityActualEarned;
-        plannedEarned += activityPlannedEarned;
+        // Persisted roll-up stores the derived Activity percentages to two decimals
+        // before the Module/Project aggregation. Mirror that same intermediate precision.
+        const activityActual = Number((taskWeightTotal > 0 ? activityActualEarned / taskWeightTotal * 100 : 0).toFixed(2));
+        const activityPlanned = Number((taskWeightTotal > 0 ? activityPlannedEarned / taskWeightTotal * 100 : 0).toFixed(2));
+        activitySummary[activityId] = { actual: activityActual, planned: activityPlanned };
+        actualEarned += activityWeight * activityActual / 100;
+        plannedEarned += activityWeight * activityPlanned / 100;
       } else {
         const actual = subProgressById[activityId] === undefined
           ? (Number(activity.Actual_Progress) || 0) : Number(subProgressById[activityId]);
@@ -227,8 +229,9 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
           taskActualEarned += taskWeight * Number(activityProgressById[taskId] || 0) / 100;
           taskPlannedEarned += taskWeight * normalizePercent(task.Planned_Progress) / 100;
         });
-        activityActual = taskWeightTotal > 0 ? taskActualEarned / taskWeightTotal * 100 : 0;
-        activityPlanned = taskWeightTotal > 0 ? taskPlannedEarned / taskWeightTotal * 100 : 0;
+        // Match the persisted Activity row precision before calculating Module-local progress.
+        activityActual = Number((taskWeightTotal > 0 ? taskActualEarned / taskWeightTotal * 100 : 0).toFixed(2));
+        activityPlanned = Number((taskWeightTotal > 0 ? taskPlannedEarned / taskWeightTotal * 100 : 0).toFixed(2));
       } else {
         activityActual = subProgressById[activityId] === undefined
           ? (Number(activity.Actual_Progress) || 0) : Number(subProgressById[activityId]);
