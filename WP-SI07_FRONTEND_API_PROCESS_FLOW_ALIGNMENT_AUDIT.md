@@ -648,3 +648,41 @@ No new tab, header, trigger schedule, recipient policy, or retention period is a
 3. F08: prepare a separate ledger/storage and recovery design; obtain approval for any schema/tab/header change before implementation. Then implement shared manual/scheduled request identity and at-most-once reservation, with deterministic concurrency/failure-injection tests.
 
 **Decision status:** Proposed, awaiting owner confirmation. No F06–F08 implementation is authorized by this decision package alone.
+
+
+## 2026-12-20 — F06/F07 implementation and exact-head source regression
+
+**Owner authorization:** The owner approved the F06–F08 policy package. This section records F06/F07 implementation only; F08 remains design-only pending approval of its storage and reconciliation details.
+
+### F06 — Typed manual dispatch confirmation
+
+- Frontend success is now gated on `success === true`, `status === 'SENT'`, and a nonblank `dispatchId`.
+- The confirmation displays Dispatch_ID and recipient count.
+- Failure/uncertain responses instruct the operator to verify delivery and dispatch history before retrying.
+- The UI no longer checks for the backend-nonexistent `recipients[]` field.
+
+### F07 — Preview/dispatch parity
+
+- The preview is read-only and explicitly states that the server regenerates the content at dispatch.
+- Effective bounded options (`maxAllocPct`, `budgetWarnPct`, `lookaheadDays`) are returned by the builder and carried from preview to manual dispatch.
+- The dispatch endpoint continues to ignore browser-supplied body text and rebuilds the digest server-side using the validated options.
+- Scheduled dispatch continues to use its independent saved/default policy.
+
+### Regression and CI evidence
+
+- Added F06/F07 source/mock tests and extended the existing digest dispatch regression suite.
+- Added `tests/pmo_digest_dispatch_integrity.test.js` to the API dispatcher contract workflow and its path filters.
+- Workflow: [API Dispatcher Contract Regression — run 50616323414](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50616323414)
+- Result: **19 tests passed, 0 failed**.
+- Tested commit: `7888db58feb2a71757bebdb9b6cc8fcce1b05e3f`.
+- The later commit `a803f958dc1e9f4ced1fb46694adabf798d70843` adds only the F08 design document; no F06/F07 source changes followed the tested commit.
+
+### F08 — Ledger design prepared, not implemented
+
+The separate `WP-SI07_F08_DIGEST_DISPATCH_LEDGER_DESIGN.md` proposes the `PMO_Digest_Dispatches` optional application-owned tab, ordered headers, manual/scheduled request identities, PENDING/SENT/UNKNOWN state transitions, lock boundaries, stale-record reconciliation, privacy, retention and regression criteria.
+
+The owner-approved at-most-once policy is retained. The exact tab/header contract, 15-minute stale review threshold, 13-month minimum retention, fingerprint/access controls and reconciliation process still require explicit approval before schema or source implementation.
+
+### Residual boundary
+
+CI was source/mock Node.js testing only. No Apps Script runtime, browser, live spreadsheet, email delivery, scheduled trigger, or multi-user concurrency test was performed. F06/F07 are implemented and source-regression passed; they are not operationally accepted. F08 remains design-only. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
