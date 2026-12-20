@@ -37,7 +37,12 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(name, globals = {}) {
-  const sandbox = Object.assign({}, globals);
+  const sandbox = Object.assign({
+    createUserAdminMutationContext_: (operation, userId) => ({
+      operation, userId: String(userId || ''), completedStages: [], currentStage: '',
+      writeAttempted: false, actorContext: null
+    })
+  }, globals);
   vm.createContext(sandbox);
   return new vm.Script('(' + extractFunction(code, name) + ')', { filename: name + '.js' }).runInContext(sandbox);
 }
