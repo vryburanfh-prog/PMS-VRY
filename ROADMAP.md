@@ -1673,3 +1673,13 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - G01–G07 are corrected/resolved at source or documented rule-contract level. G08–G10 and G12–G17 remain open.
 - CI evidence for the G01–G03 source change remains WBS Consumer Parity 109/109 (50562151240) and WP-SI01 Consolidated 239/239 (50562151251) at checkout `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`. G04–G07 were documentation-only dispositions and do not change source behavior.
 - WP-SI03 remains IN PROGRESS. Next: resolve date-only timezone authority (G08/G14) through a cross-consumer source trace and deterministic boundary cases; then G09 dependency lag precision/range, G10 unavailable variance semantics, G12/G15 validation parity, and G16/G17 Project date behavior. WP-SI04 remains blocked.
+
+
+## WP-SI03 timezone reconciliation checkpoint — 2026-12-20
+
+- G08/G14 corrected at source level: Schedule Risk now parses strict date-only `YYYY-MM-DD` values as timezone-neutral calendar dates with validation; Date/timestamp values and the risk lookahead current date use the configured Apps Script timezone. Project Overview now uses the same configured timezone as Portfolio and Schedule Risk.
+- Gantt retains local-calendar parsing for date-only visual axis placement and the prior G11 tick-label correction; no browser-local timestamp is persisted.
+- Regression CI at exact checkout `01425690b7487e9f37d352ab9cde824d6b45b8f1`: WBS Consumer Parity **111/111** (run 50562408749); WP-SI01 Consolidated **241/241** (run 50562408829).
+- G01–G08 and G11 and G14 are corrected/resolved at source or documented rule-contract level. G09–G10 and G12–G13, G15–G17 remain open.
+- Apps Script runtime timezone and browser acceptance remain Not Tested. No live Sheets/Drive, deployment, merge, paid service or destructive operation.
+- Next: resolve G09 dependency lag precision/range, then G10 unavailable variance semantics, G12/G15 duration/date validation parity, and G16/G17 Project actual-date reporting. WP-SI04 remains blocked.
