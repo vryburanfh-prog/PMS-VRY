@@ -301,7 +301,7 @@ All listed runs are free GitHub Actions source/mock checks. These results do not
 
 **Proposed bounded correction:** Add `deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable` to the API `summary` object and add a regression asserting the helper-derived value is included in the response contract. Do not change delivery-state classification, schema headers, procurement data, or historical rows.
 
-**Disposition:** Confirmed source-level API/UI contract mismatch. Remains audit-only pending separate programme-owner approval; no implementation has been made.
+**Disposition:** Owner approved the bounded correction on 2026-12-20. `Code.gs` now includes `deliveryStatusFieldAvailable: procurementStatusSummary.deliveryStatusFieldAvailable` in the API `summary`. `tests/phase10_schema_adapter.test.js` now asserts that the API response contract exposes the helper-derived flag. No delivery classification, schema header, procurement data or historical row was changed. Focused CI validation is pending.
 
 ### 13.1 Procurement and financial legacy-schema handling — conformant with accepted limitation
 
@@ -367,17 +367,17 @@ The source and existing regression evidence remain aligned with the approved **P
 | SI06-F01 — private dispatcher allowlist parity | High | **Implemented and source/mock regression-verified** | Five methods added; operation-level authorization retained; dedicated dispatcher test and workflow passed. |
 | SI06-F02 — stale schema-v2 / 421-field restore disclosure | Medium | **Implemented and source/mock regression-verified** | UI now states schema-v5 / 435 ordered headers; dependent stale assertion updated; WP-SI02 rerun passed. |
 | SI06-F03 — blank-template action appears enabled while server gate is false | Medium | **Implemented and source/mock regression-verified** | UI control visibly disabled with reason; server readiness flag and Administrator guard remain unchanged; schema regression passed. |
-| SI06-F04 — procurement delivery-status availability omitted from API summary | Low | **Confirmed; pending owner decision** | Conditional API/UI response mismatch documented in Section 13. No implementation authorized yet. |
+| SI06-F04 — procurement delivery-status availability omitted from API summary | Low | **Implemented; source/mock regression added; CI pending** | One response property propagated from the existing helper; regression asserts API contract. No schema/data change. |
 
 ### 16.1 Cross-domain source-level position
 
 - UI/API authorization and dispatcher parity: corrected and regression-verified for the five identified methods.
 - Database schema/restore compatibility: schema-v5 disclosure corrected; explicit v2/v3/v4 additive source mapping and fail-closed header validation documented; restore remains sequential/non-atomic.
 - Template readiness: server gate preserved; unavailable UI state corrected.
-- Procurement/Financial: approved aliases, conflict diagnostics, fail-closed writes and legacy read-only behavior are documented; SI06-F04 remains pending.
+- Procurement/Financial: approved aliases, conflict diagnostics, fail-closed writes and legacy read-only behavior are documented; SI06-F04 response propagation is implemented with a focused regression, pending CI confirmation.
 - Reporting/export/Portfolio/Executive Dashboard/PMO: existing source/mock package evidence cross-checked; no additional defect confirmed in this pass.
 - WBS hierarchy/scheduling/dependencies/archive/reparent/delete/recovery: existing source/mock package evidence cross-checked; no additional defect confirmed in this pass.
 
 ### 16.2 Exit recommendation
 
-The three owner-approved corrections are complete at source/mock level. The remaining newly identified SI06-F04 is a bounded one-field response-contract correction with no schema or data impact. Resolve it by owner decision (approve the correction or explicitly accept/document the limitation), then perform a final SI06 exit review. Do not claim runtime/browser/live database/identity/trigger/email/production acceptance. Those limitations remain residual risks and require a separately authorized operational acceptance stage.
+The four owner-approved corrections are implemented at source level. SI06-F04 adds one API summary property and a regression assertion, with no schema or data impact. Confirm the focused and affected CI runs, then perform a final SI06 exit review. Do not claim runtime/browser/live database/identity/trigger/email/production acceptance. Those limitations remain residual risks and require a separately authorized operational acceptance stage.
