@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const schema = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
@@ -31,7 +32,14 @@ function extractFunction(source, name) {
   return source.slice(start, i);
 }
 
-test('F11: snapshot capture is serialized and delegates to a lock-protected implementation', () => {
+
+function loadFunction(name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, name) + '\\nglobalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+\ntest('F11: snapshot capture is serialized and delegates to a lock-protected implementation', () => {
   const wrapper = extractFunction(code, 'apiCapturePmoSnapshot');
   assert.match(wrapper, /withWbsExecutionMutationLock_/);
   assert.match(wrapper, /apiCapturePmoSnapshotLocked_/);
@@ -126,4 +134,33 @@ test('F13: escalation reads share the mutation lock so parent and project links 
   const replace = extractFunction(code, 'replacePhase18Links_');
   assert.match(replace, /restorePhase18Links_/);
   assert.match(replace, /UNKNOWN_DO_NOT_RETRY/);
+});
+
+
+test('F13: only Administrator and Project Director may create or manage portfolio escalations', () => {
+  const authorize = loadFunction('assertPortfolioEscalationAuthority_', {
+    normalizeRoleName_: role => String(role || '').trim()
+  });
+  assert.doesNotThrow(() => authorize({ role: 'Administrator' }));
+  assert.doesNotThrow(() => authorize({ role: 'Project Director' }));
+  assert.throws(() => authorize({ role: 'Project Manager' }), /portfolio-level escalations require Administrator or Project Director/);
+  assert.throws(() => authorize({ role: 'Assistant Project Manager' }), /portfolio-level escalations require Administrator or Project Director/);
+});
+
+test('F13: portfolio project links are deduplicated and must reference active Projects', () => {
+  const normalize = loadFunction('normalizeEscalationProjectIds_', {});
+  assert.equal(normalize(['PRJ-1', 'PRJ-1', '', 'PRJ-2']).join(','), 'PRJ-1,PRJ-2');
+  const validate = loadFunction('validateEscalationProjectLinks_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    getTableRecords_: () => [
+      { Project_ID: 'PRJ-1', Is_Archived: false },
+      { Project_ID: 'PRJ-2', Is_Archived: 'FALSE' },
+      { Project_ID: 'PRJ-3', Is_Archived: true }
+    ],
+    isTruthySheetFlag_: value => value === true || String(value).toUpperCase() === 'TRUE'
+  });
+  assert.doesNotThrow(() => validate(['PRJ-1', 'PRJ-2']));
+  assert.throws(() => validate([]), /must link at least one affected Project/);
+  assert.throws(() => validate(['PRJ-404']), /Invalid or archived portfolio Project link/);
+  assert.throws(() => validate(['PRJ-3']), /Invalid or archived portfolio Project link/);
 });
