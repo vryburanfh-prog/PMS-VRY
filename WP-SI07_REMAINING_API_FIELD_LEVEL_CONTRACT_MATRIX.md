@@ -78,7 +78,7 @@ Neither endpoint is to be removed or formally deprecated in this work package. A
 
 This is tranche A, not a declaration that the complete 71-method API inventory is closed. The following work remains:
 
-1. Transcribe full response shapes and field-level validation for the remaining read/report APIs whose return objects are larger than the excerpts captured here, including Overview, Portfolio, Project Register, Gantt/Baselines, Escalations and Executive Dashboard.
+1. Continue full response shapes and field-level validation for remaining read/report APIs whose nested return objects are not yet fully transcribed, including Overview, Portfolio, Project Register, Escalations and Executive Dashboard. WBS/Schedule and Gantt/Baselines consumer parity is closed in B39.
 2. Complete field-level contracts for mutation APIs: Users/Administration, Project lifecycle, WBS/Task, Baseline, Project Controls, Progress Logs, Weekly Reports, Team Workload, Procurement/Finance, Digest/Triggers, Snapshots, Escalations, Client Presentation and Database Transfer.
 3. Reconcile all request fields to exact schema headers and identify fields that are merely optional legacy aliases versus canonical fields.
 4. Verify dispatcher error envelope and frontend handling for each API family, including uncertain outcomes and identity-bound success.
@@ -88,7 +88,7 @@ This is tranche A, not a declaration that the complete 71-method API inventory i
 
 All statements above are based on source inspection of the development branch. They are not evidence of Apps Script runtime behavior, live Google Sheets headers/data, browser rendering, real identity/role enforcement, concurrent users, triggers, email delivery, or production acceptance.
 
-WP-SI07 remains **IN PROGRESS** pending the complete field-level matrix, WP-FIN01 dependencies F02/F03, exact-head regression reconciliation and residual-risk disposition. WP-SI08 remains **DEFERRED / NOT STARTED**. No merge, deployment, live spreadsheet/Drive operation or paid service is authorized by this document.
+WP-SI07 remains **IN PROGRESS** pending the full 71-method nested request/response and mutation lifecycle crosswalk, exact ordered schema-v7 mapping, conditional failure/uncertain outcome reconciliation, exact-head regression reconciliation and final residual-risk disposition. WP-SI08 and WP-FIN01 are retired and are not active or deferred replacement work packages. F27/F28 and financial/currency/EVM policy matters remain explicit unresolved limitations. No merge, deployment, live spreadsheet/Drive operation or paid service is authorized by this document.
 
 
 ## 7. Mutation API contract matrix — tranche B1 (source-verified subset)
@@ -284,7 +284,7 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 Completed source crosswalks: Project Controls registry fields/requiredness (Section 17); Procurement/Financial form and storage mapping (Section 18); Project Register and Module/Activity/Task forms (Section 19); Progress Log and Weekly Report (Section 20); digest/snapshot/escalation/presentation/database-transfer workflows (Sections 21 and 24).
 
 Remaining source-level exit work:
-1. Capture exact top-level and nested response properties for every private API method in the 71-method dashboard inventory, not only the six complex read models already transcribed. Record method-specific success and failure behavior; do not invent a universal JSON error envelope where Apps Script exceptions use the failure callback.
+1. Capture exact top-level and nested response properties for every private API method in the 71-method dashboard inventory. WBS/Schedule and Gantt/Baselines response-consumer parity is closed in B39; remaining methods still require method-specific success/failure and nested-property evidence. Do not invent a universal JSON error envelope where Apps Script exceptions use the failure callback.
 2. Reconcile all API read/write field references against the exact ordered schema-v7 headers, including dynamic registry and Phase-10 alias adapters, import/restore compatibility and ancillary tabs. Explicitly classify server-derived, legacy-only, optional and non-persisted fields.
 3. Add focused contract regressions only where a source-level gap is demonstrated. F14–F16 require owner disposition before behavior-changing implementation.
 
@@ -1085,3 +1085,10 @@ All F40–F43 changes use the existing archive helper; no schema, permission mod
 The five remaining `index.html` archive checks (Activity editor active-Task checks ×2, Gantt progress guard, Project Register archived display, archive/restore confirmation) now use `isArchivedFlag_`, matching server semantics for boolean true and TRUE/YES/1. Added a focused regression. `Presentation.html` had no archive comparisons. No API/schema/permission/feature change.
 
 Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, Progress Reporting Output Security 7/7; all 12/12 triggered push workflows successful. F44 source-level closure only.
+
+
+## 53. B39 — WBS/Schedule and Gantt/Baselines read-response crosswalk — CLOSED
+
+Source-level response/consumer parity confirmed for `apiGetProjectWbsAndSchedule` and `apiGetGanttAndBaselines`. Their Module/Activity/Task arrays, dependencies/integrity, baseline and progress-quality/orphan fields, and capability flags match the active loaders/renderers/edit gates. Compatibility/summary fields not directly consumed by the current UI (including Gantt `progressIntegrity` alongside top-level orphan diagnostics and `canApprove`) were retained; no API breaking removal was made.
+
+Two focused regressions added. Exact tested head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API 82/82, Progress Log 22/22, PR workflows 4/4 successful — Weekly Report Contract 21/21, Weekly Report Mutation Recovery 11/11, Project Controls Registry Mutation Recovery 9/9, Progress Log Lifecycle 22/22. No application source/schema change.
