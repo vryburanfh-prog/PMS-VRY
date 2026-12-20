@@ -2015,3 +2015,17 @@ All four SI06 findings F01–F04 are implemented and source/mock regression-veri
 ## 2026-12-20 — WP-SI06 formally closed
 
 WP-SI06 is CLOSED at source-development level by programme-owner approval. All findings F01–F04 are resolved and source/mock regression-verified. Carry forward all Apps Script runtime, browser/accessibility, live Sheets/Drive, identity/roles, restore/recovery, trigger/email, live export/report and production/operator acceptance limitations as OPEN operational risks. This does not authorize merge or deployment. PR #109 remains Draft/Open/Unmerged on the existing single branch.
+
+## WP-FIN01 — Financial Data Integrity & EVM Readiness
+
+**Programme status (2026-12-20): ACTIVE; Workstream A complete, Workstream B pending owner policy decisions.**
+
+Approved by the programme owner after closure of WP-SI06. Work continues on the existing branch `pms-modernization/workspace-actions-and-compact-forms` and PR #109; no new branch is created.
+
+- **A — Source-to-consumer audit:** completed and recorded in [WP-FIN01_SOURCE_TO_CONSUMER_AUDIT.md](WP-FIN01_SOURCE_TO_CONSUMER_AUDIT.md).
+- **B — Cost structure, financial data and EVM policy design:** next; resolve cost-account/WBS allocation, project/line budget reconciliation, currency policy, commitments vs actual/invoice/payment/forecast, time-phased PMB, status-date/period close, EV earning rules, forecast assumptions and baseline revision governance.
+- **C — Follow-on implementation proposal:** requires separate scope and approval after B.
+- **D — Source/mock regression and documentation:** only after implementation is separately approved.
+- **E — Live operational acceptance:** remains separately authorized and outside current source-only scope.
+
+Current WBS physical/weighted progress is not monetary EV. Do not relabel it, derive EV from elapsed duration, or substitute procurement commitments/cash payments for actual cost. No schema-v5, historical financial/procurement data, live workbook, deployment, merge or paid service is authorized by the WP-FIN01 kickoff.
