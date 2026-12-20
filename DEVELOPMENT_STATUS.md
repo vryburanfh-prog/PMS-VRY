@@ -3381,3 +3381,8 @@ The source-of-truth map identified two distinct calculation paths: shared read-s
 ## 2026-12-20 — WP-SI04 second calculation parity correction
 
 SI04-F02 identified that read-side projection denominators used the selected technical WBS weight basis, while assigned-weight numerators used the legacy Progress_Method weight helper. Quantity/duration methods and zero-weight fallback could therefore distort assigned shares. Database.gs now uses the same configured projectWeight helper for both numerator and denominator in technical projection. Added a deterministic consumer-parity regression for quantity-vs-WBS weights and a zero-weight sibling. CI has not yet run or returned for this test; status remains **PENDING — NOT CLAIMED PASS**. See WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md and WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
+
+
+## 2026-12-20 — WP-SI04 third calculation governance correction
+
+SI04-F03 found that Module/Activity/Task save APIs did not consistently range-check explicitly submitted Planned_Progress, while persisted roll-up clamped planned percentages and read-side summary did not. Added a submitted-payload 0–100 guard for Planned_Progress and Actual_Progress across the three WBS save APIs, preserving untouched legacy values on partial updates. Read-side summary now clamps Activity/Task planned percentages to match persisted roll-up. Regression coverage was added for input bounds and consumer parity. CI remains **PENDING — NOT CLAIMED PASS**. See WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
