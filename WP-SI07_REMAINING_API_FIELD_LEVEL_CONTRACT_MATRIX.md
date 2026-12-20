@@ -1,3 +1,11 @@
+> **AUTHORITATIVE WP-SI07 UPDATE — 2026-12-20:** Owner approved SI07-F32. It is now IMPLEMENTED in `Code.gs`, `index.html`, and `tests/user_admin_mutation_integrity.test.js`. All five user-administration mutation families (create, update, activate/deactivate, delete, password reset) track ordered write stages under the existing script lock. A failure before any write is returned as `outcome: rejected`; a failure after writes begin returns `success:false`, `partialFailure:true`, `outcome:'uncertain'`, target User_ID, completed stages, failed stage and whether the existing Audit_Logs partial-failure entry was written. No new sheet/header/schema was added.
+>
+> The UI now refreshes the user list and directs the operator to inspect Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs before retrying an uncertain operation. Password-reset failures explicitly warn not to share the temporary password until a later verified reset. Delete records intent and completion as separate audit actions. **This is not atomicity or guaranteed rollback:** automatic compensation was not added because cross-tab operations and credential/session side effects are not proven safely reversible. Partial outcomes are journaled where possible and require deliberate inspection/reconciliation; if audit writing also fails, the response marks `journaled:false`.
+>
+> **Verification:** all 6 `.gs` files, the templated inline script in `index.html` (after substituting its Apps Script template expression for syntax-only parsing), and `Presentation.html` passed static JavaScript parsing. The focused user-admin test file has 14 tests. Latest WP-SI01 consolidated regression: **299/299 passed, 0 failed** (workflow run 50644569690); latest test commit `4161dda9d27b42e9ce2de3859d4bb3c7f8392e80` had **5/5 triggered workflows successful**. API Dispatcher Contract Regression also passed on the unchanged application-source version. These are source/mock CI checks only, not Apps Script runtime, browser, live Sheets/Drive, identity or production acceptance.
+>
+> WP-SI07 remains ACTIVE / IN PROGRESS for the remaining nested API response/schema-field crosswalk and source-level exit review. After source-level closure, hand over to the user for live validation. WP-SI08 and WP-FIN01 remain removed; F27/F28 and financial/currency/EVM policy questions remain unresolved limitations.
+
 > **AUTHORITATIVE CONTINUATION CHECKPOINT — 2026-12-20 (supersedes older checkpoint values below):** Repository `vryburanfh-prog/PMS-VRY`; only development branch `pms-modernization/workspace-actions-and-compact-forms`; branch HEAD at checkpoint `07106cef4798624ee949c0fe358067182aa43ff2`; `main` remains `0f1439266b090af71eee4bc06fc8c67f4da7bce7` (2,733 commits ahead / 0 behind); PR #109 remains Draft / open / unmerged. The exact application-source and focused-test blobs on this documentation head are byte-identical to tested source/test commit `bda0903bb1b2b6b35346213b53838af1db79454a`. That source/test commit completed **15/15 push-triggered GitHub Actions workflows successfully**. Source/test checkpoint only; this is not Apps Script runtime, browser, live Sheets/Drive, identity, or production acceptance.
 >
 > **API inventory revalidated against all eight current .gs/.html source files:** 75 direct private API invocation expressions across 71 distinct dashboard API methods; all 71 have server definitions and are in `PMS_API_ALLOWLIST_`. The three additional allowlist entries without dashboard callers are `apiImportDatabaseFromGoogleSheet` (approved compatibility alias), `apiSaveProjectWbsDepth` (fixed-depth compatibility endpoint), and `apiLoginWithGoogleCredential` (separate authentication route). The dispatcher itself is not counted as a private business API. No frontend-to-server definition or allowlist gap was found.
@@ -903,4 +911,25 @@ The five user-admin mutation paths were traced from their public API wrappers th
 - The frontend validates success identity/state on resolved responses, but exception paths do not consistently refresh/reconcile or tell the operator not to retry blindly.
 - Existing `tests/user_admin_mutation_integrity.test.js` covers lock release, locked routing and last-active-Administrator safeguards; it does not inject failures at each multi-write stage.
 
-**Disposition:** SI07-F32 is NEW / PENDING OWNER APPROVAL. No code or schema change is made. Recommended next step is owner approval of a bounded partial-failure recovery contract; no new schema header/ledger should be proposed without evidence and separate approval.
+**Disposition (superseded):** SI07-F32 was subsequently approved and implemented. See B24 for the implementation crosswalk and verification evidence.
+
+
+## 38. B24 — SI07-F32 implementation and verification crosswalk
+
+| API mutation | Stage-tracked write sequence |
+|---|---|
+| `apiCreateUser` | Authentication-table preparation (password login only), Users profile, trusted-admin registration (Administrator only), credential creation (password login only), project assignments, CREATE_USER audit |
+| `apiUpdateUser` | Authentication-table preparation, Users profile, conditional credential disable, conditional session revocation, conditional trusted-admin email changes, legacy assignment sync, canonical assignment sync, UPDATE_USER audit |
+| `apiToggleUserStatus` | Users active flag, conditional session revocation, conditional trusted-admin email change, status audit |
+| `apiAdminDeleteUser` | DELETE_USER intent audit, conditional session deletion, conditional credential deletion, conditional assignment deletion, Users profile deletion, conditional trusted-admin removal, DELETE_USER_COMPLETED audit |
+| `apiAdminResetPassword` | Credential reset, session revocation, RESET_PASSWORD audit |
+
+**Response contract:** pre-write failure returns `success:false`, `partialFailure:false`, `outcome:'rejected'`; post-write failure returns `success:false`, `partialFailure:true`, `outcome:'uncertain'`, operation, User_ID, completed stages, failed stage, journaled flag and error. Normal successful response shapes remain unchanged.
+
+**Audit:** partial failure uses existing `Audit_Logs` action `USER_ADMIN_PARTIAL_FAILURE`; deletion uses intent `DELETE_USER` and completion `DELETE_USER_COMPLETED`. No schema change.
+
+**UI:** all five flows refresh the user list after uncertain results or transport failures and instruct inspection of Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Audit_Logs before retrying. Password reset includes a no-sharing warning.
+
+**Recovery boundary:** no automatic rollback is claimed or attempted because the multi-write helpers and credential/session/deletion side effects are not proven safely reversible. If audit writing fails, `journaled:false` is explicit and manual reconciliation is required. This is not an ACID transaction or exactly-once guarantee.
+
+**Tests:** 14 focused user-admin regression tests; WP-SI01 consolidated run `50644569690` passed **299/299**; latest test commit `4161dda9d27b42e9ce2de3859d4bb3c7f8392e80` completed **5/5 triggered workflows successfully**. Source syntax parsing passed. Live Apps Script/browser/Sheets/identity validation remains deferred to the owner.
