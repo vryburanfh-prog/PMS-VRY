@@ -554,17 +554,12 @@ function apiGetProjectOverviewData(projectId) {
     return Boolean(reportWeek && reportWeek.week === currentIsoWeek.week &&
       (reportWeek.year === null || reportWeek.year === currentIsoWeek.year));
   }) : [];
-  const getSubmissionSortValue_ = function (r) {
-    const value = r.Submission_Date || r.Created_At || '';
-    const parsed = value instanceof Date ? value.getTime() : Date.parse(String(value));
-    return isNaN(parsed) ? 0 : parsed;
-  };
   const latestReportByMainWbs = {};
   currentWeekReports.forEach(function (r) {
     const mainId = String(r.Main_WBS_ID || '').trim();
     if (!mainId) return; // Project-wide reports are not duplicated under every module.
     const previous = latestReportByMainWbs[mainId];
-    if (!previous || getSubmissionSortValue_(r) >= getSubmissionSortValue_(previous)) latestReportByMainWbs[mainId] = r;
+    if (isWeeklyReportLaterSubmission_(r, previous)) latestReportByMainWbs[mainId] = r;
   });
   // Completed Main WBS modules are omitted from the narrative panel. Their records
   // remain in the WBS hierarchy and all project progress calculations.
@@ -4849,6 +4844,29 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
  * are read only and are never rewritten by this projection.
  */
 
+/**
+ * Stable submission ordering for Project Overview narrative selection.
+ * Submission_Date is immutable after creation; Created_At is a legacy fallback.
+ * Report_ID provides a deterministic tie-break when timestamps are equal or absent.
+ */
+function getWeeklyReportSubmissionSortValue_(record) {
+  const row = record || {};
+  const value = row.Submission_Date || row.Created_At || '';
+  const parsed = value instanceof Date ? value.getTime() : Date.parse(String(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function isWeeklyReportLaterSubmission_(candidate, current) {
+  if (!current) return true;
+  const candidateTime = getWeeklyReportSubmissionSortValue_(candidate);
+  const currentTime = getWeeklyReportSubmissionSortValue_(current);
+  if (candidateTime !== currentTime) return candidateTime > currentTime;
+  return String(candidate && candidate.Report_ID || '').localeCompare(
+    String(current && current.Report_ID || '')
+  ) > 0;
+}
+
+
 function normalizeWeeklyReportRecord_(record) {
   const source = record || {};
   const firstNonBlank = function (values) {
@@ -4993,8 +5011,11 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
     Overall_Actual_Progress: actualPct,
     Project_Status: String((proj && proj.Project_Status) || payload.Project_Status || '').trim(),
     Management_Attention_Required: normalizedPayload.Management_Attention_Required,
-    Submitted_By: ctx.user.fullName + ' (' + ctx.user.email + ')',
-    Submission_Date: getNowTimestamp_(),
+    // Submission attribution is immutable after initial creation. Edits are
+    // attributed separately by the UPDATE_WEEKLY_REPORT audit event.
+    Submitted_By: isUpdate ? String(existing.Submitted_By || '') : ctx.user.fullName + ' (' + ctx.user.email + ')',
+    // Preserve the original submission chronology; Created_At is a legacy fallback.
+    Submission_Date: isUpdate ? String(existing.Submission_Date || existing.Created_At || '') : getNowTimestamp_(),
     Remarks: String(payload.Remarks || '').trim()
   };
 
