@@ -34,6 +34,7 @@ function loadFunction(name, globals) {
   const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }), normalizeWeeklyReportRecord_: record => Object.assign({}, record || {}, { Report_Status: String(record && record.Report_Status || 'Submitted') }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
+  new vm.Script(extractFunction(code, 'normalizeWeeklyReportSnapshotSource_')).runInContext(sandbox);
   new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -257,8 +258,8 @@ test('Weekly Report retention header migration appends only missing columns', ()
     invalidateTableCache_: () => { invalidated = true; }
   });
   const result = ensure();
-  assert.deepEqual(Array.from(result.added), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']);
-  assert.equal(inserted, 5);
+  assert.deepEqual(Array.from(result.added), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of']);
+  assert.equal(inserted, 7);
   assert.deepEqual(Array.from(written), Array.from(result.added));
   assert.equal(invalidated, true);
 });
