@@ -255,7 +255,7 @@ WP-SI07 does not claim production readiness. WP-SI08 remains Deferred and unchan
 
 ## Appendix A — complete private dashboard API method inventory
 
-The 69 distinct referenced methods at the source baseline are:
+The current source has 80 frontend API invocation expressions (75 direct private-method calls plus five apiDispatch calls), covering 71 distinct private dashboard API methods. All 71 match the dispatcher allowlist and have server definitions across the six .gs source files:
 
 **Administration:** apiAdminDeleteUser, apiAdminResetPassword, apiCreateUser, apiGetRoleAccessAdminData, apiGetUsersList, apiToggleUserStatus, apiUpdateUser.
 
@@ -265,11 +265,11 @@ The 69 distinct referenced methods at the source baseline are:
 
 **Finance / procurement:** apiDeleteFinancialItem, apiDeleteProcurementItem, apiExportPhase10ReconciliationReport, apiGetProcurementFinancialData, apiSaveFinancialItem, apiSaveProcurementItem.
 
-**PMO / executive / risk / presentation:** apiBuildUnifiedPmoDigest, apiCapturePmoSnapshot, apiDispatchPmoDigestEmail, apiGenerateClientPresentation, apiGetAlertThresholdsData, apiGetCrossModuleWorkData, apiGetDigestTriggerStatus, apiGetEscalationsData, apiGetExecutiveDashboardData, apiGetPresentationScopeOptions, apiGetScheduleRiskData, apiSaveDigestTriggerConfig, apiUpsertEscalationItem.
+**PMO / executive / risk / presentation:** apiBuildUnifiedPmoDigest, apiCapturePmoSnapshot, apiDispatchPmoDigestEmail, apiGenerateClientPresentation, apiGetAlertThresholdsData, apiGetCrossModuleWorkData, apiGetDigestTriggerStatus, apiGetEscalationsData, apiGetExecutiveDashboardData, apiGetPresentationScopeOptions, apiGetPmoDigestDispatchLedger, apiGetScheduleRiskData, apiReconcilePmoDigestDispatch, apiSaveDigestTriggerConfig, apiUpsertEscalationItem.
 
-**Backup / restore / export / readiness / session:** apiCreateDatabaseBackupCopy, apiCreateDatabaseTemplateCopy, apiExportScopedDatasetCsv, apiGetBootstrapData, apiGetSessionContext, apiGetSnapshotsAndTemplatesData, apiGetSystemReadinessStatus, apiLoginWithGoogleCredential, apiPreviewDatabaseRestoreFromGoogleSheet, apiRestoreDatabaseFromGoogleSheet, apiStartFreshDatabase.
+**Backup / restore / export / readiness / session:** apiCreateDatabaseBackupCopy, apiCreateDatabaseTemplateCopy, apiExportScopedDatasetCsv, apiGetBootstrapData, apiMigrateDatabaseSchemaV7, apiGetSessionContext, apiGetSnapshotsAndTemplatesData, apiGetSystemReadinessStatus, apiLoginWithGoogleCredential, apiPreviewDatabaseRestoreFromGoogleSheet, apiRestoreDatabaseFromGoogleSheet, apiStartFreshDatabase.
 
-**Allowlisted but not referenced by the current dashboard:** apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. Confirm their intended lifecycle before exposing, retaining indefinitely or deprecating them.
+**Allowlisted but not referenced by the current dashboard:** apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. The new apiMigrateDatabaseSchemaV7 is referenced by the Administrator-only Database Transfer UI and is included in the 71-method count. Confirm their intended lifecycle before exposing, retaining indefinitely or deprecating them.
 
 ---
 
