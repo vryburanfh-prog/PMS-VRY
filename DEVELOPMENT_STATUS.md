@@ -1,4 +1,6 @@
-# PMS-VRY Development Status
+> **CURRENT AUTHORITATIVE STATUS — 2026-12-20:** WP-SI01–WP-SI06 are closed at their documented source-development boundaries. **WP-SI07 — Frontend–API–Process Flow Alignment Audit — is ACTIVE.** Owner-approved SI07-F01, F04 and F05 remediation has been implemented; exact-head CI verification is pending. SI07-F02/F03 remain deferred; WP-SI08 remains deferred unchanged. Operational validation limitations remain residual risks, not passed acceptance criteria.
+
+> **Repository control:** vryburanfh-prog/PMS-VRY; active branch pms-modernization/workspace-actions-and-compact-forms; latest documentation checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd; main 0f1439266b090af71eee4bc06fc8c67f4da7bce7; PR #109 Draft/open/unmerged. Zero-cost only; no merge, deployment, paid services, live Sheets/Drive mutation, destructive tests, or operational acceptance.
 
 > **CURRENT AUTHORITATIVE STATUS — 2026-12-20:** WP-SI04 is formally closed at source-development level by owner approval. **WP-SI05 — Progress Logs, Reporting & Performance Reconciliation — is formally CLOSED at source-development level by owner approval on 2026-12-20. WP-SI06 — UI/UX, Database & System-Wide Conformance — is now active for audit/discovery only.** Findings F01–F15 are resolved/verified or explicitly bounded. Duplicate Project/Module/ISO Week reports remain allowed with deterministic latest selection by immutable submission chronology and Report_ID tie-break. Operational validation limitations remain residual risks, not passed criteria.
 
@@ -3850,3 +3852,39 @@ No application code, test behavior, schema, database, permissions, or live Googl
 ## 2026-12-20 — WP-SI07 frontend callsite/signature reconciliation
 
 A second static scan of the dashboard's RPC proxy found **77 frontend .api*() invocation expressions**, including dispatcher calls, covering **69 distinct private API methods**. All 69 private methods have matching server definitions and are present in the dispatcher allowlist. The scan found **no required-argument arity mismatch**. The two calls with fewer supplied arguments omit only trailing optional/defaulted parameters: Progress Log submission omits the legacy applyToSchedule argument, and an older user-status helper omits the optional audit reason. The complete method inventory and exceptions are recorded in WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md. This is static source inspection, not runtime or browser validation; WP-SI07 remains IN PROGRESS.
+
+
+## 2026-12-20 — WP-SI07 owner-approved F01 / F04 / F05 remediation increment
+
+**Owner approval:** Approved in-session on 2026-12-20. Scope is limited to SI07-F01, SI07-F04 and SI07-F05. SI07-F02 and SI07-F03 remain deferred to their Finance/Procurement policy dependencies; no currency or schema policy is introduced here.
+
+### Implemented
+
+- **SI07-F01 — Progress Log review cancellation:** the confirmation now gates both Approved and Rejected review operations. Cancel returns before configuring/calling the review API. Approval continues to mean approval plus application of the submitted progress snapshot; Cancel is no longer interpreted as approval without application. No new approve-without-apply action was introduced.
+- **SI07-F04 — Gantt measured-progress authorization:** apiQuickUpdateGanttActivityLocked_ now obtains the WBS edit authorization context before checking the privileged-role requirement. The existing manual-correction reason/evidence validation and quantity/binary restrictions remain unchanged.
+- **SI07-F05 — mutation response confirmation:** Project, Module, Activity, Task, Progress Log, Weekly Report, Project Controls registry, Procurement and Financial form callbacks now require success === true, a nonblank returned entity identity, the expected identity on updates, and matching Project_ID where applicable before resetting/navigating as success. Malformed or uncertain responses retain the form, refresh the relevant source-of-truth view, and instruct the operator to inspect before retrying. Project baseline-capture outcomes remain separately presented from the confirmed Project update.
+
+### Regression and CI
+
+Added tests/wp_si07_frontend_api_alignment.test.js for:
+- Cancelled Approved and Rejected review confirmations making no RPC call.
+- Gantt manual-progress role validation using the initialized authorization context.
+- Positive success, returned identity and Project scope checks.
+- All audited save forms using the response-confirmation guard.
+
+Updated the existing Progress Reporting Security regression to assert the corrected cancellation gate. The existing API Dispatcher Contract workflow now runs the new WP-SI07 test file and is also triggered by the Progress Reporting Security test file.
+
+Initial CI evidence:
+- API Dispatcher Contract Regression — **passed** on 1a9eaf08bbfd8493f881012d28f046280e324cf1, including the new WP-SI07 tests.
+- Progress Reporting Output Security Regression — **passed** on f92fcf4d5b1b2166da8c15522d5df58b464dd208.
+- Progress Log Lifecycle Governance Regression — **passed** on f92fcf4d5b1b2166da8c15522d5df58b464dd208.
+- Weekly Report Contract Regression — **passed** on f92fcf4d5b1b2166da8c15522d5df58b464dd208.
+- Weekly Report Mutation Recovery Regression — **passed** on f92fcf4d5b1b2166da8c15522d5df58b464dd208.
+
+Latest workflow-trigger commit at this documentation checkpoint: 08488de1a961fda108793b5e82a5fcf3f3d545cd. Exact-head API Dispatcher Contract and Progress Log Lifecycle runs were still queued/in progress when this note was prepared; do not treat them as passed until their final conclusions are checked.
+
+### Boundaries and remaining work
+
+No database header/schema, stored data, permission matrix, Progress Log approval policy, financial/currency policy or new user-facing capability was added. F02 and F03 remain unresolved/deferred. The full SI07 request/response, field, schema, permission and process-flow matrix is not yet complete; WP-SI07 remains IN PROGRESS. WP-SI08 remains deferred and unchanged.
+
+All evidence is source/mock regression only. Apps Script runtime, browser/accessibility/responsive behavior, live Sheets/Drive, identity/role, concurrency, triggers/email, export rendering and production acceptance remain untested operational residual risks. PR #109 remains Draft/open/unmerged; main untouched; zero-cost only.
