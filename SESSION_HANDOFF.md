@@ -2653,3 +2653,13 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Latest B10 source/mock evidence is recorded in the matrix. Verify the remaining B10 Weekly Report Mutation Recovery run is terminal before citing the full set as green.
 - Next: complete exact response and nested-response schemas for all 71 private dashboard APIs; reconcile all field references against schema-v7 ordered headers and import/restore aliases; obtain owner dispositions for F14–F16; implement only approved bounded corrections and add focused regressions; then prepare the WP-SI07 exit gate.
 - WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED. Same branch and zero-cost controls remain. PR #109 stays Draft/open/unmerged; `main` untouched. Operational acceptance remains reserved for the final user-led stage.
+
+
+## WP-SI07 continuation — B13 API inventory and frontend failure-callback sweep (2026-12-20)
+
+- Re-scanned the active `index.html`, backend definitions and `PMS_API_ALLOWLIST_`: 75 direct private API call expressions across 71 distinct methods; all 71 have server definitions and are allowlisted. The three additional allowlist entries are the two owner-approved dormant compatibility endpoints and the separate Google credential login route.
+- Added a top-level response-key index for additional read/report/database endpoints to the authoritative API matrix. The complete per-method nested response-property and mutation identity/lifecycle crosswalk remains open; no universal JSON failure envelope is assumed because server exceptions use Apps Script failure callbacks.
+- Audited frontend API callsite failure handling. One gap was found: `refreshUsersList()` calls `apiGetBootstrapData()` with a success handler only after user-status changes. If the refresh fails, the stale list has no visible refresh-failure state. Recorded as SI07-F17; awaits owner disposition.
+- F14–F17 are source-level findings awaiting owner disposition. No application source, tests, schema, permissions, live data, trigger, email, deployment or merge changed.
+- Next: continue the per-method nested response crosswalk and schema-v7 field reconciliation; obtain owner dispositions for F14–F17; implement only approved bounded corrections with focused regressions; prepare WP-SI07 exit recommendation after exact-head evidence review.
+- WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED with its original scope unchanged.
