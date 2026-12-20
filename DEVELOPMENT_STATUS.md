@@ -3785,3 +3785,8 @@ Source trace found a Medium-severity API/UI summary mismatch: the procurement st
 ## 2026-12-20 — WP-SI06 reporting/export review
 
 Source/mock cross-check completed for scoped CSV exports, redacted Phase 10 reconciliation export, Portfolio/Executive Dashboard, PMO digest/trigger logic and report consumers. Existing regression evidence and WP-SI04/WP-SI05 closure artifacts cover the reviewed contracts; no additional defect confirmed in this bounded pass. Actual email/trigger, browser, visual report and live export acceptance remain outstanding. SI06-F04 is still pending owner disposition.
+
+
+## 2026-12-20 — WP-SI06 hierarchy/recovery review
+
+Source-level review confirms approved hierarchy and direct Module→Task compatibility, leaf/Task-bearing transitions, orphan exclusion, canonical dependency relations, reparent compensation, shared WBS mutation lock and archive/delete guards are covered by existing regression evidence. No new defect confirmed. Operational atomicity/recovery, live Sheets/Drive and runtime acceptance remain outstanding. SI06-F04 remains pending owner approval.
