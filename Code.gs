@@ -3728,6 +3728,8 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
 function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   if (!existing || isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Active Task not found: ' + activityId);
+  const pid = String(existing.Project_ID || '').trim();
+  const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
   const input = updates && typeof updates === 'object' ? updates : {};
   const quickMeasurementMethod = String(existing.Progress_Measurement_Method || '').trim().toUpperCase();
   if (Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') && quickMeasurementMethod) {
@@ -3742,9 +3744,6 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
     });
     if (!manualCheck.valid) throw new Error(manualCheck.message);
   }
-  const pid = String(existing.Project_ID || '').trim();
-  const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
-
   // Revalidate the Task's parent chain while holding the same mutation lock
   // used by Activity/Task create, archive, restore, reparent and deletion.
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', existing.Main_WBS_ID);
