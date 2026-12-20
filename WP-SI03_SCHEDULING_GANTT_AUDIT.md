@@ -423,3 +423,10 @@ Source review confirms that Schedule_Dependencies is used for authoritative rela
 - Regression CI at checkout `51a15f72ba480400e06bed2eec00aadf76a26a0e`: WBS Consumer Parity **118/118** (50563268879); WP-SI01 Consolidated **248/248** (50563268887).
 - No schema/header change, live row rewrite, Apps Script runtime/browser/identity acceptance, deployment or merge.
 - G13/G16/G17 are corrected at source/UI level and CI-verified. G09 practical business lag range remains the only unresolved item in the numbered G01–G17 schedule-rule register; WP-SI03 still requires a final policy reconciliation and formal exit gate.
+
+
+## 8.23 Final G09 lag/lead range disposition (2026-12-20)
+
+The remaining G09 business-range question is closed by capability boundary: dependency lag/lead remains a signed finite safe whole calendar-day integer, with negative values representing lead and positive values representing lag. No additional business maximum/minimum is imposed because current dependency relations are stored, validated and displayed but do not calculate or propagate dates or run CPM. An arbitrary cap would not be grounded in a project calendar or calculation horizon. Any future CPM/automatic scheduling feature must separately define calendar units, permitted lead/lag range and date-boundary behavior before enablement.
+
+No source change was required; the safe-integer writer/projection/import validation is already CI-verified. G01–G17 are now corrected/resolved at source or explicit rule/capability-contract level. WP-SI03 still requires the final policy/baseline failure reconciliation and formal exit gate.
