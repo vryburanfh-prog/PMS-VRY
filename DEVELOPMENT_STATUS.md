@@ -3450,3 +3450,14 @@ SI04-F05 corrected zero-weight Module read-side reporting. Module-local progress
 2. Verify archived, duplicate-ID and malformed hierarchy handling, including all relevant consumers.
 3. Complete historical Progress Log / Weekly Report snapshot semantics and consumer parity.
 4. Finish baseline/method/weight change governance and EVM labeling audit, then prepare SI04 exit-gate evidence.
+
+
+## Session handoff — WP-SI04 exact-head CI verification (2026-12-20)
+
+**Verified test commit:** `906fd9ae6c62b00aec3d1411af3bfaca5d0172fa`
+
+- WBS Consumer Parity Regression run `50566188953`: **130 passed / 0 failed / 0 skipped**.
+- WP-SI01 Consolidated Source Regression run `50566189080`: **260 passed / 0 failed / 0 skipped**.
+- Initial failures at the prior test commit were limited to a missing technical-weight fixture and a missing helper in the test sandbox. Both were corrected in test code; no production source behavior was changed to hide the failures.
+
+**Scope boundary:** passing Node source/mock tests do not establish Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance. No merge/deployment/live data mutation was performed.
