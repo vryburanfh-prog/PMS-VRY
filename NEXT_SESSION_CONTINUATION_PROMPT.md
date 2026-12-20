@@ -2289,3 +2289,8 @@ Keep these boundaries:
 - Tie all tests to exact tested commit SHAs and retain operational residual risks.
 
 The next audit pass should complete form payload-to-server signature/validation maps for the remaining domains, compare API outputs with screen fields and report consumers, verify permission-dependent screen paths, and reconcile every finding with prior closed packages before proposing bounded corrections.
+
+
+## WP-SI07 call-expression verification update — 2026-12-20
+
+Static RPC scan: 77 frontend .api*() invocations (including dispatcher calls), 69 distinct private dashboard API methods. All 69 have backend definitions and are allowlisted. No required-argument arity mismatch; two calls omit only trailing optional/defaulted arguments (Progress Log applyToSchedule and user-status audit reason). Do not treat this as completion of the full field-level contract audit. Continue mapping payload fields, defaults, server validations, permissions, response shapes, schema compatibility and process outcomes. Read WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
