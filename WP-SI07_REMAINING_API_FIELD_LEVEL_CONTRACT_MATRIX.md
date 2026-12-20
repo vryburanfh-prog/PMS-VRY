@@ -1006,3 +1006,10 @@ Current branch scan: **80** frontend API invocation expressions; **72** distinct
 | `apiReconcilePmoDigestDispatch` | `success`, `requestKey`, `status`, `dispatchId`. | Requires explicit success plus matching request key, requested resolution/status and nonblank dispatchId. | Aligned |
 
 Existing digest-ledger/integrity and dispatcher-contract tests cover the state machine, duplicate prevention, response identity, authorization, definitions and allowlist. No application defect was found in this audited slice. Continue remaining API-family nested response and conditional process-flow crosswalk; this is not WP-SI07 closure or operational acceptance.
+
+
+## 43. B29 — SI07-F36 Cross-Module Work Activity date-field mismatch
+
+**Pending owner disposition.** The Activity collection in `apiGetCrossModuleWorkData` is read from the canonical Activity sheet. Schema-v7 Activity fields include `Baseline_Start_Date`, `Baseline_Finish_Date`, `Actual_Start_Date`, and `Actual_Finish_Date`. The API's current date candidate lists omit both baseline fields and omit Actual_Finish_Date. Baseline-only Activity rows can therefore produce no start/end window; absent end date prevents overdue/due-soon classification from the baseline target. The UI renders the returned window/risk state without recalculating it.
+
+**Bounded recommendation:** include canonical baseline start/finish fields in the existing Activity fallback lists and Actual_Finish_Date as the final finish fallback; preserve existing legacy aliases and ordering semantics. Add a deterministic regression for baseline-only dates and due-state classification. No schema, new feature, or risk-threshold change. No source change until owner approval.
