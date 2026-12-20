@@ -20,7 +20,7 @@
 
 ## 2. Read-side API consumer map
 
-The following Code.gs functions call both buildProjectWbsProgressProjection_ and calculateProjectProgressSummaryFromProjection_ (11 call sites observed at the inspected branch checkpoint):
+The following Code.gs functions call both buildProjectWbsProgressProjection_ and calculateProjectProgressSummaryFromProjection_ (12 distinct function consumers observed at the inspected branch checkpoint):
 
 | API / function | Consumer purpose | Source-level observation |
 |---|---|---|
@@ -37,7 +37,7 @@ The following Code.gs functions call both buildProjectWbsProgressProjection_ and
 | apiGenerateClientPresentation | Client Presentation generation | Builds effective Module/Activity/Task rows and Project summary from shared projection. |
 | apiGetProjectModuleReportData | Project / Module report | Uses shared projection/summary; report-period and current-state distinctions require further review. |
 
-Note: the count above is 12 distinct API/function consumers in the observed list; there are 11? This inventory must be reconciled against exact call sites and should not be used as a numeric acceptance metric until the final matrix is verified.
+The 12-function inventory is a source-search result, not a claim that all 12 surfaces have passed detailed parity acceptance. Each consumer still requires field-level tracing and test coverage review.
 
 ## 3. Core helper map
 
