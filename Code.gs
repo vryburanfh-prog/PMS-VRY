@@ -5045,7 +5045,13 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
  * Deletes a Weekly Project Report (requires Weekly_Reports delete permission) and logs to Audit_Logs.
  */
 
-function apiDeleteWeeklyReport(projectId, reportId) {\n  return withWeeklyReportMutationLock_(function () {\n    return apiDeleteWeeklyReportLocked_(projectId, reportId);\n  });\n}\n\nfunction apiDeleteWeeklyReportLocked_(projectId, reportId) {
+function apiDeleteWeeklyReport(projectId, reportId) {
+  return withWeeklyReportMutationLock_(function () {
+    return apiDeleteWeeklyReportLocked_(projectId, reportId);
+  });
+}
+
+function apiDeleteWeeklyReportLocked_(projectId, reportId) {
   if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
