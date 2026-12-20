@@ -4601,8 +4601,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p8-log-act').value = act.id;
       const progressInput = document.getElementById('p8-log-pct');
       const hasCurrentProgress = act.actualPct !== null && act.actualPct !== undefined && act.actualPct !== '';
-      if (progressInput && !progressInput.value && act.measurementMethod !== 'QUANTITY' && hasCurrentProgress) {
-        progressInput.value = act.actualPct;
+      if (progressInput) {
+        progressInput.value = act.measurementMethod === 'QUANTITY' || !hasCurrentProgress ? '' : act.actualPct;
       }
       const scopeNote = document.getElementById('p8-log-scope-note');
       if (scopeNote && !hasCurrentProgress) {
