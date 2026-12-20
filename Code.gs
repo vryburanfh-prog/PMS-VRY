@@ -8008,10 +8008,15 @@ function ensurePhase18Sheet_() {
     if (sheet.getLastRow() >= 2) {
       var projectCol = actual.indexOf('Project_ID') + 1;
       var scopeCol = actual.length + 1;
-      var values = sheet.getRange(2, projectCol, sheet.getLastRow() - 1, 1).getValues().map(function(row) {
+      var projectValues = sheet.getRange(2, projectCol, sheet.getLastRow() - 1, 1).getValues();
+      var values = projectValues.map(function(row) {
         var pid = String(row[0] || '').trim();
         return [pid && pid !== 'PORTFOLIO' ? 'PROJECT' : 'PORTFOLIO'];
       });
+      projectValues.forEach(function(row, index) {
+        if (String(row[0] || '').trim() === 'PORTFOLIO') row[0] = '';
+      });
+      sheet.getRange(2, projectCol, projectValues.length, 1).setValues(projectValues);
       sheet.getRange(2, scopeCol, values.length, 1).setValues(values);
     }
     actual.push('Scope_Type');
@@ -10248,6 +10253,7 @@ function buildDatabaseImportPreflight_(source, target) {
       rows = rawRows.map(function(row) {
         if (tabName === 'Escalations') {
           var projectId = String(row[1] || '').trim();
+          if (!projectId || projectId === 'PORTFOLIO') row[1] = '';
           return row.concat([projectId && projectId !== 'PORTFOLIO' ? 'PROJECT' : 'PORTFOLIO']);
         }
         return row.concat(['']);
@@ -10334,8 +10340,10 @@ function buildDatabaseImportPreflight_(source, target) {
   } else if (weeklySourceVersion === 2) {
     mixedSourceVersions = mappedV2ProgressCount > 0 && mappedV2ProgressCount < versionedProgressTabs.length;
     report.sourceSchemaVersion = 2;
+  } else if (weeklySourceVersion === 7) {
+    report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : 7;
   } else {
-    report.sourceSchemaVersion = null;
+    report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : null;
   }
   if (mixedSourceVersions) {
     addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The versioned progress and Weekly Report schema tabs contain incompatible schema-v2/v3/v4/v5 headers.');
