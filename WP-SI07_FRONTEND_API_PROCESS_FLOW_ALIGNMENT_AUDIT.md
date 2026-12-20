@@ -56,6 +56,9 @@ The final identifier inventory found:
 
 - **69 distinct allowlisted API methods referenced by index.html.**
 - All 69 have a matching backend function definition and appear in the private API allowlist.
+
+
+A second static call-expression pass counted **77 frontend .api*() invocations** across the RPC proxy, including dispatcher invocations. The unique private endpoint inventory remains 69. No required-argument arity mismatch was found. Two calls omit only trailing optional/defaulted parameters: the Progress Log submission path omits the legacy applyToSchedule parameter (the submission helper does not use it to approve/apply a log), and the legacy user-status helper omits reason (the backend supplies a default audit reason). This is not treated as a payload mismatch.
 - **Two allowlisted methods are not referenced by the current index.html:** apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. They are classified as dormant/alternate/legacy candidates, not as defects merely because no dashboard caller was found.
 - apiDispatch, apiLoginWithPassword and apiLogout are dispatcher/authentication control names and are not counted as private allowlisted endpoints.
 - Gantt quick-edit uses a proxy variable for two conditional API calls; the static inventory includes both apiQuickUpdateGanttActivity and apiUpdateLeafActivityProgress.
