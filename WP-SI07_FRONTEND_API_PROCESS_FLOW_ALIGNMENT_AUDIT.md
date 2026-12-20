@@ -1542,3 +1542,20 @@ Exact tested source/test head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80
 Two focused source-contract tests added. Exact tested head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API Dispatcher Contract 50652807623 **82/82**; Progress Log Lifecycle 50652807582 **22/22**; PR workflows 4/4 — 50652812024 **21/21**, 50652812047 **11/11**, 50652812062 **9/9**, 50652812029 **22/22**. All successful. No application source/schema change.
 
 B39 closes these two read-model consumer contracts at source level only. Continue remaining API families, mutation response variants, ordered schema-v7 mapping and WP-SI07 exit review.
+
+
+## SI07-F45 / F46 — Null-versus-zero progress display consistency (2026-12-21)
+
+### F45 — Project Overview
+
+The backend `apiGetProjectOverviewData` preserves unavailable Module/Activity/Task progress and earned weight as `null`. The frontend `getOverviewWeightedRows_` previously used `Number(value) || 0`, making unavailable progress appear as zero. It now preserves null through row derivation, earned-weight calculation, Chart.js datasets, accessible summaries, and the overall earned-weight label. N/A is shown when the value is unavailable; numeric 0 remains 0.
+
+### F46 — Gantt/Baselines
+
+The backend `apiGetGanttAndBaselines` already preserves unavailable effective progress as null. Frontend Gantt row construction previously coerced null to zero for Modules, Activities and Tasks, then displayed zero earned weight/progress. The renderer now preserves null, guards non-finite values, displays N/A in progress/earned columns and the overall earned-weight total, and leaves the timeline progress overlay empty when unavailable. Numeric zero remains a numeric zero.
+
+### CI evidence
+
+Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API Dispatcher Contract 50653257127 **84/84**; Project Progress Integrity 50653257060 **37/37**; WBS Consumer Parity 50653257084 **141/141**; WBS Leaf 50653257267 **105/105**; WP-SI01 50653257097 **307/307**; WP-SI02 50653257052 **182/182**. All 12/12 exact-head push workflows passed. Four associated PR workflows passed on the immediately preceding test commit.
+
+No backend calculation, schema, or permission changes. F45/F46 source-level closure only; operational/browser acceptance remains pending after WP-SI07 source closure.
