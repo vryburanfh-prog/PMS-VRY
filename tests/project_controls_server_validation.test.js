@@ -72,6 +72,7 @@ test('Project Controls API rejects unallowlisted fields and never trusts caller 
   let inserted = null;
   const cfg = { Milestones: { tab: 'Milestones', module: 'Milestones', idCol: 'Milestone_ID', prefix: 'MLS', pad: 4, wbsMainCol: 'Main_WBS_ID', wbsSubCol: 'Sub_WBS_ID' } };
   const api = loadFunction('apiSaveProjectControlRecord', {
+    withWbsExecutionMutationLock_: callback => callback(),
     CONTROLS_REGISTRY_CONFIG: cfg,
     PMS_DATABASE_SCHEMA_HEADERS_: { Milestones: fields },
     getProjectControlFieldContract_: loadFunction('getProjectControlFieldContract_', { PMS_DATABASE_SCHEMA_HEADERS_: { Milestones: fields } }),
@@ -93,7 +94,7 @@ test('Project Controls API rejects unallowlisted fields and never trusts caller 
 });
 
 test('Project Controls API source declares schema allowlist, server metadata and WBS relationship validation', () => {
-  const body = extractFunction(code, 'apiSaveProjectControlRecord');
+  const body = extractFunction(code, 'apiSaveProjectControlRecordLocked_');
   assert.match(body, /getProjectControlFieldContract_\(cfg\)/);
   assert.match(body, /unknownFields/);
   assert.match(body, /cleanRecord\.Project_ID = pid/);
