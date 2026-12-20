@@ -156,3 +156,16 @@ These are zero-cost Node source/mock tests only; operational acceptance remains 
 **Progress Log distinction:** submitting a Daily Progress Log stores evidence only; schedule application is separately permission-checked during review/approval. Approved application uses cumulative ordering/idempotency controls and triggers WBS roll-up. A submitted log is not itself the current WBS state.
 
 **Verification:** WBS Consumer Parity Regression on checkout `919398d5dea2bf41533e204d046ed2ffb99197fb` passed 132/132; WP-SI01 Consolidated Source Regression on the same checkout passed 262/262. Weekly Report Contract passed 7/7, Project Progress/Security passed 36/36, Database Import Preflight passed 17/17, Dependency/Archive Recovery passed 9/9, and WBS Leaf Regression passed 104/104. WP-SI02 Source Integrity passed 147/147 on checkout `7bde940c16237a71bd46afc31e6f4ab44c488a9e`. All are zero-cost Node source/mock tests, not operational acceptance.
+
+
+## SI04-F10 — baseline and weighting-change governance audit
+
+Source review confirms:
+- Project `Progress_Method` and `Rollup_Weight_Basis` changes require `WBS_Schedule` approval, execute a recalculation, restore the previous policy if recalculation fails, audit the change, and create a new baseline revision.
+- Module, Activity and Task weight changes require `WBS_Schedule` approval. Under manual WBS weighting, recalculation and baseline capture are deliberately deferred until the approved Project weighting recalculation; under other bases, the save triggers roll-up and captures a revision.
+- Baseline snapshots are version 2 and include progress method/basis, capture timestamp/status date, all project Module/Activity/Task rows (including archived rows), and active dependencies.
+- Baseline capture failure after an approved change does not silently roll back a successful save/recalculation. The response carries `baselineCapture.success=false` and an uncertain/error state, with an audit event directing reconciliation.
+- Reparent-only Activity/Task moves are audited and trigger roll-up, but do not automatically capture a baseline revision unless a weight also changes. This may be appropriate for an administrative reclassification, but if reparenting changes the approved WBS structure/baseline, a revision and approval policy should be explicit. No new approval requirement was introduced without a product decision.
+- Explicit weighted recalculation creates a baseline checkpoint even when the weighting method is unchanged; this is retained as current behavior pending revision policy review.
+
+**Recommendation:** formally classify reparent operations as either (a) administrative reclassification with audit-only traceability, or (b) approved WBS baseline restructuring requiring approval and a new baseline revision. This is a governance decision, not silently changed in this source increment.
