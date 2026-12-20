@@ -19,6 +19,7 @@ on:
       - "tests/dependency_archive_reconciliation.test.js"
       - "tests/database_import_preflight.test.js"
       - "tests/user_admin_mutation_integrity.test.js"
+      - "tests/team_workload_server_validation.test.js"
       - ".github/workflows/wp-si01-consolidated-regression.yml"
   workflow_dispatch:
 
@@ -50,6 +51,7 @@ jobs:
             tests/weekly_report_contract.test.js \
             tests/dependency_archive_reconciliation.test.js \
             tests/database_import_preflight.test.js \
-            tests/user_admin_mutation_integrity.test.js
+            tests/user_admin_mutation_integrity.test.js \
+            tests/team_workload_server_validation.test.js
 
 # WP-SI05: rerun aligned with owner-approved Progress Log lifecycle controls.
