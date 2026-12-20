@@ -70,3 +70,72 @@ test('Team Workload API invokes server-side field and WBS relationship validator
   assert.match(body, /assertProjectControlWbsScope_\(pid/);
   assert.match(body, /Assigned_Project_ID: pid/);
 });
+
+
+function loadTeamWorkloadApi(name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  ['createTeamWorkloadMutationContext_','runTeamWorkloadMutationStep_','teamWorkloadMutationFailureResult_',
+   'apiSaveTeamWorkloadAssignment','apiSaveTeamWorkloadAssignmentLocked_',
+   'apiDeleteTeamWorkloadAssignment','apiDeleteTeamWorkloadAssignmentLocked_']
+    .forEach(fn => new vm.Script(extractFunction(code, fn)).runInContext(sandbox));
+  return (...args) => sandbox[name](...args);
+}
+function teamWorkloadFailureGlobals(overrides) {
+  return Object.assign({
+    DB_CONFIG:{TABS:{TEAM_WORKLOAD:'Team_Workload'}},
+    withWbsExecutionMutationLock_:callback=>callback(),
+    assertPermission_:()=>({user:{email:'admin@example.test'}}),
+    assertRecordProjectOwnership_:()=>true,findRecordRowById_:()=>null,
+    generateNextId_:()=>'WASG-0001',validateTeamWorkloadAssignment_:()=>true,
+    assertProjectControlWbsScope_:()=>true,insertRecord_:()=>true,updateRecordById_:()=>true,
+    invalidateTableCache_:()=>true,
+    getMasterSpreadsheet_:()=>({getSheetByName:()=>({deleteRow:()=>true})}),
+    Utilities:{getUuid:()=>'operation-test-id'},writeAuditLog_:()=>true
+  },overrides||{});
+}
+test('Team Workload create write failure returns uncertain outcome and journals attempted stage',()=>{
+  const actions=[];
+  const api=loadTeamWorkloadApi('apiSaveTeamWorkloadAssignment',teamWorkloadFailureGlobals({
+    insertRecord_:()=>{throw new Error('insert outcome unknown');},
+    writeAuditLog_:(ctx,action)=>{actions.push(action);return true;}
+  }));
+  const result=api('P-1',{Employee_Name:'Test Employee',Workload_Allocation_Pct:50,Assignment_Status:'Active'});
+  assert.equal(result.success,false);assert.equal(result.partialFailure,true);assert.equal(result.outcome,'uncertain');
+  assert.equal(result.failedStage,'Assignment record inserted');assert.deepEqual(Array.from(result.completedStages),[]);
+  assert.equal(result.journaled,true);assert.deepEqual(actions,['TEAM_WORKLOAD_PARTIAL_FAILURE']);
+});
+test('Team Workload update audit failure preserves completed write stage and journals uncertainty',()=>{
+  let calls=0;
+  const existing={Assignment_ID:'WASG-0007',Assigned_Project_ID:'P-1',Employee_Name:'Old Name',Workload_Allocation_Pct:25,Assignment_Status:'Active',_rowIndex:4};
+  const api=loadTeamWorkloadApi('apiSaveTeamWorkloadAssignment',teamWorkloadFailureGlobals({
+    findRecordRowById_:()=>existing,
+    writeAuditLog_:()=>{calls++;if(calls===1)throw new Error('normal audit failed');return true;}
+  }));
+  const result=api('P-1',{Assignment_ID:'WASG-0007',Employee_Name:'New Name',Workload_Allocation_Pct:50,Assignment_Status:'Active'});
+  assert.equal(result.outcome,'uncertain');assert.equal(result.operation,'UPDATE_TEAM_WORKLOAD');
+  assert.equal(result.failedStage,'UPDATE_TEAM_WORKLOAD audit written');
+  assert.deepEqual(Array.from(result.completedStages),['Assignment record updated']);
+  assert.equal(result.journaled,true);assert.equal(calls,2);
+});
+test('Team Workload delete audit failure reports deleted row as uncertain and journals recovery evidence',()=>{
+  let deleted=false,calls=0;
+  const existing={Assignment_ID:'WASG-0009',Assigned_Project_ID:'P-1',Employee_Name:'Test',Workload_Allocation_Pct:25,Assignment_Status:'Active',_rowIndex:9};
+  const api=loadTeamWorkloadApi('apiDeleteTeamWorkloadAssignment',teamWorkloadFailureGlobals({
+    findRecordRowById_:()=>existing,
+    getMasterSpreadsheet_:()=>({getSheetByName:()=>({deleteRow:()=>{deleted=true;}})}),
+    writeAuditLog_:()=>{calls++;if(calls===1)throw new Error('delete audit failed');return true;}
+  }));
+  const result=api('P-1','WASG-0009');
+  assert.equal(deleted,true);assert.equal(result.outcome,'uncertain');assert.equal(result.operation,'DELETE_TEAM_WORKLOAD');
+  assert.equal(result.failedStage,'DELETE_TEAM_WORKLOAD audit written');
+  assert.deepEqual(Array.from(result.completedStages),['Assignment row deleted']);
+  assert.equal(result.journaled,true);assert.equal(calls,2);
+});
+test('Team Workload frontend refreshes after uncertain responses and transport failures',()=>{
+  const submit=extractFunction(html,'submitWorkloadForm'),remove=extractFunction(html,'deleteWorkloadAssignment');
+  assert.match(submit,/partialFailure === true && res\.outcome === 'uncertain'/);
+  assert.match(submit,/withFailureHandler\(err => \{[\s\S]*openTeamWorkloadModule\(\);[\s\S]*refreshAll\(\);/);
+  assert.match(remove,/partialFailure && res\.outcome === 'uncertain'/);
+  assert.match(remove,/withFailureHandler\(err => \{[\s\S]*openTeamWorkloadModule\(\);[\s\S]*refreshAll\(\);/);
+});

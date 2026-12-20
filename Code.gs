@@ -5526,78 +5526,83 @@ function validateTeamWorkloadAssignment_(record) {
 }
 
 
-function apiSaveTeamWorkloadAssignment(projectId, payload) {
-  return withWbsExecutionMutationLock_(function () {
-    return apiSaveTeamWorkloadAssignmentLocked_(projectId, payload);
-  });
+/** Track ordered Team Workload writes; this is not a multi-sheet transaction. */
+function createTeamWorkloadMutationContext_(operation, projectId, assignmentId) {
+  return { operation:String(operation || 'TEAM_WORKLOAD_MUTATION'), projectId:String(projectId || '').trim(),
+    assignmentId:String(assignmentId || '').trim(), completedStages:[], currentStage:'', writeAttempted:false, actorContext:null };
+}
+function runTeamWorkloadMutationStep_(mutation, stageName, callback) {
+  mutation.currentStage=String(stageName || 'Unspecified write stage'); mutation.writeAttempted=true;
+  const result=callback(); mutation.completedStages.push(mutation.currentStage); mutation.currentStage=''; return result;
+}
+function teamWorkloadMutationFailureResult_(mutation, error) {
+  const message=String(error && error.message || error || 'Unknown Team Workload mutation failure');
+  if (!mutation || !mutation.writeAttempted) return {success:false,partialFailure:false,outcome:'rejected',error:message};
+  let journaled=false;
+  const details={Operation:mutation.operation,Project_ID:mutation.projectId,Assignment_ID:mutation.assignmentId,
+    Completed_Stages:mutation.completedStages.slice(),Failed_Stage:mutation.currentStage || 'Unknown stage',Outcome:'UNCERTAIN'};
+  try {
+    writeAuditLog_(mutation.actorContext,'TEAM_WORKLOAD_PARTIAL_FAILURE','Team_Workload',
+      mutation.assignmentId || mutation.projectId,null,details,
+      'A Team Workload mutation failed after a write was attempted. Inspect Team_Workload and Audit_Logs before retrying.');
+    journaled=true;
+  } catch (auditError) { journaled=false; }
+  return {success:false,partialFailure:true,outcome:'uncertain',operation:mutation.operation,
+    projectId:mutation.projectId,assignmentId:mutation.assignmentId,completedStages:mutation.completedStages.slice(),
+    failedStage:mutation.currentStage || 'Unknown stage',journaled:journaled,error:message};
 }
 
-function apiSaveTeamWorkloadAssignmentLocked_(projectId, payload) {
+function apiSaveTeamWorkloadAssignment(projectId, payload) {
+  const operation=payload && String(payload.Assignment_ID || '').trim() ? 'UPDATE_TEAM_WORKLOAD' : 'CREATE_TEAM_WORKLOAD';
+  const mutation=createTeamWorkloadMutationContext_(operation,projectId,payload && payload.Assignment_ID);
+  return withWbsExecutionMutationLock_(function () {
+    try { return apiSaveTeamWorkloadAssignmentLocked_(projectId,payload,mutation); }
+    catch (error) { return teamWorkloadMutationFailureResult_(mutation,error); }
+  });
+}
+function apiSaveTeamWorkloadAssignmentLocked_(projectId, payload, mutation) {
   if (!projectId) throw new Error('Project_ID is required.');
-  payload = payload || {};
-  const pid = String(projectId).trim();
-
-  const rawId = String(payload.Assignment_ID || '').trim();
-  const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', rawId) : null;
-  const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Workload assignment');
-
-  const ctx = assertPermission_('Team_Workload', isUpdate ? 'edit' : 'create', pid);
-
-  const empName = String(payload.Employee_Name || '').trim();
-  if (!empName) {
-    throw new Error('Employee Name is required for a workload assignment.');
-  }
-
-  const allocSource = payload.Workload_Allocation_Pct !== undefined
-    ? payload.Workload_Allocation_Pct
-    : (existing ? existing.Workload_Allocation_Pct : 0);
-  const allocPct = allocSource !== '' && allocSource !== null ? Number(allocSource) : 0;
-
-  const assignmentId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', 'WASG', 4);
-
-  const record = {
-    Assignment_ID: assignmentId,
-    Employee_ID: String(payload.Employee_ID || (existing ? existing.Employee_ID : '')).trim(),
-    Employee_Name: empName,
-    Position: String(payload.Position || '').trim(),
-    Department_Or_Team: String(payload.Department_Or_Team || '').trim(),
-    Main_Scope_Of_Responsibility: String(payload.Main_Scope_Of_Responsibility || '').trim(),
-    Supporting_Scope: String(payload.Supporting_Scope || '').trim(),
-    Assigned_Project_ID: pid,
-    Main_WBS_ID: String(payload.Main_WBS_ID !== undefined ? payload.Main_WBS_ID : (existing ? existing.Main_WBS_ID : '') || '').trim(),
-    Sub_WBS_ID: String(payload.Sub_WBS_ID !== undefined ? payload.Sub_WBS_ID : (existing ? existing.Sub_WBS_ID : '') || '').trim(),
-    Assignment_Start_Date: String(payload.Assignment_Start_Date !== undefined ? payload.Assignment_Start_Date : (existing ? existing.Assignment_Start_Date : '') || '').trim(),
-    Assignment_End_Date: String(payload.Assignment_End_Date !== undefined ? payload.Assignment_End_Date : (existing ? existing.Assignment_End_Date : '') || '').trim(),
-    Workload_Allocation_Pct: allocPct,
-    Assignment_Status: String(payload.Assignment_Status !== undefined ? payload.Assignment_Status : (existing ? existing.Assignment_Status : 'Active')).trim(),
-    Project_Manager_Remarks: String(payload.Project_Manager_Remarks || '').trim()
+  payload=payload || {};
+  const pid=String(projectId).trim();
+  const rawId=String(payload.Assignment_ID || '').trim();
+  const existing=rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD,'Assignment_ID',rawId) : null;
+  const isUpdate=Boolean(existing);
+  if (isUpdate) assertRecordProjectOwnership_(existing,pid,'Workload assignment');
+  const ctx=assertPermission_('Team_Workload',isUpdate ? 'edit' : 'create',pid);
+  mutation=mutation || createTeamWorkloadMutationContext_(isUpdate ? 'UPDATE_TEAM_WORKLOAD' : 'CREATE_TEAM_WORKLOAD',pid,rawId);
+  mutation.operation=isUpdate ? 'UPDATE_TEAM_WORKLOAD' : 'CREATE_TEAM_WORKLOAD';
+  mutation.projectId=pid; mutation.assignmentId=rawId; mutation.actorContext=ctx;
+  const empName=String(payload.Employee_Name || '').trim();
+  if (!empName) throw new Error('Employee Name is required for a workload assignment.');
+  const allocSource=payload.Workload_Allocation_Pct !== undefined ? payload.Workload_Allocation_Pct : (existing ? existing.Workload_Allocation_Pct : 0);
+  const allocPct=allocSource !== '' && allocSource !== null ? Number(allocSource) : 0;
+  const assignmentId=isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.TEAM_WORKLOAD,'Assignment_ID','WASG',4);
+  mutation.assignmentId=assignmentId;
+  const record={
+    Assignment_ID:assignmentId,Employee_ID:String(payload.Employee_ID || (existing ? existing.Employee_ID : '')).trim(),
+    Employee_Name:empName,Position:String(payload.Position || '').trim(),Department_Or_Team:String(payload.Department_Or_Team || '').trim(),
+    Main_Scope_Of_Responsibility:String(payload.Main_Scope_Of_Responsibility || '').trim(),
+    Supporting_Scope:String(payload.Supporting_Scope || '').trim(),Assigned_Project_ID:pid,
+    Main_WBS_ID:String(payload.Main_WBS_ID !== undefined ? payload.Main_WBS_ID : (existing ? existing.Main_WBS_ID : '') || '').trim(),
+    Sub_WBS_ID:String(payload.Sub_WBS_ID !== undefined ? payload.Sub_WBS_ID : (existing ? existing.Sub_WBS_ID : '') || '').trim(),
+    Assignment_Start_Date:String(payload.Assignment_Start_Date !== undefined ? payload.Assignment_Start_Date : (existing ? existing.Assignment_Start_Date : '') || '').trim(),
+    Assignment_End_Date:String(payload.Assignment_End_Date !== undefined ? payload.Assignment_End_Date : (existing ? existing.Assignment_End_Date : '') || '').trim(),
+    Workload_Allocation_Pct:allocPct,Assignment_Status:String(payload.Assignment_Status !== undefined ? payload.Assignment_Status : (existing ? existing.Assignment_Status : 'Active')).trim(),
+    Project_Manager_Remarks:String(payload.Project_Manager_Remarks || '').trim()
   };
-
   validateTeamWorkloadAssignment_(record);
-  assertProjectControlWbsScope_(pid, {
-    wbsMainCol: 'Main_WBS_ID',
-    wbsSubCol: 'Sub_WBS_ID'
-  }, record, existing ? {
-    Main_WBS_ID: existing.Main_WBS_ID,
-    Sub_WBS_ID: existing.Sub_WBS_ID
-  } : null);
-
-  let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-  }
-
+  assertProjectControlWbsScope_(pid,{wbsMainCol:'Main_WBS_ID',wbsSubCol:'Sub_WBS_ID'},record,
+    existing ? {Main_WBS_ID:existing.Main_WBS_ID,Sub_WBS_ID:existing.Sub_WBS_ID} : null);
+  let prevClean=null;
+  if (existing) { prevClean=Object.assign({},existing); delete prevClean._rowIndex; }
   if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId, record);
-    writeAuditLog_(ctx, 'UPDATE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, record, 'Updated team workload assignment');
+    runTeamWorkloadMutationStep_(mutation,'Assignment record updated',function(){return updateRecordById_(DB_CONFIG.TABS.TEAM_WORKLOAD,'Assignment_ID',assignmentId,record);});
+    runTeamWorkloadMutationStep_(mutation,'UPDATE_TEAM_WORKLOAD audit written',function(){return writeAuditLog_(ctx,'UPDATE_TEAM_WORKLOAD','Team_Workload',assignmentId,prevClean,record,'Updated team workload assignment');});
   } else {
-    insertRecord_(DB_CONFIG.TABS.TEAM_WORKLOAD, record);
-    writeAuditLog_(ctx, 'CREATE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, null, record, 'Created team workload assignment');
+    runTeamWorkloadMutationStep_(mutation,'Assignment record inserted',function(){return insertRecord_(DB_CONFIG.TABS.TEAM_WORKLOAD,record);});
+    runTeamWorkloadMutationStep_(mutation,'CREATE_TEAM_WORKLOAD audit written',function(){return writeAuditLog_(ctx,'CREATE_TEAM_WORKLOAD','Team_Workload',assignmentId,null,record,'Created team workload assignment');});
   }
-
-  return { success: true, assignment: record };
+  return {success:true,assignment:record};
 }
 
 /**
@@ -5606,31 +5611,31 @@ function apiSaveTeamWorkloadAssignmentLocked_(projectId, payload) {
  */
 
 function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
+  const mutation=createTeamWorkloadMutationContext_('DELETE_TEAM_WORKLOAD',projectId,assignmentId);
   return withWbsExecutionMutationLock_(function () {
-    return apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId);
+    try { return apiDeleteTeamWorkloadAssignmentLocked_(projectId,assignmentId,mutation); }
+    catch (error) { return teamWorkloadMutationFailureResult_(mutation,error); }
   });
 }
-
-function apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId) {
+function apiDeleteTeamWorkloadAssignmentLocked_(projectId, assignmentId, mutation) {
   if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Team_Workload', 'delete', pid);
-
-  const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
-  if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
-  if (String(existing.Assigned_Project_ID || '').trim() !== pid) {
-    throw new Error('Assignment does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  const ss = getMasterSpreadsheet_();
-  const sheet = ss.getSheetByName(DB_CONFIG.TABS.TEAM_WORKLOAD);
-  sheet.deleteRow(existing._rowIndex);
-
-  writeAuditLog_(ctx, 'DELETE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, null, 'Deleted team workload assignment');
-  return { success: true, status: 'DELETED', entityType: 'Team_Workload', recordId: String(assignmentId), projectId: pid, operationId: Utilities.getUuid(), compensationStatus: 'NOT_REQUIRED' };
+  const pid=String(projectId).trim();
+  const ctx=assertPermission_('Team_Workload','delete',pid);
+  const existing=findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD,'Assignment_ID',assignmentId);
+  if (!existing) throw new Error('Workload assignment not found: '+assignmentId);
+  if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
+  mutation=mutation || createTeamWorkloadMutationContext_('DELETE_TEAM_WORKLOAD',pid,assignmentId);
+  mutation.projectId=pid; mutation.assignmentId=String(assignmentId); mutation.actorContext=ctx;
+  const prevClean=Object.assign({},existing); delete prevClean._rowIndex;
+  const sheet=getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.TEAM_WORKLOAD);
+  runTeamWorkloadMutationStep_(mutation,'Assignment row deleted',function(){
+    sheet.deleteRow(existing._rowIndex); invalidateTableCache_(DB_CONFIG.TABS.TEAM_WORKLOAD);
+  });
+  runTeamWorkloadMutationStep_(mutation,'DELETE_TEAM_WORKLOAD audit written',function(){
+    return writeAuditLog_(ctx,'DELETE_TEAM_WORKLOAD','Team_Workload',assignmentId,prevClean,null,'Deleted team workload assignment');
+  });
+  return {success:true,status:'DELETED',entityType:'Team_Workload',recordId:String(assignmentId),projectId:pid,
+    operationId:Utilities.getUuid(),compensationStatus:'NOT_REQUIRED'};
 }
 
 // ============================================================================

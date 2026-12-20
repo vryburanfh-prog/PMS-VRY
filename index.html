@@ -5569,10 +5569,13 @@ button, input, select, textarea { min-height: 2.25rem; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Assignment';
+          if (res && res.partialFailure === true && res.outcome === 'uncertain') { alert('The workload save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Team_Workload and Audit_Logs before retrying.'); openTeamWorkloadModule(); refreshAll(); return; }
           if (!res || res.success !== true || !res.assignment || !String(res.assignment.Assignment_ID || '').trim() ||
               String(res.assignment.Assigned_Project_ID || '') !== String(APP_STATE.selectedProjectId || '') ||
               (payload.Assignment_ID && String(res.assignment.Assignment_ID) !== String(payload.Assignment_ID))) {
             alert((res && res.error) || 'The server did not return a verified workload assignment confirmation. Refresh the list and inspect the record before retrying.');
+            openTeamWorkloadModule();
+            refreshAll();
             return;
           }
           openTeamWorkloadModule();
@@ -5581,7 +5584,9 @@ button, input, select, textarea { min-height: 2.25rem; }
         .withFailureHandler(err => {
           btn.disabled = false;
           btn.textContent = 'Save Assignment';
-          alert('Error saving workload assignment: ' + err.message);
+          alert('Workload save request failed. The write outcome may be unknown; inspect Team_Workload and Audit_Logs before retrying. ' + err.message);
+          openTeamWorkloadModule();
+          refreshAll();
         })
         .apiSaveTeamWorkloadAssignment(APP_STATE.selectedProjectId, payload);
     }
@@ -5594,14 +5599,14 @@ button, input, select, textarea { min-height: 2.25rem; }
               String(res.recordId || '') !== String(assignmentId) ||
               String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') ||
               String(res.entityType || '') !== 'Team_Workload') {
-            alert('The server did not return a matching, typed deletion confirmation. Refresh the list and inspect the assignment before retrying.');
+            alert((res && res.partialFailure && res.outcome === 'uncertain') ? 'The workload deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Team_Workload and Audit_Logs before retrying.' : 'The server did not return a matching, typed deletion confirmation. Refresh the list and inspect the assignment before retrying.');
             openTeamWorkloadModule();
             return;
           }
           openTeamWorkloadModule();
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error deleting workload assignment: ' + err.message))
+        .withFailureHandler(err => { alert('Workload deletion request failed. The write outcome may be unknown; inspect Team_Workload and Audit_Logs before retrying. ' + err.message); openTeamWorkloadModule(); refreshAll(); })
         .apiDeleteTeamWorkloadAssignment(APP_STATE.selectedProjectId, assignmentId);
     }
 
