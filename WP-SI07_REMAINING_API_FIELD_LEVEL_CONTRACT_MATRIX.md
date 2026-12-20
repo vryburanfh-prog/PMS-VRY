@@ -760,3 +760,15 @@ Manifest: **30 tabs / 462 ordered headers**. All eight current application sourc
 4. Task.Sub_Sub_WBS_ID is in the schema manifest but has no reference in the eight current application source files. F27 records it as a candidate excess header; no live data values were inspected and no removal is authorized.
 
 F27 (candidate excess Task header) and F28 (Notes-based correction reference vs normalized column) await owner disposition. This crosswalk does not authorize a live schema change. Actual Google Sheets header/data verification remains reserved for the final operational stage.
+
+## 31. B18 — F22–F26 approved UI/API response corrections
+
+| Finding | UI/API contract now enforced | Verification |
+|---|---|---|
+| F22 | Backup success requires success, ID, name and URL. A post-copy audit failure returns the created file reference plus auditWarning; the UI does not imply the backup failed or invite a duplicate retry. Template additionally requires schemaVersion, positive tabCount and headerCount. | Focused F22 regression. |
+| F23 | Restore status reports preflight.importedTabCount, not a hardcoded tab count. | Focused F23 regression. |
+| F24 | Approved Progress Log must include an application result. applied:false is displayed separately from the approval decision with reason/target; missing application result is treated as uncertain. | Focused F24 regression. |
+| F25 | Restore completion requires operationId, backupId, backupUrl, updated[], preservedWorkbookOnlyTabs[], nonblank updated tab names, restoredTabCount equal to both updated.length and preflight.importedTabCount, schemaTabCount equal to preflight.schemaTabCount, and headerCount equal to preflight.expectedHeaderCount. | Focused F25 regression. |
+| F26 | User status confirmation requires success, exact User_ID and exact requested Is_Active value; mismatch triggers refresh/inspection guidance. | Focused F26 regression. |
+
+Focused suite result: 21/21 passed. The suite is wired into the Progress Log Lifecycle GitHub Actions workflow. Exact-head CI at 62aa74b6cd35c4e7e033d6b490f475251f596fa7: 14/14 checks successful. No live Drive/Sheets mutation was used. F27/F28 remain deferred schema design decisions; all-API nested response matrix and WP-SI07 exit review remain open.

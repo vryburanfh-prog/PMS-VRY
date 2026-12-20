@@ -1101,3 +1101,25 @@ Read the full current application source set on the active branch: Code.gs, Data
 ### B17 disposition
 
 The 30-tab ownership crosswalk is source-reconciled against current form/API ownership and existing B4–B11 evidence. This does not verify the live spreadsheet's actual header rows or data values. F27–F28 await owner disposition; F22–F26 also remain pending. No schema migration, live sheet inspection/write, deployment or operational acceptance occurred.
+
+## B18 — Owner-approved F22–F26 implementation and exact-head verification (2026-12-20)
+
+Owner approved all five findings. The following bounded corrections were implemented:
+
+| Finding | Implemented correction | Regression evidence |
+|---|---|---|
+| F22 — backup/template typed result and post-copy audit uncertainty | Backup endpoint catches only the post-copy audit failure and returns the confirmed Drive file ID/name/URL with an explicit auditWarning. Both creation UIs fail closed on missing success/file identity/name/URL; template additionally validates schema version and positive tab/header counts. Failed or incomplete requests warn operators to inspect Drive before retrying. | F22 test asserts server audit-warning contract and both UI response validations. |
+| F23 — stale 29-tab restore progress text | Status now uses preflight.importedTabCount; no hardcoded 29-tab count remains in the restore progress path. | F23 test checks dynamic count and rejects the old phrase. |
+| F24 — Progress Log review hides skipped schedule application | On Approved, UI requires an application object; applied:false shows the reason and target and explicitly says approval remains evidence but schedule progress was not applied. Missing application outcome is treated as uncertain. | F24 test checks the application result branch and user-visible warning. |
+| F25 — incomplete restore success accepted | UI verifies operation ID, backup ID/URL, updated/preserved arrays, non-empty updated tab names, restored/imported/schema counts and header count against the read-only preflight before reporting completion. Malformed resolved success is labeled unverified/do-not-retry. | F25 test checks all required response fields and count reconciliation. |
+| F26 — legacy user-status callback accepts any resolved response | UI requires success === true, matching User_ID and exact requested Is_Active value before confirming; otherwise refreshes and directs the operator to inspect. | F26 test checks identity/state confirmation and refresh path. |
+
+### Verification
+
+- Focused Node regression suite: **21 passed / 0 failed** (16 existing F14–F21 checks plus five F22–F26 checks).
+- Added the WP-SI07 regression file to .github/workflows/progress-log-lifecycle.yml so these checks execute in CI.
+- Exact tested source/test head: 62aa74b6cd35c4e7e033d6b490f475251f596fa7.
+- Exact-head GitHub Actions checks: **14/14 successful**.
+- Application source changes: Code.gs, index.html; test and workflow changes: tests/wp_si07_f14_f21_regression.test.js, .github/workflows/progress-log-lifecycle.yml.
+
+No live backup, template, restore, user mutation, progress review, spreadsheet or Drive operation was performed. These are source/mock regression checks only. F27/F28 remain deferred pending the final live-sheet/data and historical-consumer audit. Remaining nested response-field/conditional variants across the 71 APIs and final source-level exit review remain open. WP-SI07 remains ACTIVE / IN PROGRESS.

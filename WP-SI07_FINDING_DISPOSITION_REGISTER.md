@@ -268,7 +268,7 @@ Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest 
 | F25 — Restore UI accepts incomplete typed success | Medium | Newly identified; awaiting owner disposition | Require operation ID, backup ID/URL, updated-tab list, preserved-tab list and consistent counts before reporting completion. |
 | F26 — Legacy user-status handler accepts any resolved response | Medium | Newly identified; awaiting owner disposition | Require success, exact User_ID and requested Is_Active state; otherwise refresh and inspect. |
 
-F22–F26 are source-level findings only. No implementation or test change has been made for these five findings. F14–F21 remain owner-approved and source-implemented; F18 endpoint field mapping is leaf Activity `rollupSummary` / Task quick-update `rollSummary`. WP-SI07 remains ACTIVE / IN PROGRESS pending owner disposition, remaining nested API response crosswalk, exact schema-v7 form/header crosswalk and source-level exit review.
+F22–F26 were owner-approved and implemented with focused regression evidence (B18). F14–F21 remain owner-approved and source-implemented; F18 endpoint field mapping is leaf Activity `rollupSummary` / Task quick-update `rollSummary`. WP-SI07 remains ACTIVE / IN PROGRESS pending owner disposition, remaining nested API response crosswalk, exact schema-v7 form/header crosswalk and source-level exit review.
 
 ## 2026-12-20 — B17 schema-v7 findings F27–F28
 
@@ -278,3 +278,15 @@ F22–F26 are source-level findings only. No implementation or test change has b
 | F28 — Progress Log correction reference is Notes-prefixed, not normalized | Low–Medium | Newly identified; awaiting owner disposition | Decide whether the existing validated Notes prefix is sufficient or whether a dedicated Correction_Of_Log_ID header should be proposed for a later schema version. |
 
 B17 reviewed all eight application source files and mapped the 30 schema-v7 tabs / 462 headers to active UI/API ownership. No live spreadsheet values or headers were read, and no schema change was made. F22–F28 remain pending owner disposition; WP-SI07 remains ACTIVE / IN PROGRESS.
+
+## 2026-12-20 — B18 disposition and implementation of F22–F26
+
+| Finding | Severity | Disposition | Implementation / evidence |
+|---|---|---|---|
+| F22 — Manual backup/template file creation does not verify typed file result | Medium | OWNER APPROVED — IMPLEMENTED | Backup API preserves created-file ID/name/URL and surfaces post-copy auditWarning; UI validates file contract and avoids blind duplicate retries. Template validates schema version/tab/header counts. F22 regression passed. |
+| F23 — Restore status message hardcodes 29 tabs | Low | OWNER APPROVED — IMPLEMENTED | Status uses actual preflight imported-tab count. F23 regression passed. |
+| F24 — Progress Log review ignores schedule application outcome | Medium | OWNER APPROVED — IMPLEMENTED | Approved-vs-applied distinction and skipped reason/target are visible; missing result is treated as uncertain. F24 regression passed. |
+| F25 — Restore UI accepts incomplete typed success | Medium | OWNER APPROVED — IMPLEMENTED | Operation/backup IDs, URLs, arrays, tab counts and header counts are reconciled to preflight; malformed success is unverified/do-not-retry. F25 regression passed. |
+| F26 — Legacy user-status handler accepts any resolved response | Medium | OWNER APPROVED — IMPLEMENTED | Requires exact success, User_ID and Is_Active match; mismatch refreshes and asks for inspection. F26 regression passed. |
+
+Focused suite: 21/21 passed. Exact-head CI: 14/14 successful at 62aa74b6cd35c4e7e033d6b490f475251f596fa7. F14–F26 are owner-approved and source-implemented with documented regression evidence. F27–F28 remain deferred for final live database audit; no schema mutation is approved. Remaining nested API response crosswalk and WP-SI07 source exit review remain open. WP-SI07 ACTIVE / IN PROGRESS; WP-SI08 DEFERRED / NOT STARTED.

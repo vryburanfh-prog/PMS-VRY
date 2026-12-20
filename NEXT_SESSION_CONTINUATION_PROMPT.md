@@ -2437,3 +2437,17 @@ Latest exact source/test head: 62381e122934156803279e31f05a8626171c193d. Latest 
 - Two schema design questions were recorded: Task.Sub_Sub_WBS_ID is present in the schema manifest but has no reference in any of the eight application source files (F27); Progress Log Correction_Of_Log_ID is accepted and validated by the form/API but persisted only as a [Correction of <Log_ID>] prefix in Notes, not as a normalized header (F28). No schema or live database changes were made.
 - Users.Assigned_Project_IDs is not an unused header: it is retained as a legacy migration/backfill source when no active Project_Assignments exist; current runtime assignments are normalized in Project_Assignments. Progress Log correction IDs are preserved in Notes as described, so this is a normalization decision rather than confirmed data loss.
 - F22–F28 await owner disposition. WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED. Operational validation remains reserved for the final user-led stage.
+
+## WP-SI07 continuation — F22–F26 approved remediation implemented (2026-12-20)
+
+Owner approved F22–F26. All five bounded corrections were implemented on the existing branch; no F27/F28 schema change was made.
+
+- **F22:** Backup API now preserves a successful created-file reference when the post-copy audit write fails, returning an explicit auditWarning instead of throwing as though no copy existed. Backup and template UI callbacks require success, file ID, name and URL; template also requires schema version, positive tab count and positive header count. Uncertain creation failures tell the operator to inspect Drive/Audit_Logs before retrying.
+- **F23:** Restore progress text now uses the actual preflight imported-tab count; the stale hardcoded “29-tab” message is removed.
+- **F24:** Progress Log review UI now distinguishes an Approved log from schedule application. It reports application.applied:false, reason and target; missing application outcome is treated as incomplete/uncertain and triggers inspection guidance.
+- **F25:** Restore UI now requires operation ID, backup ID/URL, updated-tab and preserved-tab arrays, and reconciled restored/imported/schema tab counts and header count before displaying completion. A malformed resolved success is explicitly marked UNVERIFIED — DO NOT RETRY.
+- **F26:** Legacy user-status handler now requires success === true, exact returned User_ID and the requested Is_Active value before confirming the mutation; mismatch refreshes the list and instructs inspection.
+
+Focused regression suite: **21/21 passed**, including all five new F22–F26 checks. The suite is now included in the Progress Log Lifecycle workflow. Exact-head GitHub Actions checks: **14/14 completed successfully** at 62aa74b6cd35c4e7e033d6b490f475251f596fa7, including database import/preflight, WP-SI01 consolidated, WP-SI02, API dispatcher, WBS consumer/leaf, progress reporting/security, weekly report, dependency/archive and Progress Log lifecycle workflows.
+
+Application source changes are limited to Code.gs and index.html; regression coverage is in tests/wp_si07_f14_f21_regression.test.js; workflow integration is in .github/workflows/progress-log-lifecycle.yml. No live Google Sheets/Drive operations were executed. F27–F28 remain deferred design decisions pending final live database audit. The remaining nested response contract crosswalk and WP-SI07 source-level exit review are still open. WP-SI07 remains ACTIVE / IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
