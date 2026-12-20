@@ -107,7 +107,7 @@ test('Weekly Report canonical fields win while historical aliases remain readabl
 
 test('Weekly Report save accepts legacy request aliases but writes canonical fields only', () => {
   let saved = null, updated = false;
-  const save = loadFunction(code, 'apiSaveWeeklyReport', {
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
     withWeeklyReportMutationLock_: callback => callback(),
     normalizeWeeklyReportRecord_: normalize,
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
@@ -152,7 +152,7 @@ test('Weekly Report save accepts legacy request aliases but writes canonical fie
 
 test('Weekly Report API requires both period fields and finite 0–100 progress snapshots', () => {
   let writes = 0;
-  const save = loadFunction(code, 'apiSaveWeeklyReport', {
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
     withWeeklyReportMutationLock_: callback => callback(),
     normalizeWeeklyReportRecord_: normalize,
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
