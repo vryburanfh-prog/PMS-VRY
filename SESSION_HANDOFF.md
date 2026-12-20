@@ -2952,3 +2952,10 @@ B39 source-reconciled `apiGetProjectWbsAndSchedule` and `apiGetGanttAndBaselines
 Two focused regressions added. Exact tested head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API 82/82, Progress Log 22/22, and PR workflows 4/4 successful (21/21, 11/11, 9/9, 22/22). B39 source-level closure only.
 
 Next: continue nested response and process-flow crosswalk for remaining API families, then complete ordered schema-v7 mapping and WP-SI07 source exit review. PR #109 remains Draft/open/unmerged; no merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F45 / F46 completion — 2026-12-21
+
+F45 and F46 are CLOSED at source level. Project Overview and Gantt now preserve unavailable progress/earned-weight values as null and render N/A rather than converting them to zero. Numeric zero remains distinct. Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API 84/84, Project Progress Integrity 37/37, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182; all 12/12 exact-head push workflows succeeded. Four associated PR workflows also succeeded on the preceding test commit. No backend calculation/schema/permission changes.
+
+Continue remaining nested API response/mutation contracts and ordered schema-v7 mapping. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
