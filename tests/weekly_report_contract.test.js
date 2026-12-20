@@ -167,7 +167,7 @@ test('Weekly Report API requires both period fields and finite 0–100 progress 
     insertRecord_: () => { writes++; },
     writeAuditLog_: () => {}
   });
-  const base = { Reporting_Week: 'W51', Reporting_Period: '2026-12-14 to 2026-12-20' };
+  const base = { Reporting_Week: '2026-W51', Reporting_Period: '2026-12-14 to 2026-12-20' };
   assert.throws(() => save('PRJ-1', { Reporting_Week: 'W51' }), /Both Reporting Week and Reporting Period are required/);
   for (const value of [NaN, Infinity, -0.1, 100.1, 'not-a-number']) {
     assert.throws(() => save('PRJ-1', Object.assign({}, base, { Overall_Planned_Progress: value })), /finite number between 0 and 100/);
