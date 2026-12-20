@@ -173,6 +173,20 @@ Source review confirms:
 - Explicit weighted recalculation creates a baseline checkpoint even when the weighting method is unchanged; this is retained as current behavior pending revision policy review.
 
 
+### SI04-F10 verification checkpoint — 2026-12-20
+
+The approved reparent policy, manual-weight precedence and preflight protections are covered by exact-head source regression:
+- Tested code commit: 60d9c65f36e016099f60cf4a3860d41fecd52349.
+- Tested regression commit: b8ad8fb7e18ab715d59975a6531bb7dbaaaaa671.
+- WBS Consumer Parity run 50568709029: 136/136 passed.
+- WP-SI01 Consolidated Source Regression run 50568708973: 266/266 passed.
+- WP-SI03 Progress Measurement Contract run 50568691254: 11/11 passed.
+- WP-SI02 Source Integrity run 50568691334: 151/151 passed.
+- Additional green suites on the code commit: Database Schema 49/49; Database Import Preflight 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
+
+All are zero-cost Node source/mock tests. They do not establish Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
+
+
 ## SI04-F11 — EVM capability boundary
 
 The current Financial Monitoring feature calculates Budget_Amount, Committed_Amount, Actual_Spend, budget-minus-actual variance and burn percentage. It does not maintain a time-phased, cost-loaded performance measurement baseline or calculate monetary Planned Value (PV), Earned Value (EV), Actual Cost (AC) as an EVM time series, Schedule/Cost Performance Index (SPI/CPI), Estimate at Completion (EAC), Estimate to Complete (ETC), Variance at Completion (VAC), or To-Complete Performance Index (TCPI).
