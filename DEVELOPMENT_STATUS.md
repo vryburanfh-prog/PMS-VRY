@@ -3357,3 +3357,12 @@ All listed runs completed successfully. These are dependency-free source/mock te
 **Remaining WP-SI03 work:** continue the schedule-rule exit review for G01–G10 and G12–G17, including blank forecast semantics, forecast date inputs, date precedence, inclusive calendar-day duration, missing/invalid variance, weekday/holiday calendar limits, explicit duration validation, dependency lag precision/range, timezone authority and Project actual-date reporting. G11 Gantt tick formatting was corrected earlier. Do not alter business semantics merely to make tests pass; define and document the rule before changing behavior. Then audit policy/weight baseline partial-failure and reconciliation paths, update the SI03 exit audit, and make a formal closure decision.
 
 **Operating boundary:** keep the same branch and zero-cost tools; no merge, deployment, paid service, live Sheets/Drive operation, live trigger/email, or destructive test. WP-SI04 remains blocked until WP-SI03 formally closes.
+
+
+## 2026-12-20 — WP-SI03 owner-approved conditional closure
+
+The programme owner explicitly approved closing WP-SI03 as **Closed — Source-Level Completion; Operational Validation Outstanding**, accepting the limitations listed in `WP-SI03_EXIT_GATE_AUDIT.md` as residual risks. This decision is not a claim of live operational acceptance.
+
+WP-SI04 is authorized to commence. Continue on the existing sole branch `pms-modernization/workspace-actions-and-compact-forms`. Keep Apps Script runtime, browser/Gantt, live Sheets/Drive, identity/role, email/trigger and production acceptance validations marked Not Tested until separately authorized and evidenced. Do not merge to `main`, deploy, mutate live data, run destructive tests or use paid services.
+
+Closure evidence: `WP-SI03_EXIT_GATE_AUDIT.md`; roadmap: `ROADMAP.md`.
