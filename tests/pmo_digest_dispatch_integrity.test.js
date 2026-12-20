@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -42,12 +43,12 @@ test('Digest dispatch ignores caller-supplied body and sends a fresh server-gene
   const dispatch = loadFunction('apiDispatchPmoDigestEmail', {
     assertPrivilegedManagementRole_: () => true,
     assertPermission_: () => ({ userEmail: 'manager@example.invalid' }),
-    apiBuildUnifiedPmoDigest: (pid, options) => { built++; assert.equal(pid, 'P1'); assert.equal(JSON.stringify(options), '{}'); return { digestText: 'SERVER DIGEST' }; },
+    apiBuildUnifiedPmoDigest: (pid, options) => { built++; assert.equal(pid, 'P1'); assert.deepEqual(JSON.parse(JSON.stringify(options)), { maxAllocPct: 125, budgetWarnPct: 90, lookaheadDays: 14 }); return { digestText: 'SERVER DIGEST' }; },
     Utilities: { getUuid: () => 'fixed-id' },
     MailApp: { sendEmail: (to, subject, body) => { sent = { to, subject, body }; } },
     writeAuditLog_: (...args) => { audited = args; }
   });
-  const result = dispatch('one@example.invalid,two@example.invalid', 'Weekly PMO', 'ATTACKER CONTROLLED BODY', 'P1');
+  const result = dispatch('one@example.invalid,two@example.invalid', 'Weekly PMO', 'ATTACKER CONTROLLED BODY', 'P1', { maxAllocPct: 125, budgetWarnPct: 90, lookaheadDays: 14 });
   assert.equal(built, 1);
   assert.deepEqual(sent, { to: 'one@example.invalid,two@example.invalid', subject: 'Weekly PMO', body: 'SERVER DIGEST' });
   assert.equal(result.status, 'SENT');
@@ -56,6 +57,44 @@ test('Digest dispatch ignores caller-supplied body and sends a fresh server-gene
   assert.equal(audited[5].Dispatch_ID, 'DIG-fixed-id');
   assert.equal(audited[5].Recipients_Count, 2);
   assert.equal(Object.prototype.hasOwnProperty.call(audited[5], 'Body'), false);
+});
+
+test('Unified digest builder clamps preview options and returns the effective values for dispatch parity', () => {
+  const build = loadFunction('apiBuildUnifiedPmoDigest', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ({ userEmail: 'manager@example.invalid' }),
+    apiGetExecutiveDashboardData: () => ({ summary: {}, projectRows: [] }),
+    apiGetAlertThresholdsData: (_pid, options) => {
+      assert.equal(options.maxAllocPct, 1000);
+      assert.equal(options.budgetWarnPct, 1);
+      return { alerts: [], counts: {} };
+    },
+    apiGetScheduleRiskData: (_pid, options) => {
+      assert.equal(options.lookaheadDays, 90);
+      return { items: [], counts: {} };
+    }
+  });
+  const result = build('P1', { maxAllocPct: 5000, budgetWarnPct: -5, lookaheadDays: 999 });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.options)), {
+    maxAllocPct: 1000, budgetWarnPct: 1, lookaheadDays: 90
+  });
+});
+
+test('F06: digest UI accepts only a typed SENT response with a dispatch identity', () => {
+  assert.match(html, /res\.success !== true \|\| res\.status !== 'SENT'/);
+  assert.match(html, /typeof res\.dispatchId !== 'string' \|\| !res\.dispatchId\.trim\(\)/);
+  assert.match(html, /Dispatch ID: ' \+ res\.dispatchId/);
+  assert.match(html, /delivery before attempting another send/);
+});
+
+test('F07: digest preview is read-only and the same bounded options are passed to manual dispatch', () => {
+  assert.match(html, /Read-only Dispatch Preview/);
+  assert.match(html, /readonly aria-readonly="true"/);
+  assert.match(html, /data-max-alloc-pct=/);
+  assert.match(html, /data-budget-warn-pct=/);
+  assert.match(html, /data-lookahead-days=/);
+  assert.match(html, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', APP_STATE\.selectedProjectId \|\| '', digestOptions\)/);
+  assert.match(code, /apiBuildUnifiedPmoDigest\(pid, dispatchOptions\)/);
 });
 
 test('Digest dispatch does not send when server-side source permission checks fail', () => {
