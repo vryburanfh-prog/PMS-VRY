@@ -306,8 +306,7 @@ test('Missing project row is distinct from a valid zero-value project and blocks
   assert.throws(() => compute('PRJ-MISSING'), /was not found in the authorized Executive Dashboard result/);
 
   let sheetCreated = false;
-  const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
-    withWbsExecutionMutationLock_: callback => callback(),
+  const capture = loadFunction(code, 'apiCapturePmoSnapshotLocked_', {
     assertPrivilegedManagementRole_: () => ({}),
     assertPermission_: () => ({ userEmail: 'admin@example.test' }),
     assertPhase19PortfolioSnapshotScope_: () => {},
