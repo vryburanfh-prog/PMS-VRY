@@ -2046,3 +2046,8 @@ The source inventory covers 69 distinct allowlisted dashboard API methods, with 
 **Sequence and controls:** Complete the remaining SI07 contract trace, resolve owner dispositions, then implement only separately approved bounded corrections with exact-head source/mock regressions. Do not start WP-SI08 until SI07 exits and the owner explicitly authorizes it. WP-FIN01 Workstream B remains separately active/pending the required financial policy choices; no EVM policy or implementation is silently absorbed into SI07.
 
 No application code, schema, live workbook, user record, permission or deployment was changed by this audit checkpoint. No CI run is claimed. Operational Apps Script/browser/identity/Sheets/Drive/restore/trigger/email/production acceptance remains outside source-only scope.
+
+
+## 2026-12-20 — WP-SI07 callsite signature reconciliation
+
+The final static RPC call-expression pass counted **77 frontend .api*() invocations**, including dispatcher calls, across **69 distinct private API methods**. All 69 match a backend definition and the private dispatcher allowlist. No required-argument arity mismatch was found. Two calls omit only trailing optional/defaulted arguments (legacy Progress Log submission applyToSchedule and user-status audit reason). This does not replace the remaining field-level payload, validation, permission and response-contract audit. See WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md. No application source changed; no CI or live operational validation is claimed.
