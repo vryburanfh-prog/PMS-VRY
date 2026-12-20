@@ -8653,29 +8653,47 @@ function apiGetPresentationScopeOptions(projectId) {
   assertPermission_('Client_Presentation_Export', 'view', pid);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Permits', 'Milestones', 'Deliverables', 'Risks']);
   ensureClientPresentationsSheet_();
-  const mainWbs = readSheetObjectsSafe_('Module').filter(r => String(r.Project_ID) === pid);
-  const subWbs = readSheetObjectsSafe_('Activity').filter(r => String(r.Project_ID) === pid);
+
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project) throw new Error('Project not found: ' + pid);
+  const mainWbs = readSheetObjectsSafe_('Module').filter(r =>
+    String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const subWbs = readSheetObjectsSafe_('Activity').filter(r =>
+    String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const activities = readSheetObjectsSafe_('Task').filter(r =>
+    String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
   const permits = readSheetObjectsSafe_('Permits').filter(r => String(r.Project_ID) === pid);
   const milestones = readSheetObjectsSafe_('Milestones').filter(r => String(r.Project_ID) === pid);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
-  const progressMethod = normalizeProgressMethod_(project.Progress_Method);
-  const effectiveSubWbs = subWbs.map(function(row) {
-    const id = String(row.Sub_WBS_ID || '').trim();
-    return Object.assign({}, row, {
-      Effective_Actual_Progress: progressProjection.subProgressById[id] === undefined
-        ? (Number(row.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id]),
-      Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
-    });
-  });
-  const effectiveActivities = activities.map(function(row) {
-    const id = String(row.Activity_ID || '').trim();
-    return Object.assign({}, row, {
-      Effective_Actual_Progress: getEffectiveTaskActualProgress_(row, progressMethod),
-      Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0)
-    });
-  });
-  const deliverables = readSheetObjectsSafe_('Deliverables').filter(r => String(r.Project_ID) === pid);
   const risks = readSheetObjectsSafe_('Risks').filter(r => String(r.Project_ID) === pid);
+
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, subWbs, activities, progressProjection);
+  const progressAvailable = Boolean(progressSummary && progressSummary.available);
+  const mainOptions = mainWbs.map(function(row) {
+    const id = String(row.Main_WBS_ID || '').trim();
+    const summary = progressAvailable ? progressSummary.modules[id] : null;
+    return {
+      id: row.Main_WBS_ID,
+      name: row.Module_Name,
+      status: row.Status || '',
+      progress: summary ? summary.actual : null,
+      plannedProgress: summary ? summary.planned : null,
+      assignedProjectWeight: Number(progressProjection.mainWeightById[id] || 0)
+    };
+  });
+  const subOptions = subWbs.map(function(row) {
+    const id = String(row.Sub_WBS_ID || '').trim();
+    const summary = progressAvailable ? progressSummary.activities[id] : null;
+    return {
+      id: row.Sub_WBS_ID,
+      parentId: row.Parent_Main_WBS_ID,
+      name: row.Task_Name,
+      status: row.Status || '',
+      progress: summary ? summary.actual : null,
+      plannedProgress: summary ? summary.planned : null,
+      assignedProjectWeight: Number(progressProjection.subWeightById[id] || 0)
+    };
+  });
 
   const decks = readSheetObjectsSafe_(CLIENT_DECKS_SHEET_)
     .filter(d => String(d.Project_ID) === pid && String(d.Status || '').trim().toUpperCase() === 'PUBLISHED')
@@ -8693,19 +8711,15 @@ function apiGetPresentationScopeOptions(projectId) {
 
   return {
     success: true,
-    mainWbs: mainWbs.map(m => ({
-      id: m.Main_WBS_ID,
-      name: m.Module_Name,
-      status: m.Status || '',
-      progress: Number(m.Actual_Progress) || 0
-    })),
-    subWbs: subWbs.map(s => ({
-      id: s.Sub_WBS_ID,
-      parentId: s.Parent_Main_WBS_ID,
-      name: s.Task_Name,
-      status: s.Status || '',
-      progress: Number(s.Actual_Progress) || 0
-    })),
+    mainWbs: mainOptions,
+    subWbs: subOptions,
+    progressSummary: {
+      available: progressAvailable,
+      overallActual: progressAvailable ? progressSummary.overallActual : null,
+      overallPlanned: progressAvailable ? progressSummary.overallPlanned : null,
+      dataQuality: progressAvailable ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
+      unavailableReason: progressAvailable ? '' : String(progressSummary && progressSummary.reason || 'Project WBS progress unavailable.')
+    },
     counts: {
       permits: permits.length,
       milestones: milestones.length,
@@ -8715,10 +8729,6 @@ function apiGetPresentationScopeOptions(projectId) {
     decks: decks
   };
 }
-
-/**
- * Gathers scoped project data, calls Gemini to structure slides, and stores a token snapshot.
- */
 
 function apiGenerateClientPresentation(config) {
   const cfg = config || {};
@@ -8773,15 +8783,21 @@ function apiGenerateClientPresentation(config) {
     const id = String(row.Sub_WBS_ID || '').trim();
     const summary = progressSummary.activities[id];
     return Object.assign({}, row, {
-      Effective_Actual_Progress: summary ? summary.actual : (progressProjection.subProgressById[id] === undefined ? (Number(row.Actual_Progress) || 0) : Number(progressProjection.subProgressById[id])),
-      Effective_Planned_Progress: summary ? summary.planned : (Number(row.Planned_Progress) || 0),
+      Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
+      Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
+      Effective_Actual_Progress: summary ? summary.actual : null,
+      Effective_Planned_Progress: summary ? summary.planned : null,
       Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
     });
   });
   const effectiveActivities = activeTasks.map(function(row) {
     const id = String(row.Activity_ID || '').trim();
     return Object.assign({}, row, {
-      Effective_Actual_Progress: getEffectiveTaskActualProgress_(row, progressMethod),
+      Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
+      Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
+      Effective_Actual_Progress: progressSummary.available
+        ? Number(progressProjection.activityProgressById[id] ?? 0) : null,
+      Effective_Planned_Progress: progressSummary.available ? (Number(row.Planned_Progress) || 0) : null,
       Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0)
     });
   });
@@ -8789,8 +8805,10 @@ function apiGenerateClientPresentation(config) {
     const id = String(row.Main_WBS_ID || '').trim();
     const summary = progressSummary.modules[id];
     return Object.assign({}, row, {
-      Effective_Actual_Progress: summary ? summary.actual : (Number(row.Actual_Progress) || 0),
-      Effective_Planned_Progress: summary ? summary.planned : (Number(row.Planned_Progress) || 0),
+      Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
+      Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
+      Effective_Actual_Progress: summary ? summary.actual : null,
+      Effective_Planned_Progress: summary ? summary.planned : null,
       Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
     });
   });
@@ -8831,8 +8849,10 @@ function apiGenerateClientPresentation(config) {
       id: m.Main_WBS_ID,
       name: m.Module_Name,
       weight: m.WBS_Weight,
-      plannedPct: progressSummary.modules[String(m.Main_WBS_ID || '').trim()] ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].planned : (m.Planned_Progress || 0),
-      actualPct: progressSummary.modules[String(m.Main_WBS_ID || '').trim()] ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].actual : (m.Actual_Progress || 0),
+      plannedPct: progressSummary.available && progressSummary.modules[String(m.Main_WBS_ID || '').trim()]
+        ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].planned : null,
+      actualPct: progressSummary.available && progressSummary.modules[String(m.Main_WBS_ID || '').trim()]
+        ? progressSummary.modules[String(m.Main_WBS_ID || '').trim()].actual : null,
       status: m.Status,
       baselineStart: m.Baseline_Start_Date || '',
       baselineFinish: m.Baseline_Finish_Date || '',
