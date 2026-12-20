@@ -227,6 +227,7 @@ test('Snapshot metric calculation propagates denied source permission without pr
 test('Snapshot capture validates source metrics before creating or mutating the snapshot sheet', () => {
   let sheetCreated = false;
   const capture = loadFunction(code, 'apiCapturePmoSnapshot', {
+    withWbsExecutionMutationLock_: callback => callback(),
     assertPrivilegedManagementRole_: () => true,
     assertPermission_: () => ({ userEmail: 'manager@example.invalid' }),
     assertPhase19PortfolioSnapshotScope_: () => {},
