@@ -3375,6 +3375,90 @@ function auditProjectBaselinePartialFailure_(ctx, baselineId, projectId, stage, 
 }
 
 
+function normalizeProjectBaselineDefiningValue_(value) {
+  if (Array.isArray(value)) return value.map(normalizeProjectBaselineDefiningValue_);
+  if (!value || typeof value !== 'object') return value;
+  const excluded = /(^|_)(actual|planned|current|earned|forecast|variance|percent_complete|completion_percent|status|status_date|updated|created|modified|last_updated|last_modified|timestamp|remarks|comments|notes|progress_update)(_|$)/i;
+  const normalized = {};
+  Object.keys(value).sort().forEach(function (key) {
+    if (excluded.test(key)) return;
+    const child = value[key];
+    if (child === undefined || typeof child === 'function') return;
+    normalized[key] = normalizeProjectBaselineDefiningValue_(child);
+  });
+  return normalized;
+}
+
+function buildProjectBaselineDefiningState_(projectRecord, snapshot) {
+  const project = projectRecord || {};
+  const source = snapshot || {};
+  const config = source.progressConfiguration || {};
+  return {
+    project: {
+      Project_ID: String(project.Project_ID || ''),
+      Progress_Method: String(config.Progress_Method || project.Progress_Method || ''),
+      Rollup_Weight_Basis: String(config.Rollup_Weight_Basis || getProjectRollupWeightBasis_(project) || ''),
+      Baseline_Start_Date: project.Baseline_Start_Date || '',
+      Baseline_Finish_Date: project.Baseline_Finish_Date || '',
+      Baseline_Duration: project.Baseline_Duration || '',
+      Planned_Start_Date: project.Planned_Start_Date || '',
+      Planned_Finish_Date: project.Planned_Finish_Date || '',
+      Planned_Duration: project.Planned_Duration || ''
+    },
+    mainWbs: normalizeProjectBaselineDefiningValue_(source.mainWbs || []),
+    subWbs: normalizeProjectBaselineDefiningValue_(source.subWbs || []),
+    activities: normalizeProjectBaselineDefiningValue_(source.activities || []),
+    dependencies: normalizeProjectBaselineDefiningValue_(source.dependencies || [])
+  };
+}
+
+function captureWeightedRecalculationBaselineIfChanged_(approvalCtx, projectId, previousRecord, updatedRecord, reason) {
+  const pid = String(projectId || '').trim();
+  const baselines = (getTableRecords_(DB_CONFIG.TABS.BASELINES) || [])
+    .filter(function (row) { return String(row.Project_ID || '').trim() === pid; })
+    .sort(function (a, b) { return (Number(b.Revision_Number) || 0) - (Number(a.Revision_Number) || 0); });
+  if (!baselines.length) {
+    return captureApprovedWbsWeightBaselineRevision_(approvalCtx, pid, 'Project Progress Policy', pid,
+      previousRecord, updatedRecord, reason || 'Initial approved weighted progress baseline');
+  }
+
+  let latestSnapshot;
+  try {
+    latestSnapshot = JSON.parse(String(baselines[0].Snapshot_JSON || ''));
+    if (!latestSnapshot || typeof latestSnapshot !== 'object') throw new Error('Snapshot is not an object.');
+  } catch (error) {
+    return {
+      required: true, success: false, uncertain: true, baseline: null,
+      error: 'Latest approved baseline snapshot is unreadable; no automatic revision was created. Inspect Project_Baselines before retrying. ' + String(error && error.message || error)
+    };
+  }
+
+  const currentProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!currentProject) throw new Error('Project not found while checking baseline revision: ' + pid);
+  const currentSnapshot = {
+    progressConfiguration: {
+      Progress_Method: String(currentProject.Progress_Method || ''),
+      Rollup_Weight_Basis: getProjectRollupWeightBasis_(currentProject)
+    },
+    mainWbs: getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
+    subWbs: getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
+    activities: getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
+    dependencies: getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid && isActiveDependencyRecord_(row);
+    })
+  };
+  const approvedState = buildProjectBaselineDefiningState_(currentProject, latestSnapshot);
+  const currentState = buildProjectBaselineDefiningState_(currentProject, currentSnapshot);
+  if (JSON.stringify(approvedState) === JSON.stringify(currentState)) {
+    return {
+      required: false, success: true, unchanged: true, uncertain: false,
+      baseline: baselines[0], message: 'No baseline-defining changes detected; no duplicate revision was created.'
+    };
+  }
+  return captureApprovedWbsWeightBaselineRevision_(approvalCtx, pid, 'Project Progress Policy', pid,
+    previousRecord, updatedRecord, reason || 'Approved weighted recalculation with baseline-defining changes');
+}
+
 function captureApprovedWbsWeightBaselineRevision_(approvalCtx, projectId, scope, recordId, previousRecord, updatedRecord, reason) {
   const result = { required: true, success: false, uncertain: false, baseline: null, error: '' };
   try {
@@ -3605,8 +3689,8 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   }
 
   const currentProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  const baselineCapture = captureApprovedWbsWeightBaselineRevision_(ctx, pid, 'Project Progress Policy', pid,
-    projectBefore, currentProject, 'Approved weighted progress recalculation and WBS weight revision checkpoint');
+  const baselineCapture = captureWeightedRecalculationBaselineIfChanged_(ctx, pid,
+    projectBefore, currentProject, 'Approved weighted progress recalculation and baseline-defining revision checkpoint');
   return { success: true, summary: summary, baselineCapture: baselineCapture };
 }
 
