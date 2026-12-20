@@ -699,7 +699,7 @@ The owner approved the full F08 storage/reconciliation design. The implementatio
 - Scheduled sends use `triggerUid` plus documented time-driven event calendar fields (`year`, `month`, `day-of-month`, `hour`, `minute`, `second`, `timezone`) to create a deterministic occurrence key. Missing required event fields fail closed.
 - A script lock protects reservation and state transitions; the MailApp/GmailApp call occurs outside the lock. Repeated keys never send again. Mail exceptions become `UNKNOWN`; successful delivery followed by ledger-state persistence failure remains non-retryable and is promoted to `UNKNOWN` during review; successful delivery followed by audit failure remains `SENT` with `Error_Code=SENT_AUDIT_FAILED` and can only be reconciled as `RECONCILED_SENT`.
 - Stale `PENDING` rows are classified as `UNKNOWN` after 15 minutes during a duplicate reservation or Administrator ledger review. No automatic resend occurs.
-- Administrator-only ledger review and reconciliation APIs are added to the secured private API allowlist. Reconciliation requires a bounded reason and evidence reference and writes an audit event.
+- Administrator-only ledger review and reconciliation APIs are added to the secured private API allowlist. The PMO Digest modal now exposes an Administrator-only Dispatch Ledger panel showing the latest 50 records and prompting for a bounded reason/evidence reference. Reconciliation writes an audit event. A `SENT` record marked `SENT_AUDIT_FAILED` may only be reconciled as `RECONCILED_SENT`.
 - Recipient count and SHA-256 fingerprint are retained instead of raw addresses; the digest body is not stored. No automatic deletion is configured, so the 13-month minimum is not shortened by a purge routine.
 - The ledger is included in schema validation, full spreadsheet backup/restore preflight and Start Fresh preservation. Restore blocks if the ledger is missing from either source or destination, preventing silent loss of idempotency history.
 
@@ -708,6 +708,6 @@ The owner approved the full F08 storage/reconciliation design. The implementatio
 - [API Dispatcher Contract Regression — 29 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260692).
 - [WP-SI02 Source Integrity Regression — 173 passed, 0 failed](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/50618260710).
 
-Both runs tested source/test head `15d64b75839bbbc479d05f9b0a6f5a649dd476b2`. The schema-v6 and WP-SI01 regressions also passed on the preceding verification head; no schema contract changes followed.
+Both runs tested source/test head `1554c5a344aacb652bbed78841663b279a8ce389`. The schema-v6 and WP-SI01 regressions also passed on the preceding verification head; no schema contract changes followed.
 
 **Validation boundary:** CI used Node.js source/mock tests only. Apps Script runtime, live Sheets, browser interaction, actual email delivery, installed trigger execution and real concurrent users remain untested. F08 is source-implemented, not operationally accepted. WP-SI07 remains IN PROGRESS and WP-SI08 remains DEFERRED / NOT STARTED.
