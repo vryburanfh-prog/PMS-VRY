@@ -175,6 +175,7 @@ test('Gantt API returns effective values and full orphan diagnostic state', () =
     getEffectiveProgressWeightBasis_: weightBasis,
     getEffectiveTaskActualProgress_: effectiveProgress,
     isActiveDependencyRecord_: () => true,
+    isTruthySheetFlag_: value => ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     isPrivilegedProjectRole_: () => true
   });
   const result = endpoint('P1');
@@ -211,7 +212,7 @@ test('Project Overview weekly narrative uses effective Module WBS progress', () 
   assert.match(overview, /const moduleSummary = progressSummary\.modules\[id\] \|\| null/);
   assert.match(overview, /Actual_Progress: effectiveActual/);
   assert.match(overview, /Planned_Progress: effectivePlanned/);
-  assert.match(overview, /Earned_Weight: mainAssignedShare\(w\) \* effectiveActual \/ 100/);
+  assert.match(overview, /Earned_Weight: effectiveActual === null \? null : mainAssignedShare\(w\) \* effectiveActual \/ 100/);
 });
 
 test('WBS hierarchy print/export consumes effective Module, Activity and Task progress', () => {
