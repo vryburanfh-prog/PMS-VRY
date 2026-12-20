@@ -4,8 +4,8 @@
 > **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 are complete at source level; WP-UX01–06 remain closed/frozen; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — remains IN PROGRESS.** The approved seven-field progress schema/API increment is implemented at source level: schema v3, 28 application-owned tabs / 428 ordered headers, strict schema-v2→v3 restore preview mapping, method-specific Activity/Task measurement, evidence-backed approval, separate roll-up weights and baseline revision controls. Final consumer corrections SI03-G41–G43 now align Overview narratives, WBS print/export and custom Client Presentation scope with effective WBS progress. Latest tested application-source commits: Code.gs 3c75647ef96c; Database.gs 5a25338bdd5c; DatabaseSchema.gs 212073ed4418; ProgressMeasurement.gs fcc4ae900918; index.html 0da8d8eaa27e; Presentation.html 38e77139bed9. Latest pre-handoff branch checkpoint: dbae427eee4c9736476de0edfbc786a7bf49acac (2026-12-20T00:02:11Z); main 0f1439266b090af71eee4bc06fc8c67f4da7bce7; 1,878 ahead / 0 behind. All 11 relevant source regression suites are green, including WP-SI01 238/238, WP-SI02 129/129, WP-SI03 measurement 11/11, WBS Leaf 98/98 and WBS Consumer Parity 108/108; detailed run IDs are in the latest checkpoint below. These are dependency-free source/mock tests only. Live Sheets/Drive migration/restore, Apps Script runtime/browser/identity acceptance, deployment, merge, paid services, live trigger/email execution and destructive tests remain excluded. SI03 schedule semantics G01–G10 and G12–G17 and the formal exit gate remain open; WP-SI04 remains blocked.
 
 
-**Session date:** 2026-12-18  
-**Session scope:** WBS-LEAF-02 — Define Execution-Mode Contract  
+**Historical session date:** 2026-12-18  
+**Historical session scope:** WBS-LEAF-02 — Define Execution-Mode Contract  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Starting HEAD:** `d856485ca9b9694b463192a8fa48fe645c7a2447`  
