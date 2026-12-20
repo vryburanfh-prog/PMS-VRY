@@ -4222,6 +4222,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = `Save ${schema.singular}`;
+          if (res && res.partialFailure === true && res.outcome === 'uncertain') { alert('The registry save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + st.key + ' and Audit_Logs before retrying.'); openControlsRegistryModule(st.key); refreshAll(); return; }
           if (!isConfirmedMutationResponse_(res, 'record', schema.idCol, editingId, APP_STATE.selectedProjectId)) { alert((res && res.error) || 'The server did not confirm the saved registry record. The registry is refreshing; inspect the record before retrying.'); openControlsRegistryModule(st.key); refreshAll(); return; }
           openControlsRegistryModule(st.key);
           refreshAll();
@@ -4229,7 +4230,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withFailureHandler(err => {
           btn.disabled = false;
           btn.textContent = `Save ${schema.singular}`;
-          alert('Error saving record: ' + err.message);
+          alert('Registry save request failed. The write outcome may be unknown; inspect ' + st.key + ' and Audit_Logs before retrying. ' + err.message);
+          openControlsRegistryModule(st.key);
+          refreshAll();
         })
         .apiSaveProjectControlRecord(APP_STATE.selectedProjectId, st.key, payload);
     }
@@ -4244,14 +4247,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               String(res.recordId || '') !== String(recordId) ||
               String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') ||
               String(res.entityType || '') !== String(st.key)) {
-            alert('The server did not return a matching, typed deletion confirmation. Refresh the registry and inspect the record before retrying.');
+            alert((res && res.partialFailure === true && res.outcome === 'uncertain') ? 'The registry deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + st.key + ' and Audit_Logs before retrying.' : 'The server did not return a matching, typed deletion confirmation. Refresh the registry and inspect the record before retrying.');
             openControlsRegistryModule(st.key);
             return;
           }
           openControlsRegistryModule(st.key);
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error deleting record: ' + err.message))
+        .withFailureHandler(err => { alert('Registry deletion request failed. The write outcome may be unknown; inspect ' + st.key + ' and Audit_Logs before retrying. ' + err.message); openControlsRegistryModule(st.key); refreshAll(); })
         .apiDeleteProjectControlRecord(APP_STATE.selectedProjectId, st.key, recordId);
     }
     
