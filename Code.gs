@@ -9975,24 +9975,22 @@ function buildDatabaseImportPreflight_(source, target) {
     report.totalSourceRows += nonBlankRows; report.totalDestinationRows += dstCount;
   });
 
-  var progressVersions = Object.keys(progressSourceVersions);
+  var versionedProgressTabs = ['Projects', 'Activity', 'Task', 'Progress_Updates'];
+  var mappedV2ProgressCount = plan.filter(function (item) {
+    return versionedProgressTabs.indexOf(item.tab) !== -1 && item.sourceSchemaVersion === 2;
+  }).length;
   var mixedSourceVersions = false;
-  if (weeklySourceVersion !== null) {
-    // Schema-v2 and v3 used the same Weekly_Reports headers. The four progress
-    // tables distinguish v2; Weekly_Reports distinguishes v3 from v4.
-    if (weeklySourceVersion === 4) {
-      mixedSourceVersions = progressVersions.indexOf('2') !== -1 || progressVersions.indexOf('3') !== -1;
-      report.sourceSchemaVersion = 4;
-    } else if (weeklySourceVersion === 3) {
-      mixedSourceVersions = progressVersions.indexOf('2') !== -1 && progressVersions.indexOf('4') !== -1;
-      report.sourceSchemaVersion = progressVersions.indexOf('2') !== -1 && progressVersions.indexOf('4') === -1 ? 2 : 3;
-    } else {
-      mixedSourceVersions = progressVersions.some(function (version) { return version !== '2'; });
-      report.sourceSchemaVersion = 2;
-    }
+  if (weeklySourceVersion === 4) {
+    mixedSourceVersions = mappedV2ProgressCount > 0;
+    report.sourceSchemaVersion = 4;
+  } else if (weeklySourceVersion === 3) {
+    mixedSourceVersions = mappedV2ProgressCount > 0 && mappedV2ProgressCount < versionedProgressTabs.length;
+    report.sourceSchemaVersion = mappedV2ProgressCount === versionedProgressTabs.length ? 2 : 3;
+  } else if (weeklySourceVersion === 2) {
+    mixedSourceVersions = mappedV2ProgressCount > 0 && mappedV2ProgressCount < versionedProgressTabs.length;
+    report.sourceSchemaVersion = 2;
   } else {
-    mixedSourceVersions = progressVersions.length > 1;
-    report.sourceSchemaVersion = progressVersions.length === 1 ? Number(progressVersions[0]) : null;
+    report.sourceSchemaVersion = null;
   }
   if (mixedSourceVersions) {
     addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The versioned progress and Weekly Report schema tabs contain incompatible schema-v2/v3/v4 headers.');
