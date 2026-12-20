@@ -8900,9 +8900,11 @@ function onDeckFocusScopeChange() {
 function renderDeckWbsCheckboxes_() {
   const box = document.getElementById('deck-wbs-checkboxes');
   if (!box) return;
+  const progressLabel = value => value === null || value === undefined
+    ? 'Progress unavailable' : Number(value).toFixed(2) + '%';
   const items = [
-    ...(DECK_SCOPE_CACHE_.mainWbs || []).map(m => ({ id: m.id, label: `${m.id}: ${m.name} (${m.progress}%)` })),
-    ...(DECK_SCOPE_CACHE_.subWbs || []).map(s => ({ id: s.id, label: `↳ ${s.id}: ${s.name}` }))
+    ...(DECK_SCOPE_CACHE_.mainWbs || []).map(m => ({ id: m.id, label: `${m.id}: ${m.name} (${progressLabel(m.progress)})` })),
+    ...(DECK_SCOPE_CACHE_.subWbs || []).map(s => ({ id: s.id, label: `↳ ${s.id}: ${s.name} (${progressLabel(s.progress)})` }))
   ];
   if (!items.length) {
     box.innerHTML = '<div class="text-slate-400 col-span-2">No WBS items found for this project.</div>';
