@@ -1,10 +1,10 @@
 /**
  * PMS-VRY database header schema.
  *
- * Scope: ordered headers for the 25 DB_CONFIG tabs plus four
+ * Scope: ordered headers for the 25 DB_CONFIG tabs plus five
  * application-owned ancillary tabs with source-code sheet creation/read paths.
  * Workbook-backed headers are transcribed from the supplied sample workbook;
- * PMO_Snapshots is sourced from its Phase 19 code-defined header array. Schema v7 adds exact snapshot Request_Key persistence for collision-safe idempotency.
+ * PMO_Snapshots is sourced from its Phase 19 code-defined header array. Schema v7 adds exact snapshot Request_Key persistence and normalized portfolio escalation links.
  *
  * IMPORTANT:
  * - This is a structural/header baseline, not yet a complete field-semantic
@@ -21,13 +21,14 @@
 
 const PMS_DATABASE_SCHEMA_VERSION_ = 7;
 const PMS_DATABASE_SCHEMA_SOURCE_ = 'Sample workbook plus application-owned source headers';
-const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'PMO_Snapshots', 'Client_Presentations', 'PMO_Digest_Dispatches'];
+const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations', 'PMO_Digest_Dispatches'];
 // Keep PMO Tools template creation blocked until all API/UI field contracts reconcile.
 var PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false;
 
 const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Users": ["User_ID","Email","Full_Name","Position","Department","Role_Name","Is_Active","Created_At","Updated_At","Assigned_Project_IDs"],
-    "Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At"],
+    "Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At","Scope_Type"],
+    "Escalation_Project_Links": ["Link_ID","Escalation_ID","Project_ID","Link_Role","Created_By","Created_At"],
     "Auth_Credentials": ["Credential_ID","User_ID","Username","Password_Salt","Password_Hash","Is_Active","Failed_Attempts","Locked_Until","Created_At","Updated_At"],
     "Auth_Sessions": ["Session_ID","Token_Hash","User_ID","Username","Identity_Email","Auth_Method","Created_At","Expires_At","Revoked_At"],
     "Client_Presentations": ["Deck_ID","Project_ID","Deck_Title","Focus_Scope","Selected_WBS_JSON","Audience_Tone","Custom_Prompt","Deck_JSON","Share_Token","Created_By","Created_At","Updated_At","Status"],
