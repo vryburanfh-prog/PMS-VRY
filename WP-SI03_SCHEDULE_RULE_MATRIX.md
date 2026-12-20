@@ -60,7 +60,7 @@
 | SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | **Resolved by consumer-purpose contract:** Gantt is a current timeline view and places bars using Actual → Forecast → Baseline fallback. Schedule Risk is a lookahead exception view: it emits forecast finish when present, otherwise a separately labeled baseline finish; populated actual finish suppresses the event. These are intentionally different, clearly labeled uses rather than a shared persisted forecast. Keep the distinction explicit and do not auto-write baseline dates into forecast fields. |
 | SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | **Resolved by capability boundary:** Schedule_Dependencies supports relationship storage, integrity checks and display, but no dependency-driven date propagation or CPM calculation is established. Task Is_Critical is a manually maintained flag, not a computed critical-path result. Retain the flag for user designation, but do not label the Gantt as a calculated Critical Path or CPM schedule. |
 | SI03-G08 | Schedule Risk date parser used JavaScript Date parsing followed by local-date normalization. | **Corrected at source level:** strict YYYY-MM-DD values are parsed as timezone-neutral calendar dates with UTC day arithmetic; Date/timestamp values are normalized through the configured Apps Script timezone. Invalid calendar dates return unavailable rather than rolling into another month. |
-| SI03-G09 | Task dependency normalization accepts finite decimal lag values, but dependency projection rejects non-integer lag values. | Confirmed write/read contract mismatch; resolve expected precision and range before changing either path. |
+| SI03-G09 | Task dependency normalization accepted finite decimal lag values, but dependency projection rejected non-integer lag values. | **Precision mismatch corrected at source level:** Task writer, dependency projection and import/restore preflight now require finite safe whole calendar-day values. Negative values remain valid leads; positive values are lags. A business maximum/minimum range has not been approved and remains an open policy decision; no arbitrary limit was invented. |
 | SI03-G10 | Schedule variance returns 0 when either date is missing or invalid. | Distinguish unavailable/invalid from true zero variance in consumers; confirm intended API contract. |
 
 ## 5. Not yet established
@@ -117,7 +117,7 @@ These findings are source-observed only. No live spreadsheet values or browser b
 
 | ID | Finding | Status |
 |---|---|---|
-| SI03-G15 | Import/restore validates WBS dates individually and durations for finiteness but not WBS date-pair order or nonnegative duration; decimal dependency lag is accepted by preflight but rejected by projection. | Confirmed source-level validation parity gap |
+| SI03-G15 | Import/restore validated WBS dates individually and durations for finiteness but not WBS date-pair order or nonnegative duration; decimal dependency lag was accepted by preflight but rejected by projection. | **Dependency lag parity corrected:** import/restore preflight now rejects non-integer and unsafe lag values. WBS date-pair ordering and negative duration validation remain open under G12/G15. |
 ## 11. Project-level date semantics
 
 - Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. Project update accepts Contract_Start_Date, Contract_Completion_Date, Actual_Start_Date, Forecast_Completion_Date and Actual_Completion_Date independently.
@@ -256,3 +256,13 @@ Source trace confirms the consumers serve different purposes:
 - Regression: WBS Consumer Parity run **50562408749** passed **111/111**; WP-SI01 Consolidated run **50562408829** passed **241/241**; tested checkout `01425690b7487e9f37d352ab9cde824d6b45b8f1`.
 - Verification is Node source/mock only; Apps Script runtime timezone and browser rendering remain Not Tested.
 - G08/G14 are **Corrected at source level and CI-verified**. G09–G10 and G12–G13, G15–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 21. Dependency lag precision contract — G09/G15 (2026-12-20)
+
+- Dependency lag/lead is now a signed whole calendar-day value. Zero means no lag/lead; positive values represent lag; negative values represent lead. This matches the current read projection's whole-day interpretation and removes the prior write/read mismatch.
+- Task dependency normalization requires `Number.isSafeInteger`; dependency projection applies the same check. Import/restore preflight rejects decimal and unsafe-integer values in both Task compatibility fields and Schedule_Dependencies.
+- No arbitrary business maximum/minimum was introduced. The valid business range remains unapproved and is an explicit open policy item; technical safe-integer validation prevents numeric precision overflow but is not a practical schedule-range policy.
+- Historical rows are not rewritten. Existing invalid active dependency rows remain visible through the dependency integrity diagnostic and require controlled user reconciliation; no automatic repair was introduced.
+- Regression: WBS Consumer Parity run **50562582461** passed **112/112**; WP-SI01 Consolidated run **50562582492** passed **242/242**; exact tested checkout `377f5fe497ef085ebf3bd265f35776f18f1fa936`.
+- G09 precision and G15 import/restore lag parity are corrected at source level. G09 range policy, G10 and G12–G13, G15 date/duration validation and G16–G17 remain open; WP-SI03 remains In Progress.
