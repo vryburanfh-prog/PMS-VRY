@@ -2810,7 +2810,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           bEnd: bl.end,
           fStart: m.Actual_Start_Date || m.Baseline_Start_Date,
           fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
-          actualPct: Number(m.Effective_Actual_Progress ?? m.Actual_Progress) || 0,
+          actualPct: m.Effective_Actual_Progress ?? m.Actual_Progress ?? null,
           assignedWeight: Number(m.Assigned_Project_Weight) || 0,
           status: m.Status,
           isCritical: false,
@@ -2829,7 +2829,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             bEnd: sBl.end,
             fStart: s.Actual_Start_Date || s.Baseline_Start_Date,
             fEnd: s.Actual_Finish_Date || s.Baseline_Finish_Date,
-            actualPct: Number(s.Effective_Actual_Progress ?? s.Actual_Progress) || 0,
+            actualPct: s.Effective_Actual_Progress ?? s.Actual_Progress ?? null,
             assignedWeight: Number(s.Assigned_Project_Weight) || 0,
             status: s.Status,
             isCritical: false,
@@ -2863,7 +2863,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           bEnd: baselineLookup[a.Activity_ID]?.end || a.Baseline_Finish_Date || '',
           fStart: a.Actual_Start_Date || a.Forecast_Start_Date || a.Baseline_Start_Date || '',
           fEnd: a.Actual_Finish_Date || a.Forecast_Finish_Date || a.Baseline_Finish_Date || '',
-          actualPct: Number(a.Effective_Actual_Progress ?? a.Actual_Progress) || 0,
+          actualPct: a.Effective_Actual_Progress ?? a.Actual_Progress ?? null,
           assignedWeight: 0,
           status: a.Status || 'Orphan',
           isCritical: false,
@@ -2875,12 +2875,17 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       rows.forEach(r => {
         r.assignedWeight = r.type === 'ORPHAN' ? 0 : Number(r.assignedWeight) || 0;
-        r.equivalentProgress = Number(r.actualPct) || 0;
-        r.earnedWeight = r.assignedWeight * Math.max(0, Math.min(100, r.equivalentProgress)) / 100;
+        r.equivalentProgress = r.actualPct === null || r.actualPct === undefined || r.actualPct === '' ? null : Number(r.actualPct);
+        r.earnedWeight = r.equivalentProgress === null ? null : r.assignedWeight * Math.max(0, Math.min(100, r.equivalentProgress)) / 100;
       });
       const ganttEarnedEl = document.getElementById('gantt-earned-weight-val');
-      if (ganttEarnedEl) ganttEarnedEl.textContent = rows.filter(r => r.type === 'MAIN')
-        .reduce((sum, row) => sum + row.earnedWeight, 0).toFixed(2) + '%';
+      if (ganttEarnedEl) {
+        const mainRows = rows.filter(r => r.type === 'MAIN');
+        const earnedAvailable = mainRows.length > 0 && mainRows.every(row => row.earnedWeight !== null && row.earnedWeight !== undefined);
+        ganttEarnedEl.textContent = earnedAvailable
+          ? mainRows.reduce((sum, row) => sum + row.earnedWeight, 0).toFixed(2) + '%'
+          : 'N/A';
+      }
 
       if (!rows.length) {
         container.innerHTML = combinedIntegrityWarningHtml + quantityProgressNoteHtml + '<div class="p-8 text-center text-slate-400">No valid Modules, Activities or Tasks found. Review any WBS integrity warning and add or reconcile items in "2. WBS and Schedule".</div>';
@@ -2968,15 +2973,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 : '<span class="ml-2 text-[10px] text-slate-500">Progress from Tasks</span>') : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight.toFixed(2)}%</div>
-            <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-emerald-700">${r.earnedWeight.toFixed(2)}%</div>
-            <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.equivalentProgress.toFixed(1)}%</div>
+            <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-emerald-700">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
+            <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${formatGanttNullablePercent_(r.equivalentProgress, 1)}</div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${r.bStart} → ${r.bEnd}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
-                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)${r.type === 'SUB' && !r.canQuickEdit ? ' — Progress calculated from Tasks' : (r.type === 'SUB' && r.canQuickEdit && APP_STATE.ganttData.canEditLeafActivity ? ' — Click to edit leaf Activity progress' : '')}"
+                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${formatGanttNullablePercent_(r.actualPct, 1)})${r.type === 'SUB' && !r.canQuickEdit ? ' — Progress calculated from Tasks' : (r.type === 'SUB' && r.canQuickEdit && APP_STATE.ganttData.canEditLeafActivity ? ' — Click to edit leaf Activity progress' : '')}"
                   class="absolute top-4 h-3.5 ${barColor} rounded-sm shadow-sm flex items-center overflow-hidden"
                   style="left:${foreSpan.left}px; width:${foreSpan.width}px;">
-                  <div class="h-full bg-black/20" style="width:${Math.min(100, r.actualPct)}%;"></div>
+                  <div class="h-full bg-black/20" style="width:${r.actualPct === null || r.actualPct === undefined ? 0 : Math.max(0, Math.min(100, Number(r.actualPct)))}%;"></div>
                 </div>
               ` : ''}
             </div>
@@ -3000,6 +3005,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       `;
     }
 
+    function formatGanttNullablePercent_(value, digits) {
+      if (value === null || value === undefined || value === '') return 'N/A';
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric.toFixed(digits) + '%' : 'N/A';
+    }
+
     function buildActivityGanttRow(a, baselineLookup, dependencies) {
       const bl = baselineLookup[a.Activity_ID] || { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date };
       const actDeps = dependencies instanceof Map ? (dependencies.get(String(a.Activity_ID)) || []) : (dependencies || []).filter(d => String(d.Successor_ID) === String(a.Activity_ID));
@@ -3012,7 +3023,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         bEnd: bl.end,
         fStart: a.Actual_Start_Date || a.Forecast_Start_Date || a.Baseline_Start_Date,
         fEnd: a.Actual_Finish_Date || a.Forecast_Finish_Date || a.Baseline_Finish_Date,
-        actualPct: Number(a.Effective_Actual_Progress ?? a.Actual_Progress) || 0,
+        actualPct: a.Effective_Actual_Progress ?? a.Actual_Progress ?? null,
         assignedWeight: Number(a.Assigned_Project_Weight) || 0,
         status: a.Status,
         isCritical: String(a.Is_Critical).toUpperCase() === 'TRUE',
