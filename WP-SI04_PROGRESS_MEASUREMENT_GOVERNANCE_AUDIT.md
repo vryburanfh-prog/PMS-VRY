@@ -113,3 +113,14 @@ A deterministic regression was added for a Task assigned to Module M2 while refe
 A second read-side/persisted mismatch was identified. The persisted roll-up rounds Task-derived Activity planned/actual progress to two decimals before the Module aggregates it. The read-side summary used the unrounded Task-earned numerator directly for Project aggregation and retained unrounded Activity values for Module-local aggregation. Small but real 0.01 percentage-point differences could occur near rounding boundaries.
 
 The read-side calculation now applies the same two-decimal Activity precision before Module and Project aggregation. Activity-leaf progress remains based on the Activity's own stored/effective value. A regression fixture using two MANUAL_PERCENT Tasks at 0.009% demonstrates the rounding boundary: Activity, Module and Project all resolve to 0.01% actual/planned. The actual source helpers were executed in isolated V8; the expected values were confirmed. Syntax compilation passed for the changed source and test file. Full Node/CI and operational acceptance remain outstanding.
+
+
+## 11. SI04-F06/F07 exact-head CI verification
+
+The first run on `26f10145c9e523f47745a1ba672451232b80d7b5` exposed two test-only defects: a planned-progress fixture omitted technical weights required by the summary's Module-local calculation, and the WBS regression harness did not load `assertProgressPercentInput_`. Both were corrected in test files; no further production source change was required for those failures.
+
+Exact checkout `906fd9ae6c62b00aec3d1411af3bfaca5d0172fa` then passed:
+- WBS Consumer Parity Regression — run `50566188953`: 130 passed / 0 failed / 0 skipped.
+- WP-SI01 Consolidated Source Regression — run `50566189080`: 260 passed / 0 failed / 0 skipped.
+
+This is Node source/mock CI only. Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/email and production acceptance remain not tested.
