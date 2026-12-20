@@ -2553,3 +2553,26 @@ Owner approved the full F09–F13 recommendation package, including F13 Option B
 - tests commit `d978b66ac36673ff4bf6696f7c5727d0bcfa7d68`: F12 lock regression assertion.
 
 CI evidence for this exact increment is not yet complete. Existing queued/running runs from the prior head are not proof for the latest head. F11 and F13 are approved but not implemented. Do not close F09/F10/F12 until the exact tested source/test head is green and failure-stage coverage is complete. Do not merge, deploy, or perform live Sheets/Drive operations. WP-SI08 remains deferred.
+
+
+## Latest handoff — WP-SI07 F09–F13 implemented; schema v7 (2026-12-20)
+
+**Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**PR:** #109 — Draft / Open / Unmerged  
+**Latest source/test head at this checkpoint:** `61778e142d9eac6fb3a374b376156ba93e73a00a`  
+**Main:** untouched; branch remains ahead of main.
+
+Owner approval covers F09–F13, including F13 Option B. Implementation is on the existing development branch:
+- F09 typed delete responses and matching frontend identity/scope checks.
+- F10 lock-protected Project Controls and Team Workload save/delete workflows.
+- F11 exact snapshot Request_Key persistence, SHA-256 ID, serialized idempotency, scope conflict and v6-to-v7 migration.
+- F12 lock-protected escalation upsert and reads.
+- F13 PROJECT/PORTFOLIO scope, normalized Escalation_Project_Links, governance-role restrictions, scoped visibility, resource-capacity candidate promotion and UI.
+
+Schema v7 is 30 tabs / 462 ordered headers. Schema-v6 source/destination restore mapping and backup-first destination migration are covered; Start Fresh appends old ancillary headers only after backup and journal creation.
+
+**Verified Node/source-mock evidence:** API Dispatcher Contract passed at 61778e142d9eac6fb3a374b376156ba93e73a00a; WP-SI01/WP-SI02 and database import preflight passed at c2d6c1bc28b8df46109ed9743f65f497605eaff4; Start Fresh, composite permission, schema and related tests passed at 89ace8432d7fee95341dddaa5fe20e16bf820840. The focused API workflow includes F09–F13 regressions and active-project/governance checks.
+
+**Next:** consolidate the complete WP-SI07 field/schema/permission/process matrix, inspect the latest exact PR head, run the final combined source regression set, then prepare a WP-SI07 exit assessment. Do not start WP-SI08 or close WP-SI07 prematurely.
+
+**Hard limits remain:** zero-cost only; no merge, deployment, production test, live Google Sheets/Drive mutation, real multi-user concurrency rehearsal, browser acceptance, account/role operation, email/trigger execution or paid service. Operational validation limitations remain explicit residual risks.
