@@ -4067,3 +4067,11 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Current dashboard API inventory remains 75 direct private API call expressions / 71 distinct private methods; all 71 are defined and allowlisted. One missing API failure callback is separately recorded as F17.
 - Remaining work: complete all 71 method nested-response properties and schema-v7 field reconciliation; obtain owner dispositions for F14–F21; implement only approved bounded corrections with focused regressions; then prepare the WP-SI07 source-level exit recommendation.
 - WP-SI07 remains ACTIVE / IN PROGRESS. WP-SI08 remains DEFERRED / NOT STARTED with the original WP-SI07 scope unchanged. Zero-cost, same-branch and no-merge/deployment/live-operation controls remain.
+
+
+## WP-SI07 continuation — B15 API argument parity recheck (2026-12-20)
+
+- Rechecked the current 75 direct private API call expressions against the 71 server method signatures across Code.gs, DigestDispatchLedger.gs and Security.gs.
+- Confirmed all 71 methods are defined and allowlisted; no excess arguments and no missing required arguments were found. Two trailing optional/legacy arguments are omitted: unused applyToSchedule on apiSaveProgressLog and optional audit reason on apiToggleUserStatus (server default applies).
+- This confirms method/signature arity only. Full nested response-property and exact schema-v7 field crosswalk remains open. F14–F21 await owner disposition; no code or tests changed.
+- Continue WP-SI07 on the same branch; WP-SI08 remains the original WP-SI07 scope, deferred unchanged. Do not close WP-SI07 until the remaining response/schema crosswalk, owner dispositions, focused regressions and exit review are complete.
