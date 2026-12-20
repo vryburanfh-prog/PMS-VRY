@@ -2651,3 +2651,10 @@ F44 aligned all five remaining frontend archive checks in `index.html` with the 
 Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, Progress Reporting Security 7/7; 12/12 triggered push workflows successful. F39–F44 archive consistency work closed at source level.
 
 Continue WP-SI07 API/frontend contract and process-flow crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## Latest continuation checkpoint — B39 WBS/Gantt read-response crosswalk complete (2026-12-21)
+
+B39 confirmed that `apiGetProjectWbsAndSchedule` and `apiGetGanttAndBaselines` expose the fields consumed by their current loaders, renderers, dependency/integrity panels, and edit capability gates. Two focused tests added; exact head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API 82/82, Progress Log 22/22, PR workflows 4/4 successful (21/21, 11/11, 9/9, 22/22). No application source/schema change.
+
+Continue remaining nested read/mutation response crosswalk, exact ordered schema-v7 field mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired; preserve F27/F28 and financial/currency/EVM policy limitations.
