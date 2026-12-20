@@ -281,3 +281,84 @@ The following questions change business semantics and should be decided before i
 6. **Reporting period standard:** Should the system enforce ISO 8601 week identifiers (`YYYY-Www`) and a matching Monday–Sunday date period, or is a company-defined reporting week used? Recommended: ISO 8601 only if it matches the organization's reporting calendar; otherwise define the company's calendar explicitly.
 
 No high-impact policy change is authorized by this audit document. Low-risk UI cleanup of the unused save-time checkbox can be implemented after confirming that it is not a legacy workflow relied on by users; no source changes have been made in WP-SI05 yet.
+
+
+## 16. Additional consumer, period-selection and export-security findings
+
+### SI05-F10 — Daily Progress Log table renders untrusted record fields without HTML escaping
+**Severity:** High — stored HTML/script injection risk  
+**Evidence:** `index.html` `renderDailyLogsTable()` builds `tbody.innerHTML` with raw `Log_Date`, `scopeLabel` (IDs), `Submitted_By`, `Approval_Status` and `Notes`; the Notes value is also placed in a raw `title` attribute. These fields are sourced from user-editable Progress_Updates rows. The app already has `escapeHtmlSafe_()`, but the inspected row template does not consistently use it.  
+**Confirmed impact:** A crafted value stored in a Progress Log can be interpreted as markup in the Phase 8 page. This is a stored-XSS candidate in a project workspace where users with view permission open shared log records.  
+**Recommendation:** Escape every text/attribute value at the rendering boundary (including tooltip attributes); constrain CSS class/status values to known enumerations; prefer DOM textContent for user-controlled content. Add regression tests with HTML tags, quotes, ampersands and event-handler payloads. Do not rely on client-side form validation as a security boundary.
+
+### SI05-F11 — Phase 8 print output interpolates Progress Log and Weekly Report text without escaping
+**Severity:** High — stored HTML/script injection risk in print window  
+**Evidence:** `index.html` `printPhase8View()` writes a new document using `window.open` and `document.write`. The Progress Log print table interpolates raw Log_ID, Log_Date, Activity_ID, WBS IDs, submitter, status and Notes. The Weekly Report print card interpolates raw Reporting_Week, Reporting_Period, narrative fields, lead and remarks. Several of these are user-controlled or historical imported data.  
+**Confirmed impact:** Opening/printing a record containing markup can inject HTML into the print document. The print window is same-origin-created content and should be treated as an HTML output sink.  
+**Recommendation:** Apply `escapeHtmlSafe_()` to every interpolated value in the print document, including title/header and attributes. Test both report types with hostile strings. Do not use raw values in document.write.
+
+### SI05-F12 — CSV quoting does not neutralize spreadsheet formulas
+**Severity:** Medium — spreadsheet formula injection  
+**Evidence:** `exportPhase8Csv()` wraps every value in quotes and doubles embedded quotes, but does not neutralize values beginning (after leading whitespace/control characters) with formula-triggering characters such as `=`, `+`, `-` or `@`. Notes, submitter names, narrative fields and evidence references can contain user-controlled text.  
+**Confirmed impact:** A recipient opening the CSV in spreadsheet software may evaluate a malicious cell as a formula. CSV quoting alone does not prevent formula interpretation.  
+**Recommendation:** Add a dedicated spreadsheet-safe CSV cell encoder that preserves ordinary values and neutralizes formula-leading content, including leading whitespace/control characters. Test commas, quotes, newlines, Unicode and formula prefixes. Clearly document that exported values are treated as text.
+
+### SI05-F13 — Project Overview reporting-week resolution is permissive and tie-breaking is not semantically deterministic
+**Severity:** Medium — weekly narrative accuracy  
+**Evidence:** `apiGetProjectOverviewData()` derives current week using ISO-8601 in Philippine time. For a report, it first extracts the first YYYY-MM-DD substring from `Reporting_Period` and derives the ISO week from that date; only when no date is present does it parse `Reporting_Week`. The report parser accepts several free-form week label shapes, including week-only labels with no year. It does not validate that the period's end date is in the same week, that the week number is valid, or that the period is a matching Monday–Sunday span. Latest-per-Module selection uses `Submission_Date || Created_At`; equal/invalid timestamps are resolved by iteration order because the comparison uses `>=`.  
+**Confirmed impact:** A malformed or inconsistent period can be classified into a week using only its first date, and duplicate reports with equal/missing timestamps have no explicit business tie-break rule.  
+**Recommendation:** Define one authoritative reporting calendar and period identity. Validate ISO week-year and date-range consistency at write/import boundaries. For duplicates, define a deterministic tie-break (for example, explicit revision/updated timestamp or a documented immutable report ID rule) rather than relying on sheet row order. Preserve legacy rows with a read-only compatibility path until they are reviewed.
+
+### SI05-F14 — Portfolio / Executive Dashboard uses progress history only as counts, not as current progress
+**Severity:** Positive control / verified behavior  
+**Evidence:** `apiGetExecutiveDashboardData()` loads Progress_Updates and Weekly_Reports only to calculate per-project `Progress_Logs_Count` and `Weekly_Reports_Count`. It calculates `Latest_Progress` and `Planned_Progress` from the effective Project WBS leaf projection, explicitly not from submitted Progress Log snapshots. Project Overview similarly returns effective WBS progress separately from the report's stored snapshot values.  
+**Conclusion:** No source defect identified in this consumer boundary. Preserve this separation and add parity tests so future changes do not use historical log/report percentages as current progress. The reviewed `apiGetPortfolioData()` source permission contract does not consume Progress_Updates or Weekly_Reports as its current-progress basis.
+
+### SI05-F15 — Project Overview latest report selection depends on a mutable submission timestamp
+**Severity:** Medium — historical narrative selection  
+**Evidence:** The Overview chooses the report with the greatest `Submission_Date` (falling back to `Created_At`). SI05-F06 confirms edits currently overwrite `Submission_Date`, so editing an older report can make it appear to be the latest submission for the Module/week.  
+**Confirmed impact:** A content correction to an old report can change which report appears as the latest narrative, even if it is not a new weekly submission. This is coupled to the loss of original submission attribution.  
+**Recommendation:** Preserve original submission timestamp on edit and use a separate updated timestamp only if an existing supported field is available. If not, use Audit_Logs for edit chronology while leaving submission chronology immutable. Define explicit report revision/tie-break policy.
+
+## 17. Updated source-to-consumer map
+
+| Consumer | Progress Log use | Weekly Report use | Current-state rule |
+|---|---|---|---|
+| Phase 8 Log/Weekly workspace | Project-scoped logs; Team Member owner filter; review/edit actions | Project-scoped canonical-normalized rows when Weekly_Reports.view | UI counts Approved logs but does not show whether application succeeded |
+| Project Overview | No raw log percentage used for current WBS progress | Current ISO week report narrative + stored snapshot values | Effective WBS actual/planned are separate from report snapshots |
+| Project Module Report export | Progress log history, Team Member owner-filtered | Canonical-normalized report rows | Project Progress export also returns a separate effective WBS summary |
+| Portfolio | No Progress_Updates/Weekly_Reports current progress source | No report snapshot current progress source | WBS-based effective progress |
+| Executive Dashboard / PMO executive brief | Count only | Count only | Effective WBS leaf projection supplies current actual/planned progress |
+| Database import/restore | Target hierarchy, date, numeric and measured-method checks | Required period fields and 0–100 snapshot checks | Import validation does not enforce full reporting-week identity/provenance contract |
+| CSV export | First-row-derived columns; formula-neutralization missing | Fixed canonical columns; formula-neutralization missing | Client-side projection |
+| Print/PDF view | Raw HTML interpolation observed | Raw HTML interpolation observed | Client-side document.write output sink |
+| WBS permanent delete guard | Prevents permanent deletion of referenced Module/Activity/Task history | Not used | Archive required while Progress Log history references WBS records |
+
+## 18. Prioritized gap register — current source audit
+
+| ID | Priority | Finding | Status |
+|---|---|---|---|
+| F10 | P1 | Unescaped Progress Log table fields (stored HTML injection) | Confirmed source defect; correction required |
+| F11 | P1 | Unescaped Phase 8 print fields (HTML injection) | Confirmed source defect; correction required |
+| F02 | P1 | Direct Approved/Rejected state assignment through save API | Confirmed control ambiguity; owner policy decision required |
+| F03 | P1 | Privileged edit of reviewed/applied evidence without target reconciliation | Confirmed consistency risk; owner policy decision required |
+| F04 | P1 | Reject-after-apply changes status without compensating target correction | Confirmed consistency risk; owner policy decision required |
+| F05 | P1 | Weekly Report writes/deletes lack Progress-Log-style partial-failure reconciliation | Confirmed failure-path gap; correction design/test required |
+| F12 | P2 | CSV formula injection hardening absent | Confirmed source defect; correction required |
+| F06/F15 | P2 | Weekly Report edit overwrites original submission attribution/time and changes latest narrative selection | Confirmed provenance defect; correction design required |
+| F13 | P2 | Reporting week/period validation and duplicate tie-break are permissive | Confirmed policy/validation gap |
+| F01 | P2 | Dead save-time apply checkbox and argument | Confirmed UI/API mismatch |
+| F07 | P2 | Weekly Report hard delete policy / recovery | Owner records-retention decision required |
+| F08 | P2 | Snapshot provenance and reporting calendar not explicit | Owner policy decision required |
+| F09 | P3 | Progress Log CSV columns depend on first row keys | Confirmed export consistency defect |
+
+### Immediate implementation sequencing proposal
+
+1. **Security-first source corrections:** F10, F11 and F12 with deterministic injection tests; these do not require changing the Progress Log or Weekly Report business state model.
+2. **Workflow clarity:** F01 remove the inert save-time apply control and document the two-step submit/review/apply flow.
+3. **Owner-controlled lifecycle decisions:** F02–F04 only after the owner approves the immutable-evidence and review-only status-transition policy.
+4. **Weekly Report integrity:** F05 and F06/F15 with fault-injection tests and preservation of existing headers.
+5. **Reporting calendar and retention:** F07/F08/F13 after explicit policy decision and legacy data compatibility analysis.
+6. **Export contract:** F09 alongside F12.
+
+No implementation has been made for WP-SI05 at this checkpoint. F10–F12 are source findings ready for isolated deterministic tests; F02–F04 and F07/F08/F13 require owner policy direction before changing behavior.
