@@ -267,7 +267,9 @@ The current source has 80 frontend API invocation expressions (75 direct private
 
 **PMO / executive / risk / presentation:** apiBuildUnifiedPmoDigest, apiCapturePmoSnapshot, apiDispatchPmoDigestEmail, apiGenerateClientPresentation, apiGetAlertThresholdsData, apiGetCrossModuleWorkData, apiGetDigestTriggerStatus, apiGetEscalationsData, apiGetExecutiveDashboardData, apiGetPresentationScopeOptions, apiGetPmoDigestDispatchLedger, apiGetScheduleRiskData, apiReconcilePmoDigestDispatch, apiSaveDigestTriggerConfig, apiUpsertEscalationItem.
 
-**Backup / restore / export / readiness / session:** apiCreateDatabaseBackupCopy, apiCreateDatabaseTemplateCopy, apiExportScopedDatasetCsv, apiGetBootstrapData, apiGetSessionContext, apiGetSnapshotsAndTemplatesData, apiGetSystemReadinessStatus, apiMigrateDatabaseSchemaV7, apiPreviewDatabaseRestoreFromGoogleSheet, apiRestoreDatabaseFromGoogleSheet, apiStartFreshDatabase.\n\n**Authentication:** apiLoginWithGoogleCredential (dispatched by name; apiLoginWithPassword and apiLogout remain explicit dispatcher exceptions).
+**Backup / restore / export / readiness / session:** apiCreateDatabaseBackupCopy, apiCreateDatabaseTemplateCopy, apiExportScopedDatasetCsv, apiGetBootstrapData, apiGetSessionContext, apiGetSnapshotsAndTemplatesData, apiGetSystemReadinessStatus, apiMigrateDatabaseSchemaV7, apiPreviewDatabaseRestoreFromGoogleSheet, apiRestoreDatabaseFromGoogleSheet, apiStartFreshDatabase.
+
+**Authentication:** apiLoginWithGoogleCredential (dispatched by name; apiLoginWithPassword and apiLogout remain explicit dispatcher exceptions).
 
 **Allowlisted but not referenced by the current dashboard:** apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. The new apiMigrateDatabaseSchemaV7 is referenced by the Administrator-only Database Transfer UI and is included in the 71-method count. Confirm their intended lifecycle before exposing, retaining indefinitely or deprecating them.
 
