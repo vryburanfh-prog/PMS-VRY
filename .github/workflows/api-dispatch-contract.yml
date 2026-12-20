@@ -12,6 +12,8 @@ on:
       - "index.html"
       - "tests/api_dispatch_contract.test.js"
       - "tests/pmo_digest_dispatch_integrity.test.js"
+      - "tests/pmo_digest_dispatch_ledger.test.js"
+      - "DigestDispatchLedger.gs"
       - "tests/wp_si07_frontend_api_alignment.test.js"
       - "tests/progress_reporting_security.test.js"
       - ".github/workflows/api-dispatch-contract.yml"
@@ -34,4 +36,4 @@ jobs:
         with:
           node-version: "20"
       - name: Run dashboard API dispatcher contract tests
-        run: node --test tests/api_dispatch_contract.test.js tests/pmo_digest_dispatch_integrity.test.js tests/wp_si07_frontend_api_alignment.test.js
+        run: node --test tests/api_dispatch_contract.test.js tests/pmo_digest_dispatch_integrity.test.js tests/pmo_digest_dispatch_ledger.test.js tests/wp_si07_frontend_api_alignment.test.js
