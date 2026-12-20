@@ -3760,3 +3760,8 @@ The initial UI-to-server audit recorded three source-level findings in `WP-SI06_
 ## 2026-12-20 — WP-SI06 status reconciliation
 
 Confirmed current package status against the dated exit evidence: WP-SI01–WP-SI05 closed at source-level boundaries; WP-UX01–WP-UX06 source-level complete; WP-SI06 active for audit/discovery only. Historical progress entries are retained and interpreted chronologically. The reconciliation and PR metadata note are recorded in Section 10 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. The three proposed SI06 corrections remain unapproved/unimplemented. No application code, schema, headers or live data changed.
+
+
+## 2026-12-20 — WP-SI06 schema transfer trace
+
+Source-only trace completed for schema-v5 restore compatibility. Exact v2/v3/v4 legacy layouts map additively under explicit header checks; mixed/inexact versions fail closed; missing historical provenance remains unknown. Regression definitions cover v2/v3/v4 mappings and mixed-version rejection. Restore is sequential/non-atomic and no live/destructive operation was run. See Section 11 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. The five missing dispatcher methods remain proposed for owner approval only.
