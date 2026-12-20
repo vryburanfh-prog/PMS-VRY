@@ -2241,7 +2241,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function editActivity(id) {
-      if (!APP_STATE.wbsData || !APP_STATE.wbsData.canEditTasks) return;
+      if (!APP_STATE.wbsData || !APP_STATE.wbsData.canEditActivities) return;
       const item = APP_STATE.wbsData.activities.find(x => String(x.Activity_ID) === String(id));
       if (!item) return alert('The selected Task could not be found. Refresh and try again.');
       if (item.Dependency_Conflict) {

@@ -1332,6 +1332,15 @@ test('WBS task editor capability checks use the API permission property names', 
   assert.match(html, /res\.canCreateActivities/);
   assert.match(html, /data\.canEditActivities/);
   assert.doesNotMatch(html, /res\.canCreateTasks|data\.canEditTasks/);
+  const editTask = extractFunction(html, 'editActivity');
+  assert.match(editTask, /APP_STATE\.wbsData\.canEditActivities/);
+  assert.doesNotMatch(editTask, /APP_STATE\.wbsData\.canEditTasks/);
+});
+
+test('System Readiness uses the canonical Activity hierarchy label', () => {
+  const readiness = extractFunction(code, 'apiGetSystemReadinessStatus');
+  assert.match(readiness, /\{ key: 'Activity', label: 'Activity', critical: true \}/);
+  assert.doesNotMatch(readiness, /\{ key: 'Activity', label: 'Sub-WBS \/ Tasks'/);
 });
 
 

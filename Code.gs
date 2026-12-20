@@ -9013,7 +9013,7 @@ function apiGetSystemReadinessStatus(activeProjectId) {
 
   var requiredOrRecommendedTabs = [
     { key: 'Projects', label: 'Projects Register', critical: true },
-    { key: 'Activity', label: 'Sub-WBS / Tasks', critical: true },
+    { key: 'Activity', label: 'Activity', critical: true },
     { key: 'Team_Workload', label: 'Team Workload', critical: true },
     { key: 'Procurement_Logistics', label: 'Procurement & Logistics', critical: false },
     { key: 'Financial_Monitoring', label: 'Financial Monitoring', critical: false },
