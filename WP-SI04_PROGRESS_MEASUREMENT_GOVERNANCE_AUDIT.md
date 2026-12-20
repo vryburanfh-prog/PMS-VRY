@@ -136,3 +136,12 @@ The source audit distinguishes unavailable Project scope from an active but empt
 - Manual WBS weights retain their separate exact-100% sibling-allocation requirement; empty peer groups do not require a fabricated allocation. Legacy compatibility keeps its documented fallback behavior.
 
 A deterministic test was added for all five cases. Exact-head CI is pending for `30926586c25228d737102d23a4bd4af3b5827a96`. No production behavior or schema was changed in F08.
+
+
+## 13. SI04-F08 exact-head CI result
+
+Exact test checkout `30926586c25228d737102d23a4bd4af3b5827a96` passed:
+- WBS Consumer Parity Regression — run `50566342650`: 131 passed / 0 failed / 0 skipped.
+- WP-SI01 Consolidated Source Regression — run `50566342598`: 261 passed / 0 failed / 0 skipped.
+
+These are source/mock Node suites only, not Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
