@@ -9,14 +9,14 @@
 
 | Exit criterion | Assessment | Evidence / remaining work |
 |---|---|---|
-| Authoritative calculation specification maps persisted inputs to derived results at each hierarchy level | <badge>Partial</badge> | Source-of-truth and rule matrices exist. Read-side projection/summary and persisted roll-up remain separate implementations; maintain parity tests for each confirmed rule. |
-| Every affected consumer is traced to authoritative calculation or historical snapshot contract | <badge>Partial</badge> | 12 read-side API consumers are inventoried. Complete remaining field-by-field export, Client Presentation and Module report label/null review. |
-| Legacy and schema-v3 compatibility is deterministic and non-destructive | <badge>Pass</badge> | Progress Measurement Contract 11/11; Database Schema 49/49; Database Import 17/17. |
-| Weight denominators, zero/missing values, empty parents, archived/orphan records, rounding and unavailable states are specified and tested | <badge>Pass</badge> | SI04-F01–F08 corrections and WBS/leaf/consumer regressions; exact-head green evidence recorded below. |
-| Baseline and progress-policy change paths preserve approval, audit, rollback and uncertain-state protections | <badge>Pass with residuals</badge> | SI04-F10 approval, reparent, manual allocation preflight, baseline capture and uncertain outcome controls implemented. Manual weight-only deferral and no-change recalculation checkpoint policy remain documented. |
-| No EVM claim exceeds available PV/EV/AC source capability | <badge>Pass</badge> | Earned Project Weight is not monetary EV; full EVM remains a separate future work package. |
-| Relevant zero-cost source/mock CI suites pass at exact recorded commits | <badge>Pass</badge> | Exact-head runs listed below. |
-| Operational limitations are separately disclosed | <badge>Pass</badge> | Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance are not claimed. |
+| Authoritative calculation specification maps persisted inputs to derived results at each hierarchy level | **Partial** | Source-of-truth and rule matrices exist. Read-side projection/summary and persisted roll-up remain separate implementations; maintain parity tests for each confirmed rule. |
+| Every affected consumer is traced to authoritative calculation or historical snapshot contract | **Partial** | 12 read-side API consumers are inventoried. Complete remaining field-by-field export, Client Presentation and Module report label/null review. |
+| Legacy and schema-v3 compatibility is deterministic and non-destructive | **Pass** | Progress Measurement Contract 11/11; Database Schema 49/49; Database Import 17/17. |
+| Weight denominators, zero/missing values, empty parents, archived/orphan records, rounding and unavailable states are specified and tested | **Pass** | SI04-F01–F08 corrections and WBS/leaf/consumer regressions; exact-head green evidence recorded below. |
+| Baseline and progress-policy change paths preserve approval, audit, rollback and uncertain-state protections | **Pass with residuals** | SI04-F10 approval, reparent, manual allocation preflight, baseline capture and uncertain outcome controls implemented. Manual weight-only deferral and no-change recalculation checkpoint policy remain documented. |
+| No EVM claim exceeds available PV/EV/AC source capability | **Pass** | Earned Project Weight is not monetary EV; full EVM remains a separate future work package. |
+| Relevant zero-cost source/mock CI suites pass at exact recorded commits | **Pass** | Exact-head runs listed below. |
+| Operational limitations are separately disclosed | **Pass** | Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance are not claimed. |
 
 ## 2. Exact-head regression evidence
 
