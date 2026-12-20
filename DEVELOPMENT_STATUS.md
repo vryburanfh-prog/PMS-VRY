@@ -3615,3 +3615,17 @@ Code commit: `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`. Regression test commit:
 - WBS Leaf, Database Schema, Database Import, Weekly Report and Dependency/Archive Recovery: passed, runs `50570755006`, `50570755052`, `50570755030`, `50570755044`, `50570755179` respectively.
 
 All are zero-cost GitHub Actions Node source/mock tests. They do not constitute Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
+
+
+## 2026-12-20 — WP-SI04 final baseline source review
+
+Confirmed baseline snapshot scope against Database.gs: MAIN_WBS maps to Module, SUB_WBS to Activity, ACTIVITIES to Task; snapshot captures Project progress configuration and baseline/planned schedule fields, all Module/Activity/Task rows and active Schedule_Dependencies. It does not capture separate financial, risk, issue, resource or procurement tables; these are explicitly outside this progress/schedule baseline contract. Normalization excludes actual/progress/status/timestamp/audit and free-text note/comment/remark fields while retaining structured hierarchy, weights, target quantities, measurement methods and schedule/planning fields. Expanded tests pass: WP-SI01 270/270 (run 50571309424) and WBS Consumer Parity 140/140 (run 50571309429), both on test commit ece1bcd3cece4c3b86b930b9f4f818258de136b6. Formal WP-SI04 closure remains owner decision; operational validation exclusions remain residual risks.
+
+
+## Expanded SI04-F13 regression verification — 2026-12-20
+
+Expanded regression test commit: `ece1bcd3cece4c3b86b930b9f4f818258de136b6`.
+- WP-SI01 Consolidated Source Regression: **270/270 passed**, 0 failed, 0 skipped — run `50571309424`.
+- WBS Consumer Parity Regression: **140/140 passed**, 0 failed, 0 skipped — run `50571309429`.
+
+Expanded cases include measurement-method/target changes, roll-up-basis changes, WBS row-order normalization and malformed latest snapshot fail-closed behavior. The tested production source remains commit `4e3e6ad19a7e6ef813248ea5f9f80712d414adce`; the additional commit changes tests only. Earlier affected suite passes remain listed above.
