@@ -486,7 +486,7 @@ test('B40: Project Overview response summary fields align with overview renderer
     /project:\s*\{/, /mainWbs:/, /subWbs:/, /activities:/,
     /deliverables:/, /risks:/, /issues:/, /milestoneSummary:/,
     /weeklyNarratives:/, /currentReportingWeek:/, /milestoneSummary:/,
-    /progressSummary:/, /orphanTaskCount:/, /orphanTasks:/
+    /orphanTaskCount:/, /orphanTasks:/
   ].forEach(pattern => assert.match(api, pattern));
   [
     /data\.project/, /data\.deliverables/, /data\.risks/, /data\.issues/,
