@@ -1,16 +1,17 @@
 # PMS-VRY Session Handoff — Structural Integrity & Project Controls
 
-> **LATEST HANDOFF — 2026-12-20:** WP-SI04 is formally closed at source-development level. WP-SI05 F01–F15 source remediation is complete and the exit-gate audit is prepared; **WP-SI05 awaits explicit owner closure approval**. Operational runtime/browser/live-data/identity/trigger/email/production checks remain residual risks. Continue only on `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost only; no merge, deployment or live operations.
+> **LATEST HANDOFF — 2026-12-20:** WP-SI04 is formally closed at source-development level. WP-SI05 is formally CLOSED at source-development level by explicit owner approval on 2026-12-20. **WP-SI06 — UI/UX, Database & System-Wide Conformance — is now active for audit/discovery only.** Operational runtime/browser/live-data/identity/trigger/email/production checks remain residual risks. Continue only on `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged; `main` untouched; zero-cost only; no merge, deployment or live operations.
 
-## Current checkpoint — WP-SI05 exit gate
+## Current checkpoint — WP-SI05 closed / WP-SI06 kickoff
 
 - Repository: `vryburanfh-prog/PMS-VRY`.
 - Branch: `pms-modernization/workspace-actions-and-compact-forms`.
 - Source/test checkpoint: `e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17`; current branch HEAD before this documentation refresh: `e9d40d4f776c1e8c632655ad8e29c31300883b4a`.
 - PR #109: Draft / Open / Unmerged. `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
-- WP-SI05: F01–F15 resolved/verified or explicitly bounded; ready for owner closure review, not yet closed.
+- WP-SI05: CLOSED — source-level completion, owner approved 2026-12-20; all operational limitations remain residual risks.
+- WP-SI06: active for audit/discovery only; establish full UI/UX, database, architecture and system-wide conformance matrix.
 - Exit-gate artifact: `WP-SI05_EXIT_GATE_AUDIT.md`.
-- Next action: obtain explicit owner disposition on source-level closure while retaining all operational validation exclusions as residual risks. Do not begin another package until that decision is recorded.
+- Next action: complete WP-SI06 baseline inventory and evidence register. No feature/schema changes without evidence and separate owner approval.
 
 ## 1. Work completed
 
@@ -2317,3 +2318,8 @@ Latest green runs: Weekly Report Contract 50580196458; WP-SI01 50580196362; WP-S
 ## 2026-12-20 — WP-SI05 exit-gate handoff
 
 The authoritative source-level exit assessment is complete. The application/test checkpoint `e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17` is followed only by documentation commits; all recorded relevant source/mock suites passed. The current documentation head at the start of this handoff refresh was `e9d40d4f776c1e8c632655ad8e29c31300883b4a`. No application source, tests, database headers, historical rows or live data were changed during this exit-gate documentation pass. Await owner approval before marking WP-SI05 closed.
+
+
+## 2026-12-20 — WP-SI05 closure / WP-SI06 handoff
+
+The owner approved WP-SI05 closure at source-development level. Four latest relevant PR-head CI checks passed (50580734792, 50580734784, 50580734791, 50580729967). WP-SI06 is the final fixed package. Begin with audit/discovery only: map current source, schema, API, permission, UX/UI, Gantt, progress, reports, import/export, audit and recovery contracts; classify conformance and residual risk. No new feature, schema mutation, deployment, merge, live operation or paid service.
