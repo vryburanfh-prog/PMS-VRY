@@ -2705,3 +2705,10 @@ Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Di
 B41 verified Team Workload response fields against the active loader and renderer. Project assignments, accessible-project resource rollup, nested assignment details, Module/Activity dropdown references, and permissions align. No application source change. Exact tested head `f28950d8c5938433a4221f50bee24c519c5bbf25`: API 89/89, Progress Log 22/22, Weekly Report Mutation Recovery 11/11 successful.
 
 Continue remaining nested read/mutation API response crosswalk, exact ordered schema-v7 mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## Latest continuation checkpoint — F50 Registry row-index minimization complete (2026-12-21)
+
+F50 strips internal `_rowIndex` from Project Controls Registry API records; the UI has no consumer for it and continues using stable record IDs. Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90, Database Schema 48/48, WP-SI02 181/181, WBS Consumer 141/141, WP-SI01 306/306, Progress Measurement 12/12, Registry Recovery 9/9, Import Preflight 24/24; 15/15 exact-head push workflows successful.
+
+Continue remaining API response and mutation crosswalk, exact ordered schema-v7 mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
