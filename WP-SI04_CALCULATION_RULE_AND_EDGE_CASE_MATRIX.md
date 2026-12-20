@@ -23,6 +23,7 @@
 | R15 | Technical roll-up basis | When TECHNICAL_WBS_WEIGHT is selected, every sibling numerator and denominator must use WBS_Weight / Activity_Weight, not legacy quantity/duration fallbacks; zero weight is valid when the peer group has a positive denominator. | **Corrected in source; regression added; CI pending.** |
 | R16 | Planned progress bounds | Planned_Progress must remain 0–100. Persisted recalculation clamps values; read-side summary previously used raw values, and three WBS save APIs did not range-check explicitly submitted values. | **Corrected in source; regression added; CI pending.** |
 | R17 | Status vs measured progress | Legacy Completed/0% Tasks promote to 100%; explicit methods use their validated measured result, not Status alone. Cancelled children are excluded from parent status derivation but remain in weighted progress unless scope/weights are formally revised. | **Existing behavior documented; governance decision required before any cancellation-weight rule change.** |
+| R18 | Module local vs Project assigned weight | Module-local progress must be calculated from its own child weights even when the Module's Project allocation weight is zero. Its Project contribution remains zero. | **Corrected in read-side summary; regression added; focused helper check passed; CI pending.** |
 
 ## SI04-F01 — direct Module-to-Task mismatch
 
@@ -70,3 +71,14 @@ Source review confirms the following behavior:
 - **Important scope-control boundary:** Cancelled children are still present in weighted progress calculations and their assigned weight is not automatically redistributed. This avoids silently changing the approved project scope/denominator. If cancelled scope should be removed, that must be handled as an approved scope/weight revision and baseline change—not as an implicit calculation side effect.
 
 A regression now covers legacy Completed/0%, QUANTITY-derived progress, MANUAL_PERCENT, and MILESTONE_BINARY with and without approved evidence. No production code change was made for F04 because the inspected behavior is internally intentional and existing tests already codify parent status semantics. CI execution remains pending/not claimed.
+
+
+## SI04-F05 — zero-weight Module local progress
+
+**Finding:** `calculateProjectProgressSummaryFromProjection_` previously derived Module actual/planned progress by dividing earned assigned Project weight by the Module's assigned Project weight. A valid zero-weight Module therefore displayed 0% locally even when its Activity/Task execution was measurably complete. The persisted recalculation engine calculates the Module's local progress from its own child weights, independent of its Project allocation, so the read-side Module summary could disagree with the persisted Module row.
+
+**Correction:** Module-local actual/planned progress is now calculated from the Module's own immediate child weights and nested Task weights using the configured roll-up basis. Project-level earned weight continues to use the assigned Project weights. Thus a zero-weight Module can correctly display its local execution progress while contributing zero to overall Project progress.
+
+**Regression:** `tests/wbs_consumer_parity.test.js` now covers zero-weight Modules under both MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. Focused pure-function verification on the active branch returned Module actual=75%, planned=60%, assignedWeight=0%, while overall Project actual/planned remained 0% in both cases.
+
+**CI:** full repository regression/Actions execution remains pending and is not claimed passed. No live data, schema or runtime changes.
