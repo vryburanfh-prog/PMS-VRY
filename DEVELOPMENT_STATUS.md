@@ -1,7 +1,7 @@
 # PMS-VRY Development Status
 
 
-> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 are complete at source level; WP-UX01–06 remain closed/frozen; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — remains IN PROGRESS.** The approved seven-field progress schema/API increment is implemented at source level: schema v3, 28 application-owned tabs / 428 ordered headers, strict schema-v2→v3 restore preview mapping, method-specific Activity/Task measurement, evidence-backed approval, separate roll-up weights and baseline revision controls. Final consumer corrections SI03-G41–G43 now align Overview narratives, WBS print/export and custom Client Presentation scope with effective WBS progress. Latest tested application-source commits: Code.gs 3c75647ef96c; Database.gs 5a25338bdd5c; DatabaseSchema.gs 212073ed4418; ProgressMeasurement.gs fcc4ae900918; index.html 0da8d8eaa27e; Presentation.html 38e77139bed9. Latest pre-handoff branch checkpoint: dbae427eee4c9736476de0edfbc786a7bf49acac (2026-12-20T00:02:11Z); main 0f1439266b090af71eee4bc06fc8c67f4da7bce7; 1,878 ahead / 0 behind. All 11 relevant source regression suites are green, including WP-SI01 238/238, WP-SI02 129/129, WP-SI03 measurement 11/11, WBS Leaf 98/98 and WBS Consumer Parity 108/108; detailed run IDs are in the latest checkpoint below. These are dependency-free source/mock tests only. Live Sheets/Drive migration/restore, Apps Script runtime/browser/identity acceptance, deployment, merge, paid services, live trigger/email execution and destructive tests remain excluded. SI03 schedule semantics G01–G10 and G12–G17 and the formal exit gate remain open; WP-SI04 remains blocked.
+> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 are complete at source level; WP-UX01–06 remain closed/frozen; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — remains IN PROGRESS.** The approved seven-field progress schema/API increment is implemented at source level: schema v3, 28 application-owned tabs / 428 ordered headers, strict schema-v2→v3 restore preview mapping, method-specific Activity/Task measurement, evidence-backed approval, separate roll-up weights and baseline revision controls. Final consumer corrections SI03-G41–G43 align Overview narratives, WBS print/export and Client Presentation scopes with effective WBS progress. Schedule findings G01–G03 are now corrected at source level: Task forecasts remain independent of baseline dates, and Forecast Start is exposed in Task Add/Edit and Gantt Quick Edit. CI on exact tested checkout faa8c4c078de6cd77c5f6c41a9096d9352ee1890 passed WBS Consumer Parity 109/109 (run 50562151240) and WP-SI01 Consolidated 239/239 (run 50562151251). Remaining schedule findings G04–G10 and G12–G17 and the formal exit gate remain open. No live Sheets/Drive migration/restore, Apps Script runtime/browser/identity acceptance, deployment, merge, paid services, live trigger/email execution or destructive tests. WP-SI04 remains blocked.
 
 
 > Living hand-off record. Update this file at the end of every development session.
@@ -20,12 +20,17 @@
 ## Current session
 
 - Session date: 2026-12-20.
-- Session scope: WP-SI03 final progress-consumer reconciliation, regression recovery and source-level exit readiness.
-- Approved seven-field progress measurement implementation is complete at source level; schema v3 is 28 application-owned tabs / 428 ordered fields.
-- Final consumers SI03-G41–G43 corrected: Overview weekly narrative, hierarchical WBS print/export, and custom Client Presentation WBS scope.
-- Latest source tests are green: WP-SI01 238/238; WP-SI02 129/129; WP-SI03 measurement 11/11; WBS Leaf 98/98; WBS Consumer Parity 108/108; DB Schema 49/49; DB Import/Restore 17/17; Project Progress/Presentation 36/36; Composite Permission 16/16; Dependency/Archive 9/9; Weekly Report 7/7.
-- Current pre-handoff branch HEAD: dbae427eee4c9736476de0edfbc786a7bf49acac; same sole development branch. No live Sheet/Drive, runtime/browser/identity acceptance, merge, deployment, paid service or destructive test.
-- WP-SI03 remains In Progress. Continue G01–G10 and G12–G17 schedule-rule reconciliation; do not start WP-SI04.
+- Session scope: WP-SI03 schedule forecast semantics G01–G03, source/UI alignment, regression and documentation.
+- Starting documented checkpoint: dbae427eee4c9736476de0edfbc786a7bf49acac; active branch remains `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected and unchanged.
+- Source commit: `c8bbde48868b67e7ae2844277704b2a5aadfc59d` — Task save preserves blank forecast dates independently of baseline.
+- UI commit: `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b` — Task Add/Edit and Gantt Quick Edit expose Forecast Start; blank Forecast Finish no longer inherits baseline in Quick Edit.
+- Regression commit: `faa8c4c078de6cd77c5f6c41a9096d9352ee1890` — added cross-layer source regression.
+- Documentation commits: `05a5dab9c361a8c1f97f6a0f9bfe2b225c4d8abc` (schedule matrix), `3e9ff9390b95850c7a3476f3a4913d1f8467c87b` (scheduling audit), `6e0032b503403af0a1e948d6e7428a71a3bf4981` (roadmap).
+- CI: WBS Consumer Parity run `50562151240` passed **109/109**; WP-SI01 Consolidated Source Regression run `50562151251` passed **239/239**. Exact tested checkout: `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
+- G01–G03 are corrected at source level. Existing records were not bulk-rewritten; previously persisted baseline-derived forecast values remain because intent cannot be inferred safely.
+- No schema/header/API signature changes, live Sheet/Drive operations, Apps Script runtime/browser/identity acceptance, deployment, merge, paid service or destructive test.
+- WP-SI03 remains In Progress. G04–G10 and G12–G17, policy/weight baseline failure reconciliation and the formal exit gate remain open. WP-SI04 remains blocked.
+
 ## Previous WP-UX06 session work completed — 2026-12-19
 
 1. Audited all fixed overlay patterns in `index.html`. The 15 named static/dynamic overlays and the generated project-form modal family are represented in the shared keyboard handler; no additional fixed modal family was found.
