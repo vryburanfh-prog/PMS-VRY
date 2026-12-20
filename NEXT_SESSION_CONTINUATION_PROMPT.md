@@ -2344,3 +2344,15 @@ The application/test source checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd 
 The earlier failed Progress Reporting run 50597244308 was caused by an outdated test assertion expecting the superseded Cancel behavior. The assertion was corrected to test the new cancellation gate, and the rerun passed 7/7. No unresolved failure from this remediation increment remains in the relevant suites.
 
 Documentation-only follow-up commits were made after source/test checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd; they do not alter the tested application or regression-test sources. The current branch head must still be read from GitHub rather than inferred from this source/test checkpoint.
+
+
+## Latest WP-SI07 continuation override — PMO digest findings (2026-12-20)
+
+Continue WP-SI07 on `pms-modernization/workspace-actions-and-compact-forms` in `vryburanfh-prog/PMS-VRY`. Read the actual branch HEAD before edits; the last verified HEAD was `4b74043e177f474c0c7da56d66a578bc9a34942b`. PR #109 remains Draft/open/unmerged; main untouched.
+
+F01/F04/F05 were owner-approved, implemented and regression-verified as recorded in the WP-SI07 audit. The latest read-only PMO digest trace added:
+- F06: frontend dispatch success predicate expects `recipients[]`, but backend returns `recipientsCount` with `status: SENT` and `dispatchId`.
+- F07: preview uses current alert/schedule options, while manual and scheduled server-side rebuilds use default options; client textarea body is intentionally ignored by the server.
+- F08: manual and scheduled dispatch paths have no stable idempotency/serialization guard; current trigger UID validation only rejects stale triggers.
+
+These are findings only; do not change behavior until owner approval. Preserve server-side digest reconstruction and permission checks. F02/F03 remain dependent on WP-FIN01. Continue the remaining frontend/API field-level contract audit and document evidence. WP-SI08 remains deferred. Zero-cost only; no new branch, merge, deployment, live Sheets/Drive, email/trigger execution, destructive testing or operational acceptance.
