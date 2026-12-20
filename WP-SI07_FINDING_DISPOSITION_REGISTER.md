@@ -80,3 +80,12 @@ This is a sequencing recommendation only; it does not authorize implementation o
 **WP-SI07: IN PROGRESS.** The source-level API inventory and multiple critical-path workflow traces are documented. Consolidated owner disposition and remaining contract/exit-gate review are outstanding.
 
 **WP-SI08: DEFERRED / NOT STARTED.** Its original scope remains unchanged and is not part of this work.
+
+
+## 2026-12-20 — Final source-review reconciliation
+
+The final core lifecycle/WBS/dependency/baseline, User Administration and import/restore/Start Fresh source-review slice is recorded in `WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md`. No additional numbered finding was raised from that slice.
+
+Two private methods remain allowlisted but are not called by the current dashboard: `apiImportDatabaseFromGoogleSheet` and `apiSaveProjectWbsDepth`. They remain dormant/alternate/legacy candidates; their lifecycle must be explicitly decided before exposing or removing them.
+
+**Current exit position:** WP-SI07 remains IN PROGRESS. F06–F13 still require owner disposition and the identified regression gaps; F02–F03 remain dependent on WP-FIN01. Exact-head regression evidence is required for approved changes. Operational runtime/browser/live Sheets/Drive/identity/concurrency/email/trigger/production acceptance limitations remain explicit residual risks, not source-level passes. WP-SI08 remains DEFERRED / NOT STARTED.
