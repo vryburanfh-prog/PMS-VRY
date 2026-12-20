@@ -4169,8 +4169,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (form) form.reset();
       const idEl = document.getElementById('reg-editing-id');
       if (idEl) idEl.value = '';
-      const correctionEl = document.getElementById('p8-wk-corrects');
-      if (correctionEl) correctionEl.disabled = false;
       const titleEl = document.getElementById('reg-form-title');
       if (titleEl && schema) titleEl.textContent = `+ Add New ${schema.singular}`;
     }
@@ -4914,6 +4912,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (form) form.reset();
       const idEl = document.getElementById('p8-wk-id');
       if (idEl) idEl.value = '';
+      const correctionEl = document.getElementById('p8-wk-corrects');
+      if (correctionEl) correctionEl.disabled = false;
       const titleEl = document.getElementById('p8-wk-form-title');
       if (titleEl) titleEl.textContent = '+ Create / Edit Weekly Project Report';
     }
