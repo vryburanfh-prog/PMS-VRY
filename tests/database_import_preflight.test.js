@@ -82,7 +82,7 @@ function workbook(id, opts = {}) {
     Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
     Task: ['Progress_Measurement_Method'],
     Progress_Updates: ['Evidence_Reference'],
-    Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason']
+    Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID']
   };
   const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'] };
   const sheets = tabs.filter(n => n !== opts.omit).map(name => {
@@ -104,14 +104,14 @@ function getPreflight(source, target) {
   return loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema })(source, target);
 }
 
-test('read-only full-restore preflight covers all 28 application tabs / 432 headers and blocks missing coverage', () => {
+test('read-only full-restore preflight covers all 28 application tabs / 433 headers and blocks missing coverage', () => {
   const source = workbook('SOURCE-1234567890123456789012345', { extra: 'Roles' });
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
   assert.equal(result.report.requiredTabCount, 28);
   assert.equal(result.report.schemaTabCount, 28);
-  assert.equal(result.report.expectedHeaderCount, 432);
+  assert.equal(result.report.expectedHeaderCount, 433);
   assert.equal(result.report.importedTabCount, 28);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.equal(result.report.excludedApplicationTabs.length, 0);
@@ -381,7 +381,7 @@ test('successful full restore replaces all 28 application-owned tabs and reports
   assert.equal(result.success, true);
   assert.equal(result.restoredTabCount, 28);
   assert.equal(result.schemaTabCount, 28);
-  assert.equal(result.headerCount, 432);
+  assert.equal(result.headerCount, 433);
   assert.equal(result.updated.length, 28);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
