@@ -1985,3 +1985,8 @@ The approved dispatcher, schema disclosure and template availability corrections
 ## 2026-12-20 — WP-SI06 financial/procurement audit update
 
 The financial/procurement source trace confirms legacy schema compatibility is fail-closed and the UI clearly disables create/edit where canonical form fields cannot be persisted safely. A new audit-only finding SI06-F04 records a missing `deliveryStatusFieldAvailable` property in the Procurement/Financial API response, which can suppress the open-delivery KPI for physical layouts that contain Delivery_Status. Proposed bounded correction is pending owner approval. See Section 13 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
+
+
+## 2026-12-20 — WP-SI06 reporting/export cross-check
+
+Cross-checked scoped CSV, Phase 10 reconciliation export, Portfolio/Executive Dashboard, PMO digest and Project Overview/Module report contracts against existing source/mock regression evidence and closed WP-SI04/WP-SI05 audits. No additional confirmed defect was identified in this bounded pass. Email, trigger, browser, chart/print rendering and live export acceptance remain untested. SI06-F04 remains the one new pending API/UI summary mismatch. See Section 14 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
