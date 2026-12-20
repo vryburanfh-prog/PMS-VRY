@@ -1,6 +1,6 @@
 # WP-SI04 — Consumer Parity Audit
 
-**Status:** Source-callsite trace completed; field-level exit review in progress  
+**Status:** Source-callsite and unavailable-state review completed; runtime acceptance excluded  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms
 
@@ -56,11 +56,23 @@ The list records observed API callsites, not a claim that every displayed/export
 - WP-SI02 Source Integrity run 50568691334: 151/151 passed.
 - Additional code-commit suites: Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
 
-## 5. Remaining consumer exit checks
+## 5. SI04-F12 — unavailable-state propagation
 
-1. Complete field-by-field review of CSV export labels, unavailable values and null handling.
-2. Complete field-by-field review of generated Client Presentation and Module report current-state vs historical labels.
-3. Confirm archived/invalid measurement data never falls back to a raw percentage in each consumer.
-4. Reconcile any remaining stale stored summary fields with the shared effective summary; do not silently rewrite historical rows.
+The final consumer review found and corrected several raw-progress fallbacks:
+- WBS/Schedule and Gantt APIs now null effective/raw progress when the shared Project summary is unavailable. Gantt includes an explicit reason.
+- Project Overview and Progress/Weekly Reports no longer substitute stored Actual_Progress/Planned_Progress when the summary is unavailable. Project Overview's Module planned field now uses its Module summary (not an out-of-scope Activity summary variable).
+- Presentation scope options now load Project/Module/Activity/Task sources correctly, use the shared projection/summary, and label unavailable progress instead of returning stored percentages.
+- Generated Client Presentation facts no longer substitute raw WBS progress when the summary is unavailable.
+- CSV, Project Register, Portfolio, Executive Dashboard and Module Report retain blank/null unavailable values. Module Report now renders an explicit warning rather than coercing null to 0%.
+- Project Overview, Gantt, Progress/Weekly and Module Report UI render an unavailable warning; the presentation scope picker labels unavailable values.
 
-All evidence is source/mock only. Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain untested.
+### Exact regression evidence
+- Code commit: 94dfa64206dcec2cc98389a5591734133d43916c.
+- WBS Consumer Parity: 138/138, run 50569537430, test commit ee2beaa3b8631eed7e4ac02fdc96a95ee679d098.
+- WP-SI01 Consolidated: 268/268, run 50569537449, same test commit.
+- WP-SI02 Source Integrity: 154/154, run 50569560051, test commit 6c1ab1722d754ede63e485a36aeb8198d07436e5.
+- WP-SI03 Progress Measurement: 11/11, run 50569527568.
+- Project Progress / Client Presentation Security: 36/36, run 50569527614.
+- Other affected suites on the same code commit passed: Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
+
+All evidence is zero-cost Node source/mock testing. Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain untested.
