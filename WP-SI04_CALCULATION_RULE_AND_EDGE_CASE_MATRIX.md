@@ -15,7 +15,7 @@
 | R07 | Roll-up weights | LEGACY_COMPATIBILITY, TECHNICAL_WBS_WEIGHT and MANUAL_WBS_WEIGHT; manual sibling groups must total 100% within 0.01 tolerance; technical denominators require positive total weight where children exist. | Source-observed; full path parity pending. |
 | R08 | Empty scope | A Project with no active Modules has unavailable Project progress; an active empty Module resolves to 0% local progress; non-empty technical peer groups with zero total weight fail closed. Empty scope must not imply completion. | **Source behavior mapped; regression added; exact-head CI pending.** |
 | R09 | Invalid hierarchy | Parent-chain validator classifies orphan/invalid records; invalid records must not silently enter valid earned weight or change Activity execution ownership. | **SI04-F06 corrected read-side grouping to use validated Task maps; focused actual-source check passed; full CI pending.** |
-| R10 | Planned vs actual | Planned_Progress and physical actual progress remain separate; Weekly Reports are historical submitted snapshots. | Source-observed; consumer semantics pending. |
+| R10 | Planned vs actual | Planned_Progress and physical actual remain separate; Weekly Report values are submitted historical snapshots, distinct from current WBS progress; Progress Log submission, review and application are separate stages. | **SI04-F09 added explicit Current WBS vs Submitted Snapshot presentation; Weekly Report editability/audit boundary documented; CI passed.** |
 | R11 | Status effects | Legacy Task Completed/0% promotion differs by legacy weighting mode; explicit methods have their own validation. | Compatibility behavior; requires explicit edge-case tests. |
 | R12 | EVM | Aggregate budget/spend/commitments/forecast are not PV/EV/AC. No EVM indices without WBS-linked time-phased source data. | Capability boundary; verify labels and outputs. |
 | R13 | Rounding | Effective quantity progress and roll-up summaries round to two decimals at defined stages; derived Activity precision must be applied before Module/Project aggregation to match persisted roll-up. | **SI04-F07 aligned read-side intermediate rounding with persisted Activity → Module → Project stages; focused actual-source check passed; full CI pending.** |
@@ -143,3 +143,16 @@ Exact test checkout `30926586c25228d737102d23a4bd4af3b5827a96` passed:
 - WP-SI01 Consolidated Source Regression — run `50566342598`: **261/261 passed, 0 failed, 0 skipped**.
 
 These are zero-cost Node source/mock tests only; operational acceptance remains not tested.
+
+
+## SI04-F09 — current WBS vs submitted Weekly Report snapshot
+
+**Finding:** the Project Overview's Weekly Narrative panel combined narrative text from the current reporting week's Weekly Report with `Actual_Progress` derived from the current WBS summary. The panel labelled this simply "Actual Progress" and did not expose the Weekly Report's own `Overall_Actual_Progress` / `Overall_Planned_Progress` snapshot values. This could lead readers to mistake current calculated progress for the values actually submitted in the report.
+
+**Correction:** `apiGetProjectOverviewData` now returns separate `Reported_Snapshot_Actual_Progress`, `Reported_Snapshot_Planned_Progress`, and `Report_Snapshot_Submission_Date` fields alongside the existing current WBS-derived values. The panel labels the current value **Current WBS Actual** and displays a separate **Submitted Snapshot** with the reported actual/planned values and submission date. Existing `Actual_Progress` and `Planned_Progress` fields retain their current-WBS meaning for compatibility.
+
+**Snapshot governance observed:** `apiSaveWeeklyReport` defaults omitted planned/actual values to the current WBS summary, accepts explicitly supplied 0–100 report values, and stores them with the reporting period/week and submission date. Authorized edits update the same Report_ID and write before/after Audit_Logs; Submission_Date is refreshed. Thus report snapshots are auditable but not strictly immutable/versioned in the Weekly_Reports table. Strict immutable report revisions would require a separate governance decision and schema/workflow design; no such change is authorized here.
+
+**Progress Log distinction:** submitting a Daily Progress Log stores evidence only; schedule application is separately permission-checked during review/approval. Approved application uses cumulative ordering/idempotency controls and triggers WBS roll-up. A submitted log is not itself the current WBS state.
+
+**Verification:** WBS Consumer Parity Regression on checkout `919398d5dea2bf41533e204d046ed2ffb99197fb` passed 132/132; WP-SI01 Consolidated Source Regression on the same checkout passed 262/262. Weekly Report Contract passed 7/7, Project Progress/Security passed 36/36, Database Import Preflight passed 17/17, Dependency/Archive Recovery passed 9/9, and WBS Leaf Regression passed 104/104. WP-SI02 Source Integrity passed 147/147 on checkout `7bde940c16237a71bd46afc31e6f4ab44c488a9e`. All are zero-cost Node source/mock tests, not operational acceptance.
