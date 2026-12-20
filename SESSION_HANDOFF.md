@@ -2856,3 +2856,14 @@ Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/u
 Approved SI07-F34 is implemented and exact-head source/mock CI verified at `5a78fddbed626f9369bcfb2580ae61708782028f`. Focused Project Controls registry mutation suite: **9/9 passed**. Exact-head associated workflows: **7/7 successful** (Project Controls Recovery push/PR; Progress Log Lifecycle push/PR; Weekly Report Mutation Recovery; Weekly Report Contract; WP-SI02 Source Integrity). See the B27 / SI07-F34 verification entry in `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` for the detailed stage contract and run IDs.
 
 Continue WP-SI07; do not declare package closure. Remaining priority is nested API response/schema-field and conditional success/failure reconciliation, followed by the source-level exit review and owner-led live validation checklist. F27/F28 and financial/currency/EVM questions remain disclosed unresolved limitations. Keep same branch, Draft PR, zero-cost policy, no merge/deployment, and defer browser/Apps Script/live Sheets acceptance until after WP-SI07.
+
+
+## Current continuation checkpoint — SI07-F35 (2026-12-21)
+
+- Current branch: `pms-modernization/workspace-actions-and-compact-forms`; PR #109 remains Draft/open/unmerged.
+- SI07-F34 remains implemented and exact-head source-regression verified (9/9 focused tests; 7/7 associated workflows at its tested commit).
+- SI07-F35 static inventory: 80 frontend API invocation expressions; 72 distinct names including `apiDispatch`; 71 private APIs. All 71 are defined across six root `.gs` files and allowlisted. Three additional allowlist entries are not direct dashboard callsites: database import, Google credential login, and WBS depth save.
+- PMO digest ledger read/reconciliation nested response fields align with frontend consumption; existing focused tests cover the response gates/state machine/authorization. No application change was justified in this slice.
+- Continue the all-family nested response/schema-field and conditional success/failure/transport crosswalk. Prioritize read payload nested collections, null/unavailable states, scope/identity confirmations and permission-filtered data.
+- WP-SI07 is the final active source-development package. WP-SI08 and WP-FIN01 were removed from the roadmap and must not be recreated. Retain F27/F28 and financial/currency/EVM policy matters as unresolved owner/live-validation decisions.
+- Do not merge/deploy or perform live Apps Script/browser/Sheets/Drive testing. The user will conduct live validation after WP-SI07 source closure.
