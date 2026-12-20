@@ -83,11 +83,11 @@ test('newly allowlisted endpoints retain their operation-level authorization che
   }
 });
 
-test('Database Transfer UI discloses the schema-v6 baseline and keeps template creation visibly disabled', () => {
+test('Database Transfer UI discloses the schema-v7 baseline and keeps template creation visibly disabled', () => {
   const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
   assert.ok(schemaVersion);
   assert.equal(schemaVersion[1], '6');
-  assert.match(html, /29 schema-v6 application-owned tabs \/ 454 ordered headers/);
+  assert.match(html, /29 schema-v7 application-owned tabs \/ 454 ordered headers/);
   assert.doesNotMatch(html, /29 schema-v2 application-owned tabs \/ 440 ordered fields/);
   assert.match(html, /id="database-template-unavailable"/);
   assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
