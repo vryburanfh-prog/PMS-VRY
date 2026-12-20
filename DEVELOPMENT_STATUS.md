@@ -3493,3 +3493,11 @@ The empty-scope and zero-technical-denominator cases are now covered by the pass
 - Checkout `7bde940c16237a71bd46afc31e6f4ab44c488a9e`: WP-SI02 Source Integrity 147/147.
 
 Operational Apps Script runtime, browser, live Sheets/Drive, identity/role and production acceptance remain not tested.
+
+
+## Session handoff — WP-SI04 SI04-F10 baseline governance
+
+- Audited Project progress policy, Module/Activity/Task weighting changes, baseline snapshot content, deferred manual-weight capture, and uncertain baseline-capture failure handling.
+- Identified one unresolved governance distinction: reparent-only Activity/Task moves are audited and recalculated but do not automatically create a baseline revision. Decide whether these are administrative reclassifications or approved WBS baseline restructurings before changing permissions or capture behavior.
+- Existing explicit weighted recalculation creates a baseline checkpoint even if the method is unchanged; retain pending revision-policy review.
+- No source permission, schema, or baseline behavior changed in this audit increment.
