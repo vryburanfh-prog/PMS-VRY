@@ -1,6 +1,13 @@
 name: Weekly Report Contract Regression
 
 on:
+  pull_request:
+    paths:
+      - "Code.gs"
+      - "index.html"
+      - "DatabaseSchema.gs"
+      - "tests/weekly_report_contract.test.js"
+      - ".github/workflows/weekly-report-contract.yml"
   push:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
