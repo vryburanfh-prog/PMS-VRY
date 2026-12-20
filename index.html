@@ -8072,6 +8072,13 @@ ${!displayedAlertCount
           <input type="hidden" id="esc-id-input" value="">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
+              <label class="block text-[10px] font-semibold text-slate-600 mb-1">Escalation Scope</label>
+              <select id="esc-scope-input" onchange="toggleEscalationScopeFields_()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                <option value="PROJECT">Project</option>
+                <option value="PORTFOLIO" ${['Administrator','Project Director'].includes(String(APP_STATE.ctx?.role || '')) ? '' : 'disabled'}>Portfolio (Administrator / Project Director)</option>
+              </select>
+            </div>
+            <div id="esc-project-scope-field">
               <label class="block text-[10px] font-semibold text-slate-600 mb-1">Project ID</label>
               <input type="text" id="esc-pid-input" value="${escapeHtmlSafe_(defaultPid)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
             </div>
@@ -8102,6 +8109,13 @@ ${!displayedAlertCount
                 <option value="RESOLVED">RESOLVED</option>
               </select>
             </div>
+          </div>
+          <div id="esc-portfolio-links-field" class="hidden">
+            <label class="block text-[10px] font-semibold text-slate-600 mb-1">Affected Projects (select one or more)</label>
+            <select id="esc-project-links-input" multiple size="4" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+              ${(APP_STATE.allProjects || []).map(project => `<option value="${escapeHtmlSafe_(project.Project_ID)}">${escapeHtmlSafe_(project.Project_ID)} — ${escapeHtmlSafe_(project.Project_Name || '')}</option>`).join('')}
+            </select>
+            <p class="text-[10px] text-slate-500 mt-1">Portfolio escalations have no single Project_ID. Each affected project is stored as a separate normalized link.</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -8179,7 +8193,7 @@ ${!displayedAlertCount
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap">${escapeHtmlSafe_(row.Escalation_ID || '')}</td>
-                          <td class="py-2 px-3 font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(row.Project_ID || '')}</td>
+                          <td class="py-2 px-3 text-[11px] text-indigo-700">${String(row.Scope_Type || 'PROJECT') === 'PORTFOLIO' ? 'PORTFOLIO (' + Number(row.Linked_Project_Count || 0) + ' projects)' : escapeHtmlSafe_(row.Project_ID || '')}</td>
                           <td class="py-2 px-3 font-bold">${escapeHtmlSafe_(row.Severity || '')}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">
                             <div>${escapeHtmlSafe_(row.Title || '')}</div>
@@ -8188,8 +8202,8 @@ ${!displayedAlertCount
                           <td class="py-2 px-3">${escapeHtmlSafe_(row.Owner_Email || '')}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${stBadge}">${escapeHtmlSafe_(stUpper)}</span></td>
                           <td class="py-2 px-3 whitespace-nowrap space-x-1">
-                            <button type="button" onclick='editEscalationRow_(${JSON.stringify(row)})' class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px]">Edit</button>
-                            ${stUpper !== 'RESOLVED' ? `<button type="button" onclick='resolveEscalationRow_(${JSON.stringify(row)})' class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Resolve</button>` : ''}
+                            ${(row.Scope_Type !== 'PORTFOLIO' || row.Can_Manage) ? `<button type="button" onclick='editEscalationRow_(${JSON.stringify(row)})' class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px]">Edit</button>` : '<span class="text-[10px] text-slate-500">Portfolio governance</span>'}
+                            ${stUpper !== 'RESOLVED' && (row.Scope_Type !== 'PORTFOLIO' || row.Can_Manage) ? `<button type="button" onclick='resolveEscalationRow_(${JSON.stringify(row)})' class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Resolve</button>` : ''}
                           </td>
                         </tr>
                       `;
@@ -8201,10 +8215,26 @@ ${!displayedAlertCount
       `;
     }
 
+    function toggleEscalationScopeFields_() {
+      const scope = document.getElementById('esc-scope-input')?.value || 'PROJECT';
+      document.getElementById('esc-project-scope-field')?.classList.toggle('hidden', scope === 'PORTFOLIO');
+      document.getElementById('esc-portfolio-links-field')?.classList.toggle('hidden', scope !== 'PORTFOLIO');
+    }
+
+    function setEscalationProjectLinks_(projectIds) {
+      const select = document.getElementById('esc-project-links-input');
+      if (!select) return;
+      const selected = new Set((projectIds || []).map(String));
+      Array.from(select.options).forEach(option => { option.selected = selected.has(String(option.value)); });
+    }
+
     function promoteCandidateToEscalation_(cand) {
       if (!cand) return;
       document.getElementById('esc-id-input').value = '';
-      document.getElementById('esc-pid-input').value = cand.projectId || APP_STATE.selectedProjectId || 'PORTFOLIO';
+      document.getElementById('esc-scope-input').value = cand.scopeType === 'PORTFOLIO' ? 'PORTFOLIO' : 'PROJECT';
+      document.getElementById('esc-pid-input').value = cand.projectId || APP_STATE.selectedProjectId || '';
+      setEscalationProjectLinks_(cand.projectIds || []);
+      toggleEscalationScopeFields_();
       document.getElementById('esc-source-input').value = cand.sourceType || 'MANUAL';
       document.getElementById('esc-sev-input').value = cand.severity || 'HIGH';
       document.getElementById('esc-status-input').value = 'IN_ESCALATION';
@@ -8215,7 +8245,10 @@ ${!displayedAlertCount
     function editEscalationRow_(row) {
       if (!row) return;
       document.getElementById('esc-id-input').value = row.Escalation_ID || '';
+      document.getElementById('esc-scope-input').value = row.Scope_Type || 'PROJECT';
       document.getElementById('esc-pid-input').value = row.Project_ID || '';
+      setEscalationProjectLinks_(row.Linked_Project_IDs || []);
+      toggleEscalationScopeFields_();
       document.getElementById('esc-source-input').value = row.Source_Type || 'MANUAL';
       document.getElementById('esc-sev-input').value = row.Severity || 'HIGH';
       document.getElementById('esc-status-input').value = row.Status || 'OPEN';
@@ -8241,7 +8274,10 @@ ${!displayedAlertCount
 
     function resetEscalationForm_() {
       document.getElementById('esc-id-input').value = '';
-      document.getElementById('esc-pid-input').value = APP_STATE.selectedProjectId || 'PORTFOLIO';
+      document.getElementById('esc-scope-input').value = 'PROJECT';
+      document.getElementById('esc-pid-input').value = APP_STATE.selectedProjectId || '';
+      setEscalationProjectLinks_([]);
+      toggleEscalationScopeFields_();
       document.getElementById('esc-source-input').value = 'MANUAL';
       document.getElementById('esc-sev-input').value = 'HIGH';
       document.getElementById('esc-status-input').value = 'OPEN';
@@ -8254,7 +8290,9 @@ ${!displayedAlertCount
       const btn = document.getElementById('btn-save-escalation');
       const payload = {
         Escalation_ID: document.getElementById('esc-id-input')?.value || '',
-        Project_ID: document.getElementById('esc-pid-input')?.value || '',
+        Scope_Type: document.getElementById('esc-scope-input')?.value || 'PROJECT',
+        Project_ID: document.getElementById('esc-scope-input')?.value === 'PORTFOLIO' ? '' : (document.getElementById('esc-pid-input')?.value || ''),
+        Linked_Project_IDs: Array.from(document.getElementById('esc-project-links-input')?.selectedOptions || []).map(option => option.value),
         Source_Type: document.getElementById('esc-source-input')?.value || 'MANUAL',
         Severity: document.getElementById('esc-sev-input')?.value || 'HIGH',
         Status: document.getElementById('esc-status-input')?.value || 'OPEN',
