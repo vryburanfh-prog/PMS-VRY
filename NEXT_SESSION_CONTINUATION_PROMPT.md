@@ -2535,3 +2535,19 @@ Continue from the exact branch head after this checkpoint. First verify the exac
 - An earlier exact-head run on 2462832bc2fb2b95f548cdb7a87ab65229740b47 exposed one legacy source-test assertion expecting a space in the Assigned_Project_ID object property. The source formatting was corrected without changing behavior; the final exact-head rerun passed all 17 workflows.
 - Static/source CI evidence only. No Apps Script runtime, browser, live Google Sheets/Drive, user identity or operational acceptance was performed.
 - F33 is now **IMPLEMENTED / SOURCE-REGRESSION VERIFIED**. WP-SI07 remains ACTIVE / IN PROGRESS pending the remaining API response/schema crosswalk and final source-level exit review.
+
+
+## SI07-F34 — Project Controls registry mutation recovery gap (PENDING OWNER DISPOSITION — 2026-12-20)
+
+### Source evidence
+
+- apiSaveProjectControlRecordLocked_ validates the configured registry payload and scope, then directly calls updateRecordById_ or insertRecord_ followed by writeAuditLog_. It has no mutation stage context or partial-failure response. If the primary record write completes but its audit write fails, the caller receives a failure even though the record may already have changed.
+- apiDeleteProjectControlRecordLocked_ deletes the configured registry row and then writes its audit entry. If audit writing fails, no bounded partial-failure journal or explicit uncertain outcome is returned.
+- submitControlsRegistryForm and deleteControlsRegistryRecord validate normal success envelopes, but their transport/server failure handlers only display an error. They do not refresh the registry or direct the operator to inspect the target record and Audit_Logs before retrying.
+- Existing Project Controls tests cover required fields, enumerations, date/URL validation, WBS scope, allowlisted fields and typed deletion confirmation. They do not inject record-write/audit-write failures for registry create, update or delete.
+
+### Recommended bounded correction
+
+Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/update/delete paths: stage tracking before each write attempt; preserve normal success envelopes; return an explicit rejected result before writes and an uncertain partial-failure result after a write attempt; attempt an existing Audit_Logs journal entry with registry key, Project_ID, record ID, completed stages and failed stage; set journaled:false if that journal also fails; and refresh the registry UI after uncertain results or transport failures with inspect-before-retry guidance. Do not add schema, do not claim atomicity, and do not attempt automatic rollback of registry rows.
+
+**Owner decision required:** approve or narrow SI07-F34 before implementation. No code, schema, live data, permission or operational behavior has been changed for this finding.
