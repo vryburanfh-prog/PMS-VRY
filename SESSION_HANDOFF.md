@@ -2519,3 +2519,16 @@ The application/test source checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd 
 The earlier failed Progress Reporting run 50597244308 was caused by an outdated test assertion expecting the superseded Cancel behavior. The assertion was corrected to test the new cancellation gate, and the rerun passed 7/7. No unresolved failure from this remediation increment remains in the relevant suites.
 
 Documentation-only follow-up commits were made after source/test checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd; they do not alter the tested application or regression-test sources. The current branch head must still be read from GitHub rather than inferred from this source/test checkpoint.
+
+
+---
+
+## Latest handoff — WP-SI07 PMO digest contract audit (2026-12-20)
+
+- Current HEAD: `4b74043e177f474c0c7da56d66a578bc9a34942b`.
+- WP-SI07 remains active; WP-SI08 remains deferred.
+- The owner-approved F01/F04/F05 fixes and their source/mock CI evidence are recorded above and in `WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md`.
+- New read-only findings: F06 manual digest dispatch response shape mismatch (frontend expects `recipients[]`, backend returns `recipientsCount`); F07 preview thresholds can differ from the server-rebuilt email; F08 manual and scheduled digest dispatch have no stable idempotency/serialization guard.
+- The server correctly ignores browser-supplied digest body text and rebuilds content from authorized server-side data. Preserve this security boundary.
+- No code, test, workflow, schema, trigger, email or live data was changed in this audit increment. F06–F08 require owner disposition before behavior-changing remediation.
+- Continue the broader field-level API/permission/process trace. Do not merge PR #109, deploy, start WP-SI08, or perform live operations. Zero-cost only.
