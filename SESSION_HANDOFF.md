@@ -2113,3 +2113,20 @@ All listed runs completed successfully. These are dependency-free source/mock te
 **Remaining WP-SI03 work:** continue the schedule-rule exit review for G01–G10 and G12–G17, including blank forecast semantics, forecast date inputs, date precedence, inclusive calendar-day duration, missing/invalid variance, weekday/holiday calendar limits, explicit duration validation, dependency lag precision/range, timezone authority and Project actual-date reporting. G11 Gantt tick formatting was corrected earlier. Do not alter business semantics merely to make tests pass; define and document the rule before changing behavior. Then audit policy/weight baseline partial-failure and reconciliation paths, update the SI03 exit audit, and make a formal closure decision.
 
 **Operating boundary:** keep the same branch and zero-cost tools; no merge, deployment, paid service, live Sheets/Drive operation, live trigger/email, or destructive test. WP-SI04 remains blocked until WP-SI03 formally closes.
+
+
+## WP-SI04 session handoff — approved reparent governance (2026-12-20)
+
+Owner approved mandatory WBS approval and baseline revision for Activity/Task structural parent changes. Implemented on pms-modernization/workspace-actions-and-compact-forms.
+
+- Activity reparent: WBS_Schedule approval is checked before mutation; successful roll-up is followed by baseline capture.
+- Task Module/Activity reparent: same approval and baseline sequence.
+- Existing audit, child-reference synchronization, compensation and uncertain-outcome protections retained.
+- Manual WBS weight changes continue to defer baseline capture until approved recalculation.
+- SI04 matrix updated with the approved rule.
+
+Exact tested commit a35729cc69b28babf4f7c8cb7f549dddaa0b7639:
+- WBS Consumer Parity: run 50568317691, 135/135 passed.
+- WP-SI01 Consolidated Source Regression: run 50568317653, 265/265 passed.
+
+PR #109 remains Draft/open/unmerged. main untouched. No deployment or operational acceptance. Continue WP-SI04 source audit; no paid tools or live data operations.
