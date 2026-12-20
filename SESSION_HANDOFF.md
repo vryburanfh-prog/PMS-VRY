@@ -2631,3 +2631,15 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Latest documented PR #109 state remains Draft/open/unmerged; main untouched; latest known compare before this documentation update: 2,664 ahead / 0 behind.
 - Remaining WP-SI07 work: complete residual form-to-schema crosswalks for digest/trigger and presentation, review any remaining mutation/read response consumers, and prepare formal exit recommendation. F02/F03 remain WP-FIN01 dependencies.
 - WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**. No merge, deployment, live Sheets/Drive action, real email/trigger execution, or paid service.
+
+
+## WP-SI07 continuation — contract matrix tranches B2–B11 (2026-12-20)
+
+- Consolidated all API contract work into the single authoritative `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md`; no duplicate matrix remains.
+- Completed source-level crosswalks for Project Controls (7/7 registries), Project Register, Module/Activity/Task, Progress Logs, Weekly Reports, Team Workload, Procurement, Financial Monitoring, PMO digest, snapshots, escalations, database transfer, Client Presentation and active user-admin mutations.
+- Closed the remaining F05 identity confirmation gaps with additive typed responses for snapshots/escalations, finance/procurement deletion, weekly report delete/void and password reset; Workload save now verifies Project scope. UI confirms exact record identity and status before success/refresh.
+- API Dispatcher Contract **53/53** (run 50630764325); WP-SI01 Consolidated **294/294** (run 50630783611); Progress Log Lifecycle **8/8** (runs 50630783562 and 50630787465); Weekly Report Mutation Recovery **11/11** (run 50630787477); Weekly Report Contract **21/21** (run 50630787481). All passed.
+- All six .gs files, index.html and focused SI07 snapshot/frontend/user-admin tests are byte-identical to tested source/test checkpoint `fcfae2e24383e8ad2a600acd1c64ab4c993a7a9f`. Later commits are documentation-only.
+- Latest documentation head: `de06f030352db813972966f3566af06c2e82a5dd`; PR #109 Draft/open/unmerged; branch 2,673 ahead / 0 behind main. Main untouched.
+- Remaining exit work: complete the final form-to-canonical-header crosswalk for residual modules and review the remaining read/mutation response consumers; reconcile all residual risks and prepare formal WP-SI07 exit recommendation. F02/F03 remain WP-FIN01 dependencies.
+- WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**. No merge, deployment, live spreadsheet/Drive operation, email or trigger execution, or paid service.
