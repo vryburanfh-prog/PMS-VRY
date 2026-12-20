@@ -2867,3 +2867,10 @@ Continue WP-SI07; do not declare package closure. Remaining priority is nested A
 - Continue the all-family nested response/schema-field and conditional success/failure/transport crosswalk. Prioritize read payload nested collections, null/unavailable states, scope/identity confirmations and permission-filtered data.
 - WP-SI07 is the final active source-development package. WP-SI08 and WP-FIN01 were removed from the roadmap and must not be recreated. Retain F27/F28 and financial/currency/EVM policy matters as unresolved owner/live-validation decisions.
 - Do not merge/deploy or perform live Apps Script/browser/Sheets/Drive testing. The user will conduct live validation after WP-SI07 source closure.
+
+
+## New pending finding — SI07-F36 (2026-12-21)
+
+Cross-Module Work's Activity source reads the canonical Activity sheet but omits `Baseline_Start_Date` / `Baseline_Finish_Date` and `Actual_Finish_Date` from its date fallback lists. Baseline-only Activity rows can lose their date window and avoid overdue/due-soon classification. The bounded recommendation is to add canonical baseline dates and actual finish as fallback candidates and add a focused regression. Owner disposition is pending; no source change has been made. See audit F36 / matrix B29.
+
+Continue WP-SI07 only; WP-SI08 and WP-FIN01 remain retired from the roadmap. Keep same branch, zero-cost, no merge/deploy, and defer live validation until WP-SI07 source closure.
