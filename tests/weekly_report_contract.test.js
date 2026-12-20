@@ -215,3 +215,63 @@ test('Weekly Reports physical schema retains canonical fields and legacy compati
   assert.match(schema, /"Planned_Activities"/);
   assert.match(schema, /"Management_Support_Required"/);
 });
+
+
+test('Weekly Report edits preserve original submitter and submission chronology while auditing the editor', () => {
+  const original = {
+    Report_ID: 'WKR-0042', Project_ID: 'PRJ-1', Reporting_Week: '2026-W51',
+    Reporting_Period: '2026-12-14 to 2026-12-20', Main_WBS_ID: 'MOD-1',
+    Submitted_By: 'Original Author (author@example.com)',
+    Submission_Date: '2026-12-18T08:00:00Z',
+    Overall_Planned_Progress: 25, Overall_Actual_Progress: 20
+  };
+  let updated = null;
+  const auditEvents = [];
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    withWeeklyReportMutationLock_: callback => callback(),
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: (table, idColumn, id) => {
+      if (table === 'Weekly_Reports') return Object.assign({ _rowIndex: 7 }, original);
+      if (table === 'Projects') return { Project_ID: 'PRJ-1', Project_Manager: 'PM' };
+      return null;
+    },
+    assertRecordProjectOwnership_: () => true,
+    assertPermission_: () => ({ user: { fullName: 'Editor', email: 'editor@example.com' } }),
+    getNowTimestamp_: () => '2026-12-20T09:00:00Z',
+    updateRecordById_: (table, key, id, record) => { updated = Object.assign({}, record); },
+    writeAuditLog_: (ctx, action, entity, id, before, after) => auditEvents.push({ action, actor: ctx.user.email, before, after })
+  });
+  const result = save('PRJ-1', {
+    Report_ID: 'WKR-0042',
+    Reporting_Week: '2026-W51',
+    Reporting_Period: '2026-12-14 to 2026-12-20',
+    Main_WBS_ID: 'MOD-1',
+    Accomplishments: 'Corrected narrative'
+  });
+  assert.equal(result.success, true);
+  assert.equal(updated.Submitted_By, original.Submitted_By);
+  assert.equal(updated.Submission_Date, original.Submission_Date);
+  assert.equal(auditEvents.length, 1);
+  assert.equal(auditEvents[0].action, 'UPDATE_WEEKLY_REPORT');
+  assert.equal(auditEvents[0].actor, 'editor@example.com');
+  assert.equal(auditEvents[0].before.Submitted_By, original.Submitted_By);
+  assert.equal(auditEvents[0].after.Submitted_By, original.Submitted_By);
+});
+
+test('Project Overview latest Weekly Report selection is chronological and deterministic on ties', () => {
+  const getTime = loadFunction(code, 'getWeeklyReportSubmissionSortValue_', {});
+  const isLater = loadFunction(code, 'isWeeklyReportLaterSubmission_', {
+    getWeeklyReportSubmissionSortValue_: getTime
+  });
+  const older = { Report_ID: 'WKR-0009', Submission_Date: '2026-12-17T08:00:00Z' };
+  const newer = { Report_ID: 'WKR-0002', Submission_Date: '2026-12-18T08:00:00Z' };
+  const sameTimeLowerId = { Report_ID: 'WKR-0010', Submission_Date: '2026-12-18T08:00:00Z' };
+  const sameTimeHigherId = { Report_ID: 'WKR-0011', Submission_Date: '2026-12-18T08:00:00Z' };
+  assert.equal(isLater(newer, older), true);
+  assert.equal(isLater(older, newer), false);
+  assert.equal(isLater(sameTimeHigherId, sameTimeLowerId), true);
+  assert.equal(isLater(sameTimeLowerId, sameTimeHigherId), false);
+  assert.equal(isLater({ Report_ID: 'WKR-0002' }, { Report_ID: 'WKR-0001' }), true);
+});
