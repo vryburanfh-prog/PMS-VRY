@@ -591,13 +591,13 @@ test('Activity and Task WBS reparenting requires approval and captures a baselin
   assert.match(saveActivity, /const activityReparented = Boolean\(isUpdate/);
   assert.match(saveActivity, /activityReparented \? assertPermission_\('WBS_Schedule', 'approve', payload\.Project_ID\)/);
   assert.ok(saveActivity.indexOf('reparentApprovalCtx =') < saveActivity.indexOf('updateRecordById_'));
-  assert.match(saveActivity, /activityReparented \? captureApprovedWbsWeightBaselineRevision_/);
+  assert.match(saveActivity, /weightChanged \\|\\| activityReparented/);\n  assert.match(saveActivity, /captureApprovedWbsWeightBaselineRevision_\\(baselineApprovalCtx/);
   assert.match(saveActivity, /Approved Activity WBS reparent revision/);
 
   assert.match(saveTask, /const taskReparented = Boolean\(isUpdate/);
   assert.match(saveTask, /taskReparented\s*\?\s*assertPermission_\('WBS_Schedule', 'approve', payload\.Project_ID\)/);
   assert.ok(saveTask.indexOf('reparentApprovalCtx =') < saveTask.indexOf('updateRecordById_'));
-  assert.match(saveTask, /taskReparented \? captureApprovedWbsWeightBaselineRevision_/);
+  assert.match(saveTask, /weightChanged \\|\\| taskReparented/);\n  assert.match(saveTask, /captureApprovedWbsWeightBaselineRevision_\\(baselineApprovalCtx/);
   assert.match(saveTask, /Approved Task WBS reparent revision/);
 });
 
