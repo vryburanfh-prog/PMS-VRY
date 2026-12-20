@@ -41,7 +41,12 @@ function loadFunction(name, globals = {}) {
     createUserAdminMutationContext_: (operation, userId) => ({
       operation, userId: String(userId || ''), completedStages: [], currentStage: '',
       writeAttempted: false, actorContext: null
-    })
+    }),
+    runUserAdminMutationStep_: (mutation, stage, callback) => {
+      mutation.currentStage = stage; mutation.writeAttempted = true;
+      const result = callback(); mutation.completedStages.push(stage); mutation.currentStage = '';
+      return result;
+    }
   }, globals);
   vm.createContext(sandbox);
   return new vm.Script('(' + extractFunction(code, name) + ')', { filename: name + '.js' }).runInContext(sandbox);
