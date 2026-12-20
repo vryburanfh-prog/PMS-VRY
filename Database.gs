@@ -1172,6 +1172,7 @@ function runPMSecurityMigration_() {
       'Submitted_By_Email'
     ], false);
     // WP-SI03 schema-v3 additive progress measurement contract.
+    // WP-SI05 schema-v4 Weekly Report retention metadata is appended below.
     // These fields are appended; existing column order and values are preserved.
     ensureSheetAndHeaders(DB_CONFIG.TABS.PROJECTS, ['Rollup_Weight_Basis'], false);
     ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_WBS, [
