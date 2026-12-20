@@ -840,3 +840,8 @@ B8 review found that snapshot capture and escalation upsert returned refreshed c
 ### F05 final mutation response sweep — tranche B10 (2026-12-20)
 
 Completed source-level identity/scope confirmation for remaining active UI mutation paths: Team Workload save now validates Assigned_Project_ID; Procurement and Financial deletes return typed DELETED/entity/record/Project identity; Weekly Report Draft deletion and void return typed report/Project/lifecycle confirmation; Administrator password reset returns and the UI verifies the exact User_ID. The snapshot/escalation B9 identity metadata remains in place. API Dispatcher 53/53 (run 50630764325), WP-SI01 294/294 (50630783611), Progress Log 8/8 (50630783562, 50630787465), Weekly Report Mutation Recovery 11/11 (50630787477), Weekly Report Contract 21/21 (50630787481); all passed. No live operational acceptance is claimed.
+
+
+### B11 — Digest trigger and Client Presentation crosswalk (2026-12-20)
+
+Scheduled digest configuration and Client Presentation request/response contracts are now reconciled to their current UI submitters and server validators. Digest configuration bounds enabled recipient list to 50 valid emails and hour 0–23; response requires success/config/activeTriggerCount. Client Presentation scope includes Project, focusScope, WBS IDs (max 200), custom modules, audience tone, deck title (max 200), custom prompt (max 4,000); UI requires deck ID, slides array and HTTPS share URL. Trigger execution, email, AI/deck generation and Drive publishing remain unverified. No operational action was taken.
