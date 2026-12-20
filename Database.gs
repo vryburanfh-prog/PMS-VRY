@@ -1126,6 +1126,7 @@ function runPMSecurityMigration_() {
       }
       const missing = headers.filter(function (h) { return current.indexOf(h) === -1; });
       if (missing.length) {
+        sh.insertColumnsAfter(current.length, missing.length);
         sh.getRange(1, current.length + 1, 1, missing.length).setValues([missing]);
         report.addedColumns[sheetName] = missing;
       } else {
@@ -1181,7 +1182,8 @@ function runPMSecurityMigration_() {
     ensureSheetAndHeaders(DB_CONFIG.TABS.WEEKLY_REPORTS, [
       'Project_Status', 'Key_Accomplishments', 'Activities_Completed',
       'Planned_Activities', 'Major_Concerns', 'Risks_and_Issues',
-      'Management_Attention_Required', 'Submitted_By', 'Submission_Date'
+      'Management_Attention_Required', 'Submitted_By', 'Submission_Date',
+      'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'
     ], false);
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
