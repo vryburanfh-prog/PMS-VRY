@@ -100,3 +100,8 @@ Module, Activity and Task save APIs now validate explicitly submitted Planned_Pr
 ## 9. SI04-F04 — status and measurement governance
 
 The source review and added regression distinguish legacy Status compatibility from explicit measurement methods. Legacy Task `Completed` with raw 0% promotes to 100%; explicit QUANTITY/MANUAL_PERCENT/MILESTONE_BINARY uses the validated method result and does not let Status override the measurement. Binary 100% requires a matching Approved Progress_Updates record with evidence/notes and 100% reported progress. Parent status derivation excludes Cancelled children; however, weighted progress still retains their assigned weight and progress. That is a deliberate scope-control boundary pending an approved scope/weight revision and baseline change, not an implicit automatic redistribution. See rule R17. No production source change made for F04.
+
+
+## 10. SI04-F05 — zero-weight Module local progress parity
+
+The read-side summary previously divided Module earned Project weight by the Module's assigned Project weight. A zero-weight Module therefore showed 0% local progress even when its own Activity/Task scope had measurable progress, unlike persisted recalculation. `calculateProjectProgressSummaryFromProjection_` now derives each Module's local actual/planned progress from its own immediate child and nested Task weights using the configured roll-up basis. The Project aggregate still uses assigned Project weights, so a zero-weight Module contributes zero to Project progress while retaining accurate local progress. Added tests for MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. Focused pure-function verification passed for the 75% actual / 60% planned fixture; full CI remains pending.
