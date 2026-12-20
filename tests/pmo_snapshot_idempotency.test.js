@@ -74,3 +74,47 @@ test('F11: browser retains the same request key until a confirmed snapshot respo
   assert.match(body, /Idempotency_Key: phase19PendingRequestKey_/);
   assert.match(body, /phase19PendingRequestKey_ = ''/);
 });
+
+
+test('F13: schema v7 defines explicit portfolio scope and normalized escalation project links', () => {
+  assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
+  assert.match(schema, /"Escalations": \[[^\\]]*"Scope_Type"\]/);
+  assert.match(schema, /"Escalation_Project_Links": \["Link_ID","Escalation_ID","Project_ID","Link_Role","Created_By","Created_At"\]/);
+  assert.match(schema, /'Escalation_Project_Links'/);
+});
+
+test('F13: legacy escalation schema migrates without rewriting existing IDs or content', () => {
+  const ensure = extractFunction(code, 'ensurePhase18Sheet_');
+  assert.match(ensure, /PHASE18_HEADERS_\.slice\(0, PHASE18_HEADERS_\.length - 1\)/);
+  assert.match(ensure, /insertColumnAfter\(actual\.length\)/);
+  assert.match(ensure, /setValue\('Scope_Type'\)/);
+  assert.match(ensure, /pid && pid !== 'PORTFOLIO' \? 'PROJECT' : 'PORTFOLIO'/);
+});
+
+test('F13: portfolio escalation writes require governance authority and normalized project links', () => {
+  const body = extractFunction(code, 'apiUpsertEscalationItemLocked_');
+  assert.match(body, /assertPortfolioEscalationAuthority_\(ctx\)/);
+  assert.match(body, /validateEscalationProjectLinks_\(linkedProjectIds\)/);
+  assert.match(body, /Project_ID: scopeType === 'PORTFOLIO' \? '' : targetPid/);
+  assert.match(body, /replacePhase18Links_\(record\.Escalation_ID, linkedProjectIds/);
+  assert.match(body, /Scope_Type: scopeType/);
+  assert.match(code, /function assertPortfolioEscalationAuthority_\(ctx\)/);
+  assert.match(code, /function restorePhase18Links_\(escalationId, previousRows\)/);
+});
+
+test('F13: resource capacity spanning multiple projects is projected as a portfolio candidate', () => {
+  assert.match(code, /projectIds: projList\.slice\(\)/);
+  assert.match(code, /scopeType: projList\.length > 1 \? 'PORTFOLIO' : 'PROJECT'/);
+  const reader = extractFunction(code, 'apiGetEscalationsData');
+  assert.match(reader, /Scope_Type/);
+  assert.match(reader, /Linked_Project_IDs/);
+  assert.match(reader, /portfolioAuthority/);
+});
+
+test('F13: frontend supports portfolio scope, affected project selection and permission-aware actions', () => {
+  assert.match(html, /id="esc-scope-input"/);
+  assert.match(html, /id="esc-project-links-input"/);
+  assert.match(html, /Linked_Project_IDs: Array\.from/);
+  assert.match(html, /row\.Can_Manage/);
+  assert.match(html, /toggleEscalationScopeFields_/);
+});
