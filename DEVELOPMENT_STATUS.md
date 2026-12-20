@@ -4002,3 +4002,13 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Key controls: keep WBS physical progress separate from monetary EV; do not coerce missing/invalid amounts to zero; do not aggregate incompatible currencies; distinguish commitment, incurred AC, invoice, payment and forecast; require periodized AC and time-phased approved baseline before authoritative EVM; use explicit not-ready/unavailable states where prerequisites are absent.
 - Next: WP-FIN01 B2 — cost-account/WBS ownership and budget-authority model, design-only. Define permitted WBS granularity, accountable ownership, indirect/shared cost treatment, budget authority, reconciliation and change control. No physical schema proposal or code change until the subsequent design gates are reviewed.
 - WP-SI07 remains paused in its original scope; WP-SI08 remains deferred. Existing branch and PR #109 Draft/open/unmerged controls remain unchanged. Zero-cost only; main untouched; no live Sheets/Drive operations, triggers/email, deployment or paid service.
+
+
+## 2026-12-20 — WP-FIN01 B2 cost-account / WBS ownership design prepared
+
+- Completed a source-grounded, design-only B2 proposal in `WP-FIN01_B2_COST_ACCOUNT_WBS_OWNERSHIP_DESIGN.md`.
+- Reconciled current schema-v5 facts: Projects has Project-level Approved_Budget/Currency; Financial_Monitoring has Project-level budget/actual/commitment/forecast/payment fields but no canonical Cost_Account_ID, currency, period, actual-cost transaction date or source provenance; Module, Activity and Task provide the current execution hierarchy.
+- Recommended model for owner review: Activity as default work-package/cost-loaded boundary; Module as control-account grouping; Task as execution/evidence, not a separate cost account by default; separate governed Cost Account identity; explicit Project-level indirect/shared cost account; parent roll-ups derived from unique child accounts without double counting.
+- Defined proposed role/accountability split, budget delegation and reconciliation, shared-cost handling, logical relationship cardinalities, EV boundary, hard validation rules and seven owner decision points.
+- This is a draft proposal only. No source code, test, physical schema, Google Sheet, financial row, permission or live service was changed. B2 is not closed pending owner disposition; B3 must not be treated as approved until B2 is accepted.
+- Next: owner review of the seven recommendations in the B2 design. Preserve existing branch/PR #109 Draft/open/unmerged, zero-cost only, main untouched. WP-SI07 remains paused in its original scope and WP-SI08 remains deferred.
