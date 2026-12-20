@@ -95,7 +95,7 @@ No application source code has been changed under WP-SI03 at this checkpoint.
 |---|---|---|
 | SI03-G11 | Gantt tick labels may display the previous calendar date in positive UTC offsets because local-midnight dates are formatted as UTC ISO dates. | Confirmed source defect candidate |
 | SI03-G12 | Explicit duration overrides lacked finite/nonnegative validation in Module/Activity/Task save paths; reversed date pairs could silently calculate as zero. | **Corrected at source level:** Module, Activity and Task save plus Gantt Quick Edit validate populated date values and start/finish ordering; explicit Module/Activity Baseline_Duration and Actual_Duration and Task Baseline_Duration must be finite and non-negative. Inclusive calendar-day derivation is unchanged. |
-| SI03-G13 | Project Overview, Portfolio and WBS print/export expose different schedule-date subsets and fallback semantics. | Audit in progress |
+| SI03-G13 | Project Overview, Portfolio and WBS print/export exposed different schedule-date subsets and fallback semantics. | **Resolved by consumer-purpose and parity correction:** Project Overview/Client Presentation now include Project actual start/completion; hierarchical WBS export now includes baseline, forecast and actual dates for Tasks and baseline/actual dates for Module/Activity. Portfolio remains milestone-focused and uses milestone Forecast_Date for late-milestone counting. |
 
 These findings are source-observed only. No live spreadsheet values or browser behavior were tested; no code change has been made.
 ## 9. Executive and presentation consumers
@@ -126,8 +126,8 @@ These findings are source-observed only. No live spreadsheet values or browser b
 
 | ID | Finding | Status |
 |---|---|---|
-| SI03-G16 | Project creation defaults blank Forecast_Completion_Date to Contract_Completion_Date. | Confirmed source behavior; semantics open |
-| SI03-G17 | Project Overview and Client Presentation omit Project Actual_Start_Date and Actual_Completion_Date from their project-level projections. | Confirmed response projection gap |
+| SI03-G16 | Project creation defaulted blank Forecast_Completion_Date to Contract_Completion_Date. | **Corrected at source level:** blank Project forecast completion remains blank; contract completion is not silently asserted as the current forecast. Existing Projects are not bulk-rewritten. |
+| SI03-G17 | Project Overview and Client Presentation omitted Project Actual_Start_Date and Actual_Completion_Date from their project-level projections. | **Corrected at source/UI level:** Project Overview API and summary, Client Presentation fact packet, and WBS summary now expose Project actual start/completion dates. |
 
 ## 12. Approved integrated progress-measurement standard
 
@@ -289,3 +289,13 @@ Source trace confirms the consumers serve different purposes:
 - Regression CI at checkout `c3548fca5a3fb8a0e795b1ec55461c715c75b55b`: WBS Leaf **98/98** (50563026881), WBS Consumer Parity **116/116** (50563026873), WP-SI01 Consolidated **246/246** (50563026879).
 - These are source/mock tests only. No live import/restore, spreadsheet mutation, Apps Script runtime or browser acceptance was performed.
 - G12 and G15 date/duration/lag validation parity are corrected at source level and CI-verified. G09 business lag range, G13, G16–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 24. Project forecast and actual-date reporting — G13/G16/G17 (2026-12-20)
+
+- **G13:** hierarchical WBS print/export now includes baseline, forecast and actual start/finish dates for Tasks and baseline/actual dates for Module/Activity. Project Overview and Client Presentation expose Project actual dates. Portfolio late-milestone KPI remains milestone-focused and uses Milestones.Forecast_Date; this is a purpose-specific portfolio metric, not a complete WBS schedule report.
+- **G16:** Project creation no longer copies Contract_Completion_Date into a blank Forecast_Completion_Date. Contractual completion and current forecast remain distinct; blank forecast means no current estimate has been recorded. Existing records are not bulk-rewritten.
+- **G17:** Project Overview API and visible summary, Client Presentation fact packet, and Project WBS summary now include Actual_Start_Date and Actual_Completion_Date.
+- Regression CI at checkout `51a15f72ba480400e06bed2eec00aadf76a26a0e`: WBS Consumer Parity **118/118** (50563268879); WP-SI01 Consolidated **248/248** (50563268887).
+- No schema/header/API signature change, live row rewrite, runtime/browser/identity acceptance or deployment.
+- G13, G16 and G17 are corrected at source/UI level and CI-verified. G09 business lag range remains open; WP-SI03 still requires the final schedule-policy reconciliation and exit audit.
