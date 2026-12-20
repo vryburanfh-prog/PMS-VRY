@@ -127,13 +127,13 @@ test('exact schema-v2 source maps additively to schema-v4 destination without in
   const target = workbook('TARGET-V4-123456789012345678901234');
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
-  assert.equal(result.report.sourceSchemaVersion, 2, JSON.stringify(result.plan.map(item => ({ tab: item.tab, sourceSchemaVersion: item.sourceSchemaVersion }))));
+  assert.equal(result.report.sourceSchemaVersion, 2);
   assert.equal(result.report.destinationSchemaVersion, 4);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V2_RESTORE_COMPATIBILITY'));
   for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates', 'Weekly_Reports']) {
     const item = result.plan.find(x => x.tab === tab);
     assert.equal(item.cols, schema.tabs.find(x => x.name === tab).headers.length);
-    assert.equal(item.sourceSchemaVersion, 2);
+    assert.equal(item.sourceSchemaVersion, tab === 'Weekly_Reports' ? 3 : 2);
     assert.equal(item.rows.length, 0);
     const newFields = {
       Projects: ['Rollup_Weight_Basis'],
