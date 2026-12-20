@@ -483,3 +483,42 @@ test('exact schema-v4 Weekly Reports map to v5 with blank, unknown provenance fi
   assert.equal(weeklyPlan.rows[0][asOfFieldIndex], '');
   assert.equal(weeklyPlan.rows[0][schema.tabs.find(x => x.name === 'Weekly_Reports').headers.indexOf('Overall_Actual_Progress')], 48);
 });
+
+
+test('restore preflight validates classified snapshot provenance and leaves blank legacy provenance unknown', () => {
+  const source = workbook('SOURCE-SNAPSHOT-V5-1234567890123456789');
+  const target = workbook('TARGET-SNAPSHOT-V5-1234567890123456789');
+  const projects = source.sheets.find(x => x.state.name === 'Projects');
+  const projectValues = Array(projects.state.headers.length).fill('');
+  projectValues[0] = 'PRJ-SNAPSHOT';
+  projects.state.rows = [projectValues];
+  const weekly = source.sheets.find(x => x.state.name === 'Weekly_Reports');
+  const headers = weekly.state.headers;
+  const makeRow = (id, snapshotSource, snapshotAsOf) => {
+    const values = Array(headers.length).fill('');
+    const set = (field, value) => { values[headers.indexOf(field)] = value; };
+    set('Report_ID', id);
+    set('Project_ID', 'PRJ-SNAPSHOT');
+    set('Reporting_Week', '2026-W51');
+    set('Reporting_Period', '2026-12-14 to 2026-12-20');
+    set('Overall_Planned_Progress', 50);
+    set('Overall_Actual_Progress', 40);
+    set('Snapshot_Source', snapshotSource);
+    set('Snapshot_As_Of', snapshotAsOf);
+    return values;
+  };
+  weekly.state.rows = [
+    makeRow('WKR-SYS', 'SYSTEM_WBS', '2026-12-20T08:30:00+08:00'),
+    makeRow('WKR-USER', 'USER_ATTESTED', '2026-12-20T00:30:00Z'),
+    makeRow('WKR-LEGACY', '', ''),
+    makeRow('WKR-BAD-SOURCE', 'MANUAL', '2026-12-20T08:30:00+08:00'),
+    makeRow('WKR-MISSING-TIME', 'USER_ATTESTED', ''),
+    makeRow('WKR-BAD-TIME', 'SYSTEM_WBS', '20 December 2026')
+  ];
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, false);
+  assert.ok(result.report.issues.some(x => x.code === 'INVALID_WEEKLY_SNAPSHOT_SOURCE' && x.row === 5));
+  assert.ok(result.report.issues.some(x => x.code === 'MISSING_WEEKLY_SNAPSHOT_TIMESTAMP' && x.row === 6));
+  assert.ok(result.report.issues.some(x => x.code === 'INVALID_WEEKLY_SNAPSHOT_TIMESTAMP' && x.row === 7));
+  assert.equal(result.report.issues.some(x => x.row === 4 && /SNAPSHOT/.test(x.code)), false);
+});
