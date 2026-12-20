@@ -11,6 +11,7 @@ on:
       - "Security.gs"
       - "index.html"
       - "tests/api_dispatch_contract.test.js"
+      - "tests/wp_si07_frontend_api_alignment.test.js"
       - ".github/workflows/api-dispatch-contract.yml"
   workflow_dispatch:
 
@@ -31,4 +32,4 @@ jobs:
         with:
           node-version: "20"
       - name: Run dashboard API dispatcher contract tests
-        run: node --test tests/api_dispatch_contract.test.js
+        run: node --test tests/api_dispatch_contract.test.js tests/wp_si07_frontend_api_alignment.test.js
