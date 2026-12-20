@@ -745,3 +745,7 @@ Schema version 7 contains **30 application-owned tabs / 462 ordered headers**. I
 - Database Schema, Composite Permission, WP-SI03, API Dispatcher and related source/mock suites also passed on the documented checkpoints.
 
 **Exit status:** WP-SI07 remains **IN PROGRESS**. These are Node.js source/mock results, not Apps Script runtime or operational acceptance. No live Sheets/Drive migration, live multi-user concurrency, browser acceptance, identity/role rehearsal, trigger/email execution, deployment or merge was performed. WP-SI08 remains **DEFERRED / NOT STARTED**.
+
+### Explicit live-database migration safeguard — 2026-12-20
+
+A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
