@@ -366,3 +366,12 @@ These corrections preserve stored raw values and change only read/report project
 - Source commit: `c8bbde48868b67e7ae2844277704b2a5aadfc59d`; UI commit: `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b`; regression commit: `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
 - Verification is dependency-free Node source/mock regression only. No Apps Script runtime, browser, live Sheet, identity/role, deployment or production acceptance was performed.
 - **Disposition:** G01–G03 corrected at source level and CI-verified. G04–G10 and G12–G17 remain open; WP-SI03 remains In Progress and WP-SI04 remains blocked.
+
+
+## 8.17 Calendar and consumer-purpose schedule rules — G04–G06 (2026-12-20)
+
+- **G04 — resolved by clarification:** current schedule duration is inclusive calendar-day count (finish minus start plus one); schedule variance is signed calendar-day displacement (comparison finish minus baseline finish). They answer different questions and need not use identical arithmetic. Existing behavior is retained; user-facing duration labels must identify calendar days.
+- **G05 — resolved by scope clarification:** no project-specific work calendar, holiday table, or working-time profile exists, and the schedule writers use calendar-day duration. The optional weekday helper does not make the product holiday-aware. Do not claim working-day scheduling until a separately approved project-calendar model exists.
+- **G06 — resolved by consumer-purpose clarification:** Gantt uses Actual → Forecast → Baseline for Task timeline placement (Actual → Baseline for Module/Activity); Schedule Risk emits Forecast Finish when present or a separately labeled Baseline Finish event when no forecast exists, suppressing completed/actual-finished items. These are purpose-specific read rules and must not write baseline fallback into forecast fields.
+- These are source/documentation dispositions; no schedule calculation, schema, stored row, risk threshold or date value was changed.
+- G01–G06 are now corrected/resolved at source or rule-contract level. G07–G10 and G12–G17 remain open. WP-SI03 remains In Progress.
