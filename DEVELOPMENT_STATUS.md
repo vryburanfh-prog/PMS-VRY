@@ -3823,3 +3823,25 @@ Workstream A inspected schema-v5 financial/procurement contracts, adapters, CRUD
 **Next:** Workstream B — programme-owner policy design for cost-account/WBS ownership, budget authority/reconciliation, currency, commitment vs actual/invoice/payment/forecast, time-phased PMB, status date/period close, EV earning rules and financial baseline governance.
 
 No application code, schema, financial/procurement rows, live workbook, deployment or merge was changed by Workstream A. No CI run is claimed for this documentation-only audit. Operational validation limitations remain unchanged.
+
+
+## 2026-12-20 — WP-SI07 Frontend–API–Process Flow Alignment Audit kickoff
+
+**Status:** IN PROGRESS — source inventory and critical-path contract trace recorded.  
+**Owner decision:** Execute the Frontend–API–Process Flow Alignment Audit first as WP-SI07; defer the original WP-SI07 scope unchanged to WP-SI08. This supersedes earlier six-package/no-WP-SI07 wording.  
+**Branch / PR:** pms-modernization/workspace-actions-and-compact-forms / PR #109 (Draft / Open / Unmerged).  
+**Audit artifact:** WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.  
+**Source baseline:** ebb092de9b8c2072eacdb6360b1acc110e2024b3.
+
+Source inventory found 69 distinct private API methods referenced by index.html; all have matching backend definitions and are in the dispatcher allowlist. Two additional allowlisted endpoints are not referenced in the current dashboard: apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. These are not treated as defects without a lifecycle decision.
+
+Five source-level findings were recorded:
+- SI07-F01 High — cancelling the Progress Log approval confirmation still calls the review API with Approved and applyToSchedule=false.
+- SI07-F02 Medium — Finance/Procurement saves do not validate a supplied optional Main_WBS_ID against the same Project; current schema-v5 fail-closed compatibility reduces present write exposure.
+- SI07-F03 Medium — Finance/Procurement amounts are displayed without an explicit Project Currency label.
+- SI07-F04 Medium — Gantt measured-progress API path reads ctx.role before const ctx initialization; normal dashboard Gantt UI currently suppresses the triggering field.
+- SI07-F05 Low — several mutation forms do not require a positive success:true response and returned identity before resetting the form.
+
+The audit re-confirms the combined Finance/Procurement view-permission limitation already recorded in WP-FIN01; it is cross-referenced, not duplicated. The schema-v5 compatibility gate remains fail-closed. Existing user-admin source path now hides Reset Password when Has_Password_Login is false and validates returned status identity; live deployed behavior remains unverified.
+
+No application code, test behavior, schema, database, permissions, or live Google services were changed. No CI run is claimed for this documentation-only checkpoint. WP-SI07 remains open pending completion of the remaining request/response contract reconciliation, owner dispositions and any separately approved bounded remediation. WP-SI08 remains DEFERRED / NOT STARTED; its original scope is not redefined.
