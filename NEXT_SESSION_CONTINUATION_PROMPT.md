@@ -2679,3 +2679,10 @@ Continue remaining nested read/mutation API response crosswalk, exact ordered sc
 F48 removed unused Portfolio KPI values and `moduleVisibility`, plus their unused Permits/Approvals/Team_Workload/Procurement/Financial reads and Phase 10 lock. The API now reads only the source modules used by its current 13 KPI cards and retains composite permission checks for those sources. Dedicated Procurement/Financial modules and Executive Dashboard remain unchanged. Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head push workflows and 4/4 PR workflows successful.
 
 Continue remaining nested read/mutation API response crosswalk, exact ordered schema-v7 field mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## Latest continuation checkpoint — B40 Project Overview response crosswalk complete (2026-12-21)
+
+B40 verified the Project Overview API against its renderer, weighted chart, weekly narrative panel and client report output. All consumed nested fields/record arrays are present; milestones are intentionally summarized as `milestoneSummary`. No application source change. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful.
+
+Continue remaining nested read/mutation API response crosswalk, exact ordered schema-v7 mapping, conditional failure/uncertain outcome checks, and WP-SI07 source exit review. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
