@@ -88,9 +88,10 @@ function workbook(id, opts = {}) {
   };
   const v3Additions = { Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'] };
   const v4Additions = { Weekly_Reports: ['Snapshot_Source', 'Snapshot_As_Of'] };
-  const sheets = tabs.filter(n => n !== opts.omit).map(name => {
+  const v6Additions = { Escalations: ['Scope_Type'], PMO_Snapshots: ['Request_Key'] };
+  const sheets = tabs.filter(n => n !== opts.omit && !(opts.schemaVersion === 6 && n === 'Escalation_Project_Links')).map(name => {
     const currentHeaders = schema.tabs.find(x => x.name === name).headers;
-    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : (opts.schemaVersion === 3 ? (v3Additions[name] || []) : (opts.schemaVersion === 4 ? (v4Additions[name] || []) : []));
+    const additions = opts.schemaVersion === 2 ? (v2Additions[name] || []) : (opts.schemaVersion === 3 ? (v3Additions[name] || []) : (opts.schemaVersion === 4 ? (v4Additions[name] || []) : (opts.schemaVersion === 6 ? (v6Additions[name] || []) : [])));
     const h = additions.length ? currentHeaders.slice(0, currentHeaders.length - additions.length) : currentHeaders;
     const rows = opts.populated ? [[ 'OLD-' + name, ...h.slice(1).map(() => '') ]] : [];
     return sheet(name, h, rows, opts.failTab === name, opts.onMutation);
@@ -147,6 +148,40 @@ test('exact schema-v2 source maps additively to schema-v7 destination without in
     }[tab];
     assert.ok(newFields.length > 0);
   }
+});
+
+test('schema-v6 restore maps escalation scope and snapshot keys, and treats the new link table as empty', () => {
+  const source = workbook('SOURCE-V6-123456789012345678901234', { schemaVersion: 6 });
+  const target = workbook('TARGET-V7-123456789012345678901234');
+  const project = source.sheets.find(x => x.state.name === 'Projects');
+  const projectRow = Array(project.state.headers.length).fill('');
+  projectRow[0] = 'PRJ-V6';
+  project.state.rows = [projectRow];
+  const escalations = source.sheets.find(x => x.state.name === 'Escalations');
+  const escalationRow = Array(escalations.state.headers.length).fill('');
+  escalationRow[0] = 'ESC-V6';
+  escalationRow[1] = 'PORTFOLIO';
+  escalationRow[4] = 'Legacy portfolio escalation';
+  escalations.state.rows = [escalationRow];
+  const snapshots = source.sheets.find(x => x.state.name === 'PMO_Snapshots');
+  const snapshotRow = Array(snapshots.state.headers.length).fill('');
+  snapshotRow[0] = 'SNP-V6';
+  snapshotRow[1] = 'PORTFOLIO';
+  snapshots.state.rows = [snapshotRow];
+
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
+  assert.equal(result.report.sourceSchemaVersion, 6);
+  const escalationPlan = result.plan.find(x => x.tab === 'Escalations');
+  assert.equal(escalationPlan.rows[0][escalationPlan.cols - 1], 'PORTFOLIO');
+  assert.equal(escalationPlan.rows[0][1], '');
+  const snapshotPlan = result.plan.find(x => x.tab === 'PMO_Snapshots');
+  assert.equal(snapshotPlan.rows[0][snapshotPlan.cols - 1], '');
+  const linkPlan = result.plan.find(x => x.tab === 'Escalation_Project_Links');
+  assert.deepEqual(linkPlan.rows, []);
+  assert.equal(linkPlan.sourceSchemaVersion, 6);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V6_RESTORE_COMPATIBILITY'));
+  assert.ok(result.report.warnings.some(x => x.code === 'LEGACY_PORTFOLIO_ESCALATION_UNLINKED'));
 });
 
 test('restore preflight rejects mixed schema-v2 and schema-v4 source tabs', () => {
