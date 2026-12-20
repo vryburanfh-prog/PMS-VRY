@@ -340,3 +340,15 @@ No source/schema change or live migration was performed.
 | SI03-G40 | Project Overview, WBS, Gantt and Client Presentation could expose stored Activity progress rather than the effective quantity/manual/milestone-derived value. | Corrected at source level: shared progress projection supplies effective Activity/Task progress and roll-up weights to these consumers; measured progress is not directly editable in WBS/Gantt quick-edit paths. |
 
 No live migration, baseline capture, spreadsheet restore or Apps Script runtime operation was executed. These findings remain subject to the final single-checkpoint regression and source/consumer exit review.
+
+## 8.15 Final progress-consumer reconciliation — 2026-12-20
+
+| ID | Finding | Disposition |
+|---|---|---|
+| SI03-G41 | Project Overview weekly narrative showed raw stored Module Actual_Progress and calculated Earned_Weight from that raw value even though the API already had the effective Module summary. | Corrected: the API now uses `progressSummary.modules` for narrative Actual_Progress, Planned_Progress and Earned_Weight. |
+| SI03-G42 | Hierarchical WBS print/export used raw `Actual_Progress` for Module, Activity and Task rows even though `apiGetProjectWbsAndSchedule` supplied `Effective_Actual_Progress`. | Corrected: print/export now prefers `Effective_Actual_Progress` and retains raw value only as a compatibility fallback. |
+| SI03-G43 | Custom Client Presentation WBS scope passed raw Module rows, unlike OVERALL/WBS scope which used effective progress projections. | Corrected: a shared effective Module projection now feeds both WBS and CUSTOM scope; tests assert effective Module/Activity/Task data paths. |
+
+These corrections preserve stored raw values and change only read/report projections. No live data was modified.
+
+**Current consumer evidence:** WBS Leaf 98/98, WBS Consumer Parity 108/108, Project Progress/Client Presentation Security 36/36, WP-SI01 Consolidated 238/238, WP-SI02 Source Integrity 129/129, WP-SI03 Progress Measurement 11/11, Database Schema 49/49, Database Import/Restore 17/17, Composite Permission 16/16, Dependency/Archive 9/9 and Weekly Report 7/7 all passed on the source/test checkpoints recorded in ROADMAP.md. WP-SI03 is still In Progress because the schedule-rule items G01–G10 and G12–G17 need final business-rule reconciliation and formal exit review.
