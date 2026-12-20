@@ -36,7 +36,7 @@ function extractFunction(source, name) {
 function loadFunction(name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
-  new vm.Script(extractFunction(code, name) + '\\nglobalThis.result = ' + name + ';').runInContext(sandbox);
+  new vm.Script(extractFunction(code, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
 \ntest('F11: snapshot capture is serialized and delegates to a lock-protected implementation', () => {
