@@ -3651,3 +3651,8 @@ Owner approved review-only status transitions, immutable Approved/Rejected evide
 ## 2026-12-20 — WP-SI05 lifecycle UI and regression confirmation
 
 Progress Log form now removes the approval-status selector and uses read-only authenticated submitter attribution. Lifecycle suite: 8/8 passed in run 50573662748 (job 156051070572; test head c9db8a6fcb7098732f7cfb7c2fc68ffee2a1f320). Nine affected regression workflows passed on source head 7e4816c20615ded9db56b111e58ba45d2bfe0328: 50573650755, 50573650775, 50573650768, 50573650839, 50573650756, 50573650753, 50573650754, 50573650769, 50573650752. The first WBS leaf red run was a stale test expectation and passed after updating the assertion. WP-SI05 remains open; no live-system or production acceptance claimed.
+
+
+## 2026-12-20 — WP-SI05 Weekly Report mutation recovery
+
+F05 implemented at source level. Weekly Report create/update/delete endpoints now share a script lock; create/update and delete distinguish mutation from primary audit stages, re-read persistence after failures, and attempt a best-effort WEEKLY_REPORT_MUTATION_PARTIAL_FAILURE audit event while preserving the original error. Delete invalidates the Weekly_Reports cache. No speculative retry or restore. Dedicated recovery suite passed 6/6 (run 50574126725, job 156052544672, head 0f8c38f01cf3b81d237c25729e482cdf2b34b1e8); Progress Log lifecycle suite passed 8/8 (run 50574126751, job 156052544989). Weekly Report Contract, WP-SI01 and WP-SI02 passed on bef92051941d04b52c0924a0017a965d49ed4b28. F06/F15 attribution, F07 retention, F08/F13 calendar/provenance remain open. Lock covers only these API endpoints; no live/production acceptance claimed.
