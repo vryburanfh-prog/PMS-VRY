@@ -294,6 +294,6 @@ test('F37: Project Overview renders unavailable progress as N/A while preserving
   assert.equal(actual(0), '0.0%');
   assert.equal(actual(12.345), '12.3%');
   const renderer = extractFunction(html, 'renderProjectOverview_');
-  assert.match(renderer, /formatProjectProgress_\(r\.Actual_Progress\)/);
+  assert.match(renderer, /\$\{formatProjectProgress_\(r\.Earned_Weight\)\} \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
   assert.match(renderer, /formatProjectProgress_\(r\.Earned_Weight\) \/ \$\{formatProjectProgress_\(r\.Assigned_Weight\)\}/);
 });
