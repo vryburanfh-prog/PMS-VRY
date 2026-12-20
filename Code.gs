@@ -1597,6 +1597,42 @@ function auditMainWbsSavePartialFailure_(ctx, moduleId, projectId, stage, flags,
 }
 
 
+function validateScheduleDateValue_(value, fieldName) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const timeZone = Session.getScriptTimeZone() || 'UTC';
+  const text = Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())
+    ? Utilities.formatDate(value, timeZone, 'yyyy-MM-dd')
+    : String(value).trim();
+  const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) throw new Error(fieldName + ' must be a valid YYYY-MM-DD calendar date.');
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const epoch = Date.UTC(year, month - 1, day);
+  const parsed = new Date(epoch);
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+    throw new Error(fieldName + ' must be a real calendar date.');
+  }
+  return epoch;
+}
+
+
+function validateScheduleDatePair_(startValue, finishValue, startField, finishField) {
+  const startDay = validateScheduleDateValue_(startValue, startField);
+  const finishDay = validateScheduleDateValue_(finishValue, finishField);
+  if (startDay !== null && finishDay !== null && finishDay < startDay) {
+    throw new Error(finishField + ' must be on or after ' + startField + '.');
+  }
+}
+
+
+function validateNonNegativeScheduleDuration_(value, fieldName) {
+  if (value === null || value === undefined || value === '') return;
+  const duration = Number(value);
+  if (!Number.isFinite(duration) || duration < 0) {
+    throw new Error(fieldName + ' must be a finite non-negative number of calendar days.');
+  }
+}
+
+
 function apiSaveMainWbsLocked_(payload) {
   const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
   const isUpdate = Boolean(existing);
@@ -1613,11 +1649,17 @@ function apiSaveMainWbsLocked_(payload) {
     throw new Error('Project ID and Module Name are required for a Module.');
   }
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
+  validateScheduleDatePair_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  validateScheduleDatePair_(payload.Actual_Start_Date, payload.Actual_Finish_Date, 'Actual_Start_Date', 'Actual_Finish_Date');
+  validateNonNegativeScheduleDuration_(payload.Baseline_Duration, 'Baseline_Duration');
+  validateNonNegativeScheduleDuration_(payload.Actual_Duration, 'Actual_Duration');
+  const hasBaselineDuration = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined && payload.Baseline_Duration !== null;
+  const hasActualDuration = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined && payload.Actual_Duration !== null;
+  const baseDur = hasBaselineDuration
     ? Number(payload.Baseline_Duration)
     : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
 
-  const actDur = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined
+  const actDur = hasActualDuration
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
@@ -2022,11 +2064,17 @@ function apiSaveSubWbsLocked_(payload) {
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
   if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before saving this Activity.');
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
+  validateScheduleDatePair_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  validateScheduleDatePair_(payload.Actual_Start_Date, payload.Actual_Finish_Date, 'Actual_Start_Date', 'Actual_Finish_Date');
+  validateNonNegativeScheduleDuration_(payload.Baseline_Duration, 'Baseline_Duration');
+  validateNonNegativeScheduleDuration_(payload.Actual_Duration, 'Actual_Duration');
+  const hasBaselineDuration = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined && payload.Baseline_Duration !== null;
+  const hasActualDuration = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined && payload.Actual_Duration !== null;
+  const baseDur = hasBaselineDuration
     ? Number(payload.Baseline_Duration)
     : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
 
-  const actDur = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined
+  const actDur = hasActualDuration
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
@@ -2436,7 +2484,12 @@ function apiSaveActivityLocked_(payload) {
     if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('A Task cannot be its own predecessor.');
   }
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
+  validateScheduleDatePair_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  validateScheduleDatePair_(payload.Forecast_Start_Date, payload.Forecast_Finish_Date, 'Forecast_Start_Date', 'Forecast_Finish_Date');
+  validateScheduleDatePair_(payload.Actual_Start_Date, payload.Actual_Finish_Date, 'Actual_Start_Date', 'Actual_Finish_Date');
+  validateNonNegativeScheduleDuration_(payload.Baseline_Duration, 'Baseline_Duration');
+  const hasBaselineDuration = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined && payload.Baseline_Duration !== null;
+  const baseDur = hasBaselineDuration
     ? Number(payload.Baseline_Duration)
     : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
 
@@ -3482,6 +3535,9 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const aStart = input.Actual_Start_Date !== undefined ? input.Actual_Start_Date : existing.Actual_Start_Date;
   const aEnd = input.Actual_Finish_Date !== undefined ? input.Actual_Finish_Date : existing.Actual_Finish_Date;
 
+  validateScheduleDatePair_(bStart, bEnd, 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  validateScheduleDatePair_(fStart, fEnd, 'Forecast_Start_Date', 'Forecast_Finish_Date');
+  validateScheduleDatePair_(aStart, aEnd, 'Actual_Start_Date', 'Actual_Finish_Date');
   const baseDur = calculateDurationDays_(bStart, bEnd, false);
   const refFinish = aEnd || fEnd || '';
   const varianceDays = calculateScheduleVarianceDays_(bEnd, refFinish);
