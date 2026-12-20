@@ -2959,3 +2959,10 @@ Next: continue nested response and process-flow crosswalk for remaining API fami
 F45 and F46 are CLOSED at source level. Project Overview and Gantt now preserve unavailable progress/earned-weight values as null and render N/A rather than converting them to zero. Numeric zero remains distinct. Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API 84/84, Project Progress Integrity 37/37, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182; all 12/12 exact-head push workflows succeeded. Four associated PR workflows also succeeded on the preceding test commit. No backend calculation/schema/permission changes.
 
 Continue remaining nested API response/mutation contracts and ordered schema-v7 mapping. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F47 completion — 2026-12-21
+
+F47 is CLOSED at source level. Progress Log Task selection no longer prefills unavailable current progress as zero; it clears the field for unavailable/Quantity-based values, preserves genuine zero, clears stale values on Task change, and warns the user not to assume 0%. Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182, Project Progress Integrity 37/37, Database Import Preflight 24/24; all 12/12 exact-head push workflows succeeded. Four associated PR workflows passed on the preceding test commit.
+
+F45–F47 source-level completion; continue remaining API nested response/mutation contracts and ordered schema-v7 mapping. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
