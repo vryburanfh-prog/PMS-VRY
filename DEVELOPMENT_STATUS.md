@@ -3706,3 +3706,8 @@ Owner approved ISO 8601 week identity (`YYYY-Www`) and Monday–Sunday inclusive
 ISO 8601 Weekly Report policy is implemented at save and restore-preflight boundaries. Canonical ISO week/date pairs are strictly validated; historical non-ISO labels remain importable with a legacy warning and are not rewritten. The Weekly Report form now shows the ISO week and Monday–Sunday format. Duplicate Project/Module/Week blocking remains undecided and was not introduced.
 
 Exact zero-cost regression evidence: Weekly Report Contract **15/15** (50577815423); Weekly Report Mutation Recovery **11/11** (50577815241); Progress Log Lifecycle **8/8** (50577815242); Database Import Preflight **20/20** (50577750105); WP-SI02 **164/164** (50577750109); WP-SI01 **281/281** (50577750176). The import/consolidated tests ran at c76b67b; the final form/contract suite ran at 44e899e. Operational Apps Script/browser/live-data acceptance remains excluded.
+
+
+## 2026-12-20 — Weekly Report snapshot provenance (schema v5)
+
+Owner approved and source implementation added two Weekly_Reports fields: `Snapshot_Source` and `Snapshot_As_Of`. New reports default to server-calculated WBS values (`SYSTEM_WBS`); manually attested values require explicit `USER_ATTESTED`. Server-generated timestamps identify snapshot time. Client-supplied percentages are ignored for system snapshots. Legacy reports remain unclassified and their values/timestamps are not inferred. Restore preflight supports schema v4 to v5 by appending blank provenance fields, retaining schema v2/v3 compatibility. Manifest count: 28 tabs / 435 headers. CI for the current implementation is pending; no live Sheet migration, deployment or merge.
