@@ -19,15 +19,13 @@
 
 ## Current session
 
-- Session date: 2026-12-19.
-- Session scope: WBS-LEAF-05 automatic weighting methods, fallback semantics, and manual nested/direct Task weighted roll-up coverage; 89-test regression suite.
-- Mandatory pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
-- Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
-- WP-UX06 source reviewed: `index.html` blob `f585b77dd7c0427f2f0703bb0ac506d04d0db9d4`.
-- Bounded source inventory: 3 external script references, 8 event-listener registrations, 1 visibility-aware interval, 4 timeouts, 136 `innerHTML` assignments, 652 document selector calls, and 255 function declarations. These are static source indicators, not performance measurements.
-- No additional WP-UX06 source change was justified. Existing 22 optimization/review increments and their deterministic parity records were reconciled; historical fixtures were not rerun because no repository test harness/fixture files are present.
-- No deployment, merge, paid service, live spreadsheet operation, or production change.
-
+- Session date: 2026-12-20.
+- Session scope: WP-SI03 final progress-consumer reconciliation, regression recovery and source-level exit readiness.
+- Approved seven-field progress measurement implementation is complete at source level; schema v3 is 28 application-owned tabs / 428 ordered fields.
+- Final consumers SI03-G41–G43 corrected: Overview weekly narrative, hierarchical WBS print/export, and custom Client Presentation WBS scope.
+- Latest source tests are green: WP-SI01 238/238; WP-SI02 129/129; WP-SI03 measurement 11/11; WBS Leaf 98/98; WBS Consumer Parity 108/108; DB Schema 49/49; DB Import/Restore 17/17; Project Progress/Presentation 36/36; Composite Permission 16/16; Dependency/Archive 9/9; Weekly Report 7/7.
+- Current pre-handoff branch HEAD: dbae427eee4c9736476de0edfbc786a7bf49acac; same sole development branch. No live Sheet/Drive, runtime/browser/identity acceptance, merge, deployment, paid service or destructive test.
+- WP-SI03 remains In Progress. Continue G01–G10 and G12–G17 schedule-rule reconciliation; do not start WP-SI04.
 ## Work completed this session
 
 1. Audited all fixed overlay patterns in `index.html`. The 15 named static/dynamic overlays and the generated project-form modal family are represented in the shared keyboard handler; no additional fixed modal family was found.
