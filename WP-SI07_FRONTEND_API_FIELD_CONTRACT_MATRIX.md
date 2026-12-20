@@ -174,3 +174,59 @@ This is a source-level working contract, not live acceptance. Requiredness is st
 - Retain `apiSaveProjectWbsDepth(projectId, depth)` as a guarded fixed-depth compatibility endpoint returning `depth: 2, fixed: true`; do not reintroduce configurable depth in the active UI.
 - Retention is a recommendation, not an owner-approved deprecation decision.
 - Apps Script runtime, browser accessibility/responsiveness, live Sheets, actual identity/role enforcement, concurrent multi-user behavior, Drive backup/restore, email delivery, triggers, export/print rendering and operator acceptance remain unverified.
+
+## 6. Exact Project Controls registry contracts
+
+All registry payloads are allowlisted against the ordered header contract for their schema tab. The API generates the record ID and Project ID; those two values are not caller-authoritative. Existing fields omitted from an update are preserved. The server-enforced required fields and dynamic registry source tabs are:
+
+| UI registry key | Schema tab | Generated ID | Explicitly required fields |
+|---|---|---|---|
+| Milestones | `Milestones` | `Milestone_ID` | `Milestone_Name` |
+| Deliverables | `Deliverables` | `Deliverable_ID` | `Deliverable_Description` |
+| Permits | `Permits` | `Permit_ID` | `Permit_Name`, `Government_Agency` |
+| Risks | `Risks` | `Risk_ID` | `Risk_Description`, `Probability`, `Impact_Level` |
+| Issues | `Issues` | `Issue_ID` | `Issue_Subject` |
+| Repository | `Repository_Links` | `Repository_ID` | `Repository_Name`, `Repository_URL` |
+| Approvals | `Approvals` | `Approval_ID` | `Approval_Description` |
+
+Additional enforced value contracts:
+
+- Enumerated fields: `Milestone_Status` = Pending / In Progress / Completed / Delayed / Missed; `Approval_Status` = Not Submitted / Under Internal Review / Submitted to Client / Approved / Approved with Comments / Rejected / Pending Submission / Submitted / Under Review / Approved with Conditions; `General_Status` = Not Started / In Progress / Submitted / Approved / Delayed / Closed; `Permit_Status` = Not Started / Preparing Docs / Submitted / Under Review / Approved / Issued / Expired / Rejected; `Current_Status` = Open / Mitigating / Monitoring / Escalated / Closed; `Issue_Status` = Open / In Progress / Escalated / Resolved / Closed; `Priority` = Low / Medium / High / Critical.
+- Repository metadata: `Cloud_Storage_Provider` = Google Drive / SharePoint / OneDrive / Dropbox / Box / Other; `Access_Classification` = Internal Team / Client Shared / Confidential / Restricted / Public / Reference.
+- Approval category: Design / Technical; Budget / Change Order; Schedule Baseline; Procurement / Award; Contractual; Other.
+- Risk probability and impact are integers 1–5 when supplied. Risk rating is calculated server-side from these values; the client must not authoritatively set `Risk_Rating`.
+- Date fields, when supplied, must be real calendar dates in `YYYY-MM-DD`: Baseline_Date, Forecast_Date, Actual_Date, Internal_Submission_Date, Client_Submission_Date, Actual_Submission_Date, Submission_Date, Expected_Approval_Date, Actual_Approval_Date, Validity_Start_Date, Expiration_Date, Target_Resolution_Date, Due_Date, Resolution_Date and Required_Approval_Date.
+- Repository URLs must be valid HTTP or HTTPS URLs.
+- WBS references must be active and belong to the same Project; Activity reference requires its parent Module; selected Activity must belong to that Module.
+
+## 7. Exact Progress Log and Weekly Report contracts
+
+### Progress Logs
+
+Server-created record fields are: `Log_ID`, `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, `Log_Date`, `Quantity_Accomplished`, `Reported_Progress_Pct`, `Submitted_By`, `Submitted_By_Email`, `Approval_Status`, `Approved_By`, `Notes`, `Evidence_Reference`.
+
+- Required scope: Project ID; at least a valid execution target consistent with the active hierarchy and measurement method.
+- `Log_Date` defaults to the current script-timezone date when omitted.
+- Quantity method requires a finite nonnegative cumulative `Quantity_Accomplished`, validated against the target's quantity baseline.
+- Manual percentage and milestone methods require an explicit numeric `Reported_Progress_Pct` and supporting evidence (Evidence_Reference or Notes); method-specific validation applies.
+- Task selection must match its actual Module/Activity parent; Activity-only logs are accepted only when that Activity has no active Tasks.
+- A correction is a new log referencing `Correction_Of_Log_ID`, only for an Approved/Rejected original, with the same execution scope. Approved/Rejected logs are immutable.
+- All new submissions are saved as `Submitted`; review and schedule application are separate permission-checked actions.
+
+### Weekly Reports
+
+Required: `Reporting_Week` and `Reporting_Period`; period consistency is validated. `Report_ID` identifies an update. Optional/source fields include `Main_WBS_ID`, `Ongoing_Activities`, `Accomplishments`, `Pending_Activities`, `Issues_Encountered`, `Mitigation_Measures`, `Next_Steps`, `Responsible_Team_Lead`, `Snapshot_Source`, `Overall_Planned_Progress`, `Overall_Actual_Progress`, `Project_Status`, `Management_Attention_Required` and `Remarks`.
+
+- Snapshot source is normalized; system-WBS snapshots derive progress from the authoritative WBS projection, while user-attested snapshots require finite 0–100 planned and actual percentages.
+- A correction report may reference only a previously Voided report in the same Project and cannot self-reference.
+- Submitted/Approved/Voided lifecycle rules prevent editing finalized reports; Approved reports require a correction, Voided reports remain historical, and only Draft reports may be permanently deleted.
+
+## 8. Exact digest trigger and presentation option contracts
+
+### Scheduled digest trigger configuration
+
+Payload keys: `enabled` (boolean), `frequency` (`DAILY` or fallback `WEEKLY`), `hourOfDay` (integer 0–23, default 8), `recipients` (comma/semicolon/whitespace-separated email list, maximum 50 valid addresses), and `projectId` (optional explicit Project scope). Enabling requires at least one valid recipient. Only Administrators may configure scheduled triggers. Replacement trigger is created and its UID verified before config commit and stale-trigger cleanup; audit failure is surfaced as a saved-but-audit-failed state.
+
+### Client presentation configuration
+
+Payload keys: `projectId` (required), `focusScope` (OVERALL / WBS / PERMITTING / MILESTONES_DELIVERABLES / CUSTOM), `wbsIds` (array capped at 200, each ID must belong to the Project), `customModules` (WBS / PERMITS / MILESTONES / DELIVERABLES / RISKS), `audienceTone` (default Executive Steering Committee), `customPrompt` (maximum 4,000 characters) and `deckTitle` (maximum 200 characters). Server requires privileged management role, Project edit, Client Presentation Export permission, and view permissions for every source module required by the selected focus scope. Issues are included with the Risks source module. Unknown custom modules are filtered, not treated as new data sources.
