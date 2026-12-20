@@ -584,3 +584,43 @@ The current B11 request/response crosswalk was rechecked against the exact UI an
 | SI07-F16 | UI collects every checked WBS ID; server silently applies .slice(0, 200). | A deck can be published successfully with only the first 200 selected WBS records, without informing the user. | Enforce 200 in UI and reject >200 server-side; test 200/201 boundary and exact fact-packet scope. |
 
 These findings do not invalidate the B11 field inventory; they identify edge cases in state reporting, default normalization and selection completeness. No source or test changes are authorized by this audit entry alone. F14–F16 await owner disposition. Browser/runtime/trigger/email/AI/Drive acceptance remains reserved for the final operational stage.
+## 26. B13 — API inventory, response-key index and failure-callback sweep (2026-12-20)
+
+### API method and allowlist parity
+
+- Current dashboard scan: **75 direct private API invocation expressions**, covering **71 distinct private API methods**.
+- All 71 methods have server definitions across Code.gs, DigestDispatchLedger.gs and Security.gs and all 71 are in PMS_API_ALLOWLIST_.
+- Three additional allowlist entries are not called through the dashboard method syntax: apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth (owner-approved dormant compatibility endpoints), plus apiLoginWithGoogleCredential (separate Google credential login route).
+
+### Additional top-level read-response keys transcribed
+
+| API | Top-level response keys observed in current source |
+|---|---|
+| apiGetBootstrapData | success, context, scope, settings, users |
+| apiGetSessionContext | success, context OR success, error (failure branch) |
+| apiGetProjectReferenceNames | project, mainWbs, subWbs, activities, employees |
+| apiGetProjectEmployeeDirectory | success, employees |
+| apiGetProjectModuleReportData | success, project, module, generatedAt, currentProgress, records |
+| apiGetSystemReadinessStatus | success, spreadsheetName, spreadsheetId, userEmail, role, isGlobalViewer, assignedProjectsCount, totalSheetsInWorkbook, activeProjectTriggers, missingCriticalTabs, tabChecks |
+| apiGetProjectControlRegistry | success, registryKey, idCol, records, mainWbs, subWbs, permissions |
+| apiGetTeamWorkloadData | success, projectId, assignments, resourceRollup, mainWbs, subWbs, permissions |
+| apiGetProcurementFinancialData | success, projectId, procurementItems, financialItems, mainWbs, summary, schemaCompatibility, schemaDiagnostics, permissions |
+| apiExportPhase10ReconciliationReport | success, projectId, rowCount, truncated, maxExamplesPerIssueType, includesCellValues, csvContent |
+| apiGetProgressAndWeeklyReports | success, project, logs, weeklyReports, mainWbs, subWbs, activities, allActivities, wbsHierarchyDepth, permissions |
+| apiGetEscalationsData | success, escalations, candidates, counts |
+| apiGetSnapshotsAndTemplatesData | success, activeProjectId, current, snapshots |
+| apiGetPmoDigestDispatchLedger | success, records, ledgerInitialized (records may be empty when the ledger tab is absent) |
+| apiReconcilePmoDigestDispatch | success, status, dispatchId |
+| apiCreateDatabaseBackupCopy | success, id, name, url |
+| apiCreateDatabaseTemplateCopy | success, id, name, url, schemaVersion, tabCount, headerCount |
+| apiMigrateDatabaseSchemaV7 | success, status, schemaVersion, operationId, migratedTabs; successful migration also returns backupId and backupUrl |
+| apiRestoreDatabaseFromGoogleSheet | success, operationId, restoredTabCount, schemaTabCount, headerCount, updated, backupUrl, backupId, preservedWorkbookOnlyTabs; handled partial outcome returns success:false, uncertain, operationId, backup and attempted/completed-tab details |
+| apiStartFreshDatabase | success, operationId, backupName, backupUrl, clearedTabs, optionalTabsNotPresent, rowsCleared, preserved, publicPresentationTokensRevoked |
+
+This is a top-level response-key index only. Nested row/record properties, all conditional variants, and every mutation method's returned identity/lifecycle shape still require the complete per-method crosswalk. The dispatcher does not define a universal JSON error envelope: server exceptions use the Apps Script failure callback.
+
+### Frontend failure-callback sweep and new finding
+
+The current UI callsite sweep found one direct API call without a failure callback: refreshUsersList() calls apiGetBootstrapData() with a success handler only. It is called after user-status mutation confirmation; if the refresh fails, the old list remains without a visible refresh-failure state. This is recorded as SI07-F17 in the alignment audit. Other examined direct callsites had explicit failure callbacks or shared request wrappers; the Gantt conditional calls and nested restore flow were checked as shared/nested chains, not misclassified as missing handlers.
+
+**Required disposition:** Add a failure callback to refreshUsersList() that clearly distinguishes the confirmed status mutation from the failed list refresh; add a focused UI regression. F17 awaits owner disposition. No source/test change was made by this review.
