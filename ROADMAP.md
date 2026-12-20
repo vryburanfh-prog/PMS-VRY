@@ -1935,3 +1935,8 @@ Owner-approved Progress Log controls F02–F04 are implemented at source level: 
 ## WP-SI05 regression confirmation — 2026-12-20
 
 Progress Log lifecycle controls F02–F04 are implemented, UI hardened against status/submitter overrides, and focused tests pass 8/8. Nine affected regression workflows passed on source head 7e4816c. Proceed to F05 Weekly Report partial-failure recovery and F06/F15 submission provenance, then resolve F07/F08/F13 policy items. WP-SI05 remains open. Same branch/PR #109; no merge, deployment, schema migration or live validation.
+
+
+## WP-SI05 Weekly Report recovery checkpoint — 2026-12-20
+
+F05 source remediation complete: API-level script lock across create/update/delete, persisted-state reread and best-effort partial-failure audit, cache invalidation after delete, no speculative retry/restore. Recovery regression 6/6 passed (run 50574126725); Progress Log lifecycle 8/8 passed (run 50574126751). Next fixed priorities: F06/F15 original Weekly Report attribution and update chronology; F07 retention/delete policy; F08/F13 reporting calendar, snapshot provenance and deterministic duplicate selection. WP-SI05 remains open; same branch/PR #109, no schema migration, live operation, deployment or merge.
