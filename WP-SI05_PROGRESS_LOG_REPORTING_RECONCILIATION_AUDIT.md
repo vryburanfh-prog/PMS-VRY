@@ -520,3 +520,18 @@ The Weekly Report Contract Regression ran on the combined implementation/test br
 The same push-triggered regression batch completed successfully for the affected/existing workflows, including Weekly Report Mutation Recovery (**run 50574651948**), WP-SI01 Consolidated (**50574651953**), WBS Consumer Parity (**50574651978**), WP-SI02 Source Integrity (**50574651926**), WP-SI03 Progress Measurement (**50574651932**), Database Schema (**50574651936**), Database Import (**50574652158**), Dependency/Archive Recovery (**50574652128**), WBS Leaf (**50574652023**), Composite Permission (**50574651927**), Progress Log Lifecycle (**50574651935**) and Project Progress/Client Presentation Security (**50574651987**). All 13 reported workflow runs completed successfully.
 
 The CI checkout included the Code.gs implementation and new regression tests. Subsequent commits `744c8436cef061ea077c3f792548999ead97bf0f`, `6db733a4c55929e673d88ab30d153e3e6f43218b` and `6f2d68cadb9135e5be771dee91d791f99e838817` are documentation/comment-only follow-ups. These checks are Node source/mock regressions, not Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
+
+
+## 2026-12-20 — SI05-F08 / F13 ISO 8601 calendar decision and implementation
+
+**Owner decision:** Adopt ISO 8601 week identity for new Weekly Report submissions: `YYYY-Www`, with a Monday–Sunday inclusive reporting period. The period must be expressed as `YYYY-MM-DD to YYYY-MM-DD` and must exactly match the named ISO week, including ISO week-year boundary handling.
+
+**Implemented on the existing branch:**
+- Added a shared server-side validator for canonical ISO week identifiers and exact Monday–Sunday periods.
+- Weekly Report create/update rejects malformed week labels, invalid calendar dates, non-Monday starts, non-Sunday ends, seven-day mismatches, and period/week-year mismatches before persistence.
+- Added focused regression cases for valid year-boundary weeks, invalid week numbers, malformed labels, invalid dates and mismatched ranges.
+- Existing historical rows are not rewritten. The Project Overview's legacy read path remains available for historical records; new saves use the strict contract.
+
+**Not decided by this approval:** Whether duplicate Project + Module + ISO Week submissions should be blocked or handled through an explicit revision workflow. No new duplicate hard-block was introduced. Existing deterministic latest-report selection remains in place.
+
+**Compatibility boundary:** This change is currently enforced at the Weekly Report API save boundary. Restore/import preflight and Apps Script runtime/browser acceptance still require separate verification before calling the calendar control fully operational. No live Sheet data was changed.
