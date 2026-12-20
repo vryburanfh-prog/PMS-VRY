@@ -1351,3 +1351,32 @@ The ledger's persisted record is built from the fixed 19-field ordered contract.
 Add `Baseline_Start_Date` and `Baseline_Finish_Date` to the Activity spec's existing fallback lists, preserving legacy aliases and using `Actual_Finish_Date` as the final actual-date fallback. Keep the scope limited to the Activity source mapping; do not add new work-item types, alter schema, change risk thresholds, or change the UI feature set. Add a deterministic source/helper regression proving baseline-only Activity rows produce the expected date window and overdue/due-soon classification, while actual dates remain fallback values.
 
 **Owner decision required:** approve or narrow this source correction before implementation. No source, schema, live data, permission, or operational behavior has been changed for F36. Continue other API crosswalk work only after recording this disposition; WP-SI07 remains ACTIVE.
+
+
+## SI07-F36 — IMPLEMENTED AND VERIFIED (2026-12-21)
+
+**Disposition: CLOSED — bounded source correction and regression completed.** This supersedes the prior pending-owner-disposition note for F36.
+
+### Source correction
+
+In `Code.gs`, `apiGetCrossModuleWorkData` Activity mapping now uses:
+
+- Start fallback order: `Baseline_Start_Date`, then `Planned_Start_Date`, `Start_Date`, and `Actual_Start_Date`.
+- Finish fallback order: `Baseline_Finish_Date`, then the retained legacy aliases `Planned_Finish_Date`, `Target_End_Date`, `End_Date`, `Finish_Date`, `Due_Date`, and finally `Actual_Finish_Date`.
+
+The canonical schema-v7 baseline fields are therefore honored while existing compatibility candidates remain available. Actual finish is a final fallback only when no planned/baseline finish candidate is populated. No schema, risk threshold, permissions, work-item types, UI feature or live data changed.
+
+### Regression and CI evidence
+
+Added two F36 tests to `tests/wp_si07_frontend_api_alignment.test.js`:
+
+1. Deterministic end-to-end API-function fixture verifies baseline-only Activity dates produce the expected date window and overdue/due-soon classifications; also verifies Actual_Finish_Date fallback.
+2. Source contract assertion verifies canonical field priority and preservation of legacy aliases.
+
+The first CI attempt exposed a test-fixture-only over-escaped date regex; the test failed as expected and the fixture was corrected. The application source mapping was not implicated. Final exact-head API Dispatcher Contract Regression: **69/69 passed, 0 failed**, run **50648060991**.
+
+Final source commit: `1bdd5adb608cfca15a6197b96fcf40089b3180cd`; final test commit: `f8dfacdd2c8a9f4633b27bd87f6591182b2f77da`; latest exact-head source/comment commit: `582b35710695dee46e73d3e8b5beea6ed3943605`.
+
+All **15/15** push workflows on latest source head completed successfully (including API Dispatcher Contract, Database Schema, WP-SI01, WP-SI02, WP-SI03, WBS consumer/leaf, permission, mutation recovery, progress log lifecycle and weekly report regressions). All **4/4** associated PR workflows completed successfully. No failing or pending workflows remained in these exact-head sets.
+
+**Boundary:** source-level regression only. No Apps Script deployment/runtime, browser acceptance, live Google Sheets/Drive, user identity or operational acceptance was performed. WP-SI07 remains ACTIVE; F36 is one closed finding, not package closure.
