@@ -61,7 +61,7 @@
 | SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | **Resolved by capability boundary:** Schedule_Dependencies supports relationship storage, integrity checks and display, but no dependency-driven date propagation or CPM calculation is established. Task Is_Critical is a manually maintained flag, not a computed critical-path result. Retain the flag for user designation, but do not label the Gantt as a calculated Critical Path or CPM schedule. |
 | SI03-G08 | Schedule Risk date parser used JavaScript Date parsing followed by local-date normalization. | **Corrected at source level:** strict YYYY-MM-DD values are parsed as timezone-neutral calendar dates with UTC day arithmetic; Date/timestamp values are normalized through the configured Apps Script timezone. Invalid calendar dates return unavailable rather than rolling into another month. |
 | SI03-G09 | Task dependency normalization accepted finite decimal lag values, but dependency projection rejected non-integer lag values. | **Precision mismatch corrected at source level:** Task writer, dependency projection and import/restore preflight now require finite safe whole calendar-day values. Negative values remain valid leads; positive values are lags. A business maximum/minimum range has not been approved and remains an open policy decision; no arbitrary limit was invented. |
-| SI03-G10 | Schedule variance returns 0 when either date is missing or invalid. | Distinguish unavailable/invalid from true zero variance in consumers; confirm intended API contract. |
+| SI03-G10 | Schedule variance returned 0 when either date was missing or invalid. | **Corrected at source level:** missing or invalid baseline/comparison dates now return null (unavailable); valid equal dates return numeric zero. Strict date-only calendar validation and UTC-day arithmetic avoid timezone/DST drift. WBS UI displays an em dash for unavailable variance rather than false 0d. |
 
 ## 5. Not yet established
 
@@ -266,3 +266,14 @@ Source trace confirms the consumers serve different purposes:
 - Historical rows are not rewritten. Existing invalid active dependency rows remain visible through the dependency integrity diagnostic and require controlled user reconciliation; no automatic repair was introduced.
 - Regression: WBS Consumer Parity run **50562582461** passed **112/112**; WP-SI01 Consolidated run **50562582492** passed **242/242**; exact tested checkout `377f5fe497ef085ebf3bd265f35776f18f1fa936`.
 - G09 precision and G15 import/restore lag parity are corrected at source level. G09 range policy, G10 and G12–G13, G15 date/duration validation and G16–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 22. Schedule variance availability semantics — G10 (2026-12-20)
+
+- `calculateScheduleVarianceDays_` now returns `null` when either baseline finish or comparison finish is missing, malformed, or not a real calendar date.
+- A valid matching pair returns numeric zero; later/earlier actual-or-forecast finish returns positive/negative signed calendar-day displacement.
+- Date-only strings are validated as calendar dates and compared using UTC day numbers, avoiding timezone and daylight-saving hour-length effects. Date objects are normalized through the configured Apps Script timezone.
+- WBS schedule variance cells now display an em dash when the value is unavailable; a true zero remains `0d`. CSV/export values remain nullable rather than fabricating zero.
+- Regression CI at exact checkout `9970f06d23fdbc5cff195d1eb662b78e1e80eac9`: WBS Consumer Parity **114/114** (run 50562763927); WP-SI01 Consolidated **244/244** (run 50562763930).
+- No schema/header change or live record rewrite. Historical stored zero values cannot be retroactively distinguished from previously missing/invalid date pairs and are not rewritten.
+- G10 is corrected at source level and CI-verified. G09 precision is corrected but its business range remains open. G12–G13, G15 date/duration validation and G16–G17 remain open; WP-SI03 remains In Progress.
