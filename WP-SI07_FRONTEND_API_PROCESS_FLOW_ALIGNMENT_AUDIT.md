@@ -324,3 +324,55 @@ The application/test source checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd 
 The earlier failed Progress Reporting run 50597244308 was caused by an outdated test assertion expecting the superseded Cancel behavior. The assertion was corrected to test the new cancellation gate, and the rerun passed 7/7. No unresolved failure from this remediation increment remains in the relevant suites.
 
 Documentation-only follow-up commits were made after source/test checkpoint 08488de1a961fda108793b5e82a5fcf3f3d545cd; they do not alter the tested application or regression-test sources. The current branch head must still be read from GitHub rather than inferred from this source/test checkpoint.
+
+
+## 2026-12-20 — Additional PMO digest and concurrency contract trace (current HEAD 4b74043e177f474c0c7da56d66a578bc9a34942b)
+
+**Scope:** Read-only source/test inspection of the unified PMO digest preview, manual email dispatch, scheduled trigger dispatch, and existing mutation-lock coverage. No application source, workflow, test, schema, trigger, email or live data was changed.
+
+### SI07-F06 — Manual digest dispatch response contract does not match the frontend success check
+
+**Severity:** Medium — false-negative operator confirmation; can prompt duplicate resend.
+
+- Frontend `index.html`, `sendUnifiedDigestEmail_` (approximately lines 7635–7665), accepts a successful result only when `success === true` and `res.recipients` is a non-empty array.
+- Backend `Code.gs`, `apiDispatchPmoDigestEmail` (approximately lines 7644–7708), returns `success: true`, `status: 'SENT'`, `dispatchId`, `recipientsCount` and `subject`; it does not return a `recipients` array.
+- Therefore, a successful backend dispatch does not satisfy the UI's success predicate. The interface presents an unconfirmed-dispatch warning despite the backend having sent the email and recorded the audit event.
+- The warning tells the operator to check delivery before retrying, which is safer than an unconditional resend but does not resolve the false-negative contract.
+- Existing `tests/pmo_digest_dispatch_integrity.test.js` verifies server-generated content, permission checks, audit failure handling and recipient validation. It explicitly asserts `recipientsCount`, but does not verify that the frontend checks the backend's actual response envelope.
+
+**Required disposition:** Align the UI success predicate with the established backend response (including `status === 'SENT'` and a nonblank `dispatchId`), or approve a deliberate backend response-contract change. Add a frontend/backend contract regression. No change is made pending owner approval.
+
+### SI07-F07 — Digest preview is not the exact content that manual or scheduled dispatch sends
+
+**Severity:** Medium — preview/communication consistency.
+
+- Frontend `openPmoDigestModal` builds the preview using current alert and schedule-risk state values (`maxAllocPct`, `budgetWarnPct`, `lookaheadDays`) and the currently selected project.
+- The preview is placed in an editable textarea. The UI passes the textarea value to `apiDispatchPmoDigestEmail`.
+- The backend intentionally ignores caller-supplied digest text and rebuilds the digest server-side for security. This is the correct trust boundary and must be preserved.
+- However, `apiDispatchPmoDigestEmail` calls `apiBuildUnifiedPmoDigest(pid, {})`, so dispatch uses builder defaults (100% allocation, 85% budget warning and 7-day lookahead) rather than the preview's options. The scheduled runner `runScheduledPmoDigestTrigger_` also builds with `{}`.
+- Consequently, the displayed preview can differ from the actual manual or scheduled email. Editing the preview textarea also does not change the email body; only recipient and subject inputs affect manual dispatch.
+
+**Required disposition:** Decide whether preview options are intended to govern dispatch. If yes, pass a validated, bounded options object to the server and rebuild from those same options immediately before send; continue ignoring client-supplied body text. If not, render the preview using the exact dispatch defaults and make its read-only/generated status explicit. Scheduled-trigger policy must be handled separately and documented. No threshold or trigger behavior is changed pending owner approval.
+
+### SI07-F08 — PMO digest dispatch lacks a source-level serialization/idempotency guard
+
+**Severity:** Medium — duplicate dispatch and uncertain-outcome recovery.
+
+- Manual `apiDispatchPmoDigestEmail` creates a fresh UUID for each request, sends email, then writes the audit event. It does not acquire a script lock or accept/check a stable idempotency key.
+- Scheduled `runScheduledPmoDigestTrigger_` validates the installed trigger UID and rejects stale trigger identities, but it does not serialize concurrent executions or persist a per-run deduplication marker before dispatch. Each invocation generates a fresh dispatch UUID.
+- Both paths correctly distinguish uncertain mail-service outcomes and post-send audit failure; they warn operators not to resend. This is useful recovery messaging but is not duplicate suppression.
+- Existing locks are deliberately scoped to selected workflows (for example User Admin, WBS execution, Weekly Reports and Phase 10). The PMO digest paths are not wrapped by those locks.
+- Existing `tests/pmo_digest_dispatch_integrity.test.js` covers stale trigger identity and send/audit outcomes, but does not simulate overlapping manual requests or duplicate invocations of the same current trigger.
+
+**Required disposition:** Define the desired duplicate-delivery policy before changing behavior. A robust design needs a stable request/run identity and a durable state transition that distinguishes pending, sent and uncertain outcomes; a lock alone cannot prove whether an email was delivered when the mail service outcome is ambiguous. Scheduled and manual dispatch must share or explicitly separate that policy. No email/trigger operation or source change was performed.
+
+### Cross-cutting process-flow observation
+
+The backend's server-generated digest rebuild is a positive security control: browser-supplied body text is not trusted. Preserve this control while resolving F06–F08. The current UI success-envelope mismatch and preview/options mismatch are independent contract issues; do not “fix” them by trusting the textarea body.
+
+### Current disposition and next work
+
+- SI07-F06, F07 and F08 are newly recorded source-level findings; they are **not implemented and are not owner-approved for behavior change**.
+- SI07-F02/F03 remain deferred to WP-FIN01 policy decisions.
+- The next audit pass remains the broader field-level request/response and permission/process reconciliation, including mutation outcomes outside the already audited save forms.
+- WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED**. All live email, installed-trigger execution, Apps Script runtime and real concurrency behavior remain untested and are reserved for the user's final operational acceptance stage.
