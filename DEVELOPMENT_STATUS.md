@@ -21,7 +21,7 @@
 
 - Session date: 2026-12-20.
 - Session scope: WP-SI03 schedule rules G01–G17, Project actual-date reporting, WBS date/duration validation, baseline/policy failure audit and formal source-level exit gate.
-- Active branch: `pms-modernization/workspace-actions-and-compact-forms`. Latest documented branch checkpoint: `968594050e3350423075ff594ae6c06d56d17679`. Protected `main) remains at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; no merge or deployment.
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`. Latest documented branch checkpoint: `d384a940b5b051543789168a2f17a18b8cb9a5c2`. Protected `main` remains at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; no merge or deployment.
 - G01–G03: Task forecast persistence is independent from baseline; Forecast Start is exposed in Task Add/Edit and Gantt Quick Edit; no automatic baseline-to-forecast persistence.
 - G04–G07: calendar-day duration and signed variance semantics documented; no working-day/holiday calendar claim; Gantt and Schedule Risk fallbacks are purpose-specific; dependencies are not CPM and `Is_Critical` remains manual.
 - G08/G14: strict date-only calendar parsing and configured Apps Script timezone alignment for Project Overview, Portfolio and Schedule Risk.
