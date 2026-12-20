@@ -75,6 +75,8 @@ test('F18: Gantt quick update requires exact success, record identity, Project a
   assert.match(html, /returnedRecord\.Sub_WBS_ID : returnedRecord\.Activity_ID/);
   assert.match(html, /returnedRecord\.Project_ID/);
   assert.match(html, /const returnedRollup = isLeafActivity \? \(res && res\.rollupSummary\) : \(res && res\.rollSummary\)/);
+  assert.match(extractFunction(code, 'apiQuickUpdateGanttActivityLocked_'), /rollSummary:\s*rollSummary/);
+  assert.match(extractFunction(code, 'apiUpdateLeafActivityProgress'), /rollupSummary:\s*rollupSummary/);
   assert.match(html, /!returnedRollup/);
 });
 test('F19: WBS archive/delete responses include Project scope and all UI confirmations compare it', () => {
