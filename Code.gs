@@ -10241,6 +10241,7 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
       method: normalizeProgressMethod_(project.Progress_Method),
       rollupWeightBasis: summary.rollupWeightBasis,
       dataQuality: summary.available ? (summary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
+      unavailableReason: summary.available ? '' : String(summary.reason || 'PROJECT_PROGRESS_UNAVAILABLE'),
       source: 'Effective Project WBS leaf projection'
     };
   }
