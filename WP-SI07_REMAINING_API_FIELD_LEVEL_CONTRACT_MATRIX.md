@@ -818,3 +818,13 @@ Regression executes `renderCrossWorkContent_` with an Activity row and verifies 
 **Recommended bounded correction:** change the label to `Activity` and add a regression asserting the API's readiness-tab label matches the canonical hierarchy. No sheet name, API key, or schema header changes are needed.
 
 F30/F31 await owner disposition. No source changes are authorized by this audit entry. B21 covers the listed read-response consumers only; the complete 71-method nested request/response, mutation lifecycle and schema-field crosswalk remains open.
+
+
+## 35. Owner disposition — SI07-F30 / SI07-F31 implemented; package retirement (2026-12-20)
+
+| Finding | Owner disposition | Implemented correction | Regression |
+|---|---|---|---|
+| SI07-F30 | Approved | `editActivity()` now checks `APP_STATE.wbsData.canEditActivities`, matching the WBS API response capability. | WBS Leaf Regression extracts `editActivity`, asserts the correct capability and rejects `canEditTasks`. |
+| SI07-F31 | Approved | System Readiness Activity tab label changed from `Sub-WBS / Tasks` to `Activity`. | WBS Leaf Regression asserts the canonical Activity label and rejects the legacy label. |
+
+WP-SI08 and WP-FIN01 are removed from the active programme and future roadmap by owner direction. Prior material remains historical only. F27/F28 and financial/currency/EVM policy questions remain unresolved limitations to be disclosed in WP-SI07 exit reporting and the owner's live validation. WP-SI07 remains the final active source-development work package; user-led live testing follows source-level closure.

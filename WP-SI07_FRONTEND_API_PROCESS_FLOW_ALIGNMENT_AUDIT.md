@@ -1174,3 +1174,12 @@ No live Google Sheets or Drive operation was performed. F27–F28 remain deferre
 - F14–F26 and F29 remain owner-approved and source-implemented with their recorded regression evidence. F27/F28 remain deferred schema decisions pending final live-sheet and historical-consumer verification. F30/F31 await owner disposition.
 - WP-SI07 remains ACTIVE / IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED. PR #109 remains Draft/open/unmerged; main untouched. Zero-cost only; no deployment, live Sheets/Drive mutation, trigger execution, email dispatch, destructive tests or operational acceptance.
 - Next: obtain owner disposition for F30/F31; after approval, implement only the two bounded corrections with focused tests, rerun affected exact-head regressions, then continue the remaining all-API response/schema crosswalk and WP-SI07 exit review.
+
+
+## Owner disposition and programme transition — 2026-12-20
+
+- **SI07-F30: APPROVED and IMPLEMENTED.** WBS Task editor authorization guard now checks the API-provided `APP_STATE.wbsData.canEditActivities` capability. Regression coverage inspects the extracted `editActivity` function and rejects the nonexistent `canEditTasks` state property.
+- **SI07-F31: APPROVED and IMPLEMENTED.** System Readiness now labels the canonical `Activity` tab as `Activity`. Regression coverage asserts the readiness API's canonical label and rejects the legacy `Sub-WBS / Tasks` label.
+- **Owner programme direction:** WP-SI08 and WP-FIN01 are removed from the active programme and future roadmap. Their historical records remain audit-only and do not authorize future execution.
+- The financial/currency/EVM questions and F27/F28 remain unresolved limitations; they are not treated as resolved by removing WP-FIN01. Include them explicitly in WP-SI07 exit reporting and the owner-led live testing/validation checklist.
+- WP-SI07 is the final active source-development package. After its source-level exit review, the next stage is owner-led live testing and validation. No live Sheets/Drive or production acceptance is claimed here.
