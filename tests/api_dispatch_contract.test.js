@@ -11,8 +11,8 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
-const serverSource = code + '\\n' + security + '\\n' + database;
 const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
+const serverSource = [code, security, database].join('\n');
 
 function readAllowlist() {
   const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);
@@ -23,13 +23,16 @@ function readAllowlist() {
 function extractFunction(source, name, nextName) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, 'Missing function: ' + name);
-  const end = source.indexOf('function ' + nextName + '(', start);
+  const end = source.indexOf('function ' + nextName + '(', start + 1);
   assert.notEqual(end, -1, 'Missing next function after: ' + name);
   return source.slice(start, end);
 }
 
-function extractOperationBody(name, nextName) {
-  return extractFunction(code, name, nextName);
+function extractTopLevelFunction(source, name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing function: ' + name);
+  const end = source.indexOf('\nfunction ', start + 1);
+  return source.slice(start, end === -1 ? source.length : end);
 }
 
 test('every API method invoked by the dashboard is present in the private dispatcher allowlist', () => {
@@ -42,9 +45,8 @@ test('every API method invoked by the dashboard is present in the private dispat
 });
 
 test('all allowlisted private API names resolve to server functions', () => {
-  const allowlist = readAllowlist();
-  for (const name of allowlist) {
-    assert.match(code, new RegExp('function\\s+' + name + '\\s*\\('), 'Missing server implementation: ' + name);
+  for (const name of readAllowlist()) {
+    assert.match(serverSource, new RegExp('function\\s+' + name + '\\s*\\('), 'Missing server implementation: ' + name);
   }
 });
 
@@ -67,15 +69,14 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
 
 test('newly allowlisted endpoints retain their operation-level authorization checks', () => {
   const checks = [
-    ['apiUpdateLeafActivityProgress', 'apiUpdateLeafActivityProgressLocked_', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
-    ['apiVoidWeeklyReport', 'apiVoidWeeklyReportLocked_', /assertPermission_\('Weekly_Reports',\s*'delete',\s*pid\)/],
-    ['apiExportPhase10ReconciliationReport', 'apiExportPhase10ReconciliationReport', /assertPermission_\('Procurement_Logistics',\s*'view',\s*pid\)[\s\S]*assertPermission_\('Financial_Monitoring',\s*'view',\s*pid\)/],
-    ['apiPreviewDatabaseRestoreFromGoogleSheet', 'apiRestoreDatabaseFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/],
-    ['apiRestoreDatabaseFromGoogleSheet', 'apiStartFreshDatabase', /assertDatabaseTransferAdmin_\(\)/]
+    ['apiUpdateLeafActivityProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
+    ['apiVoidWeeklyReportLocked_', /assertPermission_\('Weekly_Reports',\s*'delete',\s*pid\)/],
+    ['apiExportPhase10ReconciliationReport', /assertPermission_\('Procurement_Logistics',\s*'view',\s*pid\)[\s\S]*assertPermission_\('Financial_Monitoring',\s*'view',\s*pid\)/],
+    ['apiPreviewDatabaseRestoreFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/],
+    ['apiRestoreDatabaseFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/]
   ];
-  for (const [name, nextName, guard] of checks) {
-    const body = extractOperationBody(name, nextName);
-    assert.match(body, guard, name + ' must keep its operation-level authorization');
+  for (const [name, guard] of checks) {
+    assert.match(extractTopLevelFunction(code, name), guard, name + ' must keep its operation-level authorization');
   }
 });
 
