@@ -628,3 +628,32 @@ test('structural reparent forces roll-up and baseline even when manual weights a
   assert.match(saveActivity, /captureApprovedWbsWeightBaselineRevision_\(baselineApprovalCtx/);
   assert.match(saveTask, /captureApprovedWbsWeightBaselineRevision_\(baselineApprovalCtx/);
 });
+
+
+test('Client Presentation scope and deck facts use effective progress and preserve unavailable states', () => {
+  const scope = extractFunction(code, 'apiGetPresentationScopeOptions');
+  const deck = extractFunction(code, 'apiGenerateClientPresentation');
+  const csv = extractFunction(code, 'apiExportScopedDatasetCsv');
+  const moduleReport = extractFunction(code, 'apiGetProjectModuleReportData');
+
+  assert.match(scope, /findRecordRowById_\(DB_CONFIG\.TABS\.PROJECTS/);
+  assert.match(scope, /readSheetObjectsSafe_\('Task'\)/);
+  assert.match(scope, /calculateProjectProgressSummaryFromProjection_/);
+  assert.match(scope, /progress: summary \? summary\.actual : null/);
+  assert.match(scope, /dataQuality: progressAvailable/);
+  assert.doesNotMatch(scope, /Number\(row\.Actual_Progress\) \|\| 0/);
+
+  assert.match(deck, /Progress_Data_Quality: progressSummary\.available/);
+  assert.match(deck, /Effective_Actual_Progress: summary \? summary\.actual : null/);
+  assert.match(deck, /actualPct: progressSummary\.available[\s\S]*?: null/);
+  assert.match(deck, /Actual_Progress: progressSummary\.available \? row\.Actual_Progress : null/);
+
+  assert.match(csv, /Effective_Overall_Actual_Progress: summary\.overallActual/);
+  assert.match(csv, /Effective_Overall_Actual_Progress: ''/);
+  assert.match(csv, /Progress_Data_Quality: 'UNAVAILABLE'/);
+
+  assert.match(moduleReport, /planned: summary\.available \? summary\.overallPlanned : null/);
+  assert.match(moduleReport, /actual: summary\.available \? summary\.overallActual : null/);
+  assert.match(html, /Progress unavailable/);
+  assert.match(html, /progressLabel\(m\.progress\)/);
+});
