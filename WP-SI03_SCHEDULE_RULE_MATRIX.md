@@ -25,8 +25,8 @@
 | Duration | calculateDurationDays_ uses inclusive calendar days when workingDaysOnly=false; end before start, missing or invalid dates return 0. | Module, Activity, Task save and Gantt quick update call with false. Confirm business convention before changing. |
 | Working-day duration | Optional helper mode counts selected weekdays; default Mon–Fri. | No project holiday calendar or schedule calendar parameter; no current schedule mutation call site found using this mode. |
 | Schedule variance | calculateScheduleVarianceDays_ is signed calendar-day difference: comparison finish minus baseline finish. | Task save/Gantt quick update compare Actual_Finish_Date when populated, else Forecast_Finish_Date. Missing/invalid dates return 0, potentially indistinguishable from zero variance. |
-| Forecast persistence | Task save defaults blank Forecast_Start_Date and Forecast_Finish_Date to corresponding baseline dates. | Source behavior is confirmed; business semantics are not yet approved. |
-| Forecast UI | Task WBS editor and Gantt quick edit expose Forecast_Finish_Date but not Forecast_Start_Date. Gantt quick edit pre-fills blank forecast finish with baseline finish. | UI/server surface mismatch and possible baseline-to-forecast persistence side effect require decision and tests. |
+| Forecast persistence | **Corrected:** Task save now persists Forecast_Start_Date and Forecast_Finish_Date independently; blank forecast values remain blank and are not copied from baseline. | Baseline is the approved reference; forecast is an independently maintained current estimate. Existing records are not bulk-rewritten because the intent of previously copied values cannot be reconstructed. |
+| Forecast UI | **Corrected:** Task Add/Edit and Gantt quick edit expose both Forecast_Start_Date and Forecast_Finish_Date. Gantt quick edit no longer pre-fills blank forecast finish from baseline. | Existing API/schema fields are reused. Gantt timeline's Actual → Forecast → Baseline fallback remains display-only. |
 | Dependency authority | Schedule_Dependencies is canonical; Task.Predecessor_ID / Dependency_Type / Lag_Or_Lead_Days are compatibility mirrors. | Read projection reports mismatch and does not auto-repair. |
 | Dependency type | FS, SS, FF, SF accepted by Task dependency normalization and projection. | Confirm all types are surfaced correctly in UI and whether they drive any schedule computation. |
 | Lag/lead | Explicit Task save accepts any finite numeric lag, including negative values; projection requires finite whole number. | Confirmed write/read validation mismatch: decimal lag can be persisted but then diagnosed as invalid. Calendar-day vs working-day meaning is not established. |
@@ -201,3 +201,18 @@ This does not close the schedule rule review. Do not silently alter the business
 - Project Actual_Start_Date and Actual_Completion_Date reporting.
 
 SI03-G11 Gantt tick date-label formatting was corrected earlier and tested. G01–G10 and G12–G17 remain subject to the decisions and verification recorded in the audit and this matrix. WP-SI03 remains In Progress; WP-SI04 remains blocked.
+
+
+## 16. Schedule forecast semantics — G01–G03 source correction (2026-12-20)
+
+**Decision applied:** baseline dates remain the approved reference schedule; forecast dates represent the current estimate and are independently optional. A blank forecast is not replaced by a baseline date during save or by the Gantt quick-edit UI. This avoids silently converting the approved baseline into an asserted current forecast.
+
+- Task create/update now writes Forecast_Start_Date and Forecast_Finish_Date from their own submitted values; blank values remain blank.
+- Task Add/Edit now exposes Forecast Start and submits it through the existing API field.
+- Gantt quick edit now shows the stored Forecast Start and Forecast Finish independently; blank Forecast Finish is no longer prefilled from Baseline Finish.
+- Gantt quick edit submits both forecast date fields through the existing API. No schema/header/API signature change was required.
+- Existing Gantt timeline display fallback (Actual → Forecast → Baseline) remains a presentation fallback only; it does not write a fallback value into the Task record.
+- Regression coverage added to `tests/wbs_consumer_parity.test.js` for server persistence, Task editor payload, and Gantt quick-edit load/save parity.
+- Source commits: `c8bbde48868b67e7ae2844277704b2a5aadfc59d`; UI commit `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b`; regression commit `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
+- No live Sheet rows were read or changed; existing records are not bulk-rewritten. Historical forecast values that were previously defaulted remain as stored because their original intent cannot be reconstructed safely.
+- G01–G03 are **Corrected — source-level, pending CI verification**. G04–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
