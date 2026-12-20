@@ -3307,3 +3307,42 @@ The schema/API proposal `WP-SI03_PROGRESS_SCHEMA_API_PROPOSAL.md` is prepared fo
 - EVM is not calculated; PV/EV/AC time-phased WBS source is not present. LOE remains disabled.
 - SI03 findings G01–G40. Regression suite evidence is in ROADMAP.md and the authoritative current-state banner.
 - Remaining: final source-to-consumer audit, check for residual raw progress consumers, final test checkpoint and formal SI03 exit. Live Sheets/Drive, Apps Script runtime/browser/identity acceptance, deployment, merge, triggers/email and destructive tests remain excluded.
+
+## WP-SI03 latest continuation checkpoint — 2026-12-20
+
+**Status:** The approved seven-field progress-measurement implementation and the latest raw-progress consumer corrections pass source regression. WP-SI03 remains **In Progress**; schedule semantics and the formal package exit gate are not yet closed.
+
+- Sole working branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Current branch HEAD: `dbae427eee4c9736476de0edfbc786a7bf49acac` (2026-12-20T00:02:11Z).
+- `main`: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison: 1,878 commits ahead, 0 behind. Remote branch discovery returned two branches on page 1 and zero on page 2.
+- Latest application-source commits: Code.gs `3c75647ef96c`; Database.gs `5a25338bdd5c`; DatabaseSchema.gs `212073ed4418`; ProgressMeasurement.gs `fcc4ae900918`; index.html `0da8d8eaa27e`; Presentation.html `38e77139bed9`.
+- Schema v3: 28 application-owned tabs / 428 ordered headers. The exact schema-v2-to-v3 restore adapter and mixed-version blocking remain in place. No live migration or restore was executed.
+- Progress policy, Activity/Task measurement, approval/evidence and baseline revision controls are source-implemented. LOE remains disabled; full EVM remains unavailable pending WBS-linked time-phased PV/EV/AC data.
+
+**Latest final consumer corrections:**
+- SI03-G41: Project Overview weekly narrative now uses effective Module progress and effective earned weight, not stale stored Module percentages.
+- SI03-G42: hierarchical WBS print/export now outputs effective Module, Activity and Task progress from the WBS API.
+- SI03-G43: custom Client Presentation WBS scope now uses effective Module rows, matching OVERALL and WBS scopes.
+- Regression coverage was added for these paths.
+
+**Latest green regression evidence:**
+
+| Suite | Tests passed | Run ID | Tested commit |
+|---|---:|---:|---|
+| WP-SI01 Consolidated Source Regression | 238/238 | 50556979602 | 3c75647ef96c |
+| WP-SI02 Source Integrity Regression | 129/129 | 50557003132 | dbae427eee4c |
+| WP-SI03 Progress Measurement Contract | 11/11 | 50556979640 | 3c75647ef96c |
+| Database Schema Regression | 49/49 | 50556979596 | 3c75647ef96c |
+| Database Import Preflight and Recovery | 17/17 | 50556979638 | 3c75647ef96c |
+| Project Progress and Client Presentation Security | 36/36 | 50556979591 | 3c75647ef96c |
+| Composite Permission Regression | 16/16 | 50556979583 | 3c75647ef96c |
+| Dependency and Archive Recovery | 9/9 | 50556979666 | 3c75647ef96c |
+| Weekly Report Contract | 7/7 | 50556979657 | 3c75647ef96c |
+| WBS Leaf Regression | 98/98 | 50556979600 | 3c75647ef96c |
+| WBS Consumer Parity | 108/108 | 50556979574 | 3c75647ef96c |
+
+All listed runs completed successfully. These are dependency-free source/mock tests; they do not constitute live Apps Script runtime, spreadsheet, browser or identity/role acceptance.
+
+**Remaining WP-SI03 work:** continue the schedule-rule exit review for G01–G10 and G12–G17, including blank forecast semantics, forecast date inputs, date precedence, inclusive calendar-day duration, missing/invalid variance, weekday/holiday calendar limits, explicit duration validation, dependency lag precision/range, timezone authority and Project actual-date reporting. G11 Gantt tick formatting was corrected earlier. Do not alter business semantics merely to make tests pass; define and document the rule before changing behavior. Then audit policy/weight baseline partial-failure and reconciliation paths, update the SI03 exit audit, and make a formal closure decision.
+
+**Operating boundary:** keep the same branch and zero-cost tools; no merge, deployment, paid service, live Sheets/Drive operation, live trigger/email, or destructive test. WP-SI04 remains blocked until WP-SI03 formally closes.
