@@ -39,6 +39,8 @@ function loadFunction(name, globals) {
 
 function makeScheduleRisk(rows) {
   const endpoint = loadFunction('apiGetScheduleRiskData', {
+    Session: { getScriptTimeZone: () => 'UTC' },
+    Utilities: { formatDate: date => new Date(date).toISOString().slice(0, 10) },
     assertPrivilegedManagementRole_: () => true,
     assertPermission_: () => ({ isGlobalViewer: true, assignedProjectIds: ['P1'] }),
     assertCompositeSourcePermissions_: () => true,
