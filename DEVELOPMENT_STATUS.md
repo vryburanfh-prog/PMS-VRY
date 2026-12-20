@@ -4012,3 +4012,14 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 - Defined proposed role/accountability split, budget delegation and reconciliation, shared-cost handling, logical relationship cardinalities, EV boundary, hard validation rules and seven owner decision points.
 - This is a draft proposal only. No source code, test, physical schema, Google Sheet, financial row, permission or live service was changed. B2 is not closed pending owner disposition; B3 must not be treated as approved until B2 is accepted.
 - Next: owner review of the seven recommendations in the B2 design. Preserve existing branch/PR #109 Draft/open/unmerged, zero-cost only, main untouched. WP-SI07 remains paused in its original scope and WP-SI08 remains deferred.
+
+
+## WP-SI07 continuation — B10 final mutation response sweep (2026-12-20)
+
+- Completed the remaining active UI mutation response review. Team Workload save now verifies both Assignment_ID and Assigned_Project_ID; Procurement/Financial deletes and Weekly Report delete/void now require typed identity, entity/status and Project confirmation; Administrator password reset now returns and verifies the exact User_ID.
+- B9 snapshot/escalation identity metadata and UI checks remain in place.
+- Source/mock CI: API Dispatcher Contract **53/53** (run 50630764325); WP-SI01 Consolidated **294/294** (run 50630783611); Progress Log Lifecycle **8/8** (push 50630783562 and PR 50630787465); Weekly Report Mutation Recovery **11/11** (50630787477); Weekly Report Contract **21/21** (50630787481). All passed.
+- Tested application source at fcfae2e24383e8ad2a600acd1c64ab4c993a7a9f matches the Code.gs/index.html source blobs at 1bf9cdb7fc412a9c29a51721853cb4e4f097c30f; frontend API alignment tests match the tested checkpoint 15d8efbd63f869459ffb28efb2757d0b552a5923. The current later commits are documentation-only.
+- Latest documented PR #109 state remains Draft/open/unmerged; main untouched; latest known compare before this documentation update: 2,664 ahead / 0 behind.
+- Remaining WP-SI07 work: complete residual form-to-schema crosswalks for digest/trigger and presentation, review any remaining mutation/read response consumers, and prepare formal exit recommendation. F02/F03 remain WP-FIN01 dependencies.
+- WP-SI07 remains **IN PROGRESS**; WP-SI08 remains **DEFERRED / NOT STARTED**. No merge, deployment, live Sheets/Drive action, real email/trigger execution, or paid service.
