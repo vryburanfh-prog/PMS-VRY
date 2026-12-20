@@ -748,9 +748,9 @@ This programme is the next bounded stage after the source-level closure of WBS-L
 
 | ID | Work package | Status | Gate |
 |---|---|---|---|
-| WP-SI01 | System Architecture & Source-of-Truth Audit | **Next — Not Started** | Source map, owners/readers/writers, calculation lineage, mutation paths, documentation/status reconciliation. |
-| WP-SI02 | WBS & Database Structural Integrity | Not Started | Complete field/header and relationship audit; classify every field; no schema change. |
-| WP-SI03 | Scheduling & Gantt Standardization | Not Started | One schedule rule matrix and Gantt/source parity evidence. |
+| WP-SI01 | System Architecture & Source-of-Truth Audit | **CLOSED — Source-Level Completion** | Source map, owners/readers/writers, calculation lineage, mutation paths, documentation/status reconciliation. |
+| WP-SI02 | WBS & Database Structural Integrity | **CLOSED — Source-Level Completion** | Complete field/header and relationship audit; classify every field; no schema change. |
+| WP-SI03 | Scheduling & Gantt Standardization | **CLOSED — Source-Level Completion; Operational Validation Outstanding** | One schedule rule matrix and Gantt/source parity evidence. |
 | WP-SI04 | Progress Measurement & Calculation Governance | **IN PROGRESS — kickoff/source review** | One calculation specification and cross-consumer parity evidence; kickoff audit: WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md. |
 | WP-SI05 | Progress Logs, Reporting & Performance Reconciliation | Not Started | Evidence/current-state distinction and report/portfolio reconciliation. |
 | WP-SI06 | UI/UX, Database & System-Wide Conformance | Not Started | Full conformance matrix, residual risks, final handoff. |
@@ -769,7 +769,7 @@ Google Sheets remains the configured store. Server APIs own validation, authoriz
 
 No package is complete without an evidence register, affected-source/consumer map, test record, limitations, residual risks and updated handoff. Static checks must not be called runtime tests. Any necessary schema change must be presented with field-level evidence, complete impact analysis and migration/rollback proposal, then paused for explicit user approval. No approval means no schema change.
 
-**Immediate next action:** begin WP-SI01 only after the mandatory continuation prompt preflight. Do not make source or database changes during the initial audit unless a separately approved correction is recorded.
+**Current execution:** WP-SI01–WP-SI03 are closed at their documented source-level boundaries; WP-SI04 is the active package. Continue with its calculation source-of-truth, rule/edge-case and consumer parity audits. Do not assume WP-SI03's operational residual risks have been tested or closed.
 
 
 ### WP-SI01 audit extension — code-defined schema and existing PMO Tools transfer
