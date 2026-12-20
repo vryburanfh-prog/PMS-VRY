@@ -946,3 +946,11 @@ The backend returns typed success objects and throws on NOT_APPLIED/PARTIAL_UNKN
 ### B14 disposition and boundaries
 
 F18–F21 are source-level findings awaiting owner disposition. No source, test, schema, permission, live database, trigger, email, deployment or merge changed in this review. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
+## WP-SI07 B15 — Frontend-to-server API argument parity recheck (2026-12-20)
+
+A fresh balanced-argument scan of the current index.html and API signatures across Code.gs, DigestDispatchLedger.gs and Security.gs confirms 75 direct private API call expressions across 71 distinct methods. No callsite supplies excess arguments and no required argument is missing. Two callsites omit only trailing optional/legacy parameters:
+
+- apiSaveProgressLog omits applyToSchedule. The current locked server helper accepts the legacy parameter but does not read it; omission does not change the active save contract.
+- apiToggleUserStatus omits reason. The server uses a deterministic default audit description when reason is absent.
+
+All 71 methods remain defined and allowlisted. This confirms method/signature arity parity only; it does not close field-level payload validation, nested response properties, schema mapping, permission semantics or runtime/browser acceptance. No code or test change was made.
