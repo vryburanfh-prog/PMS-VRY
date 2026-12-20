@@ -2982,6 +2982,13 @@ B40 reconciled `apiGetProjectOverviewData` with the Project Overview renderer, w
 Continue remaining API response/mutation contract crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
 
 
-## SI07-F49 implementation checkpoint — 2026-12-21
+## SI07-F49 completion checkpoint — 2026-12-21
 
-F49 implementation is complete but not yet CI-verified. The Progress API returns `allActivities` alongside filtered `activities`; the frontend loader now stores the full active-Task list for the existing Progress Log edit handler, and the default state initializes it. New-log selection remains filtered. Do not close F49 until exact-head regression/workflow results are confirmed.
+F49 implementation is complete but not yet CI-verified. The Progress API returns `allActivities` alongside filtered `activities`; the frontend loader now stores the full active-Task list for the existing Progress Log edit handler, and the default state initializes it. New-log selection remains filtered. F49 is now closed at source level; exact-head regression/workflow results are recorded below.
+
+
+## SI07-F49 — CLOSED at source level (2026-12-21)
+
+Exact-head verification completed. `apiGetProgressAndWeeklyReports` retains both arrays with distinct purposes: filtered `activities` for new Progress Log choices and `allActivities` for existing log edit resolution. `openProgressAndWeeklyReportsModule` now stores both in `APP_STATE.phase8State`, and the default state initializes `allActivities: []`. `editDailyLog` resolves an existing log's Task from the all-active-Task cache. This fixes the missing loader assignment without changing new-log eligibility or backend progress rules.
+
+Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Dispatcher Contract 88/88 (50655385379), Progress Log Lifecycle Governance 22/22 (50655385497); associated PR workflows 4/4 successful — Progress Log Lifecycle 22/22 (50655348969), Weekly Report Contract 21/21 (50655348948), Weekly Report Mutation Recovery 11/11 (50655348991), Project Controls Registry Mutation Recovery 9/9 (50655348932). F49 closed at source level only.
