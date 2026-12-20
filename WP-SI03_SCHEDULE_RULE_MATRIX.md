@@ -22,8 +22,8 @@
 
 | Rule | Current implementation | Evidence / unresolved semantic point |
 |---|---|---|
-| Duration | calculateDurationDays_ uses inclusive calendar days when workingDaysOnly=false; end before start, missing or invalid dates return 0. | Module, Activity, Task save and Gantt quick update call with false. Confirm business convention before changing. |
-| Working-day duration | Optional helper mode counts selected weekdays; default Mon–Fri. | No project holiday calendar or schedule calendar parameter; no current schedule mutation call site found using this mode. |
+| Duration | Current schedule writers use inclusive calendar-day duration: finish date minus start date plus one. | This is retained as the current calendar-day contract. It is not a working-day duration. The inclusive span count is intentionally different from schedule variance, which is a signed finish-date offset. Missing/invalid/reversed date behavior remains tracked under G12/G15. |
+| Working-day duration | Optional helper mode counts selected weekdays; default Mon–Fri. | No project holiday calendar or schedule calendar parameter exists, and no schedule mutation call site uses this mode. Current schedule duration must therefore be described as calendar days; holiday-aware/working-day scheduling is not claimed. |
 | Schedule variance | calculateScheduleVarianceDays_ is signed calendar-day difference: comparison finish minus baseline finish. | Task save/Gantt quick update compare Actual_Finish_Date when populated, else Forecast_Finish_Date. Missing/invalid dates return 0, potentially indistinguishable from zero variance. |
 | Forecast persistence | **Corrected:** Task save now persists Forecast_Start_Date and Forecast_Finish_Date independently; blank forecast values remain blank and are not copied from baseline. | Baseline is the approved reference; forecast is an independently maintained current estimate. Existing records are not bulk-rewritten because the intent of previously copied values cannot be reconstructed. |
 | Forecast UI | **Corrected:** Task Add/Edit and Gantt quick edit expose both Forecast_Start_Date and Forecast_Finish_Date. Gantt quick edit no longer pre-fills blank forecast finish from baseline. | Existing API/schema fields are reused. Gantt timeline's Actual → Forecast → Baseline fallback remains display-only. |
@@ -55,8 +55,8 @@
 | SI03-G01 | Blank Task forecast dates are defaulted to baseline dates during Task save. | Investigate intended distinction; no code change. |
 | SI03-G02 | Gantt quick edit pre-populates a blank Forecast_Finish_Date with baseline finish and submits it. | Potential unintended persistence on unrelated quick edit; no code change. |
 | SI03-G03 | Forecast_Start_Date is supported by schema/API but absent from inspected Task editor and Gantt quick-edit controls. | UI/API parity gap to assess. |
-| SI03-G04 | Inclusive calendar duration and signed calendar-day variance use different arithmetic conventions. | Preserve as observed until semantics are reconciled. |
-| SI03-G05 | Working-day helper has no holiday calendar; no schedule writer currently uses it. | Do not claim holiday-aware scheduling. |
+| SI03-G04 | Inclusive calendar duration and signed calendar-day variance use different arithmetic conventions. | **Resolved by rule clarification:** duration is the inclusive count of calendar dates in the baseline span; variance is the signed number of calendar dates by which actual/current forecast finish differs from baseline finish. These measures answer different questions and are not expected to use the same arithmetic. Preserve both current calculations and label duration as calendar days. |
+| SI03-G05 | Working-day helper has no holiday calendar; no schedule writer currently uses it. | **Resolved by scope clarification:** current schedule calculations are calendar-day based. Do not describe them as working-day or holiday-aware. A project-specific working calendar is a future separately approved capability, not inferred from the helper. |
 | SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | Build cross-consumer parity decision. |
 | SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | Verify Is_Critical meaning and all schedule claims. |
 | SI03-G08 | Schedule Risk date parser uses JavaScript Date parsing followed by local-date normalization. | Add timezone/date-only boundary cases after timezone rule is established. |
@@ -216,3 +216,11 @@ SI03-G11 Gantt tick date-label formatting was corrected earlier and tested. G01�
 - Source commits: `c8bbde48868b67e7ae2844277704b2a5aadfc59d`; UI commit `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b`; regression commit `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
 - No live Sheet rows were read or changed; existing records are not bulk-rewritten. Historical forecast values that were previously defaulted remain as stored because their original intent cannot be reconstructed safely.
 - G01–G03 are **Corrected — source-level, pending CI verification**. G04–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 17. Duration and calendar contract clarification — G04–G05 (2026-12-20)
+
+- **G04 disposition:** retain inclusive calendar-day duration (finish minus start plus one) and signed calendar-day schedule variance (comparison finish minus baseline finish). The arithmetic differs intentionally: one counts dates occupied by a schedule span; the other measures displacement between finish dates. No calculation change is required. User-facing labels and documentation must say calendar days.
+- **G05 disposition:** the current schedule writers call the calendar-day duration path. The optional weekday helper is not a project calendar and has no holiday exceptions or project-specific workweek. Do not claim working-day or holiday-aware scheduling. A real calendar model requires a separately approved project calendar contract and data source.
+- These are rule/documentation dispositions only. No source behavior, schema, stored date, or duration value was changed.
+- G04–G05 are **Resolved by clarification of existing behavior**. G06–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
