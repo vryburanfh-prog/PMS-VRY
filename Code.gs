@@ -4951,7 +4951,7 @@ function auditWeeklyReportMutationPartialFailure_(ctx, operation, reportId, stag
 
 /** Add the retention metadata columns without reordering or rewriting existing Weekly_Reports data. */
 function ensureWeeklyReportRetentionHeaders_() {
-  const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'];
+  const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'];
   const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.WEEKLY_REPORTS);
   if (!sheet) throw new Error('Database table not found: ' + DB_CONFIG.TABS.WEEKLY_REPORTS);
   const lastCol = sheet.getLastColumn();
@@ -4963,6 +4963,19 @@ function ensureWeeklyReportRetentionHeaders_() {
   sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
   invalidateTableCache_(DB_CONFIG.TABS.WEEKLY_REPORTS);
   return { added: missing, headers: headers.concat(missing) };
+}
+
+
+/**
+ * Normalize the two allowed sources for a Weekly Report progress snapshot.
+ * This value is never inferred for historical records.
+ */
+function normalizeWeeklyReportSnapshotSource_(value) {
+  const source = String(value || 'SYSTEM_WBS').trim().toUpperCase();
+  if (source !== 'SYSTEM_WBS' && source !== 'USER_ATTESTED') {
+    throw new Error('Snapshot Source must be SYSTEM_WBS or USER_ATTESTED.');
+  }
+  return source;
 }
 
 
@@ -5074,12 +5087,13 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   const defaultPlanned = progressSummary.available ? progressSummary.overallPlanned : null;
   const defaultActual = progressSummary.available ? progressSummary.overallActual : null;
 
-  const plannedPct = payload.Overall_Planned_Progress !== '' && payload.Overall_Planned_Progress !== undefined && payload.Overall_Planned_Progress !== null
-    ? Number(payload.Overall_Planned_Progress)
-    : (defaultPlanned === null ? NaN : defaultPlanned);
-  const actualPct = payload.Overall_Actual_Progress !== '' && payload.Overall_Actual_Progress !== undefined && payload.Overall_Actual_Progress !== null
-    ? Number(payload.Overall_Actual_Progress)
-    : (defaultActual === null ? NaN : defaultActual);
+  const snapshotSource = normalizeWeeklyReportSnapshotSource_(payload.Snapshot_Source);
+  const plannedPct = snapshotSource === 'SYSTEM_WBS'
+    ? (defaultPlanned === null ? NaN : defaultPlanned)
+    : Number(payload.Overall_Planned_Progress);
+  const actualPct = snapshotSource === 'SYSTEM_WBS'
+    ? (defaultActual === null ? NaN : defaultActual)
+    : Number(payload.Overall_Actual_Progress);
   if (!Number.isFinite(plannedPct) || plannedPct < 0 || plannedPct > 100) {
     throw new Error('Overall Planned Progress must be a finite number between 0 and 100.');
   }
@@ -5104,6 +5118,8 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
     Responsible_Team_Lead: String(payload.Responsible_Team_Lead || (proj ? proj.Project_Manager : ctx.user.fullName)).trim(),
     Overall_Planned_Progress: plannedPct,
     Overall_Actual_Progress: actualPct,
+    Snapshot_Source: snapshotSource,
+    Snapshot_As_Of: getNowTimestamp_(),
     Project_Status: String((proj && proj.Project_Status) || payload.Project_Status || '').trim(),
     Management_Attention_Required: normalizedPayload.Management_Attention_Required,
     // Submission attribution is immutable after initial creation. Edits are
