@@ -7953,8 +7953,11 @@ var PHASE18_HEADERS_ = [
   'Notes',
   'Created_By',
   'Created_At',
-  'Updated_At'
+  'Updated_At',
+  'Scope_Type'
 ];
+
+var PHASE18_LINK_HEADERS_ = ['Link_ID', 'Escalation_ID', 'Project_ID', 'Link_Role', 'Created_By', 'Created_At'];
 
 
 function resolvePhase18TabName_() {
@@ -7993,9 +7996,94 @@ function ensurePhase18Sheet_() {
   }
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+    return sheet;
+  }
+  var actual = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(h) { return String(h || '').trim(); });
+  var legacy = PHASE18_HEADERS_.slice(0, PHASE18_HEADERS_.length - 1);
+  if (JSON.stringify(actual) === JSON.stringify(legacy)) {
+    sheet.insertColumnAfter(actual.length);
+    sheet.getRange(1, actual.length + 1).setValue('Scope_Type');
+    if (sheet.getLastRow() >= 2) {
+      var projectCol = actual.indexOf('Project_ID') + 1;
+      var scopeCol = actual.length + 1;
+      var values = sheet.getRange(2, projectCol, sheet.getLastRow() - 1, 1).getValues().map(function(row) {
+        var pid = String(row[0] || '').trim();
+        return [pid && pid !== 'PORTFOLIO' ? 'PROJECT' : 'PORTFOLIO'];
+      });
+      sheet.getRange(2, scopeCol, values.length, 1).setValues(values);
+    }
+    actual.push('Scope_Type');
   }
   assertAncillarySheetHeaders_(sheet, PHASE18_HEADERS_, tabName);
   return sheet;
+}
+
+function resolvePhase18LinksTabName_() {
+  return 'Escalation_Project_Links';
+}
+
+function ensurePhase18LinksSheet_() {
+  var ss = getMasterSpreadsheet_();
+  var tabName = resolvePhase18LinksTabName_();
+  var sheet = ss.getSheetByName(tabName);
+  if (!sheet) {
+    sheet = ss.insertSheet(tabName);
+    sheet.getRange(1, 1, 1, PHASE18_LINK_HEADERS_.length).setValues([PHASE18_LINK_HEADERS_]);
+  } else if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, PHASE18_LINK_HEADERS_.length).setValues([PHASE18_LINK_HEADERS_]);
+  }
+  assertAncillarySheetHeaders_(sheet, PHASE18_LINK_HEADERS_, tabName);
+  return sheet;
+}
+
+function readPhase18LinksSafe_() {
+  try {
+    var ss = getMasterSpreadsheet_();
+    if (!ss) throw new Error('Database spreadsheet is unavailable.');
+    var sheet = ss.getSheetByName(resolvePhase18LinksTabName_());
+    if (!sheet) return [];
+    ensurePhase18LinksSheet_();
+    if (sheet.getLastRow() < 2) return [];
+    return getTableRecords_(resolvePhase18LinksTabName_()).map(function(row) {
+      var copy = Object.assign({}, row);
+      delete copy._rowIndex;
+      return copy;
+    });
+  } catch (e) {
+    throw new Error('Escalation project links source unavailable: ' + String(e && e.message || e));
+  }
+}
+
+function assertPortfolioEscalationAuthority_(ctx) {
+  var role = normalizeRoleName_(ctx && ctx.role);
+  if (role !== 'Administrator' && role !== 'Project Director') {
+    throw new Error('Permission denied: portfolio-level escalations require Administrator or Project Director authority.');
+  }
+  return true;
+}
+
+function normalizeEscalationProjectIds_(values) {
+  var seen = {};
+  return (Array.isArray(values) ? values : []).map(function(value) {
+    return String(value || '').trim();
+  }).filter(function(value) {
+    if (!value || seen[value]) return false;
+    seen[value] = true;
+    return true;
+  });
+}
+
+function validateEscalationProjectLinks_(projectIds) {
+  if (!projectIds.length) throw new Error('A portfolio escalation must link at least one affected Project.');
+  var projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS) || [];
+  var byId = {};
+  projects.forEach(function(project) {
+    var id = String(project.Project_ID || '').trim();
+    if (id && !isTruthySheetFlag_(project.Is_Archived)) byId[id] = project;
+  });
+  var missing = projectIds.filter(function(id) { return !byId[id]; });
+  if (missing.length) throw new Error('Invalid or archived portfolio Project link(s): ' + missing.join(', '));
+  return true;
 }
 
 
