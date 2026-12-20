@@ -105,7 +105,7 @@ test('F13: portfolio escalation writes require governance authority and normaliz
 test('F13: resource capacity spanning multiple projects is projected as a portfolio candidate', () => {
   assert.match(code, /projectIds: projList\.slice\(\)/);
   assert.match(code, /scopeType: projList\.length > 1 \? 'PORTFOLIO' : 'PROJECT'/);
-  const reader = extractFunction(code, 'apiGetEscalationsData');
+  const reader = extractFunction(code, 'apiGetEscalationsDataLocked_');
   assert.match(reader, /Scope_Type/);
   assert.match(reader, /Linked_Project_IDs/);
   assert.match(reader, /portfolioAuthority/);
@@ -117,4 +117,13 @@ test('F13: frontend supports portfolio scope, affected project selection and per
   assert.match(html, /Linked_Project_IDs: Array\.from/);
   assert.match(html, /row\.Can_Manage/);
   assert.match(html, /toggleEscalationScopeFields_/);
+});
+
+test('F13: escalation reads share the mutation lock so parent and project links are observed consistently', () => {
+  const wrapper = extractFunction(code, 'apiGetEscalationsData');
+  assert.match(wrapper, /withWbsExecutionMutationLock_/);
+  assert.match(wrapper, /apiGetEscalationsDataLocked_/);
+  const replace = extractFunction(code, 'replacePhase18Links_');
+  assert.match(replace, /restorePhase18Links_/);
+  assert.match(replace, /UNKNOWN_DO_NOT_RETRY/);
 });
