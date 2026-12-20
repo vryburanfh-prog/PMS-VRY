@@ -375,3 +375,10 @@ These corrections preserve stored raw values and change only read/report project
 - **G06 — resolved by consumer-purpose clarification:** Gantt uses Actual → Forecast → Baseline for Task timeline placement (Actual → Baseline for Module/Activity); Schedule Risk emits Forecast Finish when present or a separately labeled Baseline Finish event when no forecast exists, suppressing completed/actual-finished items. These are purpose-specific read rules and must not write baseline fallback into forecast fields.
 - These are source/documentation dispositions; no schedule calculation, schema, stored row, risk threshold or date value was changed.
 - G01–G06 are now corrected/resolved at source or rule-contract level. G07–G10 and G12–G17 remain open. WP-SI03 remains In Progress.
+
+
+## 8.18 Dependency and critical-path capability boundary — G07 (2026-12-20)
+
+Source review confirms that Schedule_Dependencies is used for authoritative relationship storage, predecessor validation, cycle detection, integrity diagnostics and Gantt display. No CPM forward/backward pass, total-float calculation, calculated critical path, dependency-driven date propagation or automatic successor rescheduling is implemented. Task `Is_Critical` is manually editable and rendered as a CP badge; it is not computed from the dependency network.
+
+**Disposition:** retain the existing dependency and manual critical-designation behavior. Product/report language must describe dependency-linked schedule monitoring with manually designated critical Tasks, not CPM or calculated critical path. No source/schema behavior changed. G07 is resolved by explicit capability boundary; G08–G10 and G12–G17 remain open.
