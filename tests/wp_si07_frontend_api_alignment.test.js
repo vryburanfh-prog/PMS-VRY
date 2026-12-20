@@ -361,3 +361,12 @@ test('F43: Project Controls scope, WBS projection, parent validation and progres
   assert.equal((parents.match(/isTruthySheetFlag_\(/g) || []).length, 3);
   assert.equal((summary.match(/isTruthySheetFlag_\(/g) || []).length, 2);
 });
+
+test('F44: Frontend WBS, Gantt and Project Register share TRUE/YES/1 archive semantics', () => {
+  const helper = extractFunction(html, 'isArchivedFlag_');
+  assert.match(helper, /value === true/);
+  assert.match(helper, /normalized === 'TRUE' \|\| normalized === 'YES' \|\| normalized === '1'/);
+  assert.equal((html.match(/!isArchivedFlag_\((?:x|task)\.Is_Archived\)/g) || []).length, 3);
+  assert.match(html, /const archived = isArchivedFlag_\(p\.Is_Archived\)/);
+  assert.match(html, /const archived = project && isArchivedFlag_\(project\.Is_Archived\)/);
+});
