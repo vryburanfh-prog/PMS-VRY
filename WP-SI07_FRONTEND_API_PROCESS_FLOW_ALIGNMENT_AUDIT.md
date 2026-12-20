@@ -1497,3 +1497,24 @@ Exact tested source/test head: `2da562266fc5f3a3ce3ea13b445a958eac68b207`.
 - Associated PR workflows: **4/4 successful** — Registry Mutation Recovery 50650857442 (9/9), Weekly Report Mutation Recovery 50650857468 (11/11), Weekly Report Contract 50650857451 (21/21), Progress Log Lifecycle Governance 50650857462 (22/22).
 
 F39 closed at source level only. WP-SI07 remains ACTIVE; no merge/deploy or operational runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F40 to F43 — broader archive-flag contract closure (2026-12-21)
+
+### F40 — API read-model parity
+
+Eight remaining Module/Activity/Task archive checks normalized across `apiGetProgressAndWeeklyReports`, `apiGetTeamWorkloadData`, `apiGetProjectControlRegistry`, and `apiGetProcurementFinancialData`. Added one source-contract regression. Exact tested head `5e24e76002c8b8fac10f597db345ae2c2e35a435`: API 76/76, Progress Log 22/22, PR workflows 4/4 successful (9/9, 11/11, 22/22, 21/21).
+
+### F41 — Portfolio project filtering
+
+Portfolio's default project archive filter now uses `isTruthySheetFlag_`, retaining the access-first scope and existing privileged-role restriction for including archived projects. Exact tested head `7bfab1a3e0e6f237841245df05e5c249d831758a`: API 77/77, Progress Log 22/22, PR workflows 4/4 successful (21/21, 22/22, 9/9, 11/11).
+
+### F42 — database import preflight
+
+Ten preflight checks now use the shared helper for active Module/Activity/Task scope, weight grouping, leaf detection and progress-log target validation. Exact tested head `911691e13470b1692038969dd46c8ff8cde327ad`: preflight 24/24, WP-SI02 182/182, WP-SI01 307/307, Progress Log 22/22 and PR workflows 4/4 successful.
+
+### F43 — core WBS/progress validation
+
+Shared helper now governs Project Controls WBS references, WBS projection, Task parent-chain validation and progress summary. Test harnesses now explicitly load the shared helper. The F37 nullable earned-weight expectation in WBS consumer tests was brought into line with the already-implemented source contract. Exact final tested head `dcd048654a92667c5699a33a1b872306290db98a`: API 79/79, Progress Measurement 12/12, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, preflight 24/24, and PR workflows successful.
+
+The common archive semantics are now consistent across the identified Portfolio, Gantt, WBS/Schedule, Project Overview, Progress/Weekly Reports, Team Workload, Controls Registry, Procurement/Financial, import-preflight, and core progress-calculation paths. F40–F43 closed at source level only. WP-SI07 remains ACTIVE; no live runtime/browser/Sheets/Drive acceptance.

@@ -2629,3 +2629,16 @@ F39 implemented and verified. Gantt and WBS/Schedule now use the shared `isTruth
 Exact tested head `2da562266fc5f3a3ce3ea13b445a958eac68b207`: API Dispatcher Contract 75/75 passed; Progress Log Lifecycle Governance 22/22 passed; all four PR workflows passed (9/9, 11/11, 21/21, 22/22; run IDs 50650857442, 50650857468, 50650857451, 50650857462). F39 source-level closure only.
 
 Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.
+
+
+## Latest continuation checkpoint — F40–F43 closed at source level (2026-12-21)
+
+F40–F43 have been implemented and source-verified using the existing shared archive helper:
+- F40 normalized eight archive checks in Progress/Weekly Reports, Team Workload, Controls Registry, and Procurement/Financial APIs.
+- F41 aligned Portfolio's default project archive filter while retaining access-first filtering and privileged-role authorization for `includeArchived`.
+- F42 normalized all ten archive checks in database import preflight.
+- F43 normalized Project Controls WBS scope, WBS projection, parent-chain validation, and progress summary.
+
+Evidence: F40 API 76/76 + four PR workflows pass; F41 API 77/77 + four PR workflows pass; F42 preflight 24/24, WP-SI02 182/182, WP-SI01 307/307 + four PR workflows pass; F43 API 79/79, Progress Measurement 12/12, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, preflight 24/24 and associated PR workflows pass. Latest exact source/test head `dcd048654a92667c5699a33a1b872306290db98a`.
+
+Continue WP-SI07 API/frontend field-level and process-flow crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge/deploy/live Apps Script/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain removed. Preserve F27/F28 and financial/currency/EVM policy limitations.

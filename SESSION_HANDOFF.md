@@ -2923,3 +2923,16 @@ Gantt and WBS/Schedule disagree on archived Task filtering. `isTruthySheetFlag_`
 F39 is CLOSED at source level. Gantt and WBS/Schedule now use the shared archive flag helper for Module, Activity, and Task filtering; TRUE/YES/1 and boolean true are consistently treated as archived, while false/blank remain active. Two regressions added. Exact tested head `2da562266fc5f3a3ce3ea13b445a958eac68b207`: API Dispatcher Contract 75/75 (50650853696), Progress Log Lifecycle Governance 22/22 (50650853705), and PR workflows 4/4 successful (50650857442, 50650857468, 50650857451, 50650857462). Source-level closure only.
 
 Next: continue WP-SI07 remaining API-family nested response/schema-field, nullable-state, permission-filtering, and conditional success/failure/transport crosswalk. Same branch and Draft PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
+
+
+## SI07-F40–F43 completion — 2026-12-21
+
+Four additional archive-consistency findings have been corrected and verified:
+- F40: remaining Progress/Weekly Reports, Team Workload, Controls Registry, and Procurement/Financial read APIs use the shared helper (8 checks).
+- F41: Portfolio default project archive filtering uses the shared helper, preserving existing access and role restrictions.
+- F42: all ten database import-preflight hierarchy archive checks use the shared helper.
+- F43: Project Controls WBS reference validation, WBS progress projection, parent-chain validation, and progress summary use the shared helper.
+
+Verified suites: F40 API 76/76, Progress Log 22/22, PR workflows 4/4; F41 API 77/77, Progress Log 22/22, PR workflows 4/4; F42 preflight 24/24, WP-SI02 182/182, WP-SI01 307/307, Progress Log 22/22, PR workflows 4/4; F43 API 79/79, Progress Measurement 12/12, WBS Leaf 105/105, WBS Consumer Parity 141/141, WP-SI01 307/307, WP-SI02 182/182, preflight 24/24, and associated PR workflows successful. F40–F43 source-level closure only.
+
+Continue WP-SI07 API/frontend contract crosswalk. PR #109 remains Draft/open/unmerged. No merge, deployment, Apps Script runtime, browser acceptance, or live Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Keep F27/F28 and financial/currency/EVM policy limitations visible.

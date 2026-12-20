@@ -1068,3 +1068,13 @@ Exact tested source/test head `68747c3d480f8b2554f04a4b949334e2c9f2afb6`: API Di
 The Gantt API now uses `isTruthySheetFlag_` for Module, Activity, and Task archive filtering. The WBS/Schedule endpoint's Module filter was also aligned to the same helper; both endpoints now use the shared archive interpretation for all three hierarchy levels. Boolean true and normalized TRUE/YES/1 are archived; false/blank remain active. No schema, hierarchy, dependency, permission, or feature change.
 
 Two focused regressions added. Exact tested head `2da562266fc5f3a3ce3ea13b445a958eac68b207`: API Dispatcher Contract 75/75 (50650853696), Progress Log Lifecycle Governance 22/22 (50650853705), PR workflows 4/4 — Registry Mutation Recovery 9/9 (50650857442), Weekly Report Mutation Recovery 11/11 (50650857468), Weekly Report Contract 21/21 (50650857451), Progress Log Lifecycle Governance 22/22 (50650857462). F39 closed at source level only; WP-SI07 remains active.
+
+
+## 51. B34–B37 — F40 to F43 shared archive semantics — CLOSED
+
+- **F40:** normalized eight Module/Activity/Task archive filters across Progress & Weekly Reports (3), Team Workload (2), Controls Registry (2), and Procurement/Financial (1). Exact head `5e24e76002c8b8fac10f597db345ae2c2e35a435`: API 76/76; Progress Log 22/22; four PR workflows 9/9, 11/11, 22/22, 21/21 — all successful.
+- **F41:** Portfolio default archived-Project filter now uses the shared helper while retaining access-first filtering and privileged `includeArchived` authorization. Exact head `7bfab1a3e0e6f237841245df05e5c249d831758a`: API 77/77; Progress Log 22/22; four PR workflows 21/21, 22/22, 9/9, 11/11 — all successful.
+- **F42:** all ten import-preflight active/inactive hierarchy checks use the shared helper. Exact head `911691e13470b1692038969dd46c8ff8cde327ad`: preflight 24/24; WP-SI02 182/182; WP-SI01 307/307; Progress Log 22/22; four PR workflows 9/9, 11/11, 22/22, 21/21 — all successful.
+- **F43:** Project Controls WBS scope, WBS projection, parent-chain validation, and progress summary use shared archive semantics. Exact final source/test head `dcd048654a92667c5699a33a1b872306290db98a`: API 79/79; Progress Measurement 12/12; WBS Leaf 105/105; WBS Consumer Parity 141/141; WP-SI01 307/307; WP-SI02 182/182; preflight 24/24; associated PR workflows successful (9/9, 21/21, 11/11, 22/22).
+
+All F40–F43 changes use the existing archive helper; no schema, permission model, hierarchy, progress formula, or feature change. Source-level closure only; WP-SI07 remains active.
