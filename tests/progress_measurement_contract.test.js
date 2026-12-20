@@ -71,7 +71,7 @@ test('schema-v4 manifest preserves seven progress fields and adds four retention
   assert.match(schemaSource, /"Progress_Measurement_Method","Target_Quantity","Actual_Quantity","Unit_Of_Measure"/);
   assert.match(schemaSource, /"Progress_Measurement_Method"/);
   assert.match(schemaSource, /"Evidence_Reference"/);
-  assert.match(schemaSource, /"Report_Status","Voided_At","Voided_By","Void_Reason"/);
+  assert.match(schemaSource, /"Report_Status","Voided_At","Voided_By","Void_Reason","Corrects_Report_ID"/);
   assert.match(codeSource, /mapSchemaV2RowsToV3_\(tabName, srcHeaders, rawRows, expected\)/);
   assert.match(codeSource, /MIXED_SOURCE_SCHEMA_VERSIONS/);
   assert.match(codeSource, /mapSchemaV3RowsToV4_/);
@@ -91,7 +91,7 @@ test('exact schema-v2 rows map by field name and leave only the approved new fie
     Activity: ['Sub_WBS_ID','Task_Name','Actual_Progress','Progress_Measurement_Method','Target_Quantity','Actual_Quantity','Unit_Of_Measure'],
     Task: ['Activity_ID','Activity_Name','Actual_Quantity','Progress_Measurement_Method'],
     Progress_Updates: ['Log_ID','Log_Date','Notes','Evidence_Reference'],
-    Weekly_Reports: ['Report_ID','Project_ID','Reporting_Week','Reporting_Period','Main_WBS_ID','Ongoing_Activities','Accomplishments','Pending_Activities','Issues_Encountered','Mitigation_Measures','Next_Steps','Responsible_Team_Lead','Overall_Planned_Progress','Overall_Actual_Progress','Management_Support_Required','Remarks','Project_Status','Key_Accomplishments','Activities_Completed','Planned_Activities','Major_Concerns','Risks_and_Issues','Management_Attention_Required','Submitted_By','Submission_Date','Report_Status','Voided_At','Voided_By','Void_Reason']
+    Weekly_Reports: ['Report_ID','Project_ID','Reporting_Week','Reporting_Period','Main_WBS_ID','Ongoing_Activities','Accomplishments','Pending_Activities','Issues_Encountered','Mitigation_Measures','Next_Steps','Responsible_Team_Lead','Overall_Planned_Progress','Overall_Actual_Progress','Management_Support_Required','Remarks','Project_Status','Key_Accomplishments','Activities_Completed','Planned_Activities','Major_Concerns','Risks_and_Issues','Management_Attention_Required','Submitted_By','Submission_Date','Report_Status','Voided_At','Voided_By','Void_Reason','Corrects_Report_ID']
   };
   for (const tab of Object.keys(cases)) {
     const values = cases[tab].map((_,i)=>'v'+i);
@@ -111,7 +111,7 @@ test('schema-v3 Weekly Report rows map by field name and leave retention metadat
   const mapped = api.mapSchemaV3RowsToV4_('Weekly_Reports', headers, [values], current);
   assert.equal(mapped.valid, true);
   assert.equal(mapped.sourceVersion, 3);
-  assert.deepEqual(Array.from(mapped.rows[0]), values.concat(['','','','']));
+  assert.deepEqual(Array.from(mapped.rows[0]), values.concat(['','','','','']));
 });
 
 test('schema-v2 adapter rejects reordered, extra, missing and unsupported tab headers', () => {
