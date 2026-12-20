@@ -464,8 +464,8 @@ test('procurement status summary distinguishes unknown delivery status from dela
   assert.equal(legacyOnly.openShipmentsCount, 0);
   assert.equal(legacyOnly.unclassifiedDeliveryStatusCount, 0);
   assert.equal(legacyOnly.delayedLogisticsCount, 1);
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  assert.match(code, /category: 'Logistics Delay'/);
+  const sourceCode = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  assert.match(sourceCode, /category: 'Logistics Delay'/);
   assert.doesNotMatch(code, /Delivery_Status \|\| pr\.Status \|\| 'Pending'/);
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /Delivery_Status/);
