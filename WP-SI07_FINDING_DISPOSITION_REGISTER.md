@@ -135,3 +135,8 @@ Verification:
 - Database Schema Regression and WP-SI01 Consolidated Source Regression passed on the preceding schema-v6 verification head; the schema contract was not changed after those runs.
 
 These are Node.js source/mock regression results only. No Apps Script runtime, live spreadsheet, browser, email delivery, installed trigger, or real multi-user concurrency test was performed. WP-SI07 remains IN PROGRESS; F09–F13, WP-FIN01 dependencies, exact-head remaining regression evidence and dormant API lifecycle decisions remain open. WP-SI08 remains DEFERRED / NOT STARTED.
+
+
+## Next owner decision package
+
+F09–F13 recommendations are consolidated in [`WP-SI07_F09_F13_OWNER_DECISION_PROPOSAL.md`](./WP-SI07_F09_F13_OWNER_DECISION_PROPOSAL.md). This is a decision proposal only; no source or schema changes for F09–F13 are authorized until the owner records a disposition. The recommended F13 model is a portfolio-level escalation with a normalized `Escalation_Project_Links` child tab, not a synthetic single-Project scope.
