@@ -1857,6 +1857,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <input type="text" id="act-uom" aria-label="Task unit of measure" placeholder="Unit (e.g. km, m3)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-b-start" aria-label="Task baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-b-end" aria-label="Task baseline finish date" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="act-f-start" aria-label="Task forecast start date" title="Forecast Start" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="act-f-end" aria-label="Task forecast finish date" title="Forecast Finish" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="text" id="act-pred" aria-label="Predecessor task ID" placeholder="Predecessor ID (e.g. TSK-0001)" class="border rounded px-2.5 py-1.5 bg-white">
               <select id="act-dep-type" aria-label="Task dependency type" class="border rounded px-2.5 py-1.5 bg-white">
@@ -2257,6 +2258,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       setWbsFormValue_('act-uom', item.Unit_Of_Measure);
       setWbsFormValue_('act-b-start', item.Baseline_Start_Date);
       setWbsFormValue_('act-b-end', item.Baseline_Finish_Date);
+      setWbsFormValue_('act-f-start', item.Forecast_Start_Date);
       setWbsFormValue_('act-f-end', item.Forecast_Finish_Date);
       setWbsFormValue_('act-pred', item.Predecessor_ID);
       setWbsFormValue_('act-dep-type', item.Dependency_Type || 'FS');
@@ -2413,6 +2415,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Unit_Of_Measure: document.getElementById('act-uom').value,
         Baseline_Start_Date: document.getElementById('act-b-start').value,
         Baseline_Finish_Date: document.getElementById('act-b-end').value,
+        Forecast_Start_Date: document.getElementById('act-f-start').value,
         Forecast_Finish_Date: document.getElementById('act-f-end').value,
         Dependency_Relation: {
           Predecessor_ID: document.getElementById('act-pred').value,
@@ -2527,6 +2530,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 <div>
                   <label for="ge-b-end" class="block text-[11px] font-semibold text-slate-600">Baseline Finish</label>
                   <input type="date" id="ge-b-end" class="w-full border rounded px-2 py-1 bg-white">
+                </div>
+                <div>
+                  <label for="ge-f-start" class="block text-[11px] font-semibold text-slate-600">Forecast Start</label>
+                  <input type="date" id="ge-f-start" class="w-full border rounded px-2 py-1 bg-white">
                 </div>
                 <div>
                   <label for="ge-f-end" class="block text-[11px] font-semibold text-slate-600">Forecast Finish</label>
@@ -3015,7 +3022,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       prepareGanttQuickEditPanel_('TASK', `Quick Edit — Task ${act.Activity_ID}: ${act.Activity_Name}`);
       document.getElementById('ge-b-start').value = act.Baseline_Start_Date || '';
       document.getElementById('ge-b-end').value = act.Baseline_Finish_Date || '';
-      document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || act.Baseline_Finish_Date || '';
+      document.getElementById('ge-f-start').value = act.Forecast_Start_Date || '';
+      document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || '';
       document.getElementById('ge-planned').value = act.Planned_Progress || 0;
       GANTT_QUICK_EDIT_MEASURED_ = Boolean(String(act.Progress_Measurement_Method || '').trim());
       document.getElementById('ge-actual').value = act.Effective_Actual_Progress ?? act.Actual_Progress ?? 0;
@@ -3073,6 +3081,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       } : {
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
+        Forecast_Start_Date: document.getElementById('ge-f-start').value,
         Forecast_Finish_Date: document.getElementById('ge-f-end').value,
         Planned_Progress: document.getElementById('ge-planned').value,
         Is_Critical: document.getElementById('ge-critical').checked
