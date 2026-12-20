@@ -435,3 +435,26 @@ The owner approved all three proposed controls. The following schema-neutral sou
 F02–F04 are implemented at source level and covered by the focused suite. Continue with Weekly Report partial-failure recovery/concurrency (F05), original submission attribution and edit chronology (F06/F15), and the remaining reporting retention/calendar/snapshot provenance decisions (F07/F08/F13). Do not introduce new schema headers or change those business policies without separate approval.
 
 **WP-SI05 remains OPEN.** No schema migration, live data operation, deployment, merge or paid service was used.
+
+
+## 21. Lifecycle UI hardening and consolidated regression confirmation — 2026-12-20
+
+The Progress Log form no longer exposes a user-selectable Approval Status. The submitter field is read-only and explicitly identified as authenticated-account attribution; the save payload always submits `Approval_Status: 'Submitted'` and does not send a user-controlled `Submitted_By`. This aligns the UI with the server-side governance contract.
+
+The lifecycle suite now contains **8 tests**, all passing: run **50573662748**, job **156051070572**, tested test head **c9db8a6fcb7098732f7cfb7c2fc68ffee2a1f320** (8 passed, 0 failed, 0 skipped).
+
+The broader affected regression set completed successfully against source head **7e4816c20615ded9db56b111e58ba45d2bfe0328**:
+
+- Weekly Report Contract Regression — **50573650755**.
+- WP-SI02 Source Integrity Regression — **50573650775**.
+- WBS Leaf Regression — **50573650768**.
+- WP-SI01 Consolidated Source Regression — **50573650839**.
+- WBS Consumer Parity Regression — **50573650756**.
+- Database Import Preflight and Recovery Regression — **50573650753**.
+- Dependency and Archive Recovery Regression — **50573650754**.
+- Progress Reporting Output Security Regression — **50573650769**.
+- Project Progress and Client Presentation Security Regression — **50573650752**.
+
+All nine report completed/success. The initial red run was caused by an outdated WBS leaf test assertion expecting the superseded team-member-only status rule; the assertion was aligned with the owner-approved all-role immutable-evidence rule and the rerun passed. The test-only follow-up added the eighth lifecycle UI assertion.
+
+These remain source/Node/mock tests, not Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance. WP-SI05 remains OPEN for Weekly Report transaction/recovery and provenance/calendar/retention controls.
