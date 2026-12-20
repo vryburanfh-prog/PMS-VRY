@@ -2000,3 +2000,8 @@ Completed the source-level cross-check of Project → Module → Activity → Ta
 ## 2026-12-20 — WP-SI06 consolidated finding disposition
 
 SI06-F01/F02/F03 are implemented and source/mock regression-verified. SI06-F04 is a new Low-severity conditional procurement API/UI response mismatch and remains pending owner decision. Cross-domain positions and exit recommendation are consolidated in Section 16 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Resolve F04 by approval or explicit acceptance, then perform final SI06 exit review; operational acceptance limitations remain residual risks.
+
+
+## 2026-12-20 — WP-SI06 F04 approved implementation
+
+Owner approved and the bounded SI06-F04 correction is implemented: Procurement/Financial API summary now includes the helper-derived `deliveryStatusFieldAvailable` flag, with a regression assertion in `tests/phase10_schema_adapter.test.js`. No schema, procurement data, historical rows or live database changes. CI confirmation and final SI06 exit review remain.
