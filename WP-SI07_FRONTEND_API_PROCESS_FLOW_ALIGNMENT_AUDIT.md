@@ -883,3 +883,20 @@ Scheduled digest configuration and Client Presentation request/response contract
 ### B12 disposition and boundaries
 
 F14–F16 are newly identified source-level findings and are **awaiting owner disposition**. No application source, tests, schema, workflow, permission, live data, trigger, email or deployment was changed in this review. Existing F01/F04/F05 and F06–F13 implementations remain unchanged. F02/F03 remain WP-FIN01 dependencies. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED / NOT STARTED.
+## WP-SI07 B13 — API inventory and frontend failure-callback sweep (2026-12-20)
+
+**Inventory result:** A fresh scan of the current index.html found 75 direct private API call expressions across 71 distinct private API methods. All 71 have matching server function definitions across Code.gs, DigestDispatchLedger.gs and Security.gs, and all 71 are present in PMS_API_ALLOWLIST_. The allowlist has three additional names not called through the dashboard method syntax: apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth (the two owner-approved dormant compatibility endpoints), plus apiLoginWithGoogleCredential (the separate Google credential login route).
+
+**Failure-handler sweep:** Every inspected direct API callsite had an explicit or shared failure callback except one. The Gantt quick-update conditional calls share a PMS_SERVER_RUN request object already configured with success and failure handlers; database restore preflight and restore each have their own failure callback. The uncovered callsite is refreshUsersList(), which calls apiGetBootstrapData() with a success handler but no failure handler.
+
+### SI07-F17 — User-list refresh call has no failure callback
+
+**Severity:** Low–Medium — stale administrative UI / unclear refresh outcome.
+
+refreshUsersList() is called after handleToggleUserActive() reports that the user status was updated. Its apiGetBootstrapData() call has a success handler only. If the bootstrap read fails, the user table is not refreshed and no error state is displayed; the status message may continue to imply that the refreshed user list is current. The initial application bootstrap path has a failure handler, but this secondary user-list refresh path does not.
+
+**Recommended disposition:** Add a failure handler that distinguishes the already-confirmed status mutation from the failed list refresh (for example, state that the status update was confirmed but the list could not be refreshed, and instruct reload/verification). Do not report the mutation itself as failed and do not silently leave the old list appearing current. Add a focused regression for the refresh failure state and retain the existing server-side identity check on status mutation.
+
+### B13 disposition and remaining response work
+
+No API definition/allowlist mismatch was found in the 71-method dashboard inventory. F17 is a new source-level UI failure-path finding and awaits owner disposition. The complete top-level/nested response contract for all 71 methods is still not closed; B13 is an inventory and failure-callback sweep, not a claim that every nested response property has been transcribed. No source, test, schema, permission, live data, deployment or operational action changed.
