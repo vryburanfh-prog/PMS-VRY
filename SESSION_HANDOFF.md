@@ -2307,3 +2307,10 @@ Current head: `6e34cc5c3e38316c4009bb3912df7f55aa8c05f8`. Green runs: Weekly Rep
 Snapshot provenance now appears in Project Overview, Weekly Report cards, CSV, print/PDF and canonical module-report exports. Project Overview exposes snapshot source/as-of separately from immutable submission time. Restore preflight validates allowed source values and timezone-qualified ISO timestamps; blank or incomplete legacy provenance is preserved as unknown. Executive Dashboard regression confirms current progress is WBS-derived while submitted logs/reports are counts only. Duplicate same-week submissions remain allowed; latest selection is deterministic by immutable submission chronology and Report_ID tie-break.
 
 Green runs: Database Import Preflight 50579791026; Weekly Report Contract 50579771106; WP-SI01 50580008054; Project Progress/Presentation Security 50580008071; WP-SI02 50579791016; WP-SI03 50579771247; Database Schema 50579771194; Progress Log Lifecycle 50580008047. PR #109 remains draft/open/unmerged. No live Sheet migration, deployment, merge or paid service.
+
+
+## WP-SI05 source-level completion checkpoint
+
+WP-SI05 source remediation is complete and ready for owner closure review. F01–F15 have been resolved/verified or bounded; duplicate Project/Module/Week reports remain allowed with deterministic latest selection by immutable submission chronology and Report_ID tie-break (no hard-block policy approved). Current source/test head: e1bacbc9bdf19b9dcc0bf7c1fb7e87bfc56a2d17.
+
+Latest green runs: Weekly Report Contract 50580196458; WP-SI01 50580196362; WP-SI02 50580196192; Project Progress/Presentation Security 50580166010; Database Import Preflight 50580166053; Database Schema v5 50579771194; WP-SI03 50579771247; Weekly Report Mutation Recovery 50579771145. Residual limitations: no Apps Script runtime/browser acceptance, live Sheets/Drive validation, Google identity/role acceptance, production deployment or merge. PR #109 remains draft/open/unmerged.
