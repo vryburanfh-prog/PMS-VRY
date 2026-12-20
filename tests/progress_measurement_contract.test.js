@@ -106,7 +106,7 @@ test('exact schema-v2 rows map by field name and leave only the approved new fie
 
 test('schema-v3 Weekly Report rows map by field name and leave retention metadata blank', () => {
   const headers = ['Report_ID','Project_ID','Reporting_Week','Reporting_Period','Main_WBS_ID','Ongoing_Activities','Accomplishments','Pending_Activities','Issues_Encountered','Mitigation_Measures','Next_Steps','Responsible_Team_Lead','Overall_Planned_Progress','Overall_Actual_Progress','Management_Support_Required','Remarks','Project_Status','Key_Accomplishments','Activities_Completed','Planned_Activities','Major_Concerns','Risks_and_Issues','Management_Attention_Required','Submitted_By','Submission_Date'];
-  const current = headers.concat(['Report_Status','Voided_At','Voided_By','Void_Reason']);
+  const current = headers.concat(['Report_Status','Voided_At','Voided_By','Void_Reason','Corrects_Report_ID']);
   const values = headers.map((_, i) => 'v' + i);
   const mapped = api.mapSchemaV3RowsToV4_('Weekly_Reports', headers, [values], current);
   assert.equal(mapped.valid, true);
