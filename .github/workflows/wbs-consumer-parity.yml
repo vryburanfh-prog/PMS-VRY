@@ -31,3 +31,5 @@ jobs:
           node-version: "20"
       - name: Run WBS consumer parity tests
         run: node --test tests/wbs_consumer_parity.test.js tests/wbs_leaf_regression.test.js
+
+# WP-SI05: rerun aligned with owner-approved Progress Log lifecycle controls.
