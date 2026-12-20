@@ -3795,3 +3795,8 @@ Source-level review confirms approved hierarchy and direct Module→Task compati
 ## 2026-12-20 — WP-SI06 current exit position
 
 Three approved findings (F01–F03) are implemented and regression-verified. One Low-severity conditional finding (F04) remains open pending owner decision. Reporting/export and WBS/schedule/recovery cross-checks found no additional defect in this pass. See Section 16 of the SI06 audit for consolidated status and exit recommendation. No runtime/browser/live Sheets/Drive/identity/production acceptance is claimed.
+
+
+## 2026-12-20 — WP-SI06 SI06-F04 owner-approved correction
+
+Owner approved the bounded F04 correction. `apiGetProcurementFinancialData` now propagates `deliveryStatusFieldAvailable` from `summarizePhase10ProcurementStatus_` into the returned `summary`; `tests/phase10_schema_adapter.test.js` asserts this API contract. No schema/header/data change or live operation. Focused regression and affected CI validation are pending. Keep SI06 open until checks pass and the final source-level exit review is complete.
