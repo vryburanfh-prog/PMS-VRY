@@ -134,3 +134,12 @@ Source audit confirms three distinct states:
 - **Non-empty TECHNICAL_WBS_WEIGHT peer group with zero total:** projection rejects zero total Project Module, Module child, or Activity Task weights. It does not normalize or silently assign minimum weights under the technical basis. Legacy compatibility fallback and manual 100% allocation validation remain separate contracts.
 
 Regression coverage was added for no active Modules, an empty active Module, zero Project technical denominator, zero Module-child denominator and zero Activity-Task denominator. Exact-head Actions verification is pending for test commit `30926586c25228d737102d23a4bd4af3b5827a96`.
+
+
+### SI04-F08 exact-head CI result
+
+Exact test checkout `30926586c25228d737102d23a4bd4af3b5827a96` passed:
+- WBS Consumer Parity Regression — run `50566342650`: **131/131 passed, 0 failed, 0 skipped**.
+- WP-SI01 Consolidated Source Regression — run `50566342598`: **261/261 passed, 0 failed, 0 skipped**.
+
+These are zero-cost Node source/mock tests only; operational acceptance remains not tested.
