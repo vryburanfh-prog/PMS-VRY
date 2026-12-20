@@ -481,3 +481,19 @@ F05 source remediation has been implemented without schema changes:
 The script lock serializes only calls routed through these Weekly Report API endpoints; manual spreadsheet edits, other Apps Script functions or external integrations are outside this lock. The secondary audit is best-effort and cannot guarantee reconciliation if Audit_Logs is unavailable. This is not a distributed transaction or a live-system proof.
 
 F05 is resolved at source level. F06/F15 remain open: edits still replace `Submitted_By` and `Submission_Date`, affecting original attribution and latest-report selection. F07 hard-delete/retention policy and F08/F13 reporting calendar, snapshot provenance and deterministic duplicate selection remain open. No schema/header migration, live data operation, deployment, merge or paid service was used. **WP-SI05 remains OPEN.**
+
+
+## 2026-12-20 — SI05-F06/F15 original submission provenance controls
+
+**Owner decision:** Approved implementation of four schema-neutral controls for Weekly Report provenance and Project Overview narrative selection.
+
+1. **Immutable original submitter:** new reports record the authenticated submitter; updates preserve the existing `Submitted_By` value, including blank legacy values, rather than relabeling the editor as the original submitter.
+2. **Immutable original submission time:** new reports record the submission timestamp; updates preserve `Submission_Date`, using existing `Created_At` only as a legacy fallback. Updates do not manufacture a new submission time.
+3. **Separate edit chronology:** the existing `UPDATE_WEEKLY_REPORT` audit event remains the authoritative record of the editing actor, before/after values and edit chronology. No new physical columns are introduced.
+4. **Deterministic latest narrative:** Project Overview selects by original submission timestamp (legacy `Created_At` fallback); equal or missing timestamps use a stable ascending `Report_ID` comparison so selection is independent of sheet row order.
+
+**Implementation:** `Code.gs` now preserves original attribution/date on update and uses shared timestamp/tie-break helpers for latest-report selection. `tests/weekly_report_contract.test.js` adds deterministic coverage for update preservation, audit editor attribution, chronological selection and tie resolution.
+
+**Compatibility:** no database headers, schema migration, historical-row rewrite, report-retention policy or reporting-calendar policy changed. Existing records remain readable. Legacy rows with no submitter remain blank rather than being falsely attributed to the next editor.
+
+**Validation:** source changes committed on the existing branch. Exact-head CI is being checked; do not infer a pass from earlier runs. No live Sheets/Drive mutation, Apps Script runtime/browser acceptance, deployment, merge or paid service.
