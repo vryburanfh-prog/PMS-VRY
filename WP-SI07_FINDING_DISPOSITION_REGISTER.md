@@ -174,3 +174,7 @@ The owner-approved F09–F13 package is now implemented at source level on the e
 Schema v7 is **30 tabs / 462 ordered headers**. Schema-v6 import/restore and Start Fresh compatibility are included. Historical portfolio escalations with no recoverable project links are preserved as unlinked; no project relationships are fabricated.
 
 **Residual gates:** WP-SI07 is not closed. The source/mock tests do not prove Apps Script runtime behavior, live spreadsheet migration, real concurrent users, browser/accessibility behavior, identity/role enforcement in deployment, or trigger/email execution. F02/F03 remain WP-FIN01 dependencies. WP-SI08 remains deferred and unchanged. No merge, deployment, live Sheets/Drive operation or paid service is authorized.
+
+### Explicit live-database migration safeguard — 2026-12-20
+
+A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
