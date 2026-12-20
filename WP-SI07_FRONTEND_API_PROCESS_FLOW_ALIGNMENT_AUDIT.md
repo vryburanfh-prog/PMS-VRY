@@ -1289,3 +1289,16 @@ Owner approved bounded partial-failure recovery for Team Workload create, update
 Reuse the SI07-F33 recovery pattern for the Project Controls registry's create/update/delete paths: stage tracking before each write attempt; preserve normal success envelopes; return an explicit rejected result before writes and an uncertain partial-failure result after a write attempt; attempt an existing Audit_Logs journal entry with registry key, Project_ID, record ID, completed stages and failed stage; set journaled:false if that journal also fails; and refresh the registry UI after uncertain results or transport failures with inspect-before-retry guidance. Do not add schema, do not claim atomicity, and do not attempt automatic rollback of registry rows.
 
 **Owner decision required:** approve or narrow SI07-F34 before implementation. No code, schema, live data, permission or operational behavior has been changed for this finding.
+
+
+## SI07-F34 — APPROVED / IMPLEMENTED / SOURCE-REGRESSION VERIFIED (2026-12-20)
+
+The approved bounded correction is implemented in `Code.gs` and `index.html`, with failure-injection/UI regression coverage in `tests/project_controls_server_validation.test.js` and a dedicated workflow `.github/workflows/project-controls-registry-recovery.yml`.
+
+- Create/update/delete are stage-tracked. Pre-write failures return a rejected envelope; failures after a write attempt return an uncertain partial-failure envelope with operation, Project_ID, registry key, record ID, completed stages, failed stage, journaled and error.
+- Best-effort audit journal: `PROJECT_CONTROLS_REGISTRY_PARTIAL_FAILURE` in existing Audit_Logs. A secondary journal failure is explicit as `journaled:false`.
+- Normal successful API response shapes remain unchanged. No schema/tab/header/permission change, automatic rollback, ACID or exactly-once claim.
+- Frontend refreshes and warns operators to inspect the registry and Audit_Logs before retrying after uncertain/transport outcomes.
+- Exact-head commit `5a78fddbed626f9369bcfb2580ae61708782028f`: focused Project Controls suite **9/9 passed**; 7/7 associated push/PR workflow runs succeeded (run IDs: 50647067602, 50647071807, 50647067635, 50647071776, 50647071777, 50647071795, 50647067727).
+
+The earlier pending disposition is superseded. WP-SI07 remains open; source-level verification is not live Apps Script/browser/Sheets acceptance. Continue the remaining API nested response/schema crosswalk and conditional process-flow checks before source-level exit review.
