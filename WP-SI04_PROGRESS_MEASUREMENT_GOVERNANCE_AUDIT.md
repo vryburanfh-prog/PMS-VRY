@@ -97,3 +97,12 @@ Three source-level mismatches were demonstrated and corrected:
 Regression tests were added to tests/wbs_leaf_regression.test.js and tests/wbs_consumer_parity.test.js. CI has not yet been executed/returned for these commits; neither test is claimed passed. Detailed rules and expected values are in WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
 
 **Next:** complete remaining parity checks across legacy/technical/manual weighting, zero and missing data, hierarchy edge cases, status semantics, planned progress, historical snapshots and all consumer outputs. Any additional source change must be tied to a deterministic regression and documented finding.
+
+
+## 9. SI04-F06 — orphan Task cannot override Activity leaf ownership
+
+A source-level mismatch was found between the validated hierarchy projection and the read-side summary. The summary previously regrouped raw Task rows by `Sub_WBS_ID` alone. A wrong-parent/orphan Task that reused a valid Activity ID could therefore make an Activity appear Task-bearing even though the authoritative parent-chain validator had excluded that Task. This could suppress the Activity's own stored leaf progress and produce a read-side/persisted-roll-up mismatch.
+
+The correction makes the summary consume the projection's validated `tasksBySubId` and `directTasksByMainId` maps. Both Project-level and Module-local calculations now use the same validated Task populations as the projection and persisted roll-up.
+
+A deterministic regression was added for a Task assigned to Module M2 while referencing Activity A1 under Module M1. The Task remains orphaned and cannot displace Activity A1's 75% actual / 60% planned leaf progress. Actual-source pure-helper verification passed in an isolated V8 environment. Full repository Node tests and GitHub Actions remain pending: no workflow run or combined status was returned for the exact test commit. No live data, schema, hierarchy or weighting rule changed.
