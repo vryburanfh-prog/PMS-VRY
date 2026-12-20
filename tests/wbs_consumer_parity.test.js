@@ -367,3 +367,21 @@ test('Module, Activity, Task and import/restore preflight apply schedule date an
   assert.match(code, /DATE_RANGE_ORDER_INVALID/);
   assert.match(code, /NEGATIVE_DURATION/);
 });
+
+
+test('Project Overview, Client Presentation and WBS export expose Project and WBS actual schedule dates', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  const presentation = extractFunction(code, 'apiGenerateClientPresentation');
+  const exportBody = extractFunction(html, 'exportHierarchicalWbsTree_');
+  assert.match(overview, /Actual_Start_Date: project\.Actual_Start_Date/);
+  assert.match(overview, /Actual_Completion_Date: project\.Actual_Completion_Date/);
+  assert.match(presentation, /actualStart: project\.Actual_Start_Date/);
+  assert.match(presentation, /actualFinish: project\.Actual_Completion_Date/);
+  assert.match(presentation, /actualStart: m\.Actual_Start_Date/);
+  assert.match(presentation, /actualFinish: m\.Actual_Finish_Date/);
+  for (const field of ['Forecast Start', 'Forecast Finish', 'Actual Start', 'Actual Finish']) {
+    assert.ok(exportBody.includes("'" + field + "'"), 'Missing WBS export field: ' + field);
+  }
+  assert.match(exportBody, /Duration \(calendar days\)/);
+  assert.match(exportBody, /Variance \(calendar days\)/);
+});
