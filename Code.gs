@@ -4080,14 +4080,14 @@ function assertProjectControlWbsScope_(projectId, cfg, record, existing) {
   if (mainId) {
     main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
     if (!main || String(main.Project_ID || '').trim() !== projectId ||
-        String(main.Is_Archived || '').trim().toUpperCase() === 'TRUE') {
+        isTruthySheetFlag_(main.Is_Archived)) {
       throw new Error('The selected Module must be active and belong to the same Project.');
     }
   }
   if (subId) {
     const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId);
     if (!sub || String(sub.Project_ID || '').trim() !== projectId ||
-        String(sub.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+        isTruthySheetFlag_(sub.Is_Archived) ||
         String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) {
       throw new Error('The selected Activity must be active and belong to the selected Module and Project.');
     }
