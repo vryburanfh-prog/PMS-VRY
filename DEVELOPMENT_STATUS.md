@@ -3386,3 +3386,8 @@ SI04-F02 identified that read-side projection denominators used the selected tec
 ## 2026-12-20 — WP-SI04 third calculation governance correction
 
 SI04-F03 found that Module/Activity/Task save APIs did not consistently range-check explicitly submitted Planned_Progress, while persisted roll-up clamped planned percentages and read-side summary did not. Added a submitted-payload 0–100 guard for Planned_Progress and Actual_Progress across the three WBS save APIs, preserving untouched legacy values on partial updates. Read-side summary now clamps Activity/Task planned percentages to match persisted roll-up. Regression coverage was added for input bounds and consumer parity. CI remains **PENDING — NOT CLAIMED PASS**. See WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
+
+
+## 2026-12-20 — WP-SI04 fourth rule review
+
+SI04-F04 reviewed status versus measured progress. The existing contract is retained: legacy Completed/0% Task compatibility promotes to 100%; explicit quantity/manual/binary methods use method-specific effective progress; binary 100% requires matching approved evidence. Parent status ignores Cancelled children, while weighted progress retains their assigned weight until an approved scope/weight revision and baseline change. This is documented as an explicit governance boundary, not silently changed. Added a deterministic regression for legacy completion, quantity, manual and binary milestone evidence behavior. No production source change. CI remains pending/not claimed.
