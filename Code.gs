@@ -8594,6 +8594,15 @@ function apiGenerateClientPresentation(config) {
       Assigned_Project_Weight: Number(progressProjection.activityWeightById[id] || 0)
     });
   });
+  const effectiveMainWbs = activeMainWbs.map(function(row) {
+    const id = String(row.Main_WBS_ID || '').trim();
+    const summary = progressSummary.modules[id];
+    return Object.assign({}, row, {
+      Effective_Actual_Progress: summary ? summary.actual : (Number(row.Actual_Progress) || 0),
+      Effective_Planned_Progress: summary ? summary.planned : (Number(row.Planned_Progress) || 0),
+      Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
+    });
+  });
 
   const validWbsIds = new Set();
   activeMainWbs.forEach(r => validWbsIds.add(String(r.Main_WBS_ID || '')));
@@ -8648,7 +8657,7 @@ function apiGenerateClientPresentation(config) {
     factPacket.topRisks = risks.filter(r => String(r.Current_Status) !== 'Closed').slice(0, 6);
     factPacket.openIssues = issues.filter(i => !['Resolved', 'Closed'].includes(String(i.Issue_Status))).slice(0, 6);
   } else if (focusScope === 'WBS') {
-    factPacket.selectedMainWbs = activeMainWbs.filter(m => matchesWbs(m.Main_WBS_ID, '')).map(m => { const summary = progressSummary.modules[String(m.Main_WBS_ID || '').trim()]; return Object.assign({}, m, { Effective_Actual_Progress: summary ? summary.actual : (Number(m.Actual_Progress) || 0), Effective_Planned_Progress: summary ? summary.planned : (Number(m.Planned_Progress) || 0) }); });
+    factPacket.selectedMainWbs = effectiveMainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
     factPacket.selectedSubWbs = effectiveSubWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
     factPacket.activities = effectiveActivities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 30);
     factPacket.deliverables = deliverables.filter(d => matchesWbs(d.Main_WBS_ID, d.Sub_WBS_ID));
@@ -8673,7 +8682,7 @@ function apiGenerateClientPresentation(config) {
     factPacket.deliverables = deliverables;
   } else {
     if (customModules.includes('WBS')) {
-      factPacket.selectedMainWbs = mainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
+      factPacket.selectedMainWbs = effectiveMainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
       factPacket.selectedSubWbs = effectiveSubWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
       factPacket.activities = effectiveActivities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 25);
     }
