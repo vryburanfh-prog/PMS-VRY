@@ -106,3 +106,10 @@ A source-level mismatch was found between the validated hierarchy projection and
 The correction makes the summary consume the projection's validated `tasksBySubId` and `directTasksByMainId` maps. Both Project-level and Module-local calculations now use the same validated Task populations as the projection and persisted roll-up.
 
 A deterministic regression was added for a Task assigned to Module M2 while referencing Activity A1 under Module M1. The Task remains orphaned and cannot displace Activity A1's 75% actual / 60% planned leaf progress. Actual-source pure-helper verification passed in an isolated V8 environment. Full repository Node tests and GitHub Actions remain pending: no workflow run or combined status was returned for the exact test commit. No live data, schema, hierarchy or weighting rule changed.
+
+
+## 10. SI04-F07 — two-decimal intermediate rounding parity
+
+A second read-side/persisted mismatch was identified. The persisted roll-up rounds Task-derived Activity planned/actual progress to two decimals before the Module aggregates it. The read-side summary used the unrounded Task-earned numerator directly for Project aggregation and retained unrounded Activity values for Module-local aggregation. Small but real 0.01 percentage-point differences could occur near rounding boundaries.
+
+The read-side calculation now applies the same two-decimal Activity precision before Module and Project aggregation. Activity-leaf progress remains based on the Activity's own stored/effective value. A regression fixture using two MANUAL_PERCENT Tasks at 0.009% demonstrates the rounding boundary: Activity, Module and Project all resolve to 0.01% actual/planned. The actual source helpers were executed in isolated V8; the expected values were confirmed. Syntax compilation passed for the changed source and test file. Full Node/CI and operational acceptance remain outstanding.
