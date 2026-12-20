@@ -1,0 +1,30 @@
+name: Progress Reporting Output Security Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "index.html"
+      - "tests/progress_reporting_security.test.js"
+      - ".github/workflows/progress-reporting-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  progress-reporting-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dependency-free output security tests
+        run: node --test tests/progress_reporting_security.test.js
