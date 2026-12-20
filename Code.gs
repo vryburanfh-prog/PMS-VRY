@@ -1632,7 +1632,22 @@ function validateNonNegativeScheduleDuration_(value, fieldName) {
 }
 
 
+
+function assertProgressPercentInput_(payload) {
+  const input = payload || {};
+  ['Planned_Progress', 'Actual_Progress'].forEach(function(field) {
+    if (!Object.prototype.hasOwnProperty.call(input, field)) return;
+    const raw = input[field];
+    if (raw === '' || raw === null || raw === undefined) return;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      throw new Error(field + ' must be a finite number between 0 and 100.');
+    }
+  });
+}
+
 function apiSaveMainWbsLocked_(payload) {
+  const submittedPayload = Object.assign({}, payload || {});
   const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
@@ -1647,6 +1662,7 @@ function apiSaveMainWbsLocked_(payload) {
   if (!payload.Project_ID || !String(payload.Module_Name || '').trim()) {
     throw new Error('Project ID and Module Name are required for a Module.');
   }
+  assertProgressPercentInput_(submittedPayload);
 
   validateScheduleDatePair_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, 'Baseline_Start_Date', 'Baseline_Finish_Date');
   validateScheduleDatePair_(payload.Actual_Start_Date, payload.Actual_Finish_Date, 'Actual_Start_Date', 'Actual_Finish_Date');
@@ -2059,6 +2075,7 @@ function apiSaveSubWbsLocked_(payload) {
   if (!payload.Project_ID || !payload.Parent_Main_WBS_ID || !String(payload.Task_Name || '').trim()) {
     throw new Error('Project ID, Parent Module ID, and Activity Name are required for an Activity.');
   }
+  assertProgressPercentInput_(submittedPayload);
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
   if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before saving this Activity.');
@@ -2422,6 +2439,7 @@ function apiSaveActivityLocked_(payload) {
   if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
     throw new Error('Project ID and Activity Name are required.');
   }
+  assertProgressPercentInput_(inputPayload);
   let activityMain = null;
   let activitySub = null;
   if (payload.Main_WBS_ID) {
