@@ -2358,3 +2358,8 @@ SI06-F01/F02/F03 are implemented and source/mock CI verified. Dedicated API Disp
 ## 2026-12-20 — WP-SI06 financial/procurement checkpoint
 
 Completed source trace of the Procurement & Financial Monitoring module. Legacy schema adapters fail closed, expose explicit unsupported fields, and disable create/edit where the current physical headers cannot safely persist the canonical form. New SI06-F04: `apiGetProcurementFinancialData` omits `deliveryStatusFieldAvailable` from summary although the UI consumes it; this suppresses the open-delivery KPI when that physical field exists. Proposed bounded one-field propagation plus regression is pending owner approval. See Section 13 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Do not implement F04 until approved. Continue remaining reporting/export and hierarchy/authorization/recovery source traces.
+
+
+## 2026-12-20 — WP-SI06 reporting/export checkpoint
+
+Reporting/export cross-check is recorded in Section 14 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Scoped CSV, Phase 10 redacted reconciliation, Portfolio/Executive Dashboard, PMO digest and report consumers have existing source/mock coverage; no additional defect confirmed in this pass. Actual email/trigger/browser/visual/live export acceptance remains not tested. SI06-F04 is the only new finding awaiting owner approval. Next complete hierarchy relationship and mutation-recovery source trace, then reconcile all findings and exit criteria.
