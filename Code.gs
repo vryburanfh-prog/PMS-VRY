@@ -7220,7 +7220,9 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
       alerts.push({
         severity: 'HIGH',
         category: 'Resource Capacity',
-        projectId: projList.join(', '),
+        projectId: projList.length === 1 ? projList[0] : '',
+        projectIds: projList.slice(),
+        scopeType: projList.length > 1 ? 'PORTFOLIO' : 'PROJECT',
         isFocus: Boolean(isFocus),
         title: emp.name + ' at ' + emp.totalPct + '% active allocation (cap: ' + maxAllocPct + '%)',
         detail: 'Assigned across: ' + projList.map(id => id + (projectMap[id] ? ' (' + projectMap[id] + ')' : '')).join(', ')
