@@ -5029,7 +5029,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (status === 'Draft') {
         if (!confirm('Permanently delete Draft Weekly Report ' + reportId + '? This action is recorded in Audit_Logs.')) return;
         PMS_SERVER_RUN.withSuccessHandler(res => {
-          if (!res || res.success !== true) { alert((res && res.error) || 'The server did not confirm draft deletion. Refresh and inspect before retrying.'); return; }
+          if (!res || res.success !== true || res.status !== 'DELETED' || String(res.reportId || '') !== String(reportId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) { alert((res && res.error) || 'The server did not return a matching, typed Weekly Report deletion confirmation. Refresh and inspect before retrying.'); return; }
           openProgressAndWeeklyReportsModule('weekly');
         }).withFailureHandler(err => alert('Error deleting draft report: ' + err.message))
           .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
@@ -5039,7 +5039,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (reason === null) return;
       if (!String(reason).trim()) { alert('A reason is required to void a Weekly Report.'); return; }
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!res || res.success !== true) { alert((res && res.error) || 'The server did not confirm the void operation. Refresh and inspect before retrying.'); return; }
+        if (!res || res.success !== true || res.status !== 'VOIDED' || String(res.reportId || '') !== String(reportId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') || !res.report || String(res.report.Report_Status || '') !== 'Voided') { alert((res && res.error) || 'The server did not return a matching, typed Weekly Report void confirmation. Refresh and inspect before retrying.'); return; }
         openProgressAndWeeklyReportsModule('weekly');
       }).withFailureHandler(err => alert('Error voiding Weekly Report: ' + err.message))
         .apiVoidWeeklyReport(APP_STATE.selectedProjectId, reportId, reason);
@@ -5543,6 +5543,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.disabled = false;
           btn.textContent = 'Save Assignment';
           if (!res || res.success !== true || !res.assignment || !String(res.assignment.Assignment_ID || '').trim() ||
+              String(res.assignment.Assigned_Project_ID || '') !== String(APP_STATE.selectedProjectId || '') ||
               (payload.Assignment_ID && String(res.assignment.Assignment_ID) !== String(payload.Assignment_ID))) {
             alert((res && res.error) || 'The server did not return a verified workload assignment confirmation. Refresh the list and inspect the record before retrying.');
             return;
@@ -6277,8 +6278,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (!confirm('Delete procurement item ' + procId + '? This will be recorded in Audit_Logs.')) return;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            alert((res && res.error) || 'The server did not confirm deletion of the procurement item. Refresh the list and inspect the record before retrying.');
+          if (!res || res.success !== true || res.status !== 'DELETED' || res.entityType !== 'Procurement' ||
+              String(res.recordId || '') !== String(procId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) {
+            alert((res && res.error) || 'The server did not return a matching, typed Procurement deletion confirmation. Refresh the list and inspect the record before retrying.');
             return;
           }
           openProcurementAndFinancialsModule('procurement');
@@ -6353,8 +6355,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (!confirm('Delete financial item ' + finId + '? This will be recorded in Audit_Logs.')) return;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            alert((res && res.error) || 'The server did not confirm deletion of the financial item. Refresh the list and inspect the record before retrying.');
+          if (!res || res.success !== true || res.status !== 'DELETED' || res.entityType !== 'Financial_Monitoring' ||
+              String(res.recordId || '') !== String(finId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) {
+            alert((res && res.error) || 'The server did not return a matching, typed Financial deletion confirmation. Refresh the list and inspect the record before retrying.');
             return;
           }
           openProcurementAndFinancialsModule('financials');
