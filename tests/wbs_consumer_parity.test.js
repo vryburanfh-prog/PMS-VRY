@@ -754,6 +754,22 @@ test('weighted recalculation creates baseline revisions only for baseline-defini
   const dependencyChange = JSON.parse(JSON.stringify(baseSnapshot));
   dependencyChange.dependencies[0].Lag_Days = 3;
   assert.notDeepEqual(buildBaselineState(project, dependencyChange), baselineState);
+
+  const measurementChange = JSON.parse(JSON.stringify(baseSnapshot));
+  measurementChange.activities[0].Progress_Measurement_Method = 'QUANTITY';
+  measurementChange.activities[0].Target_Quantity = 75;
+  assert.notDeepEqual(buildBaselineState(project, measurementChange), baselineState);
+
+  const rollupBasisChange = JSON.parse(JSON.stringify(baseSnapshot));
+  rollupBasisChange.progressConfiguration.Rollup_Weight_Basis = 'TECHNICAL_WBS_WEIGHT';
+  assert.notDeepEqual(buildBaselineState(project, rollupBasisChange), baselineState);
+
+  const reordered = {
+    ...baseSnapshot,
+    mainWbs: baseSnapshot.mainWbs.slice().reverse(),
+    activities: baseSnapshot.activities.slice().reverse()
+  };
+  assert.deepEqual(buildBaselineState(project, reordered), baselineState);
 });
 
 test('weighted recalculation skips unchanged revisions, captures changed state and bootstraps a missing baseline', () => {
@@ -803,5 +819,11 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
   tables.BASELINES = [];
   const initial = helper({}, 'P1', {}, project, 'test');
   assert.equal(initial.success, true);
+  assert.equal(captured, 2);
+
+  tables.BASELINES = [{ Project_ID: 'P1', Revision_Number: 3, Snapshot_JSON: '{invalid json' }];
+  const malformed = helper({}, 'P1', {}, project, 'test');
+  assert.equal(malformed.success, false);
+  assert.equal(malformed.uncertain, true);
   assert.equal(captured, 2);
 });
