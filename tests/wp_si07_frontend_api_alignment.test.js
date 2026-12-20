@@ -218,3 +218,62 @@ test('F05: Team Workload, Finance, Procurement and Weekly Report mutations verif
   assert.match(code, /status: 'DELETED', reportId: String\(reportId\), projectId: pid/);
   assert.match(code, /status: 'VOIDED', reportId: String\(reportId\), projectId: pid, report: attempted/);
 });
+
+
+test('F36: Cross-Module Work uses canonical Activity baseline dates and actual finish fallback', () => {
+  const api = loadFunction(code, 'apiGetCrossModuleWorkData', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ({ isGlobalViewer: true, assignedProjectIds: [] }),
+    assertCompositeSourcePermissions_: () => true,
+    safePhase11Records_: () => [{ Project_ID: 'P1', Project_Name: 'Project One' }],
+    resolvePhase11TabName_: kind => kind,
+    resolvePhase15TabName_: kind => kind,
+    safePhase15Rows_: () => [
+      {
+        Sub_WBS_ID: 'ACT-OVERDUE', Project_ID: 'P1', Task_Name: 'Baseline overdue',
+        Baseline_Start_Date: '2026-12-01', Baseline_Finish_Date: '2026-12-20',
+        Status: 'In Progress'
+      },
+      {
+        Sub_WBS_ID: 'ACT-SOON', Project_ID: 'P1', Task_Name: 'Baseline due soon',
+        Baseline_Start_Date: '2026-12-15', Baseline_Finish_Date: '2026-12-25',
+        Status: 'In Progress'
+      },
+      {
+        Sub_WBS_ID: 'ACT-ACTUAL', Project_ID: 'P1', Task_Name: 'Actual finish fallback',
+        Actual_Finish_Date: '2026-12-26', Status: 'In Progress'
+      }
+    ],
+    isPhase20DoneStatus_: status => String(status).toLowerCase() === 'completed',
+    parsePhase20DateSafe_: value => {
+      if (!value) return null;
+      const match = String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+      if (!match) return null;
+      return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    },
+    formatPhase20DateIso_: date => date ? date.toISOString().slice(0, 10) : '',
+    Date: class extends Date {
+      constructor(...args) { super(...(args.length ? args : ['2026-12-21T12:00:00Z'])); }
+    }
+  });
+  const result = api('', { lookaheadDays: 7 });
+  assert.equal(result.success, true);
+  const overdue = result.items.find(item => item.recordId === 'ACT-OVERDUE');
+  assert.equal(overdue.startDate, '2026-12-01');
+  assert.equal(overdue.endDate, '2026-12-20');
+  assert.equal(overdue.riskState, 'OVERDUE');
+  assert.equal(overdue.daysDelta, -1);
+  const dueSoon = result.items.find(item => item.recordId === 'ACT-SOON');
+  assert.equal(dueSoon.startDate, '2026-12-15');
+  assert.equal(dueSoon.endDate, '2026-12-25');
+  assert.equal(dueSoon.riskState, 'DUE_SOON');
+  const actualFallback = result.items.find(item => item.recordId === 'ACT-ACTUAL');
+  assert.equal(actualFallback.endDate, '2026-12-26');
+  assert.equal(actualFallback.riskState, 'DUE_SOON');
+});
+
+test('F36: Activity date candidates retain legacy aliases after canonical baseline fields', () => {
+  const body = extractFunction(code, 'apiGetCrossModuleWorkData');
+  assert.match(body, /startFields:\s*\['Baseline_Start_Date', 'Planned_Start_Date', 'Start_Date', 'Actual_Start_Date'\]/);
+  assert.match(body, /endFields:\s*\['Baseline_Finish_Date', 'Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date', 'Actual_Finish_Date'\]/);
+});
