@@ -145,3 +145,19 @@ Exact test checkout `30926586c25228d737102d23a4bd4af3b5827a96` passed:
 - WP-SI01 Consolidated Source Regression — run `50566342598`: 261 passed / 0 failed / 0 skipped.
 
 These are source/mock Node suites only, not Apps Script runtime, browser, live Sheets/Drive, identity/role or production acceptance.
+
+
+## 14. SI04-F09 — distinguish current WBS progress from submitted report snapshots
+
+The Project Overview Weekly Narrative panel previously displayed the current WBS-derived Module actual progress beside narrative text from the latest Weekly Report, using the generic label "Actual Progress". The submitted Weekly Report's own planned/actual snapshot fields were not surfaced in that panel.
+
+The API now returns the report's snapshot actual, snapshot planned and submission date separately from current WBS-derived progress. The UI explicitly labels the calculated value "Current WBS Actual" and displays a distinct "Submitted Snapshot" with the report's stored actual/planned values and submission date. Existing current-WBS response fields are preserved for compatibility.
+
+The Weekly Report save contract was also traced: when planned/actual snapshot values are omitted, the current WBS summary is used as the default; explicitly supplied values are accepted only within 0–100. Authorized updates replace the same report record, refresh Submission_Date and write before/after Audit_Logs. This provides an audit trail but is not an immutable revision ledger. A strict immutable revision model is a separate governance/schema decision and was not introduced.
+
+Daily Progress Logs are a separate evidence workflow: submission does not update execution progress; review/approval is separately permission-checked, and only approved application updates the target and recalculates WBS progress under ordering/idempotency protections.
+
+### Verification
+- Checkout `919398d5dea2bf41533e204d046ed2ffb99197fb`: WBS Consumer Parity 132/132; WP-SI01 Consolidated 262/262; Weekly Report Contract 7/7; Project Progress/Security 36/36; Database Import Preflight 17/17; Dependency/Archive Recovery 9/9; WBS Leaf 104/104.
+- Checkout `7bde940c16237a71bd46afc31e6f4ab44c488a9e`: WP-SI02 Source Integrity 147/147.
+- These are Node source/mock CI suites only; Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/email and production acceptance remain not tested.
