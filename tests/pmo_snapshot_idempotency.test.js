@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const schema = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -170,4 +171,23 @@ test('F13: portfolio project links are deduplicated and must reference active Pr
   assert.throws(() => validate([]), /must link at least one affected Project/);
   assert.throws(() => validate(['PRJ-404']), /Invalid or archived portfolio Project link/);
   assert.throws(() => validate(['PRJ-3']), /Invalid or archived portfolio Project link/);
+});
+
+
+test('F11/F13: explicit schema-v7 migration is Administrator-only, confirmed and backup-first', () => {
+  const migration = extractFunction(code, 'apiMigrateDatabaseSchemaV7');
+  const backup = migration.indexOf('makeCopy(');
+  const verified = migration.indexOf('DriveApp.getFileById(backup.getId())');
+  const firstMutation = Math.min(
+    migration.indexOf('sheet.insertColumnAfter(legacyCount)'),
+    migration.indexOf('ss.insertSheet(plan.name)')
+  );
+  assert.match(migration, /assertDatabaseTransferAdmin_\(\)/);
+  assert.match(migration, /MIGRATE SCHEMA V7/);
+  assert.ok(backup >= 0 && verified > backup && firstMutation > verified);
+  assert.match(migration, /PMS_SCHEMA_V7_MIGRATION/);
+  assert.match(migration, /PARTIAL_UNKNOWN/);
+  assert.match(security, /apiMigrateDatabaseSchemaV7/);
+  assert.match(html, /Back Up &amp; Migrate Schema to v7/);
+  assert.match(html, /apiMigrateDatabaseSchemaV7\('MIGRATE SCHEMA V7'\)/);
 });
