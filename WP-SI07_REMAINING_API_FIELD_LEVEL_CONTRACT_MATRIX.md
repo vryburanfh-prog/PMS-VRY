@@ -1114,3 +1114,10 @@ Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Con
 The Portfolio dashboard consumes 13 KPI fields. Removed six unconsumed KPI fields (`pendingPermitsAndApprovals`, `avgResourceUtilization`, procurement counts, budget and actual spend) and unused `moduleVisibility`. Removed the corresponding Permits, Approvals, Team_Workload, Procurement and Financial reads/calculations and unnecessary Phase 10 lock. Composite source permissions now cover only WBS_Schedule, Milestones, Risks, Issues and Deliverables, which the current Portfolio dashboard actually reads. Procurement/Financial functionality remains in their dedicated modules and Executive Dashboard. No visible feature/schema/permission grant change.
 
 F48 regression and updated composite-permission/Phase 10 tests. Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head workflows and 4/4 PR workflows successful. Source-level closure only.
+
+
+## 57. B44 — SI07 B40 Project Overview response-consumer crosswalk — CLOSED
+
+`apiGetProjectOverviewData` top-level and nested response properties match the current Project Overview renderer, weighted chart, weekly narrative panel and client report output. Milestones are intentionally summarized as `milestoneSummary` rather than returned as a `milestones` array; Deliverable/Risk/Issue detail arrays are consumed by report output. No application source change.
+
+Two focused source-contract tests were added/expanded. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful. Source-level closure only.
