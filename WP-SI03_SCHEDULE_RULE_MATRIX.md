@@ -57,7 +57,7 @@
 | SI03-G03 | Forecast_Start_Date is supported by schema/API but absent from inspected Task editor and Gantt quick-edit controls. | UI/API parity gap to assess. |
 | SI03-G04 | Inclusive calendar duration and signed calendar-day variance use different arithmetic conventions. | **Resolved by rule clarification:** duration is the inclusive count of calendar dates in the baseline span; variance is the signed number of calendar dates by which actual/current forecast finish differs from baseline finish. These measures answer different questions and are not expected to use the same arithmetic. Preserve both current calculations and label duration as calendar days. |
 | SI03-G05 | Working-day helper has no holiday calendar; no schedule writer currently uses it. | **Resolved by scope clarification:** current schedule calculations are calendar-day based. Do not describe them as working-day or holiday-aware. A project-specific working calendar is a future separately approved capability, not inferred from the helper. |
-| SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | Build cross-consumer parity decision. |
+| SI03-G06 | Schedule Risk and Gantt have distinct date fallback precedence. | **Resolved by consumer-purpose contract:** Gantt is a current timeline view and places bars using Actual → Forecast → Baseline fallback. Schedule Risk is a lookahead exception view: it emits forecast finish when present, otherwise a separately labeled baseline finish; populated actual finish suppresses the event. These are intentionally different, clearly labeled uses rather than a shared persisted forecast. Keep the distinction explicit and do not auto-write baseline dates into forecast fields. |
 | SI03-G07 | Gantt dependency labels do not prove dependency-driven date calculation or CPM. | Verify Is_Critical meaning and all schedule claims. |
 | SI03-G08 | Schedule Risk date parser uses JavaScript Date parsing followed by local-date normalization. | Add timezone/date-only boundary cases after timezone rule is established. |
 | SI03-G09 | Task dependency normalization accepts finite decimal lag values, but dependency projection rejects non-integer lag values. | Confirmed write/read contract mismatch; resolve expected precision and range before changing either path. |
@@ -224,3 +224,14 @@ SI03-G11 Gantt tick date-label formatting was corrected earlier and tested. G01�
 - **G05 disposition:** the current schedule writers call the calendar-day duration path. The optional weekday helper is not a project calendar and has no holiday exceptions or project-specific workweek. Do not claim working-day or holiday-aware scheduling. A real calendar model requires a separately approved project calendar contract and data source.
 - These are rule/documentation dispositions only. No source behavior, schema, stored date, or duration value was changed.
 - G04–G05 are **Resolved by clarification of existing behavior**. G06–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
+
+
+## 18. Gantt versus Schedule Risk date precedence — G06 (2026-12-20)
+
+Source trace confirms the consumers serve different purposes:
+
+- **Gantt:** displays the current schedule bar. For Task start and finish, the renderer uses Actual → Forecast → Baseline fallback. For Module and Activity, which have no forecast fields in the current schema, it uses Actual → Baseline. This is a visual placement rule, not a write or forecast derivation.
+- **Schedule Risk:** creates lookahead events for Task Forecast Finish when present; otherwise it emits a separately typed Baseline Finish event. A populated Actual_Finish_Date suppresses the Task event. Milestones follow the analogous Forecast_Date → Baseline_Date pattern and suppress on Actual_Date.
+- **Rule:** do not force both consumers into one fallback function. Preserve the purpose-specific distinction, retain explicit event labels (Forecast Finish versus Baseline Finish), and never persist a baseline fallback as a forecast.
+- This is a source-observed consumer contract clarification only. No application source, schema, date values or risk thresholds were changed.
+- G06 is **Resolved by clarification of consumer purpose**. G07–G10 and G12–G17 remain open; WP-SI03 remains In Progress.
