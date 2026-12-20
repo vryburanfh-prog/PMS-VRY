@@ -624,3 +624,13 @@ This is a top-level response-key index only. Nested row/record properties, all c
 The current UI callsite sweep found one direct API call without a failure callback: refreshUsersList() calls apiGetBootstrapData() with a success handler only. It is called after user-status mutation confirmation; if the refresh fails, the old list remains without a visible refresh-failure state. This is recorded as SI07-F17 in the alignment audit. Other examined direct callsites had explicit failure callbacks or shared request wrappers; the Gantt conditional calls and nested restore flow were checked as shared/nested chains, not misclassified as missing handlers.
 
 **Required disposition:** Add a failure callback to refreshUsersList() that clearly distinguishes the confirmed status mutation from the failed list refresh; add a focused UI regression. F17 awaits owner disposition. No source/test change was made by this review.
+## 27. B14 — Mutation response confirmation sweep (2026-12-20)
+
+| Finding | Current UI/server mismatch | Required contract / regression |
+|---|---|---|
+| SI07-F18 | Shared Gantt callback for leaf Activity progress and Task quick-update rejects only explicit success:false; null or malformed response closes the modal and refreshes as success. | Require success:true, matching Activity_ID/Sub_WBS_ID, Project_ID and roll-up confirmation. Test null, empty, wrong identity and valid response for both endpoints. |
+| SI07-F19 | WBS archive/delete results omit Project_ID, so UI can only check record type/ID/archive state. Progress Log review and baseline capture return Project_ID in their record but UI checks only Log_ID/Baseline_ID. | Add Project_ID to WBS typed results and validate scope in all four paths. Test wrong-Project response rejection. |
+| SI07-F20 | Digest reconciliation UI checks success:true only, although server returns status and dispatchId; response omits Request_Key. | Return Request_Key and require exact key, requested status and nonblank dispatchId. Test mismatched key/status and malformed response. |
+| SI07-F21 | Schema migration treats any response except ALREADY_CURRENT as completed; Start Fresh treats any resolved response as completed. Neither strictly validates success:true and required operation/backup/result fields. | Require success:true and exact recognized status plus operation ID, backup reference and expected arrays; unknown response must show inspect/no-retry guidance. Test malformed and valid responses. |
+
+These are source-only findings. The backend's authorization, ownership checks, compensation/journaling and thrown-error paths remain in place; the gaps concern frontend confirmation of the actual returned result. No implementation or test change was made. F18–F21 await owner disposition.
