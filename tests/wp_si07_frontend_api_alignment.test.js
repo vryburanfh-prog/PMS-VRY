@@ -431,3 +431,20 @@ test('F45: Project Overview weighted rows preserve unavailable progress separate
   assert.match(overview, /earnedTotalAvailable = earnedRows\.length > 0 && earnedRows\.every\(row => row\.earned !== null && row\.earned !== undefined/);
   assert.match(overview, /earnedTotal === null \? 'N\/A' : earnedTotal\.toFixed\(2\)/);
 });
+
+test('F46: Gantt progress and earned-weight indicators preserve unavailable values', () => {
+  const renderer = extractFunction(html, 'renderInteractiveGantt');
+  const rowBuilder = extractFunction(html, 'buildActivityGanttRow');
+  const formatter = extractFunction(html, 'formatGanttNullablePercent_');
+  assert.match(renderer, /actualPct: m\.Effective_Actual_Progress \?\? m\.Actual_Progress \?\? null/);
+  assert.match(renderer, /actualPct: s\.Effective_Actual_Progress \?\? s\.Actual_Progress \?\? null/);
+  assert.match(renderer, /r\.equivalentProgress = r\.actualPct === null \|\| r\.actualPct === undefined/);
+  assert.match(renderer, /r\.earnedWeight = r\.equivalentProgress === null \? null/);
+  assert.match(renderer, /earnedAvailable = mainRows\.length > 0 && mainRows\.every\(row => row\.earnedWeight !== null/);
+  assert.match(renderer, /earnedAvailable[\s\S]*?\?\s*mainRows\.reduce[\s\S]*?:\s*'N\/A'/);
+  assert.match(renderer, /formatGanttNullablePercent_\(r\.earnedWeight, 2\)/);
+  assert.match(renderer, /formatGanttNullablePercent_\(r\.equivalentProgress, 1\)/);
+  assert.match(rowBuilder, /actualPct: a\.Effective_Actual_Progress \?\? a\.Actual_Progress \?\? null/);
+  assert.match(formatter, /value === null \|\| value === undefined \|\| value === ''/);
+  assert.match(formatter, /Number\.isFinite\(numeric\)/);
+});
