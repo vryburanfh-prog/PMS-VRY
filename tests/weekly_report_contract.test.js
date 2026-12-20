@@ -37,6 +37,7 @@ function loadFunction(source, name, globals) {
   const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
+  if (name !== 'validateWeeklyReportPeriod_') new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -342,4 +343,49 @@ test('new Weekly Report correction must reference a voided report in the same pr
   });
   assert.equal(result.success, true);
   assert.equal(inserted.Corrects_Report_ID, 'WKR-VOID');
+});
+
+
+test('ISO 8601 Weekly Report periods require the exact matching Monday–Sunday range', () => {
+  const validate = loadFunction(code, 'validateWeeklyReportPeriod_', {});
+  assert.deepEqual(JSON.parse(JSON.stringify(validate('2026-W51', '2026-12-14 to 2026-12-20'))), {
+    reportingWeek: '2026-W51', reportingPeriod: '2026-12-14 to 2026-12-20'
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(validate('2027-W01', '2027-01-04 to 2027-01-10'))), {
+    reportingWeek: '2027-W01', reportingPeriod: '2027-01-04 to 2027-01-10'
+  });
+  for (const [week, period] of [
+    ['W51', '2026-12-14 to 2026-12-20'],
+    ['2026-W54', '2026-12-28 to 2027-01-03'],
+    ['2026-W51', '2026-12-15 to 2026-12-21'],
+    ['2026-W51', '2026-12-14 to 2026-12-21'],
+    ['2026-W51', '2026-02-30 to 2026-03-08'],
+    ['2026-W52', '2026-12-14 to 2026-12-20']
+  ]) assert.throws(() => validate(week, period), /ISO 8601|Reporting Period|Reporting Week/);
+});
+
+test('Weekly Report save rejects non-ISO week labels and mismatched date periods before persistence', () => {
+  let writes = 0;
+  const save = loadFunction(code, 'apiSaveWeeklyReportLocked_', {
+    withWeeklyReportMutationLock_: callback => callback(),
+    normalizeWeeklyReportRecord_: normalize,
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    ...weeklyProgressReadModel_(),
+    findRecordRowById_: table => table === 'Projects'
+      ? { Project_ID: 'PRJ-1', Project_Manager: 'PM' } : null,
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'tester@example.com' } }),
+    generateNextId_: () => 'WKR-ISO',
+    getNowTimestamp_: () => '2026-12-20T00:00:00Z',
+    insertRecord_: () => { writes++; },
+    writeAuditLog_: () => {}
+  });
+  assert.throws(() => save('PRJ-1', {
+    Reporting_Week: 'W51', Reporting_Period: '2026-12-14 to 2026-12-20',
+    Overall_Planned_Progress: 20, Overall_Actual_Progress: 10
+  }), /ISO 8601/);
+  assert.throws(() => save('PRJ-1', {
+    Reporting_Week: '2026-W51', Reporting_Period: '2026-12-15 to 2026-12-21',
+    Overall_Planned_Progress: 20, Overall_Actual_Progress: 10
+  }), /Monday–Sunday/);
+  assert.equal(writes, 0);
 });
