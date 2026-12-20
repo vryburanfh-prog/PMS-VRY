@@ -1586,3 +1586,23 @@ Removed the unused values and their source reads/calculations; removed unused `m
 Exact tested head `77249c73eb80d58164b139c476eae8629b2e0008`: API Dispatcher 86/86, Composite Permission 16/16, Database Schema 48/48, WP-SI01 306/306, Progress Log 22/22; 7/7 exact-head push workflows and 4/4 associated PR workflows passed. The old Portfolio-specific financial total assertion was removed because the Portfolio API no longer computes or returns those unused metrics; canonical Phase 10 record normalization/round-trip tests remain.
 
 F48 source-level closure only. WP-SI07 remains active for other API family response and mutation contract crosswalks and ordered schema-v7 mapping.
+
+
+## SI07 B40 — Project Overview nested response contract (2026-12-21)
+
+### Crosswalk result
+
+`apiGetProjectOverviewData` was reconciled with `renderProjectOverview_`, `getOverviewWeightedRows_`, `updateProjectMainWbsChart_`, and the client report output. Confirmed aligned fields include:
+
+- Project progress quality, unavailable reason, status/health, contract/actual/forecast dates, description and remarks.
+- Module/Activity/Task progress, assigned project weights, earned weights, hierarchy IDs and status.
+- Orphan Task count and detail records.
+- Deliverable/Risk/Issue summary objects and their detail arrays (detail arrays are used by report output).
+- `milestoneSummary` (the UI consumes the summary; the API does not expose a separate `milestones` array).
+- `currentReportingWeek` and `weeklyNarratives`.
+
+No response-consumer mismatch requiring application source changes was found. Added a focused source-contract regression.
+
+### CI evidence
+
+Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API Dispatcher Contract 50654570476 **87/87**; Progress Log Lifecycle 50654570471 **22/22**; PR workflows 4/4 successful — 50654574818, 50654574829, 50654574825, 50654574822. B40 source-level closure only.
