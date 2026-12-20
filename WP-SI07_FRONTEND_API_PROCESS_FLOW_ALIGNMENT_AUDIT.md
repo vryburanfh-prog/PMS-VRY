@@ -1559,3 +1559,15 @@ The backend `apiGetGanttAndBaselines` already preserves unavailable effective pr
 Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API Dispatcher Contract 50653257127 **84/84**; Project Progress Integrity 50653257060 **37/37**; WBS Consumer Parity 50653257084 **141/141**; WBS Leaf 50653257267 **105/105**; WP-SI01 50653257097 **307/307**; WP-SI02 50653257052 **182/182**. All 12/12 exact-head push workflows passed. Four associated PR workflows passed on the immediately preceding test commit.
 
 No backend calculation, schema, or permission changes. F45/F46 source-level closure only; operational/browser acceptance remains pending after WP-SI07 source closure.
+
+
+## SI07-F47 — Progress Log null-versus-zero prefill consistency (2026-12-21)
+
+The Progress/Weekly Reports API returns `actualPct: null` for Tasks when project progress is unavailable. The UI handler `onLogActivityChange` previously used `act.actualPct || 0`, causing the percentage input to prefill zero. It now:
+
+- Preserves numeric 0 as a real value.
+- Clears the percentage field for Quantity-based selections and when current progress is unavailable.
+- Clears stale values when switching to another Task.
+- Adds an explicit note that unavailable current progress must not be assumed to be 0%; only verified measurement should be submitted.
+
+Focused regression added. Exact tested head `55c38b69272ba57c33e656d541b03ebdd54af664`: API 85/85, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182, Project Progress Integrity 37/37, Database Import Preflight 24/24; all 12/12 exact-head push workflows passed. Four associated PR workflows passed on the immediately preceding test commit. No backend calculation/schema/permission change.
