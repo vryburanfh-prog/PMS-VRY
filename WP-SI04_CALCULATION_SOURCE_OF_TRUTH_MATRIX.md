@@ -1,6 +1,6 @@
 # WP-SI04 — Calculation Source-of-Truth Matrix
 
-**Status:** Initial source map — audit in progress  
+**Status:** Source-callsite map updated; detailed consumer field review in progress  
 **Date:** 2026-12-20  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Related kickoff:** WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md
@@ -105,3 +105,10 @@ The source review and added regression distinguish legacy Status compatibility f
 ## 10. SI04-F05 — zero-weight Module local progress parity
 
 The read-side summary previously divided Module earned Project weight by the Module's assigned Project weight. A zero-weight Module therefore showed 0% local progress even when its own Activity/Task scope had measurable progress, unlike persisted recalculation. `calculateProjectProgressSummaryFromProjection_` now derives each Module's local actual/planned progress from its own immediate child and nested Task weights using the configured roll-up basis. The Project aggregate still uses assigned Project weights, so a zero-weight Module contributes zero to Project progress while retaining accurate local progress. Added tests for MANUAL_WBS_WEIGHT and TECHNICAL_WBS_WEIGHT. Focused pure-function verification passed for the 75% actual / 60% planned fixture; full CI remains pending.
+
+
+## 7. Follow-on evidence documents
+
+- WP-SI04_CONSUMER_PARITY_AUDIT.md records the twelve consumer callsites, current-vs-historical snapshot contracts, completed corrections and remaining field-level checks.
+- WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md records approved structural reparent governance, manual-weight precedence, baseline capture and uncertain outcomes.
+- WP-SI04_EXIT_GATE_AUDIT.md tracks acceptance criteria and remaining source-level closure items. WP-SI04 is not yet formally closed.
