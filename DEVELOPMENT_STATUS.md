@@ -3789,19 +3789,24 @@ Source/mock cross-check completed for scoped CSV exports, redacted Phase 10 reco
 
 ## 2026-12-20 — WP-SI06 hierarchy/recovery review
 
-Source-level review confirms approved hierarchy and direct Module→Task compatibility, leaf/Task-bearing transitions, orphan exclusion, canonical dependency relations, reparent compensation, shared WBS mutation lock and archive/delete guards are covered by existing regression evidence. No new defect confirmed. Operational atomicity/recovery, live Sheets/Drive and runtime acceptance remain outstanding. SI06-F04 remains pending owner approval.
+Source-level review confirms approved hierarchy and direct Module→Task compatibility, leaf/Task-bearing transitions, orphan exclusion, canonical dependency relations, reparent compensation, shared WBS mutation lock and archive/delete guards are covered by existing regression evidence. No new defect confirmed. Operational atomicity/recovery, live Sheets/Drive and runtime acceptance remain outstanding. SI06-F04 is implemented and regression-verified.
 
 
 ## 2026-12-20 — WP-SI06 current exit position
 
-Three approved findings (F01–F03) are implemented and regression-verified. One Low-severity conditional finding (F04) remains open pending owner decision. Reporting/export and WBS/schedule/recovery cross-checks found no additional defect in this pass. See Section 16 of the SI06 audit for consolidated status and exit recommendation. No runtime/browser/live Sheets/Drive/identity/production acceptance is claimed.
+All four findings F01–F04 are implemented and source/mock regression-verified. Reporting/export and WBS/schedule/recovery cross-checks found no additional confirmed defect in the bounded audited paths. The programme owner formally approved WP-SI06 closure at source-development level on 2026-12-20. Runtime/browser/live Sheets/Drive/identity/restore/trigger/email/production acceptance remains explicitly open.
 
 
 ## 2026-12-20 — WP-SI06 SI06-F04 owner-approved correction
 
-Owner approved the bounded F04 correction. `apiGetProcurementFinancialData` now propagates `deliveryStatusFieldAvailable` from `summarizePhase10ProcurementStatus_` into the returned `summary`; `tests/phase10_schema_adapter.test.js` asserts this API contract. No schema/header/data change or live operation. Focused regression and affected CI validation are pending. Keep SI06 open until checks pass and the final source-level exit review is complete.
+Owner approved the bounded F04 correction. `apiGetProcurementFinancialData` now propagates `deliveryStatusFieldAvailable` from `summarizePhase10ProcurementStatus_` into the returned `summary`; `tests/phase10_schema_adapter.test.js` asserts this API contract. No schema/header/data change or live operation. Focused regression and affected CI validation passed: Database Schema Regression 49/49 (50584387208), WP-SI01 Consolidated Source Regression (50584387231), Progress Log Lifecycle Governance Regression (50584387200).
 
 
 ## 2026-12-20 — WP-SI06 F04 verified / final exit review
 
 SI06-F04 is implemented and source/mock regression-verified. Database Schema Regression passed 49/49 (run `50584387208`); WP-SI01 Consolidated Source Regression passed (run `50584387231`); Progress Log Lifecycle Governance Regression passed (run `50584387200`). All SI06 findings F01–F04 are resolved at source/mock level. The final exit assessment recommends WP-SI06 closure at source-development level only; Apps Script runtime, browser/assistive-tech, live Sheets/Drive, identity/roles, restore/recovery, trigger/email, live export/report rendering and production acceptance remain explicit open operational risks. Await owner approval before formal closure. PR #109 remains draft/open/unmerged.
+
+
+## 2026-12-20 — WP-SI06 formally closed
+
+Programme owner approved formal closure of WP-SI06 at source-development level only. F01–F04 are resolved with source/mock regression evidence. Operational acceptance risks remain open: Apps Script runtime, browser/responsive/accessibility, live Sheets/Drive, identity/roles, live restore/recovery, triggers/email, live exports/report rendering and production/operator acceptance. No merge, deployment, live-data operation or paid service is authorized by this closure. PR #109 remains Draft/Open/Unmerged.
