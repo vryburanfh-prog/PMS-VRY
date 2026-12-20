@@ -9976,7 +9976,7 @@ function buildDatabaseImportPreflight_(source, target) {
   }
   function validIsoTimestamp(value) {
     var text = String(value == null ? '' : value).trim();
-    var match = text.match(/^(\\d{4}-\\d{2}-\\d{2})T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?(?:Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/);
+    var match = text.match(/^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/);
     return Boolean(match && validIsoDate(match[1]) && Number.isFinite(Date.parse(text)));
   }
   function validPct(value) {
