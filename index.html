@@ -4768,6 +4768,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   <select id="p8-wk-snapshot-source" onchange="updateWeeklyReportSnapshotInputs()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="SYSTEM_WBS">System-calculated from current WBS</option>
                     <option value="USER_ATTESTED">User-attested values (manual)</option>
+                    <option value="UNCLASSIFIED_LEGACY">Unknown legacy source — preserve as recorded</option>
                   </select>
                   <p id="p8-wk-snapshot-help" class="text-[10px] text-slate-500 mt-1">The server recalculates the project WBS progress when this report is saved. Snapshot time is recorded automatically.</p>
                 </div>
@@ -4870,6 +4871,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     function updateWeeklyReportSnapshotInputs() {
       const source = document.getElementById('p8-wk-snapshot-source')?.value || 'SYSTEM_WBS';
       const manual = source === 'USER_ATTESTED';
+      const unclassified = source === 'UNCLASSIFIED_LEGACY';
       ['p8-wk-planned', 'p8-wk-actual'].forEach(id => {
         const field = document.getElementById(id);
         if (field) {
@@ -4880,7 +4882,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const help = document.getElementById('p8-wk-snapshot-help');
       if (help) help.textContent = manual
         ? 'Enter the planned and actual percentages being attested. The server records the attestation source and snapshot time.'
-        : 'The server recalculates the project WBS progress when this report is saved. Snapshot time is recorded automatically.';
+        : unclassified
+          ? 'This historical report has no recorded provenance. Its original percentages and blank snapshot timestamp will be preserved; choose a source only if you can substantiate it.'
+          : 'The server recalculates the project WBS progress when this report is saved. Snapshot time is recorded automatically.';
     }
 
     function editWeeklyReport(reportId) {
@@ -4895,7 +4899,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p8-wk-period').value = r.Reporting_Period || '';
       document.getElementById('p8-wk-main').value = r.Main_WBS_ID || '';
       document.getElementById('p8-wk-lead').value = r.Responsible_Team_Lead || '';
-      document.getElementById('p8-wk-snapshot-source').value = r.Snapshot_Source || 'SYSTEM_WBS';
+      document.getElementById('p8-wk-snapshot-source').value = r.Snapshot_Source || 'UNCLASSIFIED_LEGACY';
       document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress ?? '';
       document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress ?? '';
       updateWeeklyReportSnapshotInputs();
