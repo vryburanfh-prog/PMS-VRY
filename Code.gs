@@ -2296,7 +2296,7 @@ function normalizeTaskDependencyPayload_(inputPayload, existingTask, activeDepen
   const dependencyType = String(source.Dependency_Type || 'FS').trim().toUpperCase();
   if (!['FS', 'SS', 'FF', 'SF'].includes(dependencyType)) throw new Error('Dependency_Type must be FS, SS, FF, or SF.');
   const rawLag = source.Lag_Or_Lead_Days === '' || source.Lag_Or_Lead_Days === undefined ? 0 : Number(source.Lag_Or_Lead_Days);
-  if (!Number.isFinite(rawLag)) throw new Error('Lag_Or_Lead_Days must be a valid number.');
+  if (!Number.isSafeInteger(rawLag)) throw new Error('Lag_Or_Lead_Days must be a finite whole calendar-day value (negative values represent lead).');
   return { predecessorId: predecessorId, dependencyType: dependencyType, lagDays: rawLag, shouldSync: true, explicit: true };
 }
 
@@ -2726,7 +2726,7 @@ function buildScheduleDependencyProjection_(projectId, activities, dependencies)
       if (!predecessor) invalidReason = 'The active predecessor is missing, archived, or outside this Project.';
       else if (predecessorId === taskId) invalidReason = 'A Task cannot depend on itself.';
       else if (!['FS', 'SS', 'FF', 'SF'].includes(type)) invalidReason = 'The active dependency type is unsupported.';
-      else if (!Number.isFinite(lag) || !Number.isInteger(lag)) invalidReason = 'Lag_Or_Lead_Days must be a finite whole number.';
+      else if (!Number.isSafeInteger(lag)) invalidReason = 'Lag_Or_Lead_Days must be a finite whole calendar-day value.';
       if (invalidReason) {
         status = 'INVALID_ACTIVE_RELATION'; reason = invalidReason; conflict = true;
         diagnostics.push({ code: status, taskId: taskId, predecessorId: predecessorId,
@@ -9666,6 +9666,7 @@ function buildDatabaseImportPreflight_(source, target) {
           if (blank(row[field])) return;
           var numeric = Number(row[field]);
           if (!Number.isFinite(numeric)) addIssue('INVALID_NUMERIC_VALUE', tabName, row._importRow, field, 'Field must contain a finite numeric value.', row[field]);
+          else if (field === 'Lag_Or_Lead_Days' && !Number.isSafeInteger(numeric)) addIssue('INVALID_INTEGER_VALUE', tabName, row._importRow, field, 'Dependency lag/lead must be a finite whole calendar-day value; negative values represent lead.', row[field]);
           else if (/Progress$|Progress_Pct$|Workload_Allocation_Pct$/.test(field) && (numeric < 0 || numeric > 100)) {
             addIssue('NUMERIC_VALUE_OUT_OF_RANGE', tabName, row._importRow, field, 'Percentage value must be between 0 and 100.', row[field]);
           }
