@@ -2468,7 +2468,7 @@ No application source, schema, test behavior or live system was changed in this 
 
 ### WP-SI07 static call signature check — 2026-12-20
 
-The final .api*() call-expression scan counted **77 frontend invocations**, including dispatcher calls; these cover **69 distinct private dashboard API methods**. All 69 methods match a backend definition and are on the dispatcher allowlist. No required-argument arity mismatch was found. Two callers omit only optional trailing values (Progress Log applyToSchedule; user-status audit reason). Continue the field-by-field contract trace; method availability and argument count alone do not prove payload/schema/permission/process correctness. Full details: WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
+The final .api*() call-expression scan counted **80 frontend API invocation expressions (including five apiDispatch calls)**, including dispatcher calls; these cover **71 distinct private dashboard API methods**. All 69 methods match a backend definition and are on the dispatcher allowlist. No required-argument arity mismatch was found. Two callers omit only optional trailing values (Progress Log applyToSchedule; user-status audit reason). Continue the field-by-field contract trace; method availability and argument count alone do not prove payload/schema/permission/process correctness. Full details: WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md.
 
 
 ## 2026-12-20 — WP-SI07 owner-approved F01 / F04 / F05 remediation increment
