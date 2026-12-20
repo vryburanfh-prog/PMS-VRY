@@ -178,7 +178,7 @@ test('schema-v6 restore maps escalation scope and snapshot keys, and treats the 
   const snapshotPlan = result.plan.find(x => x.tab === 'PMO_Snapshots');
   assert.equal(snapshotPlan.rows[0][snapshotPlan.cols - 1], '');
   const linkPlan = result.plan.find(x => x.tab === 'Escalation_Project_Links');
-  assert.deepEqual(linkPlan.rows, []);
+  assert.equal(linkPlan.rows.length, 0);
   assert.equal(linkPlan.sourceSchemaVersion, 6);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V6_RESTORE_COMPATIBILITY'));
   assert.ok(result.report.warnings.some(x => x.code === 'LEGACY_PORTFOLIO_ESCALATION_UNLINKED'));
