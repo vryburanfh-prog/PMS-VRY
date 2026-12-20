@@ -112,3 +112,10 @@ The read-side summary previously divided Module earned Project weight by the Mod
 - WP-SI04_CONSUMER_PARITY_AUDIT.md records the twelve consumer callsites, current-vs-historical snapshot contracts, completed corrections and remaining field-level checks.
 - WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md records approved structural reparent governance, manual-weight precedence, baseline capture and uncertain outcomes.
 - WP-SI04_EXIT_GATE_AUDIT.md tracks acceptance criteria and remaining source-level closure items. WP-SI04 is not yet formally closed.
+
+
+## 11. SI04-F13 — baseline revision signature review
+
+The baseline revision signature is limited to the Project progress configuration and baseline/planned schedule fields, full Module/Activity/Task row structures, and active schedule dependencies. The table mapping is verified in Database.gs: MAIN_WBS → Module, SUB_WBS → Activity, ACTIVITIES → Task. Baseline snapshots do not include separate financial, risk, issue, resource or procurement tables; this comparison is explicitly a progress/schedule baseline, not a complete cost/risk/resource baseline.
+
+The signature excludes operational actual/progress/status/timestamp/audit and free-text note fields, while retaining structured hierarchy, weights, target quantities, measurement methods and schedule/planning fields. This ensures actual progress movement alone does not create a revision, while deferred manual weight or measurement configuration changes are detected at the next approved recalculation. See WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md for SI04-F13 and exact-head regression evidence.
