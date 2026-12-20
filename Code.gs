@@ -8090,7 +8090,12 @@ function replacePhase18Links_(escalationId, projectIds, actor, createdAt) {
     });
     return previousRows;
   } catch (e) {
-    restorePhase18Links_(escalationId, previousRows);
+    try {
+      restorePhase18Links_(escalationId, previousRows);
+    } catch (rollbackError) {
+      throw new Error('UNKNOWN_DO_NOT_RETRY: Escalation project-link replacement failed and link compensation could not be confirmed. ' +
+        String(e && e.message || e) + ' / rollback: ' + String(rollbackError && rollbackError.message || rollbackError));
+    }
     throw e;
   }
 }
@@ -8168,6 +8173,12 @@ function readPhase18RowsSafe_() {
  */
 
 function apiGetEscalationsData(activeProjectId) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiGetEscalationsDataLocked_(activeProjectId);
+  });
+}
+
+function apiGetEscalationsDataLocked_(activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
   var ctx = assertPermission_('Projects', 'view', pid || null);
@@ -8307,7 +8318,7 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
   if (scopeType === 'PORTFOLIO') validateEscalationProjectLinks_(linkedProjectIds);
 
   var sheet = ensurePhase18Sheet_();
-  var linksSheet = ensurePhase18LinksSheet_();
+  ensurePhase18LinksSheet_();
   var tabName = resolvePhase18TabName_();
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
   var colIdx = {};
@@ -8382,7 +8393,7 @@ function apiUpsertEscalationItemLocked_(payload, activeProjectId) {
         ' escalation ' + record.Escalation_ID
     );
   } catch (writeError) {
-    var rollbackCompleted = true;
+    var rollbackCompleted = !/^UNKNOWN_DO_NOT_RETRY:/.test(String(writeError && writeError.message || writeError));
     try {
       if (existingRowIndex > 0 && existingRowValues) {
         sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([existingRowValues]);
@@ -8660,7 +8671,7 @@ function apiCapturePmoSnapshotLocked_(payload, activeProjectId) {
     }) || null;
     // Preserve retry compatibility for records created before Request_Key was introduced.
     if (!existingSnapshot) {
-      var legacySafeKey = requestKey.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
+      var legacySafeKey = requestKey.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
       if (legacySafeKey) {
         existingSnapshot = priorRows.find(function (row) {
           return !String(row.Request_Key == null ? '' : row.Request_Key) &&
