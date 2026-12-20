@@ -4295,6 +4295,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
+    // Keep the full active Task set for existing Progress Log edit resolution; new-entry choices stay filtered.
     allActivities: allActivities,
     wbsHierarchyDepth: 2,
     permissions: {
