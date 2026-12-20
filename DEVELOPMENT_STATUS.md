@@ -1,7 +1,7 @@
 # PMS-VRY Development Status
 
 
-> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 are complete at source level; WP-UX01–06 remain closed/frozen; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — remains IN PROGRESS.** The approved seven-field progress schema/API increment is implemented at source level (schema v3; 28 application-owned tabs / 428 ordered headers), with effective progress reconciled across major consumers. Schedule findings G01–G03 are corrected at source level and CI-verified: Task forecasts remain independent from baseline; Forecast Start and Finish are exposed in Task Add/Edit and Gantt Quick Edit. G04–G07 are resolved by explicit rule/capability clarification: inclusive calendar-day duration versus signed date variance; no holiday-aware working calendar; purpose-specific Gantt/Schedule Risk fallback; dependencies are not CPM and Is_Critical is a manual designation. CI on tested checkout faa8c4c078de6cd77c5f6c41a9096d9352ee1890 passed WBS Consumer Parity 109/109 (run 50562151240) and WP-SI01 Consolidated 239/239 (run 50562151251). G08–G10 and G12–G17 and the formal exit gate remain open. Live Sheets/Drive migration/restore, Apps Script runtime/browser/identity acceptance, deployment, merge, paid services, live trigger/email execution and destructive tests remain excluded. WP-SI04 remains blocked.
+> **AUTHORITATIVE CURRENT STATE — 2026-12-20:** WBS-LEAF-01–06 are complete at source level; WP-UX01–06 remain closed/frozen; WP-SI01 and WP-SI02 are CLOSED. **WP-SI03 — Scheduling, Gantt & Integrated Project Controls — remains IN PROGRESS.** The approved seven-field progress schema/API increment is implemented at source level (schema v3; 28 application-owned tabs / 428 ordered headers), with effective progress reconciled across major consumers. Schedule findings G01–G03 are corrected at source level and CI-verified: Task forecasts remain independent from baseline; Forecast Start and Finish are exposed in Task Add/Edit and Gantt Quick Edit. G04–G07 are resolved by rule/capability clarification: inclusive calendar-day duration versus signed date variance; no holiday-aware working calendar; purpose-specific Gantt/Schedule Risk fallback; dependencies are not CPM and Is_Critical is a manual designation. G08/G14 are corrected at source level and CI-verified: strict timezone-stable date-only parsing and consistent configured Apps Script timezone for Project Overview, Portfolio and Schedule Risk. CI on tested checkout 01425690b7487e9f37d352ab9cde824d6b45b8f1 passed WBS Consumer Parity 111/111 (run 50562408749) and WP-SI01 Consolidated 241/241 (run 50562408829). G09–G10 and G12–G13, G15–G17 and the formal exit gate remain open. Live Sheets/Drive migration/restore, Apps Script runtime/browser/identity acceptance, deployment, merge, paid services, live trigger/email execution and destructive tests remain excluded. WP-SI04 remains blocked.
 
 
 > Living hand-off record. Update this file at the end of every development session.
@@ -20,21 +20,24 @@
 ## Current session
 
 - Session date: 2026-12-20.
-- Session scope: WP-SI03 schedule rule reconciliation G01–G07.
+- Session scope: WP-SI03 schedule rules G01–G08 and G14; source/UI corrections, deterministic regression and rule documentation.
 - Active branch remains `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected and unchanged. Starting documented checkpoint was `dbae427eee4c9736476de0edfbc786a7bf49acac`.
-- G01–G03 source/UI implementation:
+- G01–G03:
   - Source commit `c8bbde48868b67e7ae2844277704b2a5aadfc59d`: Task save preserves blank forecast dates independently from baseline.
   - UI commit `0e5fa85f1c1b3e96907e206ea5f0f89d5b8d4a7b`: Task Add/Edit and Gantt Quick Edit expose Forecast Start and Finish; blank Forecast Finish is not prefilled from baseline.
-  - Regression commit `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`: added cross-layer source regression.
-  - WBS Consumer Parity run `50562151240`: **109/109 passed**; WP-SI01 Consolidated run `50562151251`: **239/239 passed**; exact tested checkout `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`.
-- G04–G07 rule dispositions:
+  - Regression commit `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`; CI: WBS Consumer Parity 109/109 (50562151240), WP-SI01 Consolidated 239/239 (50562151251).
+- G04–G07:
   - G04: inclusive calendar-day duration and signed calendar-day variance are intentionally different measures; retained and documented.
   - G05: current schedule is calendar-day based; no project holiday/work calendar or working-day claim.
   - G06: Gantt timeline fallback and Schedule Risk lookahead events are purpose-specific; baseline fallback is display/event labeling only, never persisted as forecast.
   - G07: dependencies support storage, validation, integrity and display only; no CPM/float/automatic date propagation; Is_Critical remains a manual designation.
-- Documentation updates: schedule matrix commits `05a5dab9c361a8c1f97f6a0f9bfe2b225c4d8abc`, `6db3eb7631a796a01f009c7dfb308ed3c5d21c53`, `e385b1b4328644afe70c1ffbfccfa7b869075921`, `7de6386c5c36e14fec83702aee1628a5b32df997`; audit commits `3e9ff9390b95850c7a3476f3a4913d1f8467c87b`, `e201a3b1ae73fa1cd80a0d258676085c5a05614d`, `f18153165498fc0598a854e6a00f7686313908d0`; roadmap checkpoint `7374b00cab4663af4e734d56284f939e7d0fbd9f`.
+- G08/G14:
+  - Source commit `64da4d0f17195c3d096dbb57d8d1b45f2c8ea2a4`: Schedule Risk strict date-only parsing, timezone normalization and script-timezone lookahead; Project Overview now follows configured Apps Script timezone.
+  - Regression commit `01425690b7487e9f37d352ab9cde824d6b45b8f1`: WBS Consumer Parity **111/111** (run 50562408749), WP-SI01 Consolidated **241/241** (run 50562408829).
+- Documentation checkpoints: schedule matrix `14f3883c4588cbc919eb6fab383938b679bfb529`; audit `9ca4d7f540013e3346f207ce40944191de07f84b`; roadmap `b5d31d0dc7e068e766d37dd7bcd1e6da6835ad7c`.
 - Existing records were not bulk-rewritten; no schema/header/API signature change, live Sheet/Drive operation, Apps Script runtime/browser/identity acceptance, deployment, merge, paid service or destructive test.
-- WP-SI03 remains In Progress. Next: cross-consumer date-only timezone trace and deterministic boundary tests for G08/G14; then G09 lag precision/range, G10 unavailable variance semantics, G12/G15 date/duration validation parity, and G16/G17 Project actual-date behavior. WP-SI04 remains blocked.
+- G01–G08 and G11/G14 are corrected/resolved at source or documented rule-contract level. G09–G10 and G12–G13, G15–G17 remain open. WP-SI03 remains In Progress; WP-SI04 remains blocked.
+- Next: reconcile G09 dependency lag precision/range and G10 unavailable variance semantics, then G12/G15 duration/date validation parity and G16/G17 Project actual-date reporting.
 
 ## Previous WP-UX06 session work completed — 2026-12-19
 
