@@ -1092,3 +1092,11 @@ Exact tested head `c2ee41388a23b565d9c0a2128a25ccef8232d84e`: API 80/80, WBS Lea
 Source-level response/consumer parity confirmed for `apiGetProjectWbsAndSchedule` and `apiGetGanttAndBaselines`. Their Module/Activity/Task arrays, dependencies/integrity, baseline and progress-quality/orphan fields, and capability flags match the active loaders/renderers/edit gates. Compatibility/summary fields not directly consumed by the current UI (including Gantt `progressIntegrity` alongside top-level orphan diagnostics and `canApprove`) were retained; no API breaking removal was made.
 
 Two focused regressions added. Exact tested head `93a2acb603a4e48d5d989505a32935681b0e6c6a`: API 82/82, Progress Log 22/22, PR workflows 4/4 successful — Weekly Report Contract 21/21, Weekly Report Mutation Recovery 11/11, Project Controls Registry Mutation Recovery 9/9, Progress Log Lifecycle 22/22. No application source/schema change.
+
+
+## 54. B40–B41 — F45 Project Overview and F46 Gantt unavailable-progress presentation — CLOSED
+
+- **F45:** Project Overview weighted rows, earned-weight calculation, chart points, accessible summary and earned-weight total now preserve null progress and display N/A. Numeric zero remains zero.
+- **F46:** Gantt Module/Activity/Task/orphan progress, earned weight, total and row labels now preserve null/unavailable values and render N/A; numeric zero remains zero. Non-finite values are guarded.
+
+Exact tested head `87da27638c94816f2ce9a047bd2b752b9929f128`: API 84/84, Project Progress Integrity 37/37, WBS Consumer Parity 141/141, WBS Leaf 105/105, WP-SI01 307/307, WP-SI02 182/182; all 12/12 exact-head push workflows succeeded. Four associated PR workflows succeeded on the immediately preceding test commit. No backend calculation/schema/permission change. Source-level closure only.
