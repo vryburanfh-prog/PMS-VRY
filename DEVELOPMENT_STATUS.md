@@ -3913,3 +3913,12 @@ Documentation-only follow-up commits were made after source/test checkpoint 0848
 - F02/F03 remain deferred to WP-FIN01. WP-SI08 remains deferred unchanged.
 - Next: continue remaining frontend/API field-level request/response, validation, permission and process-flow reconciliation; then prepare the WP-SI07 exit gate. Do not close WP-SI07 prematurely.
 - Operational Apps Script runtime, browser, live Sheets/Drive, identity/role, real concurrency, trigger/email and production acceptance remain untested and reserved for the final user-led stage.
+
+
+## WP-SI07 continuation — mutation integrity trace (2026-12-20)
+
+- Additional read-only findings F09/F10 recorded in the WP-SI07 audit.
+- F09: several delete endpoints return only generic `success: true`, and frontend callbacks do not validate deleted identity; error/partial outcomes are not consistently typed across modules.
+- F10: full-operation mutation locks are inconsistent. Project Controls registry and Team Workload create/delete paths do not serialize identity allocation, validation, persistence and audit as one operation. Lower-level append/update locks do not close the ID-allocation race because `generateNextId_` is outside that critical section.
+- No code, tests, workflows, schema or live data changed for this audit increment. F09/F10 require owner disposition before behavior-changing implementation.
+- WP-SI07 remains IN PROGRESS. WP-SI08 remains DEFERRED. Continue remaining API contract reconciliation and then prepare the exit-gate assessment.
