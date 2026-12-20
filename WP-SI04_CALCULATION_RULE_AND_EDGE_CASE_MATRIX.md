@@ -171,8 +171,6 @@ Source review confirms:
 - Baseline capture remains a separately reported outcome. If capture is uncertain or fails, the structural save is not silently rolled back; the existing audit/reconciliation path applies.
 - Explicit weighted recalculation creates a baseline checkpoint even when the weighting method is unchanged; this is retained as current behavior pending revision policy review.
 
-**Recommendation:** formally classify reparent operations as either (a) administrative reclassification with audit-only traceability, or (b) approved WBS baseline restructuring requiring approval and a new baseline revision. This is a governance decision, not silently changed in this source increment.
-
 
 ## SI04-F11 — EVM capability boundary
 
