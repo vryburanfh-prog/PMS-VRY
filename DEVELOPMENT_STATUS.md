@@ -4423,3 +4423,10 @@ Removed those unused KPI fields, the unused `moduleVisibility` object, and their
 Added F48 regression asserting that the API returns only the current dashboard's KPI contract and does not read the unused source tabs. Updated composite-permission and Phase 10 reader tests to match the narrowed source set. Exact tested source/test head `77249c73eb80d58164b139c476eae8629b2e0008`: API Dispatcher Contract 86/86 (50653920674), Composite Permission 16/16 (50653920658), Database Schema 48/48 (50654061538), WP-SI01 Consolidated Source 306/306 (50654061517), Progress Log Lifecycle 22/22 (50654061491); all 7 triggered exact-head workflows succeeded, plus 4/4 associated PR workflows (50653937986, 50653937870, 50653937900, 50653937975).
 
 F48 closed at source level. No database schema, permission grant, financial/procurement module feature, or visible dashboard feature change. WP-SI07 remains ACTIVE for remaining nested API response/mutation contracts and ordered schema-v7 mapping. No merge/deploy or live runtime/browser/Sheets/Drive validation.
+
+
+## SI07 B40 — Project Overview response-consumer crosswalk — CLOSED (2026-12-21)
+
+Reconciled `apiGetProjectOverviewData` against `renderProjectOverview_`, `getOverviewWeightedRows_`, and `updateProjectMainWbsChart_`. Confirmed response/consumer alignment for Project progress and schedule dates; Module, Activity, and Task progress/weights; orphan Task count/details; Deliverable/Risk/Issue summary and record arrays; milestoneSummary; currentReportingWeek; and weeklyNarratives. The API intentionally returns `milestoneSummary`, not a top-level `milestones` array, matching the UI's summary-only milestone card. The detailed record arrays are used by the client report output. No application source change.
+
+Added a focused response-consumer regression. Exact tested source/test head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API Dispatcher Contract 87/87 (50654570476), Progress Log Lifecycle 22/22 (50654570471), and associated PR workflows 4/4 successful (50654574818, 50654574829, 50654574825, 50654574822). B40 closed at source level only.
