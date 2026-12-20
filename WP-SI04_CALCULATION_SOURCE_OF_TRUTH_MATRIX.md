@@ -95,3 +95,8 @@ The 12-function inventory is a source-search result, not a claim that all 12 sur
 ## 8. SI04-F03 — planned progress range and parity
 
 Module, Activity and Task save APIs now validate explicitly submitted Planned_Progress and Actual_Progress within the 0–100 range through assertProgressPercentInput_. The helper validates only fields present in the submitted payload, so an unrelated partial edit does not fail merely because an untouched legacy value is out of range. The read-side project summary now clamps planned Activity/Task values to 0–100, matching persisted recalculation. Regressions were added in tests/wbs_leaf_regression.test.js and tests/wbs_consumer_parity.test.js. CI remains pending; no pass is claimed.
+
+
+## 9. SI04-F04 — status and measurement governance
+
+The source review and added regression distinguish legacy Status compatibility from explicit measurement methods. Legacy Task `Completed` with raw 0% promotes to 100%; explicit QUANTITY/MANUAL_PERCENT/MILESTONE_BINARY uses the validated method result and does not let Status override the measurement. Binary 100% requires a matching Approved Progress_Updates record with evidence/notes and 100% reported progress. Parent status derivation excludes Cancelled children; however, weighted progress still retains their assigned weight and progress. That is a deliberate scope-control boundary pending an approved scope/weight revision and baseline change, not an implicit automatic redistribution. See rule R17. No production source change made for F04.
