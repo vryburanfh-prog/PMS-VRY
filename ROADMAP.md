@@ -1975,3 +1975,8 @@ The SI06 audit now records the schema-v5 restore compatibility path: exact v5 he
 ## 2026-12-20 — WP-SI06 approved remediation implementation
 
 The programme owner approved the three bounded SI06-F01/F02/F03 corrections. Implemented: five existing UI-dispatched APIs added to the private dispatcher allowlist with their operation-level authorization preserved; dashboard-to-allowlist parity/dispatcher regression and a dedicated zero-cost Actions workflow added; Database Transfer static disclosure updated to schema-v5 / 435 ordered headers; blank-template UI action visibly disabled while the server readiness gate remains false. No restore/template/live data operation occurred. CI result is pending; see Section 12 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`.
+
+
+## 2026-12-20 — WP-SI06 F01–F03 regression verified
+
+The approved dispatcher, schema disclosure and template availability corrections are source/mock regression-verified. Dedicated API dispatcher, Database Schema, Composite Permission, WBS Leaf, Progress Reporting Security, WP-SI02 Source Integrity, Weekly Report Contract, Weekly Report Mutation Recovery and Progress Log Lifecycle Actions checks passed. The WP-SI02 rerun passed after updating its stale schema-v2 disclosure assertion. See Section 12.5 of `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`. Operational acceptance remains outstanding.
