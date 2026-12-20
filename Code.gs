@@ -9953,14 +9953,24 @@ function apiStartFreshDatabase(confirmationText) {
       var expected = schemaHeaders[name];
       if (!Array.isArray(expected) || !expected.length) throw new Error('No ordered schema contract exists for ' + name + '. No reset was applied.');
       var lastCol = sheet.getLastColumn();
-      if (lastCol !== expected.length || sheet.getLastRow() < 1) {
-        throw new Error('Schema mismatch in ' + name + ': ordered header count does not match. No reset was applied.');
+      if (sheet.getLastRow() < 1) {
+        throw new Error('Schema mismatch in ' + name + ': header row is missing. No reset was applied.');
       }
       var actual = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(h) { return String(h || '').trim(); });
-      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        throw new Error('Schema mismatch in ' + name + ': ordered headers do not match. No reset was applied.');
+      var legacyHeaderMigration = false;
+      if (lastCol !== expected.length || JSON.stringify(actual) !== JSON.stringify(expected)) {
+        var legacyExpected = expected.slice(0, Math.max(0, expected.length - 1));
+        legacyHeaderMigration = (name === 'Escalations' || name === 'PMO_Snapshots') &&
+          JSON.stringify(actual) === JSON.stringify(legacyExpected);
+        if (!legacyHeaderMigration) {
+          throw new Error('Schema mismatch in ' + name + ': ordered headers do not match. No reset was applied.');
+        }
       }
-      plan.push({ name: name, sheet: sheet, lastRow: sheet.getLastRow(), lastCol: lastCol });
+      plan.push({
+        name: name, sheet: sheet, lastRow: sheet.getLastRow(), lastCol: lastCol,
+        legacyHeaderMigration: legacyHeaderMigration,
+        migrationHeader: legacyHeaderMigration ? expected[expected.length - 1] : ''
+      });
     });
 
     optionalResetTabs.forEach(function(name) {
@@ -10001,6 +10011,13 @@ function apiStartFreshDatabase(confirmationText) {
 
     try {
       plan.forEach(function(item) {
+        if (item.legacyHeaderMigration) {
+          // The full-spreadsheet backup and operation journal exist before this
+          // additive v6-to-v7 header migration. Start Fresh clears the rows next.
+          item.sheet.insertColumnAfter(item.lastCol);
+          item.sheet.getRange(1, item.lastCol + 1).setValue(item.migrationHeader);
+          item.lastCol += 1;
+        }
         var rowCount = Math.max(0, item.lastRow - 1);
         if (rowCount > 0) {
           var dataRange = item.sheet.getRange(2, 1, rowCount, item.lastCol);
