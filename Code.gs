@@ -9952,7 +9952,7 @@ function buildDatabaseImportPreflight_(source, target) {
       addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match exact schema-v4 or the approved legacy schema manifests.');
     }
     if (tabName === 'Weekly_Reports') weeklySourceVersion = sourceVersion;
-    if (typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName]) {
+    if (tabName !== 'Weekly_Reports' && typeof PMS_PROGRESS_SCHEMA_V2_ADDITIONS_ !== 'undefined' && PMS_PROGRESS_SCHEMA_V2_ADDITIONS_[tabName]) {
       progressSourceVersions[sourceVersion] = true;
     }
     if (sourceVersion === 4 && srcCols !== dstCols) {
@@ -9978,12 +9978,18 @@ function buildDatabaseImportPreflight_(source, target) {
   var progressVersions = Object.keys(progressSourceVersions);
   var mixedSourceVersions = false;
   if (weeklySourceVersion !== null) {
-    // Weekly_Reports distinguishes v3 from v4; progress tabs are structurally
-    // identical between those releases and are compatible with either.
-    mixedSourceVersions = weeklySourceVersion === 2
-      ? progressVersions.some(function (version) { return version !== '2'; })
-      : progressVersions.indexOf('2') !== -1;
-    report.sourceSchemaVersion = Number(weeklySourceVersion);
+    // Schema-v2 and v3 used the same Weekly_Reports headers. The four progress
+    // tables distinguish v2; Weekly_Reports distinguishes v3 from v4.
+    if (weeklySourceVersion === 4) {
+      mixedSourceVersions = progressVersions.indexOf('2') !== -1 || progressVersions.indexOf('3') !== -1;
+      report.sourceSchemaVersion = 4;
+    } else if (weeklySourceVersion === 3) {
+      mixedSourceVersions = progressVersions.indexOf('2') !== -1 && progressVersions.indexOf('4') !== -1;
+      report.sourceSchemaVersion = progressVersions.indexOf('2') !== -1 && progressVersions.indexOf('4') === -1 ? 2 : 3;
+    } else {
+      mixedSourceVersions = progressVersions.some(function (version) { return version !== '2'; });
+      report.sourceSchemaVersion = 2;
+    }
   } else {
     mixedSourceVersions = progressVersions.length > 1;
     report.sourceSchemaVersion = progressVersions.length === 1 ? Number(progressVersions[0]) : null;
