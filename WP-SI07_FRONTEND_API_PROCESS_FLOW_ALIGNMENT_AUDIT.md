@@ -1423,3 +1423,19 @@ Exact tested source/test head: `3707e2951e15d2d8a3c0291f7329351e7c46df4b`.
 An earlier test-only regex syntax issue caused an initial failed attempt; it was corrected. The final exact-head tests and workflows all passed. F37 is closed at source level; WP-SI07 remains ACTIVE and operational validation remains deferred.
 
 **Boundary:** no merge/deploy, Apps Script runtime, browser acceptance, or live Google Sheets/Drive validation.
+
+
+## SI07-F38 — Portfolio Progress Unavailable KPI field mismatch (2026-12-21)
+
+### Evidence
+
+- `apiGetPortfolioData` increments `progressUnavailableCount` for each project in the current visible/filter-selected set whose WBS progress projection is unavailable.
+- The returned `kpis` object does not expose that counter.
+- `index.html` includes a `Progress Unavailable` KPI reading `k.progressUnavailableProjects`; the portfolio load path calls `renderKPIs(pRes.kpis)` directly.
+- `formatPortfolioKpiValue_` displays undefined as an em dash. No other code path supplies this property.
+
+### Bounded recommendation — owner approval pending
+
+Expose `progressUnavailableProjects: progressUnavailableCount` in the existing Portfolio `kpis` object and add focused regression coverage for the backend response and UI field consumption. The counter is already scoped to visible, filtered Projects. Do not change progress calculations, filters, permissions, schema, or UI features. No source change has been made pending owner disposition.
+
+WP-SI07 remains ACTIVE; F38 is a source-contract finding, not package closure or operational acceptance.

@@ -1040,3 +1040,10 @@ Implemented and verified at source level. Backend preserves `Earned_Weight: null
 Two focused F37 regressions were added to `tests/wp_si07_frontend_api_alignment.test.js`. Exact tested source/test head `3707e2951e15d2d8a3c0291f7329351e7c46df4b`: API Dispatcher Contract Regression **71/71 passed** (run 50649207295); Progress Log Lifecycle Governance Regression **22/22 passed** (run 50649207296); all **4/4 PR workflows** succeeded (50649211052, 50649211022, 50649210978, 50649210963). Initial test-only regex syntax issue was corrected and the final exact-head run passed.
 
 F37 closed at source level only. WP-SI07 remains active; no merge/deploy/live operational acceptance.
+
+
+## 47. B31 — SI07-F38 Portfolio Progress Unavailable KPI field missing
+
+**Pending owner disposition.** `renderKPIs` includes a `Progress Unavailable` card bound to `k.progressUnavailableProjects`. The portfolio loader passes `pRes.kpis` directly into `renderKPIs`. In `apiGetPortfolioData`, unavailable visible projects are already counted in `progressUnavailableCount`, but the returned `kpis` object omits `progressUnavailableProjects`. No other source path supplies the field; the UI therefore displays a dash instead of the count.
+
+**Bounded recommendation:** add `progressUnavailableProjects: progressUnavailableCount` to the existing `kpis` response and add focused API/source contract plus frontend consumption regressions. This exposes only a count derived from the already permission-filtered and user-filtered visible project set. No schema, calculation, permission, or feature change. No source change until approved.

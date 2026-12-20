@@ -4313,3 +4313,10 @@ F37 implementation and exact-head verification are complete. Backend preserves n
 Exact tested source/test head: `3707e2951e15d2d8a3c0291f7329351e7c46df4b`. API Dispatcher Contract Regression run 50649207295: **71/71 passed, 0 failed**. Progress Log Lifecycle Governance Regression run 50649207296: **22/22 passed, 0 failed**. All **4/4 PR workflows** on the same tested head succeeded (runs 50649211052, 50649211022, 50649210978, 50649210963). F37 is closed at source level only.
 
 WP-SI07 remains ACTIVE. No merge/deployment, Apps Script runtime, browser acceptance or live Sheets/Drive validation. Continue remaining API/frontend response and conditional-flow crosswalk. WP-SI08 and WP-FIN01 remain retired; F27/F28 and financial/currency/EVM policy questions remain explicit unresolved limitations.
+
+
+## SI07-F38 — Portfolio Progress Unavailable KPI response mismatch (2026-12-21)
+
+Static source audit found that `index.html` renders a Portfolio KPI named `Progress Unavailable` from `kpis.progressUnavailableProjects`, and the portfolio loader passes `pRes.kpis` directly to `renderKPIs`. `apiGetPortfolioData` already counts unavailable visible projects in `progressUnavailableCount`, but does not include a corresponding property in its returned `kpis` object. The card therefore receives undefined and renders a dash rather than the actual count. No other frontend/backend source path supplies the missing property.
+
+**Bounded recommendation pending owner approval:** expose `progressUnavailableProjects: progressUnavailableCount` in the existing Portfolio `kpis` response; add focused backend response-contract and UI consumption tests. Count remains scoped to the already-filtered visible project set. No new calculation, permission, schema, or feature. No source change pending owner disposition. WP-SI07 remains ACTIVE.

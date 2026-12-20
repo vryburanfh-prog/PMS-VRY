@@ -2601,3 +2601,8 @@ F37 has been implemented and verified. `apiGetProjectOverviewData` preserves nul
 Exact tested source/test head: `3707e2951e15d2d8a3c0291f7329351e7c46df4b`. API Dispatcher Contract Regression 50649207295: 71/71 passed; Progress Log Lifecycle Governance Regression 50649207296: 22/22 passed; all 4/4 PR workflows succeeded (50649211052, 50649211022, 50649210978, 50649210963). F37 is closed at source level only.
 
 Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.
+
+
+## Pending owner decision — SI07-F38 (2026-12-21)
+
+A Portfolio response mismatch was found: the backend counts progress-unavailable visible Projects in `progressUnavailableCount`, but omits `progressUnavailableProjects` from the returned `kpis`. The frontend renders a Progress Unavailable card from that missing field and passes `pRes.kpis` directly to the renderer, so the card shows a dash. Proposed bounded correction: return the existing count in `kpis.progressUnavailableProjects` and add focused backend/UI contract regressions. No schema, calculation, permission or feature change. Await owner approval before source edits.
