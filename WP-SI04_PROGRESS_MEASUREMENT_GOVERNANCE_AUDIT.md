@@ -161,3 +161,17 @@ Daily Progress Logs are a separate evidence workflow: submission does not update
 - Checkout `919398d5dea2bf41533e204d046ed2ffb99197fb`: WBS Consumer Parity 132/132; WP-SI01 Consolidated 262/262; Weekly Report Contract 7/7; Project Progress/Security 36/36; Database Import Preflight 17/17; Dependency/Archive Recovery 9/9; WBS Leaf 104/104.
 - Checkout `7bde940c16237a71bd46afc31e6f4ab44c488a9e`: WP-SI02 Source Integrity 147/147.
 - These are Node source/mock CI suites only; Apps Script runtime, browser, live Sheets/Drive, identity/role, triggers/email and production acceptance remain not tested.
+
+
+## 15. SI04-F10 — baseline and weighting-change governance audit
+
+The existing controls are largely aligned with formal change control:
+
+- Project Progress_Method / Rollup_Weight_Basis changes require WBS approval, run a recalculation, roll back the previous policy if recalculation fails, audit the approved change, and capture a baseline revision.
+- Module, Activity and Task weight changes require WBS approval. Manual weighting stages individual changes and defers roll-up/baseline capture until an approved Project recalculation; other bases recalculate and capture after the weight change.
+- Baseline snapshot schema v2 stores progress configuration (method, roll-up basis, status date and capture time), all project Module/Activity/Task rows including archived rows, and active schedule dependencies.
+- If baseline capture fails after a successful save/recalculation, the API returns an explicit unsuccessful/uncertain `baselineCapture` state and attempts a failure audit. The operation is not falsely represented as a complete baseline revision.
+- Reparent-only Activity/Task moves are audited and recalculated, but do not create a baseline revision unless the same operation changes a weight. The source does not distinguish administrative reclassification from an approved WBS structural baseline change. This remains a governance decision; no permission or schema change was made.
+- An explicit weighted recalculation captures a baseline checkpoint even when the method is unchanged; retain pending a decision on whether every recalculation is intended to be a baseline revision.
+
+**Recommendation:** define whether reparenting is administrative reclassification (audit-only) or a WBS baseline restructuring (approval plus baseline revision). If the latter is adopted, implement the rule consistently for Activity subtree moves and Task moves, with compensation and regression coverage.
