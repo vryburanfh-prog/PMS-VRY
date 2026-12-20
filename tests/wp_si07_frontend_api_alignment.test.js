@@ -370,3 +370,50 @@ test('F44: Frontend WBS, Gantt and Project Register share TRUE/YES/1 archive sem
   assert.match(html, /const archived = isArchivedFlag_\(p\.Is_Archived\)/);
   assert.match(html, /const archived = project && isArchivedFlag_\(project\.Is_Archived\)/);
 });
+
+test('B39: WBS Schedule response fields are consumed by the active hierarchy and dependency UI', () => {
+  const api = extractFunction(code, 'apiGetProjectWbsAndSchedule');
+  const loader = extractFunction(html, 'loadProjectWbsSchedule');
+  const dropdowns = extractFunction(html, 'populateWbsDropdowns');
+  const tree = extractFunction(html, 'renderWbsTree');
+  const dependencies = extractFunction(html, 'renderDependenciesTable');
+  const editGate = extractFunction(html, 'canEditScheduleActivity_');
+  [
+    /success: true/, /mainWbs: taskValidation\.activeMainRows\.map/,
+    /subWbs: taskValidation\.activeSubRows\.map/, /activities: activities\.map/,
+    /progressIntegrity:/, /dependencies: dependencies/, /dependencyIntegrity:/,
+    /canManageWbs:/, /canCreateActivities:/, /canEditActivities:/
+  ].forEach(pattern => assert.match(api, pattern));
+  assert.match(loader, /APP_STATE\.wbsData = res/);
+  assert.match(loader, /populateWbsDropdowns\(\)/);
+  assert.match(loader, /renderWbsTree\(\)/);
+  assert.match(loader, /renderDependenciesTable\(\)/);
+  assert.match(dropdowns, /mainWbs\.map/);
+  assert.match(dropdowns, /subWbs\.map/);
+  assert.match(tree, /const \{ mainWbs, subWbs, activities \} = APP_STATE\.wbsData/);
+  assert.match(tree, /APP_STATE\.wbsData\.canManageWbs/);
+  assert.match(dependencies, /APP_STATE\.wbsData\.dependencies/);
+  assert.match(dependencies, /APP_STATE\.wbsData\.dependencyIntegrity/);
+  assert.match(editGate, /data\.canEditActivities/);
+});
+
+test('B39: Gantt response fields are consumed by the Gantt loader, integrity panels and edit gates', () => {
+  const api = extractFunction(code, 'apiGetGanttAndBaselines');
+  const loader = extractFunction(html, 'loadGanttAndBaselines');
+  const renderer = extractFunction(html, 'renderInteractiveGantt');
+  [
+    /project: Object\.assign/, /mainWbs: effectiveMainWbs/, /subWbs: effectiveSubWbs/,
+    /activities: effectiveActivities/, /progressIntegrity:/, /orphanTaskCount:/,
+    /dependencies: dependencies/, /dependencyIntegrity:/, /baselines: baselines/,
+    /canEdit:/, /canEditLeafActivity:/, /canManageControls:/, /canApprove:/
+  ].forEach(pattern => assert.match(api, pattern));
+  assert.match(loader, /APP_STATE\.ganttData = res/);
+  assert.match(loader, /res\.canManageControls/);
+  assert.match(loader, /res\.project\.Progress_Data_Quality/);
+  assert.match(loader, /res\.baselines/);
+  assert.match(renderer, /APP_STATE\.ganttData\.orphanTaskCount/);
+  assert.match(renderer, /APP_STATE\.ganttData\.orphanTasks/);
+  assert.match(renderer, /APP_STATE\.ganttData\.dependencyIntegrity/);
+  assert.match(renderer, /const \{ mainWbs, subWbs, activities, dependencies, baselines \} = APP_STATE\.ganttData/);
+  assert.match(renderer, /APP_STATE\.ganttData\.canEditLeafActivity/);
+});
