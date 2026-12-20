@@ -4432,6 +4432,13 @@ Reconciled `apiGetProjectOverviewData` against `renderProjectOverview_`, `getOve
 Added a focused response-consumer regression. Exact tested source/test head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API Dispatcher Contract 87/87 (50654570476), Progress Log Lifecycle 22/22 (50654570471), and associated PR workflows 4/4 successful (50654574818, 50654574829, 50654574825, 50654574822). B40 closed at source level only.
 
 
-## SI07-F49 — Progress API all-Task edit consumer alignment — IMPLEMENTED; exact-head CI pending
+## SI07-F49 — Progress API all-Task edit consumer alignment — CLOSED at source level
 
 The Progress/Weekly Reports API intentionally returns both `activities` (open Tasks eligible for new Progress Log selection) and `allActivities` (all active Tasks, including completed Tasks). The frontend's `editDailyLog` consumer reads `APP_STATE.phase8State.allActivities` to resolve existing log Task details, but the module loader previously did not store `res.allActivities`. This left the edit consumer falling back to the filtered `activities` list. Restored the API's `allActivities` response field, added `allActivities: res.allActivities || res.activities || []` to the loaded phase8 state, and initialized `allActivities: []` in the default state. New-log choices remain filtered to `activities`; existing log detail resolution can use all active Tasks. Added focused regression. Exact-head CI will run with the next tracking commit; do not mark F49 closed until verified.
+
+
+## SI07-F49 — CLOSED at source level (2026-12-21)
+
+Exact-head verification completed. `apiGetProgressAndWeeklyReports` retains both arrays with distinct purposes: filtered `activities` for new Progress Log choices and `allActivities` for existing log edit resolution. `openProgressAndWeeklyReportsModule` now stores both in `APP_STATE.phase8State`, and the default state initializes `allActivities: []`. `editDailyLog` resolves an existing log's Task from the all-active-Task cache. This fixes the missing loader assignment without changing new-log eligibility or backend progress rules.
+
+Exact tested source/test head `e1f56c723da5d69ef86d5f55ba710d05ddc016f8`: API Dispatcher Contract 88/88 (50655385379), Progress Log Lifecycle Governance 22/22 (50655385497); associated PR workflows 4/4 successful — Progress Log Lifecycle 22/22 (50655348969), Weekly Report Contract 21/21 (50655348948), Weekly Report Mutation Recovery 11/11 (50655348991), Project Controls Registry Mutation Recovery 9/9 (50655348932). F49 closed at source level only.
