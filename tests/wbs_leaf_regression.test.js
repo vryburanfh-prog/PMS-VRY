@@ -2046,3 +2046,23 @@ test('Gantt tick labels preserve the local calendar date in positive UTC offsets
   assert.equal(format(localMidnight), '2026-01-01');
   assert.equal(format(null), '');
 });
+
+
+test('WBS schedule date and duration guards run before Module, Activity, Task and Gantt writes', () => {
+  for (const name of ['apiSaveMainWbsLocked_', 'apiSaveSubWbsLocked_', 'apiSaveActivityLocked_']) {
+    const body = extractFunction(code, name);
+    const dateGuard = body.indexOf('validateScheduleDatePair_(');
+    const firstWrite = Math.min(
+      ...['updateRecordById_(', 'insertRecord_('].map(token => {
+        const index = body.indexOf(token);
+        return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+      })
+    );
+    assert.ok(dateGuard >= 0 && dateGuard < firstWrite, name + ' must validate schedule dates before persistence');
+  }
+  const quickUpdate = extractFunction(code, 'apiQuickUpdateGanttActivityLocked_');
+  assert.ok(quickUpdate.indexOf('validateScheduleDatePair_(') < quickUpdate.indexOf('updateRecordById_('));
+  const preflight = extractFunction(code, 'buildDatabaseImportPreflight_');
+  assert.match(preflight, /DATE_RANGE_ORDER_INVALID/);
+  assert.match(preflight, /NEGATIVE_DURATION/);
+});
