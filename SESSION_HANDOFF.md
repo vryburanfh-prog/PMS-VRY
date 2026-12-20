@@ -2248,3 +2248,16 @@ F02–F04 are implemented and approved. The form no longer exposes Approval Stat
 ## WP-SI05 latest checkpoint — 2026-12-20
 
 F02–F05 source remediation implemented. Progress Log governance suite 8/8 passed (50574126751, job 156052544989). Weekly Report mutation recovery suite 6/6 passed (50574126725, job 156052544672). Recovery covers serialized API create/update/delete, primary audit failure reread, secondary reconciliation audit, delete cache invalidation, original-error preservation, and no speculative retry/restore. Weekly Report Contract 50573958996, WP-SI01 50573959000 and WP-SI02 50573958986 passed on head bef9205. Read sections 20–22 of WP-SI05 audit. Next: F06/F15 preserve original submitter/submission chronology on edit; F07 retention policy; F08/F13 calendar/snapshot provenance and duplicate tie-break. Note lock does not cover manual sheet edits/external integrations and secondary audit is best effort. WP-SI05 remains OPEN; no live acceptance, merge or deployment.
+
+
+## 2026-12-20 — WP-SI05 F06/F15 completion handoff
+
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Current repository head at handoff preparation: `7098e8644c3614cc5a11fde96a93c8815f54e95f`.
+- WP-SI05 F06/F15 implemented in `Code.gs`: preserve original Weekly Report `Submitted_By` and `Submission_Date` on edits; use existing `UPDATE_WEEKLY_REPORT` audit events for editor chronology; Project Overview chooses latest report by immutable submission chronology with deterministic `Report_ID` tie-break.
+- Regression tests added in `tests/weekly_report_contract.test.js`: original attribution/date preservation, audit editor attribution, chronological selection and deterministic tie handling.
+- Weekly Report Contract Regression: **9/9 passed**, run `50574651991`, combined code/test checkout `1105dce3f4d2ca8d5beeaa773f4e26df415a8f0c`.
+- All 13 workflows in the same affected regression batch completed successfully; details are recorded in `DEVELOPMENT_STATUS.md` and `WP-SI05_PROGRESS_LOG_REPORTING_RECONCILIATION_AUDIT.md`.
+- Documentation/status follow-ups were committed after the tested checkout; no executable application/test logic changed after it.
+- `main` remains at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`. PR #109 remains Open/Draft/Unmerged. No deployment, live Sheets/Drive mutation, schema migration, paid service or merge.
+- WP-SI05 remains OPEN. Next work is to reconcile the outstanding F07 retention policy and F08/F13 reporting calendar, snapshot provenance and duplicate-report identity/tie-break policy. Do not add headers or change retention/calendar policy without the required owner decisions. Continue on this same branch only.
