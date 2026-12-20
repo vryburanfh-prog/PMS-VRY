@@ -1184,7 +1184,7 @@ function runPMSecurityMigration_() {
       'Project_Status', 'Key_Accomplishments', 'Activities_Completed',
       'Planned_Activities', 'Major_Concerns', 'Risks_and_Issues',
       'Management_Attention_Required', 'Submitted_By', 'Submission_Date',
-      'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'
+      'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID'
     ], false);
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
