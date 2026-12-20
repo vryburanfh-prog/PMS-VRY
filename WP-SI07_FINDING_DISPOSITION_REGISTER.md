@@ -178,3 +178,8 @@ Schema v7 is **30 tabs / 462 ordered headers**. Schema-v6 import/restore and Sta
 ### Explicit live-database migration safeguard — 2026-12-20
 
 A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
+
+
+### Field-level API contract progress — 2026-12-20
+
+The authoritative `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` now consolidates tranche A read/report contracts, B1/B2 mutation contracts and B3 complex read response / dispatcher failure contracts. It inventories 71 distinct private frontend API methods, records the owner-approved retention of the two guarded dormant compatibility methods, and details Project Controls required fields/enums/date validation, Progress Log measurement/evidence, Weekly Report lifecycle, digest trigger options and presentation scope limits. Remaining work is UI form-to-schema crosswalk, selected mutation response property checks and final exact-head regression reconciliation. WP-SI07 remains open.
