@@ -3366,3 +3366,8 @@ The programme owner explicitly approved closing WP-SI03 as **Closed — Source-L
 WP-SI04 is authorized to commence. Continue on the existing sole branch `pms-modernization/workspace-actions-and-compact-forms`. Keep Apps Script runtime, browser/Gantt, live Sheets/Drive, identity/role, email/trigger and production acceptance validations marked Not Tested until separately authorized and evidenced. Do not merge to `main`, deploy, mutate live data, run destructive tests or use paid services.
 
 Closure evidence: `WP-SI03_EXIT_GATE_AUDIT.md`; roadmap: `ROADMAP.md`.
+
+
+## 2026-12-20 — WP-SI04 kickoff: Progress Measurement & Calculation Governance
+
+WP-SI04 is now **IN PROGRESS** following owner-approved conditional closure of WP-SI03. The kickoff audit is recorded in WP-SI04_PROGRESS_MEASUREMENT_GOVERNANCE_AUDIT.md. The first source inspection confirms pure calculation/validation helpers in ProgressMeasurement.gs, but the full calculation call graph, roll-up edge cases and cross-consumer parity remain to be audited. No application source or schema change was made in this kickoff. Next: complete the calculation source-of-truth and consumer matrix, then add deterministic tests only for demonstrated gaps. Same branch, zero-cost and no-live-operation controls remain in force.
