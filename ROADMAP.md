@@ -1960,3 +1960,8 @@ WP-SI05 is formally closed by owner approval at source-development level. WP-SI0
 ## WP-SI06 first conformance findings — 2026-12-20
 
 The initial UI-to-server audit recorded three source-level findings in `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`: (1) five UI-invoked API methods are absent from the 66-entry `PMS_API_ALLOWLIST_` and are rejected by `apiDispatch` (leaf Activity progress, Weekly Report void, Phase 10 reconciliation export, restore preflight and restore execution); their server-side operation permissions were verified in source, so the confirmed issue is dispatcher availability, not an established authorization bypass; (2) the Database Transfer UI still states schema-v2 / 421 headers while the current manifest/test record is schema-v5 / 435; (3) blank-template generation is intentionally server-gated but the UI still presents an enabled action. Proposed bounded corrections are documented but **not yet approved or implemented**. No application source or schema changed. Await owner disposition before remediation.
+
+
+## 2026-12-20 — WP-SI06 programme status reconciliation
+
+Reconciled the latest dated status across WP-SI01–WP-SI06 and WP-UX01–WP-UX06 against the individual exit audits. WP-SI01–WP-SI05 are closed at their documented source-level boundaries; WP-UX01–WP-UX06 are source-level complete; WP-SI06 remains active for audit/discovery. Older in-progress/blocked statements remain historical checkpoints where superseded by later formal closure decisions. Details and operational boundaries are recorded in `WP-SI06_SYSTEM_WIDE_CONFORMANCE_AUDIT.md`, Section 10. The three SI06 findings remain pending owner approval; no application source/schema changes were made.
