@@ -10041,23 +10041,24 @@ function buildDatabaseImportPreflight_(source, target) {
         addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V5', tabName,
           'Exact schema-v4 Weekly Report headers were mapped by appending blank Snapshot_Source and Snapshot_As_Of values. Historical provenance remains unknown.', mappedV4.addedFields.length);
       } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
-        var mappedV3 = mapSchemaV3RowsToV4_(tabName, srcHeaders, rawRows, expected);
+        var schemaV4Headers = expected.slice(0, expected.length - 2);
+        var mappedV3 = mapSchemaV3RowsToV4_(tabName, srcHeaders, rawRows, schemaV4Headers);
         if (mappedV3 && mappedV3.valid) {
           sourceVersion = 3;
-          rows = mappedV3.rows;
+          rows = mappedV3.rows.map(function(row) { return row.concat(['', '']); });
           effectiveHeaders = expected.slice();
           effectiveCols = expected.length;
           addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V5', tabName,
-            'Exact schema-v3 Weekly Report headers were mapped by field name; post-v3 fields were left blank and legacy reports remain Submitted by default.', mappedV3.addedFields.length);
+            'Exact schema-v3 Weekly Report headers were mapped by field name; post-v3 fields and snapshot provenance were left blank, and legacy reports remain Submitted by default.', mappedV3.addedFields.length + 2);
         } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
-          var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, expected);
+          var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, schemaV4Headers);
           if (mappedV2 && mappedV2.valid) {
             sourceVersion = 2;
-            rows = mappedV2.rows;
+            rows = mappedV2.rows.map(function(row) { return row.concat(['', '']); });
             effectiveHeaders = expected.slice();
             effectiveCols = expected.length;
             addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V5', tabName,
-              'Exact schema-v2 source headers were mapped by field name; post-v2 fields were left blank to preserve historical reporting behavior.', mappedV2.addedFields.length);
+              'Exact schema-v2 source headers were mapped by field name; post-v2 fields and snapshot provenance were left blank to preserve historical reporting behavior.', mappedV2.addedFields.length + 2);
           } else {
             addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v5 or an approved schema-v2/v3/v4 legacy manifest.');
           }
