@@ -3670,3 +3670,12 @@ The owner approved four schema-neutral controls for Weekly Report original submi
 Code commit: `23c805ff885b6febd28d57f3bc49a26a32a96e14`. Regression commit: `1105dce3f4d2ca8d5beeaa773f4e26df415a8f0c`. Audit documentation commit: `744c8436cef061ea077c3f792548999ead97bf0f`.
 
 New tests cover preservation of original submitter/date during update, audit attribution of the editor, chronological latest-report choice and deterministic tie handling. Exact-head CI remains to be confirmed; earlier workflow runs are not evidence for the final combined test/documentation head. No schema/header migration, historical-row rewrite, live Sheets/Drive mutation, Apps Script runtime/browser acceptance, deployment, merge or paid service occurred. WP-SI05 remains OPEN pending exact-head regression and remaining F07/F08/F13 policy decisions.
+
+
+### SI05-F06/F15 exact-head CI confirmation
+
+The Weekly Report Contract Regression passed **9/9, 0 failed, 0 skipped** on combined code/test checkout `1105dce3f4d2ca8d5beeaa773f4e26df415a8f0c`, run **50574651991**. Weekly Report Mutation Recovery passed (run **50574651948**), and all 13 workflows in the affected regression batch completed successfully: Weekly Report Contract, Weekly Report Mutation Recovery, WP-SI01 Consolidated, WBS Consumer Parity, WP-SI02 Source Integrity, WP-SI03 Progress Measurement, Database Schema, Database Import, Dependency/Archive Recovery, WBS Leaf, Composite Permission, Progress Log Lifecycle and Project Progress/Client Presentation Security.
+
+The three later commits after the tested checkout—`744c8436cef061ea077c3f792548999ead97bf0f`, `6db733a4c55929e673d88ab30d153e3e6f43218b` and `6f2d68cadb9135e5be771dee91d791f99e838817`—are audit/status documentation and a source-comment-only change. No executable application/test logic changed after the tested checkout.
+
+**F06/F15 status: implemented and source-level verified. WP-SI05 remains OPEN** for the separate F07/F08/F13 retention, reporting-calendar and snapshot-provenance decisions. CI evidence is Node source/mock validation only; all operational acceptance exclusions remain unchanged.
