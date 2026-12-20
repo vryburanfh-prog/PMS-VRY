@@ -2088,3 +2088,46 @@ test('Project progress policy baseline failure is returned as uncertain and is n
   assert.match(update, /return \{\s*success: true,[\s\S]*?baselineCapture: baselineCapture/);
   assert.match(extractFunction(code, 'captureApprovedWbsWeightBaselineRevision_'), /WBS_WEIGHT_BASELINE_CAPTURE_FAILED/);
 });
+
+
+test('persisted roll-up uses effective measurement for direct Module Tasks in manual and technical weighting modes', () => {
+  const run = (basis) => {
+    const manual = basis === 'MANUAL_WBS_WEIGHT';
+    const project = { Project_ID: 'PRJ-DIRECT', Progress_Method: manual ? 'Manually Approved WBS Weights' : 'Approved Activity Weights', Rollup_Weight_Basis: basis };
+    const modules = [
+      { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-DIRECT', Is_Archived: 'FALSE', WBS_Weight: 60, Status: 'In Progress' },
+      { Main_WBS_ID: 'MOD-2', Project_ID: 'PRJ-DIRECT', Is_Archived: 'FALSE', WBS_Weight: 40, Status: 'In Progress' }
+    ];
+    const activities = [{ Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-DIRECT', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE',
+      WBS_Weight: 70, Planned_Progress: 0, Actual_Progress: 0, Status: 'In Progress' }];
+    const tasks = [
+      { Activity_ID: 'TSK-NESTED', Project_ID: 'PRJ-DIRECT', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 0, Actual_Progress: 40, Status: 'In Progress' },
+      { Activity_ID: 'TSK-DIRECT-QTY', Project_ID: 'PRJ-DIRECT', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 30, Planned_Progress: 0, Actual_Progress: 20, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 80, Unit_Of_Measure: 'm', Status: 'In Progress' },
+      { Activity_ID: 'TSK-DIRECT-2', Project_ID: 'PRJ-DIRECT', Main_WBS_ID: 'MOD-2', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 0, Actual_Progress: 10, Status: 'In Progress' }
+    ];
+    const tables = { Projects: [project], Main_WBS: modules, Sub_WBS: activities, Activities: tasks, Dependencies: [] };
+    const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
+      DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+      findRecordRowById_: (tab) => tab === 'Projects' ? project : null,
+      getTableRecords_: tab => tables[tab] || [],
+      deriveWbsRollupStatus_: (items, previous) => items.some(item => item.Status === 'In Progress') ? 'In Progress' : previous,
+      deriveEmptyWbsParentStatus_: previous => previous || 'Not Started',
+      batchUpdateRecordsById_: (tab, idCol, updates) => (tables[tab] || []).forEach(row => {
+        const update = updates.find(item => String(item.id) === String(row[idCol]));
+        if (update) Object.assign(row, update.updates);
+      }),
+      updateRecordById_: (tab, idCol, id, patch) => {
+        const row = (tables[tab] || []).find(item => String(item[idCol]) === String(id));
+        Object.assign(row, patch);
+        return { updated: row };
+      },
+      getNowTimestamp_: () => '2026-12-20T00:00:00Z'
+    });
+    const result = rollup('PRJ-DIRECT');
+    assert.equal(modules[0].Actual_Progress, 52);
+    assert.equal(modules[1].Actual_Progress, 10);
+    assert.equal(result.overallActual, 35.2);
+  };
+  run('MANUAL_WBS_WEIGHT');
+  run('TECHNICAL_WBS_WEIGHT');
+});
