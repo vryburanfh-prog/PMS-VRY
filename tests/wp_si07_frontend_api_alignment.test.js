@@ -499,3 +499,14 @@ test('B40: Project Overview response summary fields align with overview renderer
   assert.match(chart, /getOverviewWeightedRows_\(selected\)/);
   assert.match(renderer, /getOverviewWeightedRows_\('ALL_MAIN'\)/);
 });
+
+test('F49: Progress and Weekly Reports API omits the unused allActivities response duplicate', () => {
+  const api = extractFunction(code, 'apiGetProgressAndWeeklyReports');
+  const loader = extractFunction(html, 'loadProgressAndWeeklyReports');
+  assert.match(api, /const allActivities = taskRows\.map/);
+  assert.match(api, /const activities = allActivities\.filter/);
+  assert.doesNotMatch(api, /allActivities: allActivities/);
+  assert.match(loader, /activities: res\.activities \|\| \[\]/);
+  assert.doesNotMatch(loader, /allActivities/);
+  assert.equal((html.match(/allActivities/g) || []).length, 0);
+});
