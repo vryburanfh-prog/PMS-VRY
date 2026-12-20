@@ -3382,7 +3382,7 @@ function normalizeProjectBaselineDefiningValue_(value) {
     });
   }
   if (!value || typeof value !== 'object') return value;
-  const excluded = /(^|_)(actual|planned|current|earned|forecast|variance|percent_complete|completion_percent|status|status_date|updated|created|modified|last_updated|last_modified|timestamp|remarks|comments|notes|progress_update)(_|$)/i;
+  const excluded = /(^|_)(actual|planned_progress|planned_percent|planned_completion|current|earned|forecast|variance|percent_complete|completion_percent|status|status_date|updated|created|modified|last_updated|last_modified|timestamp|remarks|comments|notes|progress_update)(_|$)/i;
   const normalized = {};
   Object.keys(value).sort().forEach(function (key) {
     if (excluded.test(key)) return;
