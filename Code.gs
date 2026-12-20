@@ -9918,7 +9918,7 @@ function apiStartFreshDatabase(confirmationText) {
     DB_CONFIG.TABS.WEEKLY_REPORTS, DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS,
     DB_CONFIG.TABS.PROCUREMENT, DB_CONFIG.TABS.FINANCIAL
   ];
-  var optionalResetTabs = ['Escalations', 'PMO_Snapshots', 'Client_Presentations'];
+  var optionalResetTabs = ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations'];
   var preservedTabs = [
     'Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions',
     'System_Settings', 'Audit_Logs', 'PMO_Digest_Dispatches', 'Roles', 'Import_Export_History'
