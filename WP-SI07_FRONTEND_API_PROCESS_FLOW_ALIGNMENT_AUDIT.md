@@ -751,3 +751,62 @@ Schema version 7 contains **30 application-owned tabs / 462 ordered headers**. I
 ### Explicit live-database migration safeguard — 2026-12-20
 
 A final lifecycle review removed automatic v6-to-v7 header mutation from ordinary Escalations and PMO Snapshot reads. Legacy reads now return `SCHEMA_MIGRATION_REQUIRED` without changing the spreadsheet. A new Administrator-only `apiMigrateDatabaseSchemaV7` workflow requires the exact confirmation phrase `MIGRATE SCHEMA V7`, validates the legacy headers, creates and verifies a complete spreadsheet copy, records a persistent operation journal, and only then appends `Scope_Type` / `Request_Key` and creates `Escalation_Project_Links`. Partial outcomes are explicitly marked `PARTIAL_UNKNOWN`; no blind retry is advised. The Database Transfer UI exposes the deliberate backup-and-migrate action. This API has not been invoked against the live database.
+
+
+## WP-SI07 interim exit-gate assessment — 2026-12-20
+
+### Consolidated finding disposition and source/mock evidence
+
+| Finding | Current disposition | Focused evidence |
+|---|---|---|
+| F01 | Implemented | Progress Log review cancellation and no-RPC regression |
+| F02 | Transferred to WP-FIN01 Workstream B | Currency/reporting policy dependency; no WP-SI07 invention |
+| F03 | Transferred to WP-FIN01 Workstream B | Currency identifier dependency |
+| F04 | Implemented | Gantt measured-progress role/context regression |
+| F05 | Implemented | Typed save identity/Project response confirmation |
+| F06 | Implemented | Manual digest UI accepts typed SENT/ALREADY_SENT with dispatch identity; uncertain outcomes retain the same request key |
+| F07 | Implemented | Read-only digest preview passes the same bounded options to server-generated manual dispatch |
+| F08 | Implemented | Durable dispatch ledger covers request-key reservation/conflict, duplicate suppression, UNKNOWN/no-resend, SENT audit failure, stale PENDING and Administrator reconciliation |
+| F09 | Owner-approved and implemented | Typed delete identity/scope result and frontend confirmation for Project Controls / Team Workload |
+| F10 | Owner-approved and implemented | Shared re-entrant lock around Project Controls / Team Workload mutation workflows |
+| F11 | Owner-approved and implemented | Exact snapshot Request_Key, SHA-256 Snapshot_ID, serialized capture, scope conflict, schema-v7 migration |
+| F12 | Owner-approved and implemented | Serialized escalation upsert and lock-protected escalation reads |
+| F13 | Owner-approved Option B and implemented | PROJECT/PORTFOLIO scope, normalized project links, role enforcement, scoped readers and candidate promotion |
+
+### Interface, schema and permission crosswalk
+
+| Workflow group | Request / input contract | Response / process contract | Schema / permission boundary |
+|---|---|---|---|
+| Administration | Authenticated user identity, user/role mutation fields, status and reason | Typed mutation result; refresh from server source of truth | Users/Auth/Role_Permissions; Administrator-only governance; session revocation on deactivation |
+| Project lifecycle | Project identity, allowed project fields, archive/restore intent | Success identity and status; audit-backed recovery | Projects and Project_Assignments; project assignment and edit permissions |
+| WBS / Schedule / Baseline | Project, Module, Activity, Task IDs, parent references, dates, dependencies, weights and baseline intent | Shared WBS projection, explicit unavailable/invalid states, controlled baseline outcomes | Main_WBS/Sub_WBS/Activities/Schedule_Dependencies/Baselines; parent identity and Project ownership validation |
+| Progress Logs / Weekly Reports | Target mode, WBS IDs, measured progress, report period and narrative fields | Authenticated submitter, lifecycle status, typed mutation outcomes and recovery states | Progress_Updates/Weekly_Reports; progress and weekly-report permissions; lifecycle/lock rules |
+| Project Controls / Team Workload | Registry key, allowed fields, Project/WBS references, allocation and dates | Typed read/save/delete results, permission flags and identity-bound delete confirmation | Per-registry headers, Module/Activity scope, Team_Workload; shared mutation lock |
+| Finance / Procurement | Financial and procurement item fields, Project identity and source module | Validated values and source-specific responses | Financial/Procurement schemas; F02/F03 remain WP-FIN01 currency-policy dependencies |
+| PMO digest / snapshots | Validated bounded digest options, exact request keys, snapshot scope | Server-generated digest, typed dispatch status/identity, idempotent snapshot result and reconciliation status | PMO_Digest_Dispatches and PMO_Snapshots; Administrator ledger reconciliation; schema-v7 Request_Key |
+| Escalations | Scope_Type, Project_ID for PROJECT scope, Linked_Project_IDs for PORTFOLIO scope, title/severity/owner/status | Scoped escalation rows, permission-aware actions, typed save and uncertain outcomes | Escalations + Escalation_Project_Links; Administrator/Project Director portfolio governance |
+| Client Presentation | Project, focus scope, WBS IDs, allowed custom modules and audience options | Validated deck identity, slides and HTTPS share URL | Client_Presentations; selected WBS identity and Project scope checks |
+| Database transfer | Source spreadsheet, exact schema/field semantics, explicit confirmation | Read-only preflight, full backup, operation journal, per-tab restore outcome and no-retry uncertain status | Schema v7; v6 compatibility; explicit Administrator migration; Start Fresh and restore backup gates |
+
+### API inventory checkpoint
+
+The current source scan counts 80 frontend API invocation expressions (75 direct private-method calls plus five dispatcher calls), covering 71 distinct private dashboard API methods and the Google credential login route. All 71 private methods match the allowlist and have server definitions across the six .gs source files. Two allowlisted methods remain unreferenced by the dashboard: `apiImportDatabaseFromGoogleSheet` and `apiSaveProjectWbsDepth`; their intended lifecycle still requires a documented retain/deprecate decision.
+
+### Exact source/mock regression checkpoint
+
+- API Dispatcher Contract Regression: **46/46 passed**, run 50622653847, tested source/test head `f1c738157751a5a1c94a05c791e98c8866b2795e`. This run includes the F06–F08 digest tests and the F09–F13 alignment, snapshot, portfolio and explicit schema-migration tests.
+- WP-SI01 Consolidated Source Regression: passed, run 50622633993, head `ac378013ec2558b9218eef1e9110f3f270283993`.
+- WP-SI02 Source Integrity Regression: passed, run 50622634055, same head.
+- WP-SI03 Progress Measurement Contract: passed, run 50622634039, same head.
+- Database Schema Regression: passed, run 50622633984, same head.
+- Database Import Preflight and Recovery Regression: passed, run 50622634013, same head, including schema-v6 source/destination compatibility and backup-first migration checks.
+- Composite Permission Regression: passed, run 50622633985, same head.
+- Weekly Report Contract, Weekly Report Mutation Recovery and Progress Log Lifecycle suites passed on `f1c738157751a5a1c94a05c791e98c8866b2795e` (runs 50622660003, 50622660119 and 50622660113).
+
+### Remaining exit work
+
+1. Complete a single, detailed field-level matrix for the remaining low-risk and dormant API groups, including every required/optional payload field, enum/date constraints, read response fields, failure envelopes and source table mapping. The method-level inventory and high-risk workflow crosswalk above do not replace this final field-by-field reconciliation.
+2. Obtain and record the programme owner's lifecycle decision for the two allowlisted but unreferenced methods: `apiImportDatabaseFromGoogleSheet` and `apiSaveProjectWbsDepth`.
+3. Reconcile the remaining matrix and decisions into the final WP-SI07 exit recommendation. Do not close WP-SI07 or start WP-SI08 yet.
+
+**Residual operational risks:** Apps Script runtime, browser/accessibility/responsive behavior, live Google Sheets headers/data, real identity and role enforcement, real multi-user concurrency, backup/restore on live Drive, email delivery, installed triggers, export/print rendering and production/operator acceptance remain unverified. The explicit schema-v7 migration API has not been invoked on the live database. No merge, deployment, paid service or live data operation was performed.
