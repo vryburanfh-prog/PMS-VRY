@@ -65,14 +65,16 @@ test('read-only progress summary calculates a Task-less Activity as the executio
   assert.equal(result.overallPlanned, 55);
 });
 
-test('schema-v3 manifest adds exactly seven fields without replacing existing field names', () => {
-  assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 3/);
+test('schema-v4 manifest preserves seven progress fields and adds four retention fields without replacing existing field names', () => {
+  assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 4/);
   assert.match(schemaSource, /"Rollup_Weight_Basis"/);
   assert.match(schemaSource, /"Progress_Measurement_Method","Target_Quantity","Actual_Quantity","Unit_Of_Measure"/);
   assert.match(schemaSource, /"Progress_Measurement_Method"/);
   assert.match(schemaSource, /"Evidence_Reference"/);
+  assert.match(schemaSource, /"Report_Status","Voided_At","Voided_By","Void_Reason"/);
   assert.match(codeSource, /mapSchemaV2RowsToV3_\(tabName, srcHeaders, rawRows, expected\)/);
   assert.match(codeSource, /MIXED_SOURCE_SCHEMA_VERSIONS/);
+  assert.match(codeSource, /mapSchemaV3RowsToV4_/);
   assert.match(codeSource, /DESTINATION_SCHEMA_HEADER_MISMATCH/);
 });
 
@@ -81,13 +83,15 @@ test('exact schema-v2 rows map by field name and leave only the approved new fie
     Projects: ['Project_ID','Project_Name','Progress_Method'],
     Activity: ['Sub_WBS_ID','Task_Name','Actual_Progress'],
     Task: ['Activity_ID','Activity_Name','Actual_Quantity'],
-    Progress_Updates: ['Log_ID','Log_Date','Notes']
+    Progress_Updates: ['Log_ID','Log_Date','Notes'],
+    Weekly_Reports: ['Report_ID','Project_ID','Reporting_Week','Reporting_Period']
   };
   const current = {
     Projects: ['Project_ID','Project_Name','Progress_Method','Rollup_Weight_Basis'],
     Activity: ['Sub_WBS_ID','Task_Name','Actual_Progress','Progress_Measurement_Method','Target_Quantity','Actual_Quantity','Unit_Of_Measure'],
     Task: ['Activity_ID','Activity_Name','Actual_Quantity','Progress_Measurement_Method'],
-    Progress_Updates: ['Log_ID','Log_Date','Notes','Evidence_Reference']
+    Progress_Updates: ['Log_ID','Log_Date','Notes','Evidence_Reference'],
+    Weekly_Reports: ['Report_ID','Project_ID','Reporting_Week','Reporting_Period','Main_WBS_ID','Ongoing_Activities','Accomplishments','Pending_Activities','Issues_Encountered','Mitigation_Measures','Next_Steps','Responsible_Team_Lead','Overall_Planned_Progress','Overall_Actual_Progress','Management_Support_Required','Remarks','Project_Status','Key_Accomplishments','Activities_Completed','Planned_Activities','Major_Concerns','Risks_and_Issues','Management_Attention_Required','Submitted_By','Submission_Date','Report_Status','Voided_At','Voided_By','Void_Reason']
   };
   for (const tab of Object.keys(cases)) {
     const values = cases[tab].map((_,i)=>'v'+i);
