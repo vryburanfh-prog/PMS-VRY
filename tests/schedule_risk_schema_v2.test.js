@@ -49,7 +49,10 @@ function makeScheduleRisk(rows) {
       milestones: 'Milestones', deliverables: 'Deliverables', permits: 'Permits'
     })[kind],
     safePhase15Rows_: tab => rows[tab] || [],
-    parsePhase15Date_: loadFunction('parsePhase15Date_', {}),
+    parsePhase15Date_: loadFunction('parsePhase15Date_', {
+      Session: { getScriptTimeZone: () => 'UTC' },
+      Utilities: { formatDate: date => new Date(date).toISOString().slice(0, 10) }
+    }),
     isPhase15CompletedStatus_: loadFunction('isPhase15CompletedStatus_', {})
   });
   return endpoint;
