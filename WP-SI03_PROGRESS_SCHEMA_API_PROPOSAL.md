@@ -1,7 +1,8 @@
-# WP-SI03 — Proposed Minimal Progress Measurement Schema & API Contract
+# WP-SI03 — Approved Minimal Progress Measurement Schema & API Contract
 
-**Status:** APPROVED by programme owner on 2026-12-20; coordinated source/schema implementation in progress; no live spreadsheet migration or restore executed  
-**Date:** 2026-12-19  
+**Status:** APPROVED by programme owner on 2026-12-20; schema/API/UI source implementation complete; regression passed; WP-SI03 package exit remains open; no live spreadsheet migration or restore executed  
+**Proposal date:** 2026-12-19  
+**Approval and source implementation checkpoint:** 2026-12-20  
 **Parent standard:** `WP-SI03_INTEGRATED_PROGRESS_MEASUREMENT_STANDARD.md`  
 **Source baseline:** `WP-SI03_PROGRESS_COMPATIBILITY_SOURCE_MATRIX.md`
 
@@ -164,11 +165,17 @@ No live migration, import, restore or Drive backup operation is included in the 
 9. Consumer parity: WBS, Gantt, Project Overview, Progress Log selector, Client Presentation, Weekly Report, Portfolio, PMO snapshot and exports.
 10. Import/restore/header parity, audit failures, permission checks and legacy compatibility.
 
-## 9. Approval gate
+## 9. Approval and implementation status
 
-This is a proposed field/API contract, not an implementation. The overall Project Controls standard is approved, but the seven additive schema fields and their migration/API implications require explicit approval before changing `DatabaseSchema.gs`, schema setup/repair, import/restore preflight or application behavior.
+The programme owner explicitly approved the seven additive fields and the compatibility/migration rules on 2026-12-20. The coordinated source implementation is complete on pms-modernization/workspace-actions-and-compact-forms:
 
-**Recommendation:** approve the seven additive fields and the compatibility rules above as the first implementation increment. Keep full EVM data capture as a later separately scoped increment after the actual-cost and time-phased budget source design is complete.
+- schema-v3 manifest and additive migration source;
+- strict schema-v3 destination validation and exact schema-v2 source mapping in restore preflight;
+- Project policy and WBS weight approval/baseline controls;
+- Activity/Task measurement validation and Progress_Updates evidence handling;
+- WBS, Gantt, Progress Log, Project Overview, Portfolio, Executive, export and Client Presentation effective-progress consumers.
+
+The implementation has passed the source-level regression suite recorded in ROADMAP.md and SESSION_HANDOFF.md. This does not imply live spreadsheet migration, restore, Apps Script runtime, browser, identity/role or production acceptance. WP-SI03 remains In Progress until the separate schedule-rule findings and final programme exit gate are resolved. Full EVM data capture remains a later, separately scoped increment after WBS-linked time-phased PV/EV/AC sources are designed and proven.
 
 ## 10.1 Source-to-writer implementation map
 
@@ -180,4 +187,4 @@ The source trace confirms the required touchpoints:
 - Baseline/transfer: `apiCreateProjectBaselineLocked_()`, versioned `Snapshot_JSON`, `DatabaseSchema.gs`, `runPMSecurityMigration_()`, schema validator and 28-tab restore preflight/plan.
 - Consumers: WBS, Gantt, Project Overview, Portfolio, Executive Dashboard, PMO snapshots, Weekly Reports, exports and Client Presentation.
 
-All new fields must be implemented end-to-end in one coordinated increment. A schema-only or UI-only partial addition is not acceptable. Existing Progress Log submission remains evidence-only; only the separately permission-checked review/application path can update approved actual progress. The Project Register API's explicit allowed-field list and permission/rollback logic must be extended for roll-up basis changes.
+The approved seven fields are now implemented end-to-end in one coordinated source increment. Existing Progress Log submission remains evidence-only; only the separately permission-checked review/application path updates approved actual progress. The Project Register API's explicit allowed-field list and approval/rollback/baseline path now includes roll-up basis changes.
