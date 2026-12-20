@@ -1017,7 +1017,7 @@ function apiCreateProject(payload) {
     Contract_Start_Date: String(payload.Contract_Start_Date || '').trim(),
     Contract_Completion_Date: String(payload.Contract_Completion_Date || '').trim(),
     Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
-    Forecast_Completion_Date: String(payload.Forecast_Completion_Date || payload.Contract_Completion_Date || '').trim(),
+    Forecast_Completion_Date: String(payload.Forecast_Completion_Date || '').trim(),
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
     Progress_Method: requestedProgressMethod,
     Rollup_Weight_Basis: requestedRollupBasis,
