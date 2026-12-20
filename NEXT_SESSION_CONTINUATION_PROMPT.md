@@ -2620,3 +2620,12 @@ Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and
 ## Pending owner decision — SI07-F39 (2026-12-21)
 
 A cross-endpoint archive-flag mismatch was found. The shared `isTruthySheetFlag_` helper recognizes true/TRUE/YES/1 as archived. `apiGetProjectWbsAndSchedule` excludes archived Task rows with that helper, but `apiGetGanttAndBaselines` checks only the literal TRUE string and can include Tasks marked YES or 1. Proposed bounded correction: use `!isTruthySheetFlag_(r.Is_Archived)` in the Gantt Task filter and add tests for true/TRUE/YES/1 and false/blank values. No schema, hierarchy, dependency, permission or feature change. Await owner approval before source edits.
+
+
+## Latest continuation checkpoint — SI07-F39 closed at source level (2026-12-21)
+
+F39 implemented and verified. Gantt and WBS/Schedule now use the shared `isTruthySheetFlag_` helper for Module, Activity, and Task archive filters. TRUE/YES/1 and boolean true are archived; false/blank remain active. Two regressions added.
+
+Exact tested head `2da562266fc5f3a3ce3ea13b445a958eac68b207`: API Dispatcher Contract 75/75 passed; Progress Log Lifecycle Governance 22/22 passed; all four PR workflows passed (9/9, 11/11, 21/21, 22/22; run IDs 50650857442, 50650857468, 50650857451, 50650857462). F39 source-level closure only.
+
+Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.

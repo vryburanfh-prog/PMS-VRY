@@ -1476,3 +1476,24 @@ F38 is closed at source level only. WP-SI07 remains ACTIVE; no merge/deploy, App
 Use `!isTruthySheetFlag_(r.Is_Archived)` in the Gantt Task/Activity filter, matching the existing WBS/Schedule behavior. Add focused regression coverage for true/TRUE/YES/1 and false/blank values. No schema, hierarchy, dependency, permission, or feature change. No source change has been made pending owner disposition.
 
 WP-SI07 remains ACTIVE; F39 is a source-contract consistency finding, not operational acceptance.
+
+
+## SI07-F39 — CLOSED at source level (2026-12-21)
+
+### Final implementation
+
+- `apiGetGanttAndBaselines`: Module, Activity, and Task archive filters now use `!isTruthySheetFlag_(r.Is_Archived)`.
+- `apiGetProjectWbsAndSchedule`: Module filter expressions were aligned to the same helper; both endpoints now share the same archive interpretation across all three hierarchy levels.
+- Shared helper semantics: boolean true and normalized `TRUE`, `YES`, or `1` mean archived; false/blank remain active.
+- Two focused source-contract regressions added in `tests/wp_si07_frontend_api_alignment.test.js`.
+- No schema, hierarchy, dependency, permission, or feature change.
+
+### Final CI evidence
+
+Exact tested source/test head: `2da562266fc5f3a3ce3ea13b445a958eac68b207`.
+
+- API Dispatcher Contract Regression 50650853696: **75/75 passed**.
+- Progress Log Lifecycle Governance 50650853705: **22/22 passed**.
+- Associated PR workflows: **4/4 successful** — Registry Mutation Recovery 50650857442 (9/9), Weekly Report Mutation Recovery 50650857468 (11/11), Weekly Report Contract 50650857451 (21/21), Progress Log Lifecycle Governance 50650857462 (22/22).
+
+F39 closed at source level only. WP-SI07 remains ACTIVE; no merge/deploy or operational runtime/browser/Sheets/Drive validation.

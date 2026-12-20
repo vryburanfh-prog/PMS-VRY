@@ -1061,3 +1061,10 @@ Exact tested source/test head `68747c3d480f8b2554f04a4b949334e2c9f2afb6`: API Di
 **Pending owner disposition.** `Security.gs:isTruthySheetFlag_` recognizes `true`, `TRUE`, `YES`, and `1` as archived. `apiGetProjectWbsAndSchedule` uses this helper to exclude archived Task/Activity rows. `apiGetGanttAndBaselines` uses only an uppercase string comparison to `TRUE` for its Task/Activity rows, so archived rows marked `YES` or `1` remain in its returned `activities` collection. This can make Gantt show archived Tasks that the WBS/Schedule view excludes.
 
 **Bounded recommendation:** replace the Gantt Task/Activity filter with `!isTruthySheetFlag_(r.Is_Archived)` and add tests for all accepted archive flag values and active/blank values. No schema, hierarchy, dependency, permission, or feature change. No source change until approved.
+
+
+## 50. B33 — SI07-F39 Gantt/WBS archive flag normalization — CLOSED
+
+The Gantt API now uses `isTruthySheetFlag_` for Module, Activity, and Task archive filtering. The WBS/Schedule endpoint's Module filter was also aligned to the same helper; both endpoints now use the shared archive interpretation for all three hierarchy levels. Boolean true and normalized TRUE/YES/1 are archived; false/blank remain active. No schema, hierarchy, dependency, permission, or feature change.
+
+Two focused regressions added. Exact tested head `2da562266fc5f3a3ce3ea13b445a958eac68b207`: API Dispatcher Contract 75/75 (50650853696), Progress Log Lifecycle Governance 22/22 (50650853705), PR workflows 4/4 — Registry Mutation Recovery 9/9 (50650857442), Weekly Report Mutation Recovery 11/11 (50650857468), Weekly Report Contract 21/21 (50650857451), Progress Log Lifecycle Governance 22/22 (50650857462). F39 closed at source level only; WP-SI07 remains active.

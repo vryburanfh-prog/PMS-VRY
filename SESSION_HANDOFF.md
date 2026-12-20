@@ -2916,3 +2916,10 @@ Next: continue WP-SI07 remaining API-family nested response/schema-field, nullab
 ## New pending finding — SI07-F39 (2026-12-21)
 
 Gantt and WBS/Schedule disagree on archived Task filtering. `isTruthySheetFlag_` recognizes TRUE/YES/1; WBS/Schedule uses it to exclude Tasks, but Gantt checks only the literal TRUE string and can include YES/1 archived Tasks. Proposed bounded correction: use the shared truthy helper for the Gantt Task filter and add value-matrix regressions. No schema, hierarchy, dependency, permission or feature change. Owner approval pending; no source change made.
+
+
+## SI07-F39 completion — 2026-12-21
+
+F39 is CLOSED at source level. Gantt and WBS/Schedule now use the shared archive flag helper for Module, Activity, and Task filtering; TRUE/YES/1 and boolean true are consistently treated as archived, while false/blank remain active. Two regressions added. Exact tested head `2da562266fc5f3a3ce3ea13b445a958eac68b207`: API Dispatcher Contract 75/75 (50650853696), Progress Log Lifecycle Governance 22/22 (50650853705), and PR workflows 4/4 successful (50650857442, 50650857468, 50650857451, 50650857462). Source-level closure only.
+
+Next: continue WP-SI07 remaining API-family nested response/schema-field, nullable-state, permission-filtering, and conditional success/failure/transport crosswalk. Same branch and Draft PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.
