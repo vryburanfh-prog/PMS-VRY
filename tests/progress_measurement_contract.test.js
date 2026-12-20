@@ -84,7 +84,7 @@ test('exact schema-v2 rows map by field name and leave only the approved new fie
     Activity: ['Sub_WBS_ID','Task_Name','Actual_Progress'],
     Task: ['Activity_ID','Activity_Name','Actual_Quantity'],
     Progress_Updates: ['Log_ID','Log_Date','Notes'],
-    Weekly_Reports: ['Report_ID','Project_ID','Reporting_Week','Reporting_Period']
+    Weekly_Reports: ['Report_ID','Project_ID','Reporting_Week','Reporting_Period','Main_WBS_ID','Ongoing_Activities','Accomplishments','Pending_Activities','Issues_Encountered','Mitigation_Measures','Next_Steps','Responsible_Team_Lead','Overall_Planned_Progress','Overall_Actual_Progress','Management_Support_Required','Remarks','Project_Status','Key_Accomplishments','Activities_Completed','Planned_Activities','Major_Concerns','Risks_and_Issues','Management_Attention_Required','Submitted_By','Submission_Date']
   };
   const current = {
     Projects: ['Project_ID','Project_Name','Progress_Method','Rollup_Weight_Basis'],
@@ -102,6 +102,16 @@ test('exact schema-v2 rows map by field name and leave only the approved new fie
       const i=cases[tab].indexOf(h); return i<0?'':values[i];
     }));
   }
+});
+
+test('schema-v3 Weekly Report rows map by field name and leave retention metadata blank', () => {
+  const headers = ['Report_ID','Project_ID','Reporting_Week','Reporting_Period','Main_WBS_ID','Ongoing_Activities','Accomplishments','Pending_Activities','Issues_Encountered','Mitigation_Measures','Next_Steps','Responsible_Team_Lead','Overall_Planned_Progress','Overall_Actual_Progress','Management_Support_Required','Remarks','Project_Status','Key_Accomplishments','Activities_Completed','Planned_Activities','Major_Concerns','Risks_and_Issues','Management_Attention_Required','Submitted_By','Submission_Date'];
+  const current = headers.concat(['Report_Status','Voided_At','Voided_By','Void_Reason']);
+  const values = headers.map((_, i) => 'v' + i);
+  const mapped = api.mapSchemaV3RowsToV4_('Weekly_Reports', headers, [values], current);
+  assert.equal(mapped.valid, true);
+  assert.equal(mapped.sourceVersion, 3);
+  assert.deepEqual(Array.from(mapped.rows[0]), values.concat(['','','','']));
 });
 
 test('schema-v2 adapter rejects reordered, extra, missing and unsupported tab headers', () => {
@@ -159,7 +169,7 @@ test('schema migration, APIs, baseline and UI are wired to the approved seven-fi
   assert.match(codeSource, /Rollup_Weight_Basis: requestedRollupBasis/);
   assert.match(codeSource, /Evidence_Reference: evidenceReference/);
   assert.match(codeSource, /progressPolicyVersion: 1/);
-  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V3/);
+  assert.match(codeSource, /SCHEMA_V2_SOURCE_MAPPED_TO_V4/);
   assert.match(databaseSource, /getProjectRollupWeightBasis_\(project\)/);
   assert.match(uiSource, /id="p-rollup-basis"/);
   assert.match(uiSource, /id="swbs-measurement-method"/);
