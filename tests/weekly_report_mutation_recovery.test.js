@@ -136,7 +136,7 @@ test('Weekly Report update audits the persisted replacement after primary audit 
   let persisted = Object.assign({}, original), secondary = null, auditCalls = 0;
   const ctx = { user: { fullName: 'Editor', email: 'editor@example.invalid' } };
   const save = loadFunction('apiSaveWeeklyReportLocked_', {
-    normalizeWeeklyReportRecord_: x => x || {},
+    normalizeWeeklyReportRecord_: x => Object.assign({}, x || {}, { Report_Status: String(x && x.Report_Status || 'Submitted') }),
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
     findRecordRowById_: (table, column, id) => {
       if (table === 'Projects') return { Project_ID: 'P1', Project_Manager: 'PM' };
