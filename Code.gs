@@ -4337,7 +4337,12 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
   const rawId = String(payload.Log_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId) : null;
   const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Progress log');
+  if (isUpdate) {
+    assertRecordProjectOwnership_(existing, pid, 'Progress log');
+    if (String(existing.Approval_Status || 'Submitted') !== 'Submitted') {
+      throw new Error('Approved or Rejected Progress Logs are immutable. Submit a new correction log referencing the original Log_ID.');
+    }
+  }
 
   const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
   const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
@@ -4403,6 +4408,18 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
   }
   const evidenceReference = String(payload.Evidence_Reference || (existing && existing.Evidence_Reference) || '').trim();
+  const correctionOfLogId = String(payload.Correction_Of_Log_ID || '').trim();
+  if (correctionOfLogId) {
+    if (isUpdate) throw new Error('A correction must be submitted as a new Progress Log, not by editing an existing log.');
+    const originalLog = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', correctionOfLogId);
+    if (!originalLog || String(originalLog.Project_ID || '').trim() !== pid) throw new Error('The referenced original Progress Log was not found in this project.');
+    if (!['Approved', 'Rejected'].includes(String(originalLog.Approval_Status || ''))) throw new Error('A correction may reference only an Approved or Rejected original Progress Log.');
+    if (String(originalLog.Main_WBS_ID || '') !== String(payload.Main_WBS_ID || '') ||
+        String(originalLog.Sub_WBS_ID || '') !== String(payload.Sub_WBS_ID || '') ||
+        String(originalLog.Activity_ID || '') !== String(payload.Activity_ID || '')) {
+      throw new Error('A correction must retain the original Progress Log execution scope.');
+    }
+  }
   const measurementTarget = progressActivity || progressSub;
   if (measurementTarget) {
     const targetType = progressActivity ? 'TASK' : 'ACTIVITY';
@@ -4429,10 +4446,9 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
       throw new Error('The selected progress measurement method is not available for Progress Log submission.');
     }
   }
-  const statusVal = isTeamMember ? (existing ? String(existing.Approval_Status || 'Submitted') : 'Submitted') : String(payload.Approval_Status || (existing ? existing.Approval_Status : 'Submitted')).trim();
-  if (statusVal === 'Approved' || statusVal === 'Rejected') {
-    assertPermission_('Progress', 'approve', pid);
-  }
+  // Save operations can only create or update Submitted evidence. Review decisions
+  // are exclusively performed by apiReviewProgressLogLocked_.
+  const statusVal = 'Submitted';
 
   const logId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4);
 
@@ -4445,11 +4461,11 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     Log_Date: logDate,
     Quantity_Accomplished: qtyDone,
     Reported_Progress_Pct: pctVal,
-    Submitted_By: isTeamMember ? (ctx.user.fullName + ' (' + ctx.user.email + ')') : String(payload.Submitted_By || (existing ? existing.Submitted_By : (ctx.user.fullName + ' (' + ctx.user.email + ')'))).trim(),
-    Submitted_By_Email: isTeamMember ? ctx.email : String((existing && existing.Submitted_By_Email) || payload.Submitted_By_Email || '').trim().toLowerCase(),
+    Submitted_By: existing ? String(existing.Submitted_By || '') : (ctx.user.fullName + ' (' + ctx.user.email + ')'),
+    Submitted_By_Email: existing ? String(existing.Submitted_By_Email || '').trim().toLowerCase() : String(ctx.email || '').trim().toLowerCase(),
     Approval_Status: statusVal,
-    Approved_By: statusVal === 'Approved' ? (ctx.user.fullName + ' (' + ctx.user.email + ')') : String(payload.Approved_By || '').trim(),
-    Notes: String(payload.Notes || '').trim(),
+    Approved_By: '',
+    Notes: (correctionOfLogId ? '[Correction of ' + correctionOfLogId + '] ' : '') + String(payload.Notes || '').trim(),
     Evidence_Reference: evidenceReference
   };
 
@@ -4503,6 +4519,17 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
  * Optionally applies approved progress to the linked Activity and recalculates project roll-up.
  */
 
+/**
+ * Returns true when the audit trail records a successful application of this log.
+ */
+function hasProgressLogBeenApplied_(logId) {
+  const id = String(logId || '').trim();
+  if (!id) return false;
+  return (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).some(function (row) {
+    return String(row.Action || '') === 'APPLY_PROGRESS_LOG' && String(row.Record_ID || '').trim() === id;
+  });
+}
+
 function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   return withWbsExecutionMutationLock_(function () {
     return apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule);
@@ -4544,6 +4571,12 @@ function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule
   if (!existing) throw new Error('Progress log not found: ' + logId);
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Progress log does not belong to the active project.');
+  }
+  if (String(existing.Approval_Status || 'Submitted') !== 'Submitted') {
+    throw new Error('Only Submitted Progress Logs can be reviewed. Reviewed evidence is immutable.');
+  }
+  if (normalized === 'Rejected' && hasProgressLogBeenApplied_(logId)) {
+    throw new Error('An applied Progress Log cannot be rejected. Submit and approve a separate correction log; do not roll back execution history speculatively.');
   }
 
   const prevClean = Object.assign({}, existing);
