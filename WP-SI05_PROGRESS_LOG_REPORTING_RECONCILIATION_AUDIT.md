@@ -458,3 +458,26 @@ The broader affected regression set completed successfully against source head *
 All nine report completed/success. The initial red run was caused by an outdated WBS leaf test assertion expecting the superseded team-member-only status rule; the assertion was aligned with the owner-approved all-role immutable-evidence rule and the rerun passed. The test-only follow-up added the eighth lifecycle UI assertion.
 
 These remain source/Node/mock tests, not Apps Script runtime, browser, live Sheets/Drive, identity/role, trigger/email or production acceptance. WP-SI05 remains OPEN for Weekly Report transaction/recovery and provenance/calendar/retention controls.
+
+
+## 22. Weekly Report transaction recovery and serialization — 2026-12-20
+
+F05 source remediation has been implemented without schema changes:
+
+- **Serialized mutation boundary:** `apiSaveWeeklyReport()` and `apiDeleteWeeklyReport()` now enter a shared `withWeeklyReportMutationLock_()` script-lock boundary. The lock covers the full identity lookup, mutation and primary audit path for these API endpoints, preventing concurrent API writers/deleters from racing the same Weekly Reports table or generated IDs.
+- **Create/update partial-failure reconciliation:** record mutation and primary audit are tracked as separate stages. If either fails, the handler re-reads the report by `Report_ID`, records whether the row is readable and its observed state, and attempts a secondary `WEEKLY_REPORT_MUTATION_PARTIAL_FAILURE` audit entry with operation, stage, attempted record, persisted record and original error. The original error is rethrown.
+- **Delete partial-failure reconciliation:** deletion and primary audit are separately tracked. The Weekly_Reports table cache is invalidated immediately after row deletion. On failure, the handler re-reads the row (including a confirmed missing row after deletion), attempts the same secondary reconciliation event and rethrows the original error.
+- **No speculative recovery:** the implementation does not retry a write, restore a deleted report or roll back a partial mutation. If the secondary audit also fails, the original error remains authoritative and the persistence outcome may remain uncertain; an operator must inspect the sheet and Audit_Logs before retrying.
+
+### Source and tests
+
+- `Code.gs`: `withWeeklyReportMutationLock_()`, `auditWeeklyReportMutationPartialFailure_()`, locked save/delete implementations and public wrappers.
+- `tests/weekly_report_mutation_recovery.test.js`: **6/6 passed** — run **50574126725**, job **156052544672**, test head **0f8c38f01cf3b81d237c25729e482cdf2b34b1e8**. Coverage includes lock acquire/release, secondary audit failure handling, create/update persistence after primary-audit failure, delete outcome reconciliation, and shared lock/cache invalidation contracts.
+- Progress Log lifecycle regression remains green at **8/8** — run **50574126751**, job **156052544989**.
+- Weekly Report Contract Regression, WP-SI01 Consolidated Source Regression and WP-SI02 Source Integrity Regression passed on source/test head **bef92051941d04b52c0924a0017a965d49ed4b28** (runs **50573958996**, **50573959000**, **50573958986**). Additional related WBS, schema, import, archive, permissions and progress suites passed on the immediately preceding source head **7e28e1eb75369122c7500960b6e9aeaea8fba78a** (runs recorded in the GitHub Actions history).
+
+### Boundaries and remaining work
+
+The script lock serializes only calls routed through these Weekly Report API endpoints; manual spreadsheet edits, other Apps Script functions or external integrations are outside this lock. The secondary audit is best-effort and cannot guarantee reconciliation if Audit_Logs is unavailable. This is not a distributed transaction or a live-system proof.
+
+F05 is resolved at source level. F06/F15 remain open: edits still replace `Submitted_By` and `Submission_Date`, affecting original attribution and latest-report selection. F07 hard-delete/retention policy and F08/F13 reporting calendar, snapshot provenance and deterministic duplicate selection remain open. No schema/header migration, live data operation, deployment, merge or paid service was used. **WP-SI05 remains OPEN.**
