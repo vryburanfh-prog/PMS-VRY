@@ -3376,3 +3376,8 @@ WP-SI04 is now **IN PROGRESS** following owner-approved conditional closure of W
 ## 2026-12-20 — WP-SI04 first calculation parity correction
 
 The source-of-truth map identified two distinct calculation paths: shared read-side projection/summary and persisted recalculateProjectProgressEngine_. SI04-F01 found that direct Module-to-Task records used raw Actual_Progress in the persisted engine, while the read-side projection used effective Task progress. Database.gs now routes direct Module Tasks through getEffectiveTaskActualProgress_ in both manual and technical weighting branches. A deterministic regression was added for explicit quantity measurement under both bases. The test has not yet been confirmed by CI; status remains **PENDING — NOT CLAIMED PASS**. See WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md and WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md. No schema or live data change.
+
+
+## 2026-12-20 — WP-SI04 second calculation parity correction
+
+SI04-F02 identified that read-side projection denominators used the selected technical WBS weight basis, while assigned-weight numerators used the legacy Progress_Method weight helper. Quantity/duration methods and zero-weight fallback could therefore distort assigned shares. Database.gs now uses the same configured projectWeight helper for both numerator and denominator in technical projection. Added a deterministic consumer-parity regression for quantity-vs-WBS weights and a zero-weight sibling. CI has not yet run or returned for this test; status remains **PENDING — NOT CLAIMED PASS**. See WP-SI04_CALCULATION_SOURCE_OF_TRUTH_MATRIX.md and WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md.
