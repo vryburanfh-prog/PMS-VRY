@@ -10349,7 +10349,9 @@ function buildDatabaseImportPreflight_(source, target) {
     addIssue('MIXED_SOURCE_SCHEMA_VERSIONS', '', 1, '', 'The versioned progress and Weekly Report schema tabs contain incompatible schema-v2/v3/v4/v5 headers.');
   }
   report.destinationSchemaVersion = schema.version;
-  if (report.sourceSchemaVersion === 2) {
+  if (report.sourceSchemaVersion === 6) {
+    addWarning('SCHEMA_V6_RESTORE_COMPATIBILITY', '', 'The schema-v6 source was mapped additively to schema-v7: Scope_Type was derived only from the legacy Project_ID sentinel, Request_Key was left blank, and missing Escalation_Project_Links was treated as empty. Legacy portfolio escalations remain unlinked pending governance review.', 3);
+  } else if (report.sourceSchemaVersion === 2) {
     addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v7 by appending blank values for the twelve post-v2 fields plus two snapshot provenance fields. Historical provenance remains unknown; no existing report was classified as Draft.', 14);
   } else if (report.sourceSchemaVersion === 3) {
     addWarning('SCHEMA_V3_RESTORE_COMPATIBILITY', '', 'The exact schema-v3 source was mapped to schema-v7 by appending blank Weekly Report retention and snapshot provenance fields. Legacy Weekly Reports default to Submitted; historical provenance remains unknown.', 7);
@@ -10365,6 +10367,47 @@ function buildDatabaseImportPreflight_(source, target) {
     var userEmails = Object.create(null);
     users.forEach(function(user) { var email = String(user.Email || '').trim().toLowerCase(); if (email) userEmails[email] = true; });
     var moduleById = mapById(modules, 'Main_WBS_ID'), activityById = mapById(activities, 'Sub_WBS_ID'), taskById = mapById(tasks, 'Activity_ID');
+    var escalationRowsForValidation = recordsByTab.Escalations || [];
+    var escalationLinksForValidation = recordsByTab.Escalation_Project_Links || [];
+    var escalationByIdForValidation = mapById(escalationRowsForValidation, 'Escalation_ID');
+    var seenEscalationLinks = Object.create(null);
+    escalationRowsForValidation.forEach(function(row) {
+      var scopeType = String(row.Scope_Type || (String(row.Project_ID || '').trim() === 'PORTFOLIO' ? 'PORTFOLIO' : 'PROJECT')).toUpperCase();
+      var projectId = String(row.Project_ID || '').trim();
+      if (scopeType === 'PROJECT' && (!projectId || !projectById[projectId])) {
+        addIssue('INVALID_PROJECT_ESCALATION_SCOPE', 'Escalations', row._importRow, 'Project_ID', 'Project-scoped escalation must reference an imported Project.', projectId);
+      }
+      if (scopeType === 'PORTFOLIO' && projectId) {
+        addIssue('PORTFOLIO_ESCALATION_HAS_PROJECT_ID', 'Escalations', row._importRow, 'Project_ID', 'Portfolio-scoped escalation must not store a single Project_ID.', projectId);
+      }
+      if (scopeType !== 'PROJECT' && scopeType !== 'PORTFOLIO') {
+        addIssue('INVALID_ESCALATION_SCOPE_TYPE', 'Escalations', row._importRow, 'Scope_Type', 'Escalation Scope_Type must be PROJECT or PORTFOLIO.', scopeType);
+      }
+      if (scopeType === 'PORTFOLIO' && sourceHasV6Ancillary) {
+        addWarning('LEGACY_PORTFOLIO_ESCALATION_UNLINKED', 'Escalations',
+          'A legacy portfolio escalation has no recoverable affected-project links. It was preserved without inventing project relationships; assign links through the portfolio governance UI after restore.', 1);
+      }
+    });
+    escalationLinksForValidation.forEach(function(link) {
+      var escalationId = String(link.Escalation_ID || '').trim();
+      var projectId = String(link.Project_ID || '').trim();
+      var parent = escalationByIdForValidation[escalationId];
+      var pairKey = escalationId + '|' + projectId + '|' + String(link.Link_Role || '').trim().toUpperCase();
+      if (!parent) addIssue('UNKNOWN_ESCALATION_LINK_PARENT', 'Escalation_Project_Links', link._importRow, 'Escalation_ID', 'Project link references an escalation that does not exist.', escalationId);
+      else if (String(parent.Scope_Type || '').toUpperCase() !== 'PORTFOLIO') addIssue('PROJECT_ESCALATION_HAS_PORTFOLIO_LINK', 'Escalation_Project_Links', link._importRow, 'Escalation_ID', 'Only portfolio-scoped escalations may have normalized project links.', escalationId);
+      if (!projectById[projectId]) addIssue('UNKNOWN_ESCALATION_LINK_PROJECT', 'Escalation_Project_Links', link._importRow, 'Project_ID', 'Escalation link references a Project that does not exist.', projectId);
+      if (seenEscalationLinks[pairKey]) addIssue('DUPLICATE_ESCALATION_PROJECT_LINK', 'Escalation_Project_Links', link._importRow, 'Escalation_ID/Project_ID/Link_Role', 'Duplicate normalized escalation-to-project link.', pairKey);
+      seenEscalationLinks[pairKey] = true;
+    });
+    if (!sourceHasV6Ancillary) {
+      escalationRowsForValidation.forEach(function(row) {
+        if (String(row.Scope_Type || '').toUpperCase() === 'PORTFOLIO' &&
+            !escalationLinksForValidation.some(function(link) { return String(link.Escalation_ID || '').trim() === String(row.Escalation_ID || '').trim(); })) {
+          addIssue('PORTFOLIO_ESCALATION_WITHOUT_PROJECT_LINKS', 'Escalations', row._importRow, 'Escalation_ID', 'A schema-v7 portfolio escalation must have at least one normalized affected-project link.', row.Escalation_ID);
+        }
+      });
+    }
+
 
     Object.keys(recordsByTab).forEach(function(tabName) {
       if (tabName === DB_CONFIG.TABS.PROJECTS) return;
