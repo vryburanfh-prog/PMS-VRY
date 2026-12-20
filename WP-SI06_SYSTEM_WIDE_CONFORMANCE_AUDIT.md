@@ -201,3 +201,41 @@ The current authoritative closure evidence was checked against the latest dated 
 ### 10.2 Operational boundary
 
 All closures above are limited to their documented source/mock or source-development criteria. Apps Script runtime, browser and device behavior, live Sheets/Drive persistence, Google identity/roles, triggers/email, and production acceptance remain outstanding wherever identified by the package exit audits. This status reconciliation does not convert any of those limitations into passed tests and does not authorize deployment, merge, live data changes or paid services.
+
+
+## 11. Database transfer and schema-compatibility trace — 2026-12-20
+
+### 11.1 Current schema and restore path
+
+- DatabaseSchema.gs declares schema version **5** and is the current ordered-header manifest. Its source comment distinguishes the application-owned manifest from workbook-only tabs and optional lazy-created application tabs.
+- Code.gs apiPreviewDatabaseRestoreFromGoogleSheet builds a read-only preflight against the current schema-v5 destination and checks the complete 28-tab application-owned restore scope. Missing required application tabs and destination ordered-header mismatches block preflight.
+- The restore path does not treat every older workbook as interchangeable. It accepts exact versioned header layouts and maps only documented additive compatibility cases; mixed/incompatible versioned source layouts are rejected.
+- apiRestoreDatabaseFromGoogleSheet follows the preflight path and carries the source-schema mapping plan into the controlled restore. The source documents sequential/non-atomic behavior and uncertain-outcome handling; this audit does not execute restore or claim atomicity.
+
+### 11.2 Compatibility map observed in source and tests
+
+| Source layout | Mapping behavior | Evidence / limitation |
+|---|---|---|
+| Schema v5 | Exact current ordered headers | Current schema manifest and restore preflight compare source/destination header count and order. |
+| Schema v4 | Weekly_Reports receives blank Snapshot_Source and Snapshot_As_Of fields when the exact v4 Weekly Report header sequence matches. | Historical provenance remains unknown; it is not inferred or backfilled. |
+| Schema v3 | Exact v3 Weekly_Reports layout maps additively through the v4 shape, then to v5; retention fields and provenance fields are left blank/defaulted under documented legacy semantics. | Legacy Weekly Reports default to Submitted; unknown provenance remains unknown. |
+| Schema v2 | Exact v2 progress/measurement and Weekly Report layouts map additively to the v4 shape, then to v5. | Post-v2 values and snapshot provenance are blank; historical report state is not silently reclassified as Draft. |
+| Mixed/inexact versions | Rejected during preflight. | Regression covers mixed schema-v2 and schema-v4 versioned tabs; unrecognized header order/count fails closed. |
+
+The compatibility helpers in ProgressMeasurement.gs and Code.gs use legacy function names that reflect their original version-transition history; the actual preflight sets the effective source and destination versions and validates the exact header sequence. This naming history is not, by itself, evidence of a runtime defect.
+
+### 11.3 Regression evidence found
+
+The tests/database_import_preflight.test.js file contains explicit cases for:
+- Exact schema-v2 source mapping to schema-v5.
+- Exact schema-v3 Weekly Reports mapping to schema-v5.
+- Exact schema-v4 Weekly Reports mapping to schema-v5 with unknown provenance left blank.
+- Rejection of mixed schema-v2/schema-v4 source tabs.
+
+The tests/database_schema.test.js file covers the ordered schema manifest. The source audit has not rerun these suites in this documentation-only checkpoint; the recorded test definitions establish intended coverage, not a new CI pass.
+
+### 11.4 Conformance disposition
+
+**Conformant with limitation** at source level: additive compatibility is explicit and fail-closed for mismatched headers; historical provenance remains unknown by design; restore remains non-atomic/sequential with uncertain-state recovery rather than a transaction guarantee. The five missing dispatcher allowlist entries recorded as SI06-F01 currently prevent the standard UI from reaching restore preflight and execution. That availability defect remains proposed for bounded remediation and is not changed by this schema compatibility review.
+
+No database schema, physical header, workbook, historical row or live data was changed or accessed.
