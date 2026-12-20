@@ -70,6 +70,8 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
 
 test('newly allowlisted endpoints retain their operation-level authorization checks', () => {
   const checks = [
+    ['apiGetPmoDigestDispatchLedger', /assertAdministrator_\(\)/],
+    ['apiReconcilePmoDigestDispatch', /assertAdministrator_\(\)/],
     ['apiUpdateLeafActivityProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
     ['apiVoidWeeklyReportLocked_', /assertPermission_\('Weekly_Reports',\s*'delete',\s*pid\)/],
     ['apiExportPhase10ReconciliationReport', /assertPermission_\('Procurement_Logistics',\s*'view',\s*pid\)[\s\S]*assertPermission_\('Financial_Monitoring',\s*'view',\s*pid\)/],

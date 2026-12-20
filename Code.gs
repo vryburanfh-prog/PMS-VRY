@@ -9646,7 +9646,7 @@ function apiStartFreshDatabase(confirmationText) {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
 
-  // Clear operational data across all 28 application-owned schema tabs.
+  // Clear operational data across all 29 schema-defined application tabs.
   // Identity, authentication, permissions, settings, audit and workbook-only
   // tabs are deliberately preserved. Clearing Client_Presentations revokes
   // every previously issued public share token.
@@ -9851,7 +9851,7 @@ function buildDatabaseImportPreflight_(source, target) {
   var schema = getPMSDatabaseSchema_();
   var schemaByName = {};
   (schema.tabs || []).forEach(function(tab) { schemaByName[tab.name] = tab; });
-  // Full restore scope is the complete schema-v5 application manifest (28 tabs).
+  // Full restore scope is the complete schema-v6 application manifest (29 tabs).
   // Lazy-created application tabs are required for restore; absence never means empty.
   var requiredTabs = (schema.tabs || []).map(function(tab) { return tab.name; });
   var sourceNames = source.getSheets().map(function(sheet) { return sheet.getName(); });
@@ -9934,8 +9934,8 @@ function buildDatabaseImportPreflight_(source, target) {
     addIssue('UNCLASSIFIED_SOURCE_TAB', name, 0, '', 'Source contains a tab outside the approved import scope and known exclusions. Classify it before importing.');
   });
   if (report.destinationExtraTabs.length) addWarning('DESTINATION_EXTRA_TABS_PRESERVED', '', 'Destination tabs outside the configured import scope will be left untouched.', report.destinationExtraTabs.length);
-  addWarning('WORKBOOK_ONLY_TABS_PRESERVED', '', 'Workbook-only Roles and Import_Export_History are outside the 28-tab application schema and will be preserved unchanged.', workbookOnlyTabs.length);
-  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 28 schema-v5 application-owned tabs are included. Exact schema-v2/v3/v4 sources are mapped additively; missing application tabs block the operation.', requiredTabs.length);
+  addWarning('WORKBOOK_ONLY_TABS_PRESERVED', '', 'Workbook-only Roles and Import_Export_History are outside the 29-tab application schema and will be preserved unchanged.', workbookOnlyTabs.length);
+  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 29 schema-v6 application-owned tabs are included. Exact schema-v2/v3/v4 sources are mapped additively; missing application tabs block the operation.', requiredTabs.length);
   addWarning('SECURITY_AND_AUDIT_TABLES_INCLUDED', '', 'Import includes Users, credentials, sessions, Role_Permissions, assignments, System_Settings and Audit_Logs. These rows will be replaced from the source.', report.sensitiveTables.length);
 
   requiredTabs.forEach(function(tabName) {
@@ -9958,7 +9958,7 @@ function buildDatabaseImportPreflight_(source, target) {
     inspectHeaderQuality(srcHeaders, 'Source');
     inspectHeaderQuality(dstHeaders, 'Destination');
     if (!expected.length || dstHeaders.length !== expected.length || dstHeaders.some(function(header, index) { return header !== expected[index]; })) {
-      addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match the exact current schema-v5 ordered manifest.');
+      addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match the exact current schema-v6 ordered manifest.');
     }
     var srcLast = src.getLastRow(), dstLast = dst.getLastRow();
     var srcCount = Math.max(0, srcLast - 1), dstCount = Math.max(0, dstLast - 1);
@@ -10004,7 +10004,7 @@ function buildDatabaseImportPreflight_(source, target) {
             addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V5', tabName,
               'Exact schema-v2 source headers were mapped by field name; post-v2 fields and snapshot provenance were left blank to preserve historical reporting behavior.', mappedV2.addedFields.length + 2);
           } else {
-            addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v5 or an approved schema-v2/v3/v4 legacy manifest.');
+            addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v6 or an approved schema-v2/v3/v4 legacy manifest.');
           }
         } else {
           addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v5 or an approved schema-v2/v3/v4 legacy manifest.');
@@ -10056,9 +10056,9 @@ function buildDatabaseImportPreflight_(source, target) {
   }
   report.destinationSchemaVersion = schema.version;
   if (report.sourceSchemaVersion === 2) {
-    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v5 by appending blank values for the twelve post-v2 fields plus two snapshot provenance fields. Historical provenance remains unknown; no existing report was classified as Draft.', 14);
+    addWarning('SCHEMA_V2_RESTORE_COMPATIBILITY', '', 'The exact schema-v2 source was mapped to schema-v6 by appending blank values for the twelve post-v2 fields plus two snapshot provenance fields. Historical provenance remains unknown; no existing report was classified as Draft.', 14);
   } else if (report.sourceSchemaVersion === 3) {
-    addWarning('SCHEMA_V3_RESTORE_COMPATIBILITY', '', 'The exact schema-v3 source was mapped to schema-v5 by appending blank Weekly Report retention and snapshot provenance fields. Legacy Weekly Reports default to Submitted; historical provenance remains unknown.', 7);
+    addWarning('SCHEMA_V3_RESTORE_COMPATIBILITY', '', 'The exact schema-v3 source was mapped to schema-v6 by appending blank Weekly Report retention and snapshot provenance fields. Legacy Weekly Reports default to Submitted; historical provenance remains unknown.', 7);
   }
 
   if (plan.length === requiredTabs.length) {
