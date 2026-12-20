@@ -130,3 +130,40 @@ test('Public Weekly Report endpoints serialize save and delete through the same 
   assert.match(del, /apiDeleteWeeklyReportLocked_/);
   assert.match(extractFunction(code, 'apiDeleteWeeklyReportLocked_'), /invalidateTableCache_/);
 });
+
+test('Weekly Report update audits the persisted replacement after primary audit failure', () => {
+  const original = { Report_ID: 'WKR-3', Project_ID: 'P1', Reporting_Week: '2026-W50', Reporting_Period: '2026-12-07 to 2026-12-13', _rowIndex: 9 };
+  let persisted = Object.assign({}, original), secondary = null, auditCalls = 0;
+  const ctx = { user: { fullName: 'Editor', email: 'editor@example.invalid' } };
+  const save = loadFunction('apiSaveWeeklyReportLocked_', {
+    normalizeWeeklyReportRecord_: x => x || {},
+    DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', PROJECTS: 'Projects' } },
+    findRecordRowById_: (table, column, id) => {
+      if (table === 'Projects') return { Project_ID: 'P1', Project_Manager: 'PM' };
+      if (table === 'Weekly_Reports' && id === 'WKR-3') return Object.assign({}, persisted);
+      return null;
+    },
+    assertRecordProjectOwnership_: () => {},
+    assertPermission_: () => ctx,
+    getTableRecords_: () => [],
+    isTruthySheetFlag_: () => false,
+    buildProjectWbsProgressProjection_: () => ({}),
+    calculateProjectProgressSummaryFromProjection_: () => ({ available: true, overallPlanned: 30, overallActual: 22 }),
+    getNowTimestamp_: () => '2026-12-20T01:00:00Z',
+    updateRecordById_: (table, column, id, record) => { persisted = Object.assign({}, record, { _rowIndex: 9 }); },
+    writeAuditLog_: () => { auditCalls++; if (auditCalls === 1) throw new Error('update audit unavailable'); },
+    auditWeeklyReportMutationPartialFailure_: (...args) => { secondary = args; }
+  });
+  assert.throws(() => save('P1', {
+    Report_ID: 'WKR-3', Reporting_Week: '2026-W50', Reporting_Period: '2026-12-07 to 2026-12-13',
+    Overall_Planned_Progress: 30, Overall_Actual_Progress: 22, Remarks: 'corrected narrative'
+  }), /update audit unavailable/);
+  assert.equal(persisted.Remarks, 'corrected narrative');
+  assert.equal(secondary[1], 'UPDATE');
+  assert.equal(secondary[3], 'WEEKLY_REPORT_PRIMARY_AUDIT');
+  assert.equal(secondary[5], true);
+  assert.equal(secondary[6], false);
+  assert.equal(secondary[8].Report_ID, 'WKR-3');
+  assert.equal(secondary[9].Remarks, 'corrected narrative');
+  assert.equal(secondary[10], true);
+});
