@@ -175,3 +175,14 @@ The existing controls are largely aligned with formal change control:
 - An explicit weighted recalculation captures a baseline checkpoint even when the method is unchanged; retain pending a decision on whether every recalculation is intended to be a baseline revision.
 
 **Recommendation:** define whether reparenting is administrative reclassification (audit-only) or a WBS baseline restructuring (approval plus baseline revision). If the latter is adopted, implement the rule consistently for Activity subtree moves and Task moves, with compensation and regression coverage.
+
+
+## 16. SI04-F11 — EVM capability boundary
+
+Financial Monitoring currently aggregates Budget_Amount, Committed_Amount, Actual_Spend, budget-minus-actual variance and burn percentage. It does not implement a cost-loaded time-phased performance measurement baseline or monetary PV, EV and period-based AC, nor SPI, CPI, EAC, ETC, VAC or TCPI. Actual_Spend alone is not sufficient to establish an EVM AC time series.
+
+The WBS calculation "earned project weight" is a weighted scope-completion measure, not monetary Earned Value. The Project Overview label was changed to "Earned Project Weight" and clarified as weighted WBS accomplishment, not monetary EV. The application must not claim full EVM compliance.
+
+A separate EVM work package is recommended after agreement on WBS/cost-account mapping, time-phased budget distribution, status-date rules, actual-cost source quality, baseline revision handling and EV earning rules. No EVM calculation or financial schema change was made in SI04.
+
+Verification: WBS Consumer Parity 133/133 and WP-SI01 Consolidated 263/263 passed on `7bcd3081b943f0b15ce5b446b8704342d0a4cf8d`.
