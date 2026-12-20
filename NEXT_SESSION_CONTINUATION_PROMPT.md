@@ -2125,3 +2125,30 @@ All listed runs completed successfully. These are dependency-free source/mock te
 **Remaining WP-SI03 work:** continue the schedule-rule exit review for G01–G10 and G12–G17, including blank forecast semantics, forecast date inputs, date precedence, inclusive calendar-day duration, missing/invalid variance, weekday/holiday calendar limits, explicit duration validation, dependency lag precision/range, timezone authority and Project actual-date reporting. G11 Gantt tick formatting was corrected earlier. Do not alter business semantics merely to make tests pass; define and document the rule before changing behavior. Then audit policy/weight baseline partial-failure and reconciliation paths, update the SI03 exit audit, and make a formal closure decision.
 
 **Operating boundary:** keep the same branch and zero-cost tools; no merge, deployment, paid service, live Sheets/Drive operation, live trigger/email, or destructive test. WP-SI04 remains blocked until WP-SI03 formally closes.
+
+
+## WP-SI04 latest continuation override — 2026-12-20
+
+This section supersedes older continuation text above that says WP-SI04 is blocked or that SI03 is still the active milestone. The owner previously accepted WP-SI03 closure limitations and WP-SI04 is now active.
+
+**Current work:** WP-SI04 Progress Measurement & Calculation Governance, SI04-F10 baseline/weight governance.
+
+**Owner decision already approved:** all structural parent changes require WBS_Schedule approval before mutation and a new baseline revision after successful Project roll-up:
+- Activity moved to another Module.
+- Task moved to another Module or Activity.
+
+**Implemented on the sole working branch** pms-modernization/workspace-actions-and-compact-forms:
+- Code.gs: approval checks and baseline capture in apiSaveSubWbsLocked_ and apiSaveActivityLocked_.
+- tests/wbs_consumer_parity.test.js: regression assertions for pre-write approval, baseline capture and retained manual-weight deferral.
+- WP-SI04_CALCULATION_RULE_AND_EDGE_CASE_MATRIX.md: approved policy and implementation record.
+
+**Exact tested source commit:** a35729cc69b28babf4f7c8cb7f549dddaa0b7639.
+- WBS Consumer Parity run 50568317691: 135/135 passed.
+- WP-SI01 Consolidated Source Regression run 50568317653: 265/265 passed.
+- Both are Node source/mock regressions only.
+
+**Pull request:** #109, remains Draft, open and unmerged. Do not merge or deploy. Keep main untouched.
+
+**Next actions:** continue SI04-F10 edge-case review for combined parent/weight changes, baseline capture uncertainty and reconciliation. Then complete remaining SI04 calculation/consumer audit and prepare the WP-SI04 exit-gate evidence. Preserve manual weighting's approved-recalculation deferral. Do not claim operational acceptance.
+
+**Operating boundary:** same single branch; zero-cost tools only; no merge, deployment, live Sheets/Drive, Apps Script runtime, browser identity/role, live trigger/email, or destructive test.
