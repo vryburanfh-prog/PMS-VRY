@@ -183,3 +183,8 @@ A final lifecycle review removed automatic v6-to-v7 header mutation from ordinar
 ### Field-level API contract progress — 2026-12-20
 
 The authoritative `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` now consolidates tranche A read/report contracts, B1/B2 mutation contracts and B3 complex read response / dispatcher failure contracts. It inventories 71 distinct private frontend API methods, records the owner-approved retention of the two guarded dormant compatibility methods, and details Project Controls required fields/enums/date validation, Progress Log measurement/evidence, Weekly Report lifecycle, digest trigger options and presentation scope limits. Remaining work is UI form-to-schema crosswalk, selected mutation response property checks and final exact-head regression reconciliation. WP-SI07 remains open.
+
+
+### F05 follow-through — snapshot and escalation mutation identity
+
+Snapshot capture and escalation upsert now return additive typed mutation metadata; the UI validates the exact operation identity and scope against the refreshed collection. Focused source/mock evidence: API Dispatcher 51/51; Progress Log Lifecycle 8/8; Weekly Report Contract 21/21; Weekly Report Mutation Recovery 11/11. No live operational acceptance is claimed.
