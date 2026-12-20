@@ -743,6 +743,14 @@ test('weighted recalculation creates baseline revisions only for baseline-defini
   scheduleChange.projectSchedule.Baseline_Finish_Date = '2027-01-31';
   assert.notDeepEqual(buildBaselineState(project, scheduleChange), baselineState);
 
+  const plannedScheduleChange = JSON.parse(JSON.stringify(baseSnapshot));
+  plannedScheduleChange.projectSchedule.Planned_Start_Date = '2026-01-15';
+  assert.notDeepEqual(buildBaselineState(project, plannedScheduleChange), baselineState);
+
+  const methodChange = JSON.parse(JSON.stringify(baseSnapshot));
+  methodChange.progressConfiguration.Progress_Method = 'Quantity-Based Accomplishment';
+  assert.notDeepEqual(buildBaselineState(project, methodChange), baselineState);
+
   const dependencyChange = JSON.parse(JSON.stringify(baseSnapshot));
   dependencyChange.dependencies[0].Lag_Days = 3;
   assert.notDeepEqual(buildBaselineState(project, dependencyChange), baselineState);
