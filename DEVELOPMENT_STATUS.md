@@ -3595,3 +3595,10 @@ A final read-side trace found raw stored progress fallbacks in WBS/Schedule, Gan
 **Verification:** code commit 94dfa64206dcec2cc98389a5591734133d43916c; WBS Consumer 138/138 (run 50569537430); WP-SI01 Consolidated 268/268 (run 50569537449); WP-SI02 Source Integrity 154/154 (run 50569560051); WP-SI03 Progress Measurement 11/11 (run 50569527568); Project Progress/Client Presentation Security 36/36 (run 50569527614). Other affected suites on the same code commit passed, including Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
 
 The source-level consumer audit is complete. WP-SI04 remains open for one owner decision: whether an explicit weighted recalculation with no baseline-defining change should create a new baseline revision. The exit-gate recommendation is to create a revision only when baseline-defining state differs from the latest approved baseline, while still detecting deferred manual weight changes.
+
+
+## 2026-12-20 — WP-SI04 approved baseline revision policy implementation
+
+Owner approved change-aware baseline revision behavior. Weighted recalculation now compares current baseline-defining state with the latest approved snapshot and skips duplicate revisions when unchanged. Baseline-defining state includes progress method/weight basis, project schedule dates/durations, WBS identity/parent/weight/measurement/target fields and active dependencies. Actual progress, operational status and timestamps are excluded. Deferred manual weight edits are detected at recalculation. Initial baseline creation and explicit manual capture remain available; malformed latest snapshots fail closed. Project schedule fields are now persisted in new baseline snapshots.
+
+Implementation commits: d903efe252ef1bd1e2404ddb810ca2ebd3285d5e; d3f686ad4c18ef11d453258d4bdbd7051ab709ab. Regression tests commit: acd52b01127b3321d3afee0ccc21abd76eb499bd. WP-SI01 Consolidated run 50570389735 was queued for the regression commit; exact-head result must be checked before claiming pass. PR #109 remains Draft/open/unmerged; main untouched; no deployment or live data operations.
