@@ -4824,7 +4824,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                     <strong class="text-slate-900">${escapeHtmlSafe_(r.Reporting_Week || 'Weekly Report')}</strong>
                     <span class="text-slate-500 ml-2">(${escapeHtmlSafe_(r.Reporting_Period || '-')})</span>
                     ${r.Main_WBS_ID ? `<span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${escapeHtmlSafe_(r.Main_WBS_ID)}</span>` : ''}
+                    <span class="ml-2 px-2 py-0.5 rounded text-[11px] ${String(r.Report_Status || 'Submitted') === 'Voided' ? 'bg-slate-100 text-slate-600' : String(r.Report_Status || 'Submitted') === 'Approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">${escapeHtmlSafe_(r.Report_Status || 'Submitted')}</span>
                   </div>
+                  ${String(r.Report_Status || 'Submitted') === 'Voided' ? `<p class="text-xs text-slate-600 mt-1">Void reason: ${escapeHtmlSafe_(r.Void_Reason || 'Not recorded')}</p>` : ''}
                   <div class="flex items-center gap-3">
                     <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
                     ${st.permissions.weeklyEdit && String(r.Report_Status || 'Submitted') === 'Submitted' ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
@@ -4960,7 +4962,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         'Ongoing_Activities', 'Accomplishments', 'Pending_Activities', 'Issues_Encountered',
         'Mitigation_Measures', 'Next_Steps', 'Responsible_Team_Lead',
         'Overall_Planned_Progress', 'Overall_Actual_Progress', 'Management_Attention_Required',
-        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date'
+        'Project_Status', 'Remarks', 'Submitted_By', 'Submission_Date', 'Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'
       ];
       const progressExportColumns = [
         'Log_ID', 'Project_ID', 'Main_WBS_ID', 'Sub_WBS_ID', 'Activity_ID', 'Log_Date',
