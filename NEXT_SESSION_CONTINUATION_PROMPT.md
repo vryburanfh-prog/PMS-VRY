@@ -2569,3 +2569,10 @@ Completed in this checkpoint: fresh static reconciliation of 80 frontend API inv
 Next: continue nested response/schema-field and conditional success/failure/transport reconciliation across remaining API families. Prioritize multi-collection read payloads, nullable/unavailable values, scope/identity confirmation, permission-filtered data and error branches. Add a bounded correction only when a reproducible source mismatch is established, with focused regression and exact-head CI.
 
 WP-SI07 is the final active source-development package. WP-SI08 and WP-FIN01 are retired from the roadmap and must not be revived as deferred/replacement packages. Keep F27/F28 and financial/currency/EVM policy questions visible as unresolved owner/live-validation limitations. Do not merge, deploy or perform live Apps Script/browser/Google Sheets/Drive acceptance; the owner will conduct live validation after WP-SI07 source closure. Preserve zero-cost and single-branch controls.
+
+
+## Pending owner decision — SI07-F36 (2026-12-21)
+
+A source/schema mismatch was found in `apiGetCrossModuleWorkData`: Activity rows are read from the canonical Activity sheet, but the date fallback lists omit `Baseline_Start_Date`, `Baseline_Finish_Date`, and `Actual_Finish_Date`. Baseline-only rows can have blank date windows and may not be classified overdue/due soon. Proposed bounded correction: add canonical baseline fields to existing fallback lists and Actual_Finish_Date as final fallback; preserve compatibility candidates; add a deterministic regression. No source change has been made pending owner approval. See F36 / B29.
+
+Do not merge/deploy or perform live Apps Script/browser/Sheets/Drive validation. WP-SI07 remains the final active source-development package; WP-SI08 and WP-FIN01 remain retired. Preserve zero-cost and single-branch controls.
