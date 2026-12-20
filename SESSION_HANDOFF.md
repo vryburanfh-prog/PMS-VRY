@@ -2540,3 +2540,16 @@ New read-only findings F09/F10 are in `WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNME
 - F09: several delete APIs return generic `success: true` only; UI does not verify deleted identity, and partial-failure semantics differ by module.
 - F10: Project Controls and Team Workload do not lock the complete ID allocation/read/validate/write/audit transaction. `insertRecord_` locks only append, while `generateNextId_` reads without a lock, leaving a plausible concurrent duplicate-ID race.
 No source or test code changed. These require owner approval before remediation. Continue source audit on the same branch; do not merge, deploy, perform live operations, or start WP-SI08.
+
+
+## 2026-12-20 — F09/F10/F12 approved implementation checkpoint
+
+Owner approved the full F09–F13 recommendation package, including F13 Option B. Source changes on the existing branch:
+- Code.gs commit `779b61f2c5d6b7984bddb9085b62cd52215e0931`: lock wrappers for Project Controls and Team Workload mutations; typed delete responses.
+- Code.gs commit `099b983cc1fd31bc658593c28adc21e05f83207e`: corrected Team Workload wrapper boundary.
+- index.html commit `6ac0feec7467748067955005f83757de761bf50e`: frontend checks status, entity type, record ID and project ID before accepting delete completion.
+- tests commit `89a1bc61a443be02dda3c07c0c51cc03d683a816`: F09/F10 source/mock regression assertions.
+- Code.gs commit `58e7f97da640f1c090ab1c89df150ca3c0ba84f7`: lock wrapper for escalation upsert (F12).
+- tests commit `d978b66ac36673ff4bf6696f7c5727d0bcfa7d68`: F12 lock regression assertion.
+
+CI evidence for this exact increment is not yet complete. Existing queued/running runs from the prior head are not proof for the latest head. F11 and F13 are approved but not implemented. Do not close F09/F10/F12 until the exact tested source/test head is green and failure-stage coverage is complete. Do not merge, deploy, or perform live Sheets/Drive operations. WP-SI08 remains deferred.
