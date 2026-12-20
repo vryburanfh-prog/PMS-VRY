@@ -33,10 +33,10 @@ test('DatabaseSchema.gs parses without executing Apps Script services', () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: 'DatabaseSchema.gs' }));
 });
 
-test('schema defines 29 application-owned tabs and preserves WBS physical names', () => {
+test('schema defines 30 application-owned tabs and preserves WBS physical names', () => {
   const sandbox = loadSchema();
   const schema = sandbox.getPMSDatabaseSchema_();
-  assert.equal(schema.version, 6);
+  assert.equal(schema.version, 7);
   assert.equal(sandbox.PMS_DATABASE_SCHEMA_TEMPLATE_READY_, false);
   assert.equal(schema.tabs.length, 29);
   assert.deepEqual(
@@ -188,7 +188,7 @@ test('template generator creates a new spreadsheet from schema without reading a
   });
   const result = sandbox.createPMSDatabaseTemplateFromSchema_();
   assert.equal(result.success, true);
-  assert.equal(result.tabCount, 29);
+  assert.equal(result.tabCount, 30);
   assert.equal(result.headerCount, 454);
   assert.equal(sandboxSheets.length, 29);
   assert.equal(first.name, 'Users');
