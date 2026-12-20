@@ -167,3 +167,20 @@ Approval does **not** authorize live spreadsheet migration, production deploymen
 - F12: shared lock boundary applied to escalation upsert.
 - F11 and F13: approved; implementation remains outstanding, including exact raw request-key compatibility, schema-v7 migration, normalized portfolio links and full lifecycle/permission/UI integration.
 - Exact-head regression evidence for this increment is pending; no operational acceptance is claimed.
+
+
+## Superseding owner approval and implementation record — 2026-12-20
+
+The programme owner approved all recommendations in this proposal, including F13 Option B. The original proposal-only status above is historical and is superseded by that approval.
+
+Implementation completed on the existing development branch:
+- F09 typed identity-bound delete results and frontend confirmation checks.
+- F10 serialized Project Controls and Team Workload save/delete transactions.
+- F11 exact raw snapshot Request_Key persistence, SHA-256 Snapshot_ID, same-key retry/conflict handling and schema-v7 migration.
+- F12 serialized escalation upsert and lock-protected escalation reads.
+- F13 explicit PROJECT/PORTFOLIO scope, normalized Escalation_Project_Links, governance-role restrictions, scoped visibility, resource-capacity promotion and UI integration.
+- Schema-v6 compatibility in import preflight, backup-first restore and Start Fresh.
+
+Schema v7: 30 application-owned tabs / 462 ordered headers. Source/mock verification passed for API Dispatcher, WP-SI01, WP-SI02, database import/restore, schema and related regressions on the checkpoints recorded in the WP-SI07 audit.
+
+This approval does not authorize merge, deployment, live data operations, paid services, or operational acceptance. WP-SI07 remains IN PROGRESS until its consolidated exit assessment; WP-SI08 remains DEFERRED / NOT STARTED.
