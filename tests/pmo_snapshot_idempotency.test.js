@@ -42,7 +42,7 @@ test('F11: snapshot idempotency persists the exact raw request key and uses a co
   assert.match(body, /String\(p\.Idempotency_Key == null \? '' : p\.Idempotency_Key\)/);
   assert.match(body, /Request_Key: requestKey/);
   assert.match(body, /Utilities\.computeDigest\(Utilities\.DigestAlgorithm\.SHA_256, requestKey/);
-  assert.match(body, /row\.Request_Key[\\s\\S]*=== requestKey/);
+  assert.ok(body.includes("String(row.Request_Key == null ? '' : row.Request_Key) === requestKey"));
   assert.match(body, /IDEMPOTENCY_CONFLICT/);
   assert.doesNotMatch(body, /snapshotId = 'SNP-REQ-' \+ safeKey/);
 });
@@ -63,7 +63,7 @@ test('F11: existing v6 PMO_Snapshots receives only the trailing Request_Key head
   assert.match(ensure, /insertColumnAfter\(actual\.length\)/);
   assert.match(ensure, /setValue\('Request_Key'\)/);
   assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
-  assert.match(schema, /"PMO_Snapshots": \[[^\\]]*"Request_Key"\]/);
+  assert.ok(schema.includes('"PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes","Request_Key"]'));
 });
 
 test('F11: browser retains the same request key until a confirmed snapshot response', () => {
@@ -78,7 +78,7 @@ test('F11: browser retains the same request key until a confirmed snapshot respo
 
 test('F13: schema v7 defines explicit portfolio scope and normalized escalation project links', () => {
   assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
-  assert.match(schema, /"Escalations": \[[^\\]]*"Scope_Type"\]/);
+  assert.ok(schema.includes('"Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At","Scope_Type"]'));
   assert.match(schema, /"Escalation_Project_Links": \["Link_ID","Escalation_ID","Project_ID","Link_Role","Created_By","Created_At"\]/);
   assert.match(schema, /'Escalation_Project_Links'/);
 });
