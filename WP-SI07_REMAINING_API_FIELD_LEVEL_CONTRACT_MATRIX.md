@@ -1047,3 +1047,10 @@ F37 closed at source level only. WP-SI07 remains active; no merge/deploy/live op
 **Pending owner disposition.** `renderKPIs` includes a `Progress Unavailable` card bound to `k.progressUnavailableProjects`. The portfolio loader passes `pRes.kpis` directly into `renderKPIs`. In `apiGetPortfolioData`, unavailable visible projects are already counted in `progressUnavailableCount`, but the returned `kpis` object omits `progressUnavailableProjects`. No other source path supplies the field; the UI therefore displays a dash instead of the count.
 
 **Bounded recommendation:** add `progressUnavailableProjects: progressUnavailableCount` to the existing `kpis` response and add focused API/source contract plus frontend consumption regressions. This exposes only a count derived from the already permission-filtered and user-filtered visible project set. No schema, calculation, permission, or feature change. No source change until approved.
+
+
+## 48. B31 — SI07-F38 Portfolio Progress Unavailable KPI field missing — CLOSED
+
+Owner approved the bounded correction. `apiGetPortfolioData` now returns `kpis.progressUnavailableProjects` from its existing `progressUnavailableCount`. The counter remains scoped to the existing access-filtered and user-filtered visible Project set. The existing `index.html` KPI card already consumed `k.progressUnavailableProjects`, so no UI change was needed. No schema, calculation, permission, or feature change. Two focused regressions were added to `tests/wp_si07_frontend_api_alignment.test.js`.
+
+Exact tested source/test head `68747c3d480f8b2554f04a4b949334e2c9f2afb6`: API Dispatcher Contract **73/73 passed** (run 50649509177); Progress Log Lifecycle Governance **22/22 passed** (run 50649509184); associated PR workflows **4/4 successful** — Weekly Report Contract 21/21 (50649514619), Project Controls Registry Mutation Recovery 9/9 (50649514624), Weekly Report Mutation Recovery 11/11 (50649514603), Progress Log Lifecycle Governance 22/22 (50649514615). F38 closed at source level only; WP-SI07 remains active.

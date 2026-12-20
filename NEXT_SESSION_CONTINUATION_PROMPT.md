@@ -2606,3 +2606,12 @@ Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and
 ## Pending owner decision — SI07-F38 (2026-12-21)
 
 A Portfolio response mismatch was found: the backend counts progress-unavailable visible Projects in `progressUnavailableCount`, but omits `progressUnavailableProjects` from the returned `kpis`. The frontend renders a Progress Unavailable card from that missing field and passes `pRes.kpis` directly to the renderer, so the card shows a dash. Proposed bounded correction: return the existing count in `kpis.progressUnavailableProjects` and add focused backend/UI contract regressions. No schema, calculation, permission or feature change. Await owner approval before source edits.
+
+
+## Latest continuation checkpoint — SI07-F38 closed at source level (2026-12-21)
+
+F38 has been implemented and verified. `apiGetPortfolioData().kpis` now returns `progressUnavailableProjects: progressUnavailableCount`, with the existing visible, access-filtered and user-filtered Project scope preserved. The Portfolio UI already consumed this property; no UI change was needed. Two regression tests were added.
+
+Exact tested source/test head: `68747c3d480f8b2554f04a4b949334e2c9f2afb6`. API Dispatcher Contract Regression 50649509177: 73/73 passed; Progress Log Lifecycle Governance Regression 50649509184: 22/22 passed; all 4/4 PR workflows succeeded — 50649514619, 50649514624, 50649514603, 50649514615. F38 is closed at source level only.
+
+Continue WP-SI07 crosswalk. Keep branch `pms-modernization/workspace-actions-and-compact-forms`, PR #109 Draft/open/unmerged. No merge, deployment, live Apps Script/browser/Sheets/Drive validation. WP-SI08 and WP-FIN01 remain removed. Keep F27/F28 and financial/currency/EVM policy matters visible as unresolved owner/live-validation limitations.

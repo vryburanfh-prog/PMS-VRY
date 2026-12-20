@@ -2904,3 +2904,10 @@ Next: continue remaining WP-SI07 API-family nested response/schema-field, nullab
 ## New pending finding — SI07-F38 (2026-12-21)
 
 Portfolio KPI mismatch: `apiGetPortfolioData` counts unavailable visible Projects in `progressUnavailableCount` but omits `kpis.progressUnavailableProjects`. The frontend includes a Progress Unavailable card bound to that property and passes the API KPI object directly to the renderer, so the card currently displays a dash. Proposed bounded correction: expose the existing scoped count in the KPI object and add response/UI contract regressions. No schema, calculation, permission or feature change. Owner approval pending; no source change made.
+
+
+## SI07-F38 completion — 2026-12-21
+
+F38 is CLOSED at source level. The Portfolio API now exposes `kpis.progressUnavailableProjects` from the existing unavailable-project counter, preserving the existing access- and user-filtered Project scope. The frontend KPI already consumed this property; no UI change was required. Two focused regressions were added. Exact tested source/test head `68747c3d480f8b2554f04a4b949334e2c9f2afb6`: API Dispatcher Contract 73/73 pass (50649509177), Progress Log Lifecycle Governance 22/22 pass (50649509184), and 4/4 PR workflows successful (50649514619, 50649514624, 50649514603, 50649514615). F38 closure is source-level only.
+
+Next: continue WP-SI07 remaining API-family nested response/schema-field, nullable-state, permission-filtering, and conditional success/failure/transport crosswalk. Same branch and Draft PR #109; no merge/deploy/live runtime/browser/Sheets/Drive testing. WP-SI08 and WP-FIN01 remain retired. Preserve F27/F28 and financial/currency/EVM policy limitations.

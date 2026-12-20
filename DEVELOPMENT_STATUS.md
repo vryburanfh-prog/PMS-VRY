@@ -4320,3 +4320,12 @@ WP-SI07 remains ACTIVE. No merge/deployment, Apps Script runtime, browser accept
 Static source audit found that `index.html` renders a Portfolio KPI named `Progress Unavailable` from `kpis.progressUnavailableProjects`, and the portfolio loader passes `pRes.kpis` directly to `renderKPIs`. `apiGetPortfolioData` already counts unavailable visible projects in `progressUnavailableCount`, but does not include a corresponding property in its returned `kpis` object. The card therefore receives undefined and renders a dash rather than the actual count. No other frontend/backend source path supplies the missing property.
 
 **Bounded recommendation pending owner approval:** expose `progressUnavailableProjects: progressUnavailableCount` in the existing Portfolio `kpis` response; add focused backend response-contract and UI consumption tests. Count remains scoped to the already-filtered visible project set. No new calculation, permission, schema, or feature. No source change pending owner disposition. WP-SI07 remains ACTIVE.
+
+
+## SI07-F38 — CLOSED at source level (2026-12-21)
+
+Owner approved and implementation is complete. `Code.gs` now exposes `progressUnavailableProjects: progressUnavailableCount` in the existing `apiGetPortfolioData().kpis` response. The counter is incremented only while processing the existing visible, access-filtered, user-filtered Project set; no new data scan or scope expansion was added. `index.html` already rendered the corresponding KPI from this field, so no frontend code change was necessary. Added two regressions in `tests/wp_si07_frontend_api_alignment.test.js` for the backend field/scope contract and existing frontend consumption.
+
+Exact tested source/test head: `68747c3d480f8b2554f04a4b949334e2c9f2afb6`. API Dispatcher Contract Regression run 50649509177: **73/73 passed**. Progress Log Lifecycle Governance Regression run 50649509184: **22/22 passed**. Associated PR workflows: **4/4 successful** — 50649514619 (Weekly Report Contract, 21/21), 50649514624 (Project Controls Registry Mutation Recovery, 9/9), 50649514603 (Weekly Report Mutation Recovery, 11/11), 50649514615 (Progress Log Lifecycle Governance, 22/22). F38 closed at source level only.
+
+WP-SI07 remains ACTIVE. No merge/deployment, Apps Script runtime, browser acceptance, or live Google Sheets/Drive validation. Continue remaining API/frontend contract crosswalk. WP-SI08 and WP-FIN01 remain retired; F27/F28 and financial/currency/EVM policy questions remain visible unresolved limitations.

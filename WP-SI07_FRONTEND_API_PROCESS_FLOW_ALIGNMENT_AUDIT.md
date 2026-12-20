@@ -1439,3 +1439,24 @@ An earlier test-only regex syntax issue caused an initial failed attempt; it was
 Expose `progressUnavailableProjects: progressUnavailableCount` in the existing Portfolio `kpis` object and add focused regression coverage for the backend response and UI field consumption. The counter is already scoped to visible, filtered Projects. Do not change progress calculations, filters, permissions, schema, or UI features. No source change has been made pending owner disposition.
 
 WP-SI07 remains ACTIVE; F38 is a source-contract finding, not package closure or operational acceptance.
+
+
+## SI07-F38 — CLOSED at source level (2026-12-21)
+
+### Final implementation
+
+- `Code.gs`: `apiGetPortfolioData().kpis` now exposes `progressUnavailableProjects: progressUnavailableCount`.
+- The counter is already calculated while mapping the existing access-filtered, user-filtered visible Project set. The response now exposes that count without changing its scope or adding another query/scan.
+- `index.html` already rendered the KPI using `k.progressUnavailableProjects`; no frontend change was necessary.
+- Two regressions added to `tests/wp_si07_frontend_api_alignment.test.js`: backend response/scope contract and frontend renderer consumption.
+- No schema, progress calculation, permission, or feature change.
+
+### Final CI evidence
+
+Exact tested source/test head: `68747c3d480f8b2554f04a4b949334e2c9f2afb6`.
+
+- API Dispatcher Contract Regression 50649509177: **73 tests, 73 passed, 0 failed**.
+- Progress Log Lifecycle Governance Regression 50649509184: **22 tests, 22 passed, 0 failed**.
+- Associated PR workflows: **4/4 successful** — 50649514619 Weekly Report Contract (21/21), 50649514624 Project Controls Registry Mutation Recovery (9/9), 50649514603 Weekly Report Mutation Recovery (11/11), 50649514615 Progress Log Lifecycle Governance (22/22).
+
+F38 is closed at source level only. WP-SI07 remains ACTIVE; no merge/deploy, Apps Script runtime, browser acceptance, or live Sheets/Drive validation.
