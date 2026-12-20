@@ -112,10 +112,10 @@ test('read-only full-restore preflight covers all 30 application tabs / 462 head
   const target = workbook('TARGET-1234567890123456789012345', { extra: 'Local_Notes' });
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true);
-  assert.equal(result.report.requiredTabCount, 29);
-  assert.equal(result.report.schemaTabCount, 29);
+  assert.equal(result.report.requiredTabCount, 30);
+  assert.equal(result.report.schemaTabCount, 30);
   assert.equal(result.report.expectedHeaderCount, 462);
-  assert.equal(result.report.importedTabCount, 29);
+  assert.equal(result.report.importedTabCount, 30);
   assert.ok(result.report.excludedWorkbookOnlyTabs.includes('Roles'));
   assert.equal(result.report.excludedApplicationTabs.length, 0);
   assert.ok(result.report.destinationExtraTabs.includes('Local_Notes'));
@@ -131,7 +131,7 @@ test('exact schema-v2 source maps additively to schema-v7 destination without in
   const result = getPreflight(source, target);
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 2);
-  assert.equal(result.report.destinationSchemaVersion, 6);
+  assert.equal(result.report.destinationSchemaVersion, 7);
   assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V2_RESTORE_COMPATIBILITY'));
   for (const tab of ['Projects', 'Activity', 'Task', 'Progress_Updates', 'Weekly_Reports']) {
     const item = result.plan.find(x => x.tab === tab);
@@ -337,7 +337,7 @@ test('audit failures before and after table mutation are distinguished', () => {
 
   const finalAudit = runImportFixture({ failAudit: 'DATABASE_RESTORE_COMPLETED' });
   assert.equal(finalAudit.result.uncertain, true);
-  assert.equal(finalAudit.result.completedTabs.length, 29);
+  assert.equal(finalAudit.result.completedTabs.length, 30);
   assert.equal(finalAudit.result.persistenceStage, 'FINAL_AUDIT');
 });
 
@@ -382,10 +382,10 @@ test('preflight validates machine-checkable numeric and date fields across schem
 test('successful full restore replaces all 30 application-owned tabs and reports preserved workbook-only tabs', () => {
   const { result, events } = runImportFixture();
   assert.equal(result.success, true);
-  assert.equal(result.restoredTabCount, 29);
-  assert.equal(result.schemaTabCount, 29);
+  assert.equal(result.restoredTabCount, 30);
+  assert.equal(result.schemaTabCount, 30);
   assert.equal(result.headerCount, 462);
-  assert.equal(result.updated.length, 29);
+  assert.equal(result.updated.length, 30);
   assert.ok(result.backupId);
   assert.ok(result.backupUrl);
   assert.ok(events.indexOf('backup') < events.indexOf('audit:DATABASE_RESTORE_STARTED'));
@@ -411,7 +411,7 @@ test('exact schema-v3 Weekly Reports map additively to schema-v7 with retention 
   assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
   assert.equal(result.report.sourceSchemaVersion, 3);
   assert.equal(result.report.destinationSchemaVersion, 6);
-  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V6'));
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V3_SOURCE_MAPPED_TO_V7'));
   const weekly = result.plan.find(x => x.tab === 'Weekly_Reports');
   assert.equal(weekly.cols, schema.tabs.find(x => x.name === 'Weekly_Reports').headers.length);
   assert.equal(weekly.sourceSchemaVersion, 3);
