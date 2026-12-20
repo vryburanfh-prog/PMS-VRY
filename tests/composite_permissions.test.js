@@ -123,7 +123,7 @@ test('composite endpoints declare their source-module permission requirements', 
     apiGetScheduleRiskData: ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits'],
     apiGetCrossModuleWorkData: ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits'],
     apiGetProjectReferenceNames: ['WBS_Schedule', 'Team_Workload'],
-    apiGetEscalationsData: ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']
+    apiGetEscalationsDataLocked_: ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']
   };
   for (const [name, required] of Object.entries(expectations)) {
     const body = extractFunction(code, name);
@@ -178,9 +178,9 @@ test('Alert Thresholds, Schedule Risk, Cross-Module Work and Escalations deny be
       missing: 'WBS_Schedule'
     },
     {
-      name: 'apiGetEscalationsData',
-      reader: 'safePhase11Records_',
-      resolver: 'resolvePhase11TabName_',
+      name: 'apiGetEscalationsDataLocked_',
+      reader: 'readPhase18RowsSafe_',
+      resolver: 'resolvePhase18TabName_',
       missing: 'WBS_Schedule'
     }
   ];
