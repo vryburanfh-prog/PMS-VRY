@@ -1863,3 +1863,18 @@ A separate EVM work package should be planned only after agreeing WBS/cost-accou
 - WBS Consumer Parity 136/136 (50568709029); WP-SI01 Consolidated 266/266 (50568708973); WP-SI03 Progress Measurement 11/11 (50568691254); WP-SI02 Source Integrity 151/151 (50568691334); Database Schema 49/49; Database Import 17/17; WBS Leaf 104/104; Weekly Report 7/7; Composite Permission 16/16; Dependency/Archive 9/9; Project Progress/Presentation Security 36/36.
 - Added WP-SI04_CONSUMER_PARITY_AUDIT.md, WP-SI04_BASELINE_AND_CHANGE_GOVERNANCE_AUDIT.md and WP-SI04_EXIT_GATE_AUDIT.md. WP-SI04 remains open: field-level CSV/Client Presentation/Module report checks and the no-change explicit-recalculation baseline checkpoint policy remain unresolved.
 - PR #109 remains Draft/open/unmerged. main untouched. No deployment, live data mutation or operational acceptance.
+
+
+## 18. SI04-F12 — unavailable-state propagation across all consumers
+
+A final read-side trace found raw stored progress fallbacks in WBS/Schedule, Gantt, Project Overview, Progress/Weekly Reports and Client Presentation. It also found the Client Presentation scope-options endpoint referencing undeclared Project/Task collections. These were corrected.
+
+- All affected APIs now return null/blank effective progress when the shared Project summary is unavailable; no stale stored Actual_Progress/Planned_Progress is substituted as current progress.
+- Gantt, Project Overview, Progress/Weekly Reports and Module Report provide explicit unavailable warnings/reasons.
+- Client Presentation scope options now use the shared projection/summary and label unavailable progress. Generated deck facts preserve null and data-quality reason.
+- Project Overview's Module planned value now uses Module summary; the previous out-of-scope Activity summary reference was corrected.
+- CSV, Project Register, Portfolio, Executive Dashboard and Module Report retain their unavailable contracts; Module Report no longer coerces null to 0%.
+
+**Verification:** code commit 94dfa64206dcec2cc98389a5591734133d43916c; WBS Consumer 138/138 (run 50569537430); WP-SI01 Consolidated 268/268 (run 50569537449); WP-SI02 Source Integrity 154/154 (run 50569560051); WP-SI03 Progress Measurement 11/11 (run 50569527568); Project Progress/Client Presentation Security 36/36 (run 50569527614). Other affected suites on the same code commit passed, including Database Schema, Database Import, WBS Leaf, Weekly Report, Composite Permission and Dependency/Archive.
+
+The source-level consumer audit is complete. WP-SI04 remains open for one owner decision: whether an explicit weighted recalculation with no baseline-defining change should create a new baseline revision. The exit-gate recommendation is to create a revision only when baseline-defining state differs from the latest approved baseline, while still detecting deferred manual weight changes.
