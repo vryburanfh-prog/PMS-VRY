@@ -8270,13 +8270,37 @@ ${!displayedAlertCount
       document.getElementById('esc-notes-input').value = row.Notes || '';
     }
 
+    function isConfirmedEscalationMutation_(res, expectedId, expectedScope, expectedProjectId, expectedStatus, expectedLinkedProjectIds) {
+      if (!res || res.success !== true || !Array.isArray(res.escalations) || !res.mutation ||
+          res.mutation.success !== true) return false;
+      const mutation = res.mutation;
+      const id = String(mutation.escalationId || '').trim();
+      if (!id || (expectedId && id !== String(expectedId)) ||
+          String(mutation.scopeType || '') !== String(expectedScope || 'PROJECT') ||
+          String(mutation.projectId || '') !== String(expectedProjectId || '') ||
+          !['CREATED', 'UPDATED'].includes(String(mutation.status || ''))) return false;
+      const record = res.escalations.find(item =>
+        String(item.Escalation_ID || '') === id &&
+        String(item.Scope_Type || '') === String(expectedScope || 'PROJECT') &&
+        String(item.Project_ID || '') === String(expectedProjectId || '')
+      );
+      if (!record) return false;
+      if (expectedStatus && String(record.Status || '').toUpperCase() !== String(expectedStatus).toUpperCase()) return false;
+      if (Array.isArray(expectedLinkedProjectIds)) {
+        const actual = (record.Linked_Project_IDs || []).map(String).sort();
+        const expected = expectedLinkedProjectIds.map(String).sort();
+        if (actual.length !== expected.length || actual.some((value, index) => value !== expected[index])) return false;
+      }
+      return true;
+    }
+
     function resolveEscalationRow_(row) {
       if (!row) return;
       const updated = Object.assign({}, row, { Status: 'RESOLVED' });
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || !Array.isArray(res.escalations)) {
-            alert((res && res.error) || 'The server did not confirm the escalation update. Refresh the escalation list and inspect the record before retrying.');
+          if (!isConfirmedEscalationMutation_(res, row.Escalation_ID, row.Scope_Type || 'PROJECT', row.Project_ID || '', 'RESOLVED', row.Linked_Project_IDs || [])) {
+            alert((res && res.error) || 'The server did not confirm the exact escalation identity and updated status. Refresh the escalation list and inspect the record before retrying.');
             return;
           }
           renderEscalationsContent_(res);
@@ -8325,8 +8349,8 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = 'Save Escalation';
           }
-          if (!res || res.success !== true || !Array.isArray(res.escalations)) {
-            alert((res && res.error) || 'The server did not confirm the escalation save. Keep the form data and inspect the escalation list before retrying.');
+          if (!isConfirmedEscalationMutation_(res, payload.Escalation_ID, payload.Scope_Type, payload.Project_ID, payload.Status, payload.Linked_Project_IDs)) {
+            alert((res && res.error) || 'The server did not confirm the exact escalation identity, scope and project links. Keep the form data and inspect the escalation list before retrying.');
             return;
           }
           renderEscalationsContent_(res);
@@ -8565,6 +8589,26 @@ ${!displayedAlertCount
 
     var phase19PendingRequestKey_ = '';
 
+    function isConfirmedSnapshotMutation_(res, requestKey, requestedProjectId) {
+      if (!res || res.success !== true || !Array.isArray(res.snapshots) || !res.mutation ||
+          res.mutation.success !== true) return false;
+      const mutation = res.mutation;
+      const expectedProjectId = String(requestedProjectId || 'PORTFOLIO');
+      if (!String(mutation.snapshotId || '').trim() ||
+          String(mutation.requestKey || '') !== String(requestKey || '') ||
+          String(mutation.projectId || '') !== expectedProjectId ||
+          !['CAPTURED', 'ALREADY_CAPTURED'].includes(String(mutation.status || ''))) return false;
+      if (mutation.status === 'CAPTURED') {
+        return res.snapshots.some(row =>
+          String(row.Snapshot_ID || '') === String(mutation.snapshotId) &&
+          String(row.Request_Key || '') === String(requestKey) &&
+          String(row.Project_ID || '') === expectedProjectId
+        );
+      }
+      // An old but valid replay may be outside the latest-30 display window.
+      return true;
+    }
+
     function capturePhase19Snapshot_() {
       const btn = document.getElementById('btn-capture-snapshot');
       if (!phase19PendingRequestKey_) {
@@ -8590,8 +8634,8 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = '📸 Save Snapshot';
           }
-          if (!res || res.success !== true || !Array.isArray(res.snapshots)) {
-            alert((res && res.error) || 'The server did not confirm the snapshot capture. Refresh the snapshot list and inspect it before retrying.');
+          if (!isConfirmedSnapshotMutation_(res, payload.Idempotency_Key, payload.Project_ID)) {
+            alert((res && res.error) || 'The server did not confirm the exact snapshot identity and request key. Refresh the snapshot list and inspect it before retrying.');
             return;
           }
           APP_STATE.snapshotPhase19Data = res;
