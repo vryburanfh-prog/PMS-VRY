@@ -2393,7 +2393,7 @@ WP-SI06 is formally CLOSED at source-development level, with programme-owner app
 
 **Active branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **PR:** #109 — Draft / Open / Unmerged  
-**Latest commit:** `9fd72049dab425fbed9cedcf5f1c341cbd46fcd1`  
+**WP-FIN01-A audit commit:** `9fd72049dab425fbed9cedcf5f1c341cbd46fcd1` (the subsequent commits update programme documentation only).  
 **Current work package:** WP-FIN01 — Financial Data Integrity & EVM Readiness  
 **State:** Programme owner approved WP-FIN01. Workstream A source audit is complete; Workstream B policy design is next.
 
