@@ -365,3 +365,22 @@ B3 closes the exact top-level response-field inventory for the six complex read 
 4. Retain F02/F03 as explicit WP-FIN01 dependencies; do not invent currency policy inside WP-SI07.
 
 No application source/schema behavior changed in B3. The dispatcher contract is documented as currently implemented; no universal error-envelope change or feature addition is proposed.
+
+
+## 16. Exact source/test checkpoint equivalence — 2026-12-20
+
+The active branch source and regression-test file blobs were compared with the API Dispatcher regression checkpoint `f1c738157751a5a1c94a05c791e98c8866b2795e`. The following files are byte-identical at both refs:
+
+- Application source: `Code.gs`, `Database.gs`, `DatabaseSchema.gs`, `DigestDispatchLedger.gs`, `ProgressMeasurement.gs`, `Security.gs`, `index.html`.
+- Focused tests: `tests/api_dispatch_contract.test.js`, `tests/pmo_snapshot_idempotency.test.js`, `tests/pmo_digest_dispatch_ledger.test.js`, `tests/wp_si07_frontend_api_alignment.test.js`, `tests/project_controls_server_validation.test.js`, `tests/team_workload_server_validation.test.js`.
+
+Therefore documentation-only commits after the tested source checkpoint do not invalidate those source/mock test results. At documentation head `fa006435fcbb3bf227a169b158bb92b9122f21a4`, the exact-head push/pull-request suites completed successfully:
+
+| Workflow | Run | Tests |
+|---|---:|---:|
+| Progress Log Lifecycle Governance (push) | 50628919513 | 8 passed / 0 failed |
+| Progress Log Lifecycle Governance (pull request) | 50628923866 | 8 passed / 0 failed |
+| Weekly Report Mutation Recovery (pull request) | 50628923994 | 11 passed / 0 failed |
+| Weekly Report Contract (pull request) | 50628923914 | 21 passed / 0 failed |
+
+API Dispatcher Contract Regression run `50622653847` passed 46/46 on `f1c738157751a5a1c94a05c791e98c8866b2795e`. This is source/mock verification only; it does not establish live Apps Script, browser, Google Sheets, identity, Drive, email or trigger acceptance.
