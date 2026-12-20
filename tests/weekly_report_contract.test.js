@@ -38,6 +38,7 @@ function loadFunction(source, name, globals) {
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   if (name !== 'validateWeeklyReportPeriod_') new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
+  if (name !== 'normalizeWeeklyReportSnapshotSource_') new vm.Script(extractFunction(code, 'normalizeWeeklyReportSnapshotSource_')).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
