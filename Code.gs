@@ -517,8 +517,9 @@ function apiGetProjectOverviewData(projectId) {
   const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
   const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
-    .filter(function (r) { return String(r.Project_ID || '').trim() === pid && String(r.Report_Status || 'Submitted').trim() !== 'Voided'; })
-    .map(normalizeWeeklyReportRecord_);
+    .filter(function (r) { return String(r.Project_ID || '').trim() === pid; })
+    .map(normalizeWeeklyReportRecord_)
+    .filter(function (r) { return r.Report_Status !== 'Voided'; });
   // Current reporting week is based on the ISO-8601 calendar week in Philippine time,
   // not on whichever reporting week happens to have the latest submitted report.
   const currentLocalDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Manila', 'yyyy-MM-dd');
@@ -4892,7 +4893,9 @@ function normalizeWeeklyReportRecord_(record) {
     source.Management_Support_Required,
     source.Management_Support_Needed
   ]);
-  normalized.Report_Status = String(source.Report_Status || 'Submitted').trim() || 'Submitted';
+  const rawReportStatus = String(source.Report_Status || 'Submitted').trim() || 'Submitted';
+  const canonicalReportStatus = { draft: 'Draft', submitted: 'Submitted', approved: 'Approved', voided: 'Voided' };
+  normalized.Report_Status = canonicalReportStatus[rawReportStatus.toLowerCase()] || rawReportStatus;
   normalized.Void_Reason = String(source.Void_Reason || '').trim();
   delete normalized._rowIndex;
   return normalized;
@@ -4985,7 +4988,8 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
   if (isUpdate) {
     const latestExisting = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId);
     if (!latestExisting) throw new Error('Weekly report not found: ' + rawId);
-    const state = String(latestExisting.Report_Status || 'Submitted').trim();
+    const state = normalizeWeeklyReportRecord_(latestExisting).Report_Status;
+    if (['Draft', 'Submitted', 'Approved', 'Voided'].indexOf(state) === -1) throw new Error('Weekly Report has an unsupported lifecycle state: ' + state);
     if (state === 'Voided') throw new Error('Voided Weekly Reports are retained as historical records and cannot be edited.');
     if (state === 'Approved') throw new Error('Approved Weekly Reports are final and cannot be edited. Create a correction report instead.');
   }
@@ -5044,7 +5048,7 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
     Submitted_By: isUpdate ? String(existing.Submitted_By || '') : ctx.user.fullName + ' (' + ctx.user.email + ')',
     // Preserve the original submission chronology; Created_At is a legacy fallback.
     Submission_Date: isUpdate ? String(existing.Submission_Date || existing.Created_At || '') : getNowTimestamp_(),
-    Report_Status: isUpdate ? String(existing.Report_Status || 'Submitted') : 'Submitted',
+    Report_Status: isUpdate ? normalizeWeeklyReportRecord_(existing).Report_Status : 'Submitted',
     Voided_At: isUpdate ? String(existing.Voided_At || '') : '',
     Voided_By: isUpdate ? String(existing.Voided_By || '') : '',
     Void_Reason: isUpdate ? String(existing.Void_Reason || '') : '',
@@ -5115,7 +5119,7 @@ function apiDeleteWeeklyReportLocked_(projectId, reportId) {
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Weekly report does not belong to the active project.');
   }
-  const reportState = String(existing.Report_Status || 'Submitted').trim();
+  const reportState = normalizeWeeklyReportRecord_(existing).Report_Status;
   if (reportState !== 'Draft') {
     throw new Error('Only Draft Weekly Reports may be permanently deleted. Submitted, Approved and legacy reports must be voided with a reason.');
   }
@@ -5172,7 +5176,8 @@ function apiVoidWeeklyReportLocked_(projectId, reportId, reason) {
   const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
   if (!existing) throw new Error('Weekly report not found: ' + reportId);
   if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
-  const state = String(existing.Report_Status || 'Submitted').trim();
+  const state = normalizeWeeklyReportRecord_(existing).Report_Status;
+  if (['Draft', 'Submitted', 'Approved', 'Voided'].indexOf(state) === -1) throw new Error('Weekly Report has an unsupported lifecycle state: ' + state);
   if (state === 'Draft') throw new Error('Draft reports should be deleted, not voided.');
   if (state === 'Voided') throw new Error('Weekly Report is already voided.');
   const before = Object.assign({}, existing);
