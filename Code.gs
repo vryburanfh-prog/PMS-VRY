@@ -608,13 +608,18 @@ function apiGetProjectOverviewData(projectId) {
     issueRecords: issues,
     currentReportingWeek: currentReportingWeek,
     weeklyNarratives: activeNarrativeMainWbs.map(function (w) {
-      const r = latestReportByMainWbs[String(w.Main_WBS_ID || '').trim()];
+      const id = String(w.Main_WBS_ID || '').trim();
+      const r = latestReportByMainWbs[id];
+      const moduleSummary = progressSummary.modules[id] || null;
+      const effectiveActual = moduleSummary ? Number(moduleSummary.actual) : (Number(w.Actual_Progress) || 0);
+      const effectivePlanned = moduleSummary ? Number(moduleSummary.planned) : (Number(w.Planned_Progress) || 0);
       return {
         Main_WBS_ID: w.Main_WBS_ID || '',
         Project_Module: w.Module_Name || '',
-        Actual_Progress: Number(w.Actual_Progress) || 0,
+        Actual_Progress: effectiveActual,
+        Planned_Progress: effectivePlanned,
         Assigned_Weight: mainAssignedShare(w),
-        Earned_Weight: mainAssignedShare(w) * (Number(w.Actual_Progress) || 0) / 100,
+        Earned_Weight: mainAssignedShare(w) * effectiveActual / 100,
         Project_Module_Lead: r ? (r.Responsible_Team_Lead || '') : '',
         Reporting_Week: currentReportingWeek,
         Submitted: Boolean(r),
