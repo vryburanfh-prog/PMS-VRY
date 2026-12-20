@@ -1661,3 +1661,15 @@ All listed runs completed successfully. These are dependency-free source/mock te
 - These are zero-cost Node source/mock checks only. Apps Script runtime, browser, live Sheets/Drive, identity/role, deployment, merge and destructive tests remain unperformed/excluded.
 - Remaining schedule-rule review: G04–G10 and G12–G17, including duration/variance semantics, working-day/holiday calendar limits, date validation, dependency lag precision/range, timezone authority and Project actual-date reporting. Then complete the baseline-policy failure/reconciliation audit and formal WP-SI03 exit gate.
 - WP-SI04 remains blocked until WP-SI03 formally closes.
+
+
+## WP-SI03 schedule-rule clarification checkpoint — 2026-12-20
+
+- G01–G03: corrected at source level and CI-verified. Task forecast dates remain independent from baseline; Task Add/Edit and Gantt Quick Edit expose Forecast Start and Finish; blank forecast values are not auto-filled from baseline.
+- G04: resolved by rule clarification. Duration remains inclusive calendar-day count; schedule variance remains signed calendar-day displacement. Different arithmetic is intentional because the measures have different meanings.
+- G05: resolved by scope clarification. Current scheduling is calendar-day based. No project calendar, holiday exceptions or working-day schedule engine is established; do not claim holiday-aware scheduling.
+- G06: resolved by consumer-purpose clarification. Gantt timeline placement uses Actual → Forecast → Baseline fallback; Schedule Risk emits forecast events where present or separately labeled baseline events otherwise. These read fallbacks do not populate forecast fields.
+- G07: resolved by capability-boundary clarification. Dependencies are stored, validated and displayed; no CPM, float calculation, calculated critical path or dependency-driven date propagation is implemented. `Is_Critical` remains a manual designation.
+- G01–G07 are corrected/resolved at source or documented rule-contract level. G08–G10 and G12–G17 remain open.
+- CI evidence for the G01–G03 source change remains WBS Consumer Parity 109/109 (50562151240) and WP-SI01 Consolidated 239/239 (50562151251) at checkout `faa8c4c078de6cd77c5f6c41a9096d9352ee1890`. G04–G07 were documentation-only dispositions and do not change source behavior.
+- WP-SI03 remains IN PROGRESS. Next: resolve date-only timezone authority (G08/G14) through a cross-consumer source trace and deterministic boundary cases; then G09 dependency lag precision/range, G10 unavailable variance semantics, G12/G15 validation parity, and G16/G17 Project date behavior. WP-SI04 remains blocked.
