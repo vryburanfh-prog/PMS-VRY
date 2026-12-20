@@ -87,7 +87,7 @@ test('Database Transfer UI discloses the schema-v7 baseline and keeps template c
   const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
   assert.ok(schemaVersion);
   assert.equal(schemaVersion[1], '7');
-  assert.match(html, /29 schema-v7 application-owned tabs \/ 454 ordered headers/);
+  assert.match(html, /30 schema-v7 application-owned tabs \/ 462 ordered headers/);
   assert.doesNotMatch(html, /29 schema-v2 application-owned tabs \/ 440 ordered fields/);
   assert.match(html, /id="database-template-unavailable"/);
   assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
