@@ -4169,6 +4169,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (form) form.reset();
       const idEl = document.getElementById('reg-editing-id');
       if (idEl) idEl.value = '';
+      const correctionEl = document.getElementById('p8-wk-corrects');
+      if (correctionEl) correctionEl.disabled = false;
       const titleEl = document.getElementById('reg-form-title');
       if (titleEl && schema) titleEl.textContent = `+ Add New ${schema.singular}`;
     }
@@ -4863,6 +4865,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       document.getElementById('p8-wk-id').value = r.Report_ID;
       document.getElementById('p8-wk-corrects').value = r.Corrects_Report_ID || '';
+      document.getElementById('p8-wk-corrects').disabled = true;
       document.getElementById('p8-wk-form-title').textContent = 'Edit Weekly Report — ' + r.Report_ID;
       document.getElementById('p8-wk-week').value = r.Reporting_Week || '';
       document.getElementById('p8-wk-period').value = r.Reporting_Period || '';
