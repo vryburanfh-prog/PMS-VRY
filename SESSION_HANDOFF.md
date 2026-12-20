@@ -2980,3 +2980,8 @@ Continue remaining API response/mutation contract crosswalk and ordered schema-v
 B40 reconciled `apiGetProjectOverviewData` with the Project Overview renderer, weighted chart, weekly narrative panel, and client report output. Nested fields and record arrays consumed by the UI are present. Milestones are summarized through `milestoneSummary`; no separate milestone array is expected. No application source change. Exact tested head `9558bbd737ae8d017372fbeab14edd5933da7dde`: API 87/87, Progress Log 22/22, PR workflows 4/4 successful. Source-level closure only.
 
 Continue remaining API response/mutation contract crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## SI07-F49 implementation checkpoint — 2026-12-21
+
+F49 implementation is complete but not yet CI-verified. The Progress API returns `allActivities` alongside filtered `activities`; the frontend loader now stores the full active-Task list for the existing Progress Log edit handler, and the default state initializes it. New-log selection remains filtered. Do not close F49 until exact-head regression/workflow results are confirmed.
