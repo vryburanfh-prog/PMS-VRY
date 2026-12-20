@@ -517,7 +517,7 @@ function apiGetProjectOverviewData(projectId) {
   const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
   const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
-    .filter(function (r) { return String(r.Project_ID || '').trim() === pid; })
+    .filter(function (r) { return String(r.Project_ID || '').trim() === pid && String(r.Report_Status || 'Submitted').trim() !== 'Voided'; })
     .map(normalizeWeeklyReportRecord_);
   // Current reporting week is based on the ISO-8601 calendar week in Philippine time,
   // not on whichever reporting week happens to have the latest submitted report.
@@ -4892,6 +4892,8 @@ function normalizeWeeklyReportRecord_(record) {
     source.Management_Support_Required,
     source.Management_Support_Needed
   ]);
+  normalized.Report_Status = String(source.Report_Status || 'Submitted').trim() || 'Submitted';
+  normalized.Void_Reason = String(source.Void_Reason || '').trim();
   delete normalized._rowIndex;
   return normalized;
 }
@@ -4943,6 +4945,23 @@ function auditWeeklyReportMutationPartialFailure_(ctx, operation, reportId, stag
   }
 }
 
+/** Add the retention metadata columns without reordering or rewriting existing Weekly_Reports data. */
+function ensureWeeklyReportRetentionHeaders_() {
+  const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason'];
+  const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.WEEKLY_REPORTS);
+  if (!sheet) throw new Error('Database table not found: ' + DB_CONFIG.TABS.WEEKLY_REPORTS);
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) throw new Error('Weekly_Reports has no header row.');
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || '').trim(); });
+  const missing = required.filter(function (name) { return headers.indexOf(name) === -1; });
+  if (!missing.length) return { added: [], headers: headers };
+  sheet.insertColumnsAfter(lastCol, missing.length);
+  sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+  invalidateTableCache_(DB_CONFIG.TABS.WEEKLY_REPORTS);
+  return { added: missing, headers: headers.concat(missing) };
+}
+
+
 function apiSaveWeeklyReport(projectId, payload) {
   return withWeeklyReportMutationLock_(function () {
     return apiSaveWeeklyReportLocked_(projectId, payload);
@@ -4962,6 +4981,14 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
 
   const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
   assertPermission_('WBS_Schedule', 'view', pid);
+  ensureWeeklyReportRetentionHeaders_();
+  if (isUpdate) {
+    const latestExisting = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId);
+    if (!latestExisting) throw new Error('Weekly report not found: ' + rawId);
+    const state = String(latestExisting.Report_Status || 'Submitted').trim();
+    if (state === 'Voided') throw new Error('Voided Weekly Reports are retained as historical records and cannot be edited.');
+    if (state === 'Approved') throw new Error('Approved Weekly Reports are final and cannot be edited. Create a correction report instead.');
+  }
 
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Weekly report Main WBS');
   const reportingWeek = String(payload.Reporting_Week || '').trim();
@@ -5017,6 +5044,10 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
     Submitted_By: isUpdate ? String(existing.Submitted_By || '') : ctx.user.fullName + ' (' + ctx.user.email + ')',
     // Preserve the original submission chronology; Created_At is a legacy fallback.
     Submission_Date: isUpdate ? String(existing.Submission_Date || existing.Created_At || '') : getNowTimestamp_(),
+    Report_Status: isUpdate ? String(existing.Report_Status || 'Submitted') : 'Submitted',
+    Voided_At: isUpdate ? String(existing.Voided_At || '') : '',
+    Voided_By: isUpdate ? String(existing.Voided_By || '') : '',
+    Void_Reason: isUpdate ? String(existing.Void_Reason || '') : '',
     Remarks: String(payload.Remarks || '').trim()
   };
 
@@ -5077,11 +5108,16 @@ function apiDeleteWeeklyReportLocked_(projectId, reportId) {
   if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
+  ensureWeeklyReportRetentionHeaders_();
 
   const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
   if (!existing) throw new Error('Weekly report not found: ' + reportId);
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Weekly report does not belong to the active project.');
+  }
+  const reportState = String(existing.Report_Status || 'Submitted').trim();
+  if (reportState !== 'Draft') {
+    throw new Error('Only Draft Weekly Reports may be permanently deleted. Submitted, Approved and legacy reports must be voided with a reason.');
   }
 
   const prevClean = Object.assign({}, existing);
@@ -5117,6 +5153,59 @@ function apiDeleteWeeklyReportLocked_(projectId, reportId) {
   }
   return { success: true };
 }
+
+/** Voids a submitted/final Weekly Report while retaining its full historical row. */
+function apiVoidWeeklyReport(projectId, reportId, reason) {
+  return withWeeklyReportMutationLock_(function () {
+    return apiVoidWeeklyReportLocked_(projectId, reportId, reason);
+  });
+}
+
+function apiVoidWeeklyReportLocked_(projectId, reportId, reason) {
+  if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
+  const pid = String(projectId).trim();
+  const cleanReason = String(reason || '').trim();
+  if (!cleanReason) throw new Error('A reason is required to void a Weekly Report.');
+  if (cleanReason.length > 2000) throw new Error('Void reason must not exceed 2,000 characters.');
+  const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
+  ensureWeeklyReportRetentionHeaders_();
+  const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
+  if (!existing) throw new Error('Weekly report not found: ' + reportId);
+  if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
+  const state = String(existing.Report_Status || 'Submitted').trim();
+  if (state === 'Draft') throw new Error('Draft reports should be deleted, not voided.');
+  if (state === 'Voided') throw new Error('Weekly Report is already voided.');
+  const before = Object.assign({}, existing);
+  delete before._rowIndex;
+  const now = getNowTimestamp_();
+  const attempted = Object.assign({}, before, {
+    Report_Status: 'Voided',
+    Voided_At: now,
+    Voided_By: String(ctx.user && (ctx.user.fullName || ctx.user.email) || 'Unknown'),
+    Void_Reason: cleanReason
+  });
+  let stage = 'WEEKLY_REPORT_VOID_WRITE';
+  let writeAttempted = false, writeCompleted = false, auditCompleted = false;
+  try {
+    writeAttempted = true;
+    updateRecordById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId, {
+      Report_Status: 'Voided', Voided_At: now, Voided_By: attempted.Voided_By, Void_Reason: cleanReason
+    });
+    invalidateTableCache_(DB_CONFIG.TABS.WEEKLY_REPORTS);
+    writeCompleted = true;
+    stage = 'WEEKLY_REPORT_VOID_AUDIT';
+    writeAuditLog_(ctx, 'VOID_WEEKLY_REPORT', 'Weekly_Reports', reportId, before, attempted, 'Voided Weekly Report; retained for audit and historical reference.');
+    auditCompleted = true;
+  } catch (voidError) {
+    let persisted = null, readSucceeded = false;
+    try { persisted = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId); readSucceeded = true; } catch (readError) {}
+    auditWeeklyReportMutationPartialFailure_(ctx, 'VOID', reportId, stage, writeAttempted, writeCompleted,
+      auditCompleted, before, attempted, persisted, readSucceeded, voidError);
+    throw voidError;
+  }
+  return { success: true, report: attempted };
+}
+
 
 // ============================================================================
 // PHASE 9: TEAM WORKLOAD & MULTI-PROJECT RESOURCE UTILIZATION
