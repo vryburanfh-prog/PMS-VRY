@@ -141,9 +141,7 @@ test('F25: restore UI fails closed unless operation, backup, arrays and counts r
 });
 test('F26: legacy user-status handler verifies exact user identity and requested state', () => {
   const toggle = extractFunction(html, 'handleToggleUserActive');
-  assert.match(toggle, /res\.success !== true/);
-  assert.match(toggle, /res\.user\.User_ID/);
-  assert.match(toggle, /returnedActive !== expectedActive/);
+  assert.match(toggle, /isConfirmedUserStatusResponse_\(res, userId, isActive\)/);
   assert.match(toggle, /refreshUsersList\(\)/);
 });
 
