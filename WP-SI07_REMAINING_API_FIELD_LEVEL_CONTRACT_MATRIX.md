@@ -1169,13 +1169,13 @@ Exact-source-head push regressions:
 - Progress Reporting Output Security: **7/7 passed** (run 50709104705).
 
 Associated PR checks also passed: Weekly Report Contract 21/21 (50709111334), Project Controls Registry Recovery 9/9 (50709111356), Weekly Report Mutation Recovery 11/11 (50709111386), and Progress Log Lifecycle 22/22 (50709111344). All six observed source-head push workflows and all four associated PR workflows succeeded. B48 is closed at source level only.
-## 62. B49 — Schema-v7 independent header-owner parity — SOURCE CROSSWALK CLOSED / REGRESSION CI PENDING
+## 62. B49 — Schema-v7 independent header-owner parity — CLOSED
 
 Supplementing the schema ownership inventory in the main WP-SI07 audit: all 30 schema-v7 manifest tabs / 462 ordered headers were reconciled with the 25 `DB_CONFIG.TABS` names and five optional application-owned tabs. The seven independently maintained arrays in Code.gs, Security.gs and DigestDispatchLedger.gs match their manifest entries in exact field order. See SI07-B43 in `WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md` for the full tab/owner table.
 
 `tests/database_schema.test.js` was expanded to compare the two previously omitted arrays, `PHASE18_LINK_HEADERS_` and `PMO_DIGEST_LEDGER_HEADERS_`, against `Escalation_Project_Links` and `PMO_Digest_Dispatches` in the central manifest. Test commit: `dd29905b348410b5c08c5a71638a9ccc52fd33c9`. The stale workflow comment describing a 28-tab manifest was corrected to 30 tabs / 462 ordered headers in `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`.
 
-The dedicated Database Schema workflow result for these exact commits was not observed. Do not mark the newly added two-array assertions CI-verified until that workflow runs successfully. This does not invalidate the source comparison or the existing 30-tab / 462-header schema test assertion; it records the verification gap precisely. No manifest, DB_CONFIG, workbook, live sheet, or schema data was changed.
+Exact-head Database Schema Regression **48/48 passed**, run `50708782440`; the workflow log confirms checkout of commit `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`, which includes test commit `dd29905b348410b5c08c5a71638a9ccc52fd33c9`. The new `PHASE18_LINK_HEADERS_` and `PMO_DIGEST_LEDGER_HEADERS_` assertions are therefore CI-verified. No manifest, DB_CONFIG, workbook, live sheet, or schema data was changed.
 ## 63. B50 — Role Access Admin read-envelope and nested collection validation — CLOSED
 
 `apiGetRoleAccessAdminData(projectId)` returns the typed read envelope `success`, `isAdmin`, `currentUser`, `currentRole`, `rolePermissions[]`, and `userAssignments[]`. The current UI consumes all six properties: it branches on `isAdmin`, renders session/role identity, and iterates both arrays to build the administrator tables. Non-administrator responses are expected to carry empty arrays, not omit the collections.
