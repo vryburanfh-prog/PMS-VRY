@@ -2274,3 +2274,8 @@ F77 validates the full Progress/Weekly response: exact Project identity, nullabl
 ## 2026-12-21 — WP-SI07 F78 Team Workload read contract
 
 F78 validates the active Project's assignment records and the cross-project resource rollup. The UI reconciles each employee's active assignment count, distinct active Projects, total allocation and over-allocation flag using backend-equivalent status exclusions and incremental rounding. Permission flags and Module/Activity lookup rows are also required. The loader sequences requests and ignores stale Project responses. A legacy B41 test assertion was adjusted to match the new strict response assignment; no product-source change was needed for that correction. Exact tested head `ab07951b455b326e949cd0f9f2870bb878ef1fa5`: API Dispatcher 136/136 and all six exact-head workflows succeeded. Source/mock CI only; real cross-project visibility remains for live validation.
+
+
+## 2026-12-21 — WP-SI07 F79 Digest Trigger Status contract
+
+F79 adds an explicit active-Project context echo to Digest Trigger Status and validates the full UI response: admin state, config, schedule frequency/hour, trigger counts, cleanup warning, history and recipient redaction for non-admins. The loader sequences requests and ignores stale context responses. Exact tested head `928890dc9cb13cc80f2b0a6b3dfd88237f0a838b`: API Dispatcher 138/138 and all six exact-head workflows succeeded. Source/mock CI only; live trigger and email behavior remains pending.
