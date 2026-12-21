@@ -2312,3 +2312,19 @@ Regression coverage exercises both Procurement and Financial: exact captured Pro
 **Exact-head CI:** API Dispatcher **166/166**, 0 failed/skipped — run `50726650391`; Progress Log Lifecycle push **22/22** — run `50726650457`; Progress Log Lifecycle PR **22/22** — run `50726654331`; Project Controls Registry Recovery PR **9/9** — run `50726654352`; Weekly Report Mutation Recovery PR **11/11** — run `50726654384`; Weekly Report Contract PR **21/21** — run `50726654354`. All **6/6** associated workflows succeeded.
 
 F91 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining mutation lifecycle, exact schema-v7 crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F92 — Procurement and Financial save callback isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Procurement and Financial form submit handlers previously sent the mutable selected Project ID and compared delayed save responses against the then-current selection. If the user switched Projects or subtabs while the request was pending, an old save could be confirmed against the wrong workspace and reopen/refresh that view.
+
+Both handlers now capture a nonblank initiating Project ID and subtab before dispatch, use the captured Project ID in the API call and typed response confirmation, and verify that the original Project + subtab is still active before reopening or refreshing. Confirmed stale saves are reported as completed in the original Project without touching the current view. Unconfirmed and transport-failure outcomes instruct inspection of the original Procurement/Financial records and `Audit_Logs` before retrying; changed workspaces are not refreshed. Missing Project selection is rejected before dispatch. Backend permission, validation, persistence, rollback, audit, payload fields and schema remain unchanged.
+
+Regression coverage verifies both save handlers against Project switching and same-Project subtab switching, exact request Project identity, response validation against the captured Project, and uncertain transport failure after switching Projects.
+
+**Source commit:** `5527f595187fe13eae2f425bc56744076328366e`.  
+**Exact tested source/test head:** `64479dc2462f89390af72de744cd8fa0c7f1430d`.  
+**Exact-head CI:** API Dispatcher **168/168**, 0 failed/skipped — run `50727030755`; Progress Log Lifecycle push **22/22** — run `50727030763`; Progress Log Lifecycle PR **22/22** — run `50727035565`; Project Controls Registry Recovery PR **9/9** — run `50727035544`; Weekly Report Mutation Recovery PR **11/11** — run `50727035588`; Weekly Report Contract PR **21/21** — run `50727035541`. All **6/6** associated workflows succeeded.
+
+F92 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle, exact schema-v7 crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
