@@ -3638,7 +3638,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               : (status.toLowerCase() !== 'archived' && (!explicitRestoreStatus || status === explicitRestoreStatus));
             if (!res || res.success !== true || !project || String(project.Project_ID || '') !== String(projectId) ||
                 archived !== Boolean(archiveFlag) || !statusMatches) {
-              alert((res && res.error) || 'The server did not return a matching project archive/restore confirmation. Refresh the register and inspect the project before retrying.');
+              alert((res && res.error) || 'The server did not return a matching project archive/restore confirmation. The outcome may be unknown; the Project Register is refreshing. Inspect the Project and Audit_Logs before retrying.');
+              if (isCurrentWorkspace()) refreshAll();
               return;
             }
             if (!isCurrentWorkspace()) {
@@ -3665,7 +3666,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               submitArchiveRequest(normalized);
               return;
             }
-            alert('Project ' + projectId + ' archive/restore request failed. The outcome may be unknown; inspect the original Project and Audit_Logs before retrying. ' + message);
+            alert('Project ' + projectId + ' archive/restore request failed. The outcome may be unknown; the Project Register is refreshing. Inspect the original Project and Audit_Logs before retrying. ' + message);
+            refreshAll();
           })
           .apiArchiveProject(projectId, archiveFlag, reason, explicitRestoreStatus || '');
       };
