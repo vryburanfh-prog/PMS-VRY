@@ -547,3 +547,12 @@ Regression coverage verifies delayed baseline confirmation after Project switch 
 **Exact-head CI:** API Dispatcher **187/187**, 0 failed/skipped — run `50729921811`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50729921762`. Both associated workflows succeeded.
 
 F100 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+
+## SI07-F112 — Project creation shared-mutation-lock gap — CLOSED (2026-12-22)
+
+The public `apiCreateProject(payload)` previously executed generated-ID allocation and the Project / creator-assignment / primary-audit write sequence without the shared Apps Script script lock. It now delegates through `withWbsExecutionMutationLock_` to `apiCreateProjectLocked_(payload)`; the existing validation, write ordering, partial-failure reconciliation and response contract are unchanged. This serializes Project creation with other mutations using the same script lock. It does not provide atomicity, rollback or exactly-once guarantees.
+
+A focused regression verifies lock acquisition/release and nested lock ownership. Source-inspection tests now target the locked implementation for its existing validation and write-order guarantees. Exact tested head `33dc235d1208b26df4bcd2225119eb9455a7ff6e`: Project Progress suite **38/38**, WP-SI01 consolidated suite **307/307**, and **7/7** associated push/PR workflows successful with zero failures/skips (runs 50841890577, 50841890689, 50841890731, 50841903305, 50841903316, 50841903393, 50841903809).
+
+F112 is CLOSED at source/mock level only. Live concurrent-user and Google Sheets persistence verification remains for the user's final validation. No schema, permission, API payload, UI or business-rule change.
