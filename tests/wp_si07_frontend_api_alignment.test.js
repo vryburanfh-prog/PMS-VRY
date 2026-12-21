@@ -2942,3 +2942,77 @@ test('F93: WBS deletion refuses to dispatch without a selected Project', () => {
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /Select a Project/i);
 });
+
+
+test('F94: Progress Log save remains bound to initiating Project and Logs subtab', () => {
+  const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'logs' } };
+  const elements = {};
+  for (const id of ['p8-log-id','p8-log-date','p8-log-main','p8-log-sub','p8-log-act','p8-log-qty','p8-log-pct','p8-log-notes','p8-log-evidence','p8-log-correction-of']) elements[id] = { value: id === 'p8-log-id' ? 'LOG-94' : '' };
+  elements['btn-save-p8-log'] = { disabled: false, textContent: '' };
+  let successHandler = null, failureHandler = null, requestArgs = null, expectedProject = '';
+  let opened = 0, refreshed = 0; const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiSaveProgressLog(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'submitDailyLogForm', {
+    APP_STATE: state, document: { getElementById: id => elements[id] || (elements[id] = { value: '' }) },
+    PMS_SERVER_RUN: rpc,
+    isConfirmedMutationResponse_: (res, type, key, id, projectId) => { expectedProject = projectId; return res.success === true && res.log && res.log.Log_ID === id && res.log.Project_ID === projectId; },
+    openProgressAndWeeklyReportsModule: () => { opened++; }, refreshAll: () => { refreshed++; },
+    alert: m => alerts.push(String(m))
+  });
+  handler({ preventDefault() {} });
+  assert.equal(requestArgs[0], 'P1');
+  assert.equal(requestArgs[1].Log_ID, 'LOG-94');
+  state.selectedProjectId = 'P2';
+  successHandler({ success: true, log: { Log_ID: 'LOG-94', Project_ID: 'P1' } });
+  assert.equal(expectedProject, 'P1');
+  assert.equal(opened, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /saved in Project P1/i);
+});
+
+test('F94: Progress Log review does not reopen or refresh a changed Project', () => {
+  const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'logs', logs: [{ Log_ID: 'LOG-95', Project_ID: 'P1', Activity_ID: 'TASK-1' }] } };
+  let successHandler = null, requestArgs = null, opened = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiReviewProgressLog(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'reviewDailyLog', {
+    APP_STATE: state, confirm: () => true, PMS_SERVER_RUN: rpc,
+    openProgressAndWeeklyReportsModule: () => { opened++; }, refreshAll: () => { refreshed++; },
+    alert: m => alerts.push(String(m))
+  });
+  handler('LOG-95', 'Approved');
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'LOG-95', 'Approved', true]);
+  state.phase8State.activeSubTab = 'weekly';
+  successHandler({ success: true, log: { Log_ID: 'LOG-95', Project_ID: 'P1' }, application: { applied: true, targetType: 'Activity', targetId: 'TASK-1' } });
+  assert.equal(opened, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /review was confirmed in Project P1/i);
+});
+
+test('F94: uncertain Progress Log review failure preserves a switched Project', () => {
+  const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'logs', logs: [{ Log_ID: 'LOG-96', Project_ID: 'P1' }] } };
+  let failureHandler = null, opened = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler() { return this; },
+    withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiReviewProgressLog() {}
+  };
+  const handler = loadFunction(html, 'reviewDailyLog', {
+    APP_STATE: state, confirm: () => true, PMS_SERVER_RUN: rpc,
+    openProgressAndWeeklyReportsModule: () => { opened++; }, refreshAll: () => { refreshed++; },
+    alert: m => alerts.push(String(m))
+  });
+  handler('LOG-96', 'Rejected');
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Uncertain server outcome'));
+  assert.equal(opened, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /workspace was not refreshed/i);
+});
