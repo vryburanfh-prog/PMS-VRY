@@ -101,21 +101,21 @@ Neither endpoint is to be removed or formally deprecated in this work package. A
 - Methods may throw on authentication, permission, missing project, invalid module key, or unavailable schema. The exact public dispatcher failure serialization is shared infrastructure and is not normalized by every method individually.
 - These read APIs do not mutate business rows. Some setup/readiness methods may inspect metadata or ensure a presentation-support sheet; that distinction must be retained in operational acceptance.
 
-## 5. Remaining field-level work
+## 5. Remaining field-level work — updated after F65–F83
 
-This is tranche A, not a declaration that the complete 71-method API inventory is closed. The following work remains:
+This matrix is still not a WP-SI07 closure declaration. F65–F83 have closed additional high-use read/report and digest response contracts at source/mock level, but the complete 71-method nested request/response and mutation lifecycle crosswalk remains open.
 
-1. Continue full response shapes and field-level validation for remaining read/report APIs whose nested return objects are not yet fully transcribed, including Portfolio, Project Register, Escalations and other remaining read/report APIs; Project Overview and Executive Dashboard now have explicit response contracts and active-scope guards. WBS/Schedule and Gantt/Baselines consumer parity is closed in B39.
-2. Complete field-level contracts for mutation APIs: Users/Administration, Project lifecycle, WBS/Task, Baseline, Project Controls, Progress Logs, Weekly Reports, Team Workload, Procurement/Finance, Digest/Triggers, Snapshots, Escalations, Client Presentation and Database Transfer.
-3. Reconcile all request fields to exact schema headers and identify fields that are merely optional legacy aliases versus canonical fields.
-4. Verify dispatcher error envelope and frontend handling for each API family, including uncertain outcomes and identity-bound success.
-5. Add contract tests only where a source-level gap is demonstrated; do not expand schema or add features merely to complete documentation.
+1. Finish nested response and consumer-property evidence for every remaining private API method in Section 8 that is not already covered by an explicit finding/closure. The recently closed tranche includes Project Overview, Executive Dashboard, Escalations, Portfolio, Project Register, Snapshot Archive, Cross-Module Work, Project Module Reports, Client Presentation scope options, System Readiness, Project Controls Registry reads, Procurement/Financial reads, Progress/Weekly Reports, Team Workload, Digest Trigger Status/configuration, Unified Digest preview, Dispatch Ledger reads and manual digest dispatch identity. WBS/Schedule and Gantt/Baselines consumer parity remains closed in B39.
+2. Complete the remaining mutation request/response lifecycle crosswalk: exact form payload, server allowlist/normalization, permission and Project ownership, storage/header mapping, returned mutation identity, refresh outcome, uncertain/partial-write classification, retry/idempotency and audit behavior. Earlier B1/B2/B4–B11 sections are historical/partial source checkpoints; use the current branch source, not those checkpoints alone.
+3. Reconcile every API read/write field against the exact ordered schema-v7 headers. Classify canonical persisted, optional, server-derived, legacy alias, compatibility-only and non-persisted fields. Preserve the evidence/approval rule for any schema change.
+4. Complete conditional success/failure handling and error-callback review for each API family. Apps Script exceptions use the failure callback; do not invent a universal JSON error envelope.
+5. Add focused tests only for demonstrated source gaps. No feature additions, schema expansion or policy changes merely to make the matrix appear complete.
 
 ## 6. Validation boundary and work-package status
 
-All statements above are based on source inspection of the development branch. They are not evidence of Apps Script runtime behavior, live Google Sheets headers/data, browser rendering, real identity/role enforcement, concurrent users, triggers, email delivery, or production acceptance.
+All statements above are based on source inspection and source/mock CI on the development branch. They are not evidence of Apps Script runtime behavior, live Google Sheets headers/data, browser rendering, real identity/role enforcement, concurrent users, triggers, email delivery, Drive restore, or production acceptance.
 
-WP-SI07 remains **IN PROGRESS** pending the full 71-method nested request/response and mutation lifecycle crosswalk, exact ordered schema-v7 mapping, conditional failure/uncertain outcome reconciliation, exact-head regression reconciliation and final residual-risk disposition. WP-SI08 and WP-FIN01 are retired and are not active or deferred replacement work packages. F27/F28 and financial/currency/EVM policy matters remain explicit unresolved limitations. No merge, deployment, live spreadsheet/Drive operation or paid service is authorized by this document.
+WP-SI07 remains **IN PROGRESS** after F65–F83. Those findings close specific source/mock contracts, not the complete work package. Remaining exit gates are the full 71-method nested request/response inventory, remaining mutation lifecycle and uncertain-outcome crosswalk, exact ordered schema-v7 mapping, conditional failure-callback reconciliation, exact-head regression reconciliation and final residual-risk disposition. WP-SI08 and WP-FIN01 are retired and are not active or deferred replacement work packages. F27/F28 and financial/currency/EVM policy matters remain explicit out-of-scope residual limitations; do not reopen them as replacement work packages. No merge, deployment, live spreadsheet/Drive operation or paid service is authorized by this document.
 
 
 ## 7. Mutation API contract matrix — tranche B1 (source-verified subset)
@@ -299,7 +299,7 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 | Identity / scope | Server resolves record identity and Project ownership; browser Project ID is never authorization. |
 | Dates / duration | Valid date pairs, nonnegative durations; server timestamps are authoritative. |
 | Progress | Percentages 0–100; progress method and roll-up basis are server-validated. |
-| Numeric values | Workload, procurement and finance values must be finite and within server constraints; F02/F03 currency policy remains WP-FIN01. |
+| Numeric values | Workload, procurement and finance values must be finite and within server constraints; F02/F03 currency/EVM policy remains an explicit out-of-scope residual limitation (WP-FIN01 is retired). |
 | Enums | Scope, decision, status, dependency and progress-method values must match supported server enums. |
 | Mutation response | Require typed success and matching record/entity/Project identity where the UI contract specifies it. |
 | Error handling | Validation/permission exceptions are failures; preserve user input and do not refresh as if successful. |
@@ -308,12 +308,13 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 
 ## 11. Remaining exactness checks before WP-SI07 exit
 
-Completed source crosswalks: Project Controls registry fields/requiredness (Section 17); Procurement/Financial form and storage mapping (Section 18); Project Register and Module/Activity/Task forms (Section 19); Progress Log and Weekly Report (Section 20); digest/snapshot/escalation/presentation/database-transfer workflows (Sections 21 and 24).
+Completed source crosswalks include Project Controls registry fields/requiredness (Section 17); Procurement/Financial form and storage mapping (Section 18); Project Register and Module/Activity/Task forms (Section 19); Progress Log and Weekly Report (Section 20); digest/snapshot/escalation/presentation/database-transfer workflows (Sections 21 and 24); and the F65–F83 response/consumer closures recorded at the end of this matrix. The approved F14–F21 remediation tranche is implemented and source/mock verified; it is not awaiting owner disposition.
 
 Remaining source-level exit work:
-1. Capture exact top-level and nested response properties for every private API method in the 71-method dashboard inventory. WBS/Schedule and Gantt/Baselines response-consumer parity is closed in B39; remaining methods still require method-specific success/failure and nested-property evidence. Do not invent a universal JSON error envelope where Apps Script exceptions use the failure callback.
-2. Reconcile all API read/write field references against the exact ordered schema-v7 headers, including dynamic registry and Phase-10 alias adapters, import/restore compatibility and ancillary tabs. Explicitly classify server-derived, legacy-only, optional and non-persisted fields.
-3. Add focused contract regressions only where a source-level gap is demonstrated. F14–F16 require owner disposition before behavior-changing implementation.
+1. Capture exact top-level and nested response properties for every remaining private API method in the 71-method dashboard inventory not already covered by explicit closures F65–F83 or earlier verified findings. Each must have method-specific success/failure and nested-property evidence; do not invent a universal JSON error envelope where Apps Script exceptions use the failure callback.
+2. Reconcile all API read/write field references against exact ordered schema-v7 headers, including dynamic registry and Phase-10 alias adapters, import/restore compatibility and ancillary tabs. Explicitly classify server-derived, canonical persisted, legacy-only, optional, compatibility-only and non-persisted fields.
+3. Complete the remaining mutation lifecycle crosswalk: exact request fields, server validation, scope/permission, storage write, audit, response identity, refresh, uncertain/partial outcome, idempotency and retry behavior.
+4. Reconcile conditional failure callbacks and uncertain outcomes across every remaining API family. Add focused regressions only where a current-source gap is demonstrated.
 
 No live spreadsheet changes are authorized by this document.
 
