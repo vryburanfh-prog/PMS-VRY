@@ -2011,3 +2011,12 @@ Exact source/test head: `f66aab2be68d67bf2e3c439375ad0dde62478e23`.
 - Associated PR workflows: Progress Log Lifecycle **22/22** (50712482778), Weekly Report Contract **21/21** (50712482745), Project Controls Registry Recovery **9/9** (50712482698), Weekly Report Mutation Recovery **11/11** (50712482690).
 
 All six exact-head workflows succeeded. F63/F64 are closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
+
+
+## SI07-F71 — Cross-Module Work response and request-scope contract — CLOSED (2026-12-21)
+
+The Cross-Module Work loader previously accepted a minimally shaped response and did not capture Project/lookahead identity or guard overlapping requests. A late response could therefore replace the active view after a workspace change, and malformed item/count fields could reach the renderer. Added `isConfirmedCrossModuleWorkResponse_` to require explicit success, exact requested/returned/current Project and lookahead identity, typed item fields, known module/risk-state values, and counts that reconcile to the returned items. The loader now clears stale data before dispatch, sequences overlapping requests, ignores superseded callbacks, and displays scope-change or incomplete-response states for the current request. Failure callbacks are also sequence/scope guarded.
+
+No backend calculation, permission, response payload, schema, stored data or feature changed. Regressions cover positive and empty results, malformed envelopes/rows/counts, scope mismatch, and superseded/scope-changed callbacks.
+
+Exact tested head `d00878e77703a912e4e2fce2089c8577c175ed45`: API Dispatcher Contract **122/122 passed, 0 failed, 0 skipped** (run `50717786763`); Progress Log Lifecycle push run `50717786801`; PR runs `50717789667`, `50717789610`, `50717789682`, `50717789695`. All six exact-head workflows succeeded. Source/mock CI only; operational acceptance remains excluded.
