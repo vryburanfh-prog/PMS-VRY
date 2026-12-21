@@ -506,3 +506,16 @@ Regression coverage verifies both archive and restore transport failures after s
 **Exact-head CI:** API Dispatcher **180/180**, 0 failed/skipped — run `50728970954`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50728970972`. Both associated workflows succeeded.
 
 F97 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F98 — Controls Registry and Team Workload save workspace isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+Controls Registry and Team Workload save handlers previously dispatched the mutable selected Project ID and could reopen/refresh the currently selected workspace after a delayed or uncertain response. Controls Registry also read the active registry key from mutable state after dispatch. Both handlers now capture a nonblank initiating Project ID; the registry handler additionally captures and validates its registry key. The captured values are used for API dispatch and typed response scope validation. A delayed response only reopens/refreshes the original workspace while the original Project (and registry key for Controls Registry) remains active. Confirmed stale outcomes are reported against the original workspace without refreshing the current view. Partial/uncertain responses and transport failures direct inspection of the original registry or Team_Workload plus Audit_Logs before retrying. Missing Project or registry context is rejected before dispatch. Backend locking, permissions, ownership, validation, persistence, rollback, audit and payload contracts remain unchanged.
+
+Regression coverage verifies exact captured request scope, delayed Controls Registry response after registry-key change, Team Workload transport failure after Project switch, and missing-Project fail-closed behavior.
+
+**Exact tested source/test head:** `12c50f79f2570bd504fec162a6fbe7716720d99d`.  
+**Exact-head CI:** API Dispatcher **183/183**, 0 failed/skipped — run `50729311699`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50729311676`. Both associated workflows succeeded.
+
+F98 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
