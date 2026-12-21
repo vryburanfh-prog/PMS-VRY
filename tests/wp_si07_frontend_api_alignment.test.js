@@ -1578,3 +1578,61 @@ test('F74: System Readiness loader ignores superseded requests and Project-scope
   assert.equal(rendered.length, 0);
   assert.match(body.innerHTML, /Project changed/);
 });
+
+test('F75: Project Controls Registry response validates registry identity, records, lookups and permissions', () => {
+  const validate = loadFunction(html, 'isConfirmedProjectControlRegistryResponse_');
+  const valid = {
+    success: true, registryKey: 'Risks', idCol: 'Risk_ID',
+    records: [{ Risk_ID: 'RISK-1', Project_ID: 'P1', Risk_Title: 'Supply delay' }],
+    mainWbs: [{ id: 'MOD-1', name: 'Module One' }],
+    subWbs: [{ id: 'ACT-1', parentId: 'MOD-1', name: 'Activity One' }],
+    permissions: { create: true, edit: true, delete: false, approve: true }
+  };
+  assert.equal(validate(valid, 'P1', 'Risks'), true);
+  assert.equal(validate(valid, 'P2', 'Risks'), false);
+  assert.equal(validate(valid, 'P1', 'Issues'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    records: [Object.assign({}, valid.records[0], { Project_ID: 'P2' })]
+  }), 'P1', 'Risks'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    records: [valid.records[0], valid.records[0]]
+  }), 'P1', 'Risks'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    mainWbs: [valid.mainWbs[0], valid.mainWbs[0]]
+  }), 'P1', 'Risks'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    permissions: Object.assign({}, valid.permissions, { edit: 'true' })
+  }), 'P1', 'Risks'), false);
+  assert.equal(validate(Object.assign({}, valid, { idCol: '' }), 'P1', 'Risks'), false);
+  assert.equal(validate(null, 'P1', 'Risks'), false);
+});
+
+test('F75: Project Controls Registry loader ignores superseded module and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const container = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', registryRequestSequence: 0 };
+  const sandbox = {
+    APP_STATE: appState,
+    document: { getElementById: () => container },
+    isConfirmedProjectControlRegistryResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetProjectControlRegistry(pid, key) { requests.push({ pid, key }); return this; }
+    },
+    renderControlsRegistryShell: () => rendered.push('shell'),
+    renderControlsRegistryTable: () => rendered.push('table')
+  };
+  const open = loadFunction(html, 'openControlsRegistryModule', sandbox);
+  open('Risks');
+  open('Issues');
+  assert.deepEqual(requests, [{ pid: 'P1', key: 'Risks' }, { pid: 'P1', key: 'Issues' }]);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(container.innerHTML, /Project changed/);
+});
