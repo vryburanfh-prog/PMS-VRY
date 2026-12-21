@@ -263,7 +263,7 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 
 | API | Payload and validation | Permission / data mapping |
 |---|---|---|
-| `apiBuildUnifiedPmoDigest(activeProjectId, options)` | Project scope + bounded digest options; server assembles preview. | Project view; scope-filtered cross-module reads. |
+| `apiBuildUnifiedPmoDigest(activeProjectId, options)` | Project scope + bounded digest options; server assembles preview. | Project view; scope-filtered cross-module reads. F80 echoes `activeProjectId` and validates digest text, counts and normalized options before UI rendering; stale callbacks are ignored. |
 | `apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions, requestKey)` | Recipient, subject, options and stable request key; UI supplies empty body to request server-side generation. | Dispatch authorization; `PMO_Digest_Dispatches`; duplicate suppression and uncertain-outcome reconciliation. |
 | `apiGetPmoDigestDispatchLedger(activeProjectId, limit)` / `apiReconcilePmoDigestDispatch(requestKey, resolution, reason, evidenceReference)` | Project scope + bounded limit; reconciliation requires exact key, allowed resolution, reason and evidence. | Read: Project view; reconcile: Project edit/admin governance; durable ledger. |
 | `apiSaveDigestTriggerConfig(payload, activeProjectId)` | Config payload schedule/recipient/enabled fields; server normalizer validates. | Project digest administration; trigger config/status source. |
@@ -1351,3 +1351,10 @@ Exact tested head `ab07951b455b326e949cd0f9f2870bb878ef1fa5`: API Dispatcher 136
 The Digest Trigger Status contract now includes an explicit `activeProjectId` echo and the UI validates exact scope, trigger configuration, recipient redaction, counts, cleanup warning and recent dispatch history before rendering. The loader sequences requests and rejects stale Project context. Existing trigger UID and cleanup semantics remain governed by the earlier F14/F15 source findings.
 
 Exact tested head `928890dc9cb13cc80f2b0a6b3dfd88237f0a838b`: API Dispatcher 138/138; all six exact-head push/PR workflows successful. Source/mock CI only.
+
+
+## Tranche B2 source verification update — SI07-F80 (2026-12-21)
+
+The Unified PMO Digest preview contract now includes `activeProjectId`; the frontend checks the response against the selected Project and the exact server-normalized thresholds/lookahead values. It validates digest text and count integrity before display and sequences overlapping requests. Existing digest aggregation and source permissions are unchanged.
+
+Exact tested head `9f590ea7501f048d20625a38e8229d3d0daa3bcb`: API Dispatcher 140/140; all six exact-head push/PR workflows successful. Source/mock CI only.
