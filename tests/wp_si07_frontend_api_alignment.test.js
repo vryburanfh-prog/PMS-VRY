@@ -3087,3 +3087,58 @@ test('F95: uncertain Weekly Report mutation failure preserves switched workspace
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /workspace was not refreshed/i);
 });
+
+
+test('F96: Module, Activity and Task saves preserve switched Project after uncertain transport failure', () => {
+  const cases = [
+    { name: 'handleSaveMainWbs', api: 'apiSaveMainWbs', button: 'mwbs-submit', fields: ['mwbs-id','mwbs-name','mwbs-lead','mwbs-weight','mwbs-b-start','mwbs-b-end','mwbs-status','mwbs-remarks'] },
+    { name: 'handleSaveSubWbs', api: 'apiSaveSubWbs', button: 'swbs-submit', fields: ['swbs-id','swbs-parent','swbs-name','swbs-owner','swbs-weight','swbs-measurement-method','swbs-target-qty','swbs-actual-qty','swbs-uom','swbs-b-start','swbs-b-end','swbs-dep-type','swbs-lag','swbs-planned','swbs-status','swbs-actual-start','swbs-actual-finish','swbs-remarks','swbs-actual'] },
+    { name: 'handleSaveActivity', api: 'apiSaveActivity', button: 'act-submit', fields: ['act-id','act-main-wbs','act-sub-wbs','act-name','act-owner','act-weight','act-measurement-method','act-actual-qty','act-target-qty','act-uom','act-b-start','act-b-end','act-f-start','act-f-end','act-pred','act-dep-type','act-lag','act-status','act-critical'] }
+  ];
+  for (const item of cases) {
+    const state = { selectedProjectId: 'P1', wbsData: { activities: [] } };
+    const elements = Object.fromEntries(item.fields.map(id => [id, { value: id.endsWith('-id') ? item.name + '-ID' : '', checked: false }]));
+    elements[item.button] = { disabled: false, textContent: '' };
+    let failureHandler = null, requestArgs = null, loads = 0;
+    const alerts = [];
+    const rpc = { withSuccessHandler() { return this; }, withFailureHandler(fn) { failureHandler = fn; return this; } };
+    rpc[item.api] = (...args) => { requestArgs = args; };
+    const handler = loadFunction(html, item.name, {
+      APP_STATE: state, document: { getElementById: id => elements[id] || (elements[id] = { value: '', checked: false }) },
+      isArchivedFlag_: () => false, PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)),
+      loadProjectWbsSchedule: () => { loads++; }
+    });
+    handler({ preventDefault() {} });
+    if (item.api === 'apiSaveMainWbs' || item.api === 'apiSaveSubWbs') assert.equal(requestArgs[0].Project_ID, 'P1');
+    else assert.equal(requestArgs[0].Project_ID, 'P1');
+    state.selectedProjectId = 'P2';
+    failureHandler(new Error('Write outcome uncertain'));
+    assert.equal(loads, 0, item.name + ' must not refresh the switched Project');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /write outcome may be unknown/i);
+    assert.match(alerts[0], /Audit_Logs/i);
+    assert.match(alerts[0], /current WBS view was not refreshed/i);
+  }
+});
+
+test('F96: Module, Activity and Task saves reject a missing Project before dispatch', () => {
+  const cases = [
+    { name: 'handleSaveMainWbs', button: 'mwbs-submit' },
+    { name: 'handleSaveSubWbs', button: 'swbs-submit' },
+    { name: 'handleSaveActivity', button: 'act-submit' }
+  ];
+  for (const item of cases) {
+    let apiCalls = 0; const alerts = [];
+    const handler = loadFunction(html, item.name, {
+      APP_STATE: { selectedProjectId: '', wbsData: { activities: [] } },
+      document: { getElementById: () => ({ disabled: false, value: '', checked: false, textContent: '' }) },
+      isArchivedFlag_: () => false,
+      PMS_SERVER_RUN: { withSuccessHandler() { return this; }, withFailureHandler() { return this; }, apiSaveMainWbs() { apiCalls++; }, apiSaveSubWbs() { apiCalls++; }, apiSaveActivity() { apiCalls++; } },
+      alert: m => alerts.push(String(m))
+    });
+    handler({ preventDefault() {} });
+    assert.equal(apiCalls, 0, item.name + ' must not send a write without a Project');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /Select a Project/i);
+  }
+});
