@@ -108,7 +108,10 @@ test('Unified digest builder clamps preview options and returns the effective va
 test('F06: digest UI accepts only a typed SENT response with a dispatch identity', () => {
   assert.match(html, /res\.success !== true/);
   assert.match(html, /res\.status === 'SENT' \|\| res\.status === 'ALREADY_SENT'/);
-  assert.match(html, /typeof res\.dispatchId !== 'string' \|\| !res\.dispatchId\.trim\(\)/);
+  assert.match(html, /isConfirmedPmoDigestDispatchResponse_\(res, requestKey, requestedProjectId\)/);
+  assert.match(html, /typeof res\.dispatchId !== 'string' \|\| !\/\^DIG-\[0-9a-f-\]\{36\}\$\/i\.test\(res\.dispatchId\)/);
+  assert.match(html, /res\.requestKey !== String\(requestedRequestKey \|\| ''\)/);
+  assert.match(html, /res\.projectId !== projectId/);
   assert.match(html, /Dispatch ID: ' \+ res\.dispatchId/);
   assert.match(html, /verification before retrying/);
   assert.match(html, /RECONCILED_NOT_SENT/);
@@ -123,7 +126,8 @@ test('F07: digest preview is read-only and the same bounded options are passed t
   assert.match(html, /data-max-alloc-pct=/);
   assert.match(html, /data-budget-warn-pct=/);
   assert.match(html, /data-lookahead-days=/);
-  assert.match(html, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', APP_STATE\.selectedProjectId \|\| '', digestOptions, requestKey\)/);
+  assert.match(html, /requestedProjectId = String\(APP_STATE\.selectedProjectId \|\| ''\)\.trim\(\)/);
+  assert.match(html, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', requestedProjectId, digestOptions, requestKey\)/);
   assert.match(code, /apiBuildUnifiedPmoDigest\(pid, options\)/);
 });
 
