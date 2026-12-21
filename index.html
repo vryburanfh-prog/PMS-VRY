@@ -8810,8 +8810,25 @@ ${!displayedAlertCount
       `;
     }
 
+    function isConfirmedDigestTriggerSaveResponse_(res, requestedProjectId, activeProjectId, requestedPayload) {
+      if (!requestedPayload || typeof requestedPayload !== 'object' ||
+          !isConfirmedDigestTriggerStatusResponse_(res, requestedProjectId, activeProjectId) ||
+          res.isAdmin !== true) return false;
+      const expectedFrequency = requestedPayload.frequency === 'DAILY' ? 'DAILY' : 'WEEKLY';
+      const expectedHour = requestedPayload.hourOfDay === undefined || requestedPayload.hourOfDay === null ||
+        requestedPayload.hourOfDay === '' ? 8 : Number(requestedPayload.hourOfDay);
+      const expectedProject = String(requestedPayload.projectId || '').trim();
+      const expectedRecipients = String(requestedPayload.recipients || '').trim();
+      return res.config.enabled === Boolean(requestedPayload.enabled) &&
+        res.config.frequency === expectedFrequency && res.config.hourOfDay === expectedHour &&
+        res.config.projectId === expectedProject && res.config.recipients === expectedRecipients &&
+        res.activeTriggerCount === (Boolean(requestedPayload.enabled) ? 1 : 0) &&
+        (res.staleTriggerCount === 0 || !!res.cleanupWarning);
+    }
+
     function saveDigestScheduleConfig_() {
       const btn = document.getElementById('btn-save-digest-trig');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const payload = {
         enabled: Boolean(document.getElementById('sched-trig-enabled')?.checked),
         frequency: document.getElementById('sched-trig-freq')?.value || 'WEEKLY',
@@ -8824,15 +8841,24 @@ ${!displayedAlertCount
         btn.disabled = true;
         btn.textContent = 'Saving...';
       }
+      APP_STATE.digestTriggerSaveSequence = (Number(APP_STATE.digestTriggerSaveSequence) || 0) + 1;
+      const requestSequence = APP_STATE.digestTriggerSaveSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
+          if (APP_STATE.digestTriggerSaveSequence !== requestSequence) return;
           if (btn) {
             btn.disabled = false;
             btn.textContent = 'Save Schedule & Trigger';
           }
-          if (!res || res.success !== true || !res.config || !Number.isFinite(Number(res.activeTriggerCount))) {
-            alert((res && res.error) || 'The server did not confirm the digest schedule configuration. Reload the schedule settings before retrying.');
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            alert('The digest trigger configuration response belongs to the previous Project context. Reopen schedule settings and verify the saved configuration before any further changes.');
+            return;
+          }
+          if (!isConfirmedDigestTriggerSaveResponse_(res, requestedProjectId, activeProjectId, payload)) {
+            alert('The schedule save outcome is not fully verified against the requested configuration. Reload the schedule settings and reconcile trigger status before retrying.');
+            openDigestScheduleModal();
             return;
           }
           renderDigestScheduleContent_(res);
@@ -8840,13 +8866,18 @@ ${!displayedAlertCount
           else alert('Digest schedule updated.');
         })
         .withFailureHandler(err => {
+          if (APP_STATE.digestTriggerSaveSequence !== requestSequence) return;
           if (btn) {
             btn.disabled = false;
             btn.textContent = 'Save Schedule & Trigger';
           }
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            alert('The Project context changed while the digest trigger save was in progress. Inspect schedule settings and trigger status before retrying.');
+            return;
+          }
           alert('Failed to save schedule: ' + (err && err.message ? err.message : err));
         })
-        .apiSaveDigestTriggerConfig(payload, APP_STATE.selectedProjectId || '');
+        .apiSaveDigestTriggerConfig(payload, requestedProjectId);
     }
 
     // ========================================================================
