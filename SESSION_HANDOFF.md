@@ -3146,3 +3146,8 @@ Cutover Readiness now validates the complete System Readiness response and the t
 ## WP-SI07-F75 completion — 2026-12-21
 
 Project Controls Registry now rejects malformed, wrong-module or wrong-Project responses before setting registry state. Overlapping module loads and stale Project callbacks cannot overwrite the active registry view. Exact tested head `b04ecf93c1aa693e616fd397167359ca96a316e1`: API Dispatcher 130/130, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F76 completion — 2026-12-21
+
+Procurement/Financial read responses are validated before module state is replaced; malformed summaries, schema diagnostics or permission flags no longer become silent defaults. Request sequencing protects the current Project view. Exact tested head `ac239952c7aff16360f0a4f518d3600d1a5bf5b9`: API Dispatcher 132/132, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining API response/mutation contracts, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
