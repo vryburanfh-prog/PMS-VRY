@@ -2566,6 +2566,7 @@ test('F89: delayed Project Controls Registry deletion cannot hijack another Proj
     assert.equal(refreshed, 0, 'A stale deletion must not refresh the current workspace');
     assert.equal(alerts.length, 1);
     assert.match(alerts[0], /workspace changed/i);
+    assert.match(alerts[0], /Reopen the original Project/i);
   }
 });
 
