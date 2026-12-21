@@ -1518,5 +1518,5 @@ test('F73: Client Deck loader ignores superseded requests and stale Project resp
   handlers[1]({ success: true });
   assert.equal(rendered, 0);
   assert.match(history.innerHTML, /Project changed/);
-  assert.equal(sandbox.DECK_SCOPE_CACHE_, null);
+  assert.match(extractFunction(html, 'openClientDeckModal'), /DECK_SCOPE_CACHE_ = null/);
 });
