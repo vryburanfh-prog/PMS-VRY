@@ -938,6 +938,18 @@ function auditProjectCreatePartialFailure_(ctx, projectId, stage, projectRecord,
 
 
 function apiCreateProject(payload) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiCreateProjectLocked_(payload);
+  });
+}
+
+
+/**
+ * Creates a Project, its initiating-user assignment and the primary audit event
+ * under the shared script mutation lock. The lock serializes ID generation and
+ * the related multi-record write/reconciliation sequence with other mutations.
+ */
+function apiCreateProjectLocked_(payload) {
   const ctx = assertPermission_('Projects', 'create', null);
   payload = payload || {};
   assertNoProjectProgressOverrides_(payload, 'Project creation');
