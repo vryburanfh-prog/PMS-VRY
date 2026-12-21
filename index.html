@@ -1296,9 +1296,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const activeId = String(activeProjectId || '').trim();
       const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
       const isArray = value => Array.isArray(value);
-      const isCountSummary = value => isRecord(value) &&
+      const isDeliverableSummary = value => isRecord(value) &&
         Number.isFinite(value.total) && Number.isFinite(value.pending) &&
         isRecord(value.statuses);
+      const isOpenStatusSummary = value => isRecord(value) &&
+        Number.isFinite(value.open) && isRecord(value.statuses);
       return !!requestedId && requestedId === activeId &&
         !!res && res.success === true &&
         isRecord(res.project) &&
@@ -1306,11 +1308,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         isArray(res.mainWbs) && isArray(res.subWbs) && isArray(res.activities) &&
         Number.isFinite(res.orphanTaskCount) && res.orphanTaskCount >= 0 &&
         isArray(res.orphanTaskIds) && isArray(res.orphanTasks) &&
-        isCountSummary(res.deliverables) &&
+        isDeliverableSummary(res.deliverables) &&
         isRecord(res.milestoneSummary) &&
         ['total', 'achieved', 'delayed', 'ongoing'].every(key =>
           Number.isFinite(res.milestoneSummary[key])) &&
-        isCountSummary(res.risks) && isCountSummary(res.issues) &&
+        isOpenStatusSummary(res.risks) && isOpenStatusSummary(res.issues) &&
         isArray(res.deliverableRecords) && isArray(res.riskRecords) &&
         isArray(res.issueRecords) && typeof res.currentReportingWeek === 'string' &&
         isArray(res.weeklyNarratives);
