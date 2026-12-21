@@ -9938,9 +9938,6 @@ function canManageProject_() {
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          const returnedUser = res && res.user;
-          const returnedActive = returnedUser && String(returnedUser.Is_Active).trim().toLowerCase();
-          const expectedActive = setActive ? 'true' : 'false';
           if (!isConfirmedUserStatusResponse_(res, userId, setActive)) {
             alert(userAdminMutationFailureMessage_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId, res, null));
             reloadAdminUsersList_();
