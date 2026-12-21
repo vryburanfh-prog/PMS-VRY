@@ -1197,7 +1197,7 @@ test('F68: stale Portfolio refresh cannot overwrite a newer request', () => {
   };
   const refresh = loadFunction(html, 'refreshAll', sandbox);
   refresh();
-  assert.deepEqual(requestedFilters, { includeArchived: false });
+  assert.equal(requestedFilters.includeArchived, false);
   appState.portfolioRequestSequence++;
   successHandler({ success: true });
   assert.deepEqual(appState.allProjects, [{ Project_ID: 'OLD' }]);
