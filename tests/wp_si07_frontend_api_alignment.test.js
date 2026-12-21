@@ -2528,3 +2528,75 @@ test('F88: WBS archive/restore refuses to dispatch without a selected Project', 
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /Select a Project/i);
 });
+
+
+test('F89: delayed Project Controls Registry deletion cannot hijack another Project or registry module', () => {
+  for (const switchTarget of [
+    { projectId: 'P2', registryKey: 'Risks' },
+    { projectId: 'P1', registryKey: 'Issues' }
+  ]) {
+    const state = { selectedProjectId: 'P1', registryState: { key: 'Decisions' } };
+    let successHandler = null;
+    let requestArgs = null;
+    let opened = 0;
+    let refreshed = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiDeleteProjectControlRecord(...args) { requestArgs = args; }
+    };
+    const handler = loadFunction(html, 'deleteControlsRegistryRecord', {
+      APP_STATE: state,
+      confirm: () => true,
+      PMS_SERVER_RUN: rpc,
+      alert: message => alerts.push(String(message)),
+      openControlsRegistryModule: () => { opened++; },
+      refreshAll: () => { refreshed++; }
+    });
+    handler('DEC-1');
+    assert.deepEqual(Array.from(requestArgs), ['P1', 'Decisions', 'DEC-1']);
+    state.selectedProjectId = switchTarget.projectId;
+    state.registryState = { key: switchTarget.registryKey };
+    successHandler({
+      success: true, status: 'DELETED', recordId: 'DEC-1',
+      projectId: 'P1', entityType: 'Decisions'
+    });
+    assert.equal(opened, 0, 'A stale deletion must not open the original module over the current workspace');
+    assert.equal(refreshed, 0, 'A stale deletion must not refresh the current workspace');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /workspace changed/i);
+  }
+});
+
+test('F89: uncertain registry deletion failure does not refresh a changed workspace', () => {
+  const state = { selectedProjectId: 'P1', registryState: { key: 'Decisions' } };
+  let failureHandler = null;
+  let requestArgs = null;
+  let opened = 0;
+  let refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler() { return this; },
+    withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiDeleteProjectControlRecord(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'deleteControlsRegistryRecord', {
+    APP_STATE: state,
+    confirm: () => true,
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    openControlsRegistryModule: () => { opened++; },
+    refreshAll: () => { refreshed++; }
+  });
+  handler('DEC-1');
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'Decisions', 'DEC-1']);
+  state.selectedProjectId = 'P2';
+  state.registryState = { key: 'Risks' };
+  failureHandler(new Error('Audit write uncertain'));
+  assert.equal(opened, 0);
+  assert.equal(refreshed, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /workspace has changed/i);
+});
