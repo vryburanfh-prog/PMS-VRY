@@ -3513,3 +3513,77 @@ test('F104: delayed User edit-load response cannot replace the most recently req
   assert.equal(elements['edit-user-email'].value, 'b@example.invalid');
   assert.equal(opened, 1);
 });
+
+
+test('F105: out-of-order session refresh responses cannot replace the newest authenticated context', () => {
+  const callbacks = [];
+  const store = { pmo_auth_token: 'session-A', pmo_explicit_signout: '0' };
+  const elements = {
+    'error-box': { classList: { remove() {} } },
+    'error-text': { textContent: '' },
+    'admin-users-card': { classList: { toggle() {} }, style: {} },
+    'user-badge': { innerHTML: '' }
+  };
+  const rpc = {
+    withSuccessHandler(fn) { this.success = fn; return this; },
+    withFailureHandler(fn) { this.failure = fn; return this; },
+    apiGetSessionContext() { callbacks.push({ success: this.success, failure: this.failure }); }
+  };
+  const state = { ctx: { role: 'Initial', assignedProjectIds: [] } };
+  let applied = 0, refreshed = 0;
+  const handler = loadFunction(html, 'refreshSessionContext_', {
+    document: { visibilityState: 'visible', getElementById: id => elements[id] },
+    sessionStorage: { getItem: key => store[key] || null },
+    PMS_SERVER_RUN: rpc,
+    APP_STATE: state,
+    applyRoleNavigation_: () => { applied++; },
+    escapeHtmlSafe_: value => String(value),
+    refreshAll: () => { refreshed++; }
+  });
+  handler();
+  handler();
+  callbacks[1].success({ success: true, context: { role: 'Newest', user: { fullName: 'Newest User' }, isAdmin: false, assignedProjectIds: [] } });
+  callbacks[0].success({ success: true, context: { role: 'Stale', user: { fullName: 'Stale User' }, isAdmin: true, assignedProjectIds: ['OLD'] } });
+  assert.equal(state.ctx.role, 'Newest');
+  assert.match(elements['user-badge'].innerHTML, /Newest User/);
+  assert.equal(applied, 1);
+  assert.equal(refreshed, 0);
+});
+
+test('F105: pending session refresh cannot repopulate context after explicit sign-out', () => {
+  let success = null;
+  const store = { pmo_auth_token: 'session-A', pmo_explicit_signout: '0' };
+  const rpc = {
+    withSuccessHandler(fn) { success = fn; return this; },
+    withFailureHandler() { return this; },
+    apiGetSessionContext() {}
+  };
+  const state = { ctx: null };
+  let applied = 0;
+  const handler = loadFunction(html, 'refreshSessionContext_', {
+    document: { visibilityState: 'visible', getElementById: () => ({ classList: { remove() {} }, style: {}, set innerHTML(value) {} }) },
+    sessionStorage: { getItem: key => store[key] || null },
+    PMS_SERVER_RUN: rpc,
+    APP_STATE: state,
+    applyRoleNavigation_: () => { applied++; },
+    escapeHtmlSafe_: value => String(value),
+    refreshAll: () => {}
+  });
+  handler();
+  store.pmo_auth_token = '';
+  store.pmo_explicit_signout = '1';
+  success({ success: true, context: { role: 'Administrator', user: { fullName: 'Signed Out User' }, isAdmin: true, assignedProjectIds: [] } });
+  assert.equal(state.ctx, null);
+  assert.equal(applied, 0);
+});
+
+test('F105: logout and fresh bootstrap invalidate pending session refresh callbacks', () => {
+  const logout = functionSegment(html, 'logoutPmo_');
+  const bootstrap = functionSegment(html, 'initApp');
+  assert.match(logout, /refreshSessionContext_\._requestSequence = \(refreshSessionContext_\._requestSequence \|\| 0\) \+ 1/);
+  assert.match(bootstrap, /refreshSessionContext_\._requestSequence = \(refreshSessionContext_\._requestSequence \|\| 0\) \+ 1/);
+  const refresh = functionSegment(html, 'refreshSessionContext_');
+  assert.match(refresh, /pmo_explicit_signout/);
+  assert.match(refresh, /requestedAuthToken/);
+  assert.match(refresh, /isCurrentRequest/);
+});
