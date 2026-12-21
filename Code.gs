@@ -820,6 +820,15 @@ function apiGetPortfolioData(filters) {
  * enforces the stricter Project_Register page policy on the server.
  */
 
+// Remove the database adapter's private physical row locator before records cross an API boundary.
+function stripInternalSheetRowIndex_(record) {
+  if (!record || typeof record !== 'object') return record;
+  const copy = Object.assign({}, record);
+  delete copy._rowIndex;
+  return copy;
+}
+
+
 function apiGetProjectRegisterData(filters) {
   const ctx = assertPageAccess_('Project_Register');
   const options = filters || {};
@@ -861,7 +870,7 @@ function apiGetProjectRegisterData(filters) {
         Progress_Unavailable_Reason: String(progressError && progressError.message || progressError)
       });
     }
-  });
+  }).map(stripInternalSheetRowIndex_);
   return { success: true, projects: projects, includeArchived: includeArchived };
 }
 
@@ -3253,28 +3262,37 @@ function apiGetGanttAndBaselines(projectId) {
     .filter(r => String(r.Project_ID).trim() === pid)
     .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0));
 
+  const responseProject = stripInternalSheetRowIndex_(Object.assign({}, project, {
+    Progress_Method: progressMethod, Rollup_Weight_Basis: rollupBasis,
+    Overall_Planned_Progress: progressSummary.available ? progressSummary.overallPlanned : null,
+    Overall_Actual_Progress: progressSummary.available ? progressSummary.overallActual : null,
+    Progress_Data_Quality: progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
+    Progress_Unavailable_Reason: progressSummary.available ? '' : String(progressSummary.reason || 'PROJECT_PROGRESS_UNAVAILABLE')
+  }));
+  const responseMainWbs = effectiveMainWbs.map(stripInternalSheetRowIndex_);
+  const responseSubWbs = effectiveSubWbs.map(stripInternalSheetRowIndex_);
+  const responseActivities = effectiveActivities.map(stripInternalSheetRowIndex_);
+  const responseDependencies = dependencies.map(stripInternalSheetRowIndex_);
+  const responseBaselines = baselines.map(stripInternalSheetRowIndex_);
+
   return {
     success: true,
-    project: Object.assign({}, project, { Progress_Method: progressMethod, Rollup_Weight_Basis: rollupBasis,
-      Overall_Planned_Progress: progressSummary.available ? progressSummary.overallPlanned : null,
-      Overall_Actual_Progress: progressSummary.available ? progressSummary.overallActual : null,
-      Progress_Data_Quality: progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE',
-      Progress_Unavailable_Reason: progressSummary.available ? '' : String(progressSummary.reason || 'PROJECT_PROGRESS_UNAVAILABLE') }),
-    mainWbs: effectiveMainWbs,
-    subWbs: effectiveSubWbs,
-    activities: effectiveActivities,
+    project: responseProject,
+    mainWbs: responseMainWbs,
+    subWbs: responseSubWbs,
+    activities: responseActivities,
     progressIntegrity: progressIntegrity,
     orphanTaskCount: orphanTasks.length,
     orphanTaskIds: progressProjection.orphanTaskIds,
     orphanTasks: orphanTasks,
-    dependencies: dependencies,
+    dependencies: responseDependencies,
     dependencyIntegrity: {
       issueCount: dependencyProjection.issueCount,
       conflictCount: dependencyProjection.conflictCount,
       diagnostics: dependencyProjection.diagnostics,
       readOnly: true
     },
-    baselines: baselines,
+    baselines: responseBaselines,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
     canEditLeafActivity: Boolean(isPrivilegedProjectRole_(ctx.role) &&
       ctx.permissions['WBS_Structure'] && ctx.permissions['WBS_Structure'].edit),
