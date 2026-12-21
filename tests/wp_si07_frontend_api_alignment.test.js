@@ -131,7 +131,7 @@ test('F09: Project Controls and Team Workload deletes require typed identity-bou
   assert.match(workloadDelete, /projectId:\s*pid/);
   assert.match(html, /res\.status !== 'DELETED'/);
   assert.match(html, /String\(res\.recordId \|\| ''\) !== String\(recordId\)/);
-  assert.match(html, /String\(res\.entityType \|\| ''\) !== String\(st\.key\)/);
+  assert.match(html, /String\(res\.entityType \|\| ''\) !== requestedRegistryKey/);
   assert.match(html, /String\(res\.recordId \|\| ''\) !== String\(assignmentId\)/);
   assert.match(html, /String\(res\.entityType \|\| ''\) !== 'Team_Workload'/);
 });
@@ -2598,5 +2598,5 @@ test('F89: uncertain registry deletion failure does not refresh a changed worksp
   assert.equal(refreshed, 0);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /outcome may be unknown/i);
-  assert.match(alerts[0], /workspace has changed/i);
+  assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
 });
