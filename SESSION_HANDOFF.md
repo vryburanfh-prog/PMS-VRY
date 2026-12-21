@@ -3166,3 +3166,8 @@ Team Workload now validates the complete Project-bound assignment/rollup respons
 ## WP-SI07-F79 completion — 2026-12-21
 
 Digest Trigger Status is now explicitly bound to the active Project/portfolio context and validated before rendering. Non-admin recipient redaction is enforced at the UI contract boundary; trigger counts, schedule fields and dispatch history are type-checked. Stale/overlapping responses are ignored. Exact tested head `928890dc9cb13cc80f2b0a6b3dfd88237f0a838b`: API Dispatcher 138/138, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining digest/mutation outcomes, exact schema-v7 mapping and WP-SI07 source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F80 completion — 2026-12-21
+
+Unified PMO Digest preview is now explicitly bound to active Project context and the normalized request options. The UI validates non-empty digest text, count fields and high-alert consistency before rendering; stale callbacks cannot replace a newer or different-Project preview. Exact tested head `9f590ea7501f048d20625a38e8229d3d0daa3bcb`: API Dispatcher 140/140, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining dispatch/ledger mutation contracts, exact schema-v7 mapping and WP-SI07 source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
