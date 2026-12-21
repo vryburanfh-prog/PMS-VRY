@@ -1291,15 +1291,50 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
   }
 }
 
+    function isConfirmedProjectOverviewResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isArray = value => Array.isArray(value);
+      const isCountSummary = value => isRecord(value) &&
+        Number.isFinite(value.total) && Number.isFinite(value.pending) &&
+        isRecord(value.statuses);
+      return !!requestedId && requestedId === activeId &&
+        !!res && res.success === true &&
+        isRecord(res.project) &&
+        String(res.project.Project_ID || '').trim() === requestedId &&
+        isArray(res.mainWbs) && isArray(res.subWbs) && isArray(res.activities) &&
+        Number.isFinite(res.orphanTaskCount) && res.orphanTaskCount >= 0 &&
+        isArray(res.orphanTaskIds) && isArray(res.orphanTasks) &&
+        isCountSummary(res.deliverables) &&
+        isRecord(res.milestoneSummary) &&
+        ['total', 'achieved', 'delayed', 'ongoing'].every(key =>
+          Number.isFinite(res.milestoneSummary[key])) &&
+        isCountSummary(res.risks) && isCountSummary(res.issues) &&
+        isArray(res.deliverableRecords) && isArray(res.riskRecords) &&
+        isArray(res.issueRecords) && typeof res.currentReportingWeek === 'string' &&
+        isArray(res.weeklyNarratives);
+    }
+
     function loadProjectOverview_(silent) {
       const body = document.getElementById('ws-tab-content');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (!requestedProjectId) {
+        if (body) body.textContent = 'Select a Project to load its overview.';
+        return;
+      }
       if (!silent) body.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Loading project dashboard...</div>';
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!res || !res.success) { body.textContent = 'Unable to load project overview.'; return; }
+        if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+        if (!isConfirmedProjectOverviewResponse_(res, requestedProjectId, APP_STATE.selectedProjectId)) {
+          body.textContent = 'Project overview response is incomplete or does not match the selected Project. Refresh the overview before relying on these figures.';
+          return;
+        }
         renderProjectOverview_(res);
       }).withFailureHandler(err => {
-        body.innerHTML = `<div class="p-4 text-rose-700 bg-rose-50 rounded">${escapeHtmlSafe_(err.message)}</div>`;
-      }).apiGetProjectOverviewData(APP_STATE.selectedProjectId);
+        if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+        body.innerHTML = `<div class="p-4 text-rose-700 bg-rose-50 rounded">${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
+      }).apiGetProjectOverviewData(requestedProjectId);
     }
 
     function renderProjectOverview_(data) {
