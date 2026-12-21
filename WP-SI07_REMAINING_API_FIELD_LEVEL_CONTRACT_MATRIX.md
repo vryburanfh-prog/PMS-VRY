@@ -1176,3 +1176,20 @@ Supplementing the schema ownership inventory in the main WP-SI07 audit: all 30 s
 `tests/database_schema.test.js` was expanded to compare the two previously omitted arrays, `PHASE18_LINK_HEADERS_` and `PMO_DIGEST_LEDGER_HEADERS_`, against `Escalation_Project_Links` and `PMO_Digest_Dispatches` in the central manifest. Test commit: `dd29905b348410b5c08c5a71638a9ccc52fd33c9`. The stale workflow comment describing a 28-tab manifest was corrected to 30 tabs / 462 ordered headers in `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`.
 
 The dedicated Database Schema workflow result for these exact commits was not observed. Do not mark the newly added two-array assertions CI-verified until that workflow runs successfully. This does not invalidate the source comparison or the existing 30-tab / 462-header schema test assertion; it records the verification gap precisely. No manifest, DB_CONFIG, workbook, live sheet, or schema data was changed.
+## 63. B50 — Role Access Admin read-envelope and nested collection validation — CLOSED
+
+`apiGetRoleAccessAdminData(projectId)` returns the typed read envelope `success`, `isAdmin`, `currentUser`, `currentRole`, `rolePermissions[]`, and `userAssignments[]`. The current UI consumes all six properties: it branches on `isAdmin`, renders session/role identity, and iterates both arrays to build the administrator tables. Non-administrator responses are expected to carry empty arrays, not omit the collections.
+
+The loader previously returned silently when `res` was absent or `res.success` was falsy, leaving the modal in its loading state. It also accepted truthy non-boolean success and did not validate nested collection shapes before rendering. Added `isConfirmedRoleAccessAdminResponse_` to require `success === true`, boolean `isAdmin`, string `currentUser`/`currentRole`, and array `rolePermissions`/`userAssignments`. Invalid envelopes now show an explicit incomplete-response warning rather than leaving the spinner or passing malformed collections to the renderer. Transport failures retain their existing error path.
+
+No backend response, permission, role policy, schema, user data or feature change. Added eight focused F59 cases covering valid admin/non-admin envelopes, string success, non-boolean admin flag, malformed arrays, missing identity and null response.
+
+Exact source/test head `62f932724c8442e2ba298187208ce63fa4affb9f` (UI source commit `416d5ffd6b6718974bdc5a1fe45c9a5cc9bc4c98`). Exact-head CI:
+- API Dispatcher Contract: **101/101 passed** (run 50709331425; F59 included).
+- Progress Log Lifecycle push: **22/22 passed** (50709331327).
+- Weekly Report Mutation Recovery: **11/11 passed** (50709337452).
+- Project Controls Registry Mutation Recovery: **9/9 passed** (50709337511).
+- Weekly Report Contract: **21/21 passed** (50709337488).
+- Associated Progress Log Lifecycle PR workflow: **22/22 passed** (50709337513).
+
+All six exact-head workflows succeeded. F59 is CLOSED at source level only; no live Apps Script/browser/Sheets/identity validation is implied.
