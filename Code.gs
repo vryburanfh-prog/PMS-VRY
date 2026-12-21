@@ -5370,6 +5370,7 @@ function apiVoidWeeklyReportLocked_(projectId, reportId, reason) {
 
 function apiGetProjectReferenceNames(projectId) {
   const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
   assertProjectAssignment_(ctx, pid);
@@ -5380,6 +5381,8 @@ function apiGetProjectReferenceNames(projectId) {
   const employees = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid);
   const projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS).filter(r => String(r.Project_ID) === pid);
   return {
+    success: true,
+    projectId: pid,
     project: Object.fromEntries(projects.map(r => [String(r.Project_ID), String(r.Project_Name || r.Project_ID)])),
     mainWbs: Object.fromEntries(main.map(r => [String(r.Main_WBS_ID), String(r.Module_Name || r.Main_WBS_ID)])),
     subWbs: Object.fromEntries(sub.map(r => [String(r.Sub_WBS_ID), String(r.Task_Name || r.Sub_WBS_ID)])),
