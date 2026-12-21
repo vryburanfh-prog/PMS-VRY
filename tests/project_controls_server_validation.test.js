@@ -219,7 +219,11 @@ test('Project Controls registry UI refreshes and warns on uncertain and transpor
   const del = ui.slice(ui.indexOf('function deleteControlsRegistryRecord'), ui.indexOf('// PHASE 8: DAILY PROGRESS LOGS'));
   assert.match(save, /partialFailure === true && res\.outcome === 'uncertain'/);
   assert.match(save, /inspect .*Audit_Logs before retrying/i);
-  assert.match(save, /openControlsRegistryModule\(st\.key\);\s*refreshAll\(\);/);
+  assert.match(save, /requestedProjectId/);
+  assert.match(save, /requestedRegistryKey/);
+  assert.match(save, /isCurrentContext\(\)/);
+  assert.match(save, /openControlsRegistryModule\(requestedRegistryKey\);\s*refreshAll\(\);/);
+  assert.match(save, /if \(!changed\) \{ openControlsRegistryModule\(requestedRegistryKey\); refreshAll\(\); \}/);
   assert.match(del, /partialFailure === true && res\.outcome === 'uncertain'/);
   assert.match(del, /inspect .*Audit_Logs before retrying/i);
   assert.match(del, /requestedProjectId/);
