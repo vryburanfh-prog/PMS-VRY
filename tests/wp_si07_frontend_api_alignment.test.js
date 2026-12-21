@@ -634,3 +634,12 @@ test('F56: Add User confirmation requires matching normalized email and stable U
   assert.equal(confirm({ success: false, user: { User_ID: 'USR-001', Email: 'person@example.com' } }, 'person@example.com'), false);
   assert.equal(confirm({ success: true, user: null }, 'person@example.com'), false);
 });
+test('F57: Edit User confirmation requires matching User_ID and normalized email', () => {
+  const confirm = loadFunction(html, 'isConfirmedUpdatedUserResponse_');
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Email: ' Person@Example.com ' } }, 'USR-001', 'person@example.com'), true);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-002', Email: 'person@example.com' } }, 'USR-001', 'person@example.com'), false);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Email: 'other@example.com' } }, 'USR-001', 'person@example.com'), false);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Email: '' } }, 'USR-001', ''), true);
+  assert.equal(confirm({ success: false, user: { User_ID: 'USR-001', Email: 'person@example.com' } }, 'USR-001', 'person@example.com'), false);
+  assert.equal(confirm({ success: true, user: null }, 'USR-001', 'person@example.com'), false);
+});
