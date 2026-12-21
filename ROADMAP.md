@@ -2244,3 +2244,8 @@ F71 closes the Cross-Module Work read contract: exact Project/lookahead scope, t
 ## 2026-12-21 — WP-SI07 F72 Project Module Report response contract
 
 F72 hardens the module-report export consumer before printing: it verifies explicit success, requested Project/module identity, typed metadata and records, and the Project Progress nullable/quality contract. Non-Progress modules require a null currentProgress field. Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher 124/124 and all six exact-head workflows succeeded. Source/mock CI only; generated report rendering remains part of final live acceptance.
+
+
+## 2026-12-21 — WP-SI07 F73 Client Presentation scope-options contract
+
+F73 adds an explicit `projectId` echo to the existing presentation scope-options response and validates the returned Project, unique Module/Activity option identities, progress/null availability, counts and published-deck fields before caching. The Client Deck loader sequences requests and rejects late results after Project changes. A first test run failed only because an isolated VM test asserted a top-level cache binding through the sandbox object; the assertion was corrected without changing application source. Final exact tested head `3fa0f6973aca82141e9fcecfecef2a2c1b1e475e`: API Dispatcher 126/126 and all six corrected exact-head workflows succeeded. Source/mock CI only; live Client Deck rendering remains pending.
