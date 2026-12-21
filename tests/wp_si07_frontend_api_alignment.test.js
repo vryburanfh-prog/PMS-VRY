@@ -720,3 +720,84 @@ test('F60: bootstrap User Admin rows expose the same active password-login capab
     assert.equal(Object.prototype.hasOwnProperty.call(user, 'Auth_Credentials'), false);
   }
 });
+
+test('F61: Project Employee Directory requires an identity-bound typed response', () => {
+  const validate = loadFunction(html, 'isConfirmedProjectEmployeeDirectoryResponse_');
+  assert.equal(validate({
+    success: true,
+    employees: [{ name: 'A. Engineer', employeeId: 'EMP-1', position: 'Engineer' }]
+  }, 'P1', 'P1'), true);
+  assert.equal(validate({ success: true, employees: [] }, 'P1', 'P1'), true);
+  assert.equal(validate({ success: false, employees: [] }, 'P1', 'P1'), false);
+  assert.equal(validate({ success: 'true', employees: [] }, 'P1', 'P1'), false);
+  assert.equal(validate({ success: true }, 'P1', 'P1'), false);
+  assert.equal(validate({
+    success: true,
+    employees: [{ name: '', employeeId: 'EMP-1', position: 'Engineer' }]
+  }, 'P1', 'P1'), false);
+  assert.equal(validate({
+    success: true,
+    employees: [{ name: 'A. Engineer', employeeId: null, position: 'Engineer' }]
+  }, 'P1', 'P1'), false);
+  assert.equal(validate({ success: true, employees: [] }, 'P1', 'P2'), false);
+  assert.equal(validate({ success: true, employees: [] }, 'P2', 'P2'), false);
+});
+
+test('F61: late employee-directory responses cannot overwrite another Project workspace', () => {
+  let successHandler = null;
+  let requestedProjectId = '';
+  const list = { innerHTML: 'previous-project-options' };
+  const appState = { selectedProjectId: 'P1' };
+  const sandbox = {
+    APP_STATE: appState,
+    RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR: '',
+    applyResponsibleEmployeeDatalist_: () => {},
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetProjectEmployeeDirectory(pid) { requestedProjectId = pid; return this; }
+    },
+    document: {
+      getElementById: () => list,
+      createElement: () => { throw new Error('Stale response must not create a datalist'); },
+      body: { appendChild: () => { throw new Error('Stale response must not append a datalist'); } }
+    },
+    console: { warn: () => {} }
+  };
+  const load = loadFunction(html, 'loadResponsibleEmployeeOptions_', sandbox);
+  load({});
+  assert.equal(requestedProjectId, 'P1');
+  appState.selectedProjectId = 'P2';
+  successHandler({
+    success: true,
+    employees: [{ name: 'Old Project Employee', employeeId: 'EMP-OLD', position: 'Engineer' }]
+  });
+  assert.equal(list.innerHTML, 'previous-project-options');
+  assert.equal(sandbox.RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR, 'P1');
+});
+
+test('F61: malformed employee-directory envelope clears stale suggestions and permits retry', () => {
+  let successHandler = null;
+  const list = { innerHTML: 'stale-options' };
+  const sandbox = {
+    APP_STATE: { selectedProjectId: 'P1' },
+    RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR: '',
+    applyResponsibleEmployeeDatalist_: () => {},
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetProjectEmployeeDirectory() { return this; }
+    },
+    document: {
+      getElementById: () => list,
+      createElement: () => ({ id: '', innerHTML: '' }),
+      body: { appendChild: () => {} }
+    },
+    console: { warn: () => {} }
+  };
+  const load = loadFunction(html, 'loadResponsibleEmployeeOptions_', sandbox);
+  load({});
+  successHandler({ success: false, employees: [] });
+  assert.equal(list.innerHTML, '');
+  assert.equal(sandbox.RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR, '');
+});
