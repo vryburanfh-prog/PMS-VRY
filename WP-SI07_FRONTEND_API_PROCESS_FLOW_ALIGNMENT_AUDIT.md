@@ -1908,3 +1908,18 @@ Exact source/test head: `d413947711d4d0b55665dc5b6f997aa1b653d227`.
 - Associated PR workflows: Progress Log Lifecycle **22/22** (50711869448), Weekly Report Mutation Recovery **11/11** (50711869428), Weekly Report Contract **21/21** (50711870349), Project Controls Registry Recovery **9/9** (50711869527).
 
 All six exact-head workflows succeeded. F62 is closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
+
+## SI07-F63 / SI07-F64 — PMO Alert and Schedule Risk read-response contracts (2026-12-21)
+
+**F63 — PMO Alert Thresholds.** The UI previously accepted any truthy `success` value and silently returned for incomplete responses. It now requires explicit `success === true`, exact requested/returned/current Project scope, numeric threshold/count fields, typed alert entries, the expected count availability indicators, and a text digest. The request captures the Project ID before dispatch; a response arriving after the selected Project changes is ignored and the modal displays a scope-change message. Invalid current-scope responses display a clear incomplete-response state rather than leaving the panel on its loading screen.
+
+**F64 — Schedule Risk.** The UI previously accepted any truthy `success` value and silently returned for incomplete responses. It now validates explicit success, exact Project identity, the requested and current lookahead window, typed risk-item fields, numeric count fields, and the digest text. A response arriving after the Project or lookahead window changes is ignored and the modal reports that the scope changed. Invalid current-scope responses display a clear incomplete-response state.
+
+No backend calculation, thresholds, date logic, risk classification, permissions, schema, stored data or features changed. The changes harden only the client read-response contract and stale-response handling. Added focused F63/F64 response validation regressions.
+
+Exact source/test head: `f66aab2be68d67bf2e3c439375ad0dde62478e23`.
+- API Dispatcher Contract: **109/109 passed** (run 50712477275; includes F62–F64).
+- Progress Log Lifecycle push: **22/22 passed** (50712477300).
+- Associated PR workflows: Progress Log Lifecycle **22/22** (50712482778), Weekly Report Contract **21/21** (50712482745), Project Controls Registry Recovery **9/9** (50712482698), Weekly Report Mutation Recovery **11/11** (50712482690).
+
+All six exact-head workflows succeeded. F63/F64 are closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
