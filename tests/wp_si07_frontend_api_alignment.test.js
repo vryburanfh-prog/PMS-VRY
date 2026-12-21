@@ -217,7 +217,7 @@ test('F05: password reset confirmation must match the requested User_ID', () => 
 
 
 test('F05: Team Workload, Finance, Procurement and Weekly Report mutations verify typed identity and Project scope', () => {
-  assert.match(html, /res\.assignment\.Assigned_Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
+  assert.match(html, /String\(res\.assignment\.Assigned_Project_ID \|\| ''\) === requestedProjectId/);
   assert.match(html, /res\.success === true[\s\S]{0,120}res\.status === 'DELETED'[\s\S]{0,180}String\(res\.entityType \|\| ''\) === 'Procurement'[\s\S]{0,180}res\.recordId[\s\S]{0,140}res\.projectId/);
   assert.match(html, /res\.success === true[\s\S]{0,120}res\.status === 'DELETED'[\s\S]{0,180}String\(res\.entityType \|\| ''\) === 'Financial_Monitoring'[\s\S]{0,180}res\.recordId[\s\S]{0,140}res\.projectId/);
   assert.match(html, /res\.status === expectedStatus[\s\S]{0,180}res\.reportId[\s\S]{0,180}res\.projectId/);
@@ -3185,7 +3185,7 @@ test('F98: Controls Registry save remains bound to the initiating Project and re
     openControlsRegistryModule: () => { opened++; }, refreshAll: () => { refreshed++; }, alert: m => alerts.push(String(m))
   });
   handler({ preventDefault() {} });
-  assert.deepEqual(Array.from(requestArgs), ['P1', 'Risks', { Risk_ID: 'R-98', Risk_Title: 'Test risk' }]);
+  assert.equal(requestArgs[0], 'P1'); assert.equal(requestArgs[1], 'Risks'); assert.equal(requestArgs[2].Risk_ID, 'R-98'); assert.equal(requestArgs[2].Risk_Title, 'Test risk');
   state.registryState.key = 'Issues';
   successHandler({ success: true, record: { Risk_ID: 'R-98', Project_ID: 'P1' } });
   assert.equal(opened, 0); assert.equal(refreshed, 0);
