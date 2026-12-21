@@ -643,3 +643,23 @@ test('F57: Edit User confirmation requires matching User_ID and normalized email
   assert.equal(confirm({ success: false, user: { User_ID: 'USR-001', Email: 'person@example.com' } }, 'USR-001', 'person@example.com'), false);
   assert.equal(confirm({ success: true, user: null }, 'USR-001', 'person@example.com'), false);
 });
+test('F58: User deletion confirmation requires exact identity and retained audit-history flag', () => {
+  const confirm = loadFunction(html, 'isConfirmedDeletedUserResponse_');
+  assert.equal(confirm({ success: true, deletedUserId: 'USR-001', retainedAuditHistory: true }, 'USR-001'), true);
+  assert.equal(confirm({ success: true, deletedUserId: ' USR-001 ', retainedAuditHistory: true }, 'USR-001'), true);
+  assert.equal(confirm({ success: true, deletedUserId: 'USR-002', retainedAuditHistory: true }, 'USR-001'), false);
+  assert.equal(confirm({ success: true, deletedUserId: 'USR-001', retainedAuditHistory: false }, 'USR-001'), false);
+  assert.equal(confirm({ success: true, deletedUserId: 'USR-001' }, 'USR-001'), false);
+  assert.equal(confirm({ success: false, deletedUserId: 'USR-001', retainedAuditHistory: true }, 'USR-001'), false);
+});
+
+test('F58: User status confirmation requires exact identity and requested active state', () => {
+  const confirm = loadFunction(html, 'isConfirmedUserStatusResponse_');
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Is_Active: 'TRUE' } }, 'USR-001', true), true);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Is_Active: true } }, 'USR-001', true), true);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Is_Active: 'FALSE' } }, 'USR-001', false), true);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-002', Is_Active: 'TRUE' } }, 'USR-001', true), false);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Is_Active: 'FALSE' } }, 'USR-001', true), false);
+  assert.equal(confirm({ success: false, user: { User_ID: 'USR-001', Is_Active: 'TRUE' } }, 'USR-001', true), false);
+  assert.equal(confirm({ success: true, user: null }, 'USR-001', true), false);
+});
