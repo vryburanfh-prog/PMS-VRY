@@ -5877,37 +5877,97 @@ button, input, select, textarea { min-height: 2.25rem; }
       return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function isConfirmedProcurementFinancialResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finite = value => typeof value === 'number' && Number.isFinite(value);
+      const count = value => Number.isInteger(value) && value >= 0;
+      const stringArray = value => Array.isArray(value) && value.every(item => typeof item === 'string');
+      const validCompatibility = value => isRecord(value) && typeof value.canWrite === 'boolean' &&
+        stringArray(value.unsupportedFields) && typeof value.identityColumn === 'string' &&
+        stringArray(value.availableHeaders);
+      const validDiagnostics = (value, projectId) => isRecord(value) &&
+        String(value.projectId || '').trim() === projectId &&
+        ['aliasConflictCount', 'identityConflictCount', 'duplicateIdentityCount']
+          .every(key => count(value[key])) &&
+        Array.isArray(value.aliasConflicts) && Array.isArray(value.identityConflicts) &&
+        Array.isArray(value.duplicateIdentities) && typeof value.truncated === 'boolean';
+      if (!requestedId || requestedId !== activeId || !isRecord(res) || res.success !== true ||
+          String(res.projectId || '').trim() !== requestedId ||
+          !Array.isArray(res.procurementItems) || !Array.isArray(res.financialItems) ||
+          !res.procurementItems.every(row => isRecord(row) && String(row.Project_ID || '').trim() === requestedId) ||
+          !res.financialItems.every(row => isRecord(row) && String(row.Project_ID || '').trim() === requestedId) ||
+          !Array.isArray(res.mainWbs) || !res.mainWbs.every(item => isRecord(item) &&
+            typeof item.id === 'string' && !!item.id.trim() && typeof item.name === 'string')) return false;
+
+      const summary = res.summary;
+      if (!isRecord(summary) || !count(summary.procurementCount) ||
+          summary.procurementCount !== res.procurementItems.length ||
+          typeof summary.deliveryStatusFieldAvailable !== 'boolean' ||
+          !['openShipmentsCount', 'unclassifiedDeliveryStatusCount', 'delayedLogisticsCount']
+            .every(key => count(summary[key])) ||
+          !['totalProcurementValue', 'totalBudget', 'totalActual', 'totalVariance', 'overallBurnPct']
+            .every(key => finite(summary[key])) ||
+          typeof summary.committedAvailable !== 'boolean' ||
+          !(summary.totalCommitted === null || finite(summary.totalCommitted)) ||
+          typeof summary.committedUnavailableReason !== 'string' ||
+          (summary.committedAvailable ? !finite(summary.totalCommitted) : summary.totalCommitted !== null)) return false;
+
+      const compatibility = res.schemaCompatibility;
+      const diagnostics = res.schemaDiagnostics;
+      const permissions = res.permissions;
+      return isRecord(compatibility) && validCompatibility(compatibility.procurement) &&
+        validCompatibility(compatibility.financials) &&
+        isRecord(diagnostics) && validDiagnostics(diagnostics.procurement, requestedId) &&
+        validDiagnostics(diagnostics.financials, requestedId) &&
+        isRecord(permissions) &&
+        ['procurement', 'financials'].every(domain => isRecord(permissions[domain]) &&
+          ['create', 'edit', 'delete'].every(key => typeof permissions[domain][key] === 'boolean'));
+    }
+
     function openProcurementAndFinancialsModule(subtab) {
       if (subtab) APP_STATE.procFinState.subtab = subtab;
       const container = document.getElementById('ws-tab-content');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading procurement, logistics & financial monitoring...</div>`;
+      APP_STATE.procFinRequestSequence = (Number(APP_STATE.procFinRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.procFinRequestSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return procurement and financial monitoring data. Reopen this module or inspect access before retrying.</div>';
+          if (APP_STATE.procFinRequestSequence !== requestSequence) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while procurement and financial data were loading. Reopen the module to refresh the current Project.</div>';
+            return;
+          }
+          if (!isConfirmedProcurementFinancialResponse_(res, requestedProjectId, activeProjectId)) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return a complete, Project-scoped procurement and financial response. Reopen this module or inspect access before retrying.</div>';
             return;
           }
           APP_STATE.procFinState = {
             subtab: APP_STATE.procFinState.subtab || 'procurement',
             projectId: res.projectId,
-            procurementItems: res.procurementItems || [],
-            financialItems: res.financialItems || [],
-            mainWbs: res.mainWbs || [],
-            summary: res.summary || {},
-            permissions: res.permissions || { procurement: {}, financials: {} },
-            schemaCompatibility: res.schemaCompatibility || {
-              procurement: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] },
-              financials: { canWrite: false, unsupportedFields: ['Schema compatibility report unavailable'] }
-            },
-            schemaDiagnostics: res.schemaDiagnostics || { procurement: null, financials: null }
+            procurementItems: res.procurementItems,
+            financialItems: res.financialItems,
+            mainWbs: res.mainWbs,
+            summary: res.summary,
+            permissions: res.permissions,
+            schemaCompatibility: res.schemaCompatibility,
+            schemaDiagnostics: res.schemaDiagnostics
           };
           renderProcurementAndFinancialsView();
         })
         .withFailureHandler(err => {
-          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading procurement & financials: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.procFinRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while procurement and financial data were loading. Reopen the module to refresh the current Project.</div>';
+            return;
+          }
+          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading procurement & financials: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetProcurementFinancialData(APP_STATE.selectedProjectId);
+        .apiGetProcurementFinancialData(requestedProjectId);
     }
 
     function switchProcFinSubtab(subtab) {
