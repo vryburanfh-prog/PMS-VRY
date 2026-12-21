@@ -3886,6 +3886,7 @@ test('F111: Project form transport failure refreshes same-workspace register for
   assert.match(block, /Project save outcome may be unknown/);
   assert.match(block, /inspect the saved Project and Audit_Logs before retrying/);
   assert.match(block, /refreshAll\(\);/);
-  const staleBranch = block.slice(block.indexOf("if (!isCurrentWorkspace())"), block.indexOf("alert('Project save outcome may be unknown"));
+  const errorHandler = block.slice(block.indexOf('const onErr = err =>'), block.indexOf("if (editingId)"));
+  const staleBranch = errorHandler.slice(errorHandler.indexOf("if (!isCurrentWorkspace())"), errorHandler.indexOf("alert('Project save outcome may be unknown"));
   assert.doesNotMatch(staleBranch, /refreshAll\(\)/, 'stale workspace must not refresh the newly selected Project');
 });
