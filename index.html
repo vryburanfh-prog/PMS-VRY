@@ -8546,21 +8546,63 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedDigestTriggerStatusResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const nonNegativeInteger = value => Number.isInteger(value) && value >= 0;
+      const optionalDisplayValue = value => value === undefined || value === null ||
+        typeof value === 'string' || typeof value === 'number' ||
+        (value instanceof Date && Number.isFinite(value.getTime()));
+      if (requestedId !== activeId || !isRecord(res) || res.success !== true ||
+          String(res.activeProjectId || '').trim() !== requestedId ||
+          typeof res.isAdmin !== 'boolean' ||
+          !nonNegativeInteger(res.activeTriggerCount) || !nonNegativeInteger(res.staleTriggerCount) ||
+          typeof res.cleanupWarning !== 'string' || !isRecord(res.config) ||
+          typeof res.config.enabled !== 'boolean' ||
+          !['DAILY', 'WEEKLY'].includes(res.config.frequency) ||
+          !Number.isInteger(res.config.hourOfDay) || res.config.hourOfDay < 0 || res.config.hourOfDay > 23 ||
+          typeof res.config.recipients !== 'string' || typeof res.config.projectId !== 'string' ||
+          !Array.isArray(res.history) || res.history.length > 30 ||
+          !res.history.every(row => isRecord(row) &&
+            ['Timestamp', 'Created_At', 'Date', 'Actor_Email', 'User_Email', 'Changed_By',
+              'Project_ID', 'Summary', 'New_Value', 'Details']
+              .every(key => optionalDisplayValue(row[key])))) return false;
+      return res.isAdmin || res.config.recipients === '';
+    }
+
     function openDigestScheduleModal() {
       const modal = ensureDigestScheduleModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('digest-schedule-body');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading trigger status and history...</div>`;
+      APP_STATE.digestScheduleRequestSequence = (Number(APP_STATE.digestScheduleRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.digestScheduleRequestSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (APP_STATE.digestScheduleRequestSequence !== requestSequence) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project changed while digest schedule settings were loading. Reopen this panel to refresh the current context.</div>';
+            return;
+          }
+          if (!isConfirmedDigestTriggerStatusResponse_(res, requestedProjectId, activeProjectId)) {
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return a complete digest trigger-status response for the selected context. Reopen this panel or inspect access before retrying.</div>';
+            return;
+          }
           renderDigestScheduleContent_(res);
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load schedule settings: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.digestScheduleRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project changed while digest schedule settings were loading. Reopen this panel to refresh the current context.</div>';
+            return;
+          }
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load schedule settings: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetDigestTriggerStatus(APP_STATE.selectedProjectId || '');
+        .apiGetDigestTriggerStatus(requestedProjectId);
     }
 
     function closeDigestScheduleModal() {
