@@ -2136,3 +2136,50 @@ test('F83: Manual digest sender verifies the exact request key and Project befor
   assert.match(sender, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', requestedProjectId, digestOptions, requestKey\)/);
   assert.match(sender, /The request key has been retained/);
 });
+
+
+test('F84: weighted recalculation response must match the requested active Project and finite progress summary', () => {
+  const validate = loadFunction(html, 'isConfirmedWeightedProgressRecalculationResponse_');
+  const valid = {
+    success: true,
+    summary: {
+      projectId: 'P1',
+      method: 'Approved Activity Weights',
+      overallPlanned: 42.5,
+      overallActual: 37.25
+    }
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { projectId: 'P2' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(valid, 'P1', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: false }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { method: '' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { overallPlanned: NaN })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { overallActual: 100.01 })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { overallActual: '37.25' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(valid, '', ''), false);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F84: weighted recalculation UI captures Project identity and guards before rendering', () => {
+  const handler = extractFunction(html, 'runWeightedProgressRollup');
+  assert.match(handler, /requestedProjectId = String\(APP_STATE\.selectedProjectId \|\| ''\)\.trim\(\)/);
+  assert.match(handler, /apiRecalculateWeightedProgress\(requestedProjectId, method\)/);
+  assert.match(handler, /activeProjectId !== requestedProjectId/);
+  assert.match(handler, /result was not applied to the active Project view/);
+  const contextGuard = handler.indexOf('activeProjectId !== requestedProjectId');
+  const responseValidator = handler.indexOf('isConfirmedWeightedProgressRecalculationResponse_');
+  const render = handler.indexOf("getElementById('gantt-planned-val')");
+  assert.ok(contextGuard >= 0 && responseValidator > contextGuard && render > responseValidator,
+    'Project and response identity must be checked before Gantt values are rendered');
+});
