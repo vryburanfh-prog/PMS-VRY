@@ -1262,3 +1262,72 @@ test('F69: Project Register reloads when archive filter changes during an in-fli
   assert.equal(filters[1].includeArchived, true);
   assert.equal(sandbox.APP_STATE.projectRegisterRequestInFlight_, true);
 });
+
+test('F70: Snapshot archive response validates current metrics, snapshot rows and exact Project scope', () => {
+  const validate = loadFunction(html, 'isConfirmedSnapshotsAndTemplatesResponse_');
+  const valid = {
+    success: true, activeProjectId: 'P1',
+    current: {
+      totalBudget: 1000, totalCommitted: null, totalActual: 200,
+      budgetVariance: 800, openEscalations: 1, overdueItems: 2, highAlerts: 1
+    },
+    snapshots: [{
+      Snapshot_ID: 'S1', Project_ID: 'P1', Label: 'Baseline',
+      Budget_Variance: 800, Total_Committed: null,
+      Open_Escalations: 1, Overdue_Items: 2, Captured_At: '2026-12-21'
+    }]
+  };
+  assert.equal(validate(valid, 'P1'), true);
+  assert.equal(validate(valid, 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    current: Object.assign({}, valid.current, { totalActual: '200' })
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    current: Object.assign({}, valid.current, { overdueItems: -1 })
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    snapshots: [valid.snapshots[0], valid.snapshots[0]]
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    snapshots: [Object.assign({}, valid.snapshots[0], { Snapshot_ID: '' })]
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    snapshots: [Object.assign({}, valid.snapshots[0], { Budget_Variance: 'invalid' })]
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { snapshots: new Array(31).fill(valid.snapshots[0]) }), 'P1'), false);
+  assert.equal(validate(null, 'P1'), false);
+});
+
+test('F70: late Snapshot archive response cannot replace another Project and GET preserves pending idempotency key', () => {
+  let successHandler = null;
+  let requestedProjectId = '';
+  let rendered = false;
+  const body = { innerHTML: '', textContent: '' };
+  const appState = { selectedProjectId: 'P1', snapshotPhase19Data: { old: true } };
+  const sandbox = {
+    APP_STATE: appState,
+    ensureSnapshotsTemplatesModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    isConfirmedSnapshotsAndTemplatesResponse_: loadFunction(html, 'isConfirmedSnapshotsAndTemplatesResponse_'),
+    phase19PendingRequestKey_: 'REQ-PENDING',
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetSnapshotsAndTemplatesData(pid) { requestedProjectId = pid; return this; }
+    },
+    renderSnapshotsAndTemplatesContent_: () => { rendered = true; }
+  };
+  const open = loadFunction(html, 'openSnapshotsAndTemplatesModal', sandbox);
+  open();
+  assert.equal(requestedProjectId, 'P1');
+  appState.selectedProjectId = 'P2';
+  successHandler({ success: true });
+  assert.equal(rendered, false);
+  assert.deepEqual(appState.snapshotPhase19Data, { old: true });
+  const loaderStart = html.indexOf('function openSnapshotsAndTemplatesModal()');
+  const loaderEnd = html.indexOf('function closeSnapshotsTemplatesModal()', loaderStart);
+  const loaderSource = html.slice(loaderStart, loaderEnd);
+  assert.doesNotMatch(loaderSource, /phase19PendingRequestKey_\s*=\s*''/);
+});
