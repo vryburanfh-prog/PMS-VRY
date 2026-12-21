@@ -961,3 +961,87 @@ test('F65: Project Overview requires a complete response for the active Project 
   assert.equal(validate(null, 'P1', 'P1'), false);
   assert.equal(validate(valid, '', ''), false);
 });
+
+test('F66: Executive Dashboard validates the complete typed response and exact Project scope', () => {
+  const validate = loadFunction(html, 'isConfirmedExecutiveDashboardResponse_');
+  const valid = {
+    success: true,
+    activeProjectId: 'P1',
+    projectRows: [{
+      Project_ID: 'P1', Project_Name: 'Project One', Status: 'Active',
+      Budget_Amount: 100, Committed_Amount: 20, Committed_Available: true,
+      Committed_Unavailable_Reason: '', Actual_Spend: 10, Variance_Amount: 90,
+      Burn_Pct: 10, Procurement_Count: 2, Progress_Logs_Count: 3,
+      Weekly_Reports_Count: 1, Latest_Progress: 25, Planned_Progress: 30,
+      Progress_Data_Quality: 'VALID', Progress_Unavailable_Reason: '',
+      Rollup_Weight_Basis: 'MANUAL', Overallocated_Resources: 0
+    }],
+    overallocatedPeople: [{ employeeName: 'Engineer One', totalPct: 120, projects: ['P1'] }],
+    auditLogs: [{ Action: 'UPDATE', Project_ID: 'P1' }],
+    reportText: 'Executive summary',
+    moduleVisibility: {
+      workload: true, progress: true, weeklyReports: true,
+      financials: true, committed: true, procurement: true
+    },
+    summary: {
+      visibleProjectsCount: 1, portfolioBudget: 100, portfolioCommitted: 20,
+      committedAvailable: true, committedUnavailableReason: '',
+      portfolioActual: 10, portfolioVariance: 90,
+      overallocatedCount: 1, auditEventsCount: 1
+    }
+  };
+  assert.equal(validate(valid, 'P1'), true);
+  assert.equal(validate(valid, 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { projectRows: {} }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projectRows: [Object.assign({}, valid.projectRows[0], { Project_ID: '' })]
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projectRows: [valid.projectRows[0], valid.projectRows[0]]
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projectRows: [Object.assign({}, valid.projectRows[0], { Budget_Amount: '100' })]
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { visibleProjectsCount: 2 })
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    moduleVisibility: Object.assign({}, valid.moduleVisibility, { financials: 'true' })
+  }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { reportText: null }), 'P1'), false);
+  assert.equal(validate(null, 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1'), false);
+  const portfolio = Object.assign({}, valid, { activeProjectId: 'P1' });
+  assert.equal(validate(portfolio, ''), true);
+  assert.equal(validate(Object.assign({}, portfolio, { activeProjectId: '' }), ''), false);
+});
+
+test('F66: late Executive Dashboard response cannot replace another Project workspace', () => {
+  let successHandler = null;
+  let requestedProjectId = '';
+  let rendered = false;
+  const body = { innerHTML: '', textContent: '' };
+  const appState = { selectedProjectId: 'P1', execDashState: { activeTab: 'portfolio', data: null } };
+  const sandbox = {
+    APP_STATE: appState,
+    ensureExecutiveDashboardModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    isConfirmedExecutiveDashboardResponse_: loadFunction(html, 'isConfirmedExecutiveDashboardResponse_'),
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetExecutiveDashboardData(pid) { requestedProjectId = pid; return this; }
+    },
+    renderExecutiveDashboardContent_: () => { rendered = true; }
+  };
+  const open = loadFunction(html, 'openExecutiveDashboardModal', sandbox);
+  open('portfolio');
+  assert.equal(requestedProjectId, 'P1');
+  appState.selectedProjectId = 'P2';
+  successHandler({ success: true });
+  assert.equal(appState.execDashState.data, null);
+  assert.equal(rendered, false);
+  assert.match(body.innerHTML, /Loading executive portfolio/);
+});
