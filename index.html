@@ -9552,21 +9552,64 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedSystemReadinessResponse_(res) {
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const nonNegativeInteger = value => Number.isInteger(value) && value >= 0;
+      if (!isRecord(res) || res.success !== true ||
+          typeof res.spreadsheetName !== 'string' || typeof res.spreadsheetId !== 'string' ||
+          typeof res.userEmail !== 'string' || typeof res.role !== 'string' ||
+          typeof res.isGlobalViewer !== 'boolean' ||
+          !['assignedProjectsCount', 'totalSheetsInWorkbook', 'activeProjectTriggers', 'missingCriticalTabs']
+            .every(key => nonNegativeInteger(res[key])) ||
+          !Array.isArray(res.tabChecks) || !res.tabChecks.length) return false;
+
+      const keys = new Set();
+      let missingCritical = 0;
+      const checksValid = res.tabChecks.every(tab => {
+        if (!isRecord(tab) || typeof tab.key !== 'string' || !tab.key.trim() ||
+            keys.has(tab.key) || typeof tab.tabName !== 'string' || !tab.tabName.trim() ||
+            typeof tab.label !== 'string' || !tab.label.trim() ||
+            typeof tab.critical !== 'boolean' || typeof tab.present !== 'boolean') return false;
+        keys.add(tab.key);
+        if (tab.critical && !tab.present) missingCritical++;
+        return true;
+      });
+      return checksValid && res.missingCriticalTabs === missingCritical &&
+        res.missingCriticalTabs <= res.tabChecks.length;
+    }
+
     function openCutoverReadinessModal() {
       const modal = ensureCutoverReadinessModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('cutover-readiness-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Checking workbook connectivity and tabs...</div>`;
 
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      APP_STATE.cutoverReadinessRequestSequence = (Number(APP_STATE.cutoverReadinessRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.cutoverReadinessRequestSequence;
+      const scopeChanged = () => String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (APP_STATE.cutoverReadinessRequestSequence !== requestSequence) return;
+          if (scopeChanged()) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project changed while readiness was loading. Reopen this panel to refresh the current context.</div>';
+            return;
+          }
+          if (!isConfirmedSystemReadinessResponse_(res)) {
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return a complete system-readiness response. Reopen this panel or inspect access before retrying.</div>';
+            return;
+          }
           renderCutoverReadinessContent_(res);
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Readiness check failed: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.cutoverReadinessRequestSequence !== requestSequence) return;
+          if (scopeChanged()) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project changed while readiness was loading. Reopen this panel to refresh the current context.</div>';
+            return;
+          }
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Readiness check failed: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetSystemReadinessStatus(APP_STATE.selectedProjectId || '');
+        .apiGetSystemReadinessStatus(requestedProjectId);
     }
 
     function closeCutoverReadinessModal() {
