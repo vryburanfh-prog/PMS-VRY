@@ -2384,7 +2384,7 @@ test('F86: stale escalation save response is confirmed for its origin but never 
   });
   assert.equal(renders, 0);
   assert.equal(alerts.length, 1);
-  assert.match(alerts[0], /workspace changed/i);
+  assert.match(alerts[0], /Project selection changed/i);
 });
 
 test('F86: escalation resolution callback captures and guards its originating workspace', () => {
@@ -2420,5 +2420,5 @@ test('F86: escalation resolution callback captures and guards its originating wo
   });
   assert.equal(renders, 0);
   assert.equal(alerts.length, 1);
-  assert.match(alerts[0], /workspace changed/i);
+  assert.match(alerts[0], /Project selection changed/i);
 });
