@@ -8356,21 +8356,71 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedEscalationsResponse_(res) {
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isArray = Array.isArray;
+      const isNonNegativeNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+      if (!res || res.success !== true || !isArray(res.escalations) ||
+          !isArray(res.candidates) || !isRecord(res.counts)) return false;
+      const escalationIds = new Set();
+      let open = 0;
+      let criticalOrHigh = 0;
+      for (const item of res.escalations) {
+        if (!isRecord(item) || typeof item.Escalation_ID !== 'string' ||
+            !item.Escalation_ID.trim() || escalationIds.has(item.Escalation_ID.trim()) ||
+            !['PROJECT', 'PORTFOLIO'].includes(String(item.Scope_Type || '').toUpperCase()) ||
+            typeof item.Source_Type !== 'string' || typeof item.Severity !== 'string' ||
+            typeof item.Title !== 'string' || typeof item.Status !== 'string' ||
+            !isArray(item.Linked_Project_IDs) ||
+            !item.Linked_Project_IDs.every(id => typeof id === 'string' && !!id.trim()) ||
+            !isNonNegativeNumber(item.Linked_Project_Count) ||
+            item.Linked_Project_Count !== item.Linked_Project_IDs.length ||
+            (item.Scope_Type === 'PORTFOLIO' && typeof item.Can_Manage !== 'boolean')) return false;
+        escalationIds.add(item.Escalation_ID.trim());
+        const status = item.Status.toUpperCase();
+        const severity = item.Severity.toUpperCase();
+        if (status !== 'RESOLVED') open++;
+        if (status !== 'RESOLVED' && (severity === 'CRITICAL' || severity === 'HIGH')) criticalOrHigh++;
+      }
+      for (const candidate of res.candidates) {
+        if (!isRecord(candidate) ||
+            typeof candidate.projectId !== 'string' ||
+            !['PROJECT', 'PORTFOLIO'].includes(String(candidate.scopeType || '').toUpperCase()) ||
+            !['BUDGET', 'RESOURCE', 'SCHEDULE'].includes(String(candidate.sourceType || '').toUpperCase()) ||
+            !['CRITICAL', 'HIGH', 'MEDIUM'].includes(String(candidate.severity || '').toUpperCase()) ||
+            typeof candidate.title !== 'string' || typeof candidate.notes !== 'string' ||
+            (candidate.projectIds !== undefined &&
+              (!isArray(candidate.projectIds) ||
+               !candidate.projectIds.every(id => typeof id === 'string' && !!id.trim())))) return false;
+      }
+      return isNonNegativeNumber(res.counts.total) &&
+        res.counts.total === res.escalations.length &&
+        isNonNegativeNumber(res.counts.open) && res.counts.open === open &&
+        isNonNegativeNumber(res.counts.criticalOrHigh) && res.counts.criticalOrHigh === criticalOrHigh &&
+        isNonNegativeNumber(res.counts.suggested) && res.counts.suggested >= res.candidates.length;
+    }
+
     function openEscalationsModal() {
       const modal = ensureEscalationsModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('pmo-escalations-body');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading escalations...</div>`;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+          if (!isConfirmedEscalationsResponse_(res)) {
+            body.textContent = 'Escalation response is incomplete or malformed. Refresh the Escalations view before relying on these records.';
+            return;
+          }
           renderEscalationsContent_(res);
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load escalations: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load escalations: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetEscalationsData(APP_STATE.selectedProjectId || '');
+        .apiGetEscalationsData(requestedProjectId);
     }
 
     function closeEscalationsModal() {
