@@ -6093,22 +6093,47 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function deleteWorkloadAssignment(assignmentId) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (!requestedProjectId) {
+        alert('Select a Project before deleting a workload assignment.');
+        return;
+      }
       if (!confirm('Delete workload assignment ' + assignmentId + '? This will be recorded in Audit_Logs.')) return;
+      const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || res.status !== 'DELETED' ||
-              String(res.recordId || '') !== String(assignmentId) ||
-              String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') ||
-              String(res.entityType || '') !== 'Team_Workload') {
+          const currentProject = isCurrentProject();
+          const confirmed = !!res && res.success === true && res.status === 'DELETED' &&
+            String(res.recordId || '') === String(assignmentId) &&
+            String(res.projectId || '') === requestedProjectId &&
+            String(res.entityType || '') === 'Team_Workload';
+          if (!confirmed) {
+            if (!currentProject) {
+              alert('The Team Workload deletion response for assignment ' + assignmentId + ' in Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. Inspect Team_Workload and Audit_Logs in the original Project before retrying.');
+              return;
+            }
             alert((res && res.partialFailure && res.outcome === 'uncertain') ? 'The workload deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Team_Workload and Audit_Logs before retrying.' : 'The server did not return a matching, typed deletion confirmation. Refresh the list and inspect the assignment before retrying.');
             openTeamWorkloadModule();
+            return;
+          }
+          if (!currentProject) {
+            alert('The workload assignment was deleted in Project ' + requestedProjectId + ', but the Project selection changed before confirmation returned. The current Project view was not refreshed. Reopen Team Workload in the original Project to verify the deletion.');
             return;
           }
           openTeamWorkloadModule();
           refreshAll();
         })
-        .withFailureHandler(err => { alert('Workload deletion request failed. The write outcome may be unknown; inspect Team_Workload and Audit_Logs before retrying. ' + err.message); openTeamWorkloadModule(); refreshAll(); })
-        .apiDeleteTeamWorkloadAssignment(APP_STATE.selectedProjectId, assignmentId);
+        .withFailureHandler(err => {
+          const message = 'Workload deletion request failed. The write outcome may be unknown; inspect Team_Workload and Audit_Logs before retrying. ' + (err && err.message || err || 'Unknown error');
+          if (!isCurrentProject()) {
+            alert(message + ' The current Project view was not refreshed because the Project selection changed.');
+            return;
+          }
+          alert(message);
+          openTeamWorkloadModule();
+          refreshAll();
+        })
+        .apiDeleteTeamWorkloadAssignment(requestedProjectId, assignmentId);
     }
 
     // ========================================================================
