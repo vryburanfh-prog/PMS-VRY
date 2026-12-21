@@ -8897,23 +8897,62 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedSnapshotsAndTemplatesResponse_(res, requestedProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isArray = Array.isArray;
+      const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(value);
+      const isFiniteNumberLike = value => isFiniteNumber(value) ||
+        (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)));
+      if (!res || res.success !== true || typeof res.activeProjectId !== 'string' ||
+          res.activeProjectId.trim() !== requestedId || !isRecord(res.current) ||
+          !isArray(res.snapshots) || res.snapshots.length > 30) return false;
+      const current = res.current;
+      if (!isFiniteNumber(current.totalBudget) || !isFiniteNumber(current.totalActual) ||
+          !isFiniteNumber(current.budgetVariance) ||
+          !(current.totalCommitted === null || isFiniteNumber(current.totalCommitted)) ||
+          !['openEscalations', 'overdueItems', 'highAlerts'].every(key =>
+            Number.isInteger(current[key]) && current[key] >= 0)) return false;
+      const ids = new Set();
+      for (const snapshot of res.snapshots) {
+        if (!isRecord(snapshot) || typeof snapshot.Snapshot_ID !== 'string' ||
+            !snapshot.Snapshot_ID.trim() || ids.has(snapshot.Snapshot_ID.trim()) ||
+            typeof snapshot.Project_ID !== 'string' || !snapshot.Project_ID.trim() ||
+            typeof snapshot.Label !== 'string' ||
+            !isFiniteNumberLike(snapshot.Budget_Variance) ||
+            !(snapshot.Total_Committed === null || snapshot.Total_Committed === undefined ||
+              snapshot.Total_Committed === '' || isFiniteNumberLike(snapshot.Total_Committed)) ||
+            !isFiniteNumberLike(snapshot.Open_Escalations) ||
+            !isFiniteNumberLike(snapshot.Overdue_Items)) return false;
+        ids.add(snapshot.Snapshot_ID.trim());
+      }
+      return true;
+    }
+
     function openSnapshotsAndTemplatesModal() {
       const modal = ensureSnapshotsTemplatesModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('snapshots-templates-body');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading snapshot archive...</div>`;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+          if (!isConfirmedSnapshotsAndTemplatesResponse_(res, requestedProjectId)) {
+            body.textContent = 'Snapshot archive response is incomplete or does not match the requested Project scope. Refresh before relying on these metrics.';
+            return;
+          }
           APP_STATE.snapshotPhase19Data = res;
-          phase19PendingRequestKey_ = '';
+          // Do not clear a pending idempotency key on a read. Only a confirmed
+          // capture mutation may retire the key; a GET cannot prove a prior write.
           renderSnapshotsAndTemplatesContent_(res);
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load snapshots: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load snapshots: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetSnapshotsAndTemplatesData(APP_STATE.selectedProjectId || '');
+        .apiGetSnapshotsAndTemplatesData(requestedProjectId);
     }
 
     function closeSnapshotsTemplatesModal() {
