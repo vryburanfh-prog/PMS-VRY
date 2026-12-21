@@ -2234,3 +2234,8 @@ WP-SI07 remains **IN PROGRESS**. The owner-approved F01/F04/F05 fixes remain ver
 ## WP-SI07 mutation audit update — 2026-12-20
 
 The source-only audit added F09 (generic delete success envelopes without deleted-record identity) and F10 (inconsistent full-operation serialization in Project Controls and Team Workload mutation paths, including a plausible generated-ID race). These findings are documented but not implemented; owner disposition is required before behavior changes. WP-SI07 remains IN PROGRESS; WP-SI08 remains DEFERRED.
+
+
+## 2026-12-21 — WP-SI07 F71 Cross-Module Work contract hardening
+
+F71 closes the Cross-Module Work read contract: exact Project/lookahead scope, typed item projections, risk-state enum, internally consistent counts, and request sequencing for overlapping loads. A late callback cannot populate a different workspace or overwrite a newer request. Exact tested head `d00878e77703a912e4e2fce2089c8577c175ed45`: API Dispatcher 122/122 and six associated push/PR workflows all successful. Source/mock CI only; live operational validation remains deferred.
