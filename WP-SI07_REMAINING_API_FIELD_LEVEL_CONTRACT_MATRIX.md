@@ -1,3 +1,15 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (after F85)
+
+- **Status:** Active; F65–F85 are closed at source/mock level. Formal WP-SI07 exit remains pending.
+- **Repository/branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged.
+- **Latest exact tested source/test head:** `02f698324ed5cd8a62bc9bd000a0e54944b8a067`; API Dispatcher 154/154, 0 failed/skipped; 6/6 associated push/PR workflows succeeded.
+- **F84:** weighted progress recalculation is bound to its initiating Project; stale callbacks cannot update another Project's Gantt view.
+- **F85:** snapshot capture validates returned read-model scope and current workspace; pending idempotency keys are bound to their originating Project/portfolio scope and cannot be reused in another scope while unresolved.
+- **Next:** continue non-digest mutation lifecycle request/response, persistence/audit, failure/uncertain outcome, idempotency/retry and exact schema-v7 header crosswalk. Complete consolidated source-level exit review after all gaps are closed.
+- **Controls:** no feature additions; schema v7 remains frozen; no paid services, new branch, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (after F84)
 
 - **Status:** Active; F65–F84 are closed at source/mock level. WP-SI07 is not formally closed.
@@ -1414,3 +1426,12 @@ Focused tests cover the response validator, malformed/mismatched values, blank c
 Exact tested source/test head `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`; UI source commit `f09398f785b3da6c599bc5001b64428d33096942`. Exact-head CI **6/6 successful**: API Dispatcher **151/151** (run 50723230253; F84 tests 149–151), Progress Log Lifecycle push **22/22** (50723230000), Project Controls Registry Recovery **9/9** (50723233913), Weekly Report Contract **21/21** (50723233934), Weekly Report Mutation Recovery **11/11** (50723233962), and Progress Log Lifecycle PR **22/22** (50723233968).
 
 F84 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, backend calculation, permission, merge, deployment or live operational change.
+
+
+## Tranche B2 / mutation continuation — SI07-F85 snapshot scope and idempotency isolation (2026-12-21)
+
+The snapshot mutation consumer now validates both the mutation's exact request key/snapshot identity/Project and the refreshed read-model `activeProjectId`. The request captures its Project/portfolio scope once. Pending idempotency keys carry that scope; an unresolved key cannot be reused for a different Project. On a confirmed result, the key is retired. If the response arrives after a workspace switch, the original snapshot is acknowledged as captured but its read model is not cached or rendered into the newly selected Project. Uncertain outcomes retain the same key and scope. Existing server-returned scope fields were sufficient; no API/backend/schema/ledger change.
+
+Focused tests: F85 scope validator, delayed callback/no-render behavior, cross-Project unresolved-key block; updated F05/F11 caller assertions and snapshot idempotency contract. First CI attempt found two stale test-only assumptions, which were updated. Final exact source/test head `02f698324ed5cd8a62bc9bd000a0e54944b8a067`. Exact-head CI **6/6 successful**: API Dispatcher **154/154** (run 50723689458; F85 tests 152–154), Progress Log Lifecycle push **22/22** (50723689461), Weekly Report Mutation Recovery **11/11** (50723694375), Weekly Report Contract **21/21** (50723694397), Progress Log Lifecycle PR **22/22** (50723694396), Project Controls Registry Recovery **9/9** (50723694338).
+
+F85 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, backend calculation, permission, merge, deployment or live operational change.
