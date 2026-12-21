@@ -805,3 +805,57 @@ test('F61: malformed employee-directory envelope clears stale suggestions and pe
   load({});
   assert.equal(requests.length, 2, 'malformed response must not poison the Project cache');
 });
+
+test('F62: Project Reference Names requires a complete response bound to the active Project', () => {
+  const validate = loadFunction(html, 'isConfirmedProjectReferenceNamesResponse_');
+  const valid = {
+    success: true,
+    projectId: 'P1',
+    project: { P1: 'Project One' },
+    mainWbs: { MOD1: 'Module One' },
+    subWbs: { ACT1: 'Activity One' },
+    activities: { TASK1: 'Task One' },
+    employees: { EMP1: 'Employee One' }
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(Object.assign({}, valid, { projectId: 'P2' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: false }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { employees: [] }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { activities: null }), 'P1', 'P1'), false);
+  assert.equal(validate(valid, 'P1', 'P2'), false);
+  assert.equal(validate(valid, '', ''), false);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F62: Project Reference Names API returns an explicit Project-bound envelope', () => {
+  const api = loadFunction(code, 'apiGetProjectReferenceNames', {
+    DB_CONFIG: { TABS: {
+      MAIN_WBS: 'Module',
+      SUB_WBS: 'Activity',
+      ACTIVITIES: 'Task',
+      TEAM_WORKLOAD: 'Team_Workload',
+      PROJECTS: 'Projects'
+    } },
+    getCurrentUserContext_: () => ({ authenticated: true }),
+    assertProjectAssignment_: (ctx, pid) => assert.equal(pid, 'P1'),
+    assertCompositeSourcePermissions_: () => true,
+    isTruthySheetFlag_: value => value === true || String(value).toUpperCase() === 'TRUE',
+    getTableRecords_: tab => {
+      if (tab === 'Projects') return [{ Project_ID: 'P1', Project_Name: 'Project One' }];
+      if (tab === 'Module') return [{ Project_ID: 'P1', Main_WBS_ID: 'MOD1', Module_Name: 'Module One' }];
+      if (tab === 'Activity') return [{ Project_ID: 'P1', Sub_WBS_ID: 'ACT1', Task_Name: 'Activity One' }];
+      if (tab === 'Task') return [{ Project_ID: 'P1', Activity_ID: 'ACT1', Activity_ID: 'TASK1', Activity_Name: 'Task One' }];
+      if (tab === 'Team_Workload') return [{ Assigned_Project_ID: 'P1', Employee_ID: 'EMP1', Employee_Name: 'Employee One' }];
+      return [];
+    }
+  });
+  const result = api(' P1 ');
+  assert.equal(result.success, true);
+  assert.equal(result.projectId, 'P1');
+  assert.equal(result.project.P1, 'Project One');
+  assert.equal(result.mainWbs.MOD1, 'Module One');
+  assert.equal(result.subWbs.ACT1, 'Activity One');
+  assert.equal(result.employees.EMP1, 'Employee One');
+  assert.throws(() => api(' '), /Project_ID is required/);
+});
