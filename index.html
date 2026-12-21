@@ -6913,19 +6913,48 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function deleteProcurementItem(procId) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'procurement').trim();
+      if (!requestedProjectId) {
+        alert('Select a Project before deleting a procurement item.');
+        return;
+      }
       if (!confirm('Delete procurement item ' + procId + '? This will be recorded in Audit_Logs.')) return;
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'procurement').trim() === requestedSubtab;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || res.status !== 'DELETED' || res.entityType !== 'Procurement' ||
-              String(res.recordId || '') !== String(procId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) {
-            alert((res && res.error) || 'The server did not return a matching, typed Procurement deletion confirmation. Refresh the list and inspect the record before retrying.');
+          const currentContext = isCurrentContext();
+          const confirmed = !!res && res.success === true && res.status === 'DELETED' &&
+            String(res.entityType || '') === 'Procurement' &&
+            String(res.recordId || '') === String(procId) &&
+            String(res.projectId || '') === requestedProjectId;
+          if (!confirmed) {
+            if (!currentContext) {
+              alert('The Procurement deletion outcome for ' + procId + ' in Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Procurement and Audit_Logs in the original Project before retrying.');
+              return;
+            }
+            alert((res && res.partialFailure === true && res.outcome === 'uncertain')
+              ? 'The Procurement deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Procurement and Audit_Logs before retrying.'
+              : (res && res.error) || 'The server did not return a matching, typed Procurement deletion confirmation. Refresh the list and inspect the record before retrying.');
+            openProcurementAndFinancialsModule('procurement');
+            return;
+          }
+          if (!currentContext) {
+            alert('The Procurement item was deleted in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Procurement in the original Project to verify the deletion.');
             return;
           }
           openProcurementAndFinancialsModule('procurement');
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error deleting procurement item: ' + err.message))
-        .apiDeleteProcurementItem(APP_STATE.selectedProjectId, procId);
+        .withFailureHandler(err => {
+          const changed = !isCurrentContext();
+          alert('Procurement deletion request failed. The write outcome may be unknown; inspect Procurement and Audit_Logs in Project ' + requestedProjectId + ' before retrying. ' +
+            (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+          if (!changed) openProcurementAndFinancialsModule('procurement');
+        })
+        .apiDeleteProcurementItem(requestedProjectId, procId);
     }
 
     function editFinancialItem(finId) {
@@ -6990,19 +7019,48 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function deleteFinancialItem(finId) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'financials').trim();
+      if (!requestedProjectId) {
+        alert('Select a Project before deleting a financial item.');
+        return;
+      }
       if (!confirm('Delete financial item ' + finId + '? This will be recorded in Audit_Logs.')) return;
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'financials').trim() === requestedSubtab;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || res.status !== 'DELETED' || res.entityType !== 'Financial_Monitoring' ||
-              String(res.recordId || '') !== String(finId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) {
-            alert((res && res.error) || 'The server did not return a matching, typed Financial deletion confirmation. Refresh the list and inspect the record before retrying.');
+          const currentContext = isCurrentContext();
+          const confirmed = !!res && res.success === true && res.status === 'DELETED' &&
+            String(res.entityType || '') === 'Financial_Monitoring' &&
+            String(res.recordId || '') === String(finId) &&
+            String(res.projectId || '') === requestedProjectId;
+          if (!confirmed) {
+            if (!currentContext) {
+              alert('The Financial deletion outcome for ' + finId + ' in Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Financial_Monitoring and Audit_Logs in the original Project before retrying.');
+              return;
+            }
+            alert((res && res.partialFailure === true && res.outcome === 'uncertain')
+              ? 'The Financial deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Financial_Monitoring and Audit_Logs before retrying.'
+              : (res && res.error) || 'The server did not return a matching, typed Financial deletion confirmation. Refresh the list and inspect the record before retrying.');
+            openProcurementAndFinancialsModule('financials');
+            return;
+          }
+          if (!currentContext) {
+            alert('The Financial item was deleted in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Financial Monitoring in the original Project to verify the deletion.');
             return;
           }
           openProcurementAndFinancialsModule('financials');
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error deleting financial item: ' + err.message))
-        .apiDeleteFinancialItem(APP_STATE.selectedProjectId, finId);
+        .withFailureHandler(err => {
+          const changed = !isCurrentContext();
+          alert('Financial deletion request failed. The write outcome may be unknown; inspect Financial_Monitoring and Audit_Logs in Project ' + requestedProjectId + ' before retrying. ' +
+            (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+          if (!changed) openProcurementAndFinancialsModule('financials');
+        })
+        .apiDeleteFinancialItem(requestedProjectId, finId);
     }
 
     // ========================================================================
