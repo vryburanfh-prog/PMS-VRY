@@ -1725,3 +1725,29 @@ All six workflow runs checked out exact head 6bfe2f716a89d1818ccb80bb938db1cf48f
 
 Continue field-level nested response and mutation outcome reconciliation across the 71 private dashboard methods, including success envelopes, failure callbacks, identity/scope confirmation, partial-write/uncertain-outcome behavior, and the 30-tab / 462-ordered-header schema ownership crosswalk. Keep F27 and F28 as explicit schema decisions: do not remove Task.Sub_Sub_WBS_ID or add Progress_Updates.Correction_Of_Log_ID without owner approval and the required live-sheet/historical-consumer evidence. WP-SI07 remains ACTIVE; this inventory tranche does not close the work package.
 
+## SI07-F56 — Add User response identity confirmation (2026-12-21)
+
+### Finding
+
+The Add User success callback previously accepted any response with `success: true`, a user object, and a non-empty `User_ID`. It did not reconcile the returned account email with the submitted email, so a malformed or mismatched response could be presented as successful for the wrong account identity.
+
+### Correction
+
+Added `isConfirmedCreatedUserResponse_` and applied it to the Add User success callback. Confirmation now requires explicit success, a non-empty `User_ID`, and equality between the submitted and returned email after trimming and lowercasing. Username-only account creation remains supported when both email values are blank. A mismatch follows the existing unconfirmed/failure path and refreshes the user list; it does not claim success.
+
+No backend, authorization, database schema, stored record, or live data change. Existing uncertain user-admin mutation messaging and no-blind-retry guidance remain unchanged.
+
+### Regression and exact-head CI
+
+Added six focused cases covering normalized matching, mismatched email, username-only blank email, missing User_ID, unsuccessful response, and missing user object.
+
+Exact tested source/test head: `91e30ad444cfae475a4531eba53051802ea073f8`.
+- API Dispatcher Contract: **97/97 passed**, 0 failed (push run 50708215527; includes F56).
+- Progress Log Lifecycle: **22/22 passed** (push run 50708215508).
+- Weekly Report Contract: **21/21 passed** (PR run 50708219826).
+- Weekly Report Mutation Recovery: **11/11 passed** (PR run 50708219822).
+- Project Controls Registry Mutation Recovery: **9/9 passed** (PR run 50708219811).
+- Associated Progress Log Lifecycle PR workflow: **22/22 passed** (PR run 50708219823).
+
+All six exact-head workflows succeeded. These are zero-cost Node source/mock regressions, not Apps Script runtime, browser, Google identity, or live Sheets validation. F56 is CLOSED at source level only.
+
