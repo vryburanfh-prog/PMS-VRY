@@ -1816,3 +1816,34 @@ Expanded `tests/database_schema.test.js` so the manifest parity test also compar
 ### Decision
 
 B43 is closed as a source inventory/crosswalk finding. No application runtime code, schema manifest, live sheet, data, migration, or generated template was changed. Schema v7 remains frozen. F27/F28 remain held pending their required owner approval and live-sheet/historical-consumer evidence.
+## SI07-F58 — User Admin delete and status confirmation parity (2026-12-21)
+
+### Finding and correction
+
+The User Admin source review found that delete confirmation checked `success` and `deletedUserId` but did not verify the backend's explicit `retainedAuditHistory` confirmation before telling the operator historical audit records were retained. Status confirmation logic was duplicated between the current and legacy handlers. Centralized both contracts:
+
+- `isConfirmedDeletedUserResponse_` requires `success === true`, exact normalized `deletedUserId`, and `retainedAuditHistory === true`. If the retention flag is missing/false, the UI does not claim success and follows the existing failure/uncertain path with user-list refresh.
+- `isConfirmedUserStatusResponse_` requires `success === true`, exact normalized `User_ID`, and the requested `Is_Active` state. Both current and legacy status handlers use the same helper; boolean and string status values normalize consistently.
+
+The backend already returns `retainedAuditHistory: true` after its intent/completion audit sequence and does not delete `Audit_Logs`. The status endpoint returns the updated user record. No backend, permission, schema, or live data change. Existing partial-failure journal and inspect-before-retry guidance are preserved.
+
+### Regression and exact-head verification
+
+Added F58 tests for matching/mismatched deletion identity, absent/false audit-retention confirmation, unsuccessful responses, status identity, requested active/inactive state, boolean/string flags and missing response data. First CI attempt failed only because the existing F26 static assertion expected the previous inline guard; the test was updated to assert the shared helper and rerun.
+
+Exact source head `44df2264c0058056f17b6fd5c1ce4ad97478904d`; test commit `815a71c2e754f9ffa3aa2b779caf266ac99ca766`.
+- API Dispatcher: **100/100** (50709104681).
+- Database Import Preflight: **24/24** (50709104685).
+- Weekly Report Contract: **21/21** (50709104699).
+- Project Controls Registry Recovery: **9/9** (50709104703).
+- WBS Consumer Parity: **141/141** (50709104701).
+- Progress Reporting Output Security: **7/7** (50709104705).
+- Associated PR workflows: Weekly Report Contract **21/21**, Project Controls Recovery **9/9**, Weekly Report Mutation Recovery **11/11**, Progress Log Lifecycle **22/22** (50709111334, 50709111356, 50709111386, 50709111344).
+
+All six observed source-head push workflows and all four associated PR workflows succeeded. F58 is CLOSED at source level only.
+
+## SI07-B49 — Schema-v7 owner crosswalk and parity-test extension (2026-12-21)
+
+Reconciled the 30-tab / 462-ordered-header schema-v7 manifest with all 25 `DB_CONFIG.TABS` names and five optional application-owned tabs. The seven independently maintained arrays in Code.gs, Security.gs and DigestDispatchLedger.gs match their corresponding manifest arrays in exact order. Full owner table and evidence are in SI07-B43 above.
+
+Expanded `tests/database_schema.test.js` to add manifest parity assertions for `PHASE18_LINK_HEADERS_` and `PMO_DIGEST_LEDGER_HEADERS_`. Test commit `dd29905b348410b5c08c5a71638a9ccc52fd33c9`; workflow comment correction `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`. The dedicated Database Schema workflow result was not observed for these exact commits, so the new assertions remain CI-pending. No schema manifest, workbook or live data change.
