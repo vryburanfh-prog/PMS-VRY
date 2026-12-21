@@ -1685,3 +1685,43 @@ No database tab/header/schema change, ID change, permission change, progress/sch
 
 These are deterministic Node source/mock regressions only. No Apps Script runtime, browser, live Sheets/Drive, Google identity, trigger/email, or production acceptance was performed. F53–F55 are CLOSED at source level only; WP-SI07 remains ACTIVE pending the remaining crosswalk and exit review.
 
+
+## SI07 B42 — Current frontend/API inventory reconciliation and read-surface boundary (2026-12-21)
+
+### Current exact-source inventory
+
+A fresh literal scan of the current branch source was performed across all eight application files: Code.gs, Database.gs, DatabaseSchema.gs, Security.gs, ProgressMeasurement.gs, DigestDispatchLedger.gs, index.html and Presentation.html.
+
+- index.html contains **80 API-call expressions** across **71 distinct private dashboard API methods**, plus the apiDispatch transport wrapper.
+- Presentation.html contains one call to the separate public tokenized Client Presentation retrieval endpoint, apiGetPublishedClientDeckByToken.
+- Across both HTML files: **81 call expressions** and **73 distinct names** when counting the transport wrapper and public deck endpoint.
+- All **71/71 private dashboard API methods** have matching server-side function definitions and are present in PMS_API_ALLOWLIST_.
+- The allowlist contains **74 entries**: the 71 dashboard methods plus the three non-dashboard compatibility/authentication routes apiImportDatabaseFromGoogleSheet, apiLoginWithGoogleCredential, and apiSaveProjectWbsDepth.
+- apiDispatch is the transport wrapper, not a business endpoint. apiLoginWithPassword and apiLogout are explicit dispatcher authentication exceptions. apiGetPublishedClientDeckByToken is a separate public token-scoped retrieval route and is intentionally outside the private dashboard allowlist.
+- The 25 private apiGet* read methods (excluding the internal apiGetEscalationsDataLocked_ helper and the public deck route) all have named source-level audit coverage in the existing B19/B21, F36–F55 and B39–B41 records. The public deck retrieval route is covered in B21. This is an inventory cross-reference, not a claim that every nested conditional response variant has passed operational testing.
+
+This current scan supersedes older invocation-expression totals recorded in earlier audit checkpoints. No missing dashboard method definition or private dispatcher allowlist entry was found.
+
+### Regression hardening for F53–F55
+
+Added a behavioral regression to tests/wp_si07_frontend_api_alignment.test.js for the shared stripInternalSheetRowIndex_ helper. It verifies that the API projection:
+- returns a distinct shallow clone;
+- removes only the top-level private _rowIndex field;
+- preserves business fields and a valid numeric zero progress value;
+- does not mutate the original server-side record (including a frozen record); and
+- safely passes through null, undefined and primitive values.
+
+Exact source/test head: 6bfe2f716a89d1818ccb80bb938db1cf48f60187.
+
+### Exact-head CI
+
+- API Dispatcher Contract Regression: **96/96 passed**, 0 failed (push run 50704368383).
+- Progress Log Lifecycle Governance Regression: **22/22 passed**, 0 failed (push run 50704368514).
+- Associated PR checks: **4/4 successful** — Progress Log Lifecycle 22/22 (50704372212), Weekly Report Mutation Recovery 11/11 (50704372209), Project Controls Registry Mutation Recovery 9/9 (50704372142), Weekly Report Contract 21/21 (50704372129).
+
+All six workflow runs checked out exact head 6bfe2f716a89d1818ccb80bb938db1cf48f60187. These remain zero-cost Node source/mock checks; they do not establish Apps Script runtime, browser, live Sheets/Drive, Google identity, email/trigger, or production acceptance.
+
+### Remaining source-level exit work
+
+Continue field-level nested response and mutation outcome reconciliation across the 71 private dashboard methods, including success envelopes, failure callbacks, identity/scope confirmation, partial-write/uncertain-outcome behavior, and the 30-tab / 462-ordered-header schema ownership crosswalk. Keep F27 and F28 as explicit schema decisions: do not remove Task.Sub_Sub_WBS_ID or add Progress_Updates.Correction_Of_Log_ID without owner approval and the required live-sheet/historical-consumer evidence. WP-SI07 remains ACTIVE; this inventory tranche does not close the work package.
+
