@@ -9555,11 +9555,7 @@ function handleToggleUserActive(userId, isActive) {
 
   PMS_SERVER_RUN
     .withSuccessHandler(function (res) {
-      const expectedActive = isActive ? 'TRUE' : 'FALSE';
-      const returnedActive = res && res.user ? String(res.user.Is_Active || '').trim().toUpperCase() : '';
-      if (!res || res.success !== true || !res.user ||
-          String(res.user.User_ID || '').trim() !== String(userId || '').trim() ||
-          returnedActive !== expectedActive) {
+      if (!isConfirmedUserStatusResponse_(res, userId, isActive)) {
         if (statusEl) {
           statusEl.className = 'text-sm font-medium text-rose-600';
           statusEl.textContent = 'The server did not confirm the requested status for this User_ID. Refresh and inspect the account before retrying.';
@@ -9825,6 +9821,18 @@ function canManageProject_() {
       }).apiUpdateUser(id, payload);
     }
 
+    function isConfirmedDeletedUserResponse_(result, expectedUserId) {
+      return Boolean(result && result.success === true &&
+        String(result.deletedUserId || '').trim() === String(expectedUserId || '').trim() &&
+        result.retainedAuditHistory === true);
+    }
+
+    function isConfirmedUserStatusResponse_(result, expectedUserId, expectedActive) {
+      if (!result || result.success !== true || !result.user) return false;
+      if (String(result.user.User_ID || '').trim() !== String(expectedUserId || '').trim()) return false;
+      return String(result.user.Is_Active || '').trim().toUpperCase() === (expectedActive ? 'TRUE' : 'FALSE');
+    }
+
     function isConfirmedUpdatedUserResponse_(result, expectedUserId, expectedEmail) {
       if (!result || result.success !== true || !result.user) return false;
       if (String(result.user.User_ID || '').trim() !== String(expectedUserId || '').trim()) return false;
@@ -9907,7 +9915,7 @@ function canManageProject_() {
       if (typed === null) return;
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!res || res.success !== true || String(res.deletedUserId || '') !== String(userId)) {
+        if (!isConfirmedDeletedUserResponse_(res, userId)) {
           alert(userAdminMutationFailureMessage_('DELETE_USER', userId, res, null));
           reloadAdminUsersList_();
           return;
@@ -9933,7 +9941,7 @@ function canManageProject_() {
           const returnedUser = res && res.user;
           const returnedActive = returnedUser && String(returnedUser.Is_Active).trim().toLowerCase();
           const expectedActive = setActive ? 'true' : 'false';
-          if (!res || res.success !== true || !returnedUser || String(returnedUser.User_ID || '') !== String(userId) || returnedActive !== expectedActive) {
+          if (!isConfirmedUserStatusResponse_(res, userId, setActive)) {
             alert(userAdminMutationFailureMessage_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId, res, null));
             reloadAdminUsersList_();
             return;
