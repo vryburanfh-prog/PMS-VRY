@@ -2205,3 +2205,31 @@ Regression coverage includes exact read-model scope, mismatched scope rejection,
 - Progress Log Lifecycle Governance PR: **22/22** — run `50724123197`.
 
 F86 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
+
+
+## SI07-F87 — Module / Activity / Task save callback Project isolation — CLOSED (2026-12-21)
+
+A source trace of the three WBS save handlers found that each mutation response was checked against the Project ID copied into its payload, but the callback did not verify that the same Project remained active before showing baseline-capture messaging, resetting the form and reloading the WBS view. A delayed save from Project P1 could therefore reset an unsaved Module, Activity or Task form that the user had started in Project P2, show P1 baseline messaging in P2, and trigger a P2 refresh from the stale callback. The malformed-response branch could also refresh the new workspace after a stale response.
+
+The bounded correction now:
+- captures the initiating Project ID once in each of `handleSaveMainWbs`, `handleSaveSubWbs` and `handleSaveActivity` and uses that exact value in the payload;
+- validates the returned typed record against the captured Project;
+- checks that the active Project still equals the captured Project before baseline messaging, form reset or WBS refresh;
+- on a confirmed but stale response, reports that the save succeeded for the original Project and preserves the current Project's form without rendering or refreshing it;
+- on an unconfirmed stale response, avoids refreshing the newly selected Project and directs the operator to inspect the original Project before retrying.
+
+No WBS hierarchy, validation, schedule, progress calculation, baseline policy, API, backend persistence or schema behavior changed.
+
+Regression coverage executes all three handlers with a delayed P1 response after switching to P2 and verifies the request retains P1 scope while baseline messaging, form reset and current-workspace refresh are all suppressed. Exact-head API Dispatcher includes the F87 regression.
+
+**Exact tested source/test head:** `5fdd5de464e2b55465ac398497bbf5b1ed9fd437` (source commit `94932ce9b3ff3e3129eb7bfdf0941852267c5200`; regression commit `5fdd5de464e2b55465ac398497bbf5b1ed9fd437`).
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **158/158 passed, 0 failed, 0 skipped** — run `50724391975` (F87 test 158).
+- Progress Log Lifecycle Governance push: **22/22** — run `50724391969`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50724396313`.
+- Weekly Report Contract PR: **21/21** — run `50724396351`.
+- Project Controls Registry Mutation Recovery PR: **9/9** — run `50724396415`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50724396310`.
+
+F87 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
