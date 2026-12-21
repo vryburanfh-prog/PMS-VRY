@@ -9547,7 +9547,7 @@ function canManageProject_() {
       }, 60);
     }
 
-    function reloadAdminUsersList_() {
+    function reloadAdminUsersList_(mutationConfirmed) {
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (res && res.success === true && Array.isArray(res.users)) {
@@ -9564,7 +9564,9 @@ function canManageProject_() {
           const msgEl = document.getElementById('admin-user-status-msg');
           if (msgEl) {
             msgEl.className = 'text-sm font-medium text-rose-600';
-            msgEl.textContent = err.message || 'Could not load users.';
+            msgEl.textContent = mutationConfirmed
+              ? 'User status change was confirmed, but the user list could not be refreshed. Reload and verify the current status before making another change. ' + (err && err.message ? err.message : '')
+              : (err && err.message ? err.message : 'Could not load users.');
           }
         })
         .apiGetUsersList();
@@ -9840,7 +9842,7 @@ function canManageProject_() {
             reloadAdminUsersList_();
             return;
           }
-          reloadAdminUsersList_();
+          reloadAdminUsersList_(true);
         })
         .withFailureHandler(err => {
           alert(userAdminMutationFailureMessage_(setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', userId, null, err));
