@@ -565,6 +565,30 @@ test('F52: Portfolio response omits unused context and admin assignment payload 
   assert.equal((html.match(/portfolioData\.assignments|portfolioData\.context/g) || []).length, 0);
 });
 
+test('F53-F55: shared API row-locator sanitizer clones records without mutating source data', () => {
+  const sanitize = loadFunction(code, 'stripInternalSheetRowIndex_');
+  const source = Object.freeze({
+    Project_ID: 'P-001',
+    Project_Name: 'Example project',
+    Effective_Actual_Progress: 0,
+    _rowIndex: 17
+  });
+  const result = sanitize(source);
+  assert.notEqual(result, source, 'API projection must be a distinct object');
+  assert.deepEqual(
+    Object.assign({}, result),
+    {
+      Project_ID: 'P-001',
+      Project_Name: 'Example project',
+      Effective_Actual_Progress: 0
+    }
+  );
+  assert.equal(source._rowIndex, 17, 'server-side source locator must remain available');
+  assert.equal(sanitize(null), null);
+  assert.equal(sanitize(undefined), undefined);
+  assert.equal(sanitize('unchanged'), 'unchanged');
+});
+
 test('F53: Project Register API strips internal sheet row indexes from project records', () => {
   const api = extractFunction(code, 'apiGetProjectRegisterData');
   assert.match(api, /\.map\(stripInternalSheetRowIndex_\)/);
