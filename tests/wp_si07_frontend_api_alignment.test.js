@@ -1717,3 +1717,75 @@ test('F76: Procurement/Financial loader ignores superseded and stale Project res
   assert.equal(rendered.length, 0);
   assert.match(container.innerHTML, /Project changed/);
 });
+
+test('F77: Progress/Weekly response validates Project progress, logs, WBS options, Tasks and permissions', () => {
+  const validate = loadFunction(html, 'isConfirmedProgressWeeklyResponse_');
+  const valid = {
+    success: true,
+    project: {
+      Project_ID: 'P1', Project_Name: 'Project One',
+      Overall_Planned_Progress: 50, Overall_Actual_Progress: 40,
+      Progress_Data_Quality: 'VALID', Progress_Unavailable_Reason: '',
+      Progress_Method: 'QUANTITY', Rollup_Weight_Basis: 'TECHNICAL'
+    },
+    logs: [{ Log_ID: 'LOG-1', Project_ID: 'P1', Approval_Status: 'Submitted' }],
+    weeklyReports: [{ Report_ID: 'WR-1', Project_ID: 'P1', Report_Status: 'Draft' }],
+    mainWbs: [{ id: 'MOD-1', name: 'Module One' }],
+    subWbs: [{ id: 'ACT-1', parentId: 'MOD-1', name: 'Activity One',
+      measurementMethod: 'QUANTITY', targetQty: 10, actualQty: 4, uom: 'km', actualPct: 40 }],
+    activities: [{ id: 'TASK-1', name: 'Task One', mainWbsId: 'MOD-1', subWbsId: 'ACT-1',
+      targetQty: 10, actualQty: 4, uom: 'km', measurementMethod: 'QUANTITY', actualPct: 40, status: 'In Progress' }],
+    allActivities: [{ id: 'TASK-1', name: 'Task One', mainWbsId: 'MOD-1', subWbsId: 'ACT-1',
+      targetQty: 10, actualQty: 4, uom: 'km', measurementMethod: 'QUANTITY', actualPct: 40, status: 'In Progress' }],
+    wbsHierarchyDepth: 2,
+    permissions: { progressCreate: true, progressEdit: true, progressApprove: false, progressExport: true,
+      weeklyView: true, weeklyCreate: true, weeklyEdit: true, weeklyDelete: false, weeklyExport: true }
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(valid, 'P2', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { project: Object.assign({}, valid.project, { Project_ID: 'P2' }) }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { logs: [Object.assign({}, valid.logs[0], { Project_ID: 'P2' })] }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { wbsHierarchyDepth: 3 }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { permissions: Object.assign({}, valid.permissions, { weeklyView: 'true' }) }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { activities: [Object.assign({}, valid.activities[0], { id: 'TASK-2' })] }), 'P1', 'P1'), false);
+  const unavailable = Object.assign({}, valid, {
+    project: Object.assign({}, valid.project, {
+      Overall_Planned_Progress: null, Overall_Actual_Progress: null,
+      Progress_Data_Quality: 'UNAVAILABLE', Progress_Unavailable_Reason: 'PROJECT_PROGRESS_UNAVAILABLE'
+    })
+  });
+  assert.equal(validate(unavailable, 'P1', 'P1'), true);
+  assert.equal(validate(Object.assign({}, valid, {
+    permissions: Object.assign({}, valid.permissions, { weeklyView: false })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F77: Progress/Weekly loader ignores superseded requests and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const container = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', phase8RequestSequence: 0, phase8State: { activeSubTab: 'logs' } };
+  const sandbox = {
+    APP_STATE: appState,
+    document: { getElementById: () => container },
+    isConfirmedProgressWeeklyResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetProgressAndWeeklyReports(pid) { requests.push(pid); return this; }
+    },
+    renderPhase8Shell: () => rendered.push(appState.phase8State)
+  };
+  const open = loadFunction(html, 'openProgressAndWeeklyReportsModule', sandbox);
+  open();
+  open();
+  assert.deepEqual(requests, ['P1', 'P1']);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(container.innerHTML, /Project changed/);
+});
