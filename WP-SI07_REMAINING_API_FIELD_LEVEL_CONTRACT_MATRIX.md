@@ -1,3 +1,17 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (after F87)
+
+- **Status:** Active; F65–F87 are closed at source/mock level. Formal WP-SI07 exit remains pending.
+- **Repository/branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged.
+- **Latest exact tested source/test head:** `5fdd5de464e2b55465ac398497bbf5b1ed9fd437`; API Dispatcher 158/158, 0 failed/skipped; 6/6 associated push/PR workflows succeeded.
+- **F84:** weighted progress recalculation is bound to its initiating Project; stale callbacks cannot update another Project's Gantt view.
+- **F85:** snapshot capture validates returned read-model scope and current workspace; pending idempotency keys are bound to their originating scope and cannot be reused in another scope while unresolved.
+- **F86:** Escalations read and mutation responses echo/validate the active Project scope; save/resolve callbacks reject stale workspaces before rendering.
+- **F87:** Module, Activity and Task saves preserve the new Project's unsaved form and do not show old baseline messaging or refresh the new workspace after a delayed prior-Project response.
+- **Next:** continue non-digest mutation lifecycle request/response, persistence/audit, failure/uncertain outcome, idempotency/retry and exact schema-v7 header crosswalk. Complete consolidated source-level exit review after all gaps are closed.
+- **Controls:** no feature additions; schema v7 remains frozen; no paid services, new branch, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (after F86)
 
 - **Status:** Active; F65–F86 are closed at source/mock level. Formal WP-SI07 exit remains pending.
@@ -1457,3 +1471,12 @@ The Escalations read-model now echoes `activeProjectId` from its normalized requ
 No authorization, portfolio authority, linked-project validation, persistence, audit, rollback or status rule changed; the response echo is additive. Focused tests cover exact read scope, mutation response scope, stale save and stale resolve. The first CI attempt found only two new test wording mismatches; assertions were corrected. Final exact source/test head `980b31ef81e8f877e7d646145db5ae44f723b7bc`. Exact-head CI **6/6 successful**: API Dispatcher **157/157** (run 50724116486; F86 tests 155–157), Progress Log Lifecycle push **22/22** (50724116507), Weekly Report Contract **21/21** (50724123190), Project Controls Registry Recovery **9/9** (50724123182), Weekly Report Mutation Recovery **11/11** (50724123257), Progress Log Lifecycle PR **22/22** (50724123197).
 
 F86 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, business rule, permission, merge, deployment or live operational change.
+
+
+## Tranche B2 / mutation continuation — SI07-F87 WBS save callback Project isolation (2026-12-21)
+
+Module, Activity and Task save handlers now capture the initiating Project ID and validate the returned record against that exact scope. Before baseline messaging, resetting the corresponding form or reloading WBS, the callback checks that the same Project is still active. Confirmed stale saves are reported against the original Project without resetting the current Project's unsaved form or refreshing its view. Unconfirmed stale outcomes also avoid refreshing the new workspace. WBS business rules, progress, baseline governance, API/backend and schema are unchanged.
+
+Focused regression executes all three handlers with a delayed P1 response after switching to P2 and verifies no baseline message, form reset or refresh occurs. Exact tested source/test head `5fdd5de464e2b55465ac398497bbf5b1ed9fd437`. Exact-head CI **6/6 successful**: API Dispatcher **158/158** (run 50724391975; F87 test 158), Progress Log Lifecycle push **22/22** (50724391969), Progress Log Lifecycle PR **22/22** (50724396313), Weekly Report Contract **21/21** (50724396351), Project Controls Registry Recovery **9/9** (50724396415), Weekly Report Mutation Recovery **11/11** (50724396310).
+
+F87 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, business rule, permission, merge, deployment or live operational change.
