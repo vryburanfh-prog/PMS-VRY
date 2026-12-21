@@ -554,3 +554,37 @@ test('Project-scoped Financial API shares committed availability rules with Exec
   assert.equal(available.summary.committedAvailable, true);
   assert.equal(available.financialItems[0].Committed_Amount, 0);
 });
+
+
+test('Project creation serializes ID generation and Project/assignment/audit writes with the shared script mutation lock', () => {
+  let held = false;
+  const events = [];
+  const lock = {
+    hasLock: () => held,
+    waitLock: timeout => { events.push('wait:' + timeout); held = true; },
+    releaseLock: () => { events.push('release'); held = false; }
+  };
+  const withLock = loadFunction(code, 'withWbsExecutionMutationLock_', {
+    LockService: { getScriptLock: () => lock }
+  });
+  const create = loadFunction(code, 'apiCreateProject', {
+    withWbsExecutionMutationLock_: withLock,
+    apiCreateProjectLocked_: payload => {
+      assert.equal(held, true, 'Project writes must execute while the script lock is held');
+      events.push('create:' + payload.Project_Name);
+      return { success: true, project: { Project_Name: payload.Project_Name } };
+    }
+  });
+
+  const result = create({ Project_Name: 'Concurrent creation test' });
+  assert.deepEqual(result, { success: true, project: { Project_Name: 'Concurrent creation test' } });
+  assert.deepEqual(events, ['wait:30000', 'create:Concurrent creation test', 'release']);
+  assert.equal(held, false);
+
+  // The shared helper must preserve an already-held script lock for nested workflows.
+  held = true;
+  events.length = 0;
+  create({ Project_Name: 'Nested creation test' });
+  assert.deepEqual(events, ['create:Nested creation test']);
+  assert.equal(held, true);
+});
