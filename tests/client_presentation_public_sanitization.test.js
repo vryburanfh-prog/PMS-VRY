@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '..', 'SOURCE_CODE');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const presentation = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
 

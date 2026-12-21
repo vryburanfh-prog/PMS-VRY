@@ -5,7 +5,7 @@ on:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
-      - "index.html"
+      - "SOURCE_CODE/index.html"
       - "tests/progress_reporting_security.test.js"
       - ".github/workflows/progress-reporting-security.yml"
   workflow_dispatch:

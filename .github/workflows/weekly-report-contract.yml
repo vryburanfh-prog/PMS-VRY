@@ -3,18 +3,18 @@ name: Weekly Report Contract Regression
 on:
   pull_request:
     paths:
-      - "Code.gs"
-      - "index.html"
-      - "DatabaseSchema.gs"
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/index.html"
+      - "SOURCE_CODE/DatabaseSchema.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/weekly-report-contract.yml"
   push:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
-      - "Code.gs"
-      - "index.html"
-      - "DatabaseSchema.gs"
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/index.html"
+      - "SOURCE_CODE/DatabaseSchema.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/weekly-report-contract.yml"
   workflow_dispatch:

@@ -5,8 +5,8 @@ on:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
-      - "Code.gs"
-      - "Security.gs"
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/Security.gs"
       - "tests/composite_permissions.test.js"
       - ".github/workflows/composite-permission-regression.yml"
   workflow_dispatch:

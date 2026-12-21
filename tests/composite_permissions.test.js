@@ -6,8 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+const security = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Security.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -271,7 +271,7 @@ test('Snapshot retrieval checks source metrics before reading saved snapshot row
 });
 
 test('Portfolio and presentation UI render restricted states rather than false zero values', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   const formatter = loadFunction(html, 'formatPortfolioKpiValue_', {});
   assert.equal(formatter(null), '—');
   assert.equal(formatter(undefined), '—');

@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '..', 'SOURCE_CODE');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');

@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -214,7 +214,7 @@ test('Project Controls registry validation rejection remains non-partial and doe
 });
 
 test('Project Controls registry UI refreshes and warns on uncertain and transport-failure outcomes', () => {
-  const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   const save = ui.slice(ui.indexOf('function submitControlsRegistryForm'), ui.indexOf('function deleteControlsRegistryRecord'));
   const del = ui.slice(ui.indexOf('function deleteControlsRegistryRecord'), ui.indexOf('// PHASE 8: DAILY PROGRESS LOGS'));
   assert.match(save, /partialFailure === true && res\.outcome === 'uncertain'/);

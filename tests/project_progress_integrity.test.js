@@ -7,10 +7,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const progressMeasurement = fs.readFileSync(path.join(__dirname, '..', 'ProgressMeasurement.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+const database = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Database.gs'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+const progressMeasurement = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'ProgressMeasurement.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';

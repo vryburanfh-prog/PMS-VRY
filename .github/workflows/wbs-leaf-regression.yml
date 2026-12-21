@@ -5,10 +5,10 @@ on:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
-      - "Code.gs"
-      - "index.html"
-      - "Database.gs"
-      - "Security.gs"
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/index.html"
+      - "SOURCE_CODE/Database.gs"
+      - "SOURCE_CODE/Security.gs"
       - "tests/wbs_leaf_regression.test.js"
       - ".github/workflows/wbs-leaf-regression.yml"
   workflow_dispatch:

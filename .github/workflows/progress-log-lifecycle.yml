@@ -3,8 +3,8 @@ name: Progress Log Lifecycle Governance Regression
 on:
   pull_request:
     paths:
-      - 'Code.gs'
-      - 'index.html'
+      - 'SOURCE_CODE/Code.gs'
+      - 'SOURCE_CODE/index.html'
       - 'tests/progress_log_lifecycle.test.js'
       - 'tests/wp_si07_f14_f21_regression.test.js'
       - '.github/workflows/progress-log-lifecycle.yml'

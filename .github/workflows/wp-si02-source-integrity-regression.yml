@@ -5,10 +5,10 @@ on:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
-      - "Code.gs"
-      - "Database.gs"
-      - "DatabaseSchema.gs"
-      - "index.html"
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/Database.gs"
+      - "SOURCE_CODE/DatabaseSchema.gs"
+      - "SOURCE_CODE/index.html"
       - "tests/schedule_risk_schema_v2.test.js"
       - "tests/aggregate_source_availability.test.js"
       - "tests/progress_wbs_permission.test.js"
@@ -23,7 +23,7 @@ on:
       - "tests/client_presentation_generation_integrity.test.js"
       - "tests/scoped_csv_contract.test.js"
       - "tests/database_import_preflight.test.js"
-      - "Security.gs"
+      - "SOURCE_CODE/Security.gs"
       - "tests/weekly_report_contract.test.js"
       - ".github/workflows/wp-si02-source-integrity-regression.yml"
   workflow_dispatch:

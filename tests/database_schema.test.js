@@ -6,11 +6,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
-const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
-const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
-const digestLedgerSource = fs.readFileSync(path.join(__dirname, '..', 'DigestDispatchLedger.gs'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchema.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Database.gs'), 'utf8');
+const codeSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+const securitySource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Security.gs'), 'utf8');
+const digestLedgerSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DigestDispatchLedger.gs'), 'utf8');
 
 function loadSchema(globals) {
   const sandbox = Object.assign({}, globals || {});

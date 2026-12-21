@@ -3,14 +3,14 @@ name: Weekly Report Mutation Recovery Regression
 on:
   pull_request:
     paths:
-      - 'Code.gs'
+      - 'SOURCE_CODE/Code.gs'
       - 'tests/weekly_report_mutation_recovery.test.js'
       - '.github/workflows/weekly-report-mutation-recovery.yml'
   push:
     branches:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
-      - 'Code.gs'
+      - 'SOURCE_CODE/Code.gs'
       - 'tests/weekly_report_mutation_recovery.test.js'
       - '.github/workflows/weekly-report-mutation-recovery.yml'
 

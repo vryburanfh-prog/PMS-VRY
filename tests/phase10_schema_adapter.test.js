@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -192,7 +192,7 @@ test('canonical Phase 10 schema enables both forms and UI consumes compatibility
   })});
   assert.equal(proc('procurement').canWrite, true);
   assert.equal(fin('financials').canWrite, true);
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /st\.schemaCompatibility\?\.procurement/);
   assert.match(html, /st\.schemaCompatibility\?\.financials/);
   assert.match(html, /Create\/edit is disabled to prevent data loss/);
@@ -230,7 +230,7 @@ test('schema diagnostics report alias conflicts, conflicting IDs and duplicate I
 });
 
 test('Procurement and Financial UI render read-only discrepancy warnings', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /st\.schemaDiagnostics\?\.procurement/);
   assert.match(html, /st\.schemaDiagnostics\?\.financials/);
   assert.match(html, /Data reconciliation required/);
@@ -269,7 +269,7 @@ test('mixed Financial schema rejects pre-existing alias conflicts before synchro
 });
 
 test('Phase 10 downstream readers normalize aliases for CSV export, alerts and reports', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
   assert.match(code, /function safePhase12Rows_\(sheetName\)[\s\S]*?normalizePhase10Record_\(kind, r, contract\)/);
   assert.match(code, /function safePhase14Rows_\(sheetName\)[\s\S]*?normalizePhase10Record_\(kind, r, contract\)/);
   assert.match(code, /var phase10Kind = \(key === 'Procurement and Logistics'/);
@@ -457,10 +457,10 @@ test('procurement status summary distinguishes unknown delivery status from dela
   assert.equal(legacyOnly.openShipmentsCount, 0);
   assert.equal(legacyOnly.unclassifiedDeliveryStatusCount, 0);
   assert.equal(legacyOnly.delayedLogisticsCount, 1);
-  const sourceCode = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const sourceCode = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
   assert.match(sourceCode, /category: 'Logistics Delay'/);
   assert.doesNotMatch(code, /Delivery_Status \|\| pr\.Status \|\| 'Pending'/);
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /Delivery_Status/);
   assert.match(html, /Logistics_Status/);
   assert.match(html, /Not recorded/);
@@ -502,7 +502,7 @@ test('reconciliation CSV cell escaping, formula safety and API permission scope 
   assert.equal(cell(' +SUM(A1:A2)'), "\"' +SUM(A1:A2)\"");
   assert.equal(cell('-1'), "\"'-1\"");
   assert.equal(cell('@cmd'), "\"'@cmd\"");
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
   assert.match(code, /function phase10CsvCell_\(value\)/);
   const api = extractFunction(code, 'apiExportPhase10ReconciliationReport');
   assert.match(api, /return withPhase10MutationLock_\(function \(\)/);
@@ -512,7 +512,7 @@ test('reconciliation CSV cell escaping, formula safety and API permission scope 
   assert.match(api, /truncated: Boolean\(procurementDiagnostics\.truncated \|\| financialDiagnostics\.truncated\)/);
   assert.match(api, /maxExamplesPerIssueType: 50/);
   assert.match(api, /buildPhase10ReconciliationExportRows_/);
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /Download Redacted Reconciliation CSV/);
   assert.match(html, /\.apiExportPhase10ReconciliationReport\(projectId\)/);
   assert.match(html, /if \(res\.truncated\)/);
@@ -545,7 +545,7 @@ test('sample workbook Phase 10 headers remain legacy-only and block unsupported 
   assert.ok(procurement.unsupportedFields.includes('Quantity'));
   assert.ok(procurement.unsupportedFields.includes('Delivery_Status'));
   assert.ok(financial.unsupportedFields.includes('Financial_Status'));
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   for (const field of ['Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity',
     'Manufacturing_Status', 'Actual_Delivery_Date', 'Logistics_Status', 'Remaining_Budget',
     'Forecast_Cost', 'Cost_Variance', 'Payment_Milestone', 'Payment_Status']) {
@@ -718,12 +718,12 @@ test('Procurement summary does not count absent Delivery_Status column as unclas
   assert.equal(result.openShipmentsCount, 0);
   assert.equal(result.unclassifiedDeliveryStatusCount, 0);
   assert.equal(result.delayedLogisticsCount, 1);
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /delivery status not in schema/);
 });
 
 test('Phase 10 tables derive their read-only columns from physical headers', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /const physicalHeaders = new Set\(compatibility\.availableHeaders \|\| \[\]\)/);
   assert.match(html, /procurementColumns\.push\(\{ key: key, label: key\.replace\(\/_\/g, ' '\) \}\)/);
   assert.match(html, /financialColumns\.push\(\{[\s\S]*?key: key,[\s\S]*?label: key === 'Cost_Variance' \? 'Stored Cost Variance'/);
@@ -893,7 +893,7 @@ test('Phase 10 save endpoints authorize edit/create before looking up record ide
 
 
 test('Phase 10 UI data read shares the mutation lock for a consistent snapshot', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
   const api = extractFunction(code, 'apiGetProcurementFinancialData');
   assert.match(api, /return withPhase10MutationLock_\(function \(\)/);
   assert.match(api, /schemaCompatibility/);
@@ -902,7 +902,7 @@ test('Phase 10 UI data read shares the mutation lock for a consistent snapshot',
 
 
 test('downstream Phase 10 consumer readers serialize snapshots with the mutation lock', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
   for (const name of [
     'safeGetRecordsBySheetName_', 'safePhase11Records_',
     'safePhase12Rows_', 'safePhase14Rows_'
@@ -993,7 +993,7 @@ test('Phase 10 delete restores a row when deleteRow removes it and then throws',
 });
 
 test('Phase 10 CRUD endpoints route primary write exceptions through compensation guards', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
   for (const name of ['apiSaveProcurementItem', 'apiSaveFinancialItem']) {
     const fn = extractFunction(code, name);
     assert.match(fn, /recoverPhase10UpdateWriteFailure_/);

@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -77,7 +77,7 @@ test('Snapshot capture supports request-key idempotency and explicit uncertain o
 });
 
 test('Snapshot UI reuses its request key after failure and clears it only after confirmed success', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   const start = html.indexOf('function capturePhase19Snapshot_()');
   const end = html.indexOf('function copyPhase19TemplateText_()', start);
   const body = html.slice(start, end);

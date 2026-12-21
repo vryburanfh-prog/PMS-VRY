@@ -6,11 +6,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const helperSource = fs.readFileSync(path.join(__dirname, '..', 'ProgressMeasurement.gs'), 'utf8');
-const schemaSource = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 'utf8');
-const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
-const uiSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const helperSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'ProgressMeasurement.gs'), 'utf8');
+const schemaSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchema.gs'), 'utf8');
+const codeSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Database.gs'), 'utf8');
+const uiSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
 
 const sandbox = { getEffectiveProgressWeightBasis_: () => 123, isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) };
 vm.createContext(sandbox);
