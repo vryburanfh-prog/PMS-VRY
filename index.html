@@ -1511,19 +1511,39 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         if (/responsible|owner|lead|project manager|risk owner|requesting person|approving person|employee name|submitted by|personnel|person in charge/.test(meta)) input.setAttribute('list', listId);
       });
     }
+    function isConfirmedProjectEmployeeDirectoryResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      return !!requestedId && requestedId === activeId &&
+        !!res && res.success === true && Array.isArray(res.employees) &&
+        res.employees.every(employee => employee &&
+          typeof employee.name === 'string' && employee.name.trim() !== '' &&
+          typeof employee.employeeId === 'string' &&
+          typeof employee.position === 'string');
+    }
+
     function loadResponsibleEmployeeOptions_(targetInput) {
       const pid = String(APP_STATE.selectedProjectId || '').trim();
       if (!pid) return;
       if (RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR === pid) { applyResponsibleEmployeeDatalist_(targetInput); return; }
       RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR = pid;
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        const employees = (res && res.employees) || [];
+        const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+        if (activeProjectId !== pid) return;
+        if (!isConfirmedProjectEmployeeDirectoryResponse_(res, pid, activeProjectId)) {
+          RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR = '';
+          const staleList = document.getElementById('registered-employee-options');
+          if (staleList) staleList.innerHTML = '';
+          console.warn('Unable to load employee suggestions: incomplete or mismatched server response.');
+          return;
+        }
+        const employees = res.employees;
         let list = document.getElementById('registered-employee-options');
         if (!list) { list = document.createElement('datalist'); list.id = 'registered-employee-options'; document.body.appendChild(list); }
         list.innerHTML = employees.map(e => `<option value="${escapeHtmlSafe_(e.name)}">${escapeHtmlSafe_([e.employeeId, e.position].filter(Boolean).join(' · '))}</option>`).join('');
         applyResponsibleEmployeeDatalist_();
       }).withFailureHandler(err => {
-        RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR = '';
+        if (String(APP_STATE.selectedProjectId || '').trim() === pid) RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR = '';
         console.warn('Unable to load employee suggestions:', err);
       }).apiGetProjectEmployeeDirectory(pid);
     }
