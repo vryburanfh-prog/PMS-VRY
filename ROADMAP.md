@@ -2294,3 +2294,8 @@ F81 binds both initialized and lazy/uninitialized ledger responses to the active
 ## 2026-12-21 — WP-SI07 F82 Digest Trigger save outcome contract
 
 F82 validates the schedule-save response against the exact submitted configuration and active Project context. The UI now requires an Administrator response, exact enabled/frequency/hour/target-Project/recipient values, expected active trigger count and coherent stale-trigger cleanup warning. A context change or mismatched result does not overwrite the current schedule panel and requires a fresh status read before retry. Exact tested head `8c37e8736a3e60fa0b1d589d33dbeef337d1bbb1`: API Dispatcher 145/145 and all six exact-head workflows succeeded. Source/mock CI only; live Apps Script trigger and audit behavior remains pending.
+
+
+## 2026-12-21 — WP-SI07 F83 Manual Digest Dispatch identity
+
+F83 closes a response-identity gap in manual PMO digest dispatch. The ledger helper now echoes the exact request key and Project on both fresh and duplicate outcomes; the UI verifies those identities and state semantics before clearing or retaining the session request key. Uncertain statuses continue to block a resend until ledger reconciliation. Exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`: API Dispatcher 148/148 and all seven affected exact-head workflows succeeded, including WP-SI02 Source Integrity. Source/mock CI only; live email/browser/ledger acceptance remains pending.
