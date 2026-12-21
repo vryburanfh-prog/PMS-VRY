@@ -4518,40 +4518,52 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function submitControlsRegistryForm(e) {
       e.preventDefault();
-      const st = APP_STATE.registryState;
-      const schema = REGISTRY_SCHEMAS[st.key];
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedRegistryKey = String(APP_STATE.registryState && APP_STATE.registryState.key || '').trim();
+      if (!requestedProjectId || !requestedRegistryKey || !REGISTRY_SCHEMAS[requestedRegistryKey]) {
+        alert('Select a Project and a valid Controls Registry before saving.');
+        return;
+      }
+      const schema = REGISTRY_SCHEMAS[requestedRegistryKey];
       const editingId = document.getElementById('reg-editing-id').value;
-
       const payload = {};
-      if (editingId) payload[st.idCol] = editingId;
-
+      if (editingId) payload[schema.idCol] = editingId;
       schema.fields.forEach(f => {
         const el = document.getElementById('reg-f-' + f.name);
         if (el) payload[f.name] = el.value;
       });
-
       const btn = document.getElementById('btn-save-reg');
       if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.textContent = `Save ${schema.singular}`;
-          if (res && res.partialFailure === true && res.outcome === 'uncertain') { alert('The registry save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + st.key + ' and Audit_Logs before retrying.'); openControlsRegistryModule(st.key); refreshAll(); return; }
-          if (!isConfirmedMutationResponse_(res, 'record', schema.idCol, editingId, APP_STATE.selectedProjectId)) { alert((res && res.error) || 'The server did not confirm the saved registry record. The registry is refreshing; inspect the record before retrying.'); openControlsRegistryModule(st.key); refreshAll(); return; }
-          openControlsRegistryModule(st.key);
-          refreshAll();
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.textContent = `Save ${schema.singular}`;
-          alert('Registry save request failed. The write outcome may be unknown; inspect ' + st.key + ' and Audit_Logs before retrying. ' + err.message);
-          openControlsRegistryModule(st.key);
-          refreshAll();
-        })
-        .apiSaveProjectControlRecord(APP_STATE.selectedProjectId, st.key, payload);
+      btn.disabled = true; btn.textContent = 'Saving...';
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.registryState && APP_STATE.registryState.key || '').trim() === requestedRegistryKey;
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = 'Save ' + schema.singular;
+        const confirmed = isConfirmedMutationResponse_(res, 'record', schema.idCol, editingId, requestedProjectId);
+        if (!isCurrentContext()) {
+          alert(confirmed
+            ? 'The ' + schema.singular + ' was saved in ' + requestedRegistryKey + ' for Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen the original registry and Project to verify.'
+            : 'The ' + schema.singular + ' save outcome for ' + requestedRegistryKey + ' in Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect the original registry and Audit_Logs before retrying.');
+          return;
+        }
+        if (res && res.partialFailure === true && res.outcome === 'uncertain') {
+          alert('The registry save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + requestedRegistryKey + ' and Audit_Logs before retrying.');
+          openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not confirm the saved registry record. The registry is refreshing; inspect the record before retrying.');
+          openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
+        }
+        openControlsRegistryModule(requestedRegistryKey); refreshAll();
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = 'Save ' + schema.singular;
+        const changed = !isCurrentContext();
+        alert('Registry save request failed for ' + requestedRegistryKey + ' in Project ' + requestedProjectId +
+          '. The write outcome may be unknown; inspect the original registry and Audit_Logs before retrying. ' +
+          (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+        if (!changed) { openControlsRegistryModule(requestedRegistryKey); refreshAll(); }
+      }).apiSaveProjectControlRecord(requestedProjectId, requestedRegistryKey, payload);
     }
 
     function deleteControlsRegistryRecord(recordId) {
@@ -6104,6 +6116,8 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function submitWorkloadForm(e) {
       e.preventDefault();
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (!requestedProjectId) { alert('Select a Project before saving a workload assignment.'); return; }
       const payload = {
         Assignment_ID: document.getElementById('wl-id').value,
         Employee_ID: document.getElementById('wl-emp-id').value,
@@ -6120,36 +6134,38 @@ button, input, select, textarea { min-height: 2.25rem; }
         Supporting_Scope: document.getElementById('wl-sub-scope').value,
         Project_Manager_Remarks: document.getElementById('wl-remarks').value
       };
-
       const btn = document.getElementById('btn-save-wl');
       if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.textContent = 'Save Assignment';
-          if (res && res.partialFailure === true && res.outcome === 'uncertain') { alert('The workload save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Team_Workload and Audit_Logs before retrying.'); openTeamWorkloadModule(); refreshAll(); return; }
-          if (!res || res.success !== true || !res.assignment || !String(res.assignment.Assignment_ID || '').trim() ||
-              String(res.assignment.Assigned_Project_ID || '') !== String(APP_STATE.selectedProjectId || '') ||
-              (payload.Assignment_ID && String(res.assignment.Assignment_ID) !== String(payload.Assignment_ID))) {
-            alert((res && res.error) || 'The server did not return a verified workload assignment confirmation. Refresh the list and inspect the record before retrying.');
-            openTeamWorkloadModule();
-            refreshAll();
-            return;
-          }
-          openTeamWorkloadModule();
-          refreshAll();
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.textContent = 'Save Assignment';
-          alert('Workload save request failed. The write outcome may be unknown; inspect Team_Workload and Audit_Logs before retrying. ' + err.message);
-          openTeamWorkloadModule();
-          refreshAll();
-        })
-        .apiSaveTeamWorkloadAssignment(APP_STATE.selectedProjectId, payload);
+      btn.disabled = true; btn.textContent = 'Saving...';
+      const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = 'Save Assignment';
+        const confirmed = !!res && res.success === true && res.assignment &&
+          !!String(res.assignment.Assignment_ID || '').trim() &&
+          String(res.assignment.Assigned_Project_ID || '') === requestedProjectId &&
+          (!payload.Assignment_ID || String(res.assignment.Assignment_ID) === String(payload.Assignment_ID));
+        if (!isCurrentProject()) {
+          alert(confirmed
+            ? 'The workload assignment was saved in Project ' + requestedProjectId + ', but the Project selection changed before confirmation returned. The current view was not refreshed. Reopen Team Workload in the original Project to verify.'
+            : 'The workload save outcome for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. Inspect Team_Workload and Audit_Logs in the original Project before retrying.');
+          return;
+        }
+        if (res && res.partialFailure === true && res.outcome === 'uncertain') {
+          alert('The workload save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect Team_Workload and Audit_Logs before retrying.');
+          openTeamWorkloadModule(); refreshAll(); return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not return a verified workload assignment confirmation. Refresh the list and inspect the record before retrying.');
+          openTeamWorkloadModule(); refreshAll(); return;
+        }
+        openTeamWorkloadModule(); refreshAll();
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = 'Save Assignment';
+        const changed = !isCurrentProject();
+        alert('Workload save request failed for Project ' + requestedProjectId + '. The write outcome may be unknown; inspect Team_Workload and Audit_Logs before retrying. ' +
+          (changed ? 'The Project selection changed, so the current view was not refreshed. ' : '') + (err && err.message || err || ''));
+        if (!changed) { openTeamWorkloadModule(); refreshAll(); }
+      }).apiSaveTeamWorkloadAssignment(requestedProjectId, payload);
     }
 
     function deleteWorkloadAssignment(assignmentId) {
