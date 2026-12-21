@@ -9241,26 +9241,84 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedCrossModuleWorkResponse_(res, requestedProjectId, activeProjectId, requestedLookaheadDays, activeLookaheadDays) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finite = value => typeof value === 'number' && Number.isFinite(value);
+      const nonNegativeInteger = value => Number.isInteger(value) && value >= 0;
+      const modules = ['Activity', 'Milestones', 'Deliverables', 'Permits'];
+      const states = ['ON_TRACK', 'DUE_SOON', 'OVERDUE', 'DONE'];
+      if (requestedId !== activeId || requestedLookaheadDays !== activeLookaheadDays ||
+          !res || res.success !== true ||
+          String(res.activeProjectId || '').trim() !== requestedId ||
+          res.lookaheadDays !== requestedLookaheadDays ||
+          !Array.isArray(res.items) || !isRecord(res.counts)) return false;
+
+      const itemsValid = res.items.every(item => item && typeof item === 'object' && !Array.isArray(item) &&
+        modules.includes(item.module) && typeof item.label === 'string' &&
+        typeof item.projectId === 'string' && !!item.projectId.trim() &&
+        typeof item.projectName === 'string' && typeof item.recordId === 'string' &&
+        !!item.recordId.trim() && typeof item.title === 'string' &&
+        typeof item.startDate === 'string' && typeof item.endDate === 'string' &&
+        (item.daysDelta === null || finite(item.daysDelta)) &&
+        typeof item.owner === 'string' && finite(item.progressPct) &&
+        typeof item.status === 'string' && states.includes(item.riskState));
+      if (!itemsValid) return false;
+
+      const expected = {
+        total: res.items.length,
+        overdue: res.items.filter(item => item.riskState === 'OVERDUE').length,
+        dueSoon: res.items.filter(item => item.riskState === 'DUE_SOON').length,
+        done: res.items.filter(item => item.riskState === 'DONE').length
+      };
+      return ['total', 'overdue', 'dueSoon', 'done'].every(key =>
+        nonNegativeInteger(res.counts[key]) && res.counts[key] === expected[key]);
+    }
+
     function openCrossWorkModal() {
       const modal = ensureCrossWorkModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('cross-work-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Aggregating WBS, milestones, deliverables, and permits...</div>`;
 
-      const lookahead = (APP_STATE.scheduleRiskState && APP_STATE.scheduleRiskState.lookaheadDays) || 7;
+      const st = APP_STATE.crossWorkState;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedLookaheadDays = (APP_STATE.scheduleRiskState && APP_STATE.scheduleRiskState.lookaheadDays) || 7;
+      st.requestSequence = (Number(st.requestSequence) || 0) + 1;
+      const requestSequence = st.requestSequence;
+      st.data = null;
+      const scopeChanged = () => String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId ||
+        ((APP_STATE.scheduleRiskState && APP_STATE.scheduleRiskState.lookaheadDays) || 7) !== requestedLookaheadDays;
+
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || !Array.isArray(res.items) || !res.counts) {
-            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return complete cross-module work data. Reopen the panel or inspect access before retrying.</div>';
+          if (st.requestSequence !== requestSequence) return;
+          if (scopeChanged()) {
+            st.data = null;
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project or lookahead window changed while cross-module work was loading. Reopen the panel to refresh the current scope.</div>';
             return;
           }
-          APP_STATE.crossWorkState.data = res;
+          if (!isConfirmedCrossModuleWorkResponse_(res, requestedProjectId,
+            String(APP_STATE.selectedProjectId || '').trim(), requestedLookaheadDays,
+            (APP_STATE.scheduleRiskState && APP_STATE.scheduleRiskState.lookaheadDays) || 7)) {
+            st.data = null;
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return a complete cross-module work response for the selected Project and lookahead window. Reopen the panel or inspect access before retrying.</div>';
+            return;
+          }
+          st.data = res;
           renderCrossWorkContent_();
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load work items: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (st.requestSequence !== requestSequence) return;
+          st.data = null;
+          if (scopeChanged()) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project or lookahead window changed while cross-module work was loading. Reopen the panel to refresh the current scope.</div>';
+            return;
+          }
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load work items: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetCrossModuleWorkData(APP_STATE.selectedProjectId || '', { lookaheadDays: lookahead });
+        .apiGetCrossModuleWorkData(requestedProjectId, { lookaheadDays: requestedLookaheadDays });
     }
 
     function closeCrossWorkModal() {
