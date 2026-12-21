@@ -1,3 +1,17 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F103 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F103 are closed at source/mock level; formal WP-SI07 exit remains pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged; `main` untouched; no additional branch.
+- **Latest exact tested source/test head:** `81075b2bdbcb05330f34b1cb0c128124f7b50026`; API Dispatcher **191/191**, Progress Log Lifecycle **22/22**, Project Controls Registry Mutation Recovery **9/9**, Weekly Report Contract **21/21**, Weekly Report Mutation Recovery **11/11**; 6/6 associated exact-head workflows succeeded.
+- **F101:** Project Controls Registry recovery regression aligned to captured Project/registry context; 7/7 exact-head workflows passed, including WP-SI02 Source Integrity 181/181.
+- **F102:** Project Register save and Project archive/restore callbacks preserve switched workspaces and unsaved forms; 6/6 exact-head workflows passed.
+- **F103:** User edit/create callbacks preserve a different active editor or newer Add User draft after delayed responses; 6/6 exact-head workflows passed. No backend/API/schema/data change.
+- **Next:** complete remaining mutation callback inventory, exact API-to-schema-v7 ordered field crosswalk, conditional failure/uncertain-outcome review and consolidated WP-SI07 source-level exit assessment.
+- **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F102 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F102 are closed at source/mock level; formal WP-SI07 exit remains pending.
@@ -1701,3 +1715,12 @@ Regression coverage: runtime callback tests for archive and restore success/fail
 Exact tested source/test head: `75361a811444870c760031543be84775896fa20c`. Exact-head CI: **6/6 workflows succeeded** — push API Dispatcher Contract **189/189** (run 50730850289); push Progress Log Lifecycle **22/22** (50730850321); pull_request Progress Log Lifecycle **22/22** (50730855080); Project Controls Registry Mutation Recovery **9/9** (50730855158); Weekly Report Contract **21/21** (50730855120); Weekly Report Mutation Recovery **11/11** (50730855194). All reported 0 failures and 0 skips. F102 is closed at source/mock level only; live operational acceptance remains excluded.
 
 Next: continue remaining source-level mutation callback inventory, complete the exact API-to-schema-v7 field crosswalk and conditional failure/uncertain-outcome review, then perform the consolidated WP-SI07 source-level exit assessment. Keep PR #109 Draft/open/unmerged, the existing single branch and schema v7 frozen (30 tabs / 462 ordered headers). No merge, deployment, paid services, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before the user's final validation. WP-SI08 and WP-FIN01 remain removed; F27/F28 and financial/currency/EVM policy limitations remain visible.
+
+
+## WP-SI07-F103 — User Administration stale-form callback protection (2026-12-21)
+
+Source review found that a delayed successful User update could close a different User's editor if the operator opened another account before the first response returned. A delayed successful User creation could also reset a newer Add User draft. The frontend now compares the current edit target with the captured User_ID before closing the editor, and compares the complete Add User draft (email, username, password, name, role, position, department and selected Project assignments) with the submitted payload before resetting it. A changed editor/draft is preserved while the completed operation is reported and the user list is refreshed. Server-side User Administration mutation behavior, identity/permission checks, APIs, schema and stored data are unchanged.
+
+Regression coverage exercises both stale-response paths. Exact tested source/test head: `81075b2bdbcb05330f34b1cb0c128124f7b50026`. Exact-head CI: **6/6 workflows succeeded** — push API Dispatcher Contract **191/191** (run 50731218820); push Progress Log Lifecycle **22/22** (50731218789); pull_request Progress Log Lifecycle **22/22** (50731225334); Project Controls Registry Mutation Recovery **9/9** (50731225374); Weekly Report Contract **21/21** (50731225338); Weekly Report Mutation Recovery **11/11** (50731225325). All reported 0 failures and 0 skips. F103 is closed at source/mock level only; live identity/browser/runtime acceptance remains excluded.
+
+Continue remaining mutation callback inventory, exact API-to-schema-v7 ordered field crosswalk, conditional failure/uncertain-outcome review and consolidated WP-SI07 source-level exit assessment. Preserve PR #109 Draft/open/unmerged, the existing single branch, schema v7 freeze (30 tabs / 462 ordered headers), zero-cost policy and user-led live validation after WP-SI07. No merge, deployment, paid service, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. WP-SI08/WP-FIN01 remain removed; F27/F28 and financial/currency/EVM policy limitations remain visible.
