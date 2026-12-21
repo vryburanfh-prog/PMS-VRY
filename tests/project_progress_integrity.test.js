@@ -38,6 +38,9 @@ function loadFunction(source, name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
+  if (source === code && typeof sandbox.stripInternalSheetRowIndex_ !== 'function') {
+    new vm.Script(extractFunction(code, 'stripInternalSheetRowIndex_')).runInContext(sandbox);
+  }
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
