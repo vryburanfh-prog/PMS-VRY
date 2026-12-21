@@ -2214,20 +2214,37 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function archiveWbsRecord_(recordType, recordId, archiveFlag) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (!requestedProjectId) {
+        alert('Select a Project before archiving or restoring a WBS record.');
+        return;
+      }
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
       const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!res || res.success !== true || String(res.recordId || '') !== String(recordId) ||
-            String(res.recordType || '').toLowerCase() !== String(recordType || '').toLowerCase() ||
-            String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') || res.isArchived !== Boolean(archiveFlag)) {
+        const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+        const isConfirmed = !!res && res.success === true &&
+          String(res.recordId || '') === String(recordId) &&
+          String(res.recordType || '').toLowerCase() === String(recordType || '').toLowerCase() &&
+          String(res.projectId || '') === requestedProjectId &&
+          res.isArchived === Boolean(archiveFlag);
+        if (!isConfirmed) {
+          if (!isCurrentProject) {
+            alert('The WBS archive/restore response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project view was not refreshed. Reopen the original Project and inspect the record before retrying.');
+            return;
+          }
           alert((res && res.error) || 'The server did not confirm the requested archive/restore operation. Refresh the hierarchy and inspect the record before retrying.');
+          return;
+        }
+        if (!isCurrentProject) {
+          alert('The WBS record was ' + (archiveFlag ? 'archived' : 'restored') + ' in Project ' + requestedProjectId + ', but the Project selection changed before confirmation returned. The current Project view was not refreshed. Reopen the original Project to inspect the record.');
           return;
         }
         loadProjectWbsSchedule();
       }).withFailureHandler(err => alert('Unable to archive record: ' + (err && err.message ? err.message : err)))
-        .apiSetWbsRecordArchived(recordType, recordId, APP_STATE.selectedProjectId, Boolean(archiveFlag), reason);
+        .apiSetWbsRecordArchived(recordType, recordId, requestedProjectId, Boolean(archiveFlag), reason);
     }
 
     function deleteWbsRecord_(recordType, recordId) {
