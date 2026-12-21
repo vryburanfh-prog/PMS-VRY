@@ -10071,7 +10071,21 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = '📸 Save Snapshot';
           }
-          alert('Failed to capture snapshot: ' + (err && err.message ? err.message : err));
+          const failureText = String(err && err.message ? err.message : err || 'Unknown error');
+          const outcome = failureText.indexOf('WRITE_ROLLED_BACK') !== -1
+            ? 'The snapshot row was rolled back. The same request key is retained; retry only after confirming the snapshot is absent.'
+            : failureText.indexOf('UNKNOWN_DO_NOT_RETRY') !== -1
+              ? 'The snapshot write/rollback outcome is unknown. Do not retry. Inspect PMO_Snapshots and Audit_Logs for this request before taking further action.'
+              : failureText.indexOf('SAVED_AUDITED_REFRESH_FAILED') !== -1
+                ? 'The snapshot was saved and audited, but the refreshed list failed. Do not create a new request. Reload the archive and reconcile the existing request key.'
+                : 'The snapshot outcome may be unknown. Do not retry with a new request. Reconcile the existing request key against PMO_Snapshots and Audit_Logs.';
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            alert(outcome + ' The workspace changed while the request was in progress. The pending request key remains associated with ' +
+              (requestedProjectId || 'PORTFOLIO') + '; the current workspace was not refreshed. ' + failureText);
+            return;
+          }
+          alert(outcome + ' Reloading the authoritative snapshot archive now. The pending request key is retained to prevent duplicate capture. ' + failureText);
+          openSnapshotsAndTemplatesModal();
         })
         .apiCapturePmoSnapshot(payload, requestedProjectId);
     }
