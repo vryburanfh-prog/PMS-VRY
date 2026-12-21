@@ -3142,3 +3142,30 @@ test('F96: Module, Activity and Task saves reject a missing Project before dispa
     assert.match(alerts[0], /Select a Project/i);
   }
 });
+
+
+test('F97: uncertain WBS archive and restore failures preserve a switched Project', () => {
+  for (const archiveFlag of [true, false]) {
+    const state = { selectedProjectId: 'P1' };
+    let failureHandler = null, requestArgs = null, loads = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiSetWbsRecordArchived(...args) { requestArgs = args; }
+    };
+    const handler = loadFunction(html, 'archiveWbsRecord_', {
+      APP_STATE: state, prompt: () => 'Approved lifecycle correction', confirm: () => true,
+      PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)), loadProjectWbsSchedule: () => { loads++; }
+    });
+    handler('sub', 'ACT-97', archiveFlag);
+    assert.deepEqual(Array.from(requestArgs), ['sub', 'ACT-97', 'P1', archiveFlag, 'Approved lifecycle correction']);
+    state.selectedProjectId = 'P2';
+    failureHandler(new Error('Audit write uncertain'));
+    assert.equal(loads, 0);
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /outcome may be unknown/i);
+    assert.match(alerts[0], /Audit_Logs/i);
+    assert.match(alerts[0], /current WBS view was not refreshed/i);
+  }
+});
