@@ -3876,3 +3876,16 @@ test('F110: Project archive failure after workspace switch never refreshes the n
   assert.equal(refreshed, 0);
   assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
 });
+
+
+test('F111: Project form transport failure refreshes same-workspace register for reconciliation', () => {
+  const block = html.slice(
+    html.indexOf("document.getElementById('project-form').addEventListener"),
+    html.indexOf('function badge(flag)')
+  );
+  assert.match(block, /Project save outcome may be unknown/);
+  assert.match(block, /inspect the saved Project and Audit_Logs before retrying/);
+  assert.match(block, /refreshAll\(\);/);
+  const staleBranch = block.slice(block.indexOf("if (!isCurrentWorkspace())"), block.indexOf("alert('Project save outcome may be unknown"));
+  assert.doesNotMatch(staleBranch, /refreshAll\(\)/, 'stale workspace must not refresh the newly selected Project');
+});
