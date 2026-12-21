@@ -1751,3 +1751,28 @@ Exact tested source/test head: `91e30ad444cfae475a4531eba53051802ea073f8`.
 
 All six exact-head workflows succeeded. These are zero-cost Node source/mock regressions, not Apps Script runtime, browser, Google identity, or live Sheets validation. F56 is CLOSED at source level only.
 
+## SI07-F57 — Edit User response identity confirmation (2026-12-21)
+
+### Finding
+
+The Edit User success callback verified explicit success and matching `User_ID`, but did not verify that the returned `Email` matched the submitted email. Since email is part of the account identity being edited, a mismatched response could close the modal and be presented as a confirmed update for a different returned email value.
+
+### Correction
+
+Added `isConfirmedUpdatedUserResponse_` and applied it before the edit modal is closed. Confirmation requires explicit success, the exact requested `User_ID`, and equality between submitted and returned email after trimming and lowercasing. Blank email remains comparable as blank. A mismatch follows the existing uncertain/unconfirmed failure messaging and refreshes the user list.
+
+No backend, authorization, schema, stored record, or live data change. The existing user-admin multi-stage partial-failure journal and no-blind-retry guidance remain unchanged.
+
+### Regression and exact-head CI
+
+Added six focused cases covering normalized match, wrong User_ID, wrong email, blank email, unsuccessful response, and missing user object.
+
+Exact tested source/test head: `02b1e6eefdcd95c9d47b89e0bd4349b9b3371f4b`.
+- API Dispatcher Contract: **98/98 passed**, 0 failed (push run 50708381582; includes F56/F57).
+- Progress Log Lifecycle push: **22/22 passed** (50708381575).
+- Weekly Report Contract: **21/21 passed** (50708384787).
+- Weekly Report Mutation Recovery: **11/11 passed** (50708384794).
+- Project Controls Registry Mutation Recovery: **9/9 passed** (50708384797).
+- Associated Progress Log Lifecycle PR workflow: **22/22 passed** (50708384800).
+
+All six exact-head workflows succeeded. These are zero-cost Node source/mock checks, not live Apps Script, browser, Google identity, or Sheets validation. F57 is CLOSED at source level only.
