@@ -1893,3 +1893,18 @@ The first exact-head CI attempt exposed test-harness issues (a valid empty direc
 - Associated PR workflows: Progress Log Lifecycle **22/22** (50710697990), Weekly Report Contract **21/21** (50710697988), Project Controls Registry Recovery **9/9** (50710697972), Weekly Report Mutation Recovery **11/11** (50710697971).
 
 All six final exact-head workflows succeeded. F61 is closed at source level only. Live browser, Apps Script runtime, Google identity, Sheets and operational acceptance remain pending owner-led validation.
+
+## SI07-F62 — Project Reference Names response envelope and Project-scope isolation (2026-12-21)
+
+The Project Reference Names API previously returned five unwrapped lookup maps without an explicit success flag or Project identity. The record-details modal accepted any returned object and cached it against the originally requested Project. A delayed response could therefore populate the lookup cache for the wrong active Project; a malformed response could be treated as a valid directory.
+
+The API now rejects a blank Project_ID and returns an additive envelope with `success: true` and the normalized `projectId`, retaining the existing `project`, `mainWbs`, `subWbs`, `activities`, and `employees` maps unchanged. The active UI consumer now requires explicit success, an exact match between requested, returned, and currently selected Project IDs, and object-shaped lookup maps before caching. A response for a Project that is no longer selected is ignored; it cannot replace the active Project's cached directory. An invalid response for the active Project clears the cache identity rather than treating it as loaded.
+
+Repository callsite scan confirmed the API has one active UI consumer in the record-details modal. No schema, table, permission rule, lookup content, or feature changed. Added regressions for response identity/shape, blank Project_ID rejection, and the API's additive envelope.
+
+Exact source/test head: `d413947711d4d0b55665dc5b6f997aa1b653d227`.
+- API Dispatcher Contract: **107/107 passed** (run 50711864365; includes F62).
+- Progress Log Lifecycle push: **22/22 passed** (50711864364).
+- Associated PR workflows: Progress Log Lifecycle **22/22** (50711869448), Weekly Report Mutation Recovery **11/11** (50711869428), Weekly Report Contract **21/21** (50711870349), Project Controls Registry Recovery **9/9** (50711869527).
+
+All six exact-head workflows succeeded. F62 is closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
