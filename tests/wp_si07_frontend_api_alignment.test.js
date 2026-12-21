@@ -200,7 +200,7 @@ test('F05/F13: escalation UI requires matching identity, scope, status and linke
 });
 
 test('F05: snapshot and escalation mutation callers require their identity-bound confirmation helpers', () => {
-  assert.match(html, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, payload\.Project_ID\)/);
+  assert.match(html, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, requestedProjectId\)/);
   assert.match(html, /isConfirmedEscalationMutation_\(res, row\.Escalation_ID/);
   assert.match(html, /isConfirmedEscalationMutation_\(res, payload\.Escalation_ID/);
 });
