@@ -7,7 +7,8 @@
 - **F104:** User Administration ignores obsolete overlapping user-list and edit-load callbacks; stale Progress Log/Gantt test assertions aligned to the current captured-Project contract. All relevant regressions passed.
 - **F105:** Session refresh requests are ordered and bound to the captured auth-token generation; logout/new bootstrap invalidates pending refresh callbacks.
 - **F106:** Bootstrap success/failure callbacks are invalidated across logout, token changes and newer bootstrap requests. No backend/API/schema/data changes in F105/F106.
-- **Next:** continue the remaining API-to-schema-v7 ordered field crosswalk, conditional failure/uncertain-outcome review, and consolidated WP-SI07 source-level exit assessment.
+- **B16.2 source census:** 71/71 distinct dashboard private API calls have server definitions and allowlist entries; 74 allowlist entries include three documented non-dashboard compatibility/authentication routes. Schema-v7 literal reference screening found only the existing F27 zero-reference candidate; 33 low-occurrence fields remain protected pending semantic evidence. No schema change.
+- **Next:** complete the method-specific API-to-schema-v7 ordered field crosswalk and conditional failure/uncertain-outcome review, then perform the consolidated WP-SI07 source-level exit assessment.
 - **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
 
 ---
