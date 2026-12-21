@@ -71,7 +71,7 @@ test('Project progress override validation enforces numeric 0-100 then rejects d
 
 test('Project create rejects direct progress values before ID generation or any write', () => {
   let idGeneration = 0, writes = 0;
-  const create = loadFunction(code, 'apiCreateProject', {
+  const create = loadFunction(code, 'apiCreateProjectLocked_', {
     assertPermission_: () => ({ user: { email: 'pm@example.invalid', userId: 'USR-1' }, role: 'Project Manager' }),
     assertNoProjectProgressOverrides_: noOverrides,
     generateNextId_: () => { idGeneration++; return 'PRJ-001'; },
@@ -200,7 +200,7 @@ test('Project Register read projection canonicalizes the alias without mutating 
 });
 
 test('Project create/update/recalculation and read APIs use canonical method normalization', () => {
-  const create = extractFunction(code, 'apiCreateProject');
+  const create = extractFunction(code, 'apiCreateProjectLocked_');
   const update = extractFunction(code, 'apiUpdateProjectLocked_');
   const recalc = extractFunction(code, 'apiRecalculateWeightedProgressLocked_');
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
@@ -567,7 +567,7 @@ test('Project creation serializes ID generation and Project/assignment/audit wri
   const withLock = loadFunction(code, 'withWbsExecutionMutationLock_', {
     LockService: { getScriptLock: () => lock }
   });
-  const create = loadFunction(code, 'apiCreateProject', {
+  const create = loadFunction(code, 'apiCreateProjectLocked_', {
     withWbsExecutionMutationLock_: withLock,
     apiCreateProjectLocked_: payload => {
       assert.equal(held, true, 'Project writes must execute while the script lock is held');
