@@ -6877,6 +6877,15 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function submitProcurementForm(e) {
       e.preventDefault();
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'procurement').trim();
+      if (!requestedProjectId) {
+        alert('Select a Project before saving a procurement item.');
+        return;
+      }
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'procurement').trim() === requestedSubtab;
       const payload = {
         Procurement_ID: document.getElementById('proc-id').value,
         PO_Or_Reference: document.getElementById('proc-po').value,
@@ -6900,16 +6909,31 @@ button, input, select, textarea { min-height: 2.25rem; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Procurement Item';
-          if (!isConfirmedMutationResponse_(res, 'item', 'Procurement_ID', payload.Procurement_ID, APP_STATE.selectedProjectId)) { alert((res && res.error) || 'The server did not confirm the saved Procurement Item. The list is refreshing; inspect the record before retrying.'); openProcurementAndFinancialsModule('procurement'); refreshAll(); return; }
+          const confirmed = isConfirmedMutationResponse_(res, 'item', 'Procurement_ID', payload.Procurement_ID, requestedProjectId);
+          if (!isCurrentContext()) {
+            alert(confirmed
+              ? 'The Procurement item was saved in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Procurement in the original Project to verify the save.'
+              : 'The Procurement save outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Procurement and Audit_Logs in the original Project before retrying.');
+            return;
+          }
+          if (!confirmed) {
+            alert((res && res.error) || 'The server did not confirm the saved Procurement Item. The list is refreshing; inspect the record before retrying.');
+            openProcurementAndFinancialsModule('procurement');
+            refreshAll();
+            return;
+          }
           openProcurementAndFinancialsModule('procurement');
           refreshAll();
         })
         .withFailureHandler(err => {
           btn.disabled = false;
           btn.textContent = 'Save Procurement Item';
-          alert('Error saving procurement item: ' + err.message);
+          const changed = !isCurrentContext();
+          alert('Procurement save request failed. The write outcome may be unknown; inspect Procurement and Audit_Logs in Project ' + requestedProjectId + ' before retrying. ' +
+            (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+          if (!changed) { openProcurementAndFinancialsModule('procurement'); refreshAll(); }
         })
-        .apiSaveProcurementItem(APP_STATE.selectedProjectId, payload);
+        .apiSaveProcurementItem(requestedProjectId, payload);
     }
 
     function deleteProcurementItem(procId) {
@@ -6985,6 +7009,15 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function submitFinancialForm(e) {
       e.preventDefault();
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'financials').trim();
+      if (!requestedProjectId) {
+        alert('Select a Project before saving a financial item.');
+        return;
+      }
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'financials').trim() === requestedSubtab;
       const payload = {
         Financial_ID: document.getElementById('fin-id').value,
         Cost_Category: document.getElementById('fin-cat').value,
@@ -7006,16 +7039,31 @@ button, input, select, textarea { min-height: 2.25rem; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Financial Item';
-          if (!isConfirmedMutationResponse_(res, 'item', 'Financial_ID', payload.Financial_ID, APP_STATE.selectedProjectId)) { alert((res && res.error) || 'The server did not confirm the saved Financial Item. The list is refreshing; inspect the record before retrying.'); openProcurementAndFinancialsModule('financials'); refreshAll(); return; }
+          const confirmed = isConfirmedMutationResponse_(res, 'item', 'Financial_ID', payload.Financial_ID, requestedProjectId);
+          if (!isCurrentContext()) {
+            alert(confirmed
+              ? 'The Financial item was saved in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Financial Monitoring in the original Project to verify the save.'
+              : 'The Financial save outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Financial_Monitoring and Audit_Logs in the original Project before retrying.');
+            return;
+          }
+          if (!confirmed) {
+            alert((res && res.error) || 'The server did not confirm the saved Financial Item. The list is refreshing; inspect the record before retrying.');
+            openProcurementAndFinancialsModule('financials');
+            refreshAll();
+            return;
+          }
           openProcurementAndFinancialsModule('financials');
           refreshAll();
         })
         .withFailureHandler(err => {
           btn.disabled = false;
           btn.textContent = 'Save Financial Item';
-          alert('Error saving financial item: ' + err.message);
+          const changed = !isCurrentContext();
+          alert('Financial save request failed. The write outcome may be unknown; inspect Financial_Monitoring and Audit_Logs in Project ' + requestedProjectId + ' before retrying. ' +
+            (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+          if (!changed) { openProcurementAndFinancialsModule('financials'); refreshAll(); }
         })
-        .apiSaveFinancialItem(APP_STATE.selectedProjectId, payload);
+        .apiSaveFinancialItem(requestedProjectId, payload);
     }
 
     function deleteFinancialItem(finId) {
