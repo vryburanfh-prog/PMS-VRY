@@ -4506,37 +4506,112 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       permissions: {}
     };
 
+    function isConfirmedProgressWeeklyResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finite = value => typeof value === 'number' && Number.isFinite(value);
+      const nullableFinite = value => value === null || finite(value);
+      const nonBlankString = value => typeof value === 'string' && !!value.trim();
+      const uniqueIds = (rows, field) => {
+        const ids = new Set();
+        return rows.every(row => nonBlankString(row[field]) && !ids.has(row[field]) && ids.add(row[field]));
+      };
+      if (!requestedId || requestedId !== activeId || !isRecord(res) || res.success !== true ||
+          !isRecord(res.project) || String(res.project.Project_ID || '').trim() !== requestedId ||
+          !nonBlankString(res.project.Project_Name) ||
+          !['VALID', 'DEGRADED', 'UNAVAILABLE'].includes(res.project.Progress_Data_Quality) ||
+          !nonBlankString(res.project.Progress_Method) || !nonBlankString(res.project.Rollup_Weight_Basis) ||
+          typeof res.project.Progress_Unavailable_Reason !== 'string' ||
+          !Array.isArray(res.logs) || !Array.isArray(res.weeklyReports) ||
+          !Array.isArray(res.mainWbs) || !Array.isArray(res.subWbs) ||
+          !Array.isArray(res.activities) || !Array.isArray(res.allActivities) ||
+          res.wbsHierarchyDepth !== 2 || !isRecord(res.permissions)) return false;
+
+      const progress = res.project;
+      if (progress.Progress_Data_Quality === 'UNAVAILABLE') {
+        if (progress.Overall_Planned_Progress !== null || progress.Overall_Actual_Progress !== null ||
+            !progress.Progress_Unavailable_Reason.trim()) return false;
+      } else if (!finite(progress.Overall_Planned_Progress) || !finite(progress.Overall_Actual_Progress) ||
+          progress.Overall_Planned_Progress < 0 || progress.Overall_Planned_Progress > 100 ||
+          progress.Overall_Actual_Progress < 0 || progress.Overall_Actual_Progress > 100 ||
+          progress.Progress_Unavailable_Reason !== '') return false;
+
+      if (!res.logs.every(row => isRecord(row) && String(row.Project_ID || '').trim() === requestedId) ||
+          !uniqueIds(res.logs, 'Log_ID') ||
+          !res.weeklyReports.every(row => isRecord(row) && String(row.Project_ID || '').trim() === requestedId) ||
+          !uniqueIds(res.weeklyReports, 'Report_ID') ||
+          !res.mainWbs.every(item => isRecord(item) && nonBlankString(item.id) && nonBlankString(item.name)) ||
+          !uniqueIds(res.mainWbs, 'id') ||
+          !res.subWbs.every(item => isRecord(item) && nonBlankString(item.id) &&
+            (item.parentId === null || typeof item.parentId === 'string') &&
+            nonBlankString(item.name) && typeof item.measurementMethod === 'string' &&
+            finite(item.targetQty) && finite(item.actualQty) &&
+            (item.actualPct === null || finite(item.actualPct)) && typeof item.uom === 'string') ||
+          !uniqueIds(res.subWbs, 'id')) return false;
+
+      const validTask = task => isRecord(task) && nonBlankString(task.id) &&
+        nonBlankString(task.name) && typeof task.mainWbsId === 'string' &&
+        typeof task.subWbsId === 'string' && finite(task.targetQty) &&
+        finite(task.actualQty) && typeof task.uom === 'string' &&
+        typeof task.measurementMethod === 'string' &&
+        (task.actualPct === null || finite(task.actualPct)) && typeof task.status === 'string';
+      if (!res.activities.every(validTask) || !res.allActivities.every(validTask) ||
+          !uniqueIds(res.activities, 'id') || !uniqueIds(res.allActivities, 'id')) return false;
+      const allTaskIds = new Set(res.allActivities.map(task => task.id));
+      if (!res.activities.every(task => allTaskIds.has(task.id))) return false;
+
+      const permissionKeys = ['progressCreate', 'progressEdit', 'progressApprove', 'progressExport',
+        'weeklyView', 'weeklyCreate', 'weeklyEdit', 'weeklyDelete', 'weeklyExport'];
+      if (!permissionKeys.every(key => typeof res.permissions[key] === 'boolean')) return false;
+      return res.permissions.weeklyView || res.weeklyReports.length === 0;
+    }
+
     function openProgressAndWeeklyReportsModule(defaultSubTab) {
       if (defaultSubTab) {
         APP_STATE.phase8State.activeSubTab = defaultSubTab;
       }
       const container = document.getElementById('ws-tab-content');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading daily progress logs & weekly reports...</div>`;
+      APP_STATE.phase8RequestSequence = (Number(APP_STATE.phase8RequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.phase8RequestSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return progress logs and weekly report data. Reopen this module or inspect access before retrying.</div>';
+          if (APP_STATE.phase8RequestSequence !== requestSequence) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while progress and weekly reports were loading. Reopen this module to refresh the current Project.</div>';
+            return;
+          }
+          if (!isConfirmedProgressWeeklyResponse_(res, requestedProjectId, activeProjectId)) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return a complete, Project-scoped progress and weekly-report response. Reopen this module or inspect access before retrying.</div>';
             return;
           }
           APP_STATE.phase8State = {
             activeSubTab: APP_STATE.phase8State.activeSubTab || 'logs',
             project: res.project,
-            logs: res.logs || [],
-            weeklyReports: res.weeklyReports || [],
-            mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
-            activities: res.activities || [],
-            allActivities: res.allActivities || res.activities || [],
-            wbsHierarchyDepth: res.wbsHierarchyDepth || 2,
-            permissions: res.permissions || {}
+            logs: res.logs,
+            weeklyReports: res.weeklyReports,
+            mainWbs: res.mainWbs,
+            subWbs: res.subWbs,
+            activities: res.activities,
+            allActivities: res.allActivities,
+            wbsHierarchyDepth: res.wbsHierarchyDepth,
+            permissions: res.permissions
           };
           renderPhase8Shell();
         })
         .withFailureHandler(err => {
-          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading progress & reports: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.phase8RequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while progress and weekly reports were loading. Reopen this module to refresh the current Project.</div>';
+            return;
+          }
+          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading progress & reports: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetProgressAndWeeklyReports(APP_STATE.selectedProjectId);
+        .apiGetProgressAndWeeklyReports(requestedProjectId);
     }
 
     function switchPhase8SubTab(subTab) {
