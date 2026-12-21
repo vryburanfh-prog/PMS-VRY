@@ -9816,8 +9816,57 @@ function ensureClientDeckModal_() {
   return modal;
 }
 
+function isConfirmedPresentationScopeOptionsResponse_(res, requestedProjectId, activeProjectId) {
+  const requestedId = String(requestedProjectId || '').trim();
+  const activeId = String(activeProjectId || '').trim();
+  const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+  const finite = value => typeof value === 'number' && Number.isFinite(value);
+  const nullablePct = value => value === null || (finite(value) && value >= 0 && value <= 100);
+  const optionalString = value => value === undefined || value === null || typeof value === 'string';
+  if (!requestedId || requestedId !== activeId || !isRecord(res) || res.success !== true ||
+      String(res.projectId || '').trim() !== requestedId ||
+      !Array.isArray(res.mainWbs) || !Array.isArray(res.subWbs) || !Array.isArray(res.decks)) return false;
+
+  const wbsIds = new Set();
+  const mainValid = res.mainWbs.every(item => isRecord(item) &&
+    typeof item.id === 'string' && !!item.id.trim() && !wbsIds.has(item.id) && wbsIds.add(item.id) &&
+    typeof item.name === 'string' && typeof item.status === 'string' &&
+    nullablePct(item.progress) && nullablePct(item.plannedProgress) &&
+    finite(item.assignedProjectWeight) && item.assignedProjectWeight >= 0);
+  const subValid = res.subWbs.every(item => isRecord(item) &&
+    typeof item.id === 'string' && !!item.id.trim() && !wbsIds.has(item.id) && wbsIds.add(item.id) &&
+    typeof item.parentId === 'string' && typeof item.name === 'string' &&
+    typeof item.status === 'string' && nullablePct(item.progress) &&
+    nullablePct(item.plannedProgress) && finite(item.assignedProjectWeight) &&
+    item.assignedProjectWeight >= 0);
+  if (!mainValid || !subValid) return false;
+
+  const summary = res.progressSummary;
+  if (!isRecord(summary) || typeof summary.available !== 'boolean' ||
+      !['VALID', 'DEGRADED', 'UNAVAILABLE'].includes(summary.dataQuality) ||
+      typeof summary.unavailableReason !== 'string') return false;
+  if (summary.available) {
+    if (summary.dataQuality === 'UNAVAILABLE' || !finite(summary.overallActual) ||
+        !finite(summary.overallPlanned) || summary.overallActual < 0 ||
+        summary.overallActual > 100 || summary.overallPlanned < 0 ||
+        summary.overallPlanned > 100 || summary.unavailableReason !== '') return false;
+  } else if (summary.dataQuality !== 'UNAVAILABLE' || summary.overallActual !== null ||
+      summary.overallPlanned !== null || !summary.unavailableReason.trim()) return false;
+
+  if (!isRecord(res.counts) ||
+      !['permits', 'milestones', 'deliverables', 'risks'].every(key =>
+        Number.isInteger(res.counts[key]) && res.counts[key] >= 0)) return false;
+  return res.decks.every(deck => isRecord(deck) &&
+    typeof deck.deckId === 'string' && !!deck.deckId.trim() &&
+    typeof deck.shareToken === 'string' && !!deck.shareToken &&
+    typeof deck.shareUrl === 'string' &&
+    optionalString(deck.deckTitle) && optionalString(deck.focusScope) &&
+    optionalString(deck.audienceTone) && optionalString(deck.createdAt) &&
+    optionalString(deck.createdBy));
+}
+
 function openClientDeckModal() {
-  const pid = APP_STATE.selectedProjectId;
+  const pid = String(APP_STATE.selectedProjectId || '').trim();
   if (!pid) {
     alert('Please select a project workspace first.');
     return;
@@ -9826,12 +9875,24 @@ function openClientDeckModal() {
   openAuxiliaryModal_(modal);
   onDeckFocusScopeChange();
 
-  document.getElementById('deck-history-list').innerHTML = '<div class="text-slate-400">Loading WBS scopes and published decks...</div>';
+  const historyEl = document.getElementById('deck-history-list');
+  historyEl.innerHTML = '<div class="text-slate-400">Loading WBS scopes and published decks...</div>';
+  DECK_SCOPE_CACHE_ = null;
+  APP_STATE.clientDeckScopeRequestSequence = (Number(APP_STATE.clientDeckScopeRequestSequence) || 0) + 1;
+  const requestSequence = APP_STATE.clientDeckScopeRequestSequence;
 
   PMS_SERVER_RUN
     .withSuccessHandler(res => {
-      if (!res || res.success !== true || !Array.isArray(res.mainWbs) || !Array.isArray(res.subWbs) || !Array.isArray(res.decks)) {
-        document.getElementById('deck-history-list').innerHTML = '<div class="text-rose-600">The server did not return complete presentation scope and history data. Reopen this panel or inspect access before retrying.</div>';
+      if (APP_STATE.clientDeckScopeRequestSequence !== requestSequence) return;
+      const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (activeProjectId !== pid) {
+        DECK_SCOPE_CACHE_ = null;
+        historyEl.innerHTML = '<div class="text-amber-700">The Project changed while presentation scopes were loading. Reopen this panel to load the current Project.</div>';
+        return;
+      }
+      if (!isConfirmedPresentationScopeOptionsResponse_(res, pid, activeProjectId)) {
+        DECK_SCOPE_CACHE_ = null;
+        historyEl.innerHTML = '<div class="text-rose-600">The server did not return complete presentation scope and history data for the selected Project. Reopen this panel or inspect access before retrying.</div>';
         return;
       }
       DECK_SCOPE_CACHE_ = res;
@@ -9839,7 +9900,13 @@ function openClientDeckModal() {
       renderDeckHistoryList_();
     })
     .withFailureHandler(err => {
-      document.getElementById('deck-history-list').innerHTML =
+      if (APP_STATE.clientDeckScopeRequestSequence !== requestSequence) return;
+      DECK_SCOPE_CACHE_ = null;
+      if (String(APP_STATE.selectedProjectId || '').trim() !== pid) {
+        historyEl.innerHTML = '<div class="text-amber-700">The Project changed while presentation scopes were loading. Reopen this panel to load the current Project.</div>';
+        return;
+      }
+      historyEl.innerHTML =
         `<div class="text-rose-600">Failed to load scope options: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
     })
     .apiGetPresentationScopeOptions(pid);
