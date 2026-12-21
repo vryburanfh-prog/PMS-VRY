@@ -9812,7 +9812,7 @@ function canManageProject_() {
       btn.disabled = true; btn.textContent = 'Saving...';
       PMS_SERVER_RUN.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = 'Save Changes';
-        if (!res || res.success !== true || !res.user || String(res.user.User_ID || '') !== String(id)) {
+        if (!isConfirmedUpdatedUserResponse_(res, id, payload.email)) {
           alert(userAdminMutationFailureMessage_('UPDATE_USER', id, res, null));
           reloadAdminUsersList_();
           return;
@@ -9823,6 +9823,14 @@ function canManageProject_() {
         alert(userAdminMutationFailureMessage_('UPDATE_USER', id, null, err));
         reloadAdminUsersList_();
       }).apiUpdateUser(id, payload);
+    }
+
+    function isConfirmedUpdatedUserResponse_(result, expectedUserId, expectedEmail) {
+      if (!result || result.success !== true || !result.user) return false;
+      if (String(result.user.User_ID || '').trim() !== String(expectedUserId || '').trim()) return false;
+      const expected = String(expectedEmail || '').trim().toLowerCase();
+      const returned = String(result.user.Email || '').trim().toLowerCase();
+      return returned === expected;
     }
 
     function isConfirmedCreatedUserResponse_(result, expectedEmail) {
