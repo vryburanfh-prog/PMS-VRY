@@ -892,3 +892,37 @@ test('F63: PMO Alert Thresholds requires a complete typed response for the activ
   assert.equal(validate(Object.assign({}, valid, { activeProjectId: '' }), '', ''), true);
   assert.equal(validate(null, 'P1', 'P1'), false);
 });
+
+test('F64: Schedule Risk requires a complete response for the active Project and lookahead window', () => {
+  const validate = loadFunction(html, 'isConfirmedScheduleRiskResponse_');
+  const valid = {
+    success: true,
+    activeProjectId: 'P1',
+    lookaheadDays: 14,
+    items: [{
+      riskLevel: 'DUE_SOON', source: 'Activity', label: 'Activity',
+      deadlineType: 'Baseline Finish', dateField: 'Baseline_Finish_Date',
+      projectId: 'P1', projectName: 'Project One', isFocus: true,
+      recordId: 'ACT-1', title: 'ACT-1: Activity One', dueDate: '2026-12-30',
+      daysDelta: 9, status: 'In Progress', approvalStatus: ''
+    }],
+    counts: { total: 1, overdue: 0, dueSoon: 1 },
+    digestText: 'SCHEDULE RISK'
+  };
+  assert.equal(validate(valid, 'P1', 'P1', 14, 14), true);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(valid, 'P1', 'P2', 14, 14), false);
+  assert.equal(validate(valid, 'P1', 'P1', 14, 7), false);
+  assert.equal(validate(Object.assign({}, valid, { lookaheadDays: 7 }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, { items: {} }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    items: [Object.assign({}, valid.items[0], { daysDelta: '9' })]
+  }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, { counts: null }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: { total: 1, overdue: 0, dueSoon: '1' }
+  }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, { digestText: null }), 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(null, 'P1', 'P1', 14, 14), false);
+});
