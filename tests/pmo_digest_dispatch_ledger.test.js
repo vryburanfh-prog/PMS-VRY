@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const src=fs.readFileSync(path.join(__dirname,'..','DigestDispatchLedger.gs'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'..','SOURCE_CODE','DigestDispatchLedger.gs'),'utf8');
 function setup(){
  let rows=[],sent=0,audits=0,held=false,uuid=0;
  const lock={hasLock:()=>held,waitLock:()=>{if(held)throw Error('lock contention');held=true;},releaseLock:()=>{held=false;}};
