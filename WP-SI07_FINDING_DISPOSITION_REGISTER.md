@@ -480,3 +480,16 @@ Regression coverage verifies delayed save after subtab switch, Draft delete and 
 **Exact-head CI:** API Dispatcher **177/177**, 0 failed/skipped — run `50728500651`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50728500689`. Both associated workflows succeeded.
 
 F94–F95 are closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation workflows, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F96 — Module, Activity and Task save uncertain-outcome reconciliation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Module, Activity and Task save handlers already captured the initiating Project for their success-response identity checks, but they lacked a fail-closed guard when no Project was selected and treated transport failures as ordinary errors. A transport failure can occur after persistence, so the outcome may be unknown. All three handlers now reject a missing Project before dispatch. On RPC failure they restore the form button state, identify the original Project and WBS hierarchy/Audit_Logs as the reconciliation source, and refresh the WBS only if the original Project remains selected. If the user switched Projects, the current WBS view is not refreshed. Existing payload fields, typed response checks, baseline revision messaging, reset behavior, backend validation and mutation semantics are unchanged.
+
+Regression coverage exercises all three handlers for uncertain transport failure after switching P1→P2, confirms no refresh of the new Project, checks original Project/Audit_Logs guidance, and verifies no API write is dispatched without a selected Project.
+
+**Exact tested source/test head:** `64024fad4a6cfe0e5d0ad24daf4fd12774ca0360`.  
+**Exact-head CI:** API Dispatcher **179/179**, 0 failed/skipped — run `50728779404`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50728779322`. Both associated workflows succeeded.
+
+F96 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
