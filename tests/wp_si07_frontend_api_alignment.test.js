@@ -592,9 +592,9 @@ test('F54: Gantt/Baselines API strips internal sheet row indexes from every retu
 test('F55: WBS/Schedule API strips internal sheet row indexes from hierarchy and dependency records', () => {
   const api = extractFunction(code, 'apiGetProjectWbsAndSchedule');
   [
-    /taskValidation\.activeMainRows\.map\(stripInternalSheetRowIndex_\)/,
-    /taskValidation\.activeSubRows\.map\(stripInternalSheetRowIndex_\)/,
-    /activities\.map\(stripInternalSheetRowIndex_\)/,
+    /effectiveMainWbs\.map\(stripInternalSheetRowIndex_\)/,
+    /effectiveSubWbs\.map\(stripInternalSheetRowIndex_\)/,
+    /effectiveActivities\.map\(stripInternalSheetRowIndex_\)/,
     /dependencies\.map\(stripInternalSheetRowIndex_\)/
   ].forEach(pattern => assert.match(api, pattern));
   ['mainWbs: responseMainWbs','subWbs: responseSubWbs',
