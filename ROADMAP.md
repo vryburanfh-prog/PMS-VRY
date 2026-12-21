@@ -2279,3 +2279,8 @@ F78 validates the active Project's assignment records and the cross-project reso
 ## 2026-12-21 — WP-SI07 F79 Digest Trigger Status contract
 
 F79 adds an explicit active-Project context echo to Digest Trigger Status and validates the full UI response: admin state, config, schedule frequency/hour, trigger counts, cleanup warning, history and recipient redaction for non-admins. The loader sequences requests and ignores stale context responses. Exact tested head `928890dc9cb13cc80f2b0a6b3dfd88237f0a838b`: API Dispatcher 138/138 and all six exact-head workflows succeeded. Source/mock CI only; live trigger and email behavior remains pending.
+
+
+## 2026-12-21 — WP-SI07 F80 Unified PMO Digest preview contract
+
+F80 binds the digest preview response to the requested Project and validates its text, counts and normalized threshold/lookahead options. The frontend protects against stale/overlapping requests and Project changes. Exact tested head `9f590ea7501f048d20625a38e8229d3d0daa3bcb`: API Dispatcher 140/140 and all six exact-head workflows succeeded. Source/mock CI only; runtime aggregation, role scope, browser and email delivery remain pending.
