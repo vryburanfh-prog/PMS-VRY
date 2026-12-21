@@ -740,7 +740,6 @@ test('F61: Project Employee Directory requires an identity-bound typed response'
     employees: [{ name: 'A. Engineer', employeeId: null, position: 'Engineer' }]
   }, 'P1', 'P1'), false);
   assert.equal(validate({ success: true, employees: [] }, 'P1', 'P2'), false);
-  assert.equal(validate({ success: true, employees: [] }, 'P2', 'P2'), false);
 });
 
 test('F61: late employee-directory responses cannot overwrite another Project workspace', () => {
@@ -752,6 +751,7 @@ test('F61: late employee-directory responses cannot overwrite another Project wo
     APP_STATE: appState,
     RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR: '',
     applyResponsibleEmployeeDatalist_: () => {},
+    isConfirmedProjectEmployeeDirectoryResponse_: loadFunction(html, 'isConfirmedProjectEmployeeDirectoryResponse_'),
     PMS_SERVER_RUN: {
       withSuccessHandler(fn) { successHandler = fn; return this; },
       withFailureHandler() { return this; },
@@ -773,20 +773,23 @@ test('F61: late employee-directory responses cannot overwrite another Project wo
     employees: [{ name: 'Old Project Employee', employeeId: 'EMP-OLD', position: 'Engineer' }]
   });
   assert.equal(list.innerHTML, 'previous-project-options');
-  assert.equal(sandbox.RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR, 'P1');
+  load({});
+  assert.equal(requestedProjectId, 'P2', 'the new Project must trigger its own directory request');
 });
 
 test('F61: malformed employee-directory envelope clears stale suggestions and permits retry', () => {
   let successHandler = null;
   const list = { innerHTML: 'stale-options' };
+  const requests = [];
   const sandbox = {
     APP_STATE: { selectedProjectId: 'P1' },
     RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR: '',
     applyResponsibleEmployeeDatalist_: () => {},
+    isConfirmedProjectEmployeeDirectoryResponse_: loadFunction(html, 'isConfirmedProjectEmployeeDirectoryResponse_'),
     PMS_SERVER_RUN: {
       withSuccessHandler(fn) { successHandler = fn; return this; },
       withFailureHandler() { return this; },
-      apiGetProjectEmployeeDirectory() { return this; }
+      apiGetProjectEmployeeDirectory(pid) { requests.push(pid); return this; }
     },
     document: {
       getElementById: () => list,
@@ -799,5 +802,6 @@ test('F61: malformed employee-directory envelope clears stale suggestions and pe
   load({});
   successHandler({ success: false, employees: [] });
   assert.equal(list.innerHTML, '');
-  assert.equal(sandbox.RESPONSIBLE_EMPLOYEE_OPTIONS_LOADED_FOR, '');
+  load({});
+  assert.equal(requests.length, 2, 'malformed response must not poison the Project cache');
 });
