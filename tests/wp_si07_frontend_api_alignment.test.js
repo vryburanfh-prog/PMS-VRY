@@ -2470,3 +2470,61 @@ test('F87: delayed Module, Activity and Task saves cannot reset or refresh a dif
     assert.match(alerts[0], /Project selection changed/i);
   }
 });
+
+
+test('F88: delayed WBS archive and restore callbacks cannot refresh another Project workspace', () => {
+  for (const archiveFlag of [true, false]) {
+    const state = { selectedProjectId: 'P1' };
+    let successHandler = null;
+    let requestArgs = null;
+    let reloads = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiSetWbsRecordArchived(...args) { requestArgs = args; }
+    };
+    const handler = loadFunction(html, 'archiveWbsRecord_', {
+      APP_STATE: state,
+      prompt: () => 'Approved maintenance reason',
+      confirm: () => true,
+      PMS_SERVER_RUN: rpc,
+      alert: message => alerts.push(String(message)),
+      loadProjectWbsSchedule: () => { reloads++; }
+    });
+    handler('main', 'MOD-1', archiveFlag);
+    assert.deepEqual(Array.from(requestArgs), ['main', 'MOD-1', 'P1', archiveFlag, 'Approved maintenance reason']);
+    state.selectedProjectId = 'P2';
+    successHandler({
+      success: true,
+      recordType: 'main',
+      recordId: 'MOD-1',
+      projectId: 'P1',
+      isArchived: archiveFlag
+    });
+    assert.equal(reloads, 0, 'A stale archive/restore response must not reload the new Project');
+    assert.equal(alerts.length, 1, 'A stale archive/restore response must be explained');
+    assert.match(alerts[0], /Project selection changed/i);
+    assert.match(alerts[0], archiveFlag ? /archived in Project P1/i : /restored in Project P1/i);
+  }
+});
+
+test('F88: WBS archive/restore refuses to dispatch without a selected Project', () => {
+  let apiCalls = 0;
+  const alerts = [];
+  const handler = loadFunction(html, 'archiveWbsRecord_', {
+    APP_STATE: { selectedProjectId: '' },
+    prompt: () => 'reason',
+    confirm: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler() { return this; },
+      apiSetWbsRecordArchived() { apiCalls++; }
+    },
+    alert: message => alerts.push(String(message))
+  });
+  handler('main', 'MOD-1', true);
+  assert.equal(apiCalls, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /Select a Project/i);
+});
