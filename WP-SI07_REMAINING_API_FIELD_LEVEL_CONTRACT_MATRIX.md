@@ -1147,3 +1147,25 @@ Exact tested head `f28950d8c5938433a4221f50bee24c519c5bbf25`: API 89/89, Progres
 The Project Controls Registry API now strips `_rowIndex` from project-scoped records before returning them. The UI does not consume the internal sheet row index; record operations use stable record IDs. No visible behavior or schema change.
 
 Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90, Database Schema 48/48, WP-SI02 181/181, WBS Consumer Parity 141/141, WP-SI01 306/306, Progress Measurement 12/12, Project Controls Registry Recovery 9/9, Import Preflight 24/24; 15/15 exact-head push workflows succeeded. Source-level closure only.
+## 61. B48 — User Admin delete/status response identity confirmation — CLOSED
+
+A source review of the complete User Admin mutation family confirmed the existing Add/Edit identity checks (F56/F57), password-reset target `userId` check, and delete/status response guards. Two response-confirmation improvements were made:
+
+- Delete confirmation is now centralized in `isConfirmedDeletedUserResponse_`. It requires `success === true`, the exact normalized `deletedUserId`, and `retainedAuditHistory === true` before the UI claims the account was deleted and its audit history retained. Missing/false retention evidence follows the existing uncertain-result path and refreshes the user list.
+- Both current and legacy user-status UI handlers now use `isConfirmedUserStatusResponse_`, which requires explicit success, the exact normalized `User_ID`, and the requested `Is_Active` state. Boolean and string sheet flags normalize consistently.
+
+The backend delete endpoint already returns `retainedAuditHistory: true` after its intent/completion audit sequence; it does not delete `Audit_Logs`. The backend status endpoint returns the updated user record. No backend behavior, permissions, schema, records, or new feature changed. Existing user-admin partial-failure journaling and inspect-before-retry guidance remain intact.
+
+Focused F58 regressions cover matching/mismatched delete identity, absent/false audit-retention confirmation, success flag, status identity, active/inactive state, boolean/string flags, and missing response data. An initial CI attempt exposed an outdated F26 static assertion tied to the previous inline status check; the test was updated to assert use of the shared helper and rerun.
+
+Exact source head `44df2264c0058056f17b6fd5c1ce4ad97478904d`; test commit `815a71c2e754f9ffa3aa2b779caf266ac99ca766`.
+
+Exact-source-head push regressions:
+- API Dispatcher Contract: **100/100 passed** (run 50709104681).
+- Database Import Preflight: **24/24 passed** (run 50709104685).
+- Weekly Report Contract: **21/21 passed** (run 50709104699).
+- Project Controls Registry Recovery: **9/9 passed** (run 50709104703).
+- WBS Consumer Parity: **141/141 passed** (run 50709104701).
+- Progress Reporting Output Security: **7/7 passed** (run 50709104705).
+
+Associated PR checks also passed: Weekly Report Contract 21/21 (50709111334), Project Controls Registry Recovery 9/9 (50709111356), Weekly Report Mutation Recovery 11/11 (50709111386), and Progress Log Lifecycle 22/22 (50709111344). All six observed source-head push workflows and all four associated PR workflows succeeded. B48 is closed at source level only.
