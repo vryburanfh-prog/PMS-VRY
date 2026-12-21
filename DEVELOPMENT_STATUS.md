@@ -2,7 +2,6 @@
 
 - **Status:** Active; findings F65–F83 closed at source/mock level. WP-SI07 is not yet formally closed.
 - **Repository/branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
-- **Current documentation HEAD:** `06a034ec5c1cd389905036e8e4bfd97130cee3f8`.
 - **PR:** #109 remains Draft/open/unmerged. No additional development branch was created.
 - **Latest application/test checkpoint:** F83 exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`; API Dispatcher 148/148, 0 failed/skipped; 7/7 associated workflows succeeded, including WP-SI02 Source Integrity.
 - **Latest closed scope:** dashboard/report read contracts, Project register/snapshot/cross-module work, Client Presentation, System Readiness, Project Controls Registry, Procurement/Financial, Progress/Weekly Reports, Team Workload, Digest Trigger Status/configuration, Digest preview/ledger/manual dispatch identity.
