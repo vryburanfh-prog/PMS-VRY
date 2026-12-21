@@ -72,7 +72,7 @@ test('Progress Log CSV uses stable canonical columns and formula-safe cell encod
 test('Progress Log submission is evidence-only; application is a separate review action', () => {
   assert.doesNotMatch(html, /id="p8-log-apply"/);
   const submit = sourceBetween(html, 'submitDailyLogForm', 'function reviewDailyLog');
-  assert.match(submit, /\.apiSaveProgressLog\(APP_STATE\.selectedProjectId, payload\)/);
+  assert.match(submit, /\.apiSaveProgressLog\\(requestedProjectId, payload\\)/);
   assert.doesNotMatch(submit, /applyToSchedule/);
   const review = sourceBetween(html, 'reviewDailyLog', 'function renderWeeklyReportsSection');
   assert.match(review, /if \(!applyToSchedule\) return;/);
