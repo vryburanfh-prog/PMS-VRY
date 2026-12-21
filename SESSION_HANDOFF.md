@@ -3121,3 +3121,8 @@ Continue remaining API family response/mutation crosswalk. PR #109 remains Draft
 F50 is CLOSED at source level. Project Controls Registry API records now omit internal `_rowIndex`, which the frontend does not consume. Stable record-ID behavior is unchanged. Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90, Database Schema 48/48, WP-SI02 181/181, WBS Consumer 141/141, WP-SI01 306/306, Progress Measurement 12/12, Project Controls Registry Recovery 9/9, Import Preflight 24/24; all 15/15 push workflows succeeded.
 
 Continue remaining API data projection and mutation response crosswalk. PR #109 remains Draft/open/unmerged. No merge/deploy/live runtime/browser/Sheets/Drive validation.
+
+
+## WP-SI07-F71 completion — 2026-12-21
+
+Cross-Module Work now validates its complete read envelope, Project/lookahead identity, item field types and risk states, and summary count consistency. Request sequencing protects overlapping loads; Project/lookahead changes and malformed responses cannot populate stale data. Exact tested head `d00878e77703a912e4e2fce2089c8577c175ed45`: API Dispatcher 122/122, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation contract crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live runtime/browser/Sheets/Drive validation.
