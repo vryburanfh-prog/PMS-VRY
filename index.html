@@ -5478,6 +5478,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function submitWeeklyReportForm(e) {
       e.preventDefault();
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'weekly').trim();
+      if (!requestedProjectId) { alert('Select a Project before saving a Weekly Report.'); return; }
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'weekly').trim() === requestedSubtab;
       const payload = {
         Report_ID: document.getElementById('p8-wk-id').value,
         Corrects_Report_ID: document.getElementById('p8-wk-corrects').value,
@@ -5497,49 +5503,77 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Management_Attention_Required: document.getElementById('p8-wk-support').value,
         Remarks: document.getElementById('p8-wk-remarks').value
       };
-
       const btn = document.getElementById('btn-save-p8-wk');
       if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.textContent = 'Save Weekly Report';
-          if (!isConfirmedMutationResponse_(res, 'report', 'Report_ID', payload.Report_ID, APP_STATE.selectedProjectId)) { alert((res && res.error) || 'The server did not confirm the saved Weekly Report. The report list is refreshing; inspect the record before retrying.'); openProgressAndWeeklyReportsModule('weekly'); return; }
-          openProgressAndWeeklyReportsModule('weekly');
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.textContent = 'Save Weekly Report';
-          alert('Error saving weekly report: ' + err.message);
-        })
-        .apiSaveWeeklyReport(APP_STATE.selectedProjectId, payload);
+      btn.disabled = true; btn.textContent = 'Saving...';
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = 'Save Weekly Report';
+        const confirmed = isConfirmedMutationResponse_(res, 'report', 'Report_ID', payload.Report_ID, requestedProjectId);
+        if (!isCurrentContext()) {
+          alert(confirmed
+            ? 'The Weekly Report was saved in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Weekly Reports in the original Project to verify the save.'
+            : 'The Weekly Report save outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Weekly_Reports and Audit_Logs in the original Project before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not confirm the saved Weekly Report. The report list is refreshing; inspect the record before retrying.');
+          openProgressAndWeeklyReportsModule('weekly'); return;
+        }
+        openProgressAndWeeklyReportsModule('weekly');
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = 'Save Weekly Report';
+        const changed = !isCurrentContext();
+        alert('Weekly Report save request failed. The write outcome may be unknown; inspect Weekly_Reports and Audit_Logs in Project ' + requestedProjectId + ' before retrying. ' +
+          (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+        if (!changed) openProgressAndWeeklyReportsModule('weekly');
+      }).apiSaveWeeklyReport(requestedProjectId, payload);
     }
 
     function manageWeeklyReportRetention(reportId) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'weekly').trim();
+      if (!requestedProjectId) { alert('Select a Project before changing Weekly Report retention.'); return; }
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'weekly').trim() === requestedSubtab;
       const report = (APP_STATE.phase8State.weeklyReports || []).find(item => String(item.Report_ID) === String(reportId));
       if (!report) return;
       const status = String(report.Report_Status || 'Submitted');
       if (status === 'Voided') return;
-      if (status === 'Draft') {
+      const action = status === 'Draft' ? 'delete' : 'void';
+      let reason = '';
+      if (action === 'delete') {
         if (!confirm('Permanently delete Draft Weekly Report ' + reportId + '? This action is recorded in Audit_Logs.')) return;
-        PMS_SERVER_RUN.withSuccessHandler(res => {
-          if (!res || res.success !== true || res.status !== 'DELETED' || String(res.reportId || '') !== String(reportId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '')) { alert((res && res.error) || 'The server did not return a matching, typed Weekly Report deletion confirmation. Refresh and inspect before retrying.'); return; }
-          openProgressAndWeeklyReportsModule('weekly');
-        }).withFailureHandler(err => alert('Error deleting draft report: ' + err.message))
-          .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
-        return;
+      } else {
+        reason = prompt('Enter the reason for voiding Weekly Report ' + reportId + '. The report will be retained in the historical record:');
+        if (reason === null) return;
+        if (!String(reason).trim()) { alert('A reason is required to void a Weekly Report.'); return; }
       }
-      const reason = prompt('Enter the reason for voiding Weekly Report ' + reportId + '. The report will be retained in the historical record:');
-      if (reason === null) return;
-      if (!String(reason).trim()) { alert('A reason is required to void a Weekly Report.'); return; }
-      PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!res || res.success !== true || res.status !== 'VOIDED' || String(res.reportId || '') !== String(reportId) || String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') || !res.report || String(res.report.Report_Status || '') !== 'Voided') { alert((res && res.error) || 'The server did not return a matching, typed Weekly Report void confirmation. Refresh and inspect before retrying.'); return; }
+      const finish = (res, expectedStatus) => {
+        const confirmed = !!res && res.success === true && res.status === expectedStatus &&
+          String(res.reportId || '') === String(reportId) && String(res.projectId || '') === requestedProjectId &&
+          (expectedStatus !== 'VOIDED' || (res.report && String(res.report.Report_Status || '') === 'Voided'));
+        if (!isCurrentContext()) {
+          alert(confirmed
+            ? 'Weekly Report ' + reportId + ' was ' + (expectedStatus === 'DELETED' ? 'deleted' : 'voided') + ' in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Weekly Reports in the original Project to verify.'
+            : 'Weekly Report ' + reportId + ' ' + action + ' outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Weekly_Reports and Audit_Logs in the original Project before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not return a matching, typed Weekly Report ' + action + ' confirmation. Refresh and inspect before retrying.');
+          openProgressAndWeeklyReportsModule('weekly'); return;
+        }
         openProgressAndWeeklyReportsModule('weekly');
-      }).withFailureHandler(err => alert('Error voiding Weekly Report: ' + err.message))
-        .apiVoidWeeklyReport(APP_STATE.selectedProjectId, reportId, reason);
+      };
+      const fail = err => {
+        const changed = !isCurrentContext();
+        alert('Weekly Report ' + action + ' request failed for Project ' + requestedProjectId + '. The outcome may be unknown; inspect Weekly_Reports and Audit_Logs before retrying. ' +
+          (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+        if (!changed) openProgressAndWeeklyReportsModule('weekly');
+      };
+      const rpc = PMS_SERVER_RUN.withSuccessHandler(res => finish(res, action === 'delete' ? 'DELETED' : 'VOIDED')).withFailureHandler(fail);
+      if (action === 'delete') rpc.apiDeleteWeeklyReport(requestedProjectId, reportId);
+      else rpc.apiVoidWeeklyReport(requestedProjectId, reportId, reason);
     }
 
     function exportPhase8Csv() {
