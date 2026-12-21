@@ -30,9 +30,49 @@ html[data-theme="dark"] .bg-slate-100.text-slate-600,
 html[data-theme="dark"] tr.bg-slate-100 { color: #f1f5f9 !important; }
 html[data-theme="dark"] #phase13-header-actions { background: rgba(30, 41, 59, .98) !important; border-color: #64748b !important; }
 html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
+#phase13-header-actions {
+  position: fixed; top: 50%; right: 0; z-index: 48;
+  display: flex; align-items: stretch;
+  width: min(360px, calc(100vw - 42px));
+  max-height: min(78vh, 680px);
+  transform: translate(calc(100% - 42px), -50%);
+  transition: transform .22s ease;
+  border: 1px solid #cbd5e1; border-right: 0;
+  border-radius: 14px 0 0 14px;
+  background: rgba(255,255,255,.98); color: #1e293b;
+  box-shadow: 0 12px 32px rgba(15,23,42,.2);
+  backdrop-filter: blur(12px);
+}
+#phase13-header-actions.is-open { transform: translate(0, -50%); }
+#phase13-header-actions.hidden { display: none !important; }
+#phase13-header-actions #pmo-tools-drawer-toggle {
+  flex: 0 0 42px; width: 42px; min-height: 64px;
+  align-self: center; border: 0; border-radius: 10px 0 0 10px;
+  background: #0f172a; color: #fff; font-size: 27px; line-height: 1;
+  cursor: pointer;
+}
+#phase13-header-actions #pmo-tools-drawer-toggle:hover { background: #1e293b; }
+#phase13-header-actions .pmo-tools-content {
+  display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column;
+  padding: 16px; overflow: hidden;
+}
+#phase13-header-actions .pmo-tools-panel {
+  display: grid; grid-template-columns: 1fr; gap: 8px;
+  margin-top: 12px; overflow-y: auto; min-height: 0;
+}
 #phase13-header-actions .pmo-tools-panel[hidden] { display: none !important; }
-#phase13-header-actions .pmo-tools-toggle { white-space: nowrap; }
-#phase13-header-actions .pmo-tools-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#phase13-header-actions .pmo-tools-panel button { width: 100%; min-height: 40px; text-align: left; }
+html[data-theme="dark"] #phase13-header-actions {
+  background: rgba(30,41,59,.98) !important; color: #e2e8f0;
+  border-color: #475569 !important;
+}
+html[data-theme="dark"] #phase13-header-actions #pmo-tools-drawer-toggle { background: #334155; }
+@media (max-width: 640px) {
+  #phase13-header-actions { top: auto; bottom: 1rem; transform: translate(calc(100% - 42px), 0); max-height: 78dvh; }
+  #phase13-header-actions.is-open { transform: translate(0, 0); }
+  #phase13-header-actions .pmo-tools-content { padding: 12px; }
+  #phase13-header-actions .pmo-tools-panel { overflow-y: auto; }
+}
 /* Explicit sign-out state: keep the login card visible and hide the application shell. */
 body.pmo-auth-logged-out > header { display: none !important; }
 body.pmo-auth-logged-out > .flex.min-h-\[calc\(100vh-56px\)\] { min-height: 100vh; }
@@ -40,10 +80,7 @@ body.pmo-auth-logged-out #sidebar { display: none !important; }
 body.pmo-auth-logged-out main { width: 100%; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem var(--pmo-space-base); }
 body.pmo-auth-logged-out main > :not(#auth-login-panel) { display: none !important; }
 body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: min(100%, 28rem); margin-top: var(--pmo-space-major); }
-@media (max-width: 640px) {
-  #phase13-header-actions { left: .5rem !important; right: .5rem; bottom: .5rem !important; max-width: none !important; }
-  #phase13-header-actions .pmo-tools-panel { max-height: 45vh; overflow-y: auto; }
-}
+
 
 /* PMO UI refinement — consistent spacing, hierarchy, panels and responsive navigation. */
 :root {
@@ -390,9 +427,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       <button type="button" id="theme-toggle" onclick="toggleTheme()"
         class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold whitespace-nowrap"
         aria-label="Switch color theme" title="Switch between light and dark mode">☀️ Light mode</button>
-      <button type="button" id="pmo-tools-visibility-toggle" onclick="togglePmoToolsVisibility()"
-        class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold whitespace-nowrap"
-        aria-pressed="false" title="Hide or show PMO Tool Quick Access">Hide PMO Tools</button>
       <button onclick="logoutPmo_()" class="text-xs border rounded px-2 py-1 mr-2">Sign out</button>
       <div id="user-badge" class="text-right text-xs leading-tight">
         <div class="text-slate-400">Signing in...</div>
@@ -1058,8 +1092,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (headerAdd) headerAdd.classList.add('hidden');
       const pmoTools = document.getElementById('phase13-header-actions');
       if (pmoTools) pmoTools.classList.toggle('hidden', !canManageProject_());
-      const pmoVisibility = document.getElementById('pmo-tools-visibility-toggle');
-      if (pmoVisibility) pmoVisibility.classList.toggle('hidden', !canManageProject_());
       const scheduleButton = document.getElementById('pmo-digest-schedule-button');
       if (scheduleButton) scheduleButton.classList.toggle('hidden', !Boolean(APP_STATE.ctx && APP_STATE.ctx.isAdmin));
 
@@ -8108,24 +8140,16 @@ button, input, select, textarea { min-height: 2.25rem; }
       applyTheme(saved === 'dark' || saved === 'light' ? saved : preferred);
     }
 
-    function togglePmoToolsVisibility() {
-      const wrap = document.getElementById('phase13-header-actions');
-      const button = document.getElementById('pmo-tools-visibility-toggle');
-      if (!wrap) return;
-      const willShow = wrap.classList.contains('hidden');
-      wrap.classList.toggle('hidden', !willShow);
-      if (button) { button.textContent = willShow ? 'Hide PMO Tools' : 'Show PMO Tools'; button.setAttribute('aria-pressed', String(!willShow)); }
-      try { localStorage.setItem('pmo-tools-visible', willShow ? '1' : '0'); } catch (e) {}
-    }
-
     function togglePmoTools() {
-      const panel = document.getElementById('pmo-tools-panel');
-      const toggle = document.querySelector('#phase13-header-actions .pmo-tools-toggle');
-      if (!panel || !toggle) return;
-      const willOpen = panel.hidden;
-      panel.hidden = !willOpen;
+      const drawer = document.getElementById('phase13-header-actions');
+      const toggle = document.getElementById('pmo-tools-drawer-toggle');
+      if (!drawer || !toggle) return;
+      const willOpen = !drawer.classList.contains('is-open');
+      drawer.classList.toggle('is-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
-      toggle.textContent = willOpen ? 'PMO TOOLS ▾' : 'PMO TOOLS ▸';
+      toggle.setAttribute('aria-label', willOpen ? 'Close PMO Tools sidebar' : 'Open PMO Tools sidebar');
+      toggle.setAttribute('title', willOpen ? 'Close PMO Tools' : 'Open PMO Tools');
+      toggle.textContent = willOpen ? '›' : '‹';
     }
 
     function injectPhase13HeaderButtons_() {
@@ -8133,13 +8157,15 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       const wrap = document.createElement('div');
       wrap.id = 'phase13-header-actions';
-      wrap.className = 'fixed bottom-4 left-4 z-40 max-w-[95vw] bg-white/95 backdrop-blur border border-slate-200 shadow-lg rounded-lg px-3 py-2 text-xs';
+      wrap.className = 'pmo-tools-drawer';
       wrap.innerHTML = `
-        <div class="flex items-center gap-2">
-          <button type="button" class="pmo-tools-toggle px-3 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px]" aria-expanded="false" aria-controls="pmo-tools-panel" onclick="togglePmoTools()">PMO TOOLS ▸</button>
-          <span class="text-[10px] font-semibold text-slate-600">Quick access</span>
-        </div>
-        <div id="pmo-tools-panel" class="pmo-tools-panel mt-2" hidden>
+        <button type="button" id="pmo-tools-drawer-toggle" aria-expanded="false"
+          aria-label="Open PMO Tools sidebar" aria-controls="pmo-tools-panel"
+          title="Open PMO Tools" onclick="togglePmoTools()">‹</button>
+        <div class="pmo-tools-content">
+          <div class="text-sm font-bold tracking-wide">PMO Tools</div>
+          <div class="text-xs text-slate-500 mt-1">Portfolio management utilities</div>
+          <div id="pmo-tools-panel" class="pmo-tools-panel">
         <button type="button" onclick="openExecutiveDashboardModal('portfolio')"
           class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px]">
           📊 Executive Dashboard
@@ -8177,9 +8203,22 @@ button, input, select, textarea { min-height: 2.25rem; }
           class="px-2.5 py-1 rounded bg-teal-700 hover:bg-teal-800 text-white font-semibold text-[11px]">
           🚀 Cutover
         </button>
+          </div>
         </div>
       `;
       document.body.appendChild(wrap);
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && wrap.classList.contains('is-open')) {
+          wrap.classList.remove('is-open');
+          const toggle = document.getElementById('pmo-tools-drawer-toggle');
+          if (toggle) {
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Open PMO Tools sidebar');
+            toggle.setAttribute('title', 'Open PMO Tools');
+            toggle.textContent = '‹';
+          }
+        }
+      });
       wrap.classList.toggle('hidden', !canManageProject_());
       const scheduleButton = document.getElementById('pmo-digest-schedule-button');
       if (scheduleButton) scheduleButton.classList.toggle('hidden', !Boolean(APP_STATE.ctx && APP_STATE.ctx.isAdmin));
