@@ -637,7 +637,7 @@ These findings do not invalidate the B11 field inventory; they identify edge cas
 | apiGetProjectModuleReportData | success, project, module, generatedAt, currentProgress, records |
 | apiGetSystemReadinessStatus | success, spreadsheetName, spreadsheetId, userEmail, role, isGlobalViewer, assignedProjectsCount, totalSheetsInWorkbook, activeProjectTriggers, missingCriticalTabs, tabChecks |
 | apiGetProjectControlRegistry | success, registryKey, idCol, records, mainWbs, subWbs, permissions |
-| apiGetTeamWorkloadData | success, projectId, assignments, resourceRollup, mainWbs, subWbs, permissions |
+| apiGetTeamWorkloadData | success, projectId, assignments, resourceRollup, mainWbs, subWbs, permissions | F78 validates Project-only assignment rows and reconciles employee rollups against assignment detail using backend status exclusions and incremental rounding; stale callbacks are rejected. |
 | apiGetProcurementFinancialData | success, projectId, procurementItems, financialItems, mainWbs, summary, schemaCompatibility, schemaDiagnostics, permissions |
 | apiExportPhase10ReconciliationReport | success, projectId, rowCount, truncated, maxExamplesPerIssueType, includesCellValues, csvContent |
 | apiGetProgressAndWeeklyReports | success, project, logs, weeklyReports, mainWbs, subWbs, activities, allActivities, wbsHierarchyDepth, permissions |
@@ -1337,3 +1337,10 @@ Exact tested head `ac239952c7aff16360f0a4f518d3600d1a5bf5b9`: API Dispatcher 132
 The Progress/Weekly API response was reconciled with its active loader and edit/new-log consumers. The client now validates the Project progress projection and its quality/unavailable reason, unique Project-scoped logs/reports, Module/Activity/Task lookup fields, the all-Task edit-resolution collection, and all nine progress/weekly permissions. The API's permission-dependent empty Weekly Reports collection remains a supported outcome. The frontend rejects stale or malformed responses instead of defaulting missing fields.
 
 Exact tested head `31afb817de4beb558370c10e192433f7abe82569`: API Dispatcher 134/134; all six exact-head push/PR workflows successful. Source/mock CI only.
+
+
+## Tranche B2 source verification update — SI07-F78 (2026-12-21)
+
+The Team Workload response is now validated at the current consumer. The client verifies the active Project's assignment rows, unique assignment IDs, lookup rows, permission flags and each cross-project employee rollup. The rollup check mirrors the server's active-status exclusions and incremental one-decimal rounding so it does not reject valid results due to a different aggregation order. Stale/superseded responses are ignored.
+
+Exact tested head `ab07951b455b326e949cd0f9f2870bb878ef1fa5`: API Dispatcher 136/136; all six corrected exact-head push/PR workflows successful. Source/mock CI only.
