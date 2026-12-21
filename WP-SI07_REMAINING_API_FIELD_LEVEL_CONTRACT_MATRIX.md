@@ -265,7 +265,7 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 |---|---|---|
 | `apiBuildUnifiedPmoDigest(activeProjectId, options)` | Project scope + bounded digest options; server assembles preview. | Project view; scope-filtered cross-module reads. F80 echoes `activeProjectId` and validates digest text, counts and normalized options before UI rendering; stale callbacks are ignored. |
 | `apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions, requestKey)` | Recipient, subject, options and stable request key; UI supplies empty body to request server-side generation. | Dispatch authorization; `PMO_Digest_Dispatches`; duplicate suppression and uncertain-outcome reconciliation. |
-| `apiGetPmoDigestDispatchLedger(activeProjectId, limit)` / `apiReconcilePmoDigestDispatch(requestKey, resolution, reason, evidenceReference)` | Project scope + bounded limit; reconciliation requires exact key, allowed resolution, reason and evidence. | Read: Project view; reconcile: Project edit/admin governance; durable ledger. |
+| `apiGetPmoDigestDispatchLedger(activeProjectId, limit)` / `apiReconcilePmoDigestDispatch(requestKey, resolution, reason, evidenceReference)` | Project scope + bounded limit; reconciliation requires exact key, allowed resolution, reason and evidence. | F81 adds active Project context echo and validates bounded unique ledger rows/statuses while preserving recipient-fingerprint redaction; reconcile remains exact-key Project edit/admin governance against the durable ledger. |
 | `apiSaveDigestTriggerConfig(payload, activeProjectId)` | Config payload schedule/recipient/enabled fields; server normalizer validates. | Project digest administration; trigger config/status source. |
 | `apiUpsertEscalationItem(payload, activeProjectId)` | Required `Title`; `Scope_Type` = `PROJECT` or `PORTFOLIO`; project scope needs `Project_ID`; portfolio scope uses normalized `Linked_Project_IDs`; severity/owner/status/dates/notes validated. | Project edit or privileged portfolio authority; `Escalations` + `Escalation_Project_Links`; lock. |
 | `apiCapturePmoSnapshot(payload, activeProjectId)` | Project scope; optional exact `Idempotency_Key` max 200 characters; replay of same key returns prior record; same key with different scope conflicts. | Privileged management + Project edit; `PMO_Snapshots`, deterministic SHA-256 Snapshot_ID, `Request_Key`. |
@@ -1358,3 +1358,10 @@ Exact tested head `928890dc9cb13cc80f2b0a6b3dfd88237f0a838b`: API Dispatcher 138
 The Unified PMO Digest preview contract now includes `activeProjectId`; the frontend checks the response against the selected Project and the exact server-normalized thresholds/lookahead values. It validates digest text and count integrity before display and sequences overlapping requests. Existing digest aggregation and source permissions are unchanged.
 
 Exact tested head `9f590ea7501f048d20625a38e8229d3d0daa3bcb`: API Dispatcher 140/140; all six exact-head push/PR workflows successful. Source/mock CI only.
+
+
+## Tranche B2 source verification update — SI07-F81 (2026-12-21)
+
+The PMO Digest Dispatch Ledger read contract now explicitly carries `activeProjectId`, and the UI validates the full bounded ledger envelope, identity uniqueness, allowed dispatch states, metadata and absence of the sensitive recipient fingerprint. Lazy/uninitialized and initialized-empty ledgers remain distinct valid outcomes. The loader is request-sequenced and rejects stale context.
+
+Exact tested head `99713ed8067d8a12eddccd8f6d8d59e55c5dc50b`: API Dispatcher 143/143; all six exact-head push/PR workflows successful. Source/mock CI only.
