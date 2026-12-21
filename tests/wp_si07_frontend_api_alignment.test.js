@@ -2862,3 +2862,83 @@ test('F92: uncertain Procurement and Financial save failures preserve a changed 
     assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
   }
 });
+
+
+test('F93: delayed WBS deletion cannot confirm against or refresh another Project', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null;
+  let requestArgs = null;
+  let loads = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiDeleteWbsRecord(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'deleteWbsRecord_', {
+    APP_STATE: state,
+    prompt: () => 'Approved structural cleanup',
+    confirm: () => true,
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    loadProjectWbsSchedule: () => { loads++; }
+  });
+  handler('sub', 'ACT-1');
+  assert.deepEqual(Array.from(requestArgs), ['sub', 'ACT-1', 'P1', 'Approved structural cleanup']);
+  state.selectedProjectId = 'P2';
+  successHandler({ success: true, recordId: 'ACT-1', recordType: 'sub', projectId: 'P1' });
+  assert.equal(loads, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /deleted in Project P1/i);
+  assert.match(alerts[0], /current hierarchy was not refreshed/i);
+});
+
+test('F93: uncertain WBS deletion failure does not refresh a changed Project', () => {
+  const state = { selectedProjectId: 'P1' };
+  let failureHandler = null;
+  let requestArgs = null;
+  let loads = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler() { return this; },
+    withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiDeleteWbsRecord(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'deleteWbsRecord_', {
+    APP_STATE: state,
+    prompt: () => 'Approved structural cleanup',
+    confirm: () => true,
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    loadProjectWbsSchedule: () => { loads++; }
+  });
+  handler('main', 'MOD-1');
+  assert.deepEqual(Array.from(requestArgs), ['main', 'MOD-1', 'P1', 'Approved structural cleanup']);
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Audit write uncertain'));
+  assert.equal(loads, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /Project selection changed/i);
+  assert.match(alerts[0], /Audit_Logs/i);
+});
+
+test('F93: WBS deletion refuses to dispatch without a selected Project', () => {
+  let apiCalls = 0;
+  const alerts = [];
+  const handler = loadFunction(html, 'deleteWbsRecord_', {
+    APP_STATE: { selectedProjectId: '' },
+    prompt: () => { throw new Error('Prompt must not open without a Project'); },
+    confirm: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler() { return this; },
+      apiDeleteWbsRecord() { apiCalls++; }
+    },
+    alert: message => alerts.push(String(message))
+  });
+  handler('main', 'MOD-1');
+  assert.equal(apiCalls, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /Select a Project/i);
+});
