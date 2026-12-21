@@ -1,3 +1,16 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (after F86)
+
+- **Status:** Active; F65–F86 are closed at source/mock level. Formal WP-SI07 exit remains pending.
+- **Repository/branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged.
+- **Latest exact tested source/test head:** `980b31ef81e8f877e7d646145db5ae44f723b7bc`; API Dispatcher 157/157, 0 failed/skipped; 6/6 associated push/PR workflows succeeded.
+- **F84:** weighted progress recalculation is bound to its initiating Project; stale callbacks cannot update another Project's Gantt view.
+- **F85:** snapshot capture validates returned read-model scope and current workspace; pending idempotency keys are bound to their originating scope and cannot be reused in another scope while unresolved.
+- **F86:** Escalations read and mutation responses echo/validate the active Project scope; save/resolve callbacks reject stale workspaces before rendering.
+- **Next:** continue non-digest mutation lifecycle request/response, persistence/audit, failure/uncertain outcome, idempotency/retry and exact schema-v7 header crosswalk. Complete consolidated source-level exit review after all gaps are closed.
+- **Controls:** no feature additions; schema v7 remains frozen; no paid services, new branch, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (after F85)
 
 - **Status:** Active; F65–F85 are closed at source/mock level. Formal WP-SI07 exit remains pending.
@@ -1435,3 +1448,12 @@ The snapshot mutation consumer now validates both the mutation's exact request k
 Focused tests: F85 scope validator, delayed callback/no-render behavior, cross-Project unresolved-key block; updated F05/F11 caller assertions and snapshot idempotency contract. First CI attempt found two stale test-only assumptions, which were updated. Final exact source/test head `02f698324ed5cd8a62bc9bd000a0e54944b8a067`. Exact-head CI **6/6 successful**: API Dispatcher **154/154** (run 50723689458; F85 tests 152–154), Progress Log Lifecycle push **22/22** (50723689461), Weekly Report Mutation Recovery **11/11** (50723694375), Weekly Report Contract **21/21** (50723694397), Progress Log Lifecycle PR **22/22** (50723694396), Project Controls Registry Recovery **9/9** (50723694338).
 
 F85 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, backend calculation, permission, merge, deployment or live operational change.
+
+
+## Tranche B2 / mutation continuation — SI07-F86 Escalation workspace scope binding (2026-12-21)
+
+The Escalations read-model now echoes `activeProjectId` from its normalized request scope. The read validator requires an exact match. Both escalation save and resolve capture the initiating workspace, pass it unchanged to the API and mutation validator, and check that the active Project remains the same before rendering the returned collection. Mutation confirmation continues to verify exact escalation ID, mutation scope, status and linked Project IDs. A valid response for a previous workspace is not rendered in the newly selected Project. Portfolio mutation scope remains distinct from the active read-model Project scope.
+
+No authorization, portfolio authority, linked-project validation, persistence, audit, rollback or status rule changed; the response echo is additive. Focused tests cover exact read scope, mutation response scope, stale save and stale resolve. The first CI attempt found only two new test wording mismatches; assertions were corrected. Final exact source/test head `980b31ef81e8f877e7d646145db5ae44f723b7bc`. Exact-head CI **6/6 successful**: API Dispatcher **157/157** (run 50724116486; F86 tests 155–157), Progress Log Lifecycle push **22/22** (50724116507), Weekly Report Contract **21/21** (50724123190), Project Controls Registry Recovery **9/9** (50724123182), Weekly Report Mutation Recovery **11/11** (50724123257), Progress Log Lifecycle PR **22/22** (50724123197).
+
+F86 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, business rule, permission, merge, deployment or live operational change.
