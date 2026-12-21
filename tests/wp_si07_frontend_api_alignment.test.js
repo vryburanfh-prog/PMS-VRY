@@ -625,3 +625,12 @@ test('F55: WBS/Schedule API strips internal sheet row indexes from hierarchy and
    'activities: responseActivities','dependencies: responseDependencies']
     .forEach(field => assert.ok(api.includes(field), field));
 });
+test('F56: Add User confirmation requires matching normalized email and stable User_ID', () => {
+  const confirm = loadFunction(html, 'isConfirmedCreatedUserResponse_');
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Email: ' Person@Example.com ' } }, 'person@example.com'), true);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Email: 'other@example.com' } }, 'person@example.com'), false);
+  assert.equal(confirm({ success: true, user: { User_ID: 'USR-001', Email: '' } }, ''), true);
+  assert.equal(confirm({ success: true, user: { User_ID: '', Email: 'person@example.com' } }, 'person@example.com'), false);
+  assert.equal(confirm({ success: false, user: { User_ID: 'USR-001', Email: 'person@example.com' } }, 'person@example.com'), false);
+  assert.equal(confirm({ success: true, user: null }, 'person@example.com'), false);
+});
