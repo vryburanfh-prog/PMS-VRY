@@ -1356,8 +1356,8 @@ test('Progress Log review refreshes source records after uncertain approval/appl
   const review = extractFunction(html, 'reviewDailyLog');
   assert.match(review, /refreshAfterUncertainReview/);
   assert.match(review, /openProgressAndWeeklyReportsModule\('logs'\)/);
-  assert.match(review, /approval may already have persisted/);
-  assert.match(review, /Inspect Approval Status and Audit_Logs before retrying/);
+  assert.match(review, /outcome may be unknown/);
+  assert.match(review, /inspect Progress_Logs, schedule progress and Audit_Logs before retrying/);
   assert.match(review, /the leaf Activity/);
 });
 
@@ -1375,7 +1375,7 @@ test('Gantt leaf Activity quick edit uses the leaf-only server endpoint and rech
   const submit = functionSegment(html, 'submitGanttQuickEdit');
   assert.match(open, /activeTasks\.length/);
   assert.match(open, /LEAF_ACTIVITY/);
-  assert.match(submit, /apiUpdateLeafActivityProgress\(APP_STATE\.selectedProjectId, actId, updates\)/);
+  assert.match(submit, /apiUpdateLeafActivityProgress\\(requestedProjectId, actId, updates\\)/);
   assert.match(submit, /apiQuickUpdateGanttActivity\(actId, updates\)/);
   assert.match(submit, /if \(isLeafActivity\)/);
 });
