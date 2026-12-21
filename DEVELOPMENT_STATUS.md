@@ -1,3 +1,15 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F92 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F92 are closed at source/mock level; formal WP-SI07 exit remains pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged; `main` untouched; no additional branch.
+- **Latest exact tested source/test head:** `64479dc2462f89390af72de744cd8fa0c7f1430d`; API Dispatcher **168/168**, 0 failures/skips; **6/6** associated workflows succeeded.
+- **F91:** Procurement and Financial deletion capture initiating Project + subtab; delayed success/uncertain outcomes cannot hijack another workspace.
+- **F92:** Procurement and Financial saves capture initiating Project + subtab; stale success/uncertain outcomes cannot hijack another workspace. Backend save semantics and schema unchanged.
+- **Exact-head CI:** API Dispatcher **168/168** (run 50727030755); Progress Log Lifecycle push **22/22** (50727030763); Progress Log Lifecycle PR **22/22** (50727035565); Project Controls Registry Recovery **9/9** (50727035544); Weekly Report Mutation Recovery **11/11** (50727035588); Weekly Report Contract **21/21** (50727035541). All 6/6 succeeded.
+- **Next:** continue remaining non-digest mutation/restoration workflows and uncertain-outcome reconciliation; complete exact API-to-schema-v7 field crosswalk; then consolidated WP-SI07 source-level exit assessment.
+- **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F91 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F91 are closed at source/mock level; formal WP-SI07 exit remains pending.
