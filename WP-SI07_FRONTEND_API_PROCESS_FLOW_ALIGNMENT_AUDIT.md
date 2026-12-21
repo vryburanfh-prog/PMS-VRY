@@ -1,5 +1,19 @@
 
 
+## SI07-F68 — Portfolio response contract and refresh-order protection (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Portfolio loader previously trusted `pRes.success` and replaced dashboard state using response collections and KPI fields without validating their shape or cross-field consistency. Concurrent refreshes could also complete out of order, allowing an older response to overwrite a more recent request.
+
+The frontend now requires explicit `success === true`; validates Project row identity uniqueness, required display fields, nullable planned/actual progress, progress quality/unavailable state, filter option arrays and all KPI counts/ranges. It checks total Project count against the returned collection and unavailable-progress count against Project quality states. A request sequence rejects stale success and failure callbacks. Invalid current responses clear the old Portfolio data and show an explicit unavailable state. Backend calculations, permission rules, API payload, schema and data were not changed.
+
+Source commit: `2de0f2b42b214536f1ff1f071eae9419d542fbbb`. Final regression commit: `127115608a5f8cd7f198b913aca350e0ff3ec60a`. The first test attempt failed only because Node strict deep equality compared an object created in the VM realm with a host-realm literal; the assertion was corrected to compare the boolean property. Final exact-head runs: API Dispatcher push `50716381033`; Progress Log Lifecycle push `50716381024`; Project Controls Registry PR `50716387028`; Progress Log Lifecycle PR `50716387078`; Weekly Report Contract PR `50716387031`; Weekly Report Mutation Recovery PR `50716387021` — **6/6 successful**. API Dispatcher log reports **116/116 passed, 0 failed, 0 skipped**, including both F68 tests. Source/mock CI only; no Apps Script runtime/browser/live Sheets/Drive/identity/production acceptance.
+> **WP-SI07-F68 — Portfolio response contract and refresh-order protection (2026-12-21):** The Portfolio loader now validates explicit success, unique typed Project rows, nullable planned/actual progress, quality/unavailable state, typed filter options, and KPI/count consistency before replacing current dashboard data. A monotonically increasing request sequence ensures that an older refresh cannot overwrite a newer request. Malformed/current failures clear stale Portfolio data and show an explicit unavailable state. Backend calculations, permission rules, response payload, schema and stored data are unchanged.
+>
+> Source commit `2de0f2b42b214536f1ff1f071eae9419d542fbbb`; final regression commit `127115608a5f8cd7f198b913aca350e0ff3ec60a`. The first test attempt exposed a test-only cross-VM deep-equality assertion; it was corrected to assert the filter value directly, with no product-code change. Final exact test-head CI: six successful workflows — push API Dispatcher `50716381033`, push Progress Log Lifecycle `50716381024`; pull_request Project Controls Registry `50716387028`, Progress Log Lifecycle `50716387078`, Weekly Report Contract `50716387031`, Weekly Report Mutation Recovery `50716387021`. API Dispatcher job log confirms **116/116 passed, 0 failed, 0 skipped**, including both F68 tests. F68 is closed at source level only; no live runtime/browser/Sheets/Drive/identity acceptance is implied.
+
+
 ## SI07-F67 — Escalations response contract and Project-workspace race protection (2026-12-21)
 
 **Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
