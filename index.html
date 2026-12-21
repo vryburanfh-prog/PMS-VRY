@@ -562,7 +562,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <p class="text-xs text-slate-500">Create, edit, inspect, and archive projects in the centralized database</p>
           </div>
           <label class="flex items-center gap-1.5 text-xs text-slate-600">
-            <input type="checkbox" id="include-archived-chk" onchange="refreshAll()"> Show Archived Projects
+            <input type="checkbox" id="include-archived-chk" onchange="refreshAll(); if (!document.getElementById('view-register').classList.contains('hidden')) loadProjectRegister_();"> Show Archived Projects
           </label>
         </div>
 
@@ -1176,30 +1176,60 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     let projectRegisterRequestInFlight_ = false;
+    let projectRegisterRefreshPending_ = false;
+    function isConfirmedProjectRegisterResponse_(res, requestedIncludeArchived) {
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isArray = Array.isArray;
+      const isFiniteOrNull = value => value === null || (typeof value === 'number' && Number.isFinite(value));
+      if (!res || res.success !== true || res.includeArchived !== requestedIncludeArchived ||
+          !isArray(res.projects)) return false;
+      const ids = new Set();
+      for (const project of res.projects) {
+        if (!isRecord(project) || typeof project.Project_ID !== 'string' ||
+            !project.Project_ID.trim() || ids.has(project.Project_ID.trim()) ||
+            typeof project.Project_Name !== 'string' ||
+            !['Client', 'Project_Manager', 'Project_Location', 'Project_Status', 'Project_Health', 'Priority']
+              .every(key => project[key] === undefined || project[key] === null || typeof project[key] === 'string') ||
+            !isFiniteOrNull(project.Effective_Overall_Planned_Progress) ||
+            !isFiniteOrNull(project.Effective_Overall_Actual_Progress) ||
+            !['VALID', 'DEGRADED', 'UNAVAILABLE', 'PERMISSION_DENIED'].includes(project.Progress_Data_Quality) ||
+            typeof project.Progress_Unavailable_Reason !== 'string' ||
+            typeof project.Progress_Method !== 'string' ||
+            typeof project.Rollup_Weight_Basis !== 'string') return false;
+        ids.add(project.Project_ID.trim());
+      }
+      return true;
+    }
+
     function loadProjectRegister_() {
-      if (projectRegisterRequestInFlight_) return;
+      if (projectRegisterRequestInFlight_) {
+        projectRegisterRefreshPending_ = true;
+        return;
+      }
       projectRegisterRequestInFlight_ = true;
+      projectRegisterRefreshPending_ = false;
       const tbody = document.getElementById('register-table-body');
       if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">Loading Project Register...</td></tr>';
       const includeArchived = Boolean(document.getElementById('include-archived-chk') && document.getElementById('include-archived-chk').checked);
       const isFilterCurrent = () => Boolean(document.getElementById('include-archived-chk') && document.getElementById('include-archived-chk').checked) === includeArchived;
-      PMS_SERVER_RUN.withSuccessHandler(function (res) {
+      const refreshIfNeeded = () => {
         projectRegisterRequestInFlight_ = false;
-        if (!isFilterCurrent()) {
+        if (projectRegisterRefreshPending_ || !isFilterCurrent()) {
+          projectRegisterRefreshPending_ = false;
           loadProjectRegister_();
-          return;
+          return true;
         }
+        return false;
+      };
+      PMS_SERVER_RUN.withSuccessHandler(function (res) {
+        if (refreshIfNeeded()) return;
         if (!isConfirmedProjectRegisterResponse_(res, includeArchived)) {
           if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-rose-600">Project Register response is incomplete or does not match the current archive filter. Refresh before relying on these records.</td></tr>';
           return;
         }
         renderRegisterTable(res.projects);
       }).withFailureHandler(function (err) {
-        projectRegisterRequestInFlight_ = false;
-        if (!isFilterCurrent()) {
-          loadProjectRegister_();
-          return;
-        }
+        if (refreshIfNeeded()) return;
         if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-rose-600">' + escapeHtmlSafe_(err && err.message ? err.message : 'Project Register access denied.') + '</td></tr>';
       }).apiGetProjectRegisterData({ includeArchived: includeArchived });
     }
