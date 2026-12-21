@@ -1,5 +1,19 @@
 
 
+## SI07-F67 — Escalations response contract and Project-workspace race protection (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Escalations loader previously accepted a generic truthy success response and rendered it without validating the response collections/counts or protecting against a late response from a prior selected Project. The backend read wrapper is lock-protected and enforces its existing Project/Portfolio visibility rules; those rules were not changed.
+
+The frontend now requires explicit `success === true`; validates escalation IDs, scope type, linked Project IDs/counts and portfolio manage flag; validates candidate scope/source/severity and optional linked Project lists; and cross-checks total/open/critical-high/suggested counts against returned records. The loader captures the selected Project ID and ignores success/failure callbacks if the user has switched Projects. A malformed current response displays a warning. No backend, permission, candidate, data, schema or feature change was made.
+
+Source commit: `f159823b750d48e5d29b83509b94e6a4c1c5b049`. Regression commit: `542a62a07b4f99bead61918f1f301eabcc3b7206`. Exact test-head runs: API Dispatcher push `50716079892`; Progress Log Lifecycle push `50716079860`; Progress Log Lifecycle PR `50716082534`; Weekly Report Mutation Recovery PR `50716082550`; Weekly Report Contract PR `50716082571`; Project Controls Registry Mutation Recovery PR `50716082609` — **6/6 successful**. API Dispatcher log reports **114/114 passed, 0 failed, 0 skipped**, including both F67 tests. Source/mock CI only; live Apps Script/browser/Sheets/Drive/identity/production acceptance remains excluded.
+> **WP-SI07-F67 — Escalations response contract and Project-workspace race protection (2026-12-21):** The Escalations loader now requires `success === true`, validates escalation identities/scope/link counts, candidate projection types and count consistency (total/open/critical-high/suggested), and ignores late success/failure callbacks after the selected Project changes. Malformed current responses display an explicit warning rather than rendering unverified records. The backend lock, permissions, portfolio/Project scope rules, candidate generation and schema remain unchanged.
+>
+> Source commit `f159823b750d48e5d29b83509b94e6a4c1c5b049`; regression commit `542a62a07b4f99bead61918f1f301eabcc3b7206`. Exact test-head CI: six successful workflows — push API Dispatcher `50716079892`, push Progress Log Lifecycle `50716079860`; pull_request Progress Log Lifecycle `50716082534`, Weekly Report Mutation Recovery `50716082550`, Weekly Report Contract `50716082571`, Project Controls Registry Mutation Recovery `50716082609`. API Dispatcher job log confirms the focused WP-SI07 suite **114/114 passed, 0 failed, 0 skipped**, including both F67 tests. F67 is closed at source level only; no live runtime/browser/Sheets/Drive/identity acceptance is implied.
+
+
 ## SI07-F66 — Executive Dashboard response contract and workspace-scope isolation (2026-12-21)
 
 **Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
