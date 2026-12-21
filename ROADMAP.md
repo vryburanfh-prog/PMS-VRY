@@ -2264,3 +2264,8 @@ F75 validates the complete registry response before the active UI consumes it: e
 ## 2026-12-21 — WP-SI07 F76 Procurement/Financial read contract
 
 F76 hardens the combined Procurement/Financial read model: exact Project scope, typed records and Module lookup rows, internally consistent summary counts, explicit committed-amount availability, complete schema compatibility/diagnostic reports, and permission flags. The loader sequences requests and ignores late responses after Project changes. Exact tested head `ac239952c7aff16360f0a4f518d3600d1a5bf5b9`: API Dispatcher 132/132 and all six exact-head workflows succeeded. Source/mock CI only; live Sheets/Drive and browser acceptance remain pending.
+
+
+## 2026-12-21 — WP-SI07 F77 Progress and Weekly Reports read contract
+
+F77 validates the full Progress/Weekly response: exact Project identity, nullable progress-quality semantics, Project-scoped logs/reports, WBS/Task projections, permission flags and subset relationships. The loader no longer substitutes empty arrays or permissions for missing response fields and now rejects stale requests. Exact tested head `31afb817de4beb558370c10e192433f7abe82569`: API Dispatcher 134/134 and all six exact-head workflows succeeded. Source/mock CI only; real role filtering and live report/browser acceptance remain pending.
