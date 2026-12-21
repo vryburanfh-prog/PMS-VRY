@@ -3016,3 +3016,73 @@ test('F94: uncertain Progress Log review failure preserves a switched Project', 
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /workspace was not refreshed/i);
 });
+
+
+test('F95: Weekly Report save is bound to the initiating Project and Weekly subtab', () => {
+  const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'weekly' } };
+  const ids = ['p8-wk-id','p8-wk-corrects','p8-wk-week','p8-wk-period','p8-wk-main','p8-wk-lead','p8-wk-snapshot-source','p8-wk-planned','p8-wk-actual','p8-wk-acc','p8-wk-ongoing','p8-wk-pending','p8-wk-issues','p8-wk-mit','p8-wk-next','p8-wk-support','p8-wk-remarks'];
+  const elements = Object.fromEntries(ids.map(id => [id, { value: id === 'p8-wk-id' ? 'WR-95' : '' }]));
+  elements['btn-save-p8-wk'] = { disabled: false, textContent: '' };
+  let successHandler = null, requestArgs = null, opened = 0;
+  const alerts = [];
+  const rpc = { withSuccessHandler(fn) { successHandler = fn; return this; }, withFailureHandler() { return this; }, apiSaveWeeklyReport(...args) { requestArgs = args; } };
+  const handler = loadFunction(html, 'submitWeeklyReportForm', {
+    APP_STATE: state, document: { getElementById: id => elements[id] || (elements[id] = { value: '' }) },
+    PMS_SERVER_RUN: rpc,
+    isConfirmedMutationResponse_: (res, type, key, id, projectId) => res.success === true && res.report && res.report.Report_ID === id && res.report.Project_ID === projectId,
+    openProgressAndWeeklyReportsModule: () => { opened++; }, alert: m => alerts.push(String(m))
+  });
+  handler({ preventDefault() {} });
+  assert.equal(requestArgs[0], 'P1'); assert.equal(requestArgs[1].Report_ID, 'WR-95');
+  state.phase8State.activeSubTab = 'logs';
+  successHandler({ success: true, report: { Report_ID: 'WR-95', Project_ID: 'P1' } });
+  assert.equal(opened, 0); assert.match(alerts[0], /saved in Project P1/i);
+});
+
+test('F95: Weekly Report delete and void callbacks do not hijack a changed workspace', () => {
+  for (const status of ['Draft', 'Submitted']) {
+    const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'weekly', weeklyReports: [{ Report_ID: 'WR-95-' + status, Report_Status: status }] } };
+    let successHandler = null, requestArgs = null, apiName = '', opened = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiDeleteWeeklyReport(...args) { apiName = 'delete'; requestArgs = args; },
+      apiVoidWeeklyReport(...args) { apiName = 'void'; requestArgs = args; }
+    };
+    const handler = loadFunction(html, 'manageWeeklyReportRetention', {
+      APP_STATE: state, confirm: () => true, prompt: () => 'Reason for historical void',
+      PMS_SERVER_RUN: rpc, openProgressAndWeeklyReportsModule: () => { opened++; },
+      alert: m => alerts.push(String(m))
+    });
+    const id = 'WR-95-' + status;
+    handler(id);
+    assert.equal(apiName, status === 'Draft' ? 'delete' : 'void');
+    assert.equal(requestArgs[0], 'P1'); assert.equal(requestArgs[1], id);
+    state.selectedProjectId = 'P2';
+    successHandler(status === 'Draft'
+      ? { success: true, status: 'DELETED', reportId: id, projectId: 'P1' }
+      : { success: true, status: 'VOIDED', reportId: id, projectId: 'P1', report: { Report_Status: 'Voided' } });
+    assert.equal(opened, 0); assert.match(alerts[0], /workspace changed/i);
+  }
+});
+
+test('F95: uncertain Weekly Report mutation failure preserves switched workspace', () => {
+  const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'weekly', weeklyReports: [{ Report_ID: 'WR-96', Report_Status: 'Draft' }] } };
+  let failureHandler = null, opened = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler() { return this; }, withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiDeleteWeeklyReport() {}
+  };
+  const handler = loadFunction(html, 'manageWeeklyReportRetention', {
+    APP_STATE: state, confirm: () => true, PMS_SERVER_RUN: rpc,
+    openProgressAndWeeklyReportsModule: () => { opened++; }, alert: m => alerts.push(String(m))
+  });
+  handler('WR-96');
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Audit write uncertain'));
+  assert.equal(opened, 0);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /workspace was not refreshed/i);
+});
