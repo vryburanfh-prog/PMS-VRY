@@ -2038,3 +2038,10 @@ Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher **1
 No schema, permissions, calculations, deck generation or presentation feature changed. The first regression run failed only on a test-harness assertion that attempted to read a top-level lexical cache binding through the VM sandbox object. That assertion was replaced with a source-level check; application source did not change between the failed and passing test attempts.
 
 Corrected exact tested head `3fa0f6973aca82141e9fcecfecef2a2c1b1e475e`: API Dispatcher **126/126 passed, 0 failed, 0 skipped** (run `50718339866`); Progress Log Lifecycle push `50718339861`; PR runs `50718344208`, `50718344106`, `50718344086`, `50718344100`. All six corrected exact-head workflows succeeded. Source/mock CI only; live Apps Script, browser and generated Client Deck acceptance remain excluded.
+
+
+## SI07-F74 — System Readiness response contract — CLOSED (2026-12-21)
+
+The Cutover Readiness loader previously accepted any truthy `success` value and silently returned for malformed responses. Added `isConfirmedSystemReadinessResponse_` to validate explicit success, typed spreadsheet name/ID and user/role context, boolean global-view flag, non-negative integer assignment/sheet/trigger/missing-critical counts, unique tab keys, typed tab names/labels/critical/present flags, and exact reconciliation of missing critical tabs. The loader now captures Project context, sequences overlapping requests and ignores callbacks after the context changes. Failure/malformed paths provide an explicit warning.
+
+No backend readiness inspection, permissions, schema or data changed. Exact tested head `c802ade4a0633c93f04a5610e0a314f648c84690`: API Dispatcher **128/128 passed, 0 failed, 0 skipped** (run `50718551820`); Progress Log Lifecycle push `50718551847`; PR runs `50718553608`, `50718553628`, `50718553666`, `50718553700`. All six exact-head workflows succeeded. Source/mock CI only; actual spreadsheet metadata and trigger inventory require final live acceptance.
