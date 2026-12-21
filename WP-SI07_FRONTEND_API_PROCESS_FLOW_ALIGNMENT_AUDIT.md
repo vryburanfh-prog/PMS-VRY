@@ -2233,3 +2233,24 @@ Regression coverage executes all three handlers with a delayed P1 response after
 - Weekly Report Mutation Recovery PR: **11/11** — run `50724396310`.
 
 F87 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
+
+
+## SI07-F88 — WBS archive/restore callback Project isolation — CLOSED (2026-12-21)
+
+A source trace found that `archiveWbsRecord_` submitted the active Project ID but compared the returned `projectId` against the currently selected Project at callback time. If the operator switched Projects while the archive/restore request was pending, a response for the original Project was rejected against the new Project; the handler also lacked an explicit guard preventing the stale callback from refreshing the newly selected Project's WBS view.
+
+The bounded correction now captures and validates a nonblank initiating Project ID before prompting or dispatching, sends that exact Project ID to `apiSetWbsRecordArchived`, confirms the returned record type, record ID, Project ID and archived state against the captured request, and checks the active Project again before refreshing. A confirmed stale response is reported as a completed archive/restore in the original Project and does not refresh the new workspace. An unconfirmed stale response also avoids refreshing the new workspace. No server-side archive/restore, parent-child, permission, audit, roll-up or schema rule changed.
+
+Regression coverage exercises both archive and restore with a delayed P1 response after switching to P2, verifies the exact request scope, and confirms no P2 refresh occurs. A separate test confirms no request is dispatched without an active Project.
+
+**Exact tested source/test head:** `ff0e2d264ba95999629a3eff1c52e4bc005a8730` (source commit `a608be394bafdb985f813d297c8ed8b6b09ec019`; test commit `ff0e2d264ba95999629a3eff1c52e4bc005a8730`).
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **160/160 passed, 0 failed, 0 skipped** — run `50724775784` (F88 tests 159–160).
+- Progress Log Lifecycle Governance push: **22/22** — run `50724775792`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50724781263`.
+- Project Controls Registry Mutation Recovery PR: **9/9** — run `50724781252`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50724781300`.
+- Weekly Report Contract PR: **21/21** — run `50724781320`.
+
+F88 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
