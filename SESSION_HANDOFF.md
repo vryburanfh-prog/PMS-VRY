@@ -1,3 +1,17 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F99 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F99 are closed at source/mock level; formal WP-SI07 exit remains pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged; `main` untouched; no additional branch.
+- **Latest exact tested source/test head:** `891da5c23993bbe3c11642f38fd3caba761dc941`; API Dispatcher **185/185**, 0 failures/skips; Progress Log Lifecycle **22/22**, 0 failures/skips; both associated workflows succeeded.
+- **F94–F95:** Progress Log and Weekly Report mutations capture initiating Project/subtab; stale success/uncertain outcomes cannot hijack another workspace.
+- **F96:** Module, Activity and Task saves reject missing Project and reconcile uncertain transport outcomes without refreshing a switched Project.
+- **F97:** WBS archive/restore uncertain transport failures preserve a switched Project and direct reconciliation against original WBS/Audit_Logs.
+- **F98:** Controls Registry and Team Workload saves capture initiating Project; registry saves also capture registry key; stale outcomes cannot refresh another workspace.
+- **F99:** Gantt quick edits capture initiating Project, validate typed response/roll-up against it, and preserve switched workspace after uncertain outcomes.
+- **Next:** inspect baseline capture and weighted-progress recalculation callbacks for stale Project context/uncertain outcomes; then complete exact API-to-schema-v7 field crosswalk and consolidated WP-SI07 source-level exit assessment.
+- **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F98 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F98 are closed at source/mock level; formal WP-SI07 exit remains pending.
