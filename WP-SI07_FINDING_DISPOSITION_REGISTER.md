@@ -339,3 +339,14 @@ F85 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pe
 Final exact tested source/test head: `980b31ef81e8f877e7d646145db5ae44f723b7bc`. API Dispatcher **157/157** (run 50724116486); Progress Log Lifecycle push **22/22** (50724116507); Weekly Report Contract **21/21** (50724123190); Project Controls Registry Recovery **9/9** (50724123182); Weekly Report Mutation Recovery **11/11** (50724123257); Progress Log Lifecycle PR **22/22** (50724123197). All 6/6 associated workflows succeeded. Initial test-only wording assertions were corrected before final exact-head verification.
 
 F86 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
+
+
+## 2026-12-21 — SI07-F87 WBS save callback Project isolation
+
+| Finding | Severity | Disposition | Implementation / evidence |
+|---|---|---|---|
+| F87 — Delayed Module/Activity/Task save callbacks could show baseline messaging, reset the current form and refresh after the user switched Projects | Medium | SOURCE-IMPLEMENTED / EXACT-HEAD VERIFIED | All three WBS save handlers capture the initiating Project ID, validate the response against it, and verify the same Project remains active before baseline messaging, form reset or refresh. Stale confirmed/unconfirmed outcomes preserve the new Project form and do not refresh its view. No business-rule, backend, API or schema change. |
+
+Exact tested source/test head: `5fdd5de464e2b55465ac398497bbf5b1ed9fd437`. API Dispatcher **158/158** (run 50724391975); Progress Log Lifecycle push **22/22** (50724391969); Progress Log Lifecycle PR **22/22** (50724396313); Weekly Report Contract **21/21** (50724396351); Project Controls Registry Recovery **9/9** (50724396415); Weekly Report Mutation Recovery **11/11** (50724396310). All 6/6 associated workflows succeeded.
+
+F87 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
