@@ -222,5 +222,9 @@ test('Project Controls registry UI refreshes and warns on uncertain and transpor
   assert.match(save, /openControlsRegistryModule\(st\.key\);\s*refreshAll\(\);/);
   assert.match(del, /partialFailure === true && res\.outcome === 'uncertain'/);
   assert.match(del, /inspect .*Audit_Logs before retrying/i);
-  assert.match(del, /openControlsRegistryModule\(st\.key\);\s*refreshAll\(\);/);
+  assert.match(del, /requestedProjectId/);
+  assert.match(del, /requestedRegistryKey/);
+  assert.match(del, /isCurrentContext\(\)/);
+  assert.match(del, /openControlsRegistryModule\(requestedRegistryKey\);\s*refreshAll\(\);/);
+  assert.match(del, /current workspace was not refreshed because it has changed/i);
 });
