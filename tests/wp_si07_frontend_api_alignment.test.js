@@ -2091,3 +2091,48 @@ test('F82: Digest Trigger save binds its mutation to the submitted Project conte
   assert.match(save, /apiSaveDigestTriggerConfig\(payload, requestedProjectId\)/);
   assert.match(save, /verify the saved configuration before any further changes/);
 });
+
+test('F83: Digest dispatch response binds exact request key, Project and terminal/uncertain state', () => {
+  const validate = loadFunction(html, 'isConfirmedPmoDigestDispatchResponse_');
+  const key = '123e4567-e89b-42d3-a456-426614174000';
+  const sent = {
+    success: true, requestKey: key, projectId: 'P1', status: 'SENT',
+    dispatchId: 'DIG-123e4567-e89b-42d3-a456-426614174001',
+    recipientsCount: 2, duplicate: false, requiresReconciliation: false
+  };
+  assert.equal(validate(sent, key, 'P1'), true);
+  assert.equal(validate(Object.assign({}, sent, { requestKey: '123e4567-e89b-42d3-a456-426614174002' }), key, 'P1'), false);
+  assert.equal(validate(Object.assign({}, sent, { projectId: 'P2' }), key, 'P1'), false);
+  assert.equal(validate(Object.assign({}, sent, { recipientsCount: 51 }), key, 'P1'), false);
+  assert.equal(validate(Object.assign({}, sent, { duplicate: true }), key, 'P1'), false);
+  const alreadySent = Object.assign({}, sent, { status: 'ALREADY_SENT', duplicate: true });
+  assert.equal(validate(alreadySent, key, 'P1'), true);
+  const pending = Object.assign({}, sent, {
+    status: 'PENDING', duplicate: true, requiresReconciliation: true
+  });
+  assert.equal(validate(pending, key, 'P1'), true);
+  assert.equal(validate(Object.assign({}, pending, { requiresReconciliation: false }), key, 'P1'), false);
+  const notSent = Object.assign({}, sent, {
+    status: 'RECONCILED_NOT_SENT', duplicate: true
+  });
+  assert.equal(validate(notSent, key, 'P1'), true);
+  const portfolio = Object.assign({}, sent, { projectId: 'PORTFOLIO' });
+  assert.equal(validate(portfolio, key, ''), true);
+  assert.equal(validate(null, key, 'P1'), false);
+});
+
+test('F83: Digest dispatch ledger helper echoes request and Project identity on fresh and duplicate outcomes', () => {
+  const helper = extractFunction(digestLedger, 'dispatchPmoDigestWithLedger_');
+  assert.match(helper, /requestKey:String\(q\.requestKey\|\|''\)/);
+  assert.match(helper, /projectId:String\(p\.Project_ID\|\|''\)/);
+  assert.match(helper, /projectId:String\(q\.projectId\|\|''\)/);
+  assert.match(helper, /duplicate:false,requiresReconciliation:false/);
+  assert.match(helper, /duplicate:true,requiresReconciliation:/);
+});
+
+test('F83: Manual digest sender verifies the exact request key and Project before interpreting status', () => {
+  const sender = extractFunction(html, 'sendUnifiedDigestEmail_');
+  assert.match(sender, /isConfirmedPmoDigestDispatchResponse_\(res, requestKey, requestedProjectId\)/);
+  assert.match(sender, /apiDispatchPmoDigestEmail\(toVal, subjVal, '', requestedProjectId, digestOptions, requestKey\)/);
+  assert.match(sender, /The request key has been retained/);
+});
