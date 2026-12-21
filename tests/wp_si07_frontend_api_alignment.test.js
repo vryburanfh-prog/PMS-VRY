@@ -165,15 +165,18 @@ test('F05/F11: snapshot UI requires matching request key, project scope and snap
   const row = { Snapshot_ID: 'SNP-1', Request_Key: 'req-1', Project_ID: 'P1' };
   const valid = {
     success: true,
+    activeProjectId: 'P1',
     snapshots: [row],
     mutation: { success: true, status: 'CAPTURED', snapshotId: 'SNP-1', requestKey: 'req-1', projectId: 'P1' }
   };
   assert.equal(validate(valid, 'req-1', 'P1'), true);
   assert.equal(validate(valid, 'wrong-key', 'P1'), false);
   assert.equal(validate(valid, 'req-1', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'req-1', 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, { snapshots: [] }), 'req-1', 'P1'), false);
   const replay = {
     success: true,
+    activeProjectId: 'P1',
     snapshots: [],
     mutation: { success: true, status: 'ALREADY_CAPTURED', snapshotId: 'SNP-OLD', requestKey: 'req-1', projectId: 'P1' }
   };
@@ -2232,4 +2235,88 @@ test('F84: delayed weighted recalculation cannot render into a different Project
   assert.equal(fullRefreshes, 0);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /workspace changed/i);
+});
+
+
+test('F85: snapshot mutation confirmation requires the returned read-model Project scope', () => {
+  const validate = loadFunction(html, 'isConfirmedSnapshotMutation_');
+  const row = { Snapshot_ID: 'SNP-1', Request_Key: 'req-1', Project_ID: 'P1' };
+  const response = {
+    success: true,
+    activeProjectId: 'P1',
+    snapshots: [row],
+    mutation: { success: true, status: 'CAPTURED', snapshotId: 'SNP-1', requestKey: 'req-1', projectId: 'P1' }
+  };
+  assert.equal(validate(response, 'req-1', 'P1'), true);
+  assert.equal(validate(Object.assign({}, response, { activeProjectId: 'P2' }), 'req-1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, response, { activeProjectId: '' }), 'req-1', 'P1'), false);
+  const portfolioReplay = {
+    success: true,
+    activeProjectId: '',
+    snapshots: [],
+    mutation: { success: true, status: 'ALREADY_CAPTURED', snapshotId: 'SNP-OLD', requestKey: 'req-2', projectId: 'PORTFOLIO' }
+  };
+  assert.equal(validate(portfolioReplay, 'req-2', ''), true);
+});
+
+test('F85: delayed snapshot confirmation cannot render a previous Project into the active workspace', () => {
+  const state = { selectedProjectId: 'P1', snapshotPhase19Data: null };
+  let successHandler = null;
+  let requestArgs = null;
+  let renders = 0;
+  const alerts = [];
+  const button = { disabled: false, textContent: '' };
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiCapturePmoSnapshot(payload, activeProjectId) { requestArgs = [payload, activeProjectId]; }
+  };
+  const capture = loadFunction(html, 'capturePhase19Snapshot_', {
+    APP_STATE: state,
+    phase19PendingRequestKey_: 'req-1',
+    phase19PendingRequestProjectId_: 'P1',
+    document: {
+      getElementById(id) {
+        if (id === 'btn-capture-snapshot') return button;
+        if (id === 'snp-label-input' || id === 'snp-notes-input') return { value: '' };
+        return null;
+      }
+    },
+    PMS_SERVER_RUN: rpc,
+    isConfirmedSnapshotMutation_: loadFunction(html, 'isConfirmedSnapshotMutation_'),
+    alert: message => alerts.push(String(message)),
+    renderSnapshotsAndTemplatesContent_: () => { renders++; }
+  });
+  capture();
+  assert.equal(requestArgs[0].Idempotency_Key, 'req-1');
+  assert.equal(requestArgs[0].Project_ID, 'P1');
+  assert.equal(requestArgs[1], 'P1');
+  state.selectedProjectId = 'P2';
+  successHandler({
+    success: true,
+    activeProjectId: 'P1',
+    snapshots: [{ Snapshot_ID: 'SNP-1', Request_Key: 'req-1', Project_ID: 'P1' }],
+    mutation: { success: true, status: 'CAPTURED', snapshotId: 'SNP-1', requestKey: 'req-1', projectId: 'P1' }
+  });
+  assert.equal(state.snapshotPhase19Data, null);
+  assert.equal(renders, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /workspace changed/i);
+});
+
+test('F85: an unresolved snapshot idempotency key cannot be reused in a different Project scope', () => {
+  const alerts = [];
+  let apiCalls = 0;
+  const capture = loadFunction(html, 'capturePhase19Snapshot_', {
+    APP_STATE: { selectedProjectId: 'P2' },
+    phase19PendingRequestKey_: 'req-1',
+    phase19PendingRequestProjectId_: 'P1',
+    document: { getElementById: id => id === 'btn-capture-snapshot' ? { disabled: false, textContent: '' } : null },
+    PMS_SERVER_RUN: { withSuccessHandler() { return this; }, withFailureHandler() { return this; }, apiCapturePmoSnapshot() { apiCalls++; } },
+    alert: message => alerts.push(String(message))
+  });
+  capture();
+  assert.equal(apiCalls, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /still awaiting confirmation/i);
 });
