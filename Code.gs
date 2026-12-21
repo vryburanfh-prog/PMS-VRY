@@ -7887,6 +7887,17 @@ function apiGetDigestTriggerStatus(activeProjectId) {
  */
 
 function apiSaveDigestTriggerConfig(payload, activeProjectId) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveDigestTriggerConfigLocked_(payload, activeProjectId);
+  });
+}
+
+
+/**
+ * Replaces scheduled digest trigger/configuration state while holding the shared
+ * Apps Script mutation lock so concurrent administrator saves cannot interleave.
+ */
+function apiSaveDigestTriggerConfigLocked_(payload, activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
   var ctx = assertPermission_('Projects', 'view', pid || null);
   if (!isPhase17Admin_(ctx)) {
