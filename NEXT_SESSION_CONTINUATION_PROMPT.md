@@ -1,3 +1,30 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F90 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F90 are closed at source/mock level; formal WP-SI07 exit remains pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged; `main` untouched; no additional branch.
+- **Latest exact tested source/test head:** `dbd975d8b770f94c4534f9759debc1697377a5e1`; API Dispatcher **164/164**, 0 failures/skips; 6/6 associated workflows succeeded.
+- **F84:** weighted progress recalculation captures and validates its initiating Project before Gantt rendering.
+- **F85:** snapshot capture validates read-model scope and binds pending idempotency keys to their originating Project.
+- **F86:** Escalations read/mutation responses validate active Project scope; save/resolve reject stale workspaces.
+- **F87:** Module, Activity and Task saves preserve the newly selected Project's unsaved form after delayed prior-Project responses.
+- **F88:** WBS archive/restore captures its initiating Project and suppresses stale refreshes after a Project switch.
+- **F89:** Project Controls Registry deletion captures Project + registry key; stale success/uncertain outcomes cannot reopen or refresh another workspace.
+- **F90:** Team Workload deletion captures Project; stale success/uncertain outcomes cannot refresh a different Project.
+- **Exact-head CI:** API Dispatcher **164/164** (run 50725613798); Progress Log Lifecycle push **22/22** (50725613813); Progress Log Lifecycle PR **22/22** (50725620590); Project Controls Registry Recovery **9/9** (50725620586); Weekly Report Mutation Recovery **11/11** (50725620589); Weekly Report Contract **21/21** (50725620691). All 6/6 workflows succeeded.
+- **Next:** continue remaining non-digest mutation lifecycle request/response, persistence/audit, uncertain outcome, idempotency/retry and exact schema-v7 header crosswalk; then perform consolidated source-level exit review.
+- **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
+## Continuation instructions
+
+Continue on the existing WP-SI07 branch and PR #109. Re-read current status, handoff, audit, field matrix and disposition register before making changes. Work one bounded non-digest mutation family at a time. Trace UI request → server permission and ownership validation → persistence → primary/secondary audit → roll-up/side effects → exact response → UI confirmation and workspace refresh → thrown/partial/uncertain outcome → safe retry or reconciliation. Reconcile exact fields to ordered schema-v7 headers, distinguishing canonical, legacy, derived, optional, compatibility and UI-only fields. Test source-level failure paths and stale workspace callbacks when supported. No feature additions or policy changes without evidence.
+
+Do not start WP-SI08/WP-FIN01, create another branch, merge, deploy, alter main, modify live Sheets/Drive, or perform live Apps Script/browser/identity/email acceptance. The user performs final live validation after WP-SI07 source exit criteria are satisfied.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F89 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F89 are closed at source/mock level; formal WP-SI07 exit remains pending.
