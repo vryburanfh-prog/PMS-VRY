@@ -2249,3 +2249,8 @@ F72 hardens the module-report export consumer before printing: it verifies expli
 ## 2026-12-21 — WP-SI07 F73 Client Presentation scope-options contract
 
 F73 adds an explicit `projectId` echo to the existing presentation scope-options response and validates the returned Project, unique Module/Activity option identities, progress/null availability, counts and published-deck fields before caching. The Client Deck loader sequences requests and rejects late results after Project changes. A first test run failed only because an isolated VM test asserted a top-level cache binding through the sandbox object; the assertion was corrected without changing application source. Final exact tested head `3fa0f6973aca82141e9fcecfecef2a2c1b1e475e`: API Dispatcher 126/126 and all six corrected exact-head workflows succeeded. Source/mock CI only; live Client Deck rendering remains pending.
+
+
+## 2026-12-21 — WP-SI07 F74 System Readiness response contract
+
+F74 hardens the Cutover Readiness consumer: explicit success, typed spreadsheet/user metadata, integer counters, unique typed tab-check rows, and reconciliation of missing critical tabs. The loader sequences overlapping requests and rejects callbacks from a changed Project context. Malformed responses display a clear incomplete state. Exact tested head `c802ade4a0633c93f04a5610e0a314f648c84690`: API Dispatcher 128/128 and all six exact-head workflows succeeded. Source/mock CI only; actual workbook/trigger/browser readiness remains for owner-led live validation.
