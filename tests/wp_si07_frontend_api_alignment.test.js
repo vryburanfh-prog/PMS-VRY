@@ -676,3 +676,47 @@ test('F59: Role Access Admin read response requires a complete typed envelope', 
   assert.equal(validate(Object.assign({}, validAdmin, { currentUser: null })), false);
   assert.equal(validate(null), false);
 });
+
+test('F60: bootstrap User Admin rows expose the same active password-login capability as the dedicated user list', () => {
+  const api = loadFunction(code, 'apiGetBootstrapData', {
+    DB_CONFIG: { TABS: {
+      SYSTEM_SETTINGS: 'System_Settings',
+      USERS: 'Users',
+      PROJECT_ASSIGNMENTS: 'Project_Assignments',
+      AUTH_CREDENTIALS: 'Auth_Credentials'
+    } },
+    getCurrentUserContext_: () => ({
+      authenticated: true,
+      role: 'Administrator',
+      isAdmin: true,
+      permissions: { Users_Admin: { view: true } },
+      assignedProjectIds: [],
+      user: { fullName: 'Admin', roleName: 'Administrator' }
+    }),
+    getCachedTableRecords_: () => [],
+    getTableRecords_: tab => {
+      if (tab === 'Users') return [
+        { User_ID: 'U-PASSWORD', Email: 'password@example.invalid', Full_Name: 'Password User' },
+        { User_ID: 'U-GOOGLE', Email: 'google@example.invalid', Full_Name: 'Google User' },
+        { User_ID: 'U-INACTIVE', Email: 'inactive@example.invalid', Full_Name: 'Inactive Credential User' }
+      ];
+      if (tab === 'Project_Assignments') return [];
+      if (tab === 'Auth_Credentials') return [
+        { User_ID: 'U-PASSWORD', Is_Active: true, Password_Hash: 'must-not-leak' },
+        { User_ID: 'U-INACTIVE', Is_Active: false, Password_Hash: 'must-not-leak' }
+      ];
+      return [];
+    },
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value).trim().toUpperCase())
+  });
+  const result = api();
+  assert.equal(result.success, true);
+  const users = Object.fromEntries(result.users.map(user => [user.User_ID, user]));
+  assert.equal(users['U-PASSWORD'].Has_Password_Login, true);
+  assert.equal(users['U-GOOGLE'].Has_Password_Login, false);
+  assert.equal(users['U-INACTIVE'].Has_Password_Login, false);
+  for (const user of result.users) {
+    assert.equal(Object.prototype.hasOwnProperty.call(user, 'Password_Hash'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(user, 'Auth_Credentials'), false);
+  }
+});
