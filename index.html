@@ -1175,8 +1175,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       return true;
     }
 
-    let projectRegisterRequestInFlight_ = false;
-    let projectRegisterRefreshPending_ = false;
     function isConfirmedProjectRegisterResponse_(res, requestedIncludeArchived) {
       const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
       const isArray = Array.isArray;
@@ -1202,20 +1200,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function loadProjectRegister_() {
-      if (projectRegisterRequestInFlight_) {
-        projectRegisterRefreshPending_ = true;
+      if (APP_STATE.projectRegisterRequestInFlight_) {
+        APP_STATE.projectRegisterRefreshPending_ = true;
         return;
       }
-      projectRegisterRequestInFlight_ = true;
-      projectRegisterRefreshPending_ = false;
+      APP_STATE.projectRegisterRequestInFlight_ = true;
+      APP_STATE.projectRegisterRefreshPending_ = false;
       const tbody = document.getElementById('register-table-body');
       if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">Loading Project Register...</td></tr>';
       const includeArchived = Boolean(document.getElementById('include-archived-chk') && document.getElementById('include-archived-chk').checked);
       const isFilterCurrent = () => Boolean(document.getElementById('include-archived-chk') && document.getElementById('include-archived-chk').checked) === includeArchived;
       const refreshIfNeeded = () => {
-        projectRegisterRequestInFlight_ = false;
-        if (projectRegisterRefreshPending_ || !isFilterCurrent()) {
-          projectRegisterRefreshPending_ = false;
+        APP_STATE.projectRegisterRequestInFlight_ = false;
+        if (APP_STATE.projectRegisterRefreshPending_ || !isFilterCurrent()) {
+          APP_STATE.projectRegisterRefreshPending_ = false;
           loadProjectRegister_();
           return true;
         }
