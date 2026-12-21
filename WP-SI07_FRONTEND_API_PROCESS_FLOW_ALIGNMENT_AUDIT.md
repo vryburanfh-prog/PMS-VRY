@@ -2029,3 +2029,12 @@ The report export previously checked only a truthy project identity and records 
 No backend/API payload, permission, calculation, schema or stored data changed. Focused tests cover positive Project Progress, unavailable state, numeric bounds, mismatched Project/module, malformed records and non-Progress modules.
 
 Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher **124/124 passed, 0 failed, 0 skipped** (run `50717985026`); Progress Log Lifecycle push `50717985018`; PR runs `50717986164`, `50717986177`, `50717986126`, `50717986257`. All six exact-head workflows succeeded. Source/mock CI only; actual browser print/export rendering remains untested.
+
+
+## SI07-F73 — Client Presentation scope-options response — CLOSED (2026-12-21)
+
+`apiGetPresentationScopeOptions` previously returned no Project identity, and its UI accepted only a truthy success plus three arrays. The API now adds the normalized `projectId` to the response without changing existing option keys or stored data. `isConfirmedPresentationScopeOptionsResponse_` checks exact requested/active/returned Project identity, unique Module/Activity IDs, typed names/status/parent references, nullable progress and finite weights, coherent progress availability, non-negative counts and published-deck fields. The loader now sequences overlapping requests, clears stale cache before dispatch, and rejects late callbacks after Project changes.
+
+No schema, permissions, calculations, deck generation or presentation feature changed. The first regression run failed only on a test-harness assertion that attempted to read a top-level lexical cache binding through the VM sandbox object. That assertion was replaced with a source-level check; application source did not change between the failed and passing test attempts.
+
+Corrected exact tested head `3fa0f6973aca82141e9fcecfecef2a2c1b1e475e`: API Dispatcher **126/126 passed, 0 failed, 0 skipped** (run `50718339866`); Progress Log Lifecycle push `50718339861`; PR runs `50718344208`, `50718344106`, `50718344086`, `50718344100`. All six corrected exact-head workflows succeeded. Source/mock CI only; live Apps Script, browser and generated Client Deck acceptance remain excluded.
