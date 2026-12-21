@@ -1,3 +1,17 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F85 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F85 are closed at source/mock level; formal WP-SI07 exit is still pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged. `main` untouched; no new development branch.
+- **Latest exact tested source/test head:** `02f698324ed5cd8a62bc9bd000a0e54944b8a067`.
+- **F84:** weighted recalculation captures and validates its originating Project and rejects stale callbacks before Gantt rendering.
+- **F85:** snapshot capture validates the returned read-model Project scope, binds pending idempotency keys to their originating scope, blocks cross-Project key reuse while unresolved, and prevents stale responses from rendering in another workspace.
+- **Exact-head CI:** API Dispatcher **154/154** (run 50723689458); Progress Log Lifecycle push **22/22** (50723689461); Weekly Report Mutation Recovery **11/11** (50723694375); Weekly Report Contract **21/21** (50723694397); Progress Log Lifecycle PR **22/22** (50723694396); Project Controls Registry Recovery **9/9** (50723694338). **6/6 workflows succeeded; 0 failures / 0 skips in the API suite.**
+- **Next work:** continue non-digest mutation lifecycle crosswalk, conditional failure/uncertain outcomes, exact schema-v7 field/header reconciliation, then complete consolidated WP-SI07 source exit review.
+- **Hard limits:** no feature additions; no schema change without evidence and approval; no paid services, new branches, merge, deployment, live Apps Script, Sheets/Drive, browser, identity, email or production acceptance before the user's final validation. Schema v7 remains 30 tabs / 462 ordered headers. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F84 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F84 are closed at source/mock level; formal WP-SI07 exit is still pending.
