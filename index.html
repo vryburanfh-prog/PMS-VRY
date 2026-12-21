@@ -8956,12 +8956,13 @@ ${!displayedAlertCount
       return modal;
     }
 
-    function isConfirmedEscalationsResponse_(res) {
+    function isConfirmedEscalationsResponse_(res, requestedProjectId) {
       const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
       const isArray = Array.isArray;
       const isNonNegativeNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
-      if (!res || res.success !== true || !isArray(res.escalations) ||
-          !isArray(res.candidates) || !isRecord(res.counts)) return false;
+      if (!res || res.success !== true ||
+          String(res.activeProjectId || '').trim() !== String(requestedProjectId || '').trim() ||
+          !isArray(res.escalations) || !isArray(res.candidates) || !isRecord(res.counts)) return false;
       const escalationIds = new Set();
       let open = 0;
       let criticalOrHigh = 0;
@@ -9010,7 +9011,7 @@ ${!displayedAlertCount
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
-          if (!isConfirmedEscalationsResponse_(res)) {
+          if (!isConfirmedEscalationsResponse_(res, requestedProjectId)) {
             body.textContent = 'Escalation response is incomplete or malformed. Refresh the Escalations view before relying on these records.';
             return;
           }
@@ -9247,9 +9248,10 @@ ${!displayedAlertCount
       document.getElementById('esc-notes-input').value = row.Notes || '';
     }
 
-    function isConfirmedEscalationMutation_(res, expectedId, expectedScope, expectedProjectId, expectedStatus, expectedLinkedProjectIds) {
-      if (!res || res.success !== true || !Array.isArray(res.escalations) || !res.mutation ||
-          res.mutation.success !== true) return false;
+    function isConfirmedEscalationMutation_(res, expectedId, expectedScope, expectedProjectId, expectedStatus, expectedLinkedProjectIds, expectedActiveProjectId) {
+      if (!res || res.success !== true ||
+          String(res.activeProjectId || '').trim() !== String(expectedActiveProjectId || '').trim() ||
+          !Array.isArray(res.escalations) || !res.mutation || res.mutation.success !== true) return false;
       const mutation = res.mutation;
       const id = String(mutation.escalationId || '').trim();
       if (!id || (expectedId && id !== String(expectedId)) ||
@@ -9273,17 +9275,22 @@ ${!displayedAlertCount
 
     function resolveEscalationRow_(row) {
       if (!row) return;
+      const requestedActiveProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const updated = Object.assign({}, row, { Status: 'RESOLVED' });
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!isConfirmedEscalationMutation_(res, row.Escalation_ID, row.Scope_Type || 'PROJECT', row.Project_ID || '', 'RESOLVED', row.Linked_Project_IDs || [])) {
-            alert((res && res.error) || 'The server did not confirm the exact escalation identity and updated status. Refresh the escalation list and inspect the record before retrying.');
+          if (!isConfirmedEscalationMutation_(res, row.Escalation_ID, row.Scope_Type || 'PROJECT', row.Project_ID || '', 'RESOLVED', row.Linked_Project_IDs || [], requestedActiveProjectId)) {
+            alert((res && res.error) || 'The server did not confirm the exact escalation identity, mutation scope and active workspace. Refresh the escalation list and inspect the record before retrying.');
+            return;
+          }
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedActiveProjectId) {
+            alert('Escalation resolution was confirmed for the original workspace, but the Project selection changed before the response returned. The result was not rendered in the active workspace. Reopen the original scope to inspect it.');
             return;
           }
           renderEscalationsContent_(res);
         })
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
-        .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
+        .apiUpsertEscalationItem(updated, requestedActiveProjectId);
     }
 
     function resetEscalationForm_() {
@@ -9302,6 +9309,7 @@ ${!displayedAlertCount
 
     function saveEscalationForm_() {
       const btn = document.getElementById('btn-save-escalation');
+      const requestedActiveProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const payload = {
         Escalation_ID: document.getElementById('esc-id-input')?.value || '',
         Scope_Type: document.getElementById('esc-scope-input')?.value || 'PROJECT',
@@ -9326,8 +9334,12 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = 'Save Escalation';
           }
-          if (!isConfirmedEscalationMutation_(res, payload.Escalation_ID, payload.Scope_Type, payload.Project_ID, payload.Status, payload.Linked_Project_IDs)) {
-            alert((res && res.error) || 'The server did not confirm the exact escalation identity, scope and project links. Keep the form data and inspect the escalation list before retrying.');
+          if (!isConfirmedEscalationMutation_(res, payload.Escalation_ID, payload.Scope_Type, payload.Project_ID, payload.Status, payload.Linked_Project_IDs, requestedActiveProjectId)) {
+            alert((res && res.error) || 'The server did not confirm the exact escalation identity, mutation scope and active workspace. Keep the form data and inspect the escalation list before retrying.');
+            return;
+          }
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedActiveProjectId) {
+            alert('Escalation save was confirmed for the original workspace, but the Project selection changed before the response returned. The result was not rendered in the active workspace. Reopen the original scope to inspect it.');
             return;
           }
           renderEscalationsContent_(res);
@@ -9339,7 +9351,7 @@ ${!displayedAlertCount
           }
           alert('Failed to save escalation: ' + (err && err.message ? err.message : err));
         })
-        .apiUpsertEscalationItem(payload, APP_STATE.selectedProjectId || '');
+        .apiUpsertEscalationItem(payload, requestedActiveProjectId);
     }
 
     // ========================================================================
