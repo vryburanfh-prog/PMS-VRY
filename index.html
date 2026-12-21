@@ -7357,6 +7357,28 @@ button, input, select, textarea { min-height: 2.25rem; }
       return modal;
     }
 
+    function isConfirmedAlertThresholdsResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(value);
+      return requestedId === activeId && !!res && res.success === true &&
+        String(res.activeProjectId || '').trim() === requestedId &&
+        isRecord(res.thresholds) &&
+        isFiniteNumber(res.thresholds.maxAllocPct) &&
+        isFiniteNumber(res.thresholds.budgetWarnPct) &&
+        Array.isArray(res.alerts) &&
+        res.alerts.every(alert => alert && typeof alert.severity === 'string' &&
+          typeof alert.category === 'string' && typeof alert.projectId === 'string' &&
+          typeof alert.isFocus === 'boolean' && typeof alert.title === 'string' &&
+          typeof alert.detail === 'string') &&
+        isRecord(res.counts) &&
+        ['total', 'high', 'medium', 'manufacturingDelay', 'logisticsDelay'].every(key => isFiniteNumber(res.counts[key])) &&
+        (res.counts.openProcurement === null || isFiniteNumber(res.counts.openProcurement)) &&
+        typeof res.counts.deliveryStatusAvailable === 'boolean' &&
+        typeof res.digestText === 'string';
+    }
+
     function openAlertsModal() {
       const modal = ensureAlertsModal_();
       openAuxiliaryModal_(modal);
@@ -7364,16 +7386,25 @@ button, input, select, textarea { min-height: 2.25rem; }
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Evaluating resource, budget, and procurement alerts...</div>`;
 
       const st = APP_STATE.alertsState;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The selected Project changed while alerts were loading. Reopen the alerts panel to refresh the current scope.</div>';
+            return;
+          }
+          if (!isConfirmedAlertThresholdsResponse_(res, requestedProjectId, activeProjectId)) {
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return a complete alert response for the selected Project. Reopen the panel or inspect access before retrying.</div>';
+            return;
+          }
           st.data = res;
           renderAlertsModalContent_();
         })
         .withFailureHandler(err => {
           body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load alerts: ${escapeHtmlSafe_(err.message)}</div>`;
         })
-        .apiGetAlertThresholdsData(APP_STATE.selectedProjectId || '', {
+        .apiGetAlertThresholdsData(requestedProjectId, {
           maxAllocPct: st.maxAllocPct,
           budgetWarnPct: st.budgetWarnPct
         });
