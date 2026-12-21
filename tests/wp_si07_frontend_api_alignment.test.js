@@ -3778,20 +3778,20 @@ test('F108: digest trigger save failure after Project switch does not hijack the
 
 test('F109: snapshot rolled-back failure reloads archive and retains idempotency key', () => {
   const elements = { 'btn-capture-snapshot': { disabled: false, textContent: '' }, 'snp-label-input': { value: 'Checkpoint' }, 'snp-notes-input': { value: 'Notes' } };
-  let failureHandler = null, reloads = 0, alerts = [];
+  let failureHandler = null, reloads = 0, alerts = [], uuidCalls = 0, sentKeys = [];
   const state = { selectedProjectId: 'P1' };
   const capture = loadFunction(html, 'capturePhase19Snapshot_', {
     APP_STATE: state,
     phase19PendingRequestKey_: '',
     phase19PendingRequestProjectId_: '',
-    window: { crypto: { randomUUID: () => 'snapshot-request-109' } },
+    window: { crypto: { randomUUID: () => { uuidCalls++; return 'snapshot-request-109'; } } },
     document: { getElementById: id => elements[id] || null },
     alert: message => alerts.push(String(message)),
     openSnapshotsAndTemplatesModal: () => { reloads++; },
     PMS_SERVER_RUN: {
       withSuccessHandler() { return this; },
       withFailureHandler(fn) { failureHandler = fn; return this; },
-      apiCapturePmoSnapshot() {}
+      apiCapturePmoSnapshot(payload) { sentKeys.push(payload.Idempotency_Key); }
     }
   });
   capture();
@@ -3799,18 +3799,20 @@ test('F109: snapshot rolled-back failure reloads archive and retains idempotency
   assert.equal(reloads, 1);
   assert.match(alerts[0], /rolled back/i);
   assert.match(alerts[0], /same request key is retained/i);
-  assert.equal(capture.__context.phase19PendingRequestKey_, 'snapshot-request-109');
+  capture();
+  assert.deepEqual(sentKeys, ['snapshot-request-109', 'snapshot-request-109']);
+  assert.equal(uuidCalls, 1, 'retry must reuse the original idempotency key');
 });
 
 test('F109: unknown snapshot failure never refreshes a different Project workspace', () => {
   const elements = { 'btn-capture-snapshot': { disabled: false, textContent: '' }, 'snp-label-input': { value: 'Checkpoint' }, 'snp-notes-input': { value: 'Notes' } };
-  let failureHandler = null, reloads = 0, alerts = [];
+  let failureHandler = null, reloads = 0, alerts = [], uuidCalls = 0;
   const state = { selectedProjectId: 'P1' };
   const capture = loadFunction(html, 'capturePhase19Snapshot_', {
     APP_STATE: state,
     phase19PendingRequestKey_: '',
     phase19PendingRequestProjectId_: '',
-    window: { crypto: { randomUUID: () => 'snapshot-request-109' } },
+    window: { crypto: { randomUUID: () => { uuidCalls++; return 'snapshot-request-109'; } } },
     document: { getElementById: id => elements[id] || null },
     alert: message => alerts.push(String(message)),
     openSnapshotsAndTemplatesModal: () => { reloads++; },
@@ -3827,5 +3829,5 @@ test('F109: unknown snapshot failure never refreshes a different Project workspa
   assert.match(alerts[0], /Do not retry/i);
   assert.match(alerts[0], /P1/);
   assert.match(alerts[0], /current workspace was not refreshed/i);
-  assert.equal(capture.__context.phase19PendingRequestKey_, 'snapshot-request-109');
+  assert.equal(uuidCalls, 1, 'unknown outcome retains the original request key without generating a replacement');
 });
