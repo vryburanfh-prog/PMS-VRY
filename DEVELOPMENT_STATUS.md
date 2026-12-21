@@ -1,23 +1,23 @@
-# WP-SI07 authoritative continuation checkpoint — 2026-12-22 (F111 / bounded consolidation)
+# WP-SI07 authoritative continuation checkpoint — 2026-12-22 (F112 / bounded exit consolidation)
 
-**Status:** WP-SI07 remains ACTIVE. The work is in bounded source-level exit consolidation; do not restart broad audits or create isolated findings without a demonstrated material defect.
+**Status:** WP-SI07 remains ACTIVE. F112 is closed at source/mock level. Continue only the consolidated source-level exit assessment; do not restart broad audits or generate micro-findings without material evidence.
 
 - **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; retain this single branch.
 - **PR:** [#109](https://github.com/vryburanfh-prog/PMS-VRY/pull/109), Draft / Open / Unmerged; `main` untouched.
-- **Documentation branch head before the 2026-12-22 checkpoint:** `df9ddd753b29e50ba8a2436e87a68c4dd8493d68`.
-- **Latest tested source/test head:** `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. F111 is the latest recorded application-source correction.
-- **F107–F111:** closed at source/mock level: Gantt/Baselines request-generation and Project isolation; Digest Trigger uncertain-save reconciliation; PMO Snapshot idempotency/outcome reconciliation; Project archive/restore uncertain-outcome reconciliation; Project Register uncertain-save reconciliation.
-- **Latest exact-head CI:** 6/6 associated push/PR workflows succeeded, with zero failures/skips. API Dispatcher 208/208; Progress Log Lifecycle 22/22 (push and PR); Weekly Report Contract 21/21; Weekly Report Mutation Recovery 11/11; Project Controls Registry Recovery 9/9. Runs: 50738362520, 50738362571, 50738369946, 50738369931, 50738369937, 50738369983.
-- **Current frontend inventory census:** 71/71 distinct private dashboard API methods; 76 success-handler registrations and 76 failure-handler registrations in `index.html`. This is callback-registration count parity only, not proof that every branch is semantically correct. The method inventory, allowlist and matrix-row parity were already closed under B16.3.
-- **Historical approved control coverage:** the current `tests/wp_si07_frontend_api_alignment.test.js` includes explicit regression cases for F01, F04 and F05. Its current blob is `5c923cb05fdad4f803d28dfc218fde60528d3b99`; 153 named tests are present in that file, including the F107–F111 callback/uncertain-outcome cases.
-- **Dormant/compatibility routes:** the matrix explicitly classifies `apiImportDatabaseFromGoogleSheet` as an approved compatibility alias, `apiSaveProjectWbsDepth` as a fixed-depth compatibility endpoint, and `apiLoginWithGoogleCredential` as a separate authentication route. No current dashboard business API gap is indicated; do not expose or remove these routes as feature work in WP-SI07.
+- **Latest tested application source/test head:** `33dc235d1208b26df4bcd2225119eb9455a7ff6e`. The later commits in this checkpoint update tracking documentation only; no application source/test changes after the tested head.
+- **F112 — Project creation concurrency:** CLOSED. Public `apiCreateProject` now uses the shared `LockService.getScriptLock()` through `withWbsExecutionMutationLock_`, delegating unchanged business logic to `apiCreateProjectLocked_`. This serializes generated-ID allocation and the Project / creator-assignment / audit sequence with other lock-aware mutations. It does not claim atomicity or exactly-once behavior.
+- **Exact-head CI for F112:** 7/7 associated push/PR workflow runs succeeded, zero failures/skips. Project Progress and Client Presentation Security Regression **38/38** (run 50841890577); WP-SI01 Consolidated Source Regression **307/307** (run 50841890689); related Progress Log Lifecycle, Weekly Report Contract/Mutation Recovery and Project Controls Registry Recovery checks also succeeded. Runs: 50841890577, 50841890689, 50841890731, 50841903305, 50841903316, 50841903393, 50841903809.
+- **Prior completed source/mock findings:** F01/F04/F05 evidence reconciled; F14–F26 approved corrections closed; F29–F112 findings closed at source/mock level, including F107–F111. The finding register and contract matrix contain the evidence and boundaries.
+- **API inventory:** 71/71 distinct private dashboard API methods reconciled to definitions, dispatcher allowlist and matrix rows. The three extra allowlist entries are approved compatibility/authentication routes, not missing dashboard business APIs.
+- **Frontend census:** 76 success-handler and 76 failure-handler registration occurrences in `index.html`; count parity is not semantic certification. Method-specific contracts and conditional outcomes remain governed by the matrix and regressions.
 - **Schema:** v7 remains frozen at 30 tabs / 462 ordered headers. Dynamic/compatibility adapter crosswalk is closed at source/mock level. No schema changes.
-- **Bounded remaining work:** finish only method-specific mutation lifecycle and conditional-outcome dispositions where source/matrix evidence is genuinely incomplete; then perform one consolidated WP-SI07 source-level exit assessment. Do not reopen F107–F111, API name parity, approved dormant-route disposition, or the completed schema/header crosswalk absent new evidence.
-- **Scope exclusions:** WP-SI08 and WP-FIN01 remain removed. F27/F28 and financial/currency/EVM policy limitations remain explicit residuals; do not solve them by changing schema v7 or inventing financial policy in WP-SI07.
+- **Remaining exit work:** one consolidated source-level assessment of residual mutation lifecycle and conditional outcomes, evidence freshness, source/test consistency, and explicit residual-risk classification. Do not reopen completed findings absent new source evidence.
+- **Scope exclusions:** WP-SI08 and WP-FIN01 remain removed. F27/F28 and financial/currency/EVM policy limitations remain explicit residuals; do not change schema v7 or invent policy in WP-SI07.
 - **Operational boundary:** Apps Script runtime, browser/accessibility/responsiveness, live Sheets/Drive, real identity/role behavior, concurrent-user behavior, trigger/email delivery, backup/restore and operator acceptance remain for the user's final live validation. Source/mock CI is not operational acceptance.
-- **Hard limits:** no feature additions; zero-cost only; no new branch, merge, deployment, paid service, live production mutation, or live Google Sheets operation before the user's final validation. Keep PR #109 Draft/open/unmerged.
+- **Hard limits:** zero-cost only; no new branch, merge, deployment, paid service, live production mutation or live Google Sheets operation before the user's final validation. Keep PR #109 Draft/open/unmerged.
 
 ---
+
 
 
 # WP-SI07 authoritative continuation checkpoint — 2026-12-21 (F107 / B16.3)
