@@ -2259,3 +2259,8 @@ F74 hardens the Cutover Readiness consumer: explicit success, typed spreadsheet/
 ## 2026-12-21 — WP-SI07 F75 Project Controls Registry read contract
 
 F75 validates the complete registry response before the active UI consumes it: exact registry key, ID column, Project-bound unique records, Module/Activity lookup rows and typed permission flags. The loader sequences module requests and ignores callbacks from a prior Project. Exact tested head `b04ecf93c1aa693e616fd397167359ca96a316e1`: API Dispatcher 130/130 and all six exact-head workflows succeeded. Source/mock CI only; live registry read/write and browser acceptance remain pending.
+
+
+## 2026-12-21 — WP-SI07 F76 Procurement/Financial read contract
+
+F76 hardens the combined Procurement/Financial read model: exact Project scope, typed records and Module lookup rows, internally consistent summary counts, explicit committed-amount availability, complete schema compatibility/diagnostic reports, and permission flags. The loader sequences requests and ignores late responses after Project changes. Exact tested head `ac239952c7aff16360f0a4f518d3600d1a5bf5b9`: API Dispatcher 132/132 and all six exact-head workflows succeeded. Source/mock CI only; live Sheets/Drive and browser acceptance remain pending.
