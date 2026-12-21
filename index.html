@@ -2845,61 +2845,68 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function promptCreateBaseline() {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (!requestedProjectId) { alert('Select a Project before capturing a baseline.'); return; }
       const name = prompt('Enter Baseline Name (e.g., Rev 1 Approved Contract Baseline):', 'Approved Baseline');
       if (!name) return;
       const remarks = prompt('Optional remarks or approval reference:', '') || '';
-
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          if (!res || res.success !== true || !res.baseline || !String(res.baseline.Baseline_ID || '').trim() ||
-              String(res.baseline.Project_ID || '') !== String(APP_STATE.selectedProjectId || '')) {
-            alert((res && res.error) || 'The server did not return a verified baseline confirmation. Refresh the baseline list and inspect it before retrying.');
-            return;
-          }
-          alert('Baseline snapshot captured successfully.');
-          loadGanttAndBaselines();
-        })
-        .withFailureHandler(err => alert('Error capturing baseline: ' + err.message))
-        .apiCreateProjectBaseline(APP_STATE.selectedProjectId, name, remarks);
+      const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const baseline = res && res.baseline;
+        const confirmed = !!res && res.success === true && baseline &&
+          !!String(baseline.Baseline_ID || '').trim() &&
+          String(baseline.Project_ID || '') === requestedProjectId;
+        if (!isCurrentProject()) {
+          alert(confirmed
+            ? 'The baseline was captured in Project ' + requestedProjectId + ', but the Project selection changed before confirmation returned. The current Gantt view was not refreshed. Reopen the original Project to verify the baseline.'
+            : 'The baseline capture outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Project_Baselines and Audit_Logs in the original Project before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not return a verified baseline confirmation. Refresh the baseline list and inspect it before retrying.');
+          loadGanttAndBaselines(); return;
+        }
+        alert('Baseline snapshot captured successfully.');
+        loadGanttAndBaselines();
+      }).withFailureHandler(err => {
+        const changed = !isCurrentProject();
+        alert('Baseline capture request failed for Project ' + requestedProjectId + '. The outcome may be unknown; inspect Project_Baselines and Audit_Logs before retrying. ' +
+          (changed ? 'The Project selection changed, so the current Gantt view was not refreshed. ' : '') + (err && err.message || err || ''));
+        if (!changed) loadGanttAndBaselines();
+      }).apiCreateProjectBaseline(requestedProjectId, name, remarks);
     }
 
     function runWeightedProgressRollup() {
       const btn = document.getElementById('btn-recalc-progress');
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const method = document.getElementById('gantt-weight-method').value;
-      if (!requestedProjectId) {
-        alert('Select a Project before recalculating weighted progress.');
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = 'Calculating...';
-
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.textContent = '⟳ Recalculate Weighted Progress';
-          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
-          if (activeProjectId !== requestedProjectId) {
-            alert('Weighted progress recalculation for Project ' + requestedProjectId +
-              ' returned after the workspace changed. The result was not applied to the active Project view. Reopen the original Project and inspect its progress before taking further action.');
-            return;
-          }
-          if (!isConfirmedWeightedProgressRecalculationResponse_(res, requestedProjectId, activeProjectId)) {
-            alert((res && res.error) || 'The server did not return a valid weighted progress summary for the requested Project. Refresh and inspect the Project before retrying.');
-            return;
-          }
-          showBaselineRevisionResult_(res, 'Weighted progress');
-          document.getElementById('gantt-planned-val').textContent = res.summary.overallPlanned + '%';
-          document.getElementById('gantt-actual-val').textContent = res.summary.overallActual + '%';
-          loadGanttAndBaselines();
-          refreshAll();
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.textContent = '⟳ Recalculate Weighted Progress';
-          alert('Error recalculating progress: ' + err.message);
-        })
-        .apiRecalculateWeightedProgress(requestedProjectId, method);
+      if (!requestedProjectId) { alert('Select a Project before recalculating weighted progress.'); return; }
+      btn.disabled = true; btn.textContent = 'Calculating...';
+      const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = '⟳ Recalculate Weighted Progress';
+        const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+        if (activeProjectId !== requestedProjectId) {
+          alert('Weighted progress recalculation for Project ' + requestedProjectId +
+            ' returned after the workspace changed. The result was not applied to the active Project view. Reopen the original Project and inspect its progress before taking further action.');
+          return;
+        }
+        if (!isConfirmedWeightedProgressRecalculationResponse_(res, requestedProjectId, activeProjectId)) {
+          alert((res && res.error) || 'The server did not return a valid weighted progress summary for the requested Project. Refresh and inspect the Project before retrying.');
+          loadGanttAndBaselines(); return;
+        }
+        showBaselineRevisionResult_(res, 'Weighted progress');
+        document.getElementById('gantt-planned-val').textContent = res.summary.overallPlanned + '%';
+        document.getElementById('gantt-actual-val').textContent = res.summary.overallActual + '%';
+        loadGanttAndBaselines(); refreshAll();
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = '⟳ Recalculate Weighted Progress';
+        const changed = !isCurrentProject();
+        alert('Weighted progress recalculation failed for Project ' + requestedProjectId +
+          '. The outcome may be unknown; inspect the Project progress summary, baseline history and Audit_Logs before retrying. ' +
+          (changed ? 'The Project selection changed, so the current Gantt view was not refreshed. ' : '') + (err && err.message || err || ''));
+        if (!changed) { loadGanttAndBaselines(); refreshAll(); }
+      }).apiRecalculateWeightedProgress(requestedProjectId, method);
     }
 
     function renderBaselinesTable(baselines) {
