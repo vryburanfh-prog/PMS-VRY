@@ -392,3 +392,24 @@ Regression coverage verifies delayed successful deletion after switching Project
 - Weekly Report Contract PR: **21/21** — run `50725308205`.
 
 F89 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
+
+
+## SI07-F90 — Team Workload deletion Project isolation — CLOSED (2026-12-21)
+
+A source trace found that `deleteWorkloadAssignment` submitted the current Project ID but compared the returned Project ID against mutable selection state when the callback arrived. A delayed successful or uncertain deletion outcome could therefore reopen Team Workload and refresh a different Project's view, potentially obscuring the user's current context.
+
+The bounded correction captures a nonblank initiating Project ID, uses it unchanged in the delete request and response identity check, and verifies that the same Project remains selected before reopening Team Workload or calling `refreshAll`. A confirmed stale outcome is reported as deleted in the original Project without refreshing the new Project. An unconfirmed or transport-failure/uncertain stale outcome preserves the current workspace and instructs the operator to inspect Team_Workload and Audit_Logs in the original Project before retrying. Backend authorization, ownership, persistence, rollback, audit and mutation semantics are unchanged.
+
+Regression coverage verifies exact request Project identity, delayed successful response after switching from P1 to P2, and uncertain transport failure after the same switch. Both cases verify that the new Project is not reopened/refreshed.
+
+**Exact tested source/test head:** `dbd975d8b770f94c4534f9759debc1697377a5e1` (source commit `9906ca0561ad89f5c852397d87bc43502b5c5339`; test commit `b2517ee246243bef1877ff9e9c368fa28acd71af`; final aligned assertion commit `dbd975d8b770f94c4534f9759debc1697377a5e1`). The first exact-head CI attempt identified only stale F09 test assertions expecting negative comparisons after the UI was correctly changed to positive typed confirmation; those assertions were aligned. No product-code rollback was required.
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **164/164 passed, 0 failed, 0 skipped** — run `50725613798` (F90 tests 163–164).
+- Progress Log Lifecycle Governance push: **22/22** — run `50725613813`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50725620590`.
+- Project Controls Registry Mutation Recovery PR: **9/9** — run `50725620586`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50725620589`.
+- Weekly Report Contract PR: **21/21** — run `50725620691`.
+
+F90 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
