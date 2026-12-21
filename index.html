@@ -9825,6 +9825,13 @@ function canManageProject_() {
       }).apiUpdateUser(id, payload);
     }
 
+    function isConfirmedCreatedUserResponse_(result, expectedEmail) {
+      if (!result || result.success !== true || !result.user || !String(result.user.User_ID || '').trim()) return false;
+      const expected = String(expectedEmail || '').trim().toLowerCase();
+      const returned = String(result.user.Email || '').trim().toLowerCase();
+      return returned === expected;
+    }
+
     function handleAddUserSubmit(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-add-user');
@@ -9857,7 +9864,7 @@ function canManageProject_() {
             btn.disabled = false;
             btn.textContent = '+ Add User';
           }
-          if (res && res.success === true && res.user && String(res.user.User_ID || '').trim()) {
+          if (isConfirmedCreatedUserResponse_(res, payload.email)) {
             document.getElementById('add-user-form').reset();
             if (msgEl) {
               msgEl.className = 'text-sm font-medium text-emerald-700';
