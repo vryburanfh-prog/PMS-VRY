@@ -1,3 +1,21 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F89 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F89 are closed at source/mock level; formal WP-SI07 exit remains pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged; `main` untouched; no additional branch.
+- **Latest exact tested source/test head:** `53a7c4dcf8b6458f4a7e375cb1dc7483ed29e897`; API Dispatcher **162/162**, 0 failures/skips; 6/6 associated workflows succeeded.
+- **F84:** weighted progress recalculation captures and validates its initiating Project before Gantt rendering.
+- **F85:** snapshot capture validates read-model scope and binds pending idempotency keys to their originating Project.
+- **F86:** Escalations read/mutation responses validate active Project scope; save/resolve reject stale workspaces.
+- **F87:** Module, Activity and Task saves preserve the newly selected Project's unsaved form after delayed prior-Project responses.
+- **F88:** WBS archive/restore captures its initiating Project and suppresses stale refreshes after a Project switch.
+- **F89:** Project Controls Registry deletion captures Project + registry key; stale success/uncertain outcomes cannot reopen or refresh another workspace.
+- **Exact-head CI:** API Dispatcher **162/162** (run 50725302161); Progress Log Lifecycle push **22/22** (50725302150); Progress Log Lifecycle PR **22/22** (50725308189); Project Controls Registry Recovery **9/9** (50725308185); Weekly Report Mutation Recovery **11/11** (50725308180); Weekly Report Contract **21/21** (50725308205). All 6/6 workflows succeeded.
+- **Next:** continue remaining non-digest mutation lifecycle request/response, persistence/audit, uncertain outcome, idempotency/retry and exact schema-v7 header crosswalk; then perform consolidated source-level exit review.
+- **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F88 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F88 are closed at source/mock level; formal WP-SI07 exit remains pending.
