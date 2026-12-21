@@ -2052,3 +2052,40 @@ test('F81: Digest Dispatch Ledger API returns Project context and redacts recipi
   assert.match(api, /ledgerInitialized:false/);
   assert.match(api, /ledgerInitialized:true/);
 });
+
+test('F82: Digest Trigger save response must match the submitted schedule and verified trigger state', () => {
+  const validate = loadFunction(html, 'isConfirmedDigestTriggerSaveResponse_');
+  const payload = { enabled: true, frequency: 'DAILY', hourOfDay: 9,
+    projectId: 'P2', recipients: 'pm@example.test' };
+  const valid = {
+    success: true, activeProjectId: 'P1', isAdmin: true,
+    config: { enabled: true, frequency: 'DAILY', hourOfDay: 9,
+      recipients: 'pm@example.test', projectId: 'P2' },
+    activeTriggerCount: 1, staleTriggerCount: 1, cleanupWarning: 'Old trigger cleanup pending',
+    history: []
+  };
+  assert.equal(validate(valid, 'P1', 'P1', payload), true);
+  assert.equal(validate(Object.assign({}, valid, {
+    config: Object.assign({}, valid.config, { projectId: 'P3' })
+  }), 'P1', 'P1', payload), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    config: Object.assign({}, valid.config, { recipients: 'other@example.test' })
+  }), 'P1', 'P1', payload), false);
+  assert.equal(validate(Object.assign({}, valid, { activeTriggerCount: 2 }), 'P1', 'P1', payload), false);
+  assert.equal(validate(Object.assign({}, valid, { cleanupWarning: '' }), 'P1', 'P1', payload), false);
+  assert.equal(validate(Object.assign({}, valid, { isAdmin: false }), 'P1', 'P1', payload), false);
+  const disabled = Object.assign({}, valid, {
+    config: Object.assign({}, valid.config, { enabled: false }),
+    activeTriggerCount: 0, staleTriggerCount: 0, cleanupWarning: ''
+  });
+  assert.equal(validate(disabled, 'P1', 'P1', Object.assign({}, payload, { enabled: false })), true);
+  assert.equal(validate(null, 'P1', 'P1', payload), false);
+});
+
+test('F82: Digest Trigger save binds its mutation to the submitted Project context', () => {
+  const save = extractFunction(html, 'saveDigestScheduleConfig_');
+  assert.match(save, /requestedProjectId = String\(APP_STATE\.selectedProjectId/);
+  assert.match(save, /isConfirmedDigestTriggerSaveResponse_\(res, requestedProjectId, activeProjectId, payload\)/);
+  assert.match(save, /apiSaveDigestTriggerConfig\(payload, requestedProjectId\)/);
+  assert.match(save, /verify the saved configuration before any further changes/);
+});
