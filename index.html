@@ -3292,15 +3292,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function submitGanttQuickEdit(e) {
       e.preventDefault();
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (!requestedProjectId) { alert('Select a Project before updating the Gantt schedule.'); return; }
       const btn = document.getElementById('ge-submit');
       if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = 'Updating...';
+      btn.disabled = true; btn.textContent = 'Updating...';
       const actId = document.getElementById('ge-id').value;
       const isLeafActivity = GANTT_QUICK_EDIT_RECORD_TYPE_ === 'LEAF_ACTIVITY';
-      const updates = isLeafActivity ? {
-        Planned_Progress: document.getElementById('ge-planned').value
-      } : {
+      const updates = isLeafActivity ? { Planned_Progress: document.getElementById('ge-planned').value } : {
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
         Forecast_Start_Date: document.getElementById('ge-f-start').value,
@@ -3309,36 +3308,36 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Is_Critical: document.getElementById('ge-critical').checked
       };
       if (!GANTT_QUICK_EDIT_MEASURED_) updates.Actual_Progress = document.getElementById('ge-actual').value;
-
-      const request = PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
-          const expectedRecordId = String(actId || '').trim();
-          const returnedRecord = res && res.activity;
-          const returnedId = returnedRecord && (isLeafActivity ? returnedRecord.Sub_WBS_ID : returnedRecord.Activity_ID);
-          const returnedRollup = isLeafActivity ? (res && res.rollupSummary) : (res && res.rollSummary);
-          if (!res || res.success !== true || !returnedRecord || String(returnedId || '').trim() !== expectedRecordId ||
-              String(returnedRecord.Project_ID || '').trim() !== String(APP_STATE.selectedProjectId || '').trim() || !returnedRollup) {
-            btn.disabled = false;
-            btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
-            alert('The schedule update was not confirmed with the expected record, Project and roll-up. Refresh and inspect the schedule before retrying.');
-            return;
-          }
-          closeGanttQuickEdit_();
-          loadGanttAndBaselines();
-          refreshAll();
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
-          alert('Error updating schedule: ' + err.message);
-        });
-      if (isLeafActivity) {
-        request.apiUpdateLeafActivityProgress(APP_STATE.selectedProjectId, actId, updates);
-      } else {
-        request.apiQuickUpdateGanttActivity(actId, updates);
-      }
+      const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+      const request = PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
+        const expectedRecordId = String(actId || '').trim();
+        const returnedRecord = res && res.activity;
+        const returnedId = returnedRecord && (isLeafActivity ? returnedRecord.Sub_WBS_ID : returnedRecord.Activity_ID);
+        const returnedRollup = isLeafActivity ? (res && res.rollupSummary) : (res && res.rollSummary);
+        const confirmed = !!res && res.success === true && !!returnedRecord &&
+          String(returnedId || '').trim() === expectedRecordId &&
+          String(returnedRecord.Project_ID || '').trim() === requestedProjectId && !!returnedRollup;
+        if (!isCurrentProject()) {
+          alert(confirmed
+            ? 'The Gantt schedule update was confirmed in Project ' + requestedProjectId + ', but the Project selection changed before the response returned. The current Gantt view was not refreshed. Reopen the original Project to verify.'
+            : 'The Gantt schedule update for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. Inspect the original schedule and Audit_Logs before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The schedule update was not confirmed with the expected record, Project and roll-up. Refresh and inspect the schedule before retrying.');
+          loadGanttAndBaselines(); return;
+        }
+        closeGanttQuickEdit_(); loadGanttAndBaselines(); refreshAll();
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
+        const changed = !isCurrentProject();
+        alert('Gantt schedule update request failed for Project ' + requestedProjectId + '. The outcome may be unknown; inspect the schedule and Audit_Logs before retrying. ' +
+          (changed ? 'The Project selection changed, so the current Gantt view was not refreshed. ' : '') + (err && err.message || err || ''));
+        if (!changed) loadGanttAndBaselines();
+      });
+      if (isLeafActivity) request.apiUpdateLeafActivityProgress(requestedProjectId, actId, updates);
+      else request.apiQuickUpdateGanttActivity(actId, updates);
     }
 
     function formatPortfolioKpiValue_(value, options) {
