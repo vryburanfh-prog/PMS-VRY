@@ -3449,3 +3449,67 @@ test('F103: delayed User creation confirmation preserves a changed Add User draf
   assert.match(elements['admin-user-status-msg'].textContent, /Added first@example\.invalid/);
   assert.match(elements['admin-user-status-msg'].textContent, /current draft was preserved/i);
 });
+
+
+test('F104: out-of-order User list responses cannot overwrite the newest Admin list', () => {
+  const callbacks = [];
+  const rendered = [];
+  const messages = [];
+  const elements = { 'admin-user-status-msg': { className: '', textContent: '' } };
+  const rpc = {
+    withSuccessHandler(fn) { this.success = fn; return this; },
+    withFailureHandler(fn) { this.failure = fn; return this; },
+    apiGetUsersList() { callbacks.push({ success: this.success, failure: this.failure }); }
+  };
+  const handler = loadFunction(html, 'reloadAdminUsersList_', {
+    PMS_SERVER_RUN: rpc,
+    document: { getElementById: id => elements[id] },
+    renderAdminUsersTable: users => rendered.push(users.map(user => user.User_ID))
+  });
+  handler(false);
+  handler(false);
+  callbacks[1].success({ success: true, users: [{ User_ID: 'NEWEST' }] });
+  callbacks[0].success({ success: true, users: [{ User_ID: 'STALE' }] });
+  assert.deepEqual(rendered, [['NEWEST']]);
+});
+
+test('F104: delayed User edit-load response cannot replace the most recently requested editor', () => {
+  const callbacks = [];
+  const elements = {
+    'edit-user-id': { value: '' },
+    'edit-user-email': { value: '' },
+    'edit-user-name': { value: '' },
+    'edit-user-role': { value: '' },
+    'edit-user-dept': { value: '' },
+    'edit-user-position': { value: '' },
+    'edit-user-projects': { options: [] }
+  };
+  let opened = 0;
+  const rpc = {
+    withSuccessHandler(fn) { this.success = fn; return this; },
+    withFailureHandler(fn) { this.failure = fn; return this; },
+    apiGetUsersList() { callbacks.push({ success: this.success, failure: this.failure }); }
+  };
+  const handler = loadFunction(html, 'openEditUserModal_', {
+    canManageUsers_: () => true,
+    PMS_SERVER_RUN: rpc,
+    populateUserProjectOptions_: () => {},
+    document: { getElementById: id => elements[id] },
+    openAuxiliaryModal_: () => { opened++; },
+    alert: () => assert.fail('A stale response must not alert or change the active editor.')
+  });
+  handler('USR-104-A');
+  handler('USR-104-B');
+  callbacks[1].success({ success: true, users: [
+    { User_ID: 'USR-104-A', Email: 'a@example.invalid', Full_Name: 'User A', Assigned_Project_IDs: [] },
+    { User_ID: 'USR-104-B', Email: 'b@example.invalid', Full_Name: 'User B', Assigned_Project_IDs: [] }
+  ] });
+  assert.equal(elements['edit-user-id'].value, 'USR-104-B');
+  assert.equal(elements['edit-user-email'].value, 'b@example.invalid');
+  callbacks[0].success({ success: true, users: [
+    { User_ID: 'USR-104-A', Email: 'a@example.invalid', Full_Name: 'User A', Assigned_Project_IDs: [] }
+  ] });
+  assert.equal(elements['edit-user-id'].value, 'USR-104-B');
+  assert.equal(elements['edit-user-email'].value, 'b@example.invalid');
+  assert.equal(opened, 1);
+});
