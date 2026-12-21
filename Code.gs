@@ -8315,6 +8315,7 @@ function apiGetEscalationsDataLocked_(activeProjectId) {
 
   return {
     success: true,
+    activeProjectId: pid,
     escalations: escalations,
     candidates: candidates.slice(0, 15),
     counts: {
