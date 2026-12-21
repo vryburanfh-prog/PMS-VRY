@@ -68,6 +68,11 @@ function apiGetBootstrapData() {
   if (ctx.permissions && ctx.permissions['Users_Admin'] && ctx.permissions['Users_Admin'].view) {
     const rawUsers = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
     const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+    const passwordUserIds = new Set(
+      (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [])
+        .filter(function (credential) { return isTruthySheetFlag_(credential.Is_Active); })
+        .map(function (credential) { return String(credential.User_ID || ''); })
+    );
     const assignedByUser = {};
     assignmentRows.forEach(function (a) {
       const activeStatus = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive','revoked','removed','false','0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
@@ -85,8 +90,9 @@ function apiGetBootstrapData() {
         User_ID: u.User_ID || '', Email: u.Email || '', Full_Name: u.Full_Name || '',
         Position: u.Position || '', Department: u.Department || '',
         Department_Or_Team: u.Department_Or_Team || '', Role_Name: u.Role_Name || '',
-        Role_ID: u.Role_ID || '', Assigned_Project_IDs: assignedByUser[String(u.User_ID || '').trim()] || [], Is_Active: u.Is_Active,
-        Created_At: u.Created_At || '', Updated_At: u.Updated_At || ''
+        Role_ID: u.Role_ID || '', Assigned_Project_IDs: assignedByUser[String(u.User_ID || '').trim()] || [],
+        Has_Password_Login: passwordUserIds.has(String(u.User_ID || '')),
+        Is_Active: u.Is_Active, Created_At: u.Created_At || '', Updated_At: u.Updated_At || ''
       };
     });
   }
