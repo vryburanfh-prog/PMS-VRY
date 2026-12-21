@@ -1651,3 +1651,35 @@ The API now clones each project-scoped record and deletes `_rowIndex` before ret
 ### CI evidence
 
 Exact tested head `c78e6e84e1a3446d8eb764a5f7331e891487f25f`: API 90/90; Database Schema 48/48; WP-SI02 181/181; WBS Consumer Parity 141/141; WP-SI01 306/306; Progress Measurement 12/12; Project Controls Registry Recovery 9/9; Import Preflight 24/24; all 15/15 triggered push workflows succeeded. F50 source-level closure only.
+
+## SI07-F53 to F55 — API read-model internal row-locator minimization (2026-12-21)
+
+### F53 — Project Register API
+
+apiGetProjectRegisterData returned Project records sourced from getTableRecords_, which attaches the private _rowIndex used for server-side row operations. The Project Register UI consumes no _rowIndex field. The API now applies the shared stripInternalSheetRowIndex_ projection helper to each enriched Project record before returning it. Canonical progress-method normalization, effective progress, data-quality fields, unavailable reasons, and archive filtering are preserved.
+
+### F54 — Gantt/Baselines API
+
+apiGetGanttAndBaselines returned raw/enriched Project, Module, Activity, Task, dependency, and baseline records with the same private row locator. The API now strips _rowIndex from every returned sheet-backed record collection, including the Project object and the enriched Module/Activity/Task arrays. Effective progress, effective weight, dependency integrity, orphan diagnostics, baseline fields, and capability flags are retained.
+
+### F55 — WBS/Schedule API
+
+apiGetProjectWbsAndSchedule returned enriched Module, Activity, Task, and dependency records. The API now creates the same enriched response projections first, then strips _rowIndex from those response records. This order is important: effective progress, planned progress, effective weight basis, assigned project weight, orphan classification, dependency fields, and all existing business fields remain intact. A regression initially exposed an attempted raw-row projection that would have dropped enriched fields; that implementation was corrected before source-level closure.
+
+### Shared correction and scope
+
+Added stripInternalSheetRowIndex_ as a shared read-boundary helper. It clones each record and removes only _rowIndex; it does not mutate cached/source records. Existing F50/F51/F52 sanitization remains in place. A wider source scan confirmed other relevant read APIs already project explicit fields or use safe record readers that strip _rowIndex (including Procurement/Financial, Executive Dashboard, Project Module Report, Progress/Weekly Reports, Team Workload, and Project Controls Registry). No client code consumes _rowIndex.
+
+No database tab/header/schema change, ID change, permission change, progress/schedule calculation change, visible UI feature change, or live data mutation was made.
+
+### Regression and CI evidence
+
+- Source implementation commit: 4c2f5e3858dda0db2623692acb37775bc0009dc7.
+- Final branch checkout used by rerun workflows: 7c5163184cf58d03fad71e15cb218a607eff4bee.
+- Source workflow set: **15/15 successful** after three failed first attempts were rerun. Rerun job logs confirm checkout of the latest branch head 7c516318...
+- API Dispatcher Contract: **95/95 passed** (including the three new F53–F55 source-contract tests); a second API run also passed 95/95.
+- WP-SI01 Consolidated: **306/306**; WP-SI02 Source Integrity: **181/181**; WBS Consumer Parity: **141/141**; Project Progress/Presentation Security: **37/37**; Database Import Preflight: **24/24**.
+- Progress Log Lifecycle and the four associated PR workflows also passed; associated PR workflows **4/4**.
+
+These are deterministic Node source/mock regressions only. No Apps Script runtime, browser, live Sheets/Drive, Google identity, trigger/email, or production acceptance was performed. F53–F55 are CLOSED at source level only; WP-SI07 remains ACTIVE pending the remaining crosswalk and exit review.
+
