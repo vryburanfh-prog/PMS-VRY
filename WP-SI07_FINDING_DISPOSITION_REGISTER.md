@@ -413,3 +413,19 @@ Regression coverage verifies exact request Project identity, delayed successful 
 - Weekly Report Contract PR: **21/21** — run `50725620691`.
 
 F90 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
+
+## SI07-F91 — Procurement and Financial deletion callback isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Procurement and Financial delete handlers compared the response Project ID to mutable `APP_STATE.selectedProjectId`. A delayed callback could therefore misclassify an outcome after Project switching. A second context gap existed when the user changed between Procurement and Financial subtabs in the same Project.
+
+Both handlers now capture a nonblank initiating Project ID and originating subtab before dispatch, use the captured Project ID in the API request and response identity check, and require the same Project + subtab before reopening or refreshing the module. A confirmed stale deletion is reported against the original Project without hijacking the current view. Unconfirmed, uncertain, or transport-failure outcomes preserve a changed workspace and direct inspection of the original Procurement/Financial records and `Audit_Logs` before retrying. Missing Project selection is rejected before dispatch. Backend permissions, ownership, persistence, rollback, audit and delete semantics are unchanged; no schema/data change.
+
+Regression coverage exercises both Procurement and Financial: exact captured Project request, delayed confirmed deletion after switching Project, delayed confirmed deletion after switching subtab within the same Project, and uncertain transport failure after switching Project. The first CI attempt exposed one legacy source-regex assertion that still expected the previous negative comparison form; the assertion was updated to match the explicit positive confirmation contract. No product-code rollback was needed.
+
+**Source commit:** `136d2063a5d5a95fe80b84a875a10e70ac004fcf`.  
+**Exact tested source/test head:** `1995a7bf5a8d451f5e4e468ab3a13da5adf5b34b`.  
+**Exact-head CI:** API Dispatcher **166/166**, 0 failed/skipped — run `50726650391`; Progress Log Lifecycle push **22/22** — run `50726650457`; Progress Log Lifecycle PR **22/22** — run `50726654331`; Project Controls Registry Recovery PR **9/9** — run `50726654352`; Weekly Report Mutation Recovery PR **11/11** — run `50726654384`; Weekly Report Contract PR **21/21** — run `50726654354`. All **6/6** associated workflows succeeded.
+
+F91 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining mutation lifecycle, exact schema-v7 crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
