@@ -3711,3 +3711,66 @@ test('F106: a newer bootstrap invalidates an older pending bootstrap response', 
   assert.equal(domReads, 1);
   assert.equal(loginPanels, 1);
 });
+
+
+test('F108: digest trigger save failure reloads authoritative status before retry', () => {
+  const elements = {
+    'btn-save-digest-trig': { disabled: false, textContent: '' },
+    'sched-trig-enabled': { checked: true },
+    'sched-trig-freq': { value: 'WEEKLY' },
+    'sched-trig-hour': { value: '8' },
+    'sched-trig-pid': { value: '' },
+    'sched-trig-recipients': { value: 'pm@example.com' }
+  };
+  let failureHandler = null, reloads = 0;
+  const alerts = [];
+  const save = loadFunction(html, 'saveDigestScheduleConfig_', {
+    APP_STATE: { selectedProjectId: 'P1', digestTriggerSaveSequence: 0 },
+    document: { getElementById: id => elements[id] || null },
+    alert: message => alerts.push(String(message)),
+    openDigestScheduleModal: () => { reloads++; },
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiSaveDigestTriggerConfig() {}
+    }
+  });
+  save();
+  failureHandler(new Error('CONFIG_SAVED_AUDIT_FAILED: Trigger configuration was saved.'));
+  assert.equal(reloads, 1, 'same-Project failure must reload the authoritative trigger status');
+  assert.match(alerts[0], /configuration was saved/i);
+  assert.match(alerts[0], /audit record failed/i);
+  assert.match(alerts[0], /Do not retry/i);
+});
+
+test('F108: digest trigger save failure after Project switch does not hijack the new workspace', () => {
+  const elements = {
+    'btn-save-digest-trig': { disabled: false, textContent: '' },
+    'sched-trig-enabled': { checked: true },
+    'sched-trig-freq': { value: 'DAILY' },
+    'sched-trig-hour': { value: '9' },
+    'sched-trig-pid': { value: 'P1' },
+    'sched-trig-recipients': { value: 'pm@example.com' }
+  };
+  let failureHandler = null, reloads = 0;
+  const alerts = [];
+  const state = { selectedProjectId: 'P1', digestTriggerSaveSequence: 0 };
+  const save = loadFunction(html, 'saveDigestScheduleConfig_', {
+    APP_STATE: state,
+    document: { getElementById: id => elements[id] || null },
+    alert: message => alerts.push(String(message)),
+    openDigestScheduleModal: () => { reloads++; },
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiSaveDigestTriggerConfig() {}
+    }
+  });
+  save();
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('CONFIG_SAVED_AUDIT_FAILED: Trigger configuration was saved.'));
+  assert.equal(reloads, 0, 'stale Project failure must not reload the current workspace');
+  assert.match(alerts[0], /configuration was saved/i);
+  assert.match(alerts[0], /Project P1/i);
+  assert.match(alerts[0], /current Project view was not refreshed/i);
+});
