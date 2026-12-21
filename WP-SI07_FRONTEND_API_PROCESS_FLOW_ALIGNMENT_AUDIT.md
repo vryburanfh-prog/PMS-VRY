@@ -2020,3 +2020,12 @@ The Cross-Module Work loader previously accepted a minimally shaped response and
 No backend calculation, permission, response payload, schema, stored data or feature changed. Regressions cover positive and empty results, malformed envelopes/rows/counts, scope mismatch, and superseded/scope-changed callbacks.
 
 Exact tested head `d00878e77703a912e4e2fce2089c8577c175ed45`: API Dispatcher Contract **122/122 passed, 0 failed, 0 skipped** (run `50717786763`); Progress Log Lifecycle push run `50717786801`; PR runs `50717789667`, `50717789610`, `50717789682`, `50717789695`. All six exact-head workflows succeeded. Source/mock CI only; operational acceptance remains excluded.
+
+
+## SI07-F72 — Project Module Report response contract — CLOSED (2026-12-21)
+
+The report export previously checked only a truthy project identity and records array. It now calls `isConfirmedProjectModuleReportResponse_` before using the response. The validator requires `success === true`, exact Project ID and module key, typed project name/generation timestamp, object records, and module-specific `currentProgress`. For Project Progress, progress quality must be VALID/DEGRADED/UNAVAILABLE; available values must be finite percentages and unavailable values must remain null with a reason. Other modules must return `currentProgress: null`. The invalid response path closes the print window and prevents a malformed report.
+
+No backend/API payload, permission, calculation, schema or stored data changed. Focused tests cover positive Project Progress, unavailable state, numeric bounds, mismatched Project/module, malformed records and non-Progress modules.
+
+Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher **124/124 passed, 0 failed, 0 skipped** (run `50717985026`); Progress Log Lifecycle push `50717985018`; PR runs `50717986164`, `50717986177`, `50717986126`, `50717986257`. All six exact-head workflows succeeded. Source/mock CI only; actual browser print/export rendering remains untested.
