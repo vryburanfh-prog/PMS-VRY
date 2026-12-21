@@ -2239,3 +2239,8 @@ The source-only audit added F09 (generic delete success envelopes without delete
 ## 2026-12-21 — WP-SI07 F71 Cross-Module Work contract hardening
 
 F71 closes the Cross-Module Work read contract: exact Project/lookahead scope, typed item projections, risk-state enum, internally consistent counts, and request sequencing for overlapping loads. A late callback cannot populate a different workspace or overwrite a newer request. Exact tested head `d00878e77703a912e4e2fce2089c8577c175ed45`: API Dispatcher 122/122 and six associated push/PR workflows all successful. Source/mock CI only; live operational validation remains deferred.
+
+
+## 2026-12-21 — WP-SI07 F72 Project Module Report response contract
+
+F72 hardens the module-report export consumer before printing: it verifies explicit success, requested Project/module identity, typed metadata and records, and the Project Progress nullable/quality contract. Non-Progress modules require a null currentProgress field. Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher 124/124 and all six exact-head workflows succeeded. Source/mock CI only; generated report rendering remains part of final live acceptance.
