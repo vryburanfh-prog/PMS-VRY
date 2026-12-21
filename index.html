@@ -2803,7 +2803,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function runWeightedProgressRollup() {
       const btn = document.getElementById('btn-recalc-progress');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const method = document.getElementById('gantt-weight-method').value;
+      if (!requestedProjectId) {
+        alert('Select a Project before recalculating weighted progress.');
+        return;
+      }
       btn.disabled = true;
       btn.textContent = 'Calculating...';
 
@@ -2811,24 +2816,28 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = '⟳ Recalculate Weighted Progress';
-          if (!res || res.success !== true || !res.summary) {
-            alert((res && res.error) || 'The server did not confirm the weighted progress recalculation.');
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            alert('Weighted progress recalculation for Project ' + requestedProjectId +
+              ' returned after the workspace changed. The result was not applied to the active Project view. Reopen the original Project and inspect its progress before taking further action.');
             return;
           }
-          if (res.success === true) {
-            showBaselineRevisionResult_(res, 'Weighted progress');
-            document.getElementById('gantt-planned-val').textContent = res.summary.overallPlanned + '%';
-            document.getElementById('gantt-actual-val').textContent = res.summary.overallActual + '%';
-            loadGanttAndBaselines();
-            refreshAll();
+          if (!isConfirmedWeightedProgressRecalculationResponse_(res, requestedProjectId, activeProjectId)) {
+            alert((res && res.error) || 'The server did not return a valid weighted progress summary for the requested Project. Refresh and inspect the Project before retrying.');
+            return;
           }
+          showBaselineRevisionResult_(res, 'Weighted progress');
+          document.getElementById('gantt-planned-val').textContent = res.summary.overallPlanned + '%';
+          document.getElementById('gantt-actual-val').textContent = res.summary.overallActual + '%';
+          loadGanttAndBaselines();
+          refreshAll();
         })
         .withFailureHandler(err => {
           btn.disabled = false;
           btn.textContent = '⟳ Recalculate Weighted Progress';
           alert('Error recalculating progress: ' + err.message);
         })
-        .apiRecalculateWeightedProgress(APP_STATE.selectedProjectId, method);
+        .apiRecalculateWeightedProgress(requestedProjectId, method);
     }
 
     function renderBaselinesTable(baselines) {
@@ -3574,6 +3583,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (expectedId && String(record[identityField]) !== String(expectedId)) return false;
       if (projectId && String(record.Project_ID || '') !== String(projectId)) return false;
       return true;
+    }
+
+    function isConfirmedWeightedProgressRecalculationResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const summary = res && res.summary;
+      if (!requestedId || requestedId !== activeId || !res || res.success !== true ||
+          !summary || typeof summary !== 'object' ||
+          String(summary.projectId || '').trim() !== requestedId ||
+          !String(summary.method || '').trim()) return false;
+      const planned = summary.overallPlanned;
+      const actual = summary.overallActual;
+      return typeof planned === 'number' && Number.isFinite(planned) && planned >= 0 && planned <= 100 &&
+        typeof actual === 'number' && Number.isFinite(actual) && actual >= 0 && actual <= 100;
     }
 
     document.getElementById('project-form').addEventListener('submit', function(e) {
