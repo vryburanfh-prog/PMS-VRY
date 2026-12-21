@@ -328,3 +328,14 @@ F84 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pe
 Final exact tested source/test head: `02f698324ed5cd8a62bc9bd000a0e54944b8a067`. API Dispatcher **154/154** (run 50723689458); Progress Log Lifecycle push **22/22** (50723689461); Weekly Report Mutation Recovery **11/11** (50723694375); Weekly Report Contract **21/21** (50723694397); Progress Log Lifecycle PR **22/22** (50723694396); Project Controls Registry Recovery **9/9** (50723694338). All 6/6 associated workflows succeeded. The initial attempt exposed two stale test-only assertions; they were aligned and the final exact-head CI passed.
 
 F85 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
+
+
+## 2026-12-21 — SI07-F86 Escalations read-model and mutation workspace binding
+
+| Finding | Severity | Disposition | Implementation / evidence |
+|---|---|---|---|
+| F86 — Escalations read model did not echo active Project scope and save/resolve callbacks could render a valid prior-workspace response in the newly selected Project | Medium | SOURCE-IMPLEMENTED / EXACT-HEAD VERIFIED | Read API now returns `activeProjectId`; read and mutation validators require the exact requested active scope. Save/resolve handlers capture and pass the initiating workspace and refuse to render after a Project switch. Portfolio mutation scope remains distinct from active read-model scope. No authorization, persistence, audit, rollback or status rule changed. |
+
+Final exact tested source/test head: `980b31ef81e8f877e7d646145db5ae44f723b7bc`. API Dispatcher **157/157** (run 50724116486); Progress Log Lifecycle push **22/22** (50724116507); Weekly Report Contract **21/21** (50724123190); Project Controls Registry Recovery **9/9** (50724123182); Weekly Report Mutation Recovery **11/11** (50724123257); Progress Log Lifecycle PR **22/22** (50724123197). All 6/6 associated workflows succeeded. Initial test-only wording assertions were corrected before final exact-head verification.
+
+F86 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
