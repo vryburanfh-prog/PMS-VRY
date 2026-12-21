@@ -10964,8 +10964,12 @@ function canManageProject_() {
     }
 
     function reloadAdminUsersList_(mutationConfirmed) {
+      reloadAdminUsersList_._requestSequence = (reloadAdminUsersList_._requestSequence || 0) + 1;
+      const requestSequence = reloadAdminUsersList_._requestSequence;
+      const isLatestRequest = () => reloadAdminUsersList_._requestSequence === requestSequence;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
+          if (!isLatestRequest()) return;
           if (res && res.success === true && Array.isArray(res.users)) {
             renderAdminUsersTable(res.users);
             return;
@@ -10977,6 +10981,7 @@ function canManageProject_() {
           }
         })
         .withFailureHandler(err => {
+          if (!isLatestRequest()) return;
           const msgEl = document.getElementById('admin-user-status-msg');
           if (msgEl) {
             msgEl.className = 'text-sm font-medium text-rose-600';
@@ -11072,11 +11077,15 @@ function canManageProject_() {
 
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
+      openEditUserModal_._requestedUserId = String(userId || '').trim();
+      const requestedUserId = openEditUserModal_._requestedUserId;
+      const isLatestEditRequest = () => openEditUserModal_._requestedUserId === requestedUserId;
       PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!isLatestEditRequest()) return;
         if (!res || res.success !== true || !Array.isArray(res.users)) {
           return alert((res && res.error) || 'The server did not return a verified user list. Refresh the list and try again.');
         }
-        const user = res.users.find(u => String(u.User_ID) === String(userId));
+        const user = res.users.find(u => String(u.User_ID) === requestedUserId);
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
         document.getElementById('edit-user-id').value = user.User_ID;
@@ -11088,7 +11097,10 @@ function canManageProject_() {
         const selected = new Set(user.Assigned_Project_IDs || []);
         Array.from(document.getElementById('edit-user-projects').options).forEach(o => { o.selected = selected.has(o.value); });
         openAuxiliaryModal_(document.getElementById('user-edit-modal'));
-      }).withFailureHandler(err => alert('Unable to load user: ' + err.message)).apiGetUsersList();
+      }).withFailureHandler(err => {
+        if (!isLatestEditRequest()) return;
+        alert('Unable to load user: ' + (err && err.message || err || 'Unknown error'));
+      }).apiGetUsersList();
     }
 
     function closeEditUserModal_() {
