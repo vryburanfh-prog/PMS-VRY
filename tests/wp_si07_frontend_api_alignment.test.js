@@ -3831,3 +3831,48 @@ test('F109: unknown snapshot failure never refreshes a different Project workspa
   assert.match(alerts[0], /current workspace was not refreshed/i);
   assert.equal(uuidCalls, 1, 'unknown outcome retains the original request key without generating a replacement');
 });
+
+
+test('F110: Project archive audit/transport failure refreshes only the original active workspace', () => {
+  const state = { selectedProjectId: 'P1' };
+  let failureHandler = null, refreshed = 0;
+  const alerts = [];
+  const handler = loadFunction(html, 'archiveProject', {
+    APP_STATE: state,
+    prompt: () => 'Approved lifecycle reason',
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiArchiveProject() {}
+    },
+    refreshAll: () => { refreshed++; },
+    alert: message => alerts.push(String(message))
+  });
+  handler('P1', true);
+  failureHandler(new Error('Primary audit write failed after Project state update.'));
+  assert.equal(refreshed, 1, 'same-workspace uncertain archive must reload authoritative Project state');
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /Project Register is refreshing/i);
+});
+
+test('F110: Project archive failure after workspace switch never refreshes the new workspace', () => {
+  const state = { selectedProjectId: 'P1' };
+  let failureHandler = null, refreshed = 0;
+  const alerts = [];
+  const handler = loadFunction(html, 'archiveProject', {
+    APP_STATE: state,
+    prompt: () => 'Approved lifecycle reason',
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiArchiveProject() {}
+    },
+    refreshAll: () => { refreshed++; },
+    alert: message => alerts.push(String(message))
+  });
+  handler('P1', true);
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Primary audit write failed.'));
+  assert.equal(refreshed, 0);
+  assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
+});
