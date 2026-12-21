@@ -3774,3 +3774,58 @@ test('F108: digest trigger save failure after Project switch does not hijack the
   assert.match(alerts[0], /Project P1/i);
   assert.match(alerts[0], /current Project view was not refreshed/i);
 });
+
+
+test('F109: snapshot rolled-back failure reloads archive and retains idempotency key', () => {
+  const elements = { 'btn-capture-snapshot': { disabled: false, textContent: '' }, 'snp-label-input': { value: 'Checkpoint' }, 'snp-notes-input': { value: 'Notes' } };
+  let failureHandler = null, reloads = 0, alerts = [];
+  const state = { selectedProjectId: 'P1' };
+  const capture = loadFunction(html, 'capturePhase19Snapshot_', {
+    APP_STATE: state,
+    phase19PendingRequestKey_: '',
+    phase19PendingRequestProjectId_: '',
+    window: { crypto: { randomUUID: () => 'snapshot-request-109' } },
+    document: { getElementById: id => elements[id] || null },
+    alert: message => alerts.push(String(message)),
+    openSnapshotsAndTemplatesModal: () => { reloads++; },
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiCapturePmoSnapshot() {}
+    }
+  });
+  capture();
+  failureHandler(new Error('WRITE_ROLLED_BACK: Snapshot save/audit did not complete cleanly.'));
+  assert.equal(reloads, 1);
+  assert.match(alerts[0], /rolled back/i);
+  assert.match(alerts[0], /same request key is retained/i);
+  assert.equal(capture.__context.phase19PendingRequestKey_, 'snapshot-request-109');
+});
+
+test('F109: unknown snapshot failure never refreshes a different Project workspace', () => {
+  const elements = { 'btn-capture-snapshot': { disabled: false, textContent: '' }, 'snp-label-input': { value: 'Checkpoint' }, 'snp-notes-input': { value: 'Notes' } };
+  let failureHandler = null, reloads = 0, alerts = [];
+  const state = { selectedProjectId: 'P1' };
+  const capture = loadFunction(html, 'capturePhase19Snapshot_', {
+    APP_STATE: state,
+    phase19PendingRequestKey_: '',
+    phase19PendingRequestProjectId_: '',
+    window: { crypto: { randomUUID: () => 'snapshot-request-109' } },
+    document: { getElementById: id => elements[id] || null },
+    alert: message => alerts.push(String(message)),
+    openSnapshotsAndTemplatesModal: () => { reloads++; },
+    PMS_SERVER_RUN: {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiCapturePmoSnapshot() {}
+    }
+  });
+  capture();
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('UNKNOWN_DO_NOT_RETRY: rollback could not be confirmed.'));
+  assert.equal(reloads, 0);
+  assert.match(alerts[0], /Do not retry/i);
+  assert.match(alerts[0], /P1/);
+  assert.match(alerts[0], /current workspace was not refreshed/i);
+  assert.equal(capture.__context.phase19PendingRequestKey_, 'snapshot-request-109');
+});
