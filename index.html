@@ -961,6 +961,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         if (typeof refreshSessionContext_ === 'function') {
           refreshSessionContext_._requestSequence = (refreshSessionContext_._requestSequence || 0) + 1;
         }
+        if (typeof initApp === 'function') {
+          initApp._requestSequence = (initApp._requestSequence || 0) + 1;
+        }
         if (typeof APP_STATE !== 'undefined') { APP_STATE.ctx = null; APP_STATE.selectedProjectId = ''; }
         showLoginPanel_('You have been signed out. Sign in to continue.');
       };
@@ -3923,12 +3926,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function initApp() {
-      // Invalidate any older session refresh before bootstrapping a new authenticated shell.
+      // Invalidate older session refreshes and bootstrap callbacks before starting a new authenticated shell.
       if (typeof refreshSessionContext_ === 'function') {
         refreshSessionContext_._requestSequence = (refreshSessionContext_._requestSequence || 0) + 1;
       }
+      initApp._requestSequence = (initApp._requestSequence || 0) + 1;
+      const requestSequence = initApp._requestSequence;
+      const requestedAuthToken = sessionStorage.getItem('pmo_auth_token') || '';
+      const isCurrentBootstrap = () =>
+        initApp._requestSequence === requestSequence &&
+        sessionStorage.getItem('pmo_explicit_signout') !== '1' &&
+        (sessionStorage.getItem('pmo_auth_token') || '') === requestedAuthToken;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
+          if (!isCurrentBootstrap()) return;
           document.getElementById('loading-box').classList.add('hidden');
           if (!res.success) {
             showLoginPanel_(res.error || 'Please sign in.');
@@ -3967,6 +3978,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           startProjectOverviewAutoRefresh_();
         })
         .withFailureHandler(err => {
+          if (!isCurrentBootstrap()) return;
           document.getElementById('loading-box').classList.add('hidden');
           showLoginPanel_(err.message || 'Please sign in.');
         })
