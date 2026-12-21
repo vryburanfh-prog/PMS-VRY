@@ -4051,31 +4051,72 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       }
     };
 
+    function isConfirmedProjectControlRegistryResponse_(res, requestedProjectId, requestedRegistryKey) {
+      const projectId = String(requestedProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const optionalString = value => value === undefined || value === null || typeof value === 'string';
+      if (!projectId || !requestedRegistryKey || !isRecord(res) || res.success !== true ||
+          res.registryKey !== requestedRegistryKey || typeof res.idCol !== 'string' || !res.idCol.trim() ||
+          !Array.isArray(res.records) || !Array.isArray(res.mainWbs) || !Array.isArray(res.subWbs) ||
+          !isRecord(res.permissions) ||
+          !['create', 'edit', 'delete', 'approve'].every(key => typeof res.permissions[key] === 'boolean')) return false;
+
+      const recordIds = new Set();
+      const recordsValid = res.records.every(record => isRecord(record) &&
+        String(record.Project_ID || '').trim() === projectId &&
+        typeof record[res.idCol] === 'string' && !!record[res.idCol].trim() &&
+        !recordIds.has(record[res.idCol]) && recordIds.add(record[res.idCol]));
+      const moduleIds = new Set();
+      const mainValid = res.mainWbs.every(item => isRecord(item) &&
+        typeof item.id === 'string' && !!item.id.trim() &&
+        !moduleIds.has(item.id) && moduleIds.add(item.id) &&
+        typeof item.name === 'string');
+      const activityIds = new Set();
+      const subValid = res.subWbs.every(item => isRecord(item) &&
+        typeof item.id === 'string' && !!item.id.trim() &&
+        !activityIds.has(item.id) && activityIds.add(item.id) &&
+        optionalString(item.parentId) && typeof item.name === 'string');
+      return recordsValid && mainValid && subValid;
+    }
+
     function openControlsRegistryModule(registryKey) {
       const container = document.getElementById('ws-tab-content');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading ${registryKey} registry from Google Sheets...</div>`;
+      APP_STATE.registryRequestSequence = (Number(APP_STATE.registryRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.registryRequestSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            if (container) container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return registry data. Reopen this module or inspect access before retrying.</div>';
+          if (APP_STATE.registryRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while this registry was loading. Reopen the module to refresh the current Project.</div>';
+            return;
+          }
+          if (!isConfirmedProjectControlRegistryResponse_(res, requestedProjectId, registryKey)) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return a complete, Project-scoped registry response. Reopen this module or inspect access before retrying.</div>';
             return;
           }
           APP_STATE.registryState = {
             key: registryKey,
             idCol: res.idCol,
-            records: res.records || [],
-            mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
-            permissions: res.permissions || {}
+            records: res.records,
+            mainWbs: res.mainWbs,
+            subWbs: res.subWbs,
+            permissions: res.permissions
           };
           renderControlsRegistryShell();
           renderControlsRegistryTable();
         })
         .withFailureHandler(err => {
-          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading ${registryKey}: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.registryRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while this registry was loading. Reopen the module to refresh the current Project.</div>';
+            return;
+          }
+          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading ${registryKey}: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetProjectControlRegistry(APP_STATE.selectedProjectId, registryKey);
+        .apiGetProjectControlRegistry(requestedProjectId, registryKey);
     }
 
     function renderControlsRegistryShell() {
