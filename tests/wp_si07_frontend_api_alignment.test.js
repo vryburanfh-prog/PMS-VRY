@@ -1336,3 +1336,65 @@ test('F70: late Snapshot archive response cannot replace another Project and GET
   const loaderSource = html.slice(loaderStart, loaderEnd);
   assert.doesNotMatch(loaderSource, /phase19PendingRequestKey_\s*=\s*''/);
 });
+
+test('F71: Cross-Module Work response validates Project/lookahead identity, item fields and count consistency', () => {
+  const validate = loadFunction(html, 'isConfirmedCrossModuleWorkResponse_');
+  const valid = {
+    success: true, activeProjectId: 'P1', lookaheadDays: 7,
+    items: [{
+      module: 'Activity', label: 'WBS Task', projectId: 'P1', projectName: 'Project One',
+      recordId: 'ACT-1', title: 'ACT-1: Prepare site', startDate: '2026-12-01',
+      endDate: '2026-12-20', daysDelta: -1, owner: 'Owner One', progressPct: 50,
+      status: 'In Progress', riskState: 'OVERDUE'
+    }],
+    counts: { total: 1, overdue: 1, dueSoon: 0, done: 0 }
+  };
+  assert.equal(validate(valid, 'P1', 'P1', 7, 7), true);
+  assert.equal(validate(valid, 'P2', 'P2', 7, 7), false);
+  assert.equal(validate(valid, 'P1', 'P1', 14, 14), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1', 'P1', 7, 7), false);
+  assert.equal(validate(Object.assign({}, valid, { items: [Object.assign({}, valid.items[0], { riskState: 'UNKNOWN' })] }), 'P1', 'P1', 7, 7), false);
+  assert.equal(validate(Object.assign({}, valid, { items: [Object.assign({}, valid.items[0], { progressPct: '50' })] }), 'P1', 'P1', 7, 7), false);
+  assert.equal(validate(Object.assign({}, valid, { counts: Object.assign({}, valid.counts, { overdue: 0 }) }), 'P1', 'P1', 7, 7), false);
+  assert.equal(validate(Object.assign({}, valid, { counts: Object.assign({}, valid.counts, { total: 2 }) }), 'P1', 'P1', 7, 7), false);
+  assert.equal(validate(Object.assign({}, valid, { items: [Object.assign({}, valid.items[0], { recordId: '' })] }), 'P1', 'P1', 7, 7), false);
+  const empty = Object.assign({}, valid, { items: [], counts: { total: 0, overdue: 0, dueSoon: 0, done: 0 } });
+  assert.equal(validate(empty, 'P1', 'P1', 7, 7), true);
+  assert.equal(validate(null, 'P1', 'P1', 7, 7), false);
+});
+
+test('F71: Cross-Module Work ignores superseded requests and Project/lookahead scope changes', () => {
+  const successHandlers = [];
+  const requests = [];
+  const rendered = [];
+  const body = { innerHTML: '' };
+  const appState = {
+    selectedProjectId: 'P1',
+    scheduleRiskState: { lookaheadDays: 7 },
+    crossWorkState: { moduleFilter: 'ALL', riskFilter: 'ALL', onlyActiveProject: false, searchQuery: '', data: null }
+  };
+  const sandbox = {
+    APP_STATE: appState,
+    ensureCrossWorkModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetCrossModuleWorkData(pid, options) { requests.push({ pid, options }); return this; }
+    },
+    renderCrossWorkContent_: () => rendered.push(appState.crossWorkState.data)
+  };
+  const open = loadFunction(html, 'openCrossWorkModal', sandbox);
+  open();
+  open();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].pid, 'P1');
+  assert.equal(requests[0].options.lookaheadDays, 7);
+  successHandlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  successHandlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(body.innerHTML, /Project or lookahead window changed/);
+});
