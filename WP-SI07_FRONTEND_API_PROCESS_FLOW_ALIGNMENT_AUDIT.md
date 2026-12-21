@@ -1,3 +1,18 @@
+## WP-SI07 source-level completion — 2026-12-22 (F112–F113)
+
+**Disposition:** WP-SI07 COMPLETE AT SOURCE LEVEL. The programme owner now takes over live operational testing and validation. This does not constitute production acceptance.
+
+- Final source/test head: `b33d48f4fe1e7d299c3d75bcafe4fde6adfc07c8`; current application source/test blobs were verified byte-identical to this tested head. Later branch commits are documentation-only.
+- F112: Project creation's public API now serializes generated-ID allocation and Project / creator-assignment / audit writes under the shared script lock. Exact-head Project Progress 38/38, WP-SI01 Consolidated 307/307; 7/7 associated workflows green.
+- F113: scheduled Digest Trigger configuration replacement now serializes trigger creation, Script Properties persistence, old-trigger cleanup and audit under the shared script lock. Exact-head API Dispatcher 209/209, Progress Log Lifecycle 22/22; 6/6 associated workflows green.
+- API inventory parity, nested consumer contracts, schema-v7 ordered-header/adapter crosswalk, mutation recovery, uncertain outcomes and source-level regressions are reconciled. Schema v7 remains 30 tabs / 462 ordered headers.
+- Explicit residuals: F27/F28 low/no-reference schema candidates remain in place; financial/currency/EVM policy remains unresolved and out of scope. WP-SI08 and WP-FIN01 remain removed.
+- Live Apps Script, browser/accessibility/mobile, Google Sheets/Drive, identity/roles, concurrent-user, backup/restore, trigger/email and operator acceptance are handed to the programme owner. Do not treat source/mock CI as operational acceptance.
+- Exit assessment: [WP-SI07_EXIT_GATE_AUDIT.md](https://github.com/vryburanfh-prog/PMS-VRY/blob/pms-modernization/workspace-actions-and-compact-forms/WP-SI07_EXIT_GATE_AUDIT.md).
+- PR #109 remains Draft/open/unmerged; no merge, deployment, paid service or live production mutation.
+
+---
+
 ## WP-SI07 consolidated continuation checkpoint — 2026-12-21
 
 **Authoritative status:** WP-SI07 remains ACTIVE pending the bounded source-level exit assessment. This checkpoint supersedes earlier continuation notes below it where they describe F103 or earlier as the latest state.
