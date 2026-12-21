@@ -564,3 +564,27 @@ test('F52: Portfolio response omits unused context and admin assignment payload 
   assert.doesNotMatch(api, /PROJECT_ASSIGNMENTS/);
   assert.equal((html.match(/portfolioData\.assignments|portfolioData\.context/g) || []).length, 0);
 });
+
+test('F53: Project Register API strips internal sheet row indexes from project records', () => {
+  const api = extractFunction(code, 'apiGetProjectRegisterData');
+  assert.match(api, /\.map\(stripInternalSheetRowIndex_\)/);
+  assert.match(code, /function stripInternalSheetRowIndex_\(record\)/);
+  assert.match(code, /delete copy\._rowIndex/);
+  assert.match(api, /projects: projects/);
+});
+
+test('F54: Gantt/Baselines API strips internal sheet row indexes from every returned sheet record collection', () => {
+  const api = extractFunction(code, 'apiGetGanttAndBaselines');
+  [
+    /responseProject = stripInternalSheetRowIndex_/,
+    /effectiveMainWbs\.map\(stripInternalSheetRowIndex_\)/,
+    /effectiveSubWbs\.map\(stripInternalSheetRowIndex_\)/,
+    /effectiveActivities\.map\(stripInternalSheetRowIndex_\)/,
+    /dependencies\.map\(stripInternalSheetRowIndex_\)/,
+    /baselines\.map\(stripInternalSheetRowIndex_\)/
+  ].forEach(pattern => assert.match(api, pattern));
+  ['project: responseProject','mainWbs: responseMainWbs','subWbs: responseSubWbs',
+   'activities: responseActivities','dependencies: responseDependencies','baselines: responseBaselines']
+    .forEach(field => assert.ok(api.includes(field), field));
+  assert.equal((html.match(/_rowIndex/g) || []).length, 0);
+});
