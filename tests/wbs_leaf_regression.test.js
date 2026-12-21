@@ -1375,7 +1375,7 @@ test('Gantt leaf Activity quick edit uses the leaf-only server endpoint and rech
   const submit = functionSegment(html, 'submitGanttQuickEdit');
   assert.match(open, /activeTasks\.length/);
   assert.match(open, /LEAF_ACTIVITY/);
-  assert.match(submit, /apiUpdateLeafActivityProgress\\(requestedProjectId, actId, updates\\)/);
+  assert.match(submit, /apiUpdateLeafActivityProgress\(requestedProjectId, actId, updates\)/);
   assert.match(submit, /apiQuickUpdateGanttActivity\(actId, updates\)/);
   assert.match(submit, /if \(isLeafActivity\)/);
 });
