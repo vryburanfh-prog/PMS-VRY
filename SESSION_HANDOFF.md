@@ -3131,3 +3131,8 @@ Cross-Module Work now validates its complete read envelope, Project/lookahead id
 ## WP-SI07-F72 completion — 2026-12-21
 
 Project Module Report export now rejects malformed, mismatched or incomplete report envelopes before printing. Project Progress report progress values preserve unavailable state and valid numeric zero; other report modules require `currentProgress: null`. Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher 124/124, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F73 completion — 2026-12-21
+
+Client Presentation scope options are now bound to the requested Project in the API envelope and validated before caching. The UI rejects malformed WBS/deck options, progress inconsistencies, and late/superseded callbacks. The initial test-only sandbox assertion was corrected; no further application change was needed. Exact tested head `3fa0f6973aca82141e9fcecfecef2a2c1b1e475e`: API Dispatcher 126/126, 0 failures/skips; all six associated corrected push/PR workflows succeeded. Continue remaining read/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge/deployment/live operational validation.
