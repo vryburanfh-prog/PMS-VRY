@@ -1832,3 +1832,16 @@ A fresh current-branch source comparison was performed against `index.html`, `Co
 **Exact tested source/test head:** `ca3b80961155422a08fae626bd01d4133c938f7d`. Push and pull-request workflows: API Dispatcher **201/201**, Progress Log Lifecycle **22/22**, Weekly Report Contract **21/21**, Project Controls Registry Recovery **9/9**, Weekly Report Mutation Recovery **11/11**; **6/6** associated workflows succeeded with zero failures and skips.
 
 **Disposition:** F107 CLOSED at source/mock level only. Browser interaction and real Apps Script/Sheets behavior remain for the user's final validation.
+
+
+## WP-SI07 semantic schema/header crosswalk — bounded assessment (2026-12-21)
+
+The dynamic/compatibility adapter crosswalk is reconciled at source/mock level; no schema or application-code change was warranted:
+
+- The shared database CRUD layer reads the actual header row and maps records/patches by header name. It does not depend on fixed numeric column positions for ordinary table reads, appends, or updates.
+- The PMO digest dispatch ledger is intentionally positional against its dedicated ordered-header constant. Its sheet initializer/reader rejects any ordered-header mismatch before reservation/dispatch; this is a deliberate strict contract, not a dynamic adapter gap.
+- The only general row-version adapters found in ProgressMeasurement.gs are the strict v2-to-current mapping for documented additive progress fields and the strict v3 Weekly_Reports mapping for retention fields. Both require the exact expected source header sequence and map by header name; unsupported tabs or mismatched sequences fail closed. The database restore preflight has explicit v3/v4-to-v7 Weekly_Reports handling and requires exact current ordered schema for other tables/versions.
+- Phase 10 Procurement/Financial adapters are separate field-level compatibility adapters: canonical/legacy aliases are explicit; identity duplicates and conflicting aliases fail closed; unsupported physical fields disable writes; diagnostics are read-only; canonical and legacy reads/writes are covered by tests/phase10_schema_adapter.test.js.
+- The legacy additive security migration appends missing headers without reordering existing columns. It is not a schema-v7 normalizer; the schema validator and full-restore preflight detect ordered-header drift rather than silently rearranging data. No automatic reorder or migration was introduced.
+
+**Disposition:** semantic schema/header adapter gate CLOSED at source/mock level with the above boundaries recorded. Schema v7 remains frozen at 30 tabs / 462 ordered headers. This does not certify live workbook conformance; final live Sheets validation remains with the user. Remaining WP-SI07 work is limited to uncovered mutation lifecycle paths and conditional failure/uncertain-outcome paths; do not reopen the completed API inventory or adapter crosswalk without new evidence.
