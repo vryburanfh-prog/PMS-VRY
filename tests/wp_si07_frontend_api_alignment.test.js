@@ -663,3 +663,16 @@ test('F58: User status confirmation requires exact identity and requested active
   assert.equal(confirm({ success: false, user: { User_ID: 'USR-001', Is_Active: 'TRUE' } }, 'USR-001', true), false);
   assert.equal(confirm({ success: true, user: null }, 'USR-001', true), false);
 });
+test('F59: Role Access Admin read response requires a complete typed envelope', () => {
+  const validate = loadFunction(html, 'isConfirmedRoleAccessAdminResponse_');
+  const validAdmin = { success: true, isAdmin: true, currentUser: 'admin@example.test', currentRole: 'Administrator', rolePermissions: [{ Role_Name: 'Administrator' }], userAssignments: [] };
+  const validMember = { success: true, isAdmin: false, currentUser: 'member@example.test', currentRole: 'Project Team Member', rolePermissions: [], userAssignments: [] };
+  assert.equal(validate(validAdmin), true);
+  assert.equal(validate(validMember), true);
+  assert.equal(validate(Object.assign({}, validAdmin, { success: 'true' })), false);
+  assert.equal(validate(Object.assign({}, validAdmin, { isAdmin: 'true' })), false);
+  assert.equal(validate(Object.assign({}, validAdmin, { rolePermissions: {} })), false);
+  assert.equal(validate(Object.assign({}, validAdmin, { userAssignments: null })), false);
+  assert.equal(validate(Object.assign({}, validAdmin, { currentUser: null })), false);
+  assert.equal(validate(null), false);
+});
