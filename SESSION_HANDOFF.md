@@ -3161,3 +3161,8 @@ Progress and Weekly Reports now require the full typed Project-bound envelope be
 ## WP-SI07-F78 completion — 2026-12-21
 
 Team Workload now validates the complete Project-bound assignment/rollup response before rendering. The rollup is checked against employee assignment detail for active assignment count, unique active Projects, incremental one-decimal allocation total and over-allocation status. Project changes and superseded callbacks cannot replace current state. Exact tested head `ab07951b455b326e949cd0f9f2870bb878ef1fa5`: API Dispatcher 136/136, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining source contracts and final WP-SI07 exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F79 completion — 2026-12-21
+
+Digest Trigger Status is now explicitly bound to the active Project/portfolio context and validated before rendering. Non-admin recipient redaction is enforced at the UI contract boundary; trigger counts, schedule fields and dispatch history are type-checked. Stale/overlapping responses are ignored. Exact tested head `928890dc9cb13cc80f2b0a6b3dfd88237f0a838b`: API Dispatcher 138/138, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining digest/mutation outcomes, exact schema-v7 mapping and WP-SI07 source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
