@@ -75,7 +75,7 @@ test('F17: active User Admin status refresh distinguishes confirmed mutation fro
   assert.match(reload, /Could not load users/);
 });
 test('F18: Gantt quick update requires exact success, record identity, Project and roll-up', () => {
-  assert.match(html, /res\.success !== true \|\| !returnedRecord/);
+  assert.match(html, /const confirmed = !!res && res\.success === true && !!returnedRecord/);
   assert.match(html, /returnedRecord\.Sub_WBS_ID : returnedRecord\.Activity_ID/);
   assert.match(html, /returnedRecord\.Project_ID/);
   assert.match(html, /const returnedRollup = isLeafActivity \? \(res && res\.rollupSummary\) : \(res && res\.rollSummary\)/);
