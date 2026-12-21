@@ -1915,3 +1915,66 @@ test('F79: Digest Trigger Status loader ignores superseded and stale Project res
   assert.equal(rendered.length, 0);
   assert.match(body.innerHTML, /Project changed/);
 });
+
+test('F80: Unified PMO Digest response validates scope, options, digest text and counts', () => {
+  const validate = loadFunction(html, 'isConfirmedPmoDigestResponse_');
+  const options = { maxAllocPct: 100, budgetWarnPct: 85, lookaheadDays: 7 };
+  const valid = {
+    success: true, activeProjectId: 'P1',
+    digestText: 'UNIFIED PMO HEALTH & ESCALATION DIGEST',
+    counts: { projects: 3, alerts: 5, highAlerts: 2, overdue: 1, dueSoon: 2 },
+    options: { maxAllocPct: 100, budgetWarnPct: 85, lookaheadDays: 7 }
+  };
+  assert.equal(validate(valid, 'P1', 'P1', options), true);
+  assert.equal(validate(valid, 'P2', 'P2', options), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1', 'P1', options), false);
+  assert.equal(validate(Object.assign({}, valid, { digestText: '' }), 'P1', 'P1', options), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { highAlerts: 6 })
+  }), 'P1', 'P1', options), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { overdue: -1 })
+  }), 'P1', 'P1', options), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    options: Object.assign({}, valid.options, { lookaheadDays: 14 })
+  }), 'P1', 'P1', options), false);
+  assert.equal(validate(valid, 'P1', 'P1', { maxAllocPct: 2000, budgetWarnPct: 0, lookaheadDays: 91 }), false);
+  const boundedOptions = Object.assign({}, valid, {
+    options: { maxAllocPct: 1000, budgetWarnPct: 1, lookaheadDays: 90 }
+  });
+  assert.equal(validate(boundedOptions, 'P1', 'P1', { maxAllocPct: 2000, budgetWarnPct: 0, lookaheadDays: 91 }), true);
+  assert.equal(validate(null, 'P1', 'P1', options), false);
+});
+
+test('F80: Unified PMO Digest loader ignores superseded and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const body = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', pmoDigestRequestSequence: 0,
+    alertsState: { maxAllocPct: 100, budgetWarnPct: 85 }, scheduleRiskState: { lookaheadDays: 7 } };
+  const sandbox = {
+    APP_STATE: appState,
+    ensurePmoDigestModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    isConfirmedPmoDigestResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiBuildUnifiedPmoDigest(pid, options) { requests.push({ pid, options }); return this; }
+    },
+    renderPmoDigestContent_: (res, options) => rendered.push({ res, options })
+  };
+  const open = loadFunction(html, 'openPmoDigestModal', sandbox);
+  open();
+  open();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].pid, 'P1');
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(body.innerHTML, /Project changed/);
+});
