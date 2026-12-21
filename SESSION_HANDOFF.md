@@ -3126,3 +3126,8 @@ Continue remaining API data projection and mutation response crosswalk. PR #109 
 ## WP-SI07-F71 completion — 2026-12-21
 
 Cross-Module Work now validates its complete read envelope, Project/lookahead identity, item field types and risk states, and summary count consistency. Request sequencing protects overlapping loads; Project/lookahead changes and malformed responses cannot populate stale data. Exact tested head `d00878e77703a912e4e2fce2089c8577c175ed45`: API Dispatcher 122/122, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation contract crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live runtime/browser/Sheets/Drive validation.
+
+
+## WP-SI07-F72 completion — 2026-12-21
+
+Project Module Report export now rejects malformed, mismatched or incomplete report envelopes before printing. Project Progress report progress values preserve unavailable state and valid numeric zero; other report modules require `currentProgress: null`. Exact tested head `7a1553513d88ed1a96b6b2cdf619b013f666212a`: API Dispatcher 124/124, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
