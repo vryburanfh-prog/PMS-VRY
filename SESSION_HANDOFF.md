@@ -3176,3 +3176,8 @@ Unified PMO Digest preview is now explicitly bound to active Project context and
 ## WP-SI07-F81 completion — 2026-12-21
 
 PMO Digest Dispatch Ledger reads now include the active Project context and are validated for initialization state, bounded record count, unique request/dispatch IDs, allowed statuses, metadata and recipient-fingerprint redaction. Overlapping and stale Project callbacks are ignored. Exact tested head `99713ed8067d8a12eddccd8f6d8d59e55c5dc50b`: API Dispatcher 143/143, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining digest mutation outcomes and final source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F82 completion — 2026-12-21
+
+Digest Trigger configuration saves now validate the returned config and trigger status against the submitted payload and selected Project. Mismatched/uncertain outcomes no longer render as confirmed saves; the user is directed to reload and reconcile trigger status before retrying. Exact tested head `8c37e8736a3e60fa0b1d589d33dbeef337d1bbb1`: API Dispatcher 145/145, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining mutation outcome contracts and final source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
