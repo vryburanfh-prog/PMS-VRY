@@ -3325,3 +3325,50 @@ test('F100: uncertain weighted-progress failure preserves a switched Project', (
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /Project selection changed/i);
 });
+
+
+test('F102: Project archive and restore confirmations do not refresh a switched workspace', () => {
+  for (const archiveFlag of [true, false]) {
+    const state = { selectedProjectId: 'P1' };
+    let successHandler = null, failureHandler = null, requestArgs = null, refreshed = 0, prompts = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; },
+      apiArchiveProject(...args) { requestArgs = args; }
+    };
+    const handler = loadFunction(html, 'archiveProject', {
+      APP_STATE: state, prompt: () => (++prompts === 1 ? 'Approved lifecycle reason' : 'Should not prompt after switch'),
+      PMS_SERVER_RUN: rpc, refreshAll: () => { refreshed++; }, alert: message => alerts.push(String(message)),
+      isArchivedFlag_: value => value === true || String(value).toUpperCase() === 'TRUE'
+    });
+    handler('P102', archiveFlag);
+    assert.deepEqual(Array.from(requestArgs), ['P102', archiveFlag, 'Approved lifecycle reason', '']);
+    state.selectedProjectId = 'P2';
+    if (archiveFlag) {
+      successHandler({ success: true, project: { Project_ID: 'P102', Is_Archived: true, Project_Status: 'Archived' } });
+    } else {
+      failureHandler(new Error('RESTORE_STATUS_REQUIRED: no recorded status'));
+    }
+    assert.equal(refreshed, 0);
+    assert.equal(prompts, 1, 'stale restore response must not launch a second status prompt');
+    assert.match(alerts[0], /workspace was not refreshed|workspace was not refreshed because it has changed/i);
+  }
+});
+
+test('F102: Project Register save callbacks preserve a changed workspace and unsaved form', () => {
+  const block = html.slice(
+    html.indexOf("document.getElementById('project-form').addEventListener"),
+    html.indexOf('function badge(flag)')
+  );
+  assert.match(block, /const requestedWorkspaceProjectId = String\(APP_STATE\.selectedProjectId \|\| ''\)\.trim\(\)/);
+  assert.match(block, /const isCurrentWorkspace = \(\) =>/);
+  assert.match(block, /if \(!isCurrentWorkspace\(\)\)/);
+  const staleGuard = block.indexOf('if (!isCurrentWorkspace())');
+  assert.ok(staleGuard >= 0);
+  assert.ok(block.indexOf('resetProjectForm();', staleGuard) === -1,
+    'a stale callback must return before resetting the current Project form');
+  assert.ok(block.indexOf('refreshAll();', staleGuard) === -1,
+    'a stale callback must return before refreshing the current workspace');
+  assert.match(block, /The current form and workspace were preserved/);
+});
