@@ -9605,12 +9605,15 @@ ${!displayedAlertCount
     }
 
     var phase19PendingRequestKey_ = '';
+    var phase19PendingRequestProjectId_ = '';
 
     function isConfirmedSnapshotMutation_(res, requestKey, requestedProjectId) {
       if (!res || res.success !== true || !Array.isArray(res.snapshots) || !res.mutation ||
           res.mutation.success !== true) return false;
+      const requestedScope = String(requestedProjectId || '').trim();
+      if (String(res.activeProjectId || '').trim() !== requestedScope) return false;
       const mutation = res.mutation;
-      const expectedProjectId = String(requestedProjectId || 'PORTFOLIO');
+      const expectedProjectId = requestedScope || 'PORTFOLIO';
       if (!String(mutation.snapshotId || '').trim() ||
           String(mutation.requestKey || '') !== String(requestKey || '') ||
           String(mutation.projectId || '') !== expectedProjectId ||
@@ -9628,13 +9631,20 @@ ${!displayedAlertCount
 
     function capturePhase19Snapshot_() {
       const btn = document.getElementById('btn-capture-snapshot');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (phase19PendingRequestKey_ && String(phase19PendingRequestProjectId_ || '') !== requestedProjectId) {
+        alert('A snapshot request for ' + (phase19PendingRequestProjectId_ || 'PORTFOLIO') +
+          ' is still awaiting confirmation. Reopen that scope and retry or reconcile the same request before starting another snapshot.');
+        return;
+      }
       if (!phase19PendingRequestKey_) {
         phase19PendingRequestKey_ = (window.crypto && typeof window.crypto.randomUUID === 'function')
           ? window.crypto.randomUUID()
           : 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        phase19PendingRequestProjectId_ = requestedProjectId;
       }
       const payload = {
-        Project_ID: APP_STATE.selectedProjectId || '',
+        Project_ID: requestedProjectId,
         Label: document.getElementById('snp-label-input')?.value || '',
         Notes: document.getElementById('snp-notes-input')?.value || '',
         Idempotency_Key: phase19PendingRequestKey_
@@ -9651,12 +9661,19 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = '📸 Save Snapshot';
           }
-          if (!isConfirmedSnapshotMutation_(res, payload.Idempotency_Key, payload.Project_ID)) {
-            alert((res && res.error) || 'The server did not confirm the exact snapshot identity and request key. Refresh the snapshot list and inspect it before retrying.');
+          if (!isConfirmedSnapshotMutation_(res, payload.Idempotency_Key, requestedProjectId)) {
+            alert((res && res.error) || 'The server did not confirm the exact snapshot identity, request key and returned Project scope. Refresh the snapshot list and inspect it before retrying.');
+            return;
+          }
+          // Retire the idempotency key only after the mutation itself is confirmed.
+          phase19PendingRequestKey_ = '';
+          phase19PendingRequestProjectId_ = '';
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            alert('Snapshot for ' + (requestedProjectId || 'PORTFOLIO') +
+              ' was captured, but the workspace changed before confirmation. It was not applied to the active Project view. Reopen the original scope to inspect the saved snapshot.');
             return;
           }
           APP_STATE.snapshotPhase19Data = res;
-          phase19PendingRequestKey_ = '';
           renderSnapshotsAndTemplatesContent_(res);
         })
         .withFailureHandler(err => {
@@ -9666,7 +9683,7 @@ ${!displayedAlertCount
           }
           alert('Failed to capture snapshot: ' + (err && err.message ? err.message : err));
         })
-        .apiCapturePmoSnapshot(payload, APP_STATE.selectedProjectId || '');
+        .apiCapturePmoSnapshot(payload, requestedProjectId);
     }
 
     function copyPhase19TemplateText_() {
