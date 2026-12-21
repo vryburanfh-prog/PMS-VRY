@@ -7032,7 +7032,10 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (!isConfirmedRoleAccessAdminResponse_(res)) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The server returned an incomplete governance response. Refresh the view and verify access before continuing.</div>';
+            return;
+          }
           renderGovernanceAdminContent_(res);
         })
         .withFailureHandler(err => {
@@ -7044,6 +7047,16 @@ button, input, select, textarea { min-height: 2.25rem; }
     function closeGovernanceAdminModal() {
       const modal = document.getElementById('governance-admin-modal');
       if (modal) closeAuxiliaryModal_(modal);
+    }
+
+    function isConfirmedRoleAccessAdminResponse_(result) {
+      return Boolean(result &&
+        result.success === true &&
+        typeof result.isAdmin === 'boolean' &&
+        typeof result.currentUser === 'string' &&
+        typeof result.currentRole === 'string' &&
+        Array.isArray(result.rolePermissions) &&
+        Array.isArray(result.userAssignments));
     }
 
     function renderGovernanceAdminContent_(res) {
