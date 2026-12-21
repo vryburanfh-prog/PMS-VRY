@@ -1790,3 +1790,67 @@ test('F77: Progress/Weekly loader ignores superseded requests and stale Project 
   assert.equal(rendered.length, 0);
   assert.match(container.innerHTML, /Project changed/);
 });
+
+test('F78: Team Workload response validates Project assignments, resource rollups and permissions', () => {
+  const validate = loadFunction(html, 'isConfirmedTeamWorkloadResponse_');
+  const valid = {
+    success: true, projectId: 'P1',
+    assignments: [{ Assignment_ID: 'AS-1', Assigned_Project_ID: 'P1' }],
+    resourceRollup: [{
+      employeeId: 'E1', employeeName: 'Employee One', position: 'Engineer', department: 'Operations',
+      activeProjectsCount: 1, activeProjectsSummary: 'P1 (Project One)', activeAssignmentsCount: 1,
+      totalActiveAllocationPct: 60, isOverallocated: false,
+      assignments: [{ Assignment_ID: 'AS-1', Project_ID: 'P1', Project_Name: 'Project One',
+        Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Main_Scope: 'Module One',
+        Allocation_Pct: 60, Status: 'Active', Start_Date: '2026-01-01', End_Date: '' }]
+    }],
+    mainWbs: [{ id: 'MOD-1', name: 'Module One' }],
+    subWbs: [{ id: 'ACT-1', parentId: 'MOD-1', name: 'Activity One' }],
+    permissions: { create: true, edit: true, delete: false, export: true }
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(valid, 'P2', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { projectId: 'P2' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    assignments: [Object.assign({}, valid.assignments[0], { Assigned_Project_ID: 'P2' })]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    resourceRollup: [Object.assign({}, valid.resourceRollup[0], { totalActiveAllocationPct: 20 })]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    resourceRollup: [Object.assign({}, valid.resourceRollup[0], { assignments: [] })]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    permissions: Object.assign({}, valid.permissions, { export: 'true' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F78: Team Workload loader ignores superseded and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const container = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', workloadRequestSequence: 0 };
+  const sandbox = {
+    APP_STATE: appState,
+    document: { getElementById: () => container },
+    isConfirmedTeamWorkloadResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetTeamWorkloadData(pid) { requests.push(pid); return this; }
+    },
+    renderTeamWorkloadView: () => rendered.push(true)
+  };
+  const open = loadFunction(html, 'openTeamWorkloadModule', sandbox);
+  open();
+  open();
+  assert.deepEqual(requests, ['P1', 'P1']);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(container.innerHTML, /Project changed/);
+});
