@@ -1878,3 +1878,15 @@ A source-level regression verifies the same-workspace reconciliation warning/ref
 Exact tested source/test head: `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. Exact-head CI: **6/6 associated push/PR workflows succeeded**, zero failures/skips — API Dispatcher **208/208**; Progress Log Lifecycle **22/22** (push and PR); Weekly Report Contract **21/21**; Weekly Report Mutation Recovery **11/11**; Project Controls Registry Recovery **9/9**.
 
 F111 is CLOSED at source/mock level only. Actual Project create/update persistence and Audit_Logs behavior remain for the user's final live Google Sheets validation. Continue the remaining bounded mutation/failure review; do not reopen F107–F111 without new evidence.
+
+
+## WP-SI07 bounded consolidation census — 2026-12-22 (post-F111)
+
+A current-branch static census was performed after F111 without reopening completed method inventory or schema work:
+
+- `index.html` contains 71 distinct private dashboard API methods (73 invocation expressions when repeated calls are counted). All 71 remain reconciled to backend definitions, the private dispatcher allowlist and a dedicated matrix row under B16.3.
+- The current `index.html` contains 76 success-handler and 76 failure-handler registration occurrences. This establishes registration-count parity only; it does not certify the semantic correctness of each individual callback or conditional branch. Method-specific response and failure behavior remains governed by the matrix and the closed F01/F04/F05, F14–F21 and F65–F111 evidence.
+- Latest frontend source blob reviewed: `index.html` blob `e631d09234450326395520ea91118604935f70b5`. The contract matrix at review time was blob `60aca88288995b205c1de21c21f3836ff351b723`.
+- Latest tested source/test head remains `a9df8347ca6374d652b8066e01b20ebb9a4e3779`; exact-head CI is 6/6 successful (API Dispatcher 208/208; Progress Log Lifecycle 22/22; Weekly Report Contract 21/21; Weekly Report Mutation Recovery 11/11; Project Controls Registry Recovery 9/9; zero failures/skips). This census itself is documentation/static inventory, not a new CI run.
+
+**Disposition:** no additional numbered finding is justified by this count-level census. Do not interpret equal callback counts as semantic certification. Continue only the remaining row-specific mutation/conditional-outcome disposition and exact evidence reconciliation; do not repeat B16.3, the semantic schema/header crosswalk, or F107–F111 absent new source evidence. WP-SI07 remains ACTIVE pending its consolidated source-level exit assessment. Live Apps Script/browser/Sheets/Drive/identity/concurrency/trigger/email acceptance remains excluded and reserved for the user's final validation. Schema v7 remains frozen (30 tabs / 462 ordered headers); PR #109 remains Draft/open/unmerged; no merge, deployment, paid service or live data operation.
