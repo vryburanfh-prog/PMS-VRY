@@ -3156,3 +3156,8 @@ Procurement/Financial read responses are validated before module state is replac
 ## WP-SI07-F77 completion — 2026-12-21
 
 Progress and Weekly Reports now require the full typed Project-bound envelope before replacing module state. Progress unavailability remains explicit null, weekly visibility must align with the permission flag, and Task/edit projections must be internally consistent. Stale Project/overlapping callbacks are ignored. Exact tested head `31afb817de4beb558370c10e192433f7abe82569`: API Dispatcher 134/134, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining API/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F78 completion — 2026-12-21
+
+Team Workload now validates the complete Project-bound assignment/rollup response before rendering. The rollup is checked against employee assignment detail for active assignment count, unique active Projects, incremental one-decimal allocation total and over-allocation status. Project changes and superseded callbacks cannot replace current state. Exact tested head `ab07951b455b326e949cd0f9f2870bb878ef1fa5`: API Dispatcher 136/136, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining source contracts and final WP-SI07 exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
