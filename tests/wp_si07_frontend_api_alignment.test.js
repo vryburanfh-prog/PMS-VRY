@@ -2422,3 +2422,51 @@ test('F86: escalation resolution callback captures and guards its originating wo
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /Project selection changed/i);
 });
+
+
+test('F87: delayed Module, Activity and Task saves cannot reset or refresh a different Project workspace', () => {
+  const cases = [
+    { name: 'handleSaveMainWbs', button: 'mwbs-submit', api: 'apiSaveMainWbs', recordKey: 'mainWbs', idField: 'Main_WBS_ID', id: 'MOD-1', reset: 'resetMainWbsForm' },
+    { name: 'handleSaveSubWbs', button: 'swbs-submit', api: 'apiSaveSubWbs', recordKey: 'subWbs', idField: 'Sub_WBS_ID', id: 'ACT-1', reset: 'resetSubWbsForm' },
+    { name: 'handleSaveActivity', button: 'act-submit', api: 'apiSaveActivity', recordKey: 'activity', idField: 'Activity_ID', id: 'TASK-1', reset: 'resetActivityForm' }
+  ];
+  for (const item of cases) {
+    const state = { selectedProjectId: 'P1', wbsData: { activities: [] } };
+    let successHandler = null;
+    let request = null;
+    let baselineCalls = 0;
+    let resetCalls = 0;
+    let loadCalls = 0;
+    const alerts = [];
+    const elements = {};
+    elements[item.button] = { disabled: false, textContent: '' };
+    const rpc = {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; }
+    };
+    rpc[item.api] = payload => { request = payload; };
+    const sandbox = {
+      APP_STATE: state,
+      document: { getElementById: id => elements[id] || (elements[id] = { value: '', checked: false, disabled: false, textContent: '' }) },
+      PMS_SERVER_RUN: rpc,
+      isConfirmedMutationResponse_: loadFunction(html, 'isConfirmedMutationResponse_'),
+      alert: message => alerts.push(String(message)),
+      showBaselineRevisionResult_: () => { baselineCalls++; },
+      loadProjectWbsSchedule: () => { loadCalls++; }
+    };
+    sandbox[item.reset] = () => { resetCalls++; };
+    const handler = loadFunction(html, item.name, sandbox);
+    handler({ preventDefault() {} });
+    assert.equal(request.Project_ID, 'P1', item.name + ' must submit its captured Project');
+    state.selectedProjectId = 'P2';
+    successHandler({
+      success: true,
+      [item.recordKey]: { [item.idField]: item.id, Project_ID: 'P1' }
+    });
+    assert.equal(baselineCalls, 0, item.name + ' must not show an old Project baseline result');
+    assert.equal(resetCalls, 0, item.name + ' must preserve the current Project form');
+    assert.equal(loadCalls, 0, item.name + ' must not refresh the new Project from the stale callback');
+    assert.equal(alerts.length, 1, item.name + ' must explain the stale confirmation');
+    assert.match(alerts[0], /Project selection changed/i);
+  }
+});
