@@ -2284,3 +2284,8 @@ F79 adds an explicit active-Project context echo to Digest Trigger Status and va
 ## 2026-12-21 — WP-SI07 F80 Unified PMO Digest preview contract
 
 F80 binds the digest preview response to the requested Project and validates its text, counts and normalized threshold/lookahead options. The frontend protects against stale/overlapping requests and Project changes. Exact tested head `9f590ea7501f048d20625a38e8229d3d0daa3bcb`: API Dispatcher 140/140 and all six exact-head workflows succeeded. Source/mock CI only; runtime aggregation, role scope, browser and email delivery remain pending.
+
+
+## 2026-12-21 — WP-SI07 F81 PMO Digest Dispatch Ledger read contract
+
+F81 binds both initialized and lazy/uninitialized ledger responses to the active Project context, validates the bounded record envelope and allowed dispatch states, and preserves the existing removal of recipient fingerprints. The frontend validates before rendering and rejects stale Project requests. Exact tested head `99713ed8067d8a12eddccd8f6d8d59e55c5dc50b`: API Dispatcher 143/143 and all six exact-head workflows succeeded. Source/mock CI only; live ledger/Administrator/browser reconciliation remains pending.
