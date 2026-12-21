@@ -1,3 +1,14 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21
+
+- **Status:** Active; findings F65–F83 closed at source/mock level. WP-SI07 is not yet formally closed.
+- **Repository/branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **Current documentation HEAD:** `06a034ec5c1cd389905036e8e4bfd97130cee3f8`.
+- **PR:** #109 remains Draft/open/unmerged. No additional development branch was created.
+- **Latest application/test checkpoint:** F83 exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`; API Dispatcher 148/148, 0 failed/skipped; 7/7 associated workflows succeeded, including WP-SI02 Source Integrity.
+- **Latest closed scope:** dashboard/report read contracts, Project register/snapshot/cross-module work, Client Presentation, System Readiness, Project Controls Registry, Procurement/Financial, Progress/Weekly Reports, Team Workload, Digest Trigger Status/configuration, Digest preview/ledger/manual dispatch identity.
+- **Next work:** continue the remaining mutation request/response and uncertain-outcome crosswalk outside the digest family. For each endpoint, reconcile UI payload fields to backend validation, permission and Project scope; backend result to UI success/failure state; idempotency/request identity; and rollback/reconciliation behavior. Then perform the complete source-level exit-gate review and update the matrix/handoff.
+- **Hard limits:** no feature additions; no schema/database changes without evidence and approval; no paid services; no merge/deployment; no live Apps Script, Google Sheets, Drive, identity, browser or email testing before the user's final validation. Do not close WP-SI07 until the source exit gate is complete. These CI results are source/mock verification only.
+
 
 
 ## SI07-F70 — Snapshot archive response, Project-scope isolation and idempotency-key preservation (2026-12-21)
