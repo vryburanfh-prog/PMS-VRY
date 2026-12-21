@@ -1,3 +1,20 @@
+## WP-SI07 consolidated continuation checkpoint — 2026-12-21
+
+**Authoritative status:** WP-SI07 remains ACTIVE pending the bounded source-level exit assessment. This checkpoint supersedes earlier continuation notes below it where they describe F103 or earlier as the latest state.
+
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; retain this single branch.
+- **PR:** #109 remains Draft / Open / Unmerged. `main` remains untouched. No merge, deployment, paid service, or production operation is authorized.
+- **Latest tested application source/test head:** `f90e58c2d0fad4066baa4626ce98da58aa72ffea`. Exact-head CI: 6/6 associated push/PR workflows succeeded; API Dispatcher 199/199, Progress Log Lifecycle 22/22, Project Controls Registry Recovery 9/9, Weekly Report Contract 21/21, Weekly Report Mutation Recovery 11/11. F106 source commit `b6fe2b6fa9a21713f54dab13d11c53384aaecc1c` also passed 16/16 triggered source-regression workflows. Later commits recorded documentation only; source/test blobs were verified unchanged at the branch tip `81b1bb18c03cb72458e4c7d90f3a589d3f4f505e`.
+- **F104–F106:** closed at source/mock level. F104 protects User Administration list/editor reads from out-of-order responses; F105 protects session refresh against stale requests/token generations and logout; F106 invalidates bootstrap success/failure callbacks after logout, token changes or newer bootstrap.
+- **B16.2:** 73 private API invocation expressions across 71 distinct dashboard methods; 71/71 have server definitions and allowlist entries. The three additional allowlist entries are documented compatibility/authentication routes. Presentation's token-scoped public deck API is separate. Schema v7 remains 30 tabs / 462 ordered headers. Literal reference screening found only the existing F27 zero-reference candidate and 33 low-occurrence headers; low counts do not prove non-use. No schema change is proposed.
+- **Consolidation rule:** do not create another micro-finding or rerun broad overlapping CI merely to generate activity. Make a source change only for a demonstrable correctness, security, integrity, or contract defect. Group any related corrections, add focused regressions, and run the relevant exact-head suite once.
+- **Remaining source-level gate:** reconcile the documented 71-method inventory against nested response properties and conditional failure paths where UI behavior depends on them; finish mutation persistence/audit/idempotency/uncertain-outcome checks; classify each item as verified, accepted design, residual limitation, or live-validation-only. If a method has no material nested consumer or no unresolved contract ambiguity, record that disposition instead of inventing work.
+- **Known residual limitations:** F27/F28 schema questions and financial/currency/EVM policy questions remain unresolved and are not grounds for changing frozen schema v7 in this work package. WP-SI08 and WP-FIN01 remain removed.
+- **Operational boundary:** Apps Script runtime, browser/accessibility/responsiveness, live Google Sheets/Drive, real identity/role behavior, concurrent users, triggers/email, backup/restore and operator acceptance remain for the user's final live validation. Source/mock CI is not operational acceptance.
+- **Exit decision:** WP-SI07 may be closed at source level only after the above source gate is reconciled and residual risks are explicit. Then hand over to the user for live validation. Do not merge or deploy.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F106 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F106 are closed at source/mock level; formal WP-SI07 exit remains pending.
