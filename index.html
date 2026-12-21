@@ -2398,10 +2398,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       e.preventDefault();
       const btn = document.getElementById('mwbs-submit');
       if (btn.disabled) return;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       btn.disabled = true;
       btn.textContent = 'Saving...';
       const payload = {
-        Project_ID: APP_STATE.selectedProjectId,
+        Project_ID: requestedProjectId,
         Main_WBS_ID: document.getElementById('mwbs-id').value,
         Module_Name: document.getElementById('mwbs-name').value,
         Responsible_Team_Lead: document.getElementById('mwbs-lead').value,
@@ -2415,7 +2416,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Module';
-          if (!isConfirmedMutationResponse_(res, 'mainWbs', 'Main_WBS_ID', payload.Main_WBS_ID, payload.Project_ID)) { alert((res && res.error) || 'The server did not confirm the saved Module. The WBS view is refreshing; inspect the record before retrying.'); loadProjectWbsSchedule(); return; }
+          const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+          if (!isConfirmedMutationResponse_(res, 'mainWbs', 'Main_WBS_ID', payload.Main_WBS_ID, requestedProjectId)) {
+            if (!isCurrentProject) {
+              alert('The Module save response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project form was preserved. Reopen the original Project and inspect the record before retrying.');
+              return;
+            }
+            alert((res && res.error) || 'The server did not confirm the saved Module. The WBS view is refreshing; inspect the record before retrying.');
+            loadProjectWbsSchedule();
+            return;
+          }
+          if (!isCurrentProject) {
+            alert('The Module save was confirmed for Project ' + requestedProjectId + ', but the Project selection changed before the response returned. The current Project form was preserved. Reopen the original Project to inspect the saved Module.');
+            return;
+          }
           showBaselineRevisionResult_(res, 'Module');
           resetMainWbsForm();
           loadProjectWbsSchedule();
@@ -2440,6 +2454,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       e.preventDefault();
       const btn = document.getElementById('swbs-submit');
       if (btn.disabled) return;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       btn.disabled = true;
       btn.textContent = 'Saving...';
       const activityId = document.getElementById('swbs-id').value;
@@ -2449,7 +2464,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         : [];
       const taskBearing = activeTasks.length > 0;
       const payload = {
-        Project_ID: APP_STATE.selectedProjectId,
+        Project_ID: requestedProjectId,
         Sub_WBS_ID: activityId,
         Parent_Main_WBS_ID: document.getElementById('swbs-parent').value,
         Task_Name: document.getElementById('swbs-name').value,
@@ -2480,7 +2495,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Activity';
-          if (!isConfirmedMutationResponse_(res, 'subWbs', 'Sub_WBS_ID', payload.Sub_WBS_ID, payload.Project_ID)) { alert((res && res.error) || 'The server did not confirm the saved Activity. The WBS view is refreshing; inspect the record before retrying.'); loadProjectWbsSchedule(); return; }
+          const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+          if (!isConfirmedMutationResponse_(res, 'subWbs', 'Sub_WBS_ID', payload.Sub_WBS_ID, requestedProjectId)) {
+            if (!isCurrentProject) {
+              alert('The Activity save response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project form was preserved. Reopen the original Project and inspect the record before retrying.');
+              return;
+            }
+            alert((res && res.error) || 'The server did not confirm the saved Activity. The WBS view is refreshing; inspect the record before retrying.');
+            loadProjectWbsSchedule();
+            return;
+          }
+          if (!isCurrentProject) {
+            alert('The Activity save was confirmed for Project ' + requestedProjectId + ', but the Project selection changed before the response returned. The current Project form was preserved. Reopen the original Project to inspect the saved Activity.');
+            return;
+          }
           showBaselineRevisionResult_(res, 'Activity');
           resetSubWbsForm();
           loadProjectWbsSchedule();
@@ -2523,10 +2551,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       e.preventDefault();
       const btn = document.getElementById('act-submit');
       if (btn.disabled) return;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       btn.disabled = true;
       btn.textContent = 'Saving...';
       const payload = {
-        Project_ID: APP_STATE.selectedProjectId,
+        Project_ID: requestedProjectId,
         Activity_ID: document.getElementById('act-id').value,
         Main_WBS_ID: document.getElementById('act-main-wbs').value,
         Sub_WBS_ID: document.getElementById('act-sub-wbs').value,
@@ -2553,7 +2582,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Task';
-          if (!isConfirmedMutationResponse_(res, 'activity', 'Activity_ID', payload.Activity_ID, payload.Project_ID)) { alert((res && res.error) || 'The server did not confirm the saved Task. The WBS view is refreshing; inspect the record before retrying.'); loadProjectWbsSchedule(); return; }
+          const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+          if (!isConfirmedMutationResponse_(res, 'activity', 'Activity_ID', payload.Activity_ID, requestedProjectId)) {
+            if (!isCurrentProject) {
+              alert('The Task save response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project form was preserved. Reopen the original Project and inspect the record before retrying.');
+              return;
+            }
+            alert((res && res.error) || 'The server did not confirm the saved Task. The WBS view is refreshing; inspect the record before retrying.');
+            loadProjectWbsSchedule();
+            return;
+          }
+          if (!isCurrentProject) {
+            alert('The Task save was confirmed for Project ' + requestedProjectId + ', but the Project selection changed before the response returned. The current Project form was preserved. Reopen the original Project to inspect the saved Task.');
+            return;
+          }
           showBaselineRevisionResult_(res, 'Task');
           resetActivityForm();
           loadProjectWbsSchedule();
