@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Client Project Presentation</title>
+  <style>
+    :root{--navy:#101d38;--blue:#29458e;--ink:#17243b;--muted:#64748b;--line:#dce4ef;--paper:#fff;--canvas:#eef2f8;--accent:#3959aa}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--canvas)}
+    body{min-height:100vh;display:flex;flex-direction:column}
+    button{font:inherit;cursor:pointer}
+    .topbar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(16px,3vw,42px);background:var(--navy);color:#fff}
+    .brand{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    .top-actions{display:flex;gap:8px;align-items:center}
+    .tool{border:1px solid #52617d;background:#1d2c4b;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:650}
+    .tool:disabled{opacity:.4;cursor:not-allowed}
+    .stage{width:min(1160px,calc(100% - 36px));margin:28px auto 18px;flex:1;display:flex;flex-direction:column}
+    .deck-heading{margin:0 auto 18px;width:100%;max-width:1040px}
+    .eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800}
+    h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.035em;line-height:1.12;margin:9px 0 7px;color:var(--navy)}
+    .subtitle{font-size:13px;color:var(--muted);margin:0}.summary{max-width:900px;color:#465875;font-size:13px;line-height:1.65;margin:12px 0 0}
+    .slide-shell{width:100%;max-width:1040px;min-height:540px;margin:auto;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(23,36,59,.10);overflow:hidden}
+    .slide-top{height:8px;background:linear-gradient(90deg,#20396f,#5877c4)}
+    .slide-content{padding:clamp(24px,5vw,58px);display:flex;flex-direction:column;flex:1}
+    .slide-meta{display:flex;justify-content:space-between;gap:16px;color:#8290a5;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .slide-title{font-size:clamp(23px,3vw,34px);line-height:1.16;letter-spacing:-.025em;color:var(--navy);margin:26px 0 14px}
+    .takeaway{font-size:clamp(15px,1.7vw,19px);line-height:1.55;color:#33496f;border-left:4px solid #5574bd;padding:2px 0 2px 17px;margin:0 0 28px}
+    .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 26px}
+    .metric{border:1px solid var(--line);border-radius:12px;padding:16px;background:#f8faff;min-width:0}
+    .metric-label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+    .metric-value{font-size:clamp(20px,2.5vw,29px);font-weight:800;color:var(--navy);margin-top:8px;overflow-wrap:anywhere}
+    .bullet-list{display:grid;gap:12px;padding:0;margin:0;list-style:none}
+    .bullet-list li{position:relative;padding-left:23px;font-size:14px;line-height:1.6;color:#34445e}
+    .bullet-list li:before{content:"";position:absolute;left:1px;top:.62em;width:7px;height:7px;border-radius:50%;background:#5877c4}
+    .slide-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #edf1f6;padding:15px clamp(24px,5vw,58px);font-size:11px;color:#7b899e}
+    .pager{display:flex;align-items:center;gap:10px}
+    .pager button{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:750}
+    .pager button:disabled{opacity:.35;cursor:not-allowed}
+    .progress{height:3px;background:#e8edf5}
+    .progress span{display:block;height:100%;width:0;background:#4868b3;transition:width .2s}
+    .status{max-width:600px;margin:12vh auto;padding:34px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 35px rgba(23,36,59,.07)}
+    .status h2{margin:0 0 8px;color:var(--navy);font-size:20px}
+    .status p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+    .spinner{width:28px;height:28px;border:3px solid #dbe4f2;border-top-color:#35549e;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #print-deck{display:none}\n    .print-slide{min-height:100vh;display:flex;flex-direction:column;page-break-after:always;background:#fff}\n    .print-slide .slide-content{padding:42px 58px;flex:1}\n    .print-slide .slide-title{font-size:30px}\n    .print-slide .slide-footer{margin-top:auto}\n    .hidden{display:none!important}
+    @media(max-width:640px){
+      .topbar{height:auto;min-height:56px;padding:10px 14px;flex-wrap:wrap}
+      .brand{font-size:9px}.tool{padding:7px 9px;font-size:11px}
+      .stage{width:calc(100% - 20px);margin:18px auto}
+      .slide-shell{min-height:480px;border-radius:13px}
+      .slide-content{padding:23px 19px}
+      .slide-title{margin-top:22px}
+      .slide-footer{padding:13px 18px;flex-wrap:wrap}
+      .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .metric{padding:12px}
+    }
+    #print-deck{display:none}
+    .print-slide{min-height:100vh;display:flex;flex-direction:column;page-break-after:always;background:#fff}
+    .print-slide .slide-content{padding:42px 58px;flex:1}
+    .print-slide .slide-title{font-size:30px}
+    .print-slide .slide-footer{margin-top:auto}
+    @media print{
+      @page{size:landscape;margin:0}
+      html,body{background:#fff!important}
+      .topbar,.deck-heading,.slide-shell,.progress{display:none!important}
+      .stage{width:100%;margin:0}
+      #print-deck{display:block!important}
+      #print-deck .print-slide{display:flex!important;box-shadow:none;border:0;border-radius:0}
+    }
+  </style>
+</head>
+<body data-deck-token="<?= deckToken ?>">
+  <header class="topbar">
+    <div class="brand">Project briefing · Client presentation</div>
+    <div class="top-actions">
+      <button class="tool" id="print-button" type="button">Print / Save PDF</button>
+    </div>
+  </header>
+  <main class="stage">
+    <section id="loading" class="status" aria-live="polite"><div class="spinner"></div><h2>Loading presentation</h2><p>Retrieving the published client briefing…</p></section>
+    <section id="error" class="status hidden" role="alert"><h2>Presentation unavailable</h2><p id="error-message">The link may be invalid, expired, or archived.</p></section>
+    <div id="deck" class="hidden">
+      <header class="deck-heading">
+        <div class="eyebrow" id="deck-project">Project briefing</div>
+        <h1 id="deck-title"></h1>
+        <p class="subtitle" id="deck-subtitle"></p><p class="summary" id="deck-summary"></p>
+      </header>
+      <article class="slide-shell" id="slide-shell">
+        <div class="slide-top"></div>
+        <div class="slide-content">
+          <div class="slide-meta"><span id="slide-label"></span><span id="slide-scope"></span></div>
+          <h2 class="slide-title" id="slide-title"></h2>
+          <p class="takeaway hidden" id="slide-takeaway"></p>
+          <div class="metrics" id="slide-metrics"></div>
+          <ul class="bullet-list" id="slide-bullets"></ul>
+        </div>
+        <footer class="slide-footer"><span id="slide-project-footer"></span><div class="pager"><button id="previous-slide" type="button">← Previous</button><span id="slide-counter">1 / 1</span><button id="next-slide" type="button">Next →</button></div></footer>
+        <div class="progress"><span id="slide-progress"></span></div>
+      </article>
+    </div>
+    <div id="print-deck"></div>
+  </main>
+  <script>
+    (function(){
+      'use strict';
+      const token = document.body.dataset.deckToken || '';
+      const state = { deck:null, index:0 };
+      const $ = id => document.getElementById(id);
+      const text = (id,value) => { $(id).textContent = value == null ? '' : String(value); };
+      function showError(message){
+        $('loading').classList.add('hidden');
+        $('deck').classList.add('hidden');
+        $('error').classList.remove('hidden');
+        text('error-message',message || 'The presentation link is invalid or no longer available.');
+      }
+      function addMetric(metric){
+        const card=document.createElement('div'); card.className='metric';
+        const label=document.createElement('div'); label.className='metric-label'; label.textContent=metric && metric.label ? String(metric.label) : 'Metric';
+        const value=document.createElement('div'); value.className='metric-value'; value.textContent=metric && metric.value != null ? String(metric.value) : '—';
+        card.append(label,value); $('slide-metrics').appendChild(card);
+      }
+      function renderSlide(){
+        const slides=state.deck && Array.isArray(state.deck.slides) ? state.deck.slides : [];
+        if(!slides.length){showError('This published presentation contains no slides. Please contact the presentation owner.');return;}
+        const slide=slides[state.index] || {};
+        text('slide-label','SLIDE '+String(slide.slideNumber || state.index+1).padStart(2,'0'));
+        text('slide-scope',state.deck.focusScope || 'PROJECT UPDATE');
+        text('slide-title',slide.title || 'Project update');
+        const takeaway=$('slide-takeaway');
+        takeaway.textContent=slide.headlineTakeaway || '';
+        takeaway.classList.toggle('hidden',!slide.headlineTakeaway);
+        $('slide-metrics').replaceChildren();
+        (Array.isArray(slide.metrics)?slide.metrics:[]).slice(0,8).forEach(addMetric);
+        $('slide-bullets').replaceChildren();
+        (Array.isArray(slide.bullets)?slide.bullets:[]).slice(0,12).forEach(item=>{
+          const li=document.createElement('li');li.textContent=String(item);$('slide-bullets').appendChild(li);
+        });
+        text('slide-counter',(state.index+1)+' / '+slides.length);
+        text('slide-project-footer',state.deck.project && state.deck.project.name ? state.deck.project.name : 'Client project update');
+        $('previous-slide').disabled=state.index===0;
+        $('next-slide').disabled=state.index===slides.length-1;
+        $('slide-progress').style.width=((state.index+1)/slides.length*100)+'%';
+      }
+      function renderDeck(deck){
+        if(!deck || !Array.isArray(deck.slides)){showError('The published presentation data is incomplete.');return;}
+        state.deck=deck;
+        text('deck-project',deck.project && deck.project.client ? deck.project.client : 'CLIENT PROJECT BRIEFING');
+        text('deck-title',deck.deckTitle || 'Project Status Presentation');
+        text('deck-subtitle',deck.subtitle || '');
+        text('deck-summary',deck.executiveSummary || '');
+        $('loading').classList.add('hidden');
+        $('error').classList.add('hidden');
+        $('deck').classList.remove('hidden');
+        renderSlide();
+      }
+      $('previous-slide').addEventListener('click',()=>{if(state.index>0){state.index--;renderSlide();}});
+      $('next-slide').addEventListener('click',()=>{if(state.deck && state.index<state.deck.slides.length-1){state.index++;renderSlide();}});
+      $('print-button').addEventListener('click',()=>{
+        if(!state.deck)return;
+        const target=$('print-deck'); target.replaceChildren();
+        (state.deck.slides || []).forEach((slide,index)=>{
+          const page=document.createElement('article'); page.className='slide-shell print-slide';
+          const top=document.createElement('div'); top.className='slide-top';
+          const content=document.createElement('div'); content.className='slide-content';
+          const meta=document.createElement('div'); meta.className='slide-meta';
+          const number=document.createElement('span'); number.textContent='SLIDE '+String(slide.slideNumber || index+1).padStart(2,'0');
+          const scope=document.createElement('span'); scope.textContent=state.deck.focusScope || 'PROJECT UPDATE'; meta.append(number,scope);
+          const title=document.createElement('h2'); title.className='slide-title'; title.textContent=slide.title || 'Project update';
+          content.append(meta,title);
+          if(slide.headlineTakeaway){const takeaway=document.createElement('p');takeaway.className='takeaway';takeaway.textContent=slide.headlineTakeaway;content.appendChild(takeaway);}
+          if(Array.isArray(slide.metrics) && slide.metrics.length){const metrics=document.createElement('div');metrics.className='metrics';slide.metrics.slice(0,8).forEach(metric=>{const card=document.createElement('div');card.className='metric';const label=document.createElement('div');label.className='metric-label';label.textContent=metric.label || 'Metric';const value=document.createElement('div');value.className='metric-value';value.textContent=metric.value == null ? '—' : String(metric.value);card.append(label,value);metrics.appendChild(card);});content.appendChild(metrics);}
+          if(Array.isArray(slide.bullets) && slide.bullets.length){const list=document.createElement('ul');list.className='bullet-list';slide.bullets.slice(0,12).forEach(item=>{const li=document.createElement('li');li.textContent=String(item);list.appendChild(li);});content.appendChild(list);}
+          const footer=document.createElement('footer');footer.className='slide-footer';footer.textContent=state.deck.project && state.deck.project.name ? state.deck.project.name : 'Client project update';
+          page.append(top,content,footer);target.appendChild(page);
+        });
+        window.print();
+      });
+      document.addEventListener('keydown',event=>{
+        if(event.key==='ArrowRight' && state.deck && state.index<state.deck.slides.length-1){state.index++;renderSlide();}
+        if(event.key==='ArrowLeft' && state.index>0){state.index--;renderSlide();}
+      });
+      if(!/^[a-f0-9]{32}$/i.test(token)){showError('This presentation link does not contain a valid access token.');return;}
+      if(!(window.google && google.script && google.script.run)){showError('The presentation service is unavailable in this page context. Open the original published presentation link.');return;}
+      google.script.run
+        .withSuccessHandler(result=>{
+          if(!result || !result.success){showError(result && result.error ? result.error : 'Presentation not found or archived.');return;}
+          renderDeck(result.deck);
+        })
+        .withFailureHandler(error=>showError(error && error.message ? error.message : 'Unable to retrieve this presentation.'))
+        .apiGetPublishedClientDeckByToken(token);
+    })();
+  </script>
+</body>
+</html>
