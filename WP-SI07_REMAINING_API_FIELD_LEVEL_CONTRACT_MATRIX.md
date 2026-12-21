@@ -1210,3 +1210,18 @@ Exact source/test head `b5e82c72a053c0200d90e6e10b59035c48095c1b` (UI source com
 - Project Controls Registry Mutation Recovery: **9/9 passed** (run 50709738367).
 
 All six exact-head workflows succeeded. B51 is CLOSED at source level only.
+
+## SI07-F60 — Bootstrap User Admin password-login capability parity (2026-12-21)
+
+The initial `apiGetBootstrapData` User Admin projection omitted `Has_Password_Login`, although the active `renderAdminUsersTable` uses that field to decide whether to show Reset Password. The dedicated `apiGetUsersList` endpoint already derives the field from active `Auth_Credentials` rows. Consequently, the first table render could hide the action for password-login users and show a different action set after a later user-list refresh.
+
+The bootstrap projection now derives a Set of User_IDs from active credential rows using the same `isTruthySheetFlag_` interpretation as `apiGetUsersList`, and returns only the boolean `Has_Password_Login` capability. Password hashes, salts, credential records and other authentication data are not returned. No authentication policy, reset authorization, UI feature, permission, database schema or live user data changed.
+
+Added a behavioral regression with password-login, Google-only and inactive-credential users; it confirms only the active credential produces `Has_Password_Login: true` and asserts that credential secrets are not projected.
+
+Exact source/test head: `96babfbf960f65f7cba598e41c8d61004518606f`.
+- API Dispatcher Contract: **102/102 passed** (run 50710273587; includes F60).
+- Progress Log Lifecycle push: **22/22 passed** (run 50710273593).
+- Associated PR workflows: Progress Log Lifecycle **22/22** (50710278595), Weekly Report Mutation Recovery **11/11** (50710278519), Project Controls Registry Recovery **9/9** (50710278596), Weekly Report Contract **21/21** (50710278529).
+
+All six exact-head workflows succeeded. F60 is closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
