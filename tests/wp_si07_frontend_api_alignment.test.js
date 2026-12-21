@@ -2601,3 +2601,69 @@ test('F89: uncertain registry deletion failure does not refresh a changed worksp
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
 });
+
+
+test('F90: delayed Team Workload deletion cannot refresh another Project workspace', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null;
+  let requestArgs = null;
+  let opened = 0;
+  let refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiDeleteTeamWorkloadAssignment(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'deleteWorkloadAssignment', {
+    APP_STATE: state,
+    confirm: () => true,
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    openTeamWorkloadModule: () => { opened++; },
+    refreshAll: () => { refreshed++; }
+  });
+  handler('WLA-1');
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'WLA-1']);
+  state.selectedProjectId = 'P2';
+  successHandler({
+    success: true, status: 'DELETED', recordId: 'WLA-1',
+    projectId: 'P1', entityType: 'Team_Workload'
+  });
+  assert.equal(opened, 0);
+  assert.equal(refreshed, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /Project selection changed/i);
+  assert.match(alerts[0], /Reopen Team Workload in the original Project/i);
+});
+
+test('F90: uncertain Team Workload deletion failure does not refresh a changed Project', () => {
+  const state = { selectedProjectId: 'P1' };
+  let failureHandler = null;
+  let requestArgs = null;
+  let opened = 0;
+  let refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler() { return this; },
+    withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiDeleteTeamWorkloadAssignment(...args) { requestArgs = args; }
+  };
+  const handler = loadFunction(html, 'deleteWorkloadAssignment', {
+    APP_STATE: state,
+    confirm: () => true,
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    openTeamWorkloadModule: () => { opened++; },
+    refreshAll: () => { refreshed++; }
+  });
+  handler('WLA-1');
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'WLA-1']);
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Audit write uncertain'));
+  assert.equal(opened, 0);
+  assert.equal(refreshed, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /Project selection changed/i);
+});
