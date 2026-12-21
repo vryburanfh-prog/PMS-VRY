@@ -2118,3 +2118,33 @@ No trigger creation/deletion algorithm, Script Properties, audit behavior, or sc
 The manual digest sender previously accepted a successful response based on a non-empty dispatch ID and status, without verifying that the response belonged to the browser's retained idempotency key or requested Project. `dispatchPmoDigestWithLedger_` now echoes `requestKey` and `projectId` on both fresh and duplicate outcomes. The UI validates exact key and Project/portfolio identity, `DIG-` UUID dispatch identity, recipient count bounds, duplicate flag and consistent terminal/uncertain status semantics before clearing the session key. PENDING/UNKNOWN keeps the key and directs the operator to inspect/reconcile the ledger; SENT/ALREADY_SENT/RECONCILED_NOT_SENT clears it only after verified identity.
 
 No dispatch reservation, duplicate suppression, email sending, audit or reconciliation state machine changed. The existing WP-SI02 source-integrity tests were updated to assert the stricter request-bound response contract. Exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`: API Dispatcher **148/148 passed, 0 failed, 0 skipped** (run `50721806119`); Progress Log Lifecycle push `50721806122`; WP-SI02 Source Integrity `50721806131`; PR runs `50721811122`, `50721811274`, `50721811161`, `50721811117`. All seven exact-head workflows succeeded. Source/mock CI only; live mail delivery, session storage, ledger and audit acceptance remain pending.
+
+
+## SI07-F84 — Weighted recalculation Project identity and stale-workspace response guard — CLOSED (2026-12-21)
+
+A source review of `runWeightedProgressRollup` found that it accepted a generic successful summary and wrote the returned planned/actual percentages into the current Gantt DOM without binding the response to the Project that initiated the request. The server-side roll-up summary already includes `projectId`; no backend or API payload change was needed.
+
+The frontend now:
+- captures and trims the initiating `requestedProjectId` before dispatch;
+- refuses to dispatch when no Project is selected;
+- requires the active Project to remain the same when the callback returns;
+- validates explicit success, exact `summary.projectId`, a nonblank calculation method, and finite numeric planned/actual percentages in the 0–100 range;
+- rejects a delayed callback from a previous workspace before baseline messaging, Gantt DOM updates, or refresh calls.
+
+A stale callback reports that the recalculation for the original Project returned after the workspace changed and that the result was not applied to the active Project view. It does not claim the server-side operation was rolled back; the operator is directed to reopen and inspect the original Project. Calculation, authorization, roll-up, baseline governance, schema, stored fields and features are unchanged.
+
+Regression coverage:
+- F84 response-validator cases: valid summary, wrong returned Project, changed active Project, failed response, missing method, non-finite/out-of-range values, string percentage, blank Project and null response.
+- F84 UI-flow cases: initiating Project and method are sent; the Project/context/response checks occur before rendering; delayed P1 response after switching to P2 does not change Gantt values, show baseline success, or refresh the P2 workspace.
+
+**Exact tested source/test head:** `9f513fea607dc17a2adc0a71f44dfb9c411e2d66` (UI source commit `f09398f785b3da6c599bc5001b64428d33096942`; final regression commit `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`).
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **151/151 passed, 0 failed, 0 skipped** — run `50723230253` (F84 subtests 149–151).
+- Progress Log Lifecycle Governance push: **22/22** — run `50723230000`.
+- Project Controls Registry Mutation Recovery PR: **9/9** — run `50723233913`.
+- Weekly Report Contract PR: **21/21** — run `50723233934`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50723233962`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50723233968`.
+
+F84 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main is untouched. No schema or live data change, merge, deployment, paid service or new branch.
