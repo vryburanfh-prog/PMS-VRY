@@ -3169,3 +3169,65 @@ test('F97: uncertain WBS archive and restore failures preserve a switched Projec
     assert.match(alerts[0], /current WBS view was not refreshed/i);
   }
 });
+
+
+test('F98: Controls Registry save remains bound to the initiating Project and registry key', () => {
+  const state = { selectedProjectId: 'P1', registryState: { key: 'Risks' } };
+  const schema = { idCol: 'Risk_ID', singular: 'Risk', fields: [{ name: 'Risk_Title' }] };
+  const elements = { 'reg-editing-id': { value: 'R-98' }, 'reg-f-Risk_Title': { value: 'Test risk' }, 'btn-save-reg': { disabled: false, textContent: '' } };
+  let successHandler = null, requestArgs = null, opened = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = { withSuccessHandler(fn) { successHandler = fn; return this; }, withFailureHandler() { return this; }, apiSaveProjectControlRecord(...args) { requestArgs = args; } };
+  const handler = loadFunction(html, 'submitControlsRegistryForm', {
+    APP_STATE: state, REGISTRY_SCHEMAS: { Risks: schema },
+    document: { getElementById: id => elements[id] || null }, PMS_SERVER_RUN: rpc,
+    isConfirmedMutationResponse_: (res, type, idCol, id, projectId) => res.success === true && res.record && res.record.Project_ID === projectId,
+    openControlsRegistryModule: () => { opened++; }, refreshAll: () => { refreshed++; }, alert: m => alerts.push(String(m))
+  });
+  handler({ preventDefault() {} });
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'Risks', { Risk_ID: 'R-98', Risk_Title: 'Test risk' }]);
+  state.registryState.key = 'Issues';
+  successHandler({ success: true, record: { Risk_ID: 'R-98', Project_ID: 'P1' } });
+  assert.equal(opened, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /workspace changed/i);
+});
+
+test('F98: Team Workload save preserves switched Project after uncertain transport failure', () => {
+  const state = { selectedProjectId: 'P1' };
+  const ids = ['wl-id','wl-emp-id','wl-emp-name','wl-pos','wl-dept','wl-main-wbs','wl-sub-wbs','wl-alloc','wl-status','wl-start','wl-end','wl-main-scope','wl-sub-scope','wl-remarks'];
+  const elements = Object.fromEntries(ids.map(id => [id, { value: id === 'wl-id' ? 'WL-98' : '' }]));
+  elements['btn-save-wl'] = { disabled: false, textContent: '' };
+  let failureHandler = null, requestArgs = null, opened = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = { withSuccessHandler() { return this; }, withFailureHandler(fn) { failureHandler = fn; return this; }, apiSaveTeamWorkloadAssignment(...args) { requestArgs = args; } };
+  const handler = loadFunction(html, 'submitWorkloadForm', {
+    APP_STATE: state, document: { getElementById: id => elements[id] || (elements[id] = { value: '' }) },
+    PMS_SERVER_RUN: rpc, openTeamWorkloadModule: () => { opened++; }, refreshAll: () => { refreshed++; },
+    alert: m => alerts.push(String(m))
+  });
+  handler({ preventDefault() {} });
+  assert.equal(requestArgs[0], 'P1'); assert.equal(requestArgs[1].Assignment_ID, 'WL-98');
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Write outcome uncertain'));
+  assert.equal(opened, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /Project selection changed/i);
+  assert.match(alerts[0], /Audit_Logs/i);
+});
+
+test('F98: Controls Registry and Team Workload saves reject missing Project before dispatch', () => {
+  let calls = 0; const alerts = [];
+  const schemas = { Risks: { idCol: 'Risk_ID', singular: 'Risk', fields: [] } };
+  const rpc = { withSuccessHandler() { return this; }, withFailureHandler() { return this; }, apiSaveProjectControlRecord() { calls++; }, apiSaveTeamWorkloadAssignment() { calls++; } };
+  const registry = loadFunction(html, 'submitControlsRegistryForm', {
+    APP_STATE: { selectedProjectId: '', registryState: { key: 'Risks' } }, REGISTRY_SCHEMAS: schemas,
+    document: { getElementById: () => ({ value: '', disabled: false }) }, PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m))
+  });
+  const workload = loadFunction(html, 'submitWorkloadForm', {
+    APP_STATE: { selectedProjectId: '' }, document: { getElementById: () => ({ value: '', disabled: false }) },
+    PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m))
+  });
+  registry({ preventDefault() {} }); workload({ preventDefault() {} });
+  assert.equal(calls, 0); assert.equal(alerts.length, 2);
+  assert.match(alerts[0], /Select a Project/i); assert.match(alerts[1], /Select a Project/i);
+});
