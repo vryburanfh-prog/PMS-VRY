@@ -1120,3 +1120,85 @@ test('F67: late Escalations response cannot render into a different Project work
   assert.equal(rendered, false);
   assert.match(body.innerHTML, /Loading escalations/);
 });
+
+test('F68: Portfolio response validates Project rows, filter options and KPI consistency', () => {
+  const validate = loadFunction(html, 'isConfirmedPortfolioResponse_');
+  const valid = {
+    success: true,
+    projects: [{
+      Project_ID: 'P1', Project_Name: 'Project One', Client: 'Client One',
+      Project_Manager: 'Manager One', Project_Location: 'Site One',
+      Project_Status: 'Active', Project_Health: 'Healthy', Priority: 'High',
+      Effective_Overall_Planned_Progress: 30, Effective_Overall_Actual_Progress: 25,
+      Progress_Data_Quality: 'VALID', Progress_Unavailable_Reason: '',
+      Rollup_Weight_Basis: 'MANUAL'
+    }],
+    filterOptions: { managers: ['Manager One'], clients: ['Client One'] },
+    kpis: {
+      totalProjects: 1, activeProjects: 1, completedProjects: 0,
+      onHoldProjects: 0, delayedProjects: 0, projectsAhead: 0,
+      projectsBehind: 1, avgPortfolioProgress: 25, progressUnavailableProjects: 0,
+      delayedMilestones: 0, criticalRisks: 0, openIssues: 0, pendingDeliverables: 0
+    }
+  };
+  assert.equal(validate(valid), true);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' })), false);
+  assert.equal(validate(Object.assign({}, valid, { projects: {} })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [valid.projects[0], valid.projects[0]]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [Object.assign({}, valid.projects[0], { Effective_Overall_Actual_Progress: '25' })]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [Object.assign({}, valid.projects[0], { Progress_Data_Quality: 'UNKNOWN' })]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    filterOptions: { managers: 'Manager One', clients: [] }
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    kpis: Object.assign({}, valid.kpis, { totalProjects: 2 })
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [Object.assign({}, valid.projects[0], { Progress_Data_Quality: 'UNAVAILABLE' })]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    kpis: Object.assign({}, valid.kpis, { avgPortfolioProgress: 101 })
+  })), false);
+  const empty = Object.assign({}, valid, {
+    projects: [],
+    filterOptions: { managers: [], clients: [] },
+    kpis: Object.assign({}, valid.kpis, {
+      totalProjects: 0, activeProjects: 0, completedProjects: 0, onHoldProjects: 0,
+      delayedProjects: 0, projectsAhead: 0, projectsBehind: 0,
+      avgPortfolioProgress: null, progressUnavailableProjects: 0
+    })
+  });
+  assert.equal(validate(empty), true);
+  assert.equal(validate(null), false);
+});
+
+test('F68: stale Portfolio refresh cannot overwrite a newer request', () => {
+  let successHandler = null;
+  let requestedFilters = null;
+  const appState = { portfolioRequestSequence: 0, allProjects: [{ Project_ID: 'OLD' }], filteredProjects: [] };
+  const sandbox = {
+    APP_STATE: appState,
+    canManageProject_: () => false,
+    document: { getElementById: id => id === 'include-archived-chk' ? null : null },
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetPortfolioData(filters) { requestedFilters = filters; return this; }
+    },
+    isConfirmedPortfolioResponse_: loadFunction(html, 'isConfirmedPortfolioResponse_'),
+    showPortfolioLoadError_: () => { throw new Error('Stale response must not clear current Portfolio state'); },
+    alert: () => { throw new Error('Stale response must not alert'); }
+  };
+  const refresh = loadFunction(html, 'refreshAll', sandbox);
+  refresh();
+  assert.deepEqual(requestedFilters, { includeArchived: false });
+  appState.portfolioRequestSequence++;
+  successHandler({ success: true });
+  assert.deepEqual(appState.allProjects, [{ Project_ID: 'OLD' }]);
+});
