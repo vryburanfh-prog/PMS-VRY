@@ -392,7 +392,7 @@ test('Project Overview, Client Presentation and WBS export expose Project and WB
 
 
 test('Project forecast completion remains independent from contract completion and actual dates are reported', () => {
-  const createProject = extractFunction(code, 'apiCreateProject');
+  const createProject = extractFunction(code, 'apiCreateProjectLocked_');
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
   const overviewUi = extractFunction(html, 'renderProjectOverview_');
   assert.match(createProject, /Forecast_Completion_Date: String\(payload\.Forecast_Completion_Date \|\| ''\)/);
