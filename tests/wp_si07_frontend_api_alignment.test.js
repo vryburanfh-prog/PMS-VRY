@@ -2183,3 +2183,53 @@ test('F84: weighted recalculation UI captures Project identity and guards before
   assert.ok(contextGuard >= 0 && responseValidator > contextGuard && render > responseValidator,
     'Project and response identity must be checked before Gantt values are rendered');
 });
+
+
+test('F84: delayed weighted recalculation cannot render into a different Project workspace', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null;
+  let requestArgs = null;
+  let baselineShown = 0;
+  let ganttReloads = 0;
+  let fullRefreshes = 0;
+  const alerts = [];
+  const elements = {
+    'btn-recalc-progress': { disabled: false, textContent: '' },
+    'gantt-weight-method': { value: 'Approved Activity Weights' },
+    'gantt-planned-val': { textContent: '' },
+    'gantt-actual-val': { textContent: '' }
+  };
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiRecalculateWeightedProgress(projectId, method) { requestArgs = [projectId, method]; }
+  };
+  const run = loadFunction(html, 'runWeightedProgressRollup', {
+    APP_STATE: state,
+    document: { getElementById: id => elements[id] || null },
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    showBaselineRevisionResult_: () => { baselineShown++; },
+    loadGanttAndBaselines: () => { ganttReloads++; },
+    refreshAll: () => { fullRefreshes++; }
+  });
+  run();
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'Approved Activity Weights']);
+  state.selectedProjectId = 'P2';
+  successHandler({
+    success: true,
+    summary: {
+      projectId: 'P1',
+      method: 'Approved Activity Weights',
+      overallPlanned: 42,
+      overallActual: 37
+    }
+  });
+  assert.equal(elements['gantt-planned-val'].textContent, '');
+  assert.equal(elements['gantt-actual-val'].textContent, '');
+  assert.equal(baselineShown, 0);
+  assert.equal(ganttReloads, 0);
+  assert.equal(fullRefreshes, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /workspace changed/i);
+});
