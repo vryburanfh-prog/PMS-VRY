@@ -1,3 +1,15 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F95 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F95 are closed at source/mock level; formal WP-SI07 exit remains pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged; `main` untouched; no additional branch.
+- **Latest exact tested source/test head:** `54e32adea9ef2124d60a70c4294a7bf3c2514d22`; API Dispatcher **177/177**, 0 failures/skips; Progress Log Lifecycle **22/22**, 0 failures/skips; both associated workflows succeeded.
+- **F94:** Progress Log save/review captures initiating Project + active subtab; delayed success and uncertain outcomes cannot hijack another workspace.
+- **F95:** Weekly Report save, Draft delete and submitted-report void capture initiating Project + active subtab; stale success/uncertain outcomes cannot hijack another workspace.
+- **Earlier F91–F93:** Procurement/Financial deletion; Procurement/Financial save; WBS permanent deletion; all source/mock verified.
+- **Next:** continue remaining WBS save/reparent/archive/restore and any other mutation callbacks with stale Project/subtab risks; then finish exact API-to-schema-v7 field crosswalk and consolidated WP-SI07 source-level exit assessment.
+- **Hard limits:** no feature additions; schema v7 frozen (30 tabs / 462 ordered headers); no paid services, new branches, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operations before user's final validation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21 (F93 complete)
 
 - **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F93 are closed at source/mock level; formal WP-SI07 exit remains pending.
