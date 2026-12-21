@@ -526,11 +526,12 @@ test('B41: Team Workload response fields align with assignment, resource-rollup 
     /export: Boolean\(perms\.export\)/
   ].forEach(pattern => assert.match(api, pattern));
   assert.match(loader, /APP_STATE\.workloadState = \{/);
-  assert.match(loader, /assignments: res\.assignments \|\| \[\]/);
-  assert.match(loader, /resourceRollup: res\.resourceRollup \|\| \[\]/);
-  assert.match(loader, /mainWbs: res\.mainWbs \|\| \[\]/);
-  assert.match(loader, /subWbs: res\.subWbs \|\| \[\]/);
-  assert.match(loader, /permissions: res\.permissions \|\| \{\}/);
+  assert.match(loader, /assignments: res\.assignments,/);
+  assert.match(loader, /resourceRollup: res\.resourceRollup,/);
+  assert.match(loader, /mainWbs: res\.mainWbs,/);
+  assert.match(loader, /subWbs: res\.subWbs,/);
+  assert.match(loader, /permissions: res\.permissions,/);
+  assert.match(loader, /isConfirmedTeamWorkloadResponse_\(res, requestedProjectId, activeProjectId\)/);
   assert.match(renderer, /st\.resourceRollup\.forEach/);
   assert.match(renderer, /st\.assignments\.length/);
   assert.match(renderer, /st\.mainWbs\.map/);
