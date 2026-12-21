@@ -66,9 +66,13 @@ test('F16: Client Presentation rejects 201 WBS IDs and UI prevents over-selectio
   assert.match(html, /enforceDeckWbsSelectionLimit_\(this\)/);
   assert.match(html, /wbsIds\.length > 200/);
 });
-test('F17: user-list refresh reports failure without implying the status mutation failed', () => {
-  assert.match(extractFunction(html, 'refreshUsersList'), /withFailureHandler/);
-  assert.match(html, /status change was confirmed, but the user list could not be refreshed/i);
+test('F17: active User Admin status refresh distinguishes confirmed mutation from refresh failure', () => {
+  const toggle = extractFunction(html, 'handleToggleUserStatus');
+  const reload = extractFunction(html, 'reloadAdminUsersList_');
+  assert.match(toggle, /reloadAdminUsersList_\(true\)/);
+  assert.match(reload, /mutationConfirmed/);
+  assert.match(reload, /status change was confirmed, but the user list could not be refreshed/i);
+  assert.match(reload, /Could not load users/);
 });
 test('F18: Gantt quick update requires exact success, record identity, Project and roll-up', () => {
   assert.match(html, /res\.success !== true \|\| !returnedRecord/);
