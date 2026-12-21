@@ -306,3 +306,14 @@ B19 traced 13 additional read-model API/renderer pairs. Their principal response
 | F29 — Cross-module Activity filter submits legacy Sub_WBS instead of API module Activity | Medium | OWNER APPROVED — IMPLEMENTED | Filter option now submits `Activity` and displays the current label. Focused regression executes the renderer with an Activity API row and verifies it remains visible. Exact-head CI: 14/14 successful at `671cd41e888f87893fe77ac1d0370bebb77ea627`. |
 
 F14–F26 and F29 are owner-approved and source-implemented with regression evidence. F27–F28 remain deferred schema decisions pending final live database audit. Remaining nested API response crosswalk and WP-SI07 source exit review remain open. WP-SI07 ACTIVE / IN PROGRESS; WP-SI08 DEFERRED / NOT STARTED.
+
+
+## 2026-12-21 — SI07-F84 weighted recalculation workspace identity
+
+| Finding | Severity | Disposition | Implementation / evidence |
+|---|---|---|---|
+| F84 — Weighted progress recalculation response was not bound to the initiating Project; a delayed callback could write its summary into the currently selected Gantt view | Medium | SOURCE-IMPLEMENTED / EXACT-HEAD VERIFIED | Frontend captures the initiating Project ID, validates the existing server summary's Project identity and finite 0–100 progress values, and rejects stale callbacks before baseline messaging, Gantt rendering or refresh. The server calculation already returned `summary.projectId`; no API/backend/schema change. Regression covers valid/malformed/mismatched responses and a delayed P1 response after switching to P2. |
+
+Exact tested source/test head: `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`. API Dispatcher **151/151** (run 50723230253); Progress Log Lifecycle push **22/22** (50723230000); Project Controls Registry Recovery **9/9** (50723233913); Weekly Report Contract **21/21** (50723233934); Weekly Report Mutation Recovery **11/11** (50723233962); Progress Log Lifecycle PR **22/22** (50723233968). All 6/6 associated workflows succeeded.
+
+F84 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
