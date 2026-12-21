@@ -1,5 +1,19 @@
 
 
+## SI07-F70 — Snapshot archive response, Project-scope isolation and idempotency-key preservation (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Snapshot Archive loader previously accepted a generic successful response without validating the current-metric projection or snapshot rows, and a late response could render into a different selected Project workspace. It also cleared `phase19PendingRequestKey_` on every successful GET. That read-only action could discard the idempotency key after an uncertain snapshot mutation, weakening the safe retry/replay contract.
+
+The frontend now requires explicit `success === true`, exact `activeProjectId` echo, typed current financial/exception metrics, a maximum-30 snapshot collection, unique Snapshot IDs, and typed snapshot scope/label/numeric fields. Legacy blank Project scope and blank optional numeric cells remain accepted because the backend visibility logic explicitly supports historical blank-scope portfolio snapshots. Success/failure callbacks from a prior Project are ignored. The GET no longer clears a pending idempotency key; only the confirmed capture mutation path clears it after matching request key, snapshot ID, Project scope and mutation status. No backend calculation, permission, API payload or schema changed.
+
+Source commit: `16feb3e91ad6da2f565fad4587ac4ca47b1bbcd0`. Regression commit: `be28a70c72f5c1351eb8be338a672a60fc71a562`. Exact test-head runs: API Dispatcher push `50717168776`; Progress Log Lifecycle push `50717168770`; Weekly Report Contract PR `50717174897`; Progress Log Lifecycle PR `50717174850`; Project Controls Registry Mutation Recovery PR `50717175135`; Weekly Report Mutation Recovery PR `50717174865` — **6/6 successful**. API Dispatcher log reports **120/120 passed, 0 failed, 0 skipped**, including both F70 tests. Source/mock CI only; live Apps Script/browser/Sheets/Drive/identity/production acceptance remains excluded.
+> **WP-SI07-F70 — Snapshot archive response, Project-scope isolation and idempotency-key preservation (2026-12-21):** The snapshot archive loader now requires explicit success, exact echoed Project scope, typed current metrics, and valid snapshot rows (including legacy blank-scope/numeric cells). It ignores late responses after the selected Project changes and displays an explicit incomplete/scope warning. Crucially, a read-only archive refresh no longer clears a pending snapshot idempotency key; only a confirmed capture mutation retires that key, preserving safe retry/replay behavior after an uncertain write. Backend snapshot calculations, permissions, API payload and schema v7 are unchanged.
+>
+> Source commit `16feb3e91ad6da2f565fad4587ac4ca47b1bbcd0`; regression commit `be28a70c72f5c1351eb8be338a672a60fc71a562`. Exact test-head CI: six successful workflows — push API Dispatcher `50717168776`, push Progress Log Lifecycle `50717168770`; pull_request Weekly Report Contract `50717174897`, Progress Log Lifecycle `50717174850`, Project Controls Registry Mutation Recovery `50717175135`, Weekly Report Mutation Recovery `50717174865`. API Dispatcher log confirms **120/120 passed, 0 failed, 0 skipped**, including both F70 tests. F70 is closed at source level only; no live Apps Script/browser/Sheets/Drive/identity acceptance is implied.
+
+
 ## SI07-F69 — Project Register response contract and archive-filter consistency (2026-12-21)
 
 **Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
