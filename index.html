@@ -2778,14 +2778,21 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function loadGanttAndBaselines() {
-      const pid = APP_STATE.selectedProjectId;
+      const requestSequence = Number(APP_STATE.ganttLoadRequestSequence || 0) + 1;
+      APP_STATE.ganttLoadRequestSequence = requestSequence;
+      const pid = String(APP_STATE.selectedProjectId || '').trim();
       if (!pid) return;
+      const isCurrentRequest = () =>
+        Number(APP_STATE.ganttLoadRequestSequence || 0) === requestSequence &&
+        String(APP_STATE.selectedProjectId || '').trim() === pid;
 
       const container = document.getElementById('ws-tab-content');
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true) {
-            if (container) container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return Gantt and baseline data. Reopen the schedule view or inspect access before retrying.</div>';
+          if (!isCurrentRequest()) return;
+          if (!res || res.success !== true || !res.project ||
+              String(res.project.Project_ID || '').trim() !== pid) {
+            if (container) container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return Gantt and baseline data for the requested Project. Reopen the schedule view or inspect access before retrying.</div>';
             return;
           }
           APP_STATE.ganttData = res;
@@ -2827,7 +2834,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           renderBaselinesTable(res.baselines || []);
           renderInteractiveGantt();
         })
-        .withFailureHandler(err => alert('Error loading Gantt data: ' + err.message))
+        .withFailureHandler(err => {
+          if (!isCurrentRequest()) return;
+          alert('Error loading Gantt data: ' + (err && err.message || err || 'Unknown error'));
+        })
         .apiGetGanttAndBaselines(pid);
     }
 
