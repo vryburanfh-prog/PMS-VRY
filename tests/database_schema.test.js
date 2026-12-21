@@ -10,6 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSchema.gs'), 
 const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+const digestLedgerSource = fs.readFileSync(path.join(__dirname, '..', 'DigestDispatchLedger.gs'), 'utf8');
 
 function loadSchema(globals) {
   const sandbox = Object.assign({}, globals || {});
@@ -85,7 +86,9 @@ test('manifest matches DB_CONFIG names and source-owned ancillary/auth header ar
     [codeSource, 'PHASE19_HEADERS_', 'PMO_Snapshots'],
     [codeSource, 'CLIENT_DECKS_HEADERS_', 'Client_Presentations'],
     [securitySource, 'AUTH_CREDENTIAL_HEADERS_', 'Auth_Credentials'],
-    [securitySource, 'AUTH_SESSION_HEADERS_', 'Auth_Sessions']
+    [securitySource, 'AUTH_SESSION_HEADERS_', 'Auth_Sessions'],
+    [codeSource, 'PHASE18_LINK_HEADERS_', 'Escalation_Project_Links'],
+    [digestLedgerSource, 'PMO_DIGEST_LEDGER_HEADERS_', 'PMO_Digest_Dispatches']
   ].forEach(([sourceText, arrayName, tabName]) => {
     assert.deepEqual(
       Array.from(schema.tabs.find(tab => tab.name === tabName).headers),
