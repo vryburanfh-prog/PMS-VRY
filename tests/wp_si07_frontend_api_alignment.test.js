@@ -11,6 +11,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const progressMeasurement = fs.readFileSync(path.join(root, 'ProgressMeasurement.gs'), 'utf8');
+const digestLedger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -1977,4 +1978,77 @@ test('F80: Unified PMO Digest loader ignores superseded and stale Project respon
   handlers[1]({ success: true });
   assert.equal(rendered.length, 0);
   assert.match(body.innerHTML, /Project changed/);
+});
+
+test('F81: Digest Dispatch Ledger response validates scope, state identities, bounds and fingerprint redaction', () => {
+  const validate = loadFunction(html, 'isConfirmedPmoDigestLedgerResponse_');
+  const valid = {
+    success: true, activeProjectId: 'P1', ledgerInitialized: true,
+    records: [{
+      Request_Key: '123e4567-e89b-42d3-a456-426614174000',
+      Dispatch_ID: 'DIG-123e4567-e89b-42d3-a456-426614174001',
+      Dispatch_Type: 'MANUAL', Project_ID: 'P1', Status: 'UNKNOWN',
+      Recipients_Count: 2, Subject: 'Weekly PMO Digest', Actor_Identity: 'admin@example.test',
+      Trigger_UID: '', Scheduled_Occurrence: '', Created_At: '2026-12-21',
+      Updated_At: '2026-12-21', Send_Started_At: '2026-12-21', Sent_At: '',
+      Error_Code: 'MAIL_SERVICE_OUTCOME_UNKNOWN', Reconciled_By: '',
+      Reconciled_At: '', Reconciliation_Notes: ''
+    }]
+  };
+  assert.equal(validate(valid, 'P1', 'P1', 50), true);
+  assert.equal(validate(valid, 'P2', 'P2', 50), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1', 'P1', 50), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    records: [Object.assign({}, valid.records[0], { Status: 'FAILED' })]
+  }), 'P1', 'P1', 50), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    records: [Object.assign({}, valid.records[0], { Recipients_Fingerprint: 'hash' })]
+  }), 'P1', 'P1', 50), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    records: [Object.assign({}, valid.records[0], { Request_Key: 'not-a-uuid' })]
+  }), 'P1', 'P1', 50), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    records: [valid.records[0], valid.records[0]]
+  }), 'P1', 'P1', 50), false);
+  assert.equal(validate(Object.assign({}, valid, { ledgerInitialized: false }), 'P1', 'P1', 50), false);
+  assert.equal(validate(Object.assign({}, valid, { records: new Array(51).fill(valid.records[0]) }), 'P1', 'P1', 50), false);
+  assert.equal(validate({ success: true, activeProjectId: 'P1', ledgerInitialized: false, records: [] }, 'P1', 'P1', 50), true);
+  assert.equal(validate(null, 'P1', 'P1', 50), false);
+});
+
+test('F81: Digest Dispatch Ledger loader ignores superseded and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const list = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', pmoDigestLedgerRequestSequence: 0 };
+  const sandbox = {
+    APP_STATE: appState,
+    document: { getElementById: () => list },
+    isConfirmedPmoDigestLedgerResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetPmoDigestDispatchLedger(pid, limit) { requests.push({ pid, limit }); return this; }
+    },
+    renderPmoDigestDispatchLedger_: res => rendered.push(res)
+  };
+  const load = loadFunction(html, 'loadPmoDigestDispatchLedger_', sandbox);
+  load();
+  load();
+  assert.deepEqual(requests, [{ pid: 'P1', limit: 50 }, { pid: 'P1', limit: 50 }]);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(list.innerHTML, /Project changed/);
+});
+
+test('F81: Digest Dispatch Ledger API returns Project context and redacts recipient fingerprints', () => {
+  const api = extractFunction(digestLedger, 'apiGetPmoDigestDispatchLedger');
+  assert.match(api, /activeProjectId:pid/);
+  assert.match(api, /delete r\.Recipients_Fingerprint/);
+  assert.match(api, /ledgerInitialized:false/);
+  assert.match(api, /ledgerInitialized:true/);
 });
