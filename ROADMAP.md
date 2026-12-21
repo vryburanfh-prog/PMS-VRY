@@ -2269,3 +2269,8 @@ F76 hardens the combined Procurement/Financial read model: exact Project scope, 
 ## 2026-12-21 — WP-SI07 F77 Progress and Weekly Reports read contract
 
 F77 validates the full Progress/Weekly response: exact Project identity, nullable progress-quality semantics, Project-scoped logs/reports, WBS/Task projections, permission flags and subset relationships. The loader no longer substitutes empty arrays or permissions for missing response fields and now rejects stale requests. Exact tested head `31afb817de4beb558370c10e192433f7abe82569`: API Dispatcher 134/134 and all six exact-head workflows succeeded. Source/mock CI only; real role filtering and live report/browser acceptance remain pending.
+
+
+## 2026-12-21 — WP-SI07 F78 Team Workload read contract
+
+F78 validates the active Project's assignment records and the cross-project resource rollup. The UI reconciles each employee's active assignment count, distinct active Projects, total allocation and over-allocation flag using backend-equivalent status exclusions and incremental rounding. Permission flags and Module/Activity lookup rows are also required. The loader sequences requests and ignores stale Project responses. A legacy B41 test assertion was adjusted to match the new strict response assignment; no product-source change was needed for that correction. Exact tested head `ab07951b455b326e949cd0f9f2870bb878ef1fa5`: API Dispatcher 136/136 and all six exact-head workflows succeeded. Source/mock CI only; real cross-project visibility remains for live validation.
