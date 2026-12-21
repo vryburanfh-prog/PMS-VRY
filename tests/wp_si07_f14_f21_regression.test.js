@@ -88,7 +88,7 @@ test('F19: WBS archive/delete responses include Project scope and all UI confirm
   assert.match(extractFunction(code, 'apiDeleteWbsRecordLocked_'), /projectId: pid/);
   assert.match(html, /String\(res\.projectId \|\| ''\) === requestedProjectId/);
   assert.match(html, /String\(res\.log\.Project_ID \|\| ''\) === requestedProjectId/);
-  assert.match(html, /String\(res\.baseline\.Project_ID \|\| ''\) === requestedProjectId/);
+  assert.match(html, /res\.baseline\.Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
 });
 test('F20: digest reconciliation returns and UI verifies key, status and dispatch identity', () => {
   assert.match(extractFunction(ledger, 'apiReconcilePmoDigestDispatch'), /requestKey:key,status:state,dispatchId:result\.record\.Dispatch_ID/);
@@ -124,7 +124,7 @@ test('F23: restore progress uses the actual preflight application-tab count', ()
   assert.doesNotMatch(extractFunction(html, 'importDatabaseFromGoogleSheet_'), /29-tab replacement/);
 });
 test('F24: approved Progress Log distinguishes skipped schedule application', () => {
-  const callAt = html.indexOf('.apiReviewProgressLog(APP_STATE.selectedProjectId');
+  const callAt = html.indexOf('.apiReviewProgressLog(requestedProjectId');
   const reviewStart = html.lastIndexOf('function ', callAt);
   const reviewEnd = html.indexOf('\n    function ', reviewStart + 9);
   const review = html.slice(reviewStart, reviewEnd > reviewStart ? reviewEnd : undefined);
