@@ -958,6 +958,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         // Stop background refreshes from repopulating the dashboard after sign-out.
         if (typeof projectOverviewRefreshTimer_ !== 'undefined' && projectOverviewRefreshTimer_) clearInterval(projectOverviewRefreshTimer_);
         if (typeof sessionRefreshTimer_ !== 'undefined' && sessionRefreshTimer_) clearInterval(sessionRefreshTimer_);
+        if (typeof refreshSessionContext_ === 'function') {
+          refreshSessionContext_._requestSequence = (refreshSessionContext_._requestSequence || 0) + 1;
+        }
         if (typeof APP_STATE !== 'undefined') { APP_STATE.ctx = null; APP_STATE.selectedProjectId = ''; }
         showLoginPanel_('You have been signed out. Sign in to continue.');
       };
@@ -3881,8 +3884,16 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     let projectOverviewRefreshTimer_ = null;
     function refreshSessionContext_() {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || sessionStorage.getItem('pmo_explicit_signout') === '1') return;
+      refreshSessionContext_._requestSequence = (refreshSessionContext_._requestSequence || 0) + 1;
+      const requestSequence = refreshSessionContext_._requestSequence;
+      const requestedAuthToken = sessionStorage.getItem('pmo_auth_token') || '';
+      const isCurrentRequest = () =>
+        refreshSessionContext_._requestSequence === requestSequence &&
+        sessionStorage.getItem('pmo_explicit_signout') !== '1' &&
+        (sessionStorage.getItem('pmo_auth_token') || '') === requestedAuthToken;
       PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!isCurrentRequest()) return;
         if (!res || !res.success) {
           document.getElementById('error-box').classList.remove('hidden');
           document.getElementById('error-text').textContent = (res && res.error) || 'Your account is no longer authorized.';
@@ -3897,7 +3908,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const badge = document.getElementById('user-badge');
         if (badge) badge.innerHTML = `<div class="font-semibold">${escapeHtmlSafe_(res.context.user.fullName)}</div><div class="text-[11px] text-indigo-300">${escapeHtmlSafe_(res.context.role)}</div>`;
         if (oldRole !== res.context.role || oldAssignments !== JSON.stringify(res.context.assignedProjectIds || [])) refreshAll();
-      }).withFailureHandler(() => {}).apiGetSessionContext();
+      }).withFailureHandler(() => {
+        if (!isCurrentRequest()) return;
+      }).apiGetSessionContext();
     }
 
     function startProjectOverviewAutoRefresh_() {
@@ -3910,6 +3923,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function initApp() {
+      // Invalidate any older session refresh before bootstrapping a new authenticated shell.
+      if (typeof refreshSessionContext_ === 'function') {
+        refreshSessionContext_._requestSequence = (refreshSessionContext_._requestSequence || 0) + 1;
+      }
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           document.getElementById('loading-box').classList.add('hidden');
