@@ -3141,3 +3141,8 @@ Client Presentation scope options are now bound to the requested Project in the 
 ## WP-SI07-F74 completion — 2026-12-21
 
 Cutover Readiness now validates the complete System Readiness response and the tab-check summary before rendering; stale overlapping or changed-Project callbacks are ignored. Exact tested head `c802ade4a0633c93f04a5610e0a314f648c84690`: API Dispatcher 128/128, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F75 completion — 2026-12-21
+
+Project Controls Registry now rejects malformed, wrong-module or wrong-Project responses before setting registry state. Overlapping module loads and stale Project callbacks cannot overwrite the active registry view. Exact tested head `b04ecf93c1aa693e616fd397167359ca96a316e1`: API Dispatcher 130/130, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining read/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
