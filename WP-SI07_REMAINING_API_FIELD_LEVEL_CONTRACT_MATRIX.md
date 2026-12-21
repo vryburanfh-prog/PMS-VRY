@@ -1,3 +1,14 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (after F84)
+
+- **Status:** Active; F65–F84 are closed at source/mock level. WP-SI07 is not formally closed.
+- **Repository/branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; PR #109 Draft/open/unmerged.
+- **Latest exact tested source/test head:** `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`; API Dispatcher 151/151, 0 failed/skipped; 6/6 associated push/PR workflows succeeded.
+- **Latest correction:** F84 binds weighted recalculation to the initiating Project, validates the existing server summary identity and numeric range, and rejects stale workspace callbacks before rendering.
+- **Next:** continue remaining non-digest mutation lifecycle request/response, persistence/audit, failure/uncertain outcome, idempotency/retry and exact schema-v7 header crosswalk. Then complete consolidated source-level exit review.
+- **Controls:** no feature additions; schema v7 remains frozen; no paid services, new branch, merge, deployment, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21
 
 - **Status:** Active; findings F65–F83 closed at source/mock level. WP-SI07 is not yet formally closed.
@@ -1390,3 +1401,16 @@ Exact tested head `8c37e8736a3e60fa0b1d589d33dbeef337d1bbb1`: API Dispatcher 145
 Manual digest dispatch now returns the request key and Project identity bound to the ledger reservation on both new and duplicate outcomes. The frontend checks exact key/scope, dispatch identity, recipient count and state semantics before releasing the browser idempotency key. PENDING/UNKNOWN retains the key and requires reconciliation. Existing send and ledger behavior is unchanged.
 
 Exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`: API Dispatcher 148/148; all seven exact-head push/PR workflows successful, including WP-SI02 Source Integrity. Source/mock CI only.
+
+
+## Tranche B2 / mutation continuation — SI07-F84 weighted recalculation Project binding (2026-12-21)
+
+The Project weighted-progress recalculation UI previously accepted a successful summary without checking the originating Project identity or whether the selected workspace had changed. The shared calculation engine already returns `summary.projectId`, so this was corrected in the frontend without changing the API response or calculation engine.
+
+The UI captures `requestedProjectId`, requires the active Project to remain identical, and validates the response's explicit success, exact summary Project ID, nonblank method and finite numeric planned/actual percentages within 0–100. The stale-context check precedes baseline messaging, Gantt percentage rendering and refresh operations. A stale result is not written into the active workspace; the UI directs the operator to inspect the original Project. No rollback is claimed.
+
+Focused tests cover the response validator, malformed/mismatched values, blank context, and a delayed P1 callback after switching to P2. The delayed callback leaves the active Gantt values unchanged and does not invoke baseline display or refresh.
+
+Exact tested source/test head `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`; UI source commit `f09398f785b3da6c599bc5001b64428d33096942`. Exact-head CI **6/6 successful**: API Dispatcher **151/151** (run 50723230253; F84 tests 149–151), Progress Log Lifecycle push **22/22** (50723230000), Project Controls Registry Recovery **9/9** (50723233913), Weekly Report Contract **21/21** (50723233934), Weekly Report Mutation Recovery **11/11** (50723233962), and Progress Log Lifecycle PR **22/22** (50723233968).
+
+F84 is source/mock complete only. Remaining WP-SI07 work is the non-digest mutation lifecycle and uncertain-outcome crosswalk, exact field-to-schema-v7 reconciliation, conditional failure-path review and complete source-level exit gate. No schema/data, backend calculation, permission, merge, deployment or live operational change.
