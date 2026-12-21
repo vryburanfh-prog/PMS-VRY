@@ -22,11 +22,12 @@ function apiGetPmoDigestDispatchLedger(activeProjectId,limit){
  var ctx=assertAdministrator_(),pid=activeProjectId?String(activeProjectId).trim():'';
  assertPermission_('Projects','view',pid||null);
  return withPmoDigestLedgerLock_(function(){
-  var s=getMasterSpreadsheet_().getSheetByName(PMO_DIGEST_LEDGER_TAB_);if(!s)return{success:true,records:[],ledgerInitialized:false};
+  var s=getMasterSpreadsheet_().getSheetByName(PMO_DIGEST_LEDGER_TAB_);
+  if(!s)return{success:true,activeProjectId:pid,records:[],ledgerInitialized:false};
   markStalePmoDigestPendingLocked_(s);
-  var n=s.getLastRow();if(n<2)return{success:true,records:[],ledgerInitialized:true};
+  var n=s.getLastRow();if(n<2)return{success:true,activeProjectId:pid,records:[],ledgerInitialized:true};
   var rows=s.getRange(2,1,n-1,PMO_DIGEST_LEDGER_HEADERS_.length).getValues(),max=Math.max(1,Math.min(100,Number(limit)||30));
-  return{success:true,ledgerInitialized:true,records:rows.slice(-max).reverse().map(function(row){var r=pmoDigestLedgerRecord_(row);delete r.Recipients_Fingerprint;return r;})};
+  return{success:true,activeProjectId:pid,ledgerInitialized:true,records:rows.slice(-max).reverse().map(function(row){var r=pmoDigestLedgerRecord_(row);delete r.Recipients_Fingerprint;return r;})};
  });
 }
 function apiReconcilePmoDigestDispatch(requestKey,resolution,reason,evidenceReference){
