@@ -7144,13 +7144,34 @@ button, input, select, textarea { min-height: 2.25rem; }
       });
       openPrintDocument_('Module / Activity / Task Hierarchy',reportHeader_('Module / Activity / Task Hierarchy',project)+'<p class="muted">Hierarchy: Module → Activity → Task, with Tasks also allowed directly under Module.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
+    function isConfirmedProjectModuleReportResponse_(res, requestedProjectId, requestedModuleKey) {
+      const projectId = String(requestedProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finitePct = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
+      if (!projectId || !requestedModuleKey || !isRecord(res) || res.success !== true ||
+          !isRecord(res.project) || String(res.project.id || '').trim() !== projectId ||
+          typeof res.project.name !== 'string' || res.module !== requestedModuleKey ||
+          typeof res.generatedAt !== 'string' || !Array.isArray(res.records) ||
+          !res.records.every(isRecord)) return false;
+
+      if (requestedModuleKey !== 'Project Progress') return res.currentProgress === null;
+      const progress = res.currentProgress;
+      if (!isRecord(progress) || !['VALID', 'DEGRADED', 'UNAVAILABLE'].includes(progress.dataQuality) ||
+          typeof progress.method !== 'string' || typeof progress.rollupWeightBasis !== 'string' ||
+          typeof progress.unavailableReason !== 'string' || typeof progress.source !== 'string') return false;
+      if (progress.dataQuality === 'UNAVAILABLE') {
+        return progress.actual === null && progress.planned === null && !!progress.unavailableReason.trim();
+      }
+      return finitePct(progress.actual) && finitePct(progress.planned) && progress.unavailableReason === '';
+    }
+
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
       if(tab==='WBS and Schedule'){exportHierarchicalWbsTree_();return;}
       if(tab==='Gantt Chart'){const source=document.getElementById('ws-tab-content');const clone=source?source.cloneNode(true):null;if(clone)clone.querySelectorAll('canvas').forEach(c=>{try{const img=document.createElement('img');img.src=c.toDataURL('image/png');img.style.maxWidth='100%';c.replaceWith(img);}catch(e){}});const html=clone?clone.innerHTML:'';openPrintDocument_('Gantt Chart',reportHeader_('Project Gantt Chart',APP_STATE.ganttData.project||{})+html);return;}
       const reportWindow=window.open('','_blank'); if(!reportWindow){alert('Please allow pop-ups to export reports.');return;}
       PMS_SERVER_RUN.withSuccessHandler(res=>{
-        if(!res||res.success!==true||!res.project||!res.project.id||!Array.isArray(res.records)){
+        if(!isConfirmedProjectModuleReportResponse_(res,pid,tab)){
           reportWindow.close();
           alert((res&&res.error)||'The server did not return complete project report data. Refresh the module and inspect access before retrying.');
           return;
