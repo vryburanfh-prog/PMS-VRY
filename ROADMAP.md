@@ -2254,3 +2254,8 @@ F73 adds an explicit `projectId` echo to the existing presentation scope-options
 ## 2026-12-21 — WP-SI07 F74 System Readiness response contract
 
 F74 hardens the Cutover Readiness consumer: explicit success, typed spreadsheet/user metadata, integer counters, unique typed tab-check rows, and reconciliation of missing critical tabs. The loader sequences overlapping requests and rejects callbacks from a changed Project context. Malformed responses display a clear incomplete state. Exact tested head `c802ade4a0633c93f04a5610e0a314f648c84690`: API Dispatcher 128/128 and all six exact-head workflows succeeded. Source/mock CI only; actual workbook/trigger/browser readiness remains for owner-led live validation.
+
+
+## 2026-12-21 — WP-SI07 F75 Project Controls Registry read contract
+
+F75 validates the complete registry response before the active UI consumes it: exact registry key, ID column, Project-bound unique records, Module/Activity lookup rows and typed permission flags. The loader sequences module requests and ignores callbacks from a prior Project. Exact tested head `b04ecf93c1aa693e616fd397167359ca96a316e1`: API Dispatcher 130/130 and all six exact-head workflows succeeded. Source/mock CI only; live registry read/write and browser acceptance remain pending.
