@@ -188,21 +188,23 @@ test('F05/F13: escalation UI requires matching identity, scope, status and linke
   const row = { Escalation_ID: 'ESC-1', Scope_Type: 'PORTFOLIO', Project_ID: '', Status: 'RESOLVED', Linked_Project_IDs: ['P1', 'P2'] };
   const valid = {
     success: true,
+    activeProjectId: 'P1',
     escalations: [row],
     mutation: { success: true, status: 'UPDATED', escalationId: 'ESC-1', scopeType: 'PORTFOLIO', projectId: '', linkedProjectIds: ['P1', 'P2'] }
   };
-  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P2', 'P1']), true);
-  assert.equal(validate(valid, 'ESC-2', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2']), false);
-  assert.equal(validate(valid, 'ESC-1', 'PROJECT', 'P1', 'RESOLVED', []), false);
-  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'OPEN', ['P1', 'P2']), false);
-  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1']), false);
-  assert.equal(validate(Object.assign({}, valid, { escalations: [] }), 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2']), false);
+  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P2', 'P1'], 'P1'), true);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2'], 'P1'), false);
+  assert.equal(validate(valid, 'ESC-2', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2'], 'P1'), false);
+  assert.equal(validate(valid, 'ESC-1', 'PROJECT', 'P1', 'RESOLVED', [], 'P1'), false);
+  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'OPEN', ['P1', 'P2'], 'P1'), false);
+  assert.equal(validate(valid, 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1'], 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { escalations: [] }), 'ESC-1', 'PORTFOLIO', '', 'RESOLVED', ['P1', 'P2'], 'P1'), false);
 });
 
 test('F05: snapshot and escalation mutation callers require their identity-bound confirmation helpers', () => {
   assert.match(html, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, requestedProjectId\)/);
-  assert.match(html, /isConfirmedEscalationMutation_\(res, row\.Escalation_ID/);
-  assert.match(html, /isConfirmedEscalationMutation_\(res, payload\.Escalation_ID/);
+  assert.match(html, /isConfirmedEscalationMutation_\(res, row\.Escalation_ID[\s\S]{0,260}requestedActiveProjectId/);
+  assert.match(html, /isConfirmedEscalationMutation_\(res, payload\.Escalation_ID[\s\S]{0,260}requestedActiveProjectId/);
 });
 
 
@@ -1052,10 +1054,11 @@ test('F66: late Executive Dashboard response cannot replace another Project work
   assert.match(body.innerHTML, /Loading executive portfolio/);
 });
 
-test('F67: Escalations response validates typed records, candidate projections and summary counts', () => {
+test('F67: Escalations response validates typed records, candidate projections, summary counts and exact active Project scope', () => {
   const validate = loadFunction(html, 'isConfirmedEscalationsResponse_');
   const valid = {
     success: true,
+    activeProjectId: 'P1',
     escalations: [{
       Escalation_ID: 'ESC-1', Project_ID: 'P1', Scope_Type: 'PROJECT',
       Source_Type: 'BUDGET', Severity: 'HIGH', Title: 'Budget alert',
@@ -1072,31 +1075,32 @@ test('F67: Escalations response validates typed records, candidate projections a
     }],
     counts: { total: 2, open: 1, criticalOrHigh: 1, suggested: 3 }
   };
-  assert.equal(validate(valid), true);
-  assert.equal(validate(Object.assign({}, valid, { success: 'true' })), false);
-  assert.equal(validate(Object.assign({}, valid, { escalations: {} })), false);
+  assert.equal(validate(valid, 'P1'), true);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { escalations: {} }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     escalations: [Object.assign({}, valid.escalations[0], { Linked_Project_Count: 1 }), valid.escalations[1]]
-  })), false);
+  }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     escalations: [valid.escalations[0], Object.assign({}, valid.escalations[1], { Can_Manage: 'false' })]
-  })), false);
+  }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     escalations: [valid.escalations[0], Object.assign({}, valid.escalations[0])]
-  })), false);
+  }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     candidates: [Object.assign({}, valid.candidates[0], { severity: 'LOW' })]
-  })), false);
+  }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     counts: Object.assign({}, valid.counts, { open: 2 })
-  })), false);
+  }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     counts: Object.assign({}, valid.counts, { criticalOrHigh: 0 })
-  })), false);
+  }), 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     counts: Object.assign({}, valid.counts, { suggested: 0 })
-  })), false);
-  assert.equal(validate(null), false);
+  }), 'P1'), false);
+  assert.equal(validate(null, 'P1'), false);
 });
 
 test('F67: late Escalations response cannot render into a different Project workspace', () => {
@@ -1122,7 +1126,7 @@ test('F67: late Escalations response cannot render into a different Project work
   open();
   assert.equal(requestedProjectId, 'P1');
   appState.selectedProjectId = 'P2';
-  successHandler({ success: true });
+  successHandler({ success: true, activeProjectId: 'P1' });
   assert.equal(rendered, false);
   assert.match(body.innerHTML, /Loading escalations/);
 });
@@ -2319,4 +2323,102 @@ test('F85: an unresolved snapshot idempotency key cannot be reused in a differen
   assert.equal(apiCalls, 0);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /still awaiting confirmation/i);
+});
+
+
+test('F86: Escalations read API returns the exact requested active Project scope', () => {
+  const api = extractFunction(code, 'apiGetEscalationsDataLocked_');
+  assert.match(api, /var pid = activeProjectId \? String\(activeProjectId\)\.trim\(\) : ''/);
+  assert.match(api, /activeProjectId: pid/);
+  const validator = extractFunction(html, 'isConfirmedEscalationsResponse_');
+  assert.match(validator, /res\.activeProjectId[\s\S]{0,120}requestedProjectId/);
+});
+
+test('F86: stale escalation save response is confirmed for its origin but never rendered into the new Project', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null;
+  let requestArgs = null;
+  let renders = 0;
+  const alerts = [];
+  const values = {
+    'btn-save-escalation': { disabled: false, textContent: '' },
+    'esc-id-input': { value: '' },
+    'esc-scope-input': { value: 'PROJECT' },
+    'esc-pid-input': { value: 'P1' },
+    'esc-project-links-input': { selectedOptions: [] },
+    'esc-source-input': { value: 'MANUAL' },
+    'esc-sev-input': { value: 'HIGH' },
+    'esc-status-input': { value: 'OPEN' },
+    'esc-title-input': { value: 'Test escalation' },
+    'esc-owner-input': { value: '' },
+    'esc-notes-input': { value: '' }
+  };
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiUpsertEscalationItem(payload, activeProjectId) { requestArgs = [payload, activeProjectId]; }
+  };
+  const save = loadFunction(html, 'saveEscalationForm_', {
+    APP_STATE: state,
+    document: { getElementById: id => values[id] || null },
+    PMS_SERVER_RUN: rpc,
+    isConfirmedEscalationMutation_: loadFunction(html, 'isConfirmedEscalationMutation_'),
+    alert: message => alerts.push(String(message)),
+    renderEscalationsContent_: () => { renders++; }
+  });
+  save();
+  assert.equal(requestArgs[1], 'P1');
+  state.selectedProjectId = 'P2';
+  successHandler({
+    success: true,
+    activeProjectId: 'P1',
+    escalations: [{
+      Escalation_ID: 'ESC-1', Project_ID: 'P1', Scope_Type: 'PROJECT',
+      Source_Type: 'MANUAL', Severity: 'HIGH', Title: 'Test escalation',
+      Status: 'OPEN', Linked_Project_IDs: []
+    }],
+    mutation: {
+      success: true, status: 'CREATED', escalationId: 'ESC-1',
+      scopeType: 'PROJECT', projectId: 'P1', linkedProjectIds: []
+    }
+  });
+  assert.equal(renders, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /workspace changed/i);
+});
+
+test('F86: escalation resolution callback captures and guards its originating workspace', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null;
+  let requestArgs = null;
+  let renders = 0;
+  const alerts = [];
+  const row = { Escalation_ID: 'ESC-1', Scope_Type: 'PROJECT', Project_ID: 'P1', Status: 'OPEN', Linked_Project_IDs: [] };
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiUpsertEscalationItem(payload, activeProjectId) { requestArgs = [payload, activeProjectId]; }
+  };
+  const resolve = loadFunction(html, 'resolveEscalationRow_', {
+    APP_STATE: state,
+    PMS_SERVER_RUN: rpc,
+    isConfirmedEscalationMutation_: loadFunction(html, 'isConfirmedEscalationMutation_'),
+    alert: message => alerts.push(String(message)),
+    renderEscalationsContent_: () => { renders++; }
+  });
+  resolve(row);
+  assert.equal(requestArgs[1], 'P1');
+  state.selectedProjectId = 'P2';
+  successHandler({
+    success: true,
+    activeProjectId: 'P1',
+    escalations: [Object.assign({}, row, { Status: 'RESOLVED' })],
+    mutation: {
+      success: true, status: 'UPDATED', escalationId: 'ESC-1',
+      scopeType: 'PROJECT', projectId: 'P1', linkedProjectIds: []
+    }
+  });
+  assert.equal(renders, 0);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /workspace changed/i);
 });
