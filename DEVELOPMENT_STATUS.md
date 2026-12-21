@@ -1,3 +1,16 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F84 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F84 are closed at source/mock level; formal WP-SI07 exit is still pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged. `main` untouched; no new development branch.
+- **Latest exact tested source/test head:** `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`.
+- **F84:** weighted progress recalculation captures the initiating Project, verifies returned `summary.projectId` and numeric progress bounds, and prevents a delayed prior-Project callback from updating the active Gantt view. No backend calculation/API/schema/data change.
+- **Exact-head CI:** API Dispatcher **151/151** (run 50723230253); Progress Log Lifecycle push **22/22** (50723230000); Project Controls Registry Recovery **9/9** (50723233913); Weekly Report Contract **21/21** (50723233934); Weekly Report Mutation Recovery **11/11** (50723233962); Progress Log Lifecycle PR **22/22** (50723233968). **6/6 workflows succeeded; 0 failures / 0 skips in the API suite.**
+- **Next work:** continue non-digest mutation lifecycle crosswalk, conditional failure/uncertain outcomes, exact schema-v7 field/header reconciliation, then complete consolidated WP-SI07 source exit review.
+- **Hard limits:** no feature additions; no schema change without evidence and approval; no paid services, new branches, merge, deployment, live Apps Script, Sheets/Drive, browser, identity, email or production acceptance before the user's final validation. Schema v7 remains 30 tabs / 462 ordered headers. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21
 
 - **Status:** Active; findings F65–F83 closed at source/mock level. WP-SI07 is not yet formally closed.
