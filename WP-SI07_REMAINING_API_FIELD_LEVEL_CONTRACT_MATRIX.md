@@ -1623,3 +1623,16 @@ Regression coverage exercises all three handlers for uncertain transport failure
 **Exact-head CI:** API Dispatcher **179/179**, 0 failed/skipped — run `50728779404`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50728779322`. Both associated workflows succeeded.
 
 F96 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F97 — WBS archive/restore uncertain-outcome reconciliation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+WBS archive/restore already captured and validated the initiating Project for successful callbacks, but its transport-failure callback only displayed a generic error. Because an archive or restore may persist before a transport failure is surfaced, the outcome can be unknown. The failure path now identifies the original Project and record, instructs inspection of the WBS hierarchy and `Audit_Logs` before retrying, and reloads the hierarchy only when the initiating Project remains selected. If the user switched Projects, the current WBS view is left untouched. Existing typed response checks, archive/restore permissions, reason capture, persistence and audit semantics are unchanged.
+
+Regression coverage verifies both archive and restore transport failures after switching Project P1→P2, exact captured Project request, no refresh of the new Project, and reconciliation guidance.
+
+**Exact tested source/test head:** `2f0b69d04b4c2b2af7e45a35c31cbc428a48dc9a`.  
+**Exact-head CI:** API Dispatcher **180/180**, 0 failed/skipped — run `50728970954`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50728970972`. Both associated workflows succeeded.
+
+F97 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
