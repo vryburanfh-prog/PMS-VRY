@@ -567,7 +567,7 @@ test('Project creation serializes ID generation and Project/assignment/audit wri
   const withLock = loadFunction(code, 'withWbsExecutionMutationLock_', {
     LockService: { getScriptLock: () => lock }
   });
-  const create = loadFunction(code, 'apiCreateProjectLocked_', {
+  const create = loadFunction(code, 'apiCreateProject', {
     withWbsExecutionMutationLock_: withLock,
     apiCreateProjectLocked_: payload => {
       assert.equal(held, true, 'Project writes must execute while the script lock is held');
