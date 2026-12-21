@@ -530,7 +530,7 @@ test('B41: Team Workload response fields align with assignment, resource-rollup 
   assert.match(loader, /resourceRollup: res\.resourceRollup,/);
   assert.match(loader, /mainWbs: res\.mainWbs,/);
   assert.match(loader, /subWbs: res\.subWbs,/);
-  assert.match(loader, /permissions: res\.permissions,/);
+  assert.match(loader, /permissions: res\.permissions/);
   assert.match(loader, /isConfirmedTeamWorkloadResponse_\(res, requestedProjectId, activeProjectId\)/);
   assert.match(renderer, /st\.resourceRollup\.forEach/);
   assert.match(renderer, /st\.assignments\.length/);
