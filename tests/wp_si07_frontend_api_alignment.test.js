@@ -1636,3 +1636,84 @@ test('F75: Project Controls Registry loader ignores superseded module and stale 
   assert.equal(rendered.length, 0);
   assert.match(container.innerHTML, /Project changed/);
 });
+
+test('F76: Procurement/Financial response validates exact Project, schema compatibility, diagnostics and permissions', () => {
+  const validate = loadFunction(html, 'isConfirmedProcurementFinancialResponse_');
+  const compatibility = { canWrite: true, unsupportedFields: [], identityColumn: 'Record_ID',
+    availableHeaders: ['Project_ID', 'Record_ID'] };
+  const diagnostics = { projectId: 'P1', aliasConflictCount: 0, identityConflictCount: 0,
+    duplicateIdentityCount: 0, aliasConflicts: [], identityConflicts: [],
+    duplicateIdentities: [], truncated: false };
+  const valid = {
+    success: true, projectId: 'P1',
+    procurementItems: [{ Project_ID: 'P1', Procurement_ID: 'PROC-1' }],
+    financialItems: [{ Project_ID: 'P1', Financial_ID: 'FIN-1', Committed_Amount: 10 }],
+    mainWbs: [{ id: 'MOD-1', name: 'Module One' }],
+    summary: {
+      procurementCount: 1, deliveryStatusFieldAvailable: true, openShipmentsCount: 1,
+      unclassifiedDeliveryStatusCount: 0, delayedLogisticsCount: 0, totalProcurementValue: 100,
+      totalBudget: 1000, totalCommitted: 10, committedAvailable: true,
+      committedUnavailableReason: '', totalActual: 100, totalVariance: 900, overallBurnPct: 10
+    },
+    schemaCompatibility: { procurement: compatibility, financials: compatibility },
+    schemaDiagnostics: { procurement: diagnostics, financials: diagnostics },
+    permissions: {
+      procurement: { create: true, edit: true, delete: false },
+      financials: { create: true, edit: false, delete: false }
+    }
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(valid, 'P2', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { projectId: 'P2' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    procurementItems: [Object.assign({}, valid.procurementItems[0], { Project_ID: 'P2' })]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, { procurementCount: 2 })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    schemaCompatibility: { procurement: compatibility, financials: { canWrite: true } }
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    schemaDiagnostics: { procurement: diagnostics, financials: Object.assign({}, diagnostics, { projectId: 'P2' }) }
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    permissions: { procurement: { create: true, edit: true, delete: 'false' }, financials: valid.permissions.financials }
+  }), 'P1', 'P1'), false);
+  const unavailableCommitments = Object.assign({}, valid, {
+    summary: Object.assign({}, valid.summary, {
+      totalCommitted: null, committedAvailable: false, committedUnavailableReason: 'COMMITTED_FIELD_UNAVAILABLE'
+    })
+  });
+  assert.equal(validate(unavailableCommitments, 'P1', 'P1'), true);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F76: Procurement/Financial loader ignores superseded and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const container = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', procFinRequestSequence: 0, procFinState: { subtab: 'financials' } };
+  const sandbox = {
+    APP_STATE: appState,
+    document: { getElementById: () => container },
+    isConfirmedProcurementFinancialResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetProcurementFinancialData(pid) { requests.push(pid); return this; }
+    },
+    renderProcurementAndFinancialsView: () => rendered.push(appState.procFinState)
+  };
+  const open = loadFunction(html, 'openProcurementAndFinancialsModule', sandbox);
+  open();
+  open();
+  assert.deepEqual(requests, ['P1', 'P1']);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(container.innerHTML, /Project changed/);
+});
