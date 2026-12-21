@@ -1776,3 +1776,43 @@ Exact tested source/test head: `02b1e6eefdcd95c9d47b89e0bd4349b9b3371f4b`.
 - Associated Progress Log Lifecycle PR workflow: **22/22 passed** (50708384800).
 
 All six exact-head workflows succeeded. These are zero-cost Node source/mock checks, not live Apps Script, browser, Google identity, or Sheets validation. F57 is CLOSED at source level only.
+
+## SI07-B43 — Schema-v7 ownership and ordered-header crosswalk (2026-12-21)
+
+### Scope and source ownership
+
+Reconciled `DatabaseSchema.gs` `PMS_DATABASE_SCHEMA_HEADERS_` against `Database.gs` `DB_CONFIG.TABS` and the independently maintained application header arrays in `Code.gs`, `Security.gs`, and `DigestDispatchLedger.gs`.
+
+- Schema version: **7**.
+- Central manifest: **30 application-owned tabs / 462 ordered headers**.
+- Core configured tabs: **25**, all names present in the central manifest.
+- Optional application-owned tabs: **5** — `Escalations`, `Escalation_Project_Links`, `PMO_Snapshots`, `Client_Presentations`, and `PMO_Digest_Dispatches`.
+- The logical WBS names remain mapped to physical tabs `Module`, `Activity`, and `Task`; no physical names or identifiers changed.
+
+### Independently maintained header arrays
+
+All seven source-owned arrays were compared with the corresponding central manifest arrays, including exact order:
+
+| Physical tab | Owning source array | Result |
+|---|---|---|
+| `Auth_Credentials` | `Security.gs` — `AUTH_CREDENTIAL_HEADERS_` | Exact match |
+| `Auth_Sessions` | `Security.gs` — `AUTH_SESSION_HEADERS_` | Exact match |
+| `Escalations` | `Code.gs` — `PHASE18_HEADERS_` | Exact match |
+| `Escalation_Project_Links` | `Code.gs` — `PHASE18_LINK_HEADERS_` | Exact match |
+| `Client_Presentations` | `Code.gs` — `CLIENT_DECKS_HEADERS_` | Exact match |
+| `PMO_Snapshots` | `Code.gs` — `PHASE19_HEADERS_` | Exact match |
+| `PMO_Digest_Dispatches` | `DigestDispatchLedger.gs` — `PMO_DIGEST_LEDGER_HEADERS_` | Exact match |
+
+No header-order or field-content discrepancy was found in this source comparison. This is a source ownership crosswalk, not proof that a live workbook currently has these headers.
+
+### Regression coverage refinement
+
+Expanded `tests/database_schema.test.js` so the manifest parity test also compares `PHASE18_LINK_HEADERS_` and `PMO_DIGEST_LEDGER_HEADERS_` with their central manifest entries. These two independently maintained arrays were not previously included in that particular test's cross-source assertion list; the dedicated digest-ledger tests separately verify its 19-column order.
+
+- Test change commit: `dd29905b348410b5c08c5a71638a9ccc52fd33c9`.
+- Corrected the stale scope comment in `.github/workflows/database-schema-regression.yml` (28-tab wording) to schema v7's 30-tab / 462-header scope: `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`.
+- Exact-head Database Schema workflow result was not returned/observed at this checkpoint. The added assertions are therefore **not yet CI-verified**. Do not infer success from other unrelated workflow runs.
+
+### Decision
+
+B43 is closed as a source inventory/crosswalk finding. No application runtime code, schema manifest, live sheet, data, migration, or generated template was changed. Schema v7 remains frozen. F27/F28 remain held pending their required owner approval and live-sheet/historical-consumer evidence.
