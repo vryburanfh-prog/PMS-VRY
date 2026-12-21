@@ -1811,7 +1811,7 @@ Expanded `tests/database_schema.test.js` so the manifest parity test also compar
 
 - Test change commit: `dd29905b348410b5c08c5a71638a9ccc52fd33c9`.
 - Corrected the stale scope comment in `.github/workflows/database-schema-regression.yml` (28-tab wording) to schema v7's 30-tab / 462-header scope: `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`.
-- Exact-head Database Schema workflow result was not returned/observed at this checkpoint. The added assertions are therefore **not yet CI-verified**. Do not infer success from other unrelated workflow runs.
+- Exact-head Database Schema Regression **48/48 passed**, run `50708782440`. The workflow log confirms checkout of `3b5c6e16c5c969fc9a27bb307f6d3906ef5bf7e1`, which includes test commit `dd29905b348410b5c08c5a71638a9ccc52fd33c9`; the added `PHASE18_LINK_HEADERS_` and `PMO_DIGEST_LEDGER_HEADERS_` parity assertions are verified.
 
 ### Decision
 
