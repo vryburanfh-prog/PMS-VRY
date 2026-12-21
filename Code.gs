@@ -7709,6 +7709,7 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
 
   return {
     success: true,
+    activeProjectId: pid,
     digestText: lines.join('\n'),
     counts: {
       projects: eSum.visibleProjectsCount || 0,
