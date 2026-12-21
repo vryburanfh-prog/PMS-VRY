@@ -2289,3 +2289,8 @@ F80 binds the digest preview response to the requested Project and validates its
 ## 2026-12-21 — WP-SI07 F81 PMO Digest Dispatch Ledger read contract
 
 F81 binds both initialized and lazy/uninitialized ledger responses to the active Project context, validates the bounded record envelope and allowed dispatch states, and preserves the existing removal of recipient fingerprints. The frontend validates before rendering and rejects stale Project requests. Exact tested head `99713ed8067d8a12eddccd8f6d8d59e55c5dc50b`: API Dispatcher 143/143 and all six exact-head workflows succeeded. Source/mock CI only; live ledger/Administrator/browser reconciliation remains pending.
+
+
+## 2026-12-21 — WP-SI07 F82 Digest Trigger save outcome contract
+
+F82 validates the schedule-save response against the exact submitted configuration and active Project context. The UI now requires an Administrator response, exact enabled/frequency/hour/target-Project/recipient values, expected active trigger count and coherent stale-trigger cleanup warning. A context change or mismatched result does not overwrite the current schedule panel and requires a fresh status read before retry. Exact tested head `8c37e8736a3e60fa0b1d589d33dbeef337d1bbb1`: API Dispatcher 145/145 and all six exact-head workflows succeeded. Source/mock CI only; live Apps Script trigger and audit behavior remains pending.
