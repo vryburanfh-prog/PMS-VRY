@@ -936,8 +936,8 @@ test('F65: Project Overview requires a complete response for the active Project 
     orphanTaskCount: 0, orphanTaskIds: [], orphanTasks: [],
     deliverables: { total: 0, pending: 0, statuses: {} },
     milestoneSummary: { total: 0, achieved: 0, delayed: 0, ongoing: 0 },
-    risks: { total: 0, pending: 0, statuses: {} },
-    issues: { total: 0, pending: 0, statuses: {} },
+    risks: { open: 0, statuses: {} },
+    issues: { open: 0, statuses: {} },
     deliverableRecords: [], riskRecords: [], issueRecords: [],
     currentReportingWeek: '2026-W52', weeklyNarratives: []
   };
@@ -953,6 +953,9 @@ test('F65: Project Overview requires a complete response for the active Project 
   }), 'P1', 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, {
     deliverables: { total: 0, pending: 0, statuses: [] }
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    risks: { open: '0', statuses: {} }
   }), 'P1', 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, { orphanTaskCount: -1 }), 'P1', 'P1'), false);
   assert.equal(validate(null, 'P1', 'P1'), false);
