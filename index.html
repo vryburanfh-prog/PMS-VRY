@@ -8370,13 +8370,69 @@ ${!displayedAlertCount
       if (modal) closeAuxiliaryModal_(modal);
     }
 
+    function isConfirmedPmoDigestLedgerResponse_(res, requestedProjectId, activeProjectId, requestedLimit) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const optionalDisplayValue = value => value === undefined || value === null ||
+        typeof value === 'string' || typeof value === 'number' ||
+        (value instanceof Date && Number.isFinite(value.getTime()));
+      const statuses = ['PENDING', 'UNKNOWN', 'SENT', 'RECONCILED_SENT', 'RECONCILED_NOT_SENT'];
+      if (requestedId !== activeId || !isRecord(res) || res.success !== true ||
+          String(res.activeProjectId || '').trim() !== requestedId ||
+          typeof res.ledgerInitialized !== 'boolean' || !Array.isArray(res.records) ||
+          !Number.isInteger(requestedLimit) || requestedLimit < 1 ||
+          res.records.length > Math.min(100, requestedLimit) ||
+          (!res.ledgerInitialized && res.records.length !== 0)) return false;
+      const requestKeys = new Set();
+      const dispatchIds = new Set();
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      return res.records.every(record => isRecord(record) &&
+        typeof record.Request_Key === 'string' && uuidPattern.test(record.Request_Key) &&
+        !requestKeys.has(record.Request_Key) && requestKeys.add(record.Request_Key) &&
+        typeof record.Dispatch_ID === 'string' && /^DIG-[0-9a-f-]{36}$/i.test(record.Dispatch_ID) &&
+        !dispatchIds.has(record.Dispatch_ID) && dispatchIds.add(record.Dispatch_ID) &&
+        typeof record.Dispatch_Type === 'string' && !!record.Dispatch_Type.trim() &&
+        typeof record.Project_ID === 'string' && statuses.includes(record.Status) &&
+        Number.isInteger(record.Recipients_Count) && record.Recipients_Count >= 0 &&
+        typeof record.Subject === 'string' && typeof record.Actor_Identity === 'string' &&
+        typeof record.Trigger_UID === 'string' && typeof record.Scheduled_Occurrence === 'string' &&
+        ['Created_At', 'Updated_At', 'Send_Started_At', 'Sent_At', 'Reconciled_At']
+          .every(key => optionalDisplayValue(record[key])) &&
+        ['Error_Code', 'Reconciled_By', 'Reconciliation_Notes'].every(key => typeof record[key] === 'string') &&
+        !('Recipients_Fingerprint' in record));
+    }
+
     function loadPmoDigestDispatchLedger_() {
       const list = document.getElementById('pmo-digest-ledger-list');
       if (!list) return;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedLimit = 50;
       list.innerHTML = '<div class="py-8 text-center text-slate-400">Loading dispatch history...</div>';
-      PMS_SERVER_RUN.withSuccessHandler(res => renderPmoDigestDispatchLedger_(res))
-        .withFailureHandler(err => { list.innerHTML = `<div class="p-3 rounded border border-rose-200 bg-rose-50 text-rose-700">Ledger read failed: ${escapeHtmlSafe_(err && err.message || err)}</div>`; })
-        .apiGetPmoDigestDispatchLedger(APP_STATE.selectedProjectId || '', 50);
+      APP_STATE.pmoDigestLedgerRequestSequence = (Number(APP_STATE.pmoDigestLedgerRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.pmoDigestLedgerRequestSequence;
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (APP_STATE.pmoDigestLedgerRequestSequence !== requestSequence) return;
+        const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+        if (activeProjectId !== requestedProjectId) {
+          list.innerHTML = '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-800">The Project changed while the dispatch ledger was loading. Reopen the ledger to refresh the current context.</div>';
+          return;
+        }
+        if (!isConfirmedPmoDigestLedgerResponse_(res, requestedProjectId, activeProjectId, requestedLimit)) {
+          list.innerHTML = '<div class="p-3 rounded border border-rose-200 bg-rose-50 text-rose-700">The server did not return a complete, verified digest-ledger response.</div>';
+          return;
+        }
+        renderPmoDigestDispatchLedger_(res);
+      })
+        .withFailureHandler(err => {
+          if (APP_STATE.pmoDigestLedgerRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            list.innerHTML = '<div class="p-3 rounded border border-amber-200 bg-amber-50 text-amber-800">The Project changed while the dispatch ledger was loading. Reopen the ledger to refresh the current context.</div>';
+            return;
+          }
+          list.innerHTML = `<div class="p-3 rounded border border-rose-200 bg-rose-50 text-rose-700">Ledger read failed: ${escapeHtmlSafe_(err && err.message || err)}</div>`;
+        })
+        .apiGetPmoDigestDispatchLedger(requestedProjectId, requestedLimit);
     }
 
     function renderPmoDigestDispatchLedger_(res) {
