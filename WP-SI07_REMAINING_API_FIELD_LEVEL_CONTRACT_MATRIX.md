@@ -1649,3 +1649,16 @@ Regression coverage verifies exact captured request scope, delayed Controls Regi
 **Exact-head CI:** API Dispatcher **183/183**, 0 failed/skipped — run `50729311699`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50729311676`. Both associated workflows succeeded.
 
 F98 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F99 — Gantt quick-edit Project isolation and uncertain-outcome handling — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Gantt quick-edit handler previously compared a delayed response to mutable `APP_STATE.selectedProjectId`, passed that mutable Project ID to the leaf-Activity API, and displayed only a generic error for transport failures. It now requires a selected Project before dispatch, captures the initiating Project ID, passes that captured ID to the leaf-Activity update, and validates the returned Activity identity, Project and roll-up against the captured request. A confirmed response arriving after a Project switch is reported against the original Project without closing the current modal or refreshing the new Project. Unconfirmed and transport-failure outcomes preserve the changed workspace and direct inspection of the original schedule and `Audit_Logs` before retrying. Existing measured-progress restrictions, payload fields, backend authorization, update and roll-up behavior remain unchanged.
+
+Regression coverage exercises both leaf-Activity and Task Gantt edit paths after Project switching, exact captured Project for the leaf-Activity API, response scope validation, and uncertain transport failure with no refresh of the switched Project.
+
+**Exact tested source/test head:** `891da5c23993bbe3c11642f38fd3caba761dc941`.  
+**Exact-head CI:** API Dispatcher **185/185**, 0 failed/skipped — run `50729600114`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50729600125`. Both associated workflows succeeded.
+
+F99 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
