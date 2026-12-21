@@ -3607,6 +3607,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     function archiveProject(projectId, archiveFlag) {
+      const requestedWorkspaceProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const isCurrentWorkspace = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedWorkspaceProjectId;
       const reason = prompt(archiveFlag ? 'Reason for archiving ' + projectId + ':' : 'Reason for restoring ' + projectId + ':', '');
       if (reason === null) return;
       const submitArchiveRequest = function (explicitRestoreStatus) {
@@ -3622,10 +3625,19 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               alert((res && res.error) || 'The server did not return a matching project archive/restore confirmation. Refresh the register and inspect the project before retrying.');
               return;
             }
+            if (!isCurrentWorkspace()) {
+              alert('Project ' + projectId + ' was ' + (archiveFlag ? 'archived' : 'restored') +
+                ', but the active Project workspace changed before confirmation returned. The current workspace was not refreshed. Reopen the Project Register and original Project to verify.');
+              return;
+            }
             refreshAll();
           })
           .withFailureHandler(err => {
             const message = String(err && err.message || err || 'Unknown error');
+            if (!isCurrentWorkspace()) {
+              alert('Project ' + projectId + ' archive/restore request failed. The outcome may be unknown; inspect the original Project and Audit_Logs before retrying. The current workspace was not refreshed because it has changed. ' + message);
+              return;
+            }
             if (!archiveFlag && message.indexOf('RESTORE_STATUS_REQUIRED') !== -1) {
               const chosen = prompt('No recoverable pre-archive status exists in the audit history. Enter the Project status to restore (for example Active, On Hold, Completed, or another valid status):', '');
               if (chosen === null) return;
@@ -3637,7 +3649,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               submitArchiveRequest(normalized);
               return;
             }
-            alert('Error: ' + message);
+            alert('Project ' + projectId + ' archive/restore request failed. The outcome may be unknown; inspect the original Project and Audit_Logs before retrying. ' + message);
           })
           .apiArchiveProject(projectId, archiveFlag, reason, explicitRestoreStatus || '');
       };
@@ -3697,13 +3709,24 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       payload.Rollup_Weight_Basis = document.getElementById('p-rollup-basis').value;
 
       const btn = document.getElementById('btn-save-project');
+      const requestedWorkspaceProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const isCurrentWorkspace = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedWorkspaceProjectId;
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
       const onDone = res => {
         btn.disabled = false;
         btn.textContent = 'Save Project';
-        if (!isConfirmedMutationResponse_(res, 'project', 'Project_ID', editingId, '')) {
+        const confirmed = isConfirmedMutationResponse_(res, 'project', 'Project_ID', editingId, '');
+        if (!isCurrentWorkspace()) {
+          const targetProjectId = String(editingId || res && res.project && res.project.Project_ID || '').trim();
+          alert(confirmed
+            ? 'Project ' + targetProjectId + ' was saved, but the active Project workspace changed before confirmation returned. The current form and workspace were preserved. Reopen the Project Register to verify.'
+            : 'The Project save outcome for ' + (targetProjectId || 'the requested record') + ' could not be confirmed after the workspace changed. Inspect the Project Register and Audit_Logs before retrying.');
+          return;
+        }
+        if (!confirmed) {
           alert((res && res.error) || 'The server did not confirm the saved Project identity. The Project Register is refreshing; inspect the record before retrying.');
           refreshAll();
           return;
@@ -3722,7 +3745,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const onErr = err => {
         btn.disabled = false;
         btn.textContent = 'Save Project';
-        alert('Error: ' + err.message);
+        const message = String(err && err.message || err || 'Unknown error');
+        if (!isCurrentWorkspace()) {
+          alert('Project save request failed. The write outcome may be unknown; inspect the Project Register and Audit_Logs before retrying. The current form and workspace were preserved because the Project context changed. ' + message);
+          return;
+        }
+        alert('Error: ' + message);
       };
 
       if (editingId) {
