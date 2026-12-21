@@ -33,18 +33,25 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 #phase13-header-actions {
   position: fixed; top: 50%; right: 0; z-index: 48;
   display: flex; align-items: stretch;
-  /* Closed state is exactly the chevron tab width: no drawer surface can peek out. */
-  box-sizing: border-box; width: 42px; max-width: calc(100vw - 12px);
-  max-height: min(78vh, 680px); overflow: hidden;
+  /* Closed state is only the 42px chevron button: no tall rail or drawer surface. */
+  box-sizing: border-box; width: 42px; height: 64px; max-width: calc(100vw - 12px);
+  max-height: 64px; overflow: visible;
   transform: translateY(-50%);
-  transition: width .22s ease;
+  transition: width .22s ease, height .22s ease, max-height .22s ease;
+  border: 0; border-radius: 0;
+  background: transparent; color: #1e293b;
+  box-shadow: none; backdrop-filter: none;
+}
+#phase13-header-actions.is-open {
+  width: min(360px, calc(100vw - 12px));
+  height: min(78vh, 680px); max-height: min(78vh, 680px);
+  overflow: hidden;
   border: 1px solid #cbd5e1; border-right: 0;
   border-radius: 14px 0 0 14px;
-  background: rgba(255,255,255,.98); color: #1e293b;
+  background: rgba(255,255,255,.98);
   box-shadow: 0 12px 32px rgba(15,23,42,.2);
   backdrop-filter: blur(12px);
 }
-#phase13-header-actions.is-open { width: min(360px, calc(100vw - 12px)); }
 #phase13-header-actions.hidden { display: none !important; }
 #phase13-header-actions #pmo-tools-drawer-toggle {
   flex: 0 0 42px; width: 42px; min-height: 64px;
@@ -68,14 +75,22 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 }
 #phase13-header-actions .pmo-tools-panel[hidden] { display: none !important; }
 #phase13-header-actions .pmo-tools-panel button { width: 100%; min-height: 40px; text-align: left; }
-html[data-theme="dark"] #phase13-header-actions {
-  background: rgba(30,41,59,.98) !important; color: #e2e8f0;
+html[data-theme="dark"] #phase13-header-actions { color: #e2e8f0; }
+html[data-theme="dark"] #phase13-header-actions:not(.is-open) {
+  background: transparent !important; border-color: transparent !important;
+  box-shadow: none !important; backdrop-filter: none !important;
+}
+html[data-theme="dark"] #phase13-header-actions.is-open {
+  background: rgba(30,41,59,.98) !important;
   border-color: #475569 !important;
 }
 html[data-theme="dark"] #phase13-header-actions #pmo-tools-drawer-toggle { background: #334155; }
 @media (max-width: 640px) {
-  #phase13-header-actions { top: auto; bottom: 1rem; transform: none; max-height: 78dvh; }
-  #phase13-header-actions.is-open { width: min(360px, calc(100vw - 12px)); }
+  #phase13-header-actions { top: auto; bottom: 1rem; transform: none; height: 64px; max-height: 64px; }
+  #phase13-header-actions.is-open {
+    width: min(360px, calc(100vw - 12px));
+    height: min(78dvh, 680px); max-height: 78dvh;
+  }
   #phase13-header-actions .pmo-tools-content { padding: 12px; }
   #phase13-header-actions .pmo-tools-panel { overflow-y: auto; }
 }
