@@ -11,7 +11,7 @@
 - **Mutation/process-flow gates:** F01/F04/F05 evidence reconciled; approved F14–F26 corrections closed; remaining findings through F113 closed at source/mock level. Stale/out-of-order responses, identity/scope checks, audit/partial outcomes, uncertain retry behavior and mutation serialization are documented in the finding register and contract matrix.
 - **Residuals:** F27/F28 low/no-reference schema questions remain conservatively retained; no header deletion/reorder is proposed. Financial/currency/EVM policy questions remain unresolved and out of scope. WP-SI08 and WP-FIN01 remain removed, not deferred.
 - **Operational handoff:** live Apps Script runtime, browser/accessibility/mobile, Sheets/Drive persistence, real identity/roles, concurrent users, audit logs, backup/restore, triggers/email and operator acceptance remain for the user's controlled final validation. Source/mock CI is not operational acceptance.
-- **Exit artifact:** [WP-SI07_EXIT_GATE_AUDIT.md](https://github.com/vryburanfh-prog/PMS-VRY/blob/pms-modernization/workspace-actions-and-compact-forms/WP-SI07_EXIT_GATE_AUDIT.md).
+- **Exit artifact:** [WP-SI07_EXIT_GATE_AUDIT.md](https://github.com/vryburanfh-prog/PMS-VRY/blob/pms-modernization/workspace-actions-and-compact-forms/DOCUMENTATION/WP-SI07_EXIT_GATE_AUDIT.md).
 - **Hard limits:** zero-cost only; no new branch, merge, deployment, paid service, live production mutation or live Google Sheets operation before the user's final validation. PR #109 remains Draft/open/unmerged.
 
 ---
