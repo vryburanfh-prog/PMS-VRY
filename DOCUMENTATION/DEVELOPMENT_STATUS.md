@@ -14,6 +14,20 @@
 - **Exit artifact:** [WP-SI07_EXIT_GATE_AUDIT.md](https://github.com/vryburanfh-prog/PMS-VRY/blob/pms-modernization/workspace-actions-and-compact-forms/DOCUMENTATION/WP-SI07_EXIT_GATE_AUDIT.md).
 - **Hard limits:** zero-cost only; no new branch, merge, deployment, paid service, live production mutation or live Google Sheets operation before the user's final validation. PR #109 remains Draft/open/unmerged.
 
+
+
+## Post-exit Database Transfer UI clarification — 2026-12-21 (verified exact head)
+
+**Status:** Bounded UI wording / disclosure refinement complete. This does not reopen WP-SI07 or authorize schema, financial-policy, migration, deployment, or live-data work.
+
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **Current branch / PR #109 head:** `a7eda4fb67ab177912781031db948d04b79021d8`; PR remains Draft / Open / Unmerged, base `main`.
+- **UI change:** Database Transfer names the exact current Phase 10 write-compatibility gaps: Procurement `Quantity`, `Unit_Cost`, `Total_Cost`, `Delivery_Status`; Financial Monitoring `Financial_Status`. The template remains disabled. Full Restore's main warning is shorter, with the exact 30-tab / 462-header scope, preservation rules, preflight and sequential partial-failure recovery safeguards retained in expandable technical details.
+- **Regression:** Added a source regression for the template-gap disclosure and expandable restore safeguards. Exact-head GitHub Actions on `a7eda4f`: Database Schema, WP-SI01 Consolidated Source, Progress Log Lifecycle (two triggered runs), Project Controls Registry Mutation Recovery, Weekly Report Mutation Recovery and Weekly Report Contract — **7/7 successful**.
+- **Contract disposition:** Existing physical Procurement headers `Required_Quantity`, `Ordered_Quantity`, `Delivered_Quantity`, and `Outstanding_Quantity` are distinct lifecycle quantities and are not safe aliases for one canonical `Quantity`. `Manufacturing_Status` / `Logistics_Status` are not asserted equivalent to `Delivery_Status`. Financial `Payment_Status` is not asserted equivalent to `Financial_Status`. Existing approved aliases for PO/vendor and financial identity/category/budget/committed/actual fields remain as implemented. No alias, schema header, data, or calculation was changed.
+- **Decision boundary:** Keep template generation fail-closed. Remaining field semantics require a separate owner-approved business/data-contract decision. WP-FIN01 remains removed from scope; do not reactivate it or invent a schema change. No live spreadsheet, Apps Script runtime, browser, deployment, merge, or production operation occurred.
+
+
 ---
 
 
