@@ -3587,3 +3587,73 @@ test('F105: logout and fresh bootstrap invalidate pending session refresh callba
   assert.match(refresh, /requestedAuthToken/);
   assert.match(refresh, /isCurrentRequest/);
 });
+
+
+test('F106: bootstrap success arriving after explicit sign-out cannot restore the authenticated shell', () => {
+  let success = null, failure = null, domReads = 0, loginPanels = 0;
+  const store = { pmo_auth_token: 'session-A', pmo_explicit_signout: '0' };
+  const rpc = {
+    withSuccessHandler(fn) { success = fn; return this; },
+    withFailureHandler(fn) { failure = fn; return this; },
+    apiGetBootstrapData() {}
+  };
+  const handler = loadFunction(html, 'initApp', {
+    sessionStorage: { getItem: key => store[key] || null },
+    PMS_SERVER_RUN: rpc,
+    document: { getElementById() { domReads++; throw new Error('stale bootstrap must not touch the UI'); } },
+    showLoginPanel_: () => { loginPanels++; }
+  });
+  handler();
+  store.pmo_auth_token = '';
+  store.pmo_explicit_signout = '1';
+  success({ success: false, error: 'Session expired' });
+  assert.equal(domReads, 0);
+  assert.equal(loginPanels, 0);
+});
+
+test('F106: bootstrap failure arriving after sign-out is ignored', () => {
+  let failure = null, domReads = 0, loginPanels = 0;
+  const store = { pmo_auth_token: 'session-A', pmo_explicit_signout: '0' };
+  const rpc = {
+    withSuccessHandler() { return this; },
+    withFailureHandler(fn) { failure = fn; return this; },
+    apiGetBootstrapData() {}
+  };
+  const handler = loadFunction(html, 'initApp', {
+    sessionStorage: { getItem: key => store[key] || null },
+    PMS_SERVER_RUN: rpc,
+    document: { getElementById() { domReads++; throw new Error('stale bootstrap must not touch the UI'); } },
+    showLoginPanel_: () => { loginPanels++; }
+  });
+  handler();
+  store.pmo_auth_token = '';
+  store.pmo_explicit_signout = '1';
+  failure(new Error('late transport failure'));
+  assert.equal(domReads, 0);
+  assert.equal(loginPanels, 0);
+});
+
+test('F106: a newer bootstrap invalidates an older pending bootstrap response', () => {
+  const successes = [];
+  let loginPanels = 0, domReads = 0;
+  const store = { pmo_auth_token: 'session-A', pmo_explicit_signout: '0' };
+  const rpc = {
+    withSuccessHandler(fn) { this.success = fn; return this; },
+    withFailureHandler() { return this; },
+    apiGetBootstrapData() { successes.push(this.success); }
+  };
+  const handler = loadFunction(html, 'initApp', {
+    sessionStorage: { getItem: key => store[key] || null },
+    PMS_SERVER_RUN: rpc,
+    document: { getElementById: id => { domReads++; return { classList: { add() {} } }; } },
+    showLoginPanel_: () => { loginPanels++; }
+  });
+  handler();
+  handler();
+  successes[0]({ success: false, error: 'stale bootstrap' });
+  assert.equal(domReads, 0);
+  assert.equal(loginPanels, 0);
+  successes[1]({ success: false, error: 'current bootstrap' });
+  assert.equal(domReads, 1);
+  assert.equal(loginPanels, 1);
+});
