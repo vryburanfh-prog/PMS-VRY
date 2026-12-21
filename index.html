@@ -4553,23 +4553,51 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function deleteControlsRegistryRecord(recordId) {
       const st = APP_STATE.registryState;
-      if (!confirm(`Delete ${recordId} from ${st.key}? This action will be recorded in Audit_Logs.`)) return;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedRegistryKey = String(st && st.key || '').trim();
+      if (!requestedProjectId || !requestedRegistryKey) {
+        alert('Select a Project and registry module before deleting a control record.');
+        return;
+      }
+      if (!confirm(`Delete ${recordId} from ${requestedRegistryKey}? This action will be recorded in Audit_Logs.`)) return;
 
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.registryState && APP_STATE.registryState.key || '').trim() === requestedRegistryKey;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || res.status !== 'DELETED' ||
-              String(res.recordId || '') !== String(recordId) ||
-              String(res.projectId || '') !== String(APP_STATE.selectedProjectId || '') ||
-              String(res.entityType || '') !== String(st.key)) {
-            alert((res && res.partialFailure === true && res.outcome === 'uncertain') ? 'The registry deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + st.key + ' and Audit_Logs before retrying.' : 'The server did not return a matching, typed deletion confirmation. Refresh the registry and inspect the record before retrying.');
-            openControlsRegistryModule(st.key);
+          const currentContext = isCurrentContext();
+          const confirmed = !!res && res.success === true && res.status === 'DELETED' &&
+            String(res.recordId || '') === String(recordId) &&
+            String(res.projectId || '') === requestedProjectId &&
+            String(res.entityType || '') === requestedRegistryKey;
+          if (!confirmed) {
+            if (!currentContext) {
+              alert('The registry deletion response for ' + requestedRegistryKey + ' record ' + recordId + ' in Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Do not retry until the original registry and Audit_Logs are inspected.');
+              return;
+            }
+            alert((res && res.partialFailure === true && res.outcome === 'uncertain') ? 'The registry deletion outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + requestedRegistryKey + ' and Audit_Logs before retrying.' : 'The server did not return a matching, typed deletion confirmation. Refresh the registry and inspect the record before retrying.');
+            openControlsRegistryModule(requestedRegistryKey);
             return;
           }
-          openControlsRegistryModule(st.key);
+          if (!currentContext) {
+            alert('The registry record was deleted from ' + requestedRegistryKey + ' in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current module was not refreshed. Reopen the original Project and registry to verify the deletion.');
+            return;
+          }
+          openControlsRegistryModule(requestedRegistryKey);
           refreshAll();
         })
-        .withFailureHandler(err => { alert('Registry deletion request failed. The write outcome may be unknown; inspect ' + st.key + ' and Audit_Logs before retrying. ' + err.message); openControlsRegistryModule(st.key); refreshAll(); })
-        .apiDeleteProjectControlRecord(APP_STATE.selectedProjectId, st.key, recordId);
+        .withFailureHandler(err => {
+          const message = 'Registry deletion request failed. The write outcome may be unknown; inspect ' + requestedRegistryKey + ' and Audit_Logs before retrying. ' + (err && err.message || err || 'Unknown error');
+          if (!isCurrentContext()) {
+            alert(message + ' The current workspace was not refreshed because it has changed.');
+            return;
+          }
+          alert(message);
+          openControlsRegistryModule(requestedRegistryKey);
+          refreshAll();
+        })
+        .apiDeleteProjectControlRecord(requestedProjectId, requestedRegistryKey, recordId);
     }
     
 // ========================================================================
