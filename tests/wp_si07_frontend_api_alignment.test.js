@@ -507,8 +507,9 @@ test('F49: Progress API supplies all active Tasks to the edit-log consumer while
   assert.match(api, /const allActivities = taskRows\.map/);
   assert.match(api, /const activities = allActivities\.filter/);
   assert.match(api, /activities: activities,[\s\S]*?allActivities: allActivities/);
-  assert.match(loader, /activities: res\.activities \|\| \[\]/);
-  assert.match(loader, /allActivities: res\.allActivities \|\| res\.activities \|\| \[\]/);
+  assert.match(loader, /activities: res\.activities,/);
+  assert.match(loader, /allActivities: res\.allActivities,/);
+  assert.match(loader, /isConfirmedProgressWeeklyResponse_\(res, requestedProjectId, activeProjectId\)/);
   assert.match(html, /allActivities: \[\]/);
   assert.match(editHandler, /APP_STATE\.phase8State\.allActivities \|\| APP_STATE\.phase8State\.activities/);
 });
