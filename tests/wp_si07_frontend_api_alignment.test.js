@@ -2667,3 +2667,84 @@ test('F90: uncertain Team Workload deletion failure does not refresh a changed P
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /Project selection changed/i);
 });
+
+
+test('F91: delayed Procurement and Financial deletions cannot refresh a changed Project or subtab', () => {
+  for (const item of [
+    { name: 'deleteProcurementItem', api: 'apiDeleteProcurementItem', id: 'PR-1', subtab: 'procurement', entityType: 'Procurement' },
+    { name: 'deleteFinancialItem', api: 'apiDeleteFinancialItem', id: 'FIN-1', subtab: 'financials', entityType: 'Financial_Monitoring' }
+  ]) {
+    for (const change of [
+      { selectedProjectId: 'P2', subtab: item.subtab },
+      { selectedProjectId: 'P1', subtab: item.subtab === 'procurement' ? 'financials' : 'procurement' }
+    ]) {
+      const state = { selectedProjectId: 'P1', procFinState: { subtab: item.subtab } };
+      let successHandler = null;
+      let requestArgs = null;
+      let opened = 0;
+      let refreshed = 0;
+      const alerts = [];
+      const rpc = {
+        withSuccessHandler(fn) { successHandler = fn; return this; },
+        withFailureHandler() { return this; }
+      };
+      rpc[item.api] = (...args) => { requestArgs = args; };
+      const handler = loadFunction(html, item.name, {
+        APP_STATE: state,
+        confirm: () => true,
+        PMS_SERVER_RUN: rpc,
+        alert: message => alerts.push(String(message)),
+        openProcurementAndFinancialsModule: () => { opened++; },
+        refreshAll: () => { refreshed++; }
+      });
+      handler(item.id);
+      assert.deepEqual(Array.from(requestArgs), ['P1', item.id]);
+      state.selectedProjectId = change.selectedProjectId;
+      state.procFinState.subtab = change.subtab;
+      successHandler({
+        success: true, status: 'DELETED', recordId: item.id,
+        projectId: 'P1', entityType: item.entityType
+      });
+      assert.equal(opened, 0, item.name + ' must not reopen a stale workspace');
+      assert.equal(refreshed, 0, item.name + ' must not refresh a stale workspace');
+      assert.equal(alerts.length, 1);
+      assert.match(alerts[0], /workspace changed/i);
+      assert.match(alerts[0], /original Project/i);
+    }
+  }
+});
+
+test('F91: uncertain Procurement and Financial deletion failures preserve a changed workspace', () => {
+  for (const item of [
+    { name: 'deleteProcurementItem', api: 'apiDeleteProcurementItem', id: 'PR-1', subtab: 'procurement' },
+    { name: 'deleteFinancialItem', api: 'apiDeleteFinancialItem', id: 'FIN-1', subtab: 'financials' }
+  ]) {
+    const state = { selectedProjectId: 'P1', procFinState: { subtab: item.subtab } };
+    let failureHandler = null;
+    let requestArgs = null;
+    let opened = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; }
+    };
+    rpc[item.api] = (...args) => { requestArgs = args; };
+    const handler = loadFunction(html, item.name, {
+      APP_STATE: state,
+      confirm: () => true,
+      PMS_SERVER_RUN: rpc,
+      alert: message => alerts.push(String(message)),
+      openProcurementAndFinancialsModule: () => { opened++; },
+      refreshAll: () => {}
+    });
+    handler(item.id);
+    assert.deepEqual(Array.from(requestArgs), ['P1', item.id]);
+    state.selectedProjectId = 'P2';
+    failureHandler(new Error('Audit write uncertain'));
+    assert.equal(opened, 0, item.name + ' must not reopen another Project');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /outcome may be unknown/i);
+    assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
+    assert.match(alerts[0], /Project P1/i);
+  }
+});
