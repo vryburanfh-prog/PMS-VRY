@@ -2955,9 +2955,52 @@ function apiGetProjectWbsAndSchedule(projectId) {
     orphanReasonById[String(item.activityId || '').trim()] = String(item.reason || 'INVALID_PARENT_CHAIN');
   });
 
-  const responseMainWbs = taskValidation.activeMainRows.map(stripInternalSheetRowIndex_);
-  const responseSubWbs = taskValidation.activeSubRows.map(stripInternalSheetRowIndex_);
-  const responseActivities = activities.map(stripInternalSheetRowIndex_);
+  const effectiveMainWbs = taskValidation.activeMainRows.map(function (row) {
+    const id = String(row.Main_WBS_ID || '').trim();
+    return Object.assign({}, row, {
+      Effective_Weight_Basis: getProjectRollupWeight_(row, false, rollupBasis, normalizeProgressMethod_(project.Progress_Method)),
+      Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
+      Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
+      Effective_Actual_Progress: progressSummary.available && progressSummary.modules[id] ? progressSummary.modules[id].actual : null,
+      Effective_Planned_Progress: progressSummary.available && progressSummary.modules[id] ? progressSummary.modules[id].planned : null,
+      Assigned_Project_Weight: Number(progressProjection.mainWeightById[id] || 0)
+    });
+  });
+  const effectiveSubWbs = taskValidation.activeSubRows.map(function (row) {
+    const id = String(row.Sub_WBS_ID || '').trim();
+    return Object.assign({}, row, {
+      Effective_Weight_Basis: getProjectRollupWeight_(row, false, rollupBasis, normalizeProgressMethod_(project.Progress_Method)),
+      Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
+      Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
+      Effective_Actual_Progress: progressSummary.available && progressSummary.activities[id] ? progressSummary.activities[id].actual : null,
+      Effective_Planned_Progress: progressSummary.available && progressSummary.activities[id] ? progressSummary.activities[id].planned : null,
+      Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
+    });
+  });
+  const effectiveActivities = activities.map(function (row) {
+    const id = String(row.Activity_ID || '').trim();
+    const isOrphan = Object.prototype.hasOwnProperty.call(orphanReasonById, id);
+    const relation = dependencyProjection.relationBySuccessor[id] || null;
+    return Object.assign({}, row, {
+      Effective_Weight_Basis: getProjectRollupWeight_(row, true, rollupBasis, normalizeProgressMethod_(project.Progress_Method)),
+      Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
+      Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
+      Effective_Actual_Progress: progressSummary.available ? getEffectiveTaskActualProgress_(row, project.Progress_Method) : null,
+      Assigned_Project_Weight: isOrphan ? 0 : Number(progressProjection.activityWeightById[id] || 0),
+      Is_Orphan: isOrphan,
+      Orphan_Reason: orphanReasonById[id] || '',
+      Legacy_Predecessor_ID: String(row.Predecessor_ID || ''),
+      Predecessor_ID: relation ? String(relation.Predecessor_ID || '') : '',
+      Dependency_Type: relation ? String(relation.Dependency_Type || 'FS') : '',
+      Lag_Or_Lead_Days: relation ? Number(relation.Lag_Or_Lead_Days) || 0 : 0,
+      Dependency_Integrity_Status: dependencyProjection.statusBySuccessor[id] || 'OK',
+      Dependency_Integrity_Reason: dependencyProjection.reasonBySuccessor[id] || '',
+      Dependency_Conflict: Boolean(dependencyProjection.conflictBySuccessor[id])
+    });
+  });
+  const responseMainWbs = effectiveMainWbs.map(stripInternalSheetRowIndex_);
+  const responseSubWbs = effectiveSubWbs.map(stripInternalSheetRowIndex_);
+  const responseActivities = effectiveActivities.map(stripInternalSheetRowIndex_);
   const responseDependencies = dependencies.map(stripInternalSheetRowIndex_);
 
   return {
