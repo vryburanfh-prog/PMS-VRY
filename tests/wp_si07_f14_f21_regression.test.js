@@ -86,9 +86,9 @@ test('F18: Gantt quick update requires exact success, record identity, Project a
 test('F19: WBS archive/delete responses include Project scope and all UI confirmations compare it', () => {
   assert.match(extractFunction(code, 'apiSetWbsRecordArchivedLocked_'), /projectId: pid/);
   assert.match(extractFunction(code, 'apiDeleteWbsRecordLocked_'), /projectId: pid/);
-  assert.match(html, /res\.projectId \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
+  assert.match(html, /String\(res\.projectId \|\| ''\) === requestedProjectId/);
   assert.match(html, /String\(res\.log\.Project_ID \|\| ''\) === requestedProjectId/);
-  assert.match(html, /res\.baseline\.Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
+  assert.match(html, /String\(res\.baseline\.Project_ID \|\| ''\) === requestedProjectId/);
 });
 test('F20: digest reconciliation returns and UI verifies key, status and dispatch identity', () => {
   assert.match(extractFunction(ledger, 'apiReconcilePmoDigestDispatch'), /requestKey:key,status:state,dispatchId:result\.record\.Dispatch_ID/);
