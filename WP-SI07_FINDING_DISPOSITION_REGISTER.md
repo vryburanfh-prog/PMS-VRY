@@ -556,3 +556,12 @@ The public `apiCreateProject(payload)` previously executed generated-ID allocati
 A focused regression verifies lock acquisition/release and nested lock ownership. Source-inspection tests now target the locked implementation for its existing validation and write-order guarantees. Exact tested head `33dc235d1208b26df4bcd2225119eb9455a7ff6e`: Project Progress suite **38/38**, WP-SI01 consolidated suite **307/307**, and **7/7** associated push/PR workflows successful with zero failures/skips (runs 50841890577, 50841890689, 50841890731, 50841903305, 50841903316, 50841903393, 50841903809).
 
 F112 is CLOSED at source/mock level only. Live concurrent-user and Google Sheets persistence verification remains for the user's final validation. No schema, permission, API payload, UI or business-rule change.
+
+
+## SI07-F113 — Scheduled Digest Trigger configuration mutation serialization — CLOSED (2026-12-22)
+
+The scheduled Digest Trigger save workflow previously created a replacement trigger, persisted Script Properties, cleaned older triggers and wrote audit history without the shared Apps Script script lock. It now delegates from public `apiSaveDigestTriggerConfig` through `withWbsExecutionMutationLock_` to `apiSaveDigestTriggerConfigLocked_`. Existing validation, replacement-first sequence, UID-based dispatch authority, cleanup and failure semantics remain unchanged. The shared lock prevents concurrent administrator configuration saves from interleaving; no transactionality or exactly-once email-delivery guarantee is claimed.
+
+Existing behavior tests now target the locked implementation; a new wrapper regression verifies lock coverage. F15 source assertion was updated to inspect the locked implementation. Exact tested head `b33d48f4fe1e7d299c3d75bcafe4fde6adfc07c8`: API Dispatcher Contract **209/209**, Progress Log Lifecycle **22/22**, and **6/6** associated push/PR workflows succeeded with zero failures/skips (runs 50842462282, 50842462245, 50842473307, 50842473309, 50842473321, 50842473350).
+
+F113 is CLOSED at source/mock level only. Live trigger/Properties/cleanup/scheduled execution/email verification remains for the user's final validation. No schema, permission, payload or UI change.
