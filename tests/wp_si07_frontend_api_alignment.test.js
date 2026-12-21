@@ -1045,3 +1045,78 @@ test('F66: late Executive Dashboard response cannot replace another Project work
   assert.equal(rendered, false);
   assert.match(body.innerHTML, /Loading executive portfolio/);
 });
+
+test('F67: Escalations response validates typed records, candidate projections and summary counts', () => {
+  const validate = loadFunction(html, 'isConfirmedEscalationsResponse_');
+  const valid = {
+    success: true,
+    escalations: [{
+      Escalation_ID: 'ESC-1', Project_ID: 'P1', Scope_Type: 'PROJECT',
+      Source_Type: 'BUDGET', Severity: 'HIGH', Title: 'Budget alert',
+      Status: 'OPEN', Linked_Project_IDs: [], Linked_Project_Count: 0
+    }, {
+      Escalation_ID: 'ESC-2', Project_ID: 'PORTFOLIO', Scope_Type: 'PORTFOLIO',
+      Source_Type: 'RESOURCE', Severity: 'CRITICAL', Title: 'Resource overload',
+      Status: 'RESOLVED', Linked_Project_IDs: ['P1', 'P2'],
+      Linked_Project_Count: 2, Can_Manage: false
+    }],
+    candidates: [{
+      projectId: 'P1', projectIds: ['P1'], scopeType: 'PROJECT',
+      sourceType: 'SCHEDULE', severity: 'HIGH', title: 'Task overdue', notes: 'Due date passed'
+    }],
+    counts: { total: 2, open: 1, criticalOrHigh: 1, suggested: 3 }
+  };
+  assert.equal(validate(valid), true);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' })), false);
+  assert.equal(validate(Object.assign({}, valid, { escalations: {} })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    escalations: [Object.assign({}, valid.escalations[0], { Linked_Project_Count: 1 }), valid.escalations[1]]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    escalations: [valid.escalations[0], Object.assign({}, valid.escalations[1], { Can_Manage: 'false' })]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    escalations: [valid.escalations[0], Object.assign({}, valid.escalations[0])]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    candidates: [Object.assign({}, valid.candidates[0], { severity: 'LOW' })]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { open: 2 })
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { criticalOrHigh: 0 })
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { suggested: 0 })
+  })), false);
+  assert.equal(validate(null), false);
+});
+
+test('F67: late Escalations response cannot render into a different Project workspace', () => {
+  let successHandler = null;
+  let requestedProjectId = '';
+  let rendered = false;
+  const body = { innerHTML: '', textContent: '' };
+  const appState = { selectedProjectId: 'P1' };
+  const sandbox = {
+    APP_STATE: appState,
+    ensureEscalationsModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    isConfirmedEscalationsResponse_: loadFunction(html, 'isConfirmedEscalationsResponse_'),
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetEscalationsData(pid) { requestedProjectId = pid; return this; }
+    },
+    renderEscalationsContent_: () => { rendered = true; }
+  };
+  const open = loadFunction(html, 'openEscalationsModal', sandbox);
+  open();
+  assert.equal(requestedProjectId, 'P1');
+  appState.selectedProjectId = 'P2';
+  successHandler({ success: true });
+  assert.equal(rendered, false);
+  assert.match(body.innerHTML, /Loading escalations/);
+});
