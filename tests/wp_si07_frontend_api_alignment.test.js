@@ -3365,10 +3365,11 @@ test('F102: Project Register save callbacks preserve a changed workspace and uns
   assert.match(block, /const isCurrentWorkspace = \(\) =>/);
   assert.match(block, /if \(!isCurrentWorkspace\(\)\)/);
   const staleGuard = block.indexOf('if (!isCurrentWorkspace())');
-  assert.ok(staleGuard >= 0);
-  assert.ok(block.indexOf('resetProjectForm();', staleGuard) === -1,
-    'a stale callback must return before resetting the current Project form');
-  assert.ok(block.indexOf('refreshAll();', staleGuard) === -1,
-    'a stale callback must return before refreshing the current workspace');
-  assert.match(block, /The current form and workspace were preserved/);
+  const nextOutcomeBranch = block.indexOf('if (!confirmed)', staleGuard);
+  assert.ok(staleGuard >= 0 && nextOutcomeBranch > staleGuard);
+  const staleBranch = block.slice(staleGuard, nextOutcomeBranch);
+  assert.match(staleBranch, /return;/);
+  assert.doesNotMatch(staleBranch, /resetProjectForm\(\)|refreshAll\(\)/,
+    'the stale callback branch must return without resetting or refreshing the current workspace');
+  assert.match(staleBranch, /The current form and workspace were preserved/);
 });
