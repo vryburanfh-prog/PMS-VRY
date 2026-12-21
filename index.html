@@ -2243,8 +2243,14 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           return;
         }
         loadProjectWbsSchedule();
-      }).withFailureHandler(err => alert('Unable to archive record: ' + (err && err.message ? err.message : err)))
-        .apiSetWbsRecordArchived(recordType, recordId, requestedProjectId, Boolean(archiveFlag), reason);
+      }).withFailureHandler(err => {
+        const changed = String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId;
+        alert('WBS ' + (archiveFlag ? 'archive' : 'restore') + ' request failed for ' + label + ' ' + recordId + ' in Project ' + requestedProjectId +
+          '. The outcome may be unknown; inspect the WBS hierarchy and Audit_Logs before retrying. ' +
+          (changed ? 'The Project selection changed, so the current WBS view was not refreshed. ' : '') +
+          (err && err.message ? err.message : err || ''));
+        if (!changed) loadProjectWbsSchedule();
+      }).apiSetWbsRecordArchived(recordType, recordId, requestedProjectId, Boolean(archiveFlag), reason);
     }
 
     function deleteWbsRecord_(recordType, recordId) {
