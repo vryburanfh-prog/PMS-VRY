@@ -2748,3 +2748,117 @@ test('F91: uncertain Procurement and Financial deletion failures preserve a chan
     assert.match(alerts[0], /Project P1/i);
   }
 });
+
+
+test('F92: Procurement and Financial saves remain bound to their originating Project and subtab', () => {
+  for (const item of [
+    {
+      name: 'submitProcurementForm', api: 'apiSaveProcurementItem', id: 'PR-2',
+      subtab: 'procurement', idField: 'proc-id', button: 'btn-save-proc',
+      fields: ['proc-po','proc-desc','proc-wbs','proc-vendor','proc-qty','proc-unit-cost','proc-total-cost','proc-eta','proc-status','proc-remarks'],
+      buttonText: 'Save Procurement Item'
+    },
+    {
+      name: 'submitFinancialForm', api: 'apiSaveFinancialItem', id: 'FIN-2',
+      subtab: 'financials', idField: 'fin-id', button: 'btn-save-fin',
+      fields: ['fin-cat','fin-desc','fin-wbs','fin-budget','fin-committed','fin-actual','fin-status','fin-remarks'],
+      buttonText: 'Save Financial Item'
+    }
+  ]) {
+    for (const switchContext of [
+      { projectId: 'P2', subtab: item.subtab },
+      { projectId: 'P1', subtab: item.subtab === 'procurement' ? 'financials' : 'procurement' }
+    ]) {
+      const state = { selectedProjectId: 'P1', procFinState: { subtab: item.subtab } };
+      const elements = {};
+      elements[item.idField] = { value: item.id };
+      elements[item.button] = { disabled: false, textContent: '' };
+      for (const field of item.fields) elements[field] = { value: 'test-value' };
+      let successHandler = null;
+      let failureHandler = null;
+      let requestArgs = null;
+      let expectedProject = '';
+      let opened = 0;
+      let refreshed = 0;
+      const alerts = [];
+      const rpc = {
+        withSuccessHandler(fn) { successHandler = fn; return this; },
+        withFailureHandler(fn) { failureHandler = fn; return this; }
+      };
+      rpc[item.api] = (...args) => { requestArgs = args; };
+      const handler = loadFunction(html, item.name, {
+        APP_STATE: state,
+        document: { getElementById: id => elements[id] || (elements[id] = { value: '', disabled: false, textContent: '' }) },
+        PMS_SERVER_RUN: rpc,
+        isConfirmedMutationResponse_: (res, type, idField, id, projectId) => {
+          expectedProject = projectId;
+          return !!res && res.success === true && res.item && String(res.item[idField]) === String(id) && String(res.item.Project_ID) === String(projectId);
+        },
+        alert: message => alerts.push(String(message)),
+        openProcurementAndFinancialsModule: () => { opened++; },
+        refreshAll: () => { refreshed++; }
+      });
+      handler({ preventDefault() {} });
+      assert.equal(requestArgs[0], 'P1', item.name + ' must send the captured Project');
+      assert.equal(expectedProject, '', 'The confirmation callback must not run before a response');
+      state.selectedProjectId = switchContext.projectId;
+      state.procFinState.subtab = switchContext.subtab;
+      successHandler({ success: true, item: { [item.idField === 'proc-id' ? 'Procurement_ID' : 'Financial_ID']: item.id, Project_ID: 'P1' } });
+      assert.equal(expectedProject, 'P1', item.name + ' must validate against the initiating Project');
+      assert.equal(opened, 0, item.name + ' must not reopen a stale workspace');
+      assert.equal(refreshed, 0, item.name + ' must not refresh a stale workspace');
+      assert.equal(alerts.length, 1);
+      assert.match(alerts[0], /workspace changed/i);
+    }
+  }
+});
+
+test('F92: uncertain Procurement and Financial save failures preserve a changed workspace', () => {
+  for (const item of [
+    { name: 'submitProcurementForm', api: 'apiSaveProcurementItem', idField: 'proc-id', button: 'btn-save-proc', fields: ['proc-po','proc-desc','proc-wbs','proc-vendor','proc-qty','proc-unit-cost','proc-total-cost','proc-eta','proc-status','proc-remarks'] },
+    { name: 'submitFinancialForm', api: 'apiSaveFinancialItem', idField: 'fin-id', button: 'btn-save-fin', fields: ['fin-cat','fin-desc','fin-wbs','fin-budget','fin-committed','fin-actual','fin-status','fin-remarks'] }
+  ]) {
+    const elements = {};
+    elements[item.idField] = { value: 'RECORD-2' };
+    elements[item.button] = { disabled: false, textContent: '' };
+    for (const field of item.fields) elements[field] = { value: 'test-value' };
+    let failureHandler = null;
+    let opened = 0;
+    let refreshed = 0;
+    const alerts = [];
+    const rpc = {
+      withSuccessHandler() { return this; },
+      withFailureHandler(fn) { failureHandler = fn; return this; }
+    };
+    rpc[item.api] = () => {};
+    const handler = loadFunction(html, item.name, {
+      APP_STATE: { selectedProjectId: 'P1', procFinState: { subtab: item.name === 'submitProcurementForm' ? 'procurement' : 'financials' } },
+      document: { getElementById: id => elements[id] || (elements[id] = { value: '', disabled: false, textContent: '' }) },
+      PMS_SERVER_RUN: rpc,
+      isConfirmedMutationResponse_: () => false,
+      alert: message => alerts.push(String(message)),
+      openProcurementAndFinancialsModule: () => { opened++; },
+      refreshAll: () => { refreshed++; }
+    });
+    const state = { selectedProjectId: 'P1', procFinState: { subtab: item.name === 'submitProcurementForm' ? 'procurement' : 'financials' } };
+    // The function closes over the supplied state object, so mutate it after dispatch.
+    // Rebuild with the same object to exercise the delayed failure callback.
+    const scopedHandler = loadFunction(html, item.name, {
+      APP_STATE: state,
+      document: { getElementById: id => elements[id] || (elements[id] = { value: '', disabled: false, textContent: '' }) },
+      PMS_SERVER_RUN: rpc,
+      isConfirmedMutationResponse_: () => false,
+      alert: message => alerts.push(String(message)),
+      openProcurementAndFinancialsModule: () => { opened++; },
+      refreshAll: () => { refreshed++; }
+    });
+    scopedHandler({ preventDefault() {} });
+    state.selectedProjectId = 'P2';
+    failureHandler(new Error('Audit write uncertain'));
+    assert.equal(opened, 0, item.name + ' must not reopen another Project');
+    assert.equal(refreshed, 0, item.name + ' must not refresh another Project');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /outcome may be unknown/i);
+    assert.match(alerts[0], /workspace was not refreshed because it has changed/i);
+  }
+});
