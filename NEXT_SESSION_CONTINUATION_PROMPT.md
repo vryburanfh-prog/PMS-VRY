@@ -1,3 +1,20 @@
+# WP-SI07 authoritative continuation checkpoint — 2026-12-21 (F107 / B16.3)
+
+**Status:** WP-SI07 remains ACTIVE, moving through final consolidation. Do not restart broad audits or create isolated findings without a demonstrable material defect.
+
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; continue on this single branch.
+- **Latest tested source/test head:** `ca3b80961155422a08fae626bd01d4133c938f7d`. Source correction commit `0472505eb23fb74fd680ab88e243e3cf058110c2`; focused test commit `ca3b80961155422a08fae626bd01d4133c938f7d`.
+- **F107:** Gantt/Baselines loader now protects against stale Project responses, out-of-order overlapping requests and mismatched `res.project.Project_ID`; stale success/failure callbacks cannot alter the active workspace. CLOSED at source/mock level.
+- **F107 exact-head CI:** 6/6 associated workflows succeeded, zero failures/skips: API Dispatcher 201/201; Progress Log Lifecycle 22/22; Weekly Report Contract 21/21; Project Controls Registry Recovery 9/9; Weekly Report Mutation Recovery 11/11.
+- **B16.3 API inventory parity:** 71/71 distinct private API names invoked by `index.html` have server definitions, private allowlist entries and dedicated contract-matrix rows. The `apiDispatch` common RPC wrapper is not a 72nd business API. The three additional allowlist entries are documented import/authentication/depth compatibility routes. This closes name/definition/allowlist/matrix-row parity only; it is not a blanket certification of every nested field or runtime outcome.
+- **Contract reconciliation:** the Gantt response envelope/computed fields are now recorded; active Module/Activity/Task payloads and mutation responses are reconciled in Section 19; Progress Log and Weekly Report active payloads/responses are reconciled in Section 20. Earlier generic "exact fields remain open" statements are narrowed by the B16.3 entry.
+- **Known constraints:** schema v7 remains frozen at 30 tabs / 462 ordered headers. No schema change without evidence and owner approval. F27/F28 and financial/currency/EVM policy limitations remain explicit residuals; WP-SI08 and WP-FIN01 remain removed.
+- **Remaining exit work:** only finish the semantic schema/header crosswalk for dynamic/compatibility adapters, inspect mutation lifecycle rows not already covered by F14–F21/F65–F107, and reconcile any genuinely unverified conditional failure/uncertain-outcome paths. Do not repeat already closed API name parity, F65–F83 read contracts, or F88–F106 mutation/session corrections.
+- **Exit rule:** group related material corrections; focused tests for a demonstrated defect; relevant exact-head CI once. If a path is already reconciled, record accepted design and move on. Close WP-SI07 at source level only when remaining gates and residual risks are explicit.
+- **Operational boundary:** PR #109 remains Draft/Open/Unmerged; `main` untouched. No merge, deployment, paid service, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. User-led live testing follows source-level closure.
+
+---
+
 ## WP-SI07 consolidated continuation checkpoint — 2026-12-21
 
 **Authoritative status:** WP-SI07 remains ACTIVE pending the bounded source-level exit assessment. This checkpoint supersedes earlier continuation notes below it where they describe F103 or earlier as the latest state.
