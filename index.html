@@ -11109,7 +11109,7 @@ function canManageProject_() {
     function handleEditUserSubmit(e) {
       e.preventDefault();
       if (!canManageUsers_()) return alert('Administrator access required.');
-      const id = document.getElementById('edit-user-id').value;
+      const id = String(document.getElementById('edit-user-id').value || '').trim();
       const payload = {
         email: document.getElementById('edit-user-email').value,
         fullName: document.getElementById('edit-user-name').value,
@@ -11120,11 +11120,18 @@ function canManageProject_() {
       };
       const btn = document.getElementById('btn-save-user-edit');
       if (btn.disabled) return;
+      const isCurrentEditTarget = () =>
+        String(document.getElementById('edit-user-id').value || '').trim() === id;
       btn.disabled = true; btn.textContent = 'Saving...';
       PMS_SERVER_RUN.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = 'Save Changes';
         if (!isConfirmedUpdatedUserResponse_(res, id, payload.email)) {
           alert(userAdminMutationFailureMessage_('UPDATE_USER', id, res, null));
+          reloadAdminUsersList_();
+          return;
+        }
+        if (!isCurrentEditTarget()) {
+          alert('User ' + id + ' was updated, but the edit form now targets another User_ID. The current editor was left open; reopen User Administration to verify the completed update.');
           reloadAdminUsersList_();
           return;
         }
@@ -11179,6 +11186,18 @@ function canManageProject_() {
         department: document.getElementById('new-user-dept').value,
         assignedProjectIds: Array.from(document.getElementById('new-user-projects').selectedOptions).map(o => o.value)
       };
+      const isCurrentAddDraft = () => {
+        const currentAssignments = Array.from(document.getElementById('new-user-projects').selectedOptions).map(o => o.value);
+        return String(document.getElementById('new-user-email').value || '') === String(payload.email || '') &&
+          String(document.getElementById('new-user-username').value || '') === String(payload.username || '') &&
+          String(document.getElementById('new-user-password').value || '') === String(payload.initialPassword || '') &&
+          String(document.getElementById('new-user-name').value || '') === String(payload.fullName || '') &&
+          String(document.getElementById('new-user-role').value || '') === String(payload.roleName || '') &&
+          String(document.getElementById('new-user-position').value || '') === String(payload.position || '') &&
+          String(document.getElementById('new-user-dept').value || '') === String(payload.department || '') &&
+          currentAssignments.length === payload.assignedProjectIds.length &&
+          currentAssignments.every((value, index) => value === payload.assignedProjectIds[index]);
+      };
 
       if (btn) {
         btn.disabled = true;
@@ -11196,10 +11215,12 @@ function canManageProject_() {
             btn.textContent = '+ Add User';
           }
           if (isConfirmedCreatedUserResponse_(res, payload.email)) {
-            document.getElementById('add-user-form').reset();
+            const currentDraft = isCurrentAddDraft();
+            if (currentDraft) document.getElementById('add-user-form').reset();
             if (msgEl) {
               msgEl.className = 'text-sm font-medium text-emerald-700';
-              msgEl.textContent = 'Added ' + (res.user && res.user.Email ? res.user.Email : 'user') + '.';
+              msgEl.textContent = 'Added ' + (res.user && res.user.Email ? res.user.Email : 'user') + '.' +
+                (currentDraft ? '' : ' The current draft was preserved because the form changed while the request was in progress.');
             }
             reloadAdminUsersList_();
           } else if (msgEl) {
