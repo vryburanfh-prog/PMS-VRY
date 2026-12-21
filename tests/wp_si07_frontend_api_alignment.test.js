@@ -2054,7 +2054,9 @@ test('F81: Digest Dispatch Ledger API returns Project context and redacts recipi
 });
 
 test('F82: Digest Trigger save response must match the submitted schedule and verified trigger state', () => {
-  const validate = loadFunction(html, 'isConfirmedDigestTriggerSaveResponse_');
+  const validate = loadFunction(html, 'isConfirmedDigestTriggerSaveResponse_', {
+    isConfirmedDigestTriggerStatusResponse_: loadFunction(html, 'isConfirmedDigestTriggerStatusResponse_')
+  });
   const payload = { enabled: true, frequency: 'DAILY', hourOfDay: 9,
     projectId: 'P2', recipients: 'pm@example.test' };
   const valid = {
