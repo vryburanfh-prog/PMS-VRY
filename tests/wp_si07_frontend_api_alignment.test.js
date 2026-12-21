@@ -1239,8 +1239,7 @@ test('F69: Project Register reloads when archive filter changes during an in-fli
   const checkbox = { checked: false };
   const tbody = { innerHTML: '' };
   const sandbox = {
-    projectRegisterRequestInFlight_: false,
-    projectRegisterRefreshPending_: false,
+    APP_STATE: { projectRegisterRequestInFlight_: false, projectRegisterRefreshPending_: false },
     document: {
       getElementById: id => id === 'include-archived-chk' ? checkbox : (id === 'register-table-body' ? tbody : null)
     },
@@ -1261,5 +1260,5 @@ test('F69: Project Register reloads when archive filter changes during an in-fli
   successHandler({ success: true, includeArchived: false, projects: [] });
   assert.equal(filters.length, 2);
   assert.equal(filters[1].includeArchived, true);
-  assert.equal(sandbox.projectRegisterRequestInFlight_, true);
+  assert.equal(sandbox.APP_STATE.projectRegisterRequestInFlight_, true);
 });
