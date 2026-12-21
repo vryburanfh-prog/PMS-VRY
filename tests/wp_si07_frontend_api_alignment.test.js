@@ -217,8 +217,8 @@ test('F05: password reset confirmation must match the requested User_ID', () => 
 
 test('F05: Team Workload, Finance, Procurement and Weekly Report mutations verify typed identity and Project scope', () => {
   assert.match(html, /res\.assignment\.Assigned_Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
-  assert.match(html, /res\.status !== 'DELETED'[\s\S]{0,220}res\.entityType !== 'Procurement'[\s\S]{0,220}res\.recordId[\s\S]{0,160}res\.projectId/);
-  assert.match(html, /res\.status !== 'DELETED'[\s\S]{0,220}res\.entityType !== 'Financial_Monitoring'[\s\S]{0,220}res\.recordId[\s\S]{0,160}res\.projectId/);
+  assert.match(html, /res\.success === true[\s\S]{0,120}res\.status === 'DELETED'[\s\S]{0,180}String\(res\.entityType \|\| ''\) === 'Procurement'[\s\S]{0,180}res\.recordId[\s\S]{0,140}res\.projectId/);
+  assert.match(html, /res\.success === true[\s\S]{0,120}res\.status === 'DELETED'[\s\S]{0,180}String\(res\.entityType \|\| ''\) === 'Financial_Monitoring'[\s\S]{0,180}res\.recordId[\s\S]{0,140}res\.projectId/);
   assert.match(html, /res\.status !== 'DELETED'[\s\S]{0,220}res\.reportId[\s\S]{0,160}res\.projectId/);
   assert.match(html, /res\.status !== 'VOIDED'[\s\S]{0,220}res\.reportId[\s\S]{0,160}res\.report\.Report_Status/);
   assert.match(code, /status: 'DELETED', entityType: 'Procurement', recordId: String\(procurementId\), projectId: pid/);
