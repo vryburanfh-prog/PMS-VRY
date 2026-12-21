@@ -130,7 +130,7 @@ test('F09: Project Controls and Team Workload deletes require typed identity-bou
   assert.match(workloadDelete, /recordId:\s*String\(assignmentId\)/);
   assert.match(workloadDelete, /projectId:\s*pid/);
   assert.match(html, /res\.status !== 'DELETED'/);
-  assert.match(html, /String\(res\.recordId \|\| ''\) !== String\(recordId\)/);
+  assert.match(html, /String\(res\.recordId \|\| ''\) === String\(recordId\)/);
   assert.match(html, /String\(res\.entityType \|\| ''\) === requestedRegistryKey/);
   assert.match(html, /String\(res\.recordId \|\| ''\) === String\(assignmentId\)/);
   assert.match(html, /String\(res\.entityType \|\| ''\) === 'Team_Workload'/);
