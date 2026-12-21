@@ -45,7 +45,7 @@ Neither endpoint is to be removed or formally deprecated in this work package. A
 
 | API | Request contract | Permission / scope | Source tables / data domains | Response contract evidenced in source |
 |---|---|---|---|---|
-| `apiGetProjectReferenceNames(projectId)` | Required nonblank project ID (trimmed). | Authenticated user; project assignment; composite `WBS_Schedule` and `Team_Workload` source permissions. | Projects, Module, Activity, Task, Team_Workload. | `project`, `mainWbs`, `subWbs`, `activities`, `employees` maps keyed by record IDs and labelled with names. Archived WBS rows excluded. |
+| `apiGetProjectReferenceNames(projectId)` | Required nonblank project ID (trimmed). | Authenticated user; project assignment; composite `WBS_Schedule` and `Team_Workload` source permissions. | Projects, Module, Activity, Task, Team_Workload. | `{success:true, projectId, project, mainWbs, subWbs, activities, employees}`. Five lookup maps retain their existing keys/labels; archived WBS rows excluded. UI verifies success, exact requested/current Project identity and map shapes before caching. |
 | `apiGetProjectEmployeeDirectory(projectId)` | Required nonblank project ID. | `Team_Workload.view` for project. | Team_Workload. | `{success, employees[]}`; employee entries expose `name`, `employeeId`, `position`. Excludes Cancelled, Released, Inactive assignments; deduplicates by case-insensitive name. |
 | `apiGetProjectModuleReportData(projectId,moduleKey)` | Project ID and module key required by lookup/permission path. Module key must match supported report module map; unsupported key throws. | Per-module view permission; Project Progress additionally requires `WBS_Schedule.view`. | Progress, Milestones, Deliverables, Permits, Risks, Issues, Repository, Weekly_Reports, Team_Workload, Approvals, Procurement_Logistics, Financial_Monitoring; Projects lookup. | `{success, project:{id,name}, module, generatedAt, currentProgress, records[]}`. Team Workload is scoped by `Assigned_Project_ID`; other listed domains use `Project_ID`. |
 | `apiGetSystemReadinessStatus(activeProjectId)` | Optional project ID; blank means global management context. | Privileged management role plus `Projects.view`. | Spreadsheet metadata, sheet-name inventory, Apps Script trigger inventory; checks critical/recommended tab presence. | `{success, spreadsheetName, spreadsheetId, userEmail, role, isGlobalViewer, assignedProjectsCount, totalSheetsInWorkbook, activeProjectTriggers, missingCriticalTabs, tabChecks[]}`; each tab check includes key, resolved tabName, label, critical, present. |
@@ -1240,3 +1240,19 @@ The first exact-head CI attempt exposed test-harness issues (a valid empty direc
 - Associated PR workflows: Progress Log Lifecycle **22/22** (50710697990), Weekly Report Contract **21/21** (50710697988), Project Controls Registry Recovery **9/9** (50710697972), Weekly Report Mutation Recovery **11/11** (50710697971).
 
 All six final exact-head workflows succeeded. F61 is closed at source level only. Live browser, Apps Script runtime, Google identity, Sheets and operational acceptance remain pending owner-led validation.
+
+
+## SI07-F62 — Project Reference Names response envelope and Project-scope isolation (2026-12-21)
+
+The Project Reference Names API previously returned five unwrapped lookup maps without an explicit success flag or Project identity. The record-details modal accepted any returned object and cached it against the originally requested Project. A delayed response could therefore populate the lookup cache for the wrong active Project; a malformed response could be treated as a valid directory.
+
+The API now rejects a blank Project_ID and returns an additive envelope with `success: true` and the normalized `projectId`, retaining the existing `project`, `mainWbs`, `subWbs`, `activities`, and `employees` maps unchanged. The active UI consumer now requires explicit success, an exact match between requested, returned, and currently selected Project IDs, and object-shaped lookup maps before caching. A response for a Project that is no longer selected is ignored; it cannot replace the active Project's cached directory. An invalid response for the active Project clears the cache identity rather than treating it as loaded.
+
+Repository callsite scan confirmed the API has one active UI consumer in the record-details modal. No schema, table, permission rule, lookup content, or feature changed. Added regressions for response identity/shape, blank Project_ID rejection, and the API's additive envelope.
+
+Exact source/test head: `d413947711d4d0b55665dc5b6f997aa1b653d227`.
+- API Dispatcher Contract: **107/107 passed** (run 50711864365; includes F62).
+- Progress Log Lifecycle push: **22/22 passed** (50711864364).
+- Associated PR workflows: Progress Log Lifecycle **22/22** (50711869448), Weekly Report Mutation Recovery **11/11** (50711869428), Weekly Report Contract **21/21** (50711870349), Project Controls Registry Recovery **9/9** (50711869527).
+
+All six exact-head workflows succeeded. F62 is closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
