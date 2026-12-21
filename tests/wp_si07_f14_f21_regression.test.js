@@ -57,7 +57,7 @@ test('F14: digest trigger status counts only the configured UID and exposes stal
 });
 test('F15: blank digest hour defaults to 8 while explicit zero remains valid', () => {
   assert.match(html, /hourOfDay: \(document\.getElementById\('sched-trig-hour'\)\?\.value \?\? ''\)\.trim\(\) === '' \? 8 : Number\(document\.getElementById\('sched-trig-hour'\)\.value\)/);
-  assert.match(extractFunction(code, 'apiSaveDigestTriggerConfig'), /p\.hourOfDay === undefined \|\| p\.hourOfDay === null \|\| p\.hourOfDay === '' \? 8 : Number\(p\.hourOfDay\)/);
+  assert.match(extractFunction(code, 'apiSaveDigestTriggerConfigLocked_'), /p\.hourOfDay === undefined \|\| p\.hourOfDay === null \|\| p\.hourOfDay === '' \? 8 : Number\(p\.hourOfDay\)/);
 });
 test('F16: Client Presentation rejects 201 WBS IDs and UI prevents over-selection', () => {
   const generate = extractFunction(code, 'apiGenerateClientPresentation');
