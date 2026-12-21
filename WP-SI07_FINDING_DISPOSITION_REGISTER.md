@@ -532,3 +532,18 @@ Regression coverage exercises both leaf-Activity and Task Gantt edit paths after
 **Exact-head CI:** API Dispatcher **185/185**, 0 failed/skipped — run `50729600114`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50729600125`. Both associated workflows succeeded.
 
 F99 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F100 — Baseline capture and weighted-progress recalculation Project isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+Baseline capture previously dispatched and validated against mutable `APP_STATE.selectedProjectId`, and its transport-failure path did not reconcile a potentially persisted baseline. It now requires a selected Project, captures the initiating Project ID, validates the returned Baseline_ID and Project_ID against that request, and only refreshes the Gantt/Baseline view while the original Project remains active. Confirmed stale capture is reported against the original Project without refreshing the current view; uncertain or transport-failure outcomes direct inspection of `Project_Baselines` and `Audit_Logs` before retrying.
+
+Weighted-progress recalculation already captured Project identity and guarded rendering after Project switching. Its transport-failure path now explicitly treats the outcome as potentially unknown, directs inspection of the Project progress summary, baseline history and `Audit_Logs`, and refreshes only while the initiating Project remains active. Existing calculation method, API payload, baseline revision and roll-up semantics remain unchanged.
+
+Regression coverage verifies delayed baseline confirmation after Project switch and uncertain weighted-progress transport failure after Project switch. Existing weighted-progress stale-success regression remains in place.
+
+**Exact tested source/test head:** `109dbdbb37274c6291fc8c1a46c2e471d2e5cf13`.  
+**Exact-head CI:** API Dispatcher **187/187**, 0 failed/skipped — run `50729921811`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50729921762`. Both associated workflows succeeded.
+
+F100 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle review, exact schema-v7 field crosswalk and consolidated source-level exit assessment. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
