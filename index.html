@@ -8904,6 +8904,7 @@ ${!displayedAlertCount
       const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(value);
       const isFiniteNumberLike = value => isFiniteNumber(value) ||
         (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)));
+      const isOptionalNumberLike = value => value === null || value === undefined || value === '' || isFiniteNumberLike(value);
       if (!res || res.success !== true || typeof res.activeProjectId !== 'string' ||
           res.activeProjectId.trim() !== requestedId || !isRecord(res.current) ||
           !isArray(res.snapshots) || res.snapshots.length > 30) return false;
@@ -8917,13 +8918,13 @@ ${!displayedAlertCount
       for (const snapshot of res.snapshots) {
         if (!isRecord(snapshot) || typeof snapshot.Snapshot_ID !== 'string' ||
             !snapshot.Snapshot_ID.trim() || ids.has(snapshot.Snapshot_ID.trim()) ||
-            typeof snapshot.Project_ID !== 'string' || !snapshot.Project_ID.trim() ||
+            typeof snapshot.Project_ID !== 'string' ||
             typeof snapshot.Label !== 'string' ||
-            !isFiniteNumberLike(snapshot.Budget_Variance) ||
+            !isOptionalNumberLike(snapshot.Budget_Variance) ||
             !(snapshot.Total_Committed === null || snapshot.Total_Committed === undefined ||
               snapshot.Total_Committed === '' || isFiniteNumberLike(snapshot.Total_Committed)) ||
-            !isFiniteNumberLike(snapshot.Open_Escalations) ||
-            !isFiniteNumberLike(snapshot.Overdue_Items)) return false;
+            !isOptionalNumberLike(snapshot.Open_Escalations) ||
+            !isOptionalNumberLike(snapshot.Overdue_Items)) return false;
         ids.add(snapshot.Snapshot_ID.trim());
       }
       return true;
