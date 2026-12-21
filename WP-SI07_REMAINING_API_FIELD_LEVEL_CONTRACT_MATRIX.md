@@ -1758,3 +1758,17 @@ Continue remaining mutation callback inventory, exact API-to-schema-v7 ordered f
 **Regression evidence.** Three deterministic tests cover success-after-sign-out, failure-after-sign-out, and an older bootstrap response arriving after a newer bootstrap starts. Final tested source/test head `f90e58c2d0fad4066baa4626ce98da58aa72ffea`: API Dispatcher **199/199**, Progress Log Lifecycle **22/22**, Project Controls Registry Recovery **9/9**, Weekly Report Contract **21/21**, Weekly Report Mutation Recovery **11/11**; all 6 associated push/PR workflows succeeded. The F106 source commit `b6fe2b6fa9a21713f54dab13d11c53384aaecc1c` also passed **16/16** triggered source regression workflows (including WP-SI01 **306/306**, WP-SI02 **181/181**, WBS Consumer Parity **141/141**, WBS Leaf **105/105**, and Database Import Preflight **24/24**), all with zero failures and skips.
 
 **Disposition.** F106 CLOSED at source/mock level only; real sign-in, sign-out, session expiry, reauthentication and browser acceptance remain reserved for the user's final validation. WP-SI07 remains ACTIVE; this does not close the work package.
+
+## WP-SI07-B16.2 — Current API/allowlist and schema-v7 source-reference census (2026-12-21)
+
+### API dispatcher / UI parity revalidation
+
+Re-fetched the current six .gs source files plus index.html and Presentation.html on the active branch. The current index.html contains **73 private API invocation expressions across 71 distinct API methods**. Every one of those 71 methods has a server-side definition and appears in PMS_API_ALLOWLIST_ in Security.gs; no dashboard-to-definition or dashboard-to-allowlist gap was found. The allowlist contains **74 entries**; its three entries without a direct index.html dashboard call remain the documented compatibility/authentication routes: apiImportDatabaseFromGoogleSheet, apiLoginWithGoogleCredential, and apiSaveProjectWbsDepth. Presentation.html separately calls apiGetPublishedClientDeckByToken, a token-scoped published-deck lookup with its own server definition and public-token contract; it is not a missing private dispatcher entry.
+
+### Ordered header reference screening
+
+A literal exact-name scan across Code.gs, Database.gs, Security.gs, ProgressMeasurement.gs, DigestDispatchLedger.gs, index.html, and Presentation.html against DatabaseSchema.gs confirms the manifest remains **30 tabs / 462 ordered headers**. It finds **one zero-reference header**: Task.Sub_Sub_WBS_ID, already recorded as candidate excess field F27. It finds 33 headers with fewer than three literal occurrences; low occurrence is not evidence of non-use because some are accessed through generic row objects, dynamic registry mappings, or adapter paths. Those 33 remain in place and require semantic consumer evidence before any disposition. No additional schema removal or rename is authorized; schema v7 remains frozen.
+
+**Interpretation limit:** this is a source-reference screening, not proof of live workbook contents, field values, or runtime usage. It does not replace the exact per-API request/response/storage/audit/permission crosswalk or final operational validation.
+
+**Disposition:** no source, API, permission, or schema change. Continue the method-specific field/conditional-outcome crosswalk; retain F27/F28 as explicit unresolved policy limitations.
