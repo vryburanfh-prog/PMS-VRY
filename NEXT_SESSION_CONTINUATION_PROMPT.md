@@ -1,3 +1,26 @@
+## WP-SI07 current continuation checkpoint — 2026-12-21 (F84 complete)
+
+- **Status:** WP-SI07 ACTIVE / IN PROGRESS. Findings F65–F84 are closed at source/mock level; formal WP-SI07 exit is still pending.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **PR:** #109 Draft / Open / Unmerged. `main` untouched; no new development branch.
+- **Latest exact tested source/test head:** `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`.
+- **F84:** weighted progress recalculation captures the initiating Project, verifies returned `summary.projectId` and numeric progress bounds, and prevents a delayed prior-Project callback from updating the active Gantt view. No backend calculation/API/schema/data change.
+- **Exact-head CI:** API Dispatcher **151/151** (run 50723230253); Progress Log Lifecycle push **22/22** (50723230000); Project Controls Registry Recovery **9/9** (50723233913); Weekly Report Contract **21/21** (50723233934); Weekly Report Mutation Recovery **11/11** (50723233962); Progress Log Lifecycle PR **22/22** (50723233968). **6/6 workflows succeeded; 0 failures / 0 skips in the API suite.**
+- **Next work:** continue non-digest mutation lifecycle crosswalk, conditional failure/uncertain outcomes, exact schema-v7 field/header reconciliation, then complete consolidated WP-SI07 source exit review.
+- **Hard limits:** no feature additions; no schema change without evidence and approval; no paid services, new branches, merge, deployment, live Apps Script, Sheets/Drive, browser, identity, email or production acceptance before the user's final validation. Schema v7 remains 30 tabs / 462 ordered headers. F27/F28 and financial/currency/EVM policy limitations remain unresolved. WP-SI08 and WP-FIN01 remain removed.
+
+---
+
+## Continuation instructions
+
+Continue from the existing WP-SI07 source state. First re-read the latest `DEVELOPMENT_STATUS.md`, `SESSION_HANDOFF.md`, `WP-SI07_FRONTEND_API_PROCESS_FLOW_ALIGNMENT_AUDIT.md`, and `WP-SI07_REMAINING_API_FIELD_LEVEL_CONTRACT_MATRIX.md` on this branch. Do not assume historical handoff checkpoints supersede the latest F84 checkpoint.
+
+Work the remaining non-digest mutation endpoints one bounded family at a time. For each, trace frontend payload → server validation/permission/Project ownership → persistence and audit stages → exact response identity/state → frontend confirmation/refresh → thrown-error or partial/uncertain outcome → safe retry/reconciliation. Reconcile fields to the exact ordered schema-v7 headers; distinguish canonical persisted, legacy alias, derived, optional, compatibility-only and UI-only fields. Add tests only for demonstrated source gaps. Keep calculations and business rules unchanged unless an evidenced defect requires correction.
+
+Preserve the current single branch and PR #109. Do not start WP-SI08/WP-FIN01. Do not merge, deploy, modify main, mutate live Sheets/Drive, test live Apps Script/browser/identity/email, or use paid services. After all source-level exit criteria are met, hand over for the user's planned final live validation; do not perform it yourself.
+
+---
+
 > **LATEST WP-SI07 CHECKPOINT — SI07-F63/F64 PMO Alert and Schedule Risk response hardening (2026-12-21):** Alert Thresholds now validates explicit success, exact Project scope, thresholds, alerts, counts and digest; Schedule Risk validates explicit success, exact Project/lookahead scope, risk items, counts and digest. Both ignore stale responses after scope changes and display clear incomplete/scope-change states. No backend calculations, permission rules, schema, stored data or features changed.
 >
 > Exact source/test head **f66aab2be68d67bf2e3c439375ad0dde62478e23**. API Dispatcher **109/109** (50712477275; includes F62–F64); Progress Log Lifecycle push **22/22** (50712477300); associated PR workflows: Progress Log Lifecycle **22/22** (50712482778), Weekly Report Contract **21/21** (50712482745), Project Controls Registry **9/9** (50712482698), Weekly Report Mutation Recovery **11/11** (50712482690). **6/6 exact-head workflows successful.**
