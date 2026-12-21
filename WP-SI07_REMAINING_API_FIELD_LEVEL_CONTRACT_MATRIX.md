@@ -1225,3 +1225,18 @@ Exact source/test head: `96babfbf960f65f7cba598e41c8d61004518606f`.
 - Associated PR workflows: Progress Log Lifecycle **22/22** (50710278595), Weekly Report Mutation Recovery **11/11** (50710278519), Project Controls Registry Recovery **9/9** (50710278596), Weekly Report Contract **21/21** (50710278529).
 
 All six exact-head workflows succeeded. F60 is closed at source level only. Live Apps Script, browser, Google identity, Sheets and operational acceptance remain pending owner-led validation.
+
+## SI07-F61 — Project Employee Directory response validation and stale-project race protection (2026-12-21)
+
+The responsible-employee suggestion loader previously treated any response with an `employees` property as usable, without requiring `success === true` or validating the nested employee entries. A malformed success envelope could be cached as a completed empty load, preventing retry and leaving stale suggestions visible. In addition, a response for a prior Project could arrive after the user switched workspaces and overwrite the new Project's employee options.
+
+Added `isConfirmedProjectEmployeeDirectoryResponse_`, requiring exact requested/current Project identity, explicit success, an employee array, and the typed string fields emitted by the API (`name`, `employeeId`, `position`). The loader now ignores late responses for a no-longer-selected Project. For an invalid response belonging to the current Project, it clears stale suggestions and resets the load marker so the next focus can retry. Transport failures reset the marker only if the failed request still belongs to the selected Project.
+
+No API/backend response, permission, assignment rule, schema, employee data or feature changed. Three focused regressions cover valid/empty and malformed envelopes, project identity mismatch, late prior-Project responses, stale suggestion clearing and retry behavior.
+
+The first exact-head CI attempt exposed test-harness issues (a valid empty directory assertion and missing helper injection into isolated VM contexts); those assertions/stubs were corrected. Final exact source/test head: `3f00f9f31d615009cbce31c7fb7eebab445f2d7b`.
+- API Dispatcher Contract: **105/105 passed** (run 50710692954; includes F60/F61).
+- Progress Log Lifecycle push: **22/22 passed** (run 50710692937).
+- Associated PR workflows: Progress Log Lifecycle **22/22** (50710697990), Weekly Report Contract **21/21** (50710697988), Project Controls Registry Recovery **9/9** (50710697972), Weekly Report Mutation Recovery **11/11** (50710697971).
+
+All six final exact-head workflows succeeded. F61 is closed at source level only. Live browser, Apps Script runtime, Google identity, Sheets and operational acceptance remain pending owner-led validation.
