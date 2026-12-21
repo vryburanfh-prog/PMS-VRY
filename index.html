@@ -3768,7 +3768,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           alert('Project save request failed. The write outcome may be unknown; inspect the Project Register and Audit_Logs before retrying. The current form and workspace were preserved because the Project context changed. ' + message);
           return;
         }
-        alert('Error: ' + message);
+        alert('Project save outcome may be unknown. The Project Register is refreshing; inspect the saved Project and Audit_Logs before retrying. ' + message);
+        refreshAll();
       };
 
       if (editingId) {
