@@ -4,18 +4,21 @@
 
 - **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; retain this single branch.
 - **PR:** [#109](https://github.com/vryburanfh-prog/PMS-VRY/pull/109), Draft / Open / Unmerged; `main` untouched.
-- **Documentation branch head before this checkpoint:** `df9ddd753b29e50ba8a2436e87a68c4dd8493d68`.
+- **Documentation branch head before the 2026-12-22 checkpoint:** `df9ddd753b29e50ba8a2436e87a68c4dd8493d68`.
 - **Latest tested source/test head:** `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. F111 is the latest recorded application-source correction.
 - **F107–F111:** closed at source/mock level: Gantt/Baselines request-generation and Project isolation; Digest Trigger uncertain-save reconciliation; PMO Snapshot idempotency/outcome reconciliation; Project archive/restore uncertain-outcome reconciliation; Project Register uncertain-save reconciliation.
 - **Latest exact-head CI:** 6/6 associated push/PR workflows succeeded, with zero failures/skips. API Dispatcher 208/208; Progress Log Lifecycle 22/22 (push and PR); Weekly Report Contract 21/21; Weekly Report Mutation Recovery 11/11; Project Controls Registry Recovery 9/9. Runs: 50738362520, 50738362571, 50738369946, 50738369931, 50738369937, 50738369983.
 - **Current frontend inventory census:** 71/71 distinct private dashboard API methods; 76 success-handler registrations and 76 failure-handler registrations in `index.html`. This is callback-registration count parity only, not proof that every branch is semantically correct. The method inventory, allowlist and matrix-row parity were already closed under B16.3.
+- **Historical approved control coverage:** the current `tests/wp_si07_frontend_api_alignment.test.js` includes explicit regression cases for F01, F04 and F05. Its current blob is `5c923cb05fdad4f803d28dfc218fde60528d3b99`; 153 named tests are present in that file, including the F107–F111 callback/uncertain-outcome cases.
+- **Dormant/compatibility routes:** the matrix explicitly classifies `apiImportDatabaseFromGoogleSheet` as an approved compatibility alias, `apiSaveProjectWbsDepth` as a fixed-depth compatibility endpoint, and `apiLoginWithGoogleCredential` as a separate authentication route. No current dashboard business API gap is indicated; do not expose or remove these routes as feature work in WP-SI07.
 - **Schema:** v7 remains frozen at 30 tabs / 462 ordered headers. Dynamic/compatibility adapter crosswalk is closed at source/mock level. No schema changes.
-- **Bounded remaining work:** complete the method-specific mutation lifecycle and conditional-outcome disposition only where the matrix/source identifies a genuinely unverified contract; reconcile dormant/compatibility API lifecycle decisions; confirm historical approved controls (F01/F04/F05) are represented in current regression evidence; then perform one consolidated WP-SI07 source-level exit assessment. Do not reopen F107–F111, API name parity, or the completed schema/header crosswalk absent new evidence.
+- **Bounded remaining work:** finish only method-specific mutation lifecycle and conditional-outcome dispositions where source/matrix evidence is genuinely incomplete; then perform one consolidated WP-SI07 source-level exit assessment. Do not reopen F107–F111, API name parity, approved dormant-route disposition, or the completed schema/header crosswalk absent new evidence.
 - **Scope exclusions:** WP-SI08 and WP-FIN01 remain removed. F27/F28 and financial/currency/EVM policy limitations remain explicit residuals; do not solve them by changing schema v7 or inventing financial policy in WP-SI07.
 - **Operational boundary:** Apps Script runtime, browser/accessibility/responsiveness, live Sheets/Drive, real identity/role behavior, concurrent-user behavior, trigger/email delivery, backup/restore and operator acceptance remain for the user's final live validation. Source/mock CI is not operational acceptance.
 - **Hard limits:** no feature additions; zero-cost only; no new branch, merge, deployment, paid service, live production mutation, or live Google Sheets operation before the user's final validation. Keep PR #109 Draft/open/unmerged.
 
 ---
+
 
 # WP-SI07 authoritative continuation checkpoint — 2026-12-21 (F107 / B16.3)
 
