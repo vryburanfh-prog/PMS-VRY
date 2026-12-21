@@ -264,7 +264,7 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 | API | Payload and validation | Permission / data mapping |
 |---|---|---|
 | `apiBuildUnifiedPmoDigest(activeProjectId, options)` | Project scope + bounded digest options; server assembles preview. | Project view; scope-filtered cross-module reads. F80 echoes `activeProjectId` and validates digest text, counts and normalized options before UI rendering; stale callbacks are ignored. |
-| `apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions, requestKey)` | Recipient, subject, options and stable request key; UI supplies empty body to request server-side generation. | Dispatch authorization; `PMO_Digest_Dispatches`; duplicate suppression and uncertain-outcome reconciliation. |
+| `apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, activeProjectId, digestOptions, requestKey)` | Recipient, subject, options and stable request key; UI supplies empty body to request server-side generation. | F83 echoes request key and Project on fresh/duplicate outcomes; UI validates dispatch identity/status before releasing the browser key. Dispatch authorization; `PMO_Digest_Dispatches`; duplicate suppression and uncertain-outcome reconciliation. |
 | `apiGetPmoDigestDispatchLedger(activeProjectId, limit)` / `apiReconcilePmoDigestDispatch(requestKey, resolution, reason, evidenceReference)` | Project scope + bounded limit; reconciliation requires exact key, allowed resolution, reason and evidence. | F81 adds active Project context echo and validates bounded unique ledger rows/statuses while preserving recipient-fingerprint redaction; reconcile remains exact-key Project edit/admin governance against the durable ledger. |
 | `apiSaveDigestTriggerConfig(payload, activeProjectId)` | Config payload schedule/recipient/enabled fields; server normalizer validates. | F82 validates the returned status against submitted values and trigger counts; uncertain/mismatched results require status reload before retry. Project digest administration; trigger config/status source. |
 | `apiUpsertEscalationItem(payload, activeProjectId)` | Required `Title`; `Scope_Type` = `PROJECT` or `PORTFOLIO`; project scope needs `Project_ID`; portfolio scope uses normalized `Linked_Project_IDs`; severity/owner/status/dates/notes validated. | Project edit or privileged portfolio authority; `Escalations` + `Escalation_Project_Links`; lock. |
@@ -1372,3 +1372,10 @@ Exact tested head `99713ed8067d8a12eddccd8f6d8d59e55c5dc50b`: API Dispatcher 143
 The Digest Trigger configuration mutation response is now reconciled to the exact submitted payload and the active Project context. The UI verifies normalized schedule fields, recipient/target Project, Administrator state, expected active trigger count and stale cleanup warning before displaying success. Context changes and mismatched outcomes do not masquerade as confirmed saves.
 
 Exact tested head `8c37e8736a3e60fa0b1d589d33dbeef337d1bbb1`: API Dispatcher 145/145; all six exact-head push/PR workflows successful. Source/mock CI only.
+
+
+## Tranche B2 source verification update — SI07-F83 (2026-12-21)
+
+Manual digest dispatch now returns the request key and Project identity bound to the ledger reservation on both new and duplicate outcomes. The frontend checks exact key/scope, dispatch identity, recipient count and state semantics before releasing the browser idempotency key. PENDING/UNKNOWN retains the key and requires reconciliation. Existing send and ledger behavior is unchanged.
+
+Exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`: API Dispatcher 148/148; all seven exact-head push/PR workflows successful, including WP-SI02 Source Integrity. Source/mock CI only.
