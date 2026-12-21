@@ -8546,6 +8546,23 @@ ${!displayedAlertCount
       alert('Unified PMO digest copied to clipboard.');
     }
 
+    function isConfirmedPmoDigestDispatchResponse_(res, requestedRequestKey, requestedProjectId) {
+      const projectId = String(requestedProjectId || '').trim() || 'PORTFOLIO';
+      const statuses = ['SENT', 'ALREADY_SENT', 'PENDING', 'UNKNOWN', 'RECONCILED_NOT_SENT'];
+      if (!res || typeof res !== 'object' || Array.isArray(res) || res.success !== true ||
+          typeof res.requestKey !== 'string' || res.requestKey !== String(requestedRequestKey || '') ||
+          typeof res.projectId !== 'string' || res.projectId !== projectId ||
+          !statuses.includes(res.status) ||
+          typeof res.dispatchId !== 'string' || !/^DIG-[0-9a-f-]{36}$/i.test(res.dispatchId) ||
+          !Number.isInteger(res.recipientsCount) || res.recipientsCount < 0 || res.recipientsCount > 50 ||
+          typeof res.duplicate !== 'boolean') return false;
+      if (res.status === 'SENT') return !res.duplicate && res.requiresReconciliation === false;
+      if (res.status === 'ALREADY_SENT' || res.status === 'RECONCILED_NOT_SENT') {
+        return res.duplicate && res.requiresReconciliation === false;
+      }
+      return res.duplicate && res.requiresReconciliation === true;
+    }
+
     function sendUnifiedDigestEmail_() {
       const toVal = document.getElementById('digest-recipient-email')?.value || '';
       const subjVal = document.getElementById('digest-subject-line')?.value || '';
@@ -8556,6 +8573,7 @@ ${!displayedAlertCount
         lookaheadDays: Number(preview.dataset.lookaheadDays) || 7
       } : { maxAllocPct: 100, budgetWarnPct: 85, lookaheadDays: 7 };
       const btn = document.getElementById('btn-send-pmo-digest');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestKeyStore = 'pmo_digest_manual_request_key';
       let requestKey = sessionStorage.getItem(requestKeyStore) || '';
       if (!requestKey) {
@@ -8578,9 +8596,8 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = '✉ Send Digest Email';
           }
-          if (!res || res.success !== true ||
-              typeof res.dispatchId !== 'string' || !res.dispatchId.trim()) {
-            alert('The server did not return a verified SENT confirmation. Check dispatch history and email delivery before attempting another send.');
+          if (!isConfirmedPmoDigestDispatchResponse_(res, requestKey, requestedProjectId)) {
+            alert('The server did not return a verified dispatch outcome for this exact request key and Project. The request key has been retained; check dispatch history and email delivery before attempting another send.');
             return;
           }
           if (res.status === 'SENT' || res.status === 'ALREADY_SENT') {
@@ -8605,7 +8622,7 @@ ${!displayedAlertCount
           const message = err && err.message ? err.message : String(err || 'Unknown dispatch error');
           alert('Dispatch outcome requires verification before retrying. The same request key has been retained; do not create a new send intent until this attempt is reconciled. ' + message);
         })
-        .apiDispatchPmoDigestEmail(toVal, subjVal, '', APP_STATE.selectedProjectId || '', digestOptions, requestKey);
+        .apiDispatchPmoDigestEmail(toVal, subjVal, '', requestedProjectId, digestOptions, requestKey);
     }
 
     // ========================================================================
