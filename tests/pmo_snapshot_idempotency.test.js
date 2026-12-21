@@ -94,10 +94,14 @@ test('F11: browser retains the same request key until a confirmed snapshot respo
   const start = html.indexOf('function capturePhase19Snapshot_()');
   const end = html.indexOf('function copyPhase19TemplateText_()', start);
   const body = html.slice(start, end);
+  assert.match(body, /requestedProjectId = String\(APP_STATE\.selectedProjectId \|\| ''\)\.trim\(\)/);
   assert.match(body, /if \(!phase19PendingRequestKey_\)/);
+  assert.match(body, /phase19PendingRequestProjectId_/);
   assert.match(body, /Idempotency_Key: phase19PendingRequestKey_/);
-  assert.match(body, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, payload\.Project_ID\)/);
+  assert.match(body, /isConfirmedSnapshotMutation_\(res, payload\.Idempotency_Key, requestedProjectId\)/);
+  assert.match(body, /APP_STATE\.selectedProjectId[\s\S]*requestedProjectId/);
   assert.match(body, /phase19PendingRequestKey_ = ''/);
+  assert.match(body, /phase19PendingRequestProjectId_ = ''/);
   const validator = extractFunction(html, 'isConfirmedSnapshotMutation_');
   assert.match(validator, /mutation\.snapshotId/);
   assert.match(validator, /mutation\.requestKey/);
