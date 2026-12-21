@@ -7571,6 +7571,29 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedScheduleRiskResponse_(res, requestedProjectId, activeProjectId, requestedLookaheadDays, activeLookaheadDays) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finite = value => typeof value === 'number' && Number.isFinite(value);
+      return requestedId === activeId && requestedLookaheadDays === activeLookaheadDays &&
+        !!res && res.success === true &&
+        String(res.activeProjectId || '').trim() === requestedId &&
+        res.lookaheadDays === requestedLookaheadDays &&
+        Array.isArray(res.items) &&
+        res.items.every(item => item && typeof item.riskLevel === 'string' &&
+          typeof item.source === 'string' && typeof item.label === 'string' &&
+          typeof item.deadlineType === 'string' && typeof item.dateField === 'string' &&
+          typeof item.projectId === 'string' && typeof item.projectName === 'string' &&
+          typeof item.isFocus === 'boolean' && typeof item.recordId === 'string' &&
+          typeof item.title === 'string' && typeof item.dueDate === 'string' &&
+          finite(item.daysDelta) && typeof item.status === 'string' &&
+          typeof item.approvalStatus === 'string') &&
+        isRecord(res.counts) &&
+        ['total', 'overdue', 'dueSoon'].every(key => finite(res.counts[key])) &&
+        typeof res.digestText === 'string';
+    }
+
     function openScheduleRiskModal() {
       const modal = ensureScheduleRiskModal_();
       openAuxiliaryModal_(modal);
@@ -7578,17 +7601,27 @@ ${!displayedAlertCount
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Checking WBS, milestones, deliverables, and permits...</div>`;
 
       const st = APP_STATE.scheduleRiskState;
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedLookaheadDays = st.lookaheadDays;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId || st.lookaheadDays !== requestedLookaheadDays) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project or lookahead window changed while schedule risks were loading. Reopen the panel to refresh the current scope.</div>';
+            return;
+          }
+          if (!isConfirmedScheduleRiskResponse_(res, requestedProjectId, activeProjectId, requestedLookaheadDays, st.lookaheadDays)) {
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return a complete schedule-risk response for the selected Project and lookahead window. Reopen the panel or inspect access before retrying.</div>';
+            return;
+          }
           st.data = res;
           renderScheduleRiskContent_();
         })
         .withFailureHandler(err => {
           body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load schedule risk scan: ${escapeHtmlSafe_(err.message)}</div>`;
         })
-        .apiGetScheduleRiskData(APP_STATE.selectedProjectId || '', {
-          lookaheadDays: st.lookaheadDays
+        .apiGetScheduleRiskData(requestedProjectId, {
+          lookaheadDays: requestedLookaheadDays
         });
     }
 
