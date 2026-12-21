@@ -3586,12 +3586,67 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         : '<span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-400">No</span>';
     }
 
+    function isConfirmedPortfolioResponse_(res) {
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isArray = Array.isArray;
+      const isNonNegativeInteger = value => Number.isInteger(value) && value >= 0;
+      const isFiniteOrNull = value => value === null || (typeof value === 'number' && Number.isFinite(value));
+      if (!res || res.success !== true || !isArray(res.projects) ||
+          !isRecord(res.filterOptions) || !isRecord(res.kpis) ||
+          !isArray(res.filterOptions.managers) || !isArray(res.filterOptions.clients) ||
+          !res.filterOptions.managers.every(value => typeof value === 'string') ||
+          !res.filterOptions.clients.every(value => typeof value === 'string')) return false;
+      const ids = new Set();
+      let unavailable = 0;
+      for (const project of res.projects) {
+        if (!isRecord(project) || typeof project.Project_ID !== 'string' ||
+            !project.Project_ID.trim() || ids.has(project.Project_ID.trim()) ||
+            typeof project.Project_Name !== 'string' ||
+            !['Client', 'Project_Manager', 'Project_Location', 'Project_Status', 'Project_Health', 'Priority']
+              .every(key => project[key] === undefined || project[key] === null || typeof project[key] === 'string') ||
+            !isFiniteOrNull(project.Effective_Overall_Planned_Progress) ||
+            !isFiniteOrNull(project.Effective_Overall_Actual_Progress) ||
+            !['VALID', 'DEGRADED', 'UNAVAILABLE'].includes(project.Progress_Data_Quality) ||
+            typeof project.Progress_Unavailable_Reason !== 'string' ||
+            typeof project.Rollup_Weight_Basis !== 'string') return false;
+        ids.add(project.Project_ID.trim());
+        if (project.Progress_Data_Quality === 'UNAVAILABLE') unavailable++;
+      }
+      const k = res.kpis;
+      const countKeys = ['totalProjects', 'activeProjects', 'completedProjects', 'onHoldProjects',
+        'delayedProjects', 'projectsAhead', 'projectsBehind', 'progressUnavailableProjects',
+        'delayedMilestones', 'criticalRisks', 'openIssues', 'pendingDeliverables'];
+      if (!countKeys.every(key => isNonNegativeInteger(k[key])) ||
+          k.totalProjects !== res.projects.length ||
+          k.progressUnavailableProjects !== unavailable ||
+          !isFiniteOrNull(k.avgPortfolioProgress) ||
+          (k.avgPortfolioProgress !== null && (k.avgPortfolioProgress < 0 || k.avgPortfolioProgress > 100))) return false;
+      return true;
+    }
+
+    function showPortfolioLoadError_(message) {
+      APP_STATE.allProjects = [];
+      APP_STATE.filteredProjects = [];
+      APP_STATE.kpis = null;
+      const tbody = document.getElementById('portfolio-table-body');
+      if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-rose-600">${escapeHtmlSafe_(message)}</td></tr>`;
+      const grid = document.getElementById('kpi-grid');
+      if (grid) grid.textContent = 'Portfolio metrics are unavailable until a valid refresh.';
+      const statusSummary = document.getElementById('chart-status-summary');
+      if (statusSummary) statusSummary.textContent = 'Portfolio data unavailable.';
+      const progressSummary = document.getElementById('chart-progress-summary');
+      if (progressSummary) progressSummary.textContent = 'Portfolio data unavailable.';
+    }
+
     function refreshAll() {
       const includeArchived = canManageProject_() && document.getElementById('include-archived-chk') ? document.getElementById('include-archived-chk').checked : false;
+      const requestSequence = Number(APP_STATE.portfolioRequestSequence || 0) + 1;
+      APP_STATE.portfolioRequestSequence = requestSequence;
       PMS_SERVER_RUN
         .withSuccessHandler(pRes => {
-          if (!pRes.success) {
-            alert('Error loading portfolio: ' + (pRes.error || 'Unknown error'));
+          if (APP_STATE.portfolioRequestSequence !== requestSequence) return;
+          if (!isConfirmedPortfolioResponse_(pRes)) {
+            showPortfolioLoadError_('Portfolio response is incomplete or malformed. Refresh before relying on these figures.');
             return;
           }
           if (pRes.context) {
@@ -3604,7 +3659,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             const badge = document.getElementById('user-badge');
             if (badge) badge.innerHTML = `<div class="font-semibold">${escapeHtmlSafe_(pRes.context.user.fullName)}</div><div class="text-[11px] text-indigo-300">${escapeHtmlSafe_(pRes.context.role)}</div>`;
           }
-          APP_STATE.allProjects = pRes.projects || [];
+          APP_STATE.allProjects = pRes.projects;
           APP_STATE.filteredProjects = APP_STATE.allProjects.slice();
           populateUserProjectOptions_();
           APP_STATE.kpis = pRes.kpis;
@@ -3619,13 +3674,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           const mgrSel = document.getElementById('filter-manager');
           const curMgr = mgrSel.value;
           mgrSel.innerHTML = '<option value="ALL">All Project Managers</option>' +
-            (pRes.filterOptions.managers || []).map(m => `<option value="${escapeHtmlSafe_(m)}">${escapeHtmlSafe_(m)}</option>`).join('');
+            pRes.filterOptions.managers.map(m => `<option value="${escapeHtmlSafe_(m)}">${escapeHtmlSafe_(m)}</option>`).join('');
           mgrSel.value = curMgr || 'ALL';
 
           const cliSel = document.getElementById('filter-client');
           const curCli = cliSel.value;
           cliSel.innerHTML = '<option value="ALL">All Clients</option>' +
-            (pRes.filterOptions.clients || []).map(c => `<option value="${escapeHtmlSafe_(c)}">${escapeHtmlSafe_(c)}</option>`).join('');
+            pRes.filterOptions.clients.map(c => `<option value="${escapeHtmlSafe_(c)}">${escapeHtmlSafe_(c)}</option>`).join('');
           cliSel.value = curCli || 'ALL';
 
           renderKPIs(pRes.kpis);
@@ -3637,7 +3692,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           // Do not reload the active module from the portfolio refresh.
           // Module data is fetched only by selectProjectTab() when the user opens it.
         })
-        .withFailureHandler(err => alert('Error: ' + err.message))
+        .withFailureHandler(err => {
+          if (APP_STATE.portfolioRequestSequence !== requestSequence) return;
+          showPortfolioLoadError_('Error loading Portfolio: ' + escapeHtmlSafe_(err && err.message ? err.message : err));
+        })
         .apiGetPortfolioData({ includeArchived: includeArchived });
     }
 
