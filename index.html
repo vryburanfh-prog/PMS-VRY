@@ -6555,24 +6555,84 @@ button, input, select, textarea { min-height: 2.25rem; }
       return modal;
     }
 
+    function isConfirmedExecutiveDashboardResponse_(res, requestedProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const isArray = Array.isArray;
+      const isFiniteOrNull = value => value === null || (typeof value === 'number' && Number.isFinite(value));
+      const isNonNegativeNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+      if (!res || res.success !== true || !isArray(res.projectRows) ||
+          !isArray(res.overallocatedPeople) || !isArray(res.auditLogs) ||
+          typeof res.reportText !== 'string' || !isRecord(res.moduleVisibility) ||
+          !isRecord(res.summary)) return false;
+      const projectIds = new Set();
+      for (const row of res.projectRows) {
+        if (!isRecord(row) || typeof row.Project_ID !== 'string' || !row.Project_ID.trim() ||
+            projectIds.has(row.Project_ID.trim()) ||
+            typeof row.Project_Name !== 'string' || typeof row.Status !== 'string' ||
+            !['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Variance_Amount', 'Burn_Pct',
+              'Procurement_Count', 'Latest_Progress', 'Planned_Progress'].every(key => isFiniteOrNull(row[key])) ||
+            typeof row.Committed_Available !== 'boolean' ||
+            typeof row.Committed_Unavailable_Reason !== 'string' ||
+            !isNonNegativeNumber(row.Progress_Logs_Count) ||
+            !isNonNegativeNumber(row.Weekly_Reports_Count) ||
+            !isNonNegativeNumber(row.Overallocated_Resources) ||
+            typeof row.Progress_Data_Quality !== 'string' ||
+            typeof row.Progress_Unavailable_Reason !== 'string' ||
+            typeof row.Rollup_Weight_Basis !== 'string') return false;
+        projectIds.add(row.Project_ID.trim());
+      }
+      for (const person of res.overallocatedPeople) {
+        if (!isRecord(person) || typeof person.employeeName !== 'string' ||
+            !isNonNegativeNumber(person.totalPct) || !isArray(person.projects) ||
+            !person.projects.every(id => typeof id === 'string' && !!id.trim())) return false;
+      }
+      if (!res.auditLogs.every(isRecord)) return false;
+      const summary = res.summary;
+      if (!isNonNegativeNumber(summary.visibleProjectsCount) ||
+          summary.visibleProjectsCount !== res.projectRows.length ||
+          !isNonNegativeNumber(summary.overallocatedCount) ||
+          summary.overallocatedCount !== res.overallocatedPeople.length ||
+          !isNonNegativeNumber(summary.auditEventsCount) ||
+          summary.auditEventsCount !== res.auditLogs.length ||
+          !['portfolioBudget', 'portfolioCommitted', 'portfolioActual', 'portfolioVariance']
+            .every(key => isFiniteOrNull(summary[key])) ||
+          typeof summary.committedAvailable !== 'boolean' ||
+          typeof summary.committedUnavailableReason !== 'string') return false;
+      if (!['workload', 'progress', 'weeklyReports', 'financials', 'committed', 'procurement']
+        .every(key => typeof res.moduleVisibility[key] === 'boolean')) return false;
+      const expectedActiveId = requestedId || (res.projectRows.length ? res.projectRows[0].Project_ID.trim() : '');
+      return typeof res.activeProjectId === 'string' &&
+        res.activeProjectId.trim() === expectedActiveId;
+    }
+
     function openExecutiveDashboardModal(tabName) {
       if (tabName) APP_STATE.execDashState.activeTab = tabName;
       const modal = ensureExecutiveDashboardModal_();
       openAuxiliaryModal_(modal);
 
       const body = document.getElementById('exec-dashboard-body');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      APP_STATE.execDashState.data = null;
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading executive portfolio metrics &amp; audit trail...</div>`;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+          if (!isConfirmedExecutiveDashboardResponse_(res, requestedProjectId)) {
+            APP_STATE.execDashState.data = null;
+            body.textContent = 'Executive Dashboard response is incomplete or does not match the requested Project scope. Refresh before relying on these figures.';
+            return;
+          }
           APP_STATE.execDashState.data = res;
           renderExecutiveDashboardContent_();
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load executive dashboard: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) return;
+          APP_STATE.execDashState.data = null;
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to load executive dashboard: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetExecutiveDashboardData(APP_STATE.selectedProjectId || '');
+        .apiGetExecutiveDashboardData(requestedProjectId);
     }
 
     function closeExecutiveDashboardModal() {
