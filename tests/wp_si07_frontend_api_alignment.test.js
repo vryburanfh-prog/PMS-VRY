@@ -926,3 +926,35 @@ test('F64: Schedule Risk requires a complete response for the active Project and
   assert.equal(validate(Object.assign({}, valid, { digestText: null }), 'P1', 'P1', 14, 14), false);
   assert.equal(validate(null, 'P1', 'P1', 14, 14), false);
 });
+
+test('F65: Project Overview requires a complete response for the active Project and ignores stale scope', () => {
+  const validate = loadFunction(html, 'isConfirmedProjectOverviewResponse_');
+  const valid = {
+    success: true,
+    project: { Project_ID: 'P1' },
+    mainWbs: [], subWbs: [], activities: [],
+    orphanTaskCount: 0, orphanTaskIds: [], orphanTasks: [],
+    deliverables: { total: 0, pending: 0, statuses: {} },
+    milestoneSummary: { total: 0, achieved: 0, delayed: 0, ongoing: 0 },
+    risks: { total: 0, pending: 0, statuses: {} },
+    issues: { total: 0, pending: 0, statuses: {} },
+    deliverableRecords: [], riskRecords: [], issueRecords: [],
+    currentReportingWeek: '2026-W52', weeklyNarratives: []
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(valid, 'P1', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    project: { Project_ID: 'P2' }
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { activities: {} }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    milestoneSummary: { total: 0, achieved: 0, delayed: 0, ongoing: '0' }
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    deliverables: { total: 0, pending: 0, statuses: [] }
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { orphanTaskCount: -1 }), 'P1', 'P1'), false);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+  assert.equal(validate(valid, '', ''), false);
+});
