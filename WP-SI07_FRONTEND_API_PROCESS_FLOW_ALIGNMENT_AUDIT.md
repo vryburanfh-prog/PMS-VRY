@@ -2328,3 +2328,17 @@ Regression coverage verifies both save handlers against Project switching and sa
 **Exact-head CI:** API Dispatcher **168/168**, 0 failed/skipped — run `50727030755`; Progress Log Lifecycle push **22/22** — run `50727030763`; Progress Log Lifecycle PR **22/22** — run `50727035565`; Project Controls Registry Recovery PR **9/9** — run `50727035544`; Weekly Report Mutation Recovery PR **11/11** — run `50727035588`; Weekly Report Contract PR **21/21** — run `50727035541`. All **6/6** associated workflows succeeded.
 
 F92 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle, exact schema-v7 crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F93 — WBS permanent-delete callback Project isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The WBS permanent-delete handler submitted the mutable selected Project ID and validated the delayed response against the then-current selection. A successful or uncertain response arriving after a Project switch could therefore be evaluated in the wrong workspace. The handler now captures and validates a nonblank initiating Project ID, sends that captured ID unchanged, and validates returned record ID, record type and Project identity against the original request. It reloads the hierarchy only while the initiating Project remains selected. A confirmed stale deletion is reported against the original Project without refreshing the new Project; an unconfirmed or transport-failure outcome preserves the changed workspace and instructs inspection of the original WBS hierarchy and `Audit_Logs` before retrying. Missing Project selection is rejected before prompting or dispatch. Backend authorization, child/dependency guards, persistence, rollback and audit semantics are unchanged.
+
+Regression coverage verifies exact request Project, delayed confirmed deletion after switching Projects, uncertain transport failure after switching, and no dispatch when no Project is selected. The first CI attempt exposed a stale F09 source assertion expecting the old negative comparison form for Project Controls Registry identity. That assertion was corrected to the existing positive identity match; no product-code rollback was needed.
+
+**Source commit:** `3a64b56f9d8f4265be72103f3d9617d92199552c`.  
+**Exact tested source/test head:** `313ede51325a83140cf7b970818a55b3b7461e67`.  
+**Exact-head CI:** API Dispatcher **171/171**, 0 failed/skipped — run `50727434843`; Progress Log Lifecycle push **22/22** — run `50727434819`. Both associated workflows succeeded.
+
+F93 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle, exact schema-v7 crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
