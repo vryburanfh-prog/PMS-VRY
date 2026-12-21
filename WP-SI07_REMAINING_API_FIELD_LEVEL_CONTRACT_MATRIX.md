@@ -1193,3 +1193,20 @@ Exact source/test head `62f932724c8442e2ba298187208ce63fa4affb9f` (UI source com
 - Associated Progress Log Lifecycle PR workflow: **22/22 passed** (50709337513).
 
 All six exact-head workflows succeeded. F59 is CLOSED at source level only; no live Apps Script/browser/Sheets/identity validation is implied.
+## 64. B51 — Remove unreachable legacy User Admin renderer and preserve status-confirmation messaging — CLOSED
+
+A complete callsite scan showed the older `renderAdminUsersSection` → `renderUsersTable` → `handleToggleUserActive` → `refreshUsersList` branch had no entry point from the active application. Its only references were internal to that obsolete block. The active UI initializes the current `renderAdminUsersTable` path and uses `handleToggleUserStatus` / `reloadAdminUsersList_`. Removed the unreachable four-function block (4,589 characters) rather than maintaining a second, stale bootstrap-response consumer and status mutation path.
+
+Updated the F26 regression to target the active status handler. A first CI attempt exposed F17 still asserting the deleted legacy refresh function; the test was corrected to verify the active `handleToggleUserStatus` / `reloadAdminUsersList_` path. The active status success callback now passes `mutationConfirmed: true` to the refresh helper. If the subsequent list refresh fails, the UI explicitly states that the status mutation was confirmed while the list is stale; uncertain mutation paths call the refresh helper without that flag and do not claim success.
+
+No backend, permissions, API payload, schema, or user record changed. This removes dead code and improves truthful mutation/refresh messaging.
+
+Exact source/test head `b5e82c72a053c0200d90e6e10b59035c48095c1b` (UI source commit `7f35ffeadb8c6b6b319bb5a848daea7a3567447e`). Exact-head CI:
+- API Dispatcher Contract: **101/101 passed** (run 50709735839).
+- Progress Log Lifecycle push: **22/22 passed** (run 50709735825).
+- Progress Log Lifecycle PR: **22/22 passed** (run 50709738466).
+- Weekly Report Contract: **21/21 passed** (run 50709738427).
+- Weekly Report Mutation Recovery: **11/11 passed** (run 50709738420).
+- Project Controls Registry Mutation Recovery: **9/9 passed** (run 50709738367).
+
+All six exact-head workflows succeeded. B51 is CLOSED at source level only.
