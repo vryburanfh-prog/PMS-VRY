@@ -3181,3 +3181,8 @@ PMO Digest Dispatch Ledger reads now include the active Project context and are 
 ## WP-SI07-F82 completion — 2026-12-21
 
 Digest Trigger configuration saves now validate the returned config and trigger status against the submitted payload and selected Project. Mismatched/uncertain outcomes no longer render as confirmed saves; the user is directed to reload and reconcile trigger status before retrying. Exact tested head `8c37e8736a3e60fa0b1d589d33dbeef337d1bbb1`: API Dispatcher 145/145, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining mutation outcome contracts and final source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F83 completion — 2026-12-21
+
+Manual digest dispatch responses are now bound to the exact browser request key and Project/portfolio scope. The UI validates the dispatch ID, recipient count, duplicate marker and status/reconciliation semantics before clearing the session key; PENDING/UNKNOWN outcomes keep the key locked. Existing idempotency/ledger behavior is unchanged. Exact tested head `2717098fcfafb752aa5068aa3f3c7696c811b320`: API Dispatcher 148/148, 0 failures/skips; all seven associated push/PR/source-integrity workflows succeeded. Continue remaining mutation response contracts and final WP-SI07 exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
