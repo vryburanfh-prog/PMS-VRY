@@ -2342,3 +2342,24 @@ Regression coverage verifies exact request Project, delayed confirmed deletion a
 **Exact-head CI:** API Dispatcher **171/171**, 0 failed/skipped — run `50727434843`; Progress Log Lifecycle push **22/22** — run `50727434819`. Both associated workflows succeeded.
 
 F93 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation lifecycle, exact schema-v7 crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
+
+## SI07-F94 — Progress Log save/review workspace isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Progress Log save and review handlers previously used the mutable selected Project ID when dispatching and/or validating delayed responses. A user changing Project or switching between Logs and Weekly Reports while a request was pending could receive a response in the wrong workspace. Both handlers now capture a nonblank initiating Project ID and the active Progress/Weekly subtab before dispatch, send the captured Project ID, validate returned log identity/scope against it, and gate module reopening/refresh on the original Project + subtab still being active. Confirmed stale outcomes are reported against the original Project without touching the current workspace. Unconfirmed and transport-failure outcomes preserve a changed workspace and direct inspection of Progress_Logs, schedule progress and Audit_Logs before retrying. Existing approval/cancellation semantics and backend approval/application/rollback behavior remain unchanged.
+
+Regression coverage verifies exact captured Project request, delayed save after Project switch, delayed review after same-Project subtab switch, and uncertain review failure after Project switch. Existing cancellation behavior remains covered.
+
+## SI07-F95 — Weekly Report save/delete/void workspace isolation — CLOSED (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+Weekly Report save, Draft deletion and submitted-report void handlers now capture a nonblank initiating Project ID and active Weekly Reports subtab before dispatch. Save response confirmation and typed DELETED/VOIDED response checks compare against the captured Project and record identity/status. Module reopening occurs only if the initiating Project + subtab remains active. Confirmed stale outcomes are reported against the original Project without refreshing the current view; unconfirmed or transport-failure outcomes identify the original Weekly_Reports and Audit_Logs records to inspect before retrying and preserve a changed workspace. Void reason requirement, historical retention, backend permission, persistence and audit semantics are unchanged. No schema change.
+
+Regression coverage verifies delayed save after subtab switch, Draft delete and submitted-report void after Project switch, and uncertain Draft-delete failure after Project switch.
+
+**Exact tested source/test head:** `54e32adea9ef2124d60a70c4294a7bf3c2514d22`.  
+**Exact-head CI:** API Dispatcher **177/177**, 0 failed/skipped — run `50728500651`; Progress Log Lifecycle **22/22**, 0 failed/skipped — run `50728500689`. Both associated workflows succeeded.
+
+F94–F95 are closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining mutation workflows, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No merge, deployment, paid service, new branch or live data operation.
