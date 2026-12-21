@@ -139,10 +139,10 @@ test('F25: restore UI fails closed unless operation, backup, arrays and counts r
   assert.match(restore, /Number\(result\.restoredTabCount\)===Number\(preflight\.importedTabCount\)/);
   assert.match(restore, /Number\(result\.headerCount\)===Number\(preflight\.expectedHeaderCount\)/);
 });
-test('F26: legacy user-status handler verifies exact user identity and requested state', () => {
-  const toggle = extractFunction(html, 'handleToggleUserActive');
-  assert.match(toggle, /isConfirmedUserStatusResponse_\(res, userId, isActive\)/);
-  assert.match(toggle, /refreshUsersList\(\)/);
+test('F26: active User Admin status handler verifies exact user identity and requested state', () => {
+  const toggle = extractFunction(html, 'handleToggleUserStatus');
+  assert.match(toggle, /isConfirmedUserStatusResponse_\(res, userId, setActive\)/);
+  assert.match(toggle, /reloadAdminUsersList_\(\)/);
 });
 
 test('F29: cross-module Activity filter value matches API rows and renders Activity records', () => {
