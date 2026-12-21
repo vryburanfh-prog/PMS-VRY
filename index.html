@@ -9278,11 +9278,22 @@ ${!displayedAlertCount
             btn.disabled = false;
             btn.textContent = 'Save Schedule & Trigger';
           }
+          const failureText = String(err && err.message ? err.message : err || 'Unknown error');
+          const auditFailureAfterSave = failureText.indexOf('CONFIG_SAVED_AUDIT_FAILED') !== -1;
           if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
-            alert('The Project context changed while the digest trigger save was in progress. Inspect schedule settings and trigger status before retrying.');
+            alert((auditFailureAfterSave
+              ? 'The digest trigger configuration was saved, but its audit record failed.'
+              : 'The digest trigger save outcome may be unknown.') +
+              ' The Project context changed while the request was in progress. Inspect schedule settings and trigger status in Project ' +
+              requestedProjectId + ' before retrying. The current Project view was not refreshed. ' + failureText);
             return;
           }
-          alert('Failed to save schedule: ' + (err && err.message ? err.message : err));
+          alert((auditFailureAfterSave
+            ? 'The digest trigger configuration was saved, but its audit record failed.'
+            : 'The digest trigger save outcome may be unknown.') +
+            ' Reloading the authoritative schedule and trigger status now. Do not retry until the saved configuration and audit history have been reconciled. ' +
+            failureText);
+          openDigestScheduleModal();
         })
         .apiSaveDigestTriggerConfig(payload, requestedProjectId);
     }
