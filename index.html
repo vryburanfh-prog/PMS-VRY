@@ -5139,6 +5139,12 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function submitDailyLogForm(e) {
       e.preventDefault();
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim();
+      if (!requestedProjectId) { alert('Select a Project before saving a Progress Log.'); return; }
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim() === requestedSubtab;
       const payload = {
         Log_ID: document.getElementById('p8-log-id').value,
         Log_Date: document.getElementById('p8-log-date').value,
@@ -5156,65 +5162,82 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Saving...';
-
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.textContent = 'Save Progress Log';
-          if (!isConfirmedMutationResponse_(res, 'log', 'Log_ID', payload.Log_ID, APP_STATE.selectedProjectId)) { alert((res && res.error) || 'The server did not confirm the saved Progress Log. The log list is refreshing; inspect the record before retrying.'); openProgressAndWeeklyReportsModule('logs'); refreshAll(); return; }
-          openProgressAndWeeklyReportsModule('logs');
-          refreshAll();
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.textContent = 'Save Progress Log';
-          alert('Error saving progress log: ' + err.message);
-        })
-        .apiSaveProgressLog(APP_STATE.selectedProjectId, payload);
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = 'Save Progress Log';
+        const confirmed = isConfirmedMutationResponse_(res, 'log', 'Log_ID', payload.Log_ID, requestedProjectId);
+        if (!isCurrentContext()) {
+          alert(confirmed
+            ? 'The Progress Log was saved in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen Progress Logs in the original Project to verify the save.'
+            : 'The Progress Log save outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Progress_Logs and Audit_Logs in the original Project before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not confirm the saved Progress Log. The log list is refreshing; inspect the record before retrying.');
+          openProgressAndWeeklyReportsModule('logs'); refreshAll(); return;
+        }
+        openProgressAndWeeklyReportsModule('logs'); refreshAll();
+      }).withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = 'Save Progress Log';
+        const changed = !isCurrentContext();
+        alert('Progress Log save request failed. The write outcome may be unknown; inspect Progress_Logs and Audit_Logs in Project ' + requestedProjectId + ' before retrying. ' +
+          (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+        if (!changed) { openProgressAndWeeklyReportsModule('logs'); refreshAll(); }
+      }).apiSaveProgressLog(requestedProjectId, payload);
     }
 
     function reviewDailyLog(logId, decision) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim();
+      if (!requestedProjectId) { alert('Select a Project before reviewing a Progress Log.'); return; }
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim() === requestedSubtab;
       const log = (APP_STATE.phase8State.logs || []).find(item => String(item.Log_ID) === String(logId)) || {};
       const targetLabel = log.Activity_ID ? 'the selected Task' : (log.Sub_WBS_ID ? 'the leaf Activity' : 'the direct Module Task');
       const applyToSchedule = decision === 'Approved'
         ? confirm('Approve ' + logId + ' and apply its progress snapshot to ' + targetLabel + '?')
         : confirm('Reject ' + logId + '?');
-      // Cancel is a true gate for both review decisions. It must never be
-      // interpreted as approval without applying the Progress Log snapshot.
       if (!applyToSchedule) return;
-
       const refreshAfterUncertainReview = message => {
-        // Approval can persist before schedule application fails. Refresh the
-        // source-of-truth list before asking the reviewer to inspect/retry.
-        openProgressAndWeeklyReportsModule('logs');
+        if (isCurrentContext()) openProgressAndWeeklyReportsModule('logs');
         alert(message);
       };
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => {
-          if (!res || res.success !== true || !res.log || String(res.log.Log_ID || '') !== String(logId) ||
-              String(res.log.Project_ID || '') !== String(APP_STATE.selectedProjectId || '')) {
-            refreshAfterUncertainReview((res && res.error) || 'The server did not confirm the review result. The log list is refreshing; inspect its Approval Status and audit history before retrying.');
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const confirmed = !!res && res.success === true && res.log &&
+          String(res.log.Log_ID || '') === String(logId) &&
+          String(res.log.Project_ID || '') === requestedProjectId;
+        if (!isCurrentContext()) {
+          alert(confirmed
+            ? 'Progress Log ' + logId + ' review was confirmed in Project ' + requestedProjectId + ', but the workspace changed before the response returned. The current view was not refreshed. Reopen Progress Logs in the original Project to inspect approval and schedule application.'
+            : 'Progress Log ' + logId + ' review outcome for Project ' + requestedProjectId + ' could not be confirmed after the workspace changed. Inspect Progress_Logs, schedule progress and Audit_Logs in the original Project before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          refreshAfterUncertainReview((res && res.error) || 'The server did not confirm the review result. The log list is refreshing; inspect its Approval Status and audit history before retrying.');
+          return;
+        }
+        if (decision === 'Approved') {
+          if (!res.application || typeof res.application !== 'object') {
+            refreshAfterUncertainReview('Progress Log approval was confirmed, but the schedule-application result is missing. Inspect the execution target and Audit_Logs before retrying.');
             return;
           }
-          if (decision === 'Approved') {
-            if (!res.application || typeof res.application !== 'object') {
-              refreshAfterUncertainReview('Progress Log approval was confirmed, but the schedule-application result is missing. Inspect the execution target and Audit_Logs before retrying.');
-              return;
-            }
-            if (res.application.applied !== true) {
-              const reason = String(res.application.reason || 'No application reason was returned.');
-              const target = [res.application.targetType, res.application.targetId].filter(Boolean).join(' / ');
-              openProgressAndWeeklyReportsModule('logs');
-              refreshAll();
-              alert('Progress Log approved, but schedule progress was NOT applied. Reason: '+reason+(target?'. Target: '+target:'')+'. The log remains approved evidence; inspect the target and Audit_Logs before taking further action.');
-              return;
-            }
+          if (res.application.applied !== true) {
+            const reason = String(res.application.reason || 'No application reason was returned.');
+            const target = [res.application.targetType, res.application.targetId].filter(Boolean).join(' / ');
+            openProgressAndWeeklyReportsModule('logs'); refreshAll();
+            alert('Progress Log approved, but schedule progress was NOT applied. Reason: '+reason+(target?'. Target: '+target:'')+'. The log remains approved evidence; inspect the target and Audit_Logs before taking further action.');
+            return;
           }
-          openProgressAndWeeklyReportsModule('logs');
-          refreshAll();
-        })
-        .withFailureHandler(err => refreshAfterUncertainReview('Review/application returned an error: ' + (err && err.message || err) + '. The log list is refreshing because approval may already have persisted. Inspect Approval Status and Audit_Logs before retrying.'))
-        .apiReviewProgressLog(APP_STATE.selectedProjectId, logId, decision, decision === 'Approved');
+        }
+        openProgressAndWeeklyReportsModule('logs'); refreshAll();
+      }).withFailureHandler(err => {
+        const changed = !isCurrentContext();
+        refreshAfterUncertainReview('Review/application request failed for Project ' + requestedProjectId + '. The outcome may be unknown; inspect Progress_Logs, schedule progress and Audit_Logs before retrying. ' +
+          (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
+        if (!changed) refreshAll();
+      }).apiReviewProgressLog(requestedProjectId, logId, decision, decision === 'Approved');
     }
 
     function renderWeeklyReportsSection() {
