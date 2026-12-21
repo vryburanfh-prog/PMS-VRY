@@ -6170,6 +6170,16 @@ button, input, select, textarea { min-height: 2.25rem; }
       return mapKey && lookup[mapKey] ? lookup[mapKey].get(id) || '' : '';
     }
 
+    function isConfirmedProjectReferenceNamesResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      return !!requestedId && requestedId === activeId &&
+        !!res && res.success === true &&
+        String(res.projectId || '').trim() === requestedId &&
+        ['project', 'mainWbs', 'subWbs', 'activities', 'employees'].every(key => isMap(res[key]));
+    }
+
     function openRecordDetailsModal(title, record) {
       let modal = document.getElementById('record-details-modal');
       if (!modal) {
@@ -6272,12 +6282,22 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (pid && APP_STATE.referenceNameDirectoryProject !== pid && !APP_STATE.referenceNameDirectoryLoading) {
         APP_STATE.referenceNameDirectoryLoading = true;
         PMS_SERVER_RUN.withSuccessHandler(directory => {
-          APP_STATE.referenceNameDirectory = directory || {};
-          APP_STATE.referenceNameDirectoryProject = pid;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
           APP_STATE.referenceNameDirectoryLoading = false;
+          if (activeProjectId !== pid) return;
+          if (!isConfirmedProjectReferenceNamesResponse_(directory, pid, activeProjectId)) {
+            APP_STATE.referenceNameDirectory = {};
+            APP_STATE.referenceNameDirectoryProject = '';
+            console.warn('Unable to load reference names: incomplete or mismatched Project response.');
+            return;
+          }
+          APP_STATE.referenceNameDirectory = directory;
+          APP_STATE.referenceNameDirectoryProject = pid;
           if (!modal.classList.contains('hidden')) openRecordDetailsModal(title, record);
         }).withFailureHandler(err => {
-          APP_STATE.referenceNameDirectoryLoading = false;
+          if (String(APP_STATE.selectedProjectId || '').trim() === pid) {
+            APP_STATE.referenceNameDirectoryLoading = false;
+          }
           console.warn('Unable to load reference names for details modal:', err);
         }).apiGetProjectReferenceNames(pid);
       }
