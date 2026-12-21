@@ -3593,3 +3593,14 @@ The dynamic/compatibility adapter crosswalk is reconciled at source/mock level; 
 - The legacy additive security migration appends missing headers without reordering existing columns. It is not a schema-v7 normalizer; the schema validator and full-restore preflight detect ordered-header drift rather than silently rearranging data. No automatic reorder or migration was introduced.
 
 **Disposition:** semantic schema/header adapter gate CLOSED at source/mock level with the above boundaries recorded. Schema v7 remains frozen at 30 tabs / 462 ordered headers. This does not certify live workbook conformance; final live Sheets validation remains with the user. Remaining WP-SI07 work is limited to uncovered mutation lifecycle paths and conditional failure/uncertain-outcome paths; do not reopen the completed API inventory or adapter crosswalk without new evidence.
+
+
+## WP-SI07-F108 — Digest Trigger save uncertain-outcome reconciliation — CLOSED (2026-12-21)
+
+Source review confirmed a specific partial-success path: apiSaveDigestTriggerConfig_ can persist the new trigger configuration, then throw CONFIG_SAVED_AUDIT_FAILED if the audit write fails. The prior UI failure callback presented this as a generic save failure and did not reload the authoritative trigger status, creating an unsafe retry ambiguity.
+
+The frontend failure callback now distinguishes the explicit CONFIG_SAVED_AUDIT_FAILED marker from other transport/server failures. For the same active Project it clearly states that configuration was saved but audit failed (or that the outcome may be unknown), prohibits retry pending reconciliation, and reopens Digest Schedule so apiGetDigestTriggerStatus reloads the authoritative configuration/trigger state. If the user changed Projects, it reports the original Project and does not reopen or refresh the new workspace. Backend trigger creation, property persistence, old-trigger cleanup and audit semantics are unchanged; no schema/API/permission change.
+
+Regression coverage: same-Project audit-failure reload and no-retry warning; stale Project failure does not hijack the current workspace. Exact tested source/test head: 8c3ac422f8b08af481370ba975979187854bb250 (source commit a77dab207a9774a52bc7f27fb34b821b28a2dc7c). Exact-head CI: **6/6 workflows succeeded**, zero failures/skips — API Dispatcher **203/203** (push run 50736972565); Progress Log Lifecycle **22/22** (push 50736972586 and PR run 50736981241); Weekly Report Contract **21/21** (PR run 50736981268); Weekly Report Mutation Recovery **11/11** (PR run 50736981201); Project Controls Registry Mutation Recovery **9/9** (PR run 50736981294).
+
+F108 is CLOSED at source/mock level only. Live Apps Script trigger operations, actual audit persistence, time-driven execution, email delivery and browser acceptance remain deferred to the user's final operational validation. WP-SI07 remains ACTIVE pending the remaining bounded mutation/conditional-failure exit review.
