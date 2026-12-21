@@ -1202,3 +1202,62 @@ test('F68: stale Portfolio refresh cannot overwrite a newer request', () => {
   successHandler({ success: true });
   assert.deepEqual(appState.allProjects, [{ Project_ID: 'OLD' }]);
 });
+
+test('F69: Project Register response validates identity, progress state and archive-filter echo', () => {
+  const validate = loadFunction(html, 'isConfirmedProjectRegisterResponse_');
+  const valid = {
+    success: true,
+    includeArchived: false,
+    projects: [{
+      Project_ID: 'P1', Project_Name: 'Project One', Client: 'Client One',
+      Project_Manager: 'Manager One', Project_Location: 'Site One',
+      Project_Status: 'Active', Project_Health: 'Healthy', Priority: 'High',
+      Effective_Overall_Planned_Progress: null, Effective_Overall_Actual_Progress: null,
+      Progress_Data_Quality: 'PERMISSION_DENIED', Progress_Unavailable_Reason: 'Permission Denied',
+      Progress_Method: 'MANUAL', Rollup_Weight_Basis: 'MANUAL'
+    }]
+  };
+  assert.equal(validate(valid, false), true);
+  assert.equal(validate(valid, true), false);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), false), false);
+  assert.equal(validate(Object.assign({}, valid, { projects: {} }), false), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [valid.projects[0], valid.projects[0]]
+  }), false), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [Object.assign({}, valid.projects[0], { Effective_Overall_Actual_Progress: '0' })]
+  }), false), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    projects: [Object.assign({}, valid.projects[0], { Progress_Data_Quality: 'UNKNOWN' })]
+  }), false), false);
+  assert.equal(validate(null, false), false);
+});
+
+test('F69: Project Register reloads when archive filter changes during an in-flight request', () => {
+  let successHandler = null;
+  const filters = [];
+  const checkbox = { checked: false };
+  const tbody = { innerHTML: '' };
+  const sandbox = {
+    projectRegisterRequestInFlight_: false,
+    document: {
+      getElementById: id => id === 'include-archived-chk' ? checkbox : (id === 'register-table-body' ? tbody : null)
+    },
+    isConfirmedProjectRegisterResponse_: loadFunction(html, 'isConfirmedProjectRegisterResponse_'),
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { successHandler = fn; return this; },
+      withFailureHandler() { return this; },
+      apiGetProjectRegisterData(options) { filters.push(options); return this; }
+    },
+    renderRegisterTable: () => { throw new Error('Old archive-filter response must not render'); },
+    escapeHtmlSafe_: value => String(value)
+  };
+  const load = loadFunction(html, 'loadProjectRegister_', sandbox);
+  load();
+  assert.equal(filters.length, 1);
+  checkbox.checked = true;
+  successHandler({ success: true, includeArchived: false, projects: [] });
+  assert.equal(filters.length, 2);
+  assert.equal(filters[1].includeArchived, true);
+  assert.equal(sandbox.projectRegisterRequestInFlight_, true);
+});
