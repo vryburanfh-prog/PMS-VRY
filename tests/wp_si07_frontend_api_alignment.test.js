@@ -1520,3 +1520,61 @@ test('F73: Client Deck loader ignores superseded requests and stale Project resp
   assert.match(history.innerHTML, /Project changed/);
   assert.match(extractFunction(html, 'openClientDeckModal'), /DECK_SCOPE_CACHE_ = null/);
 });
+
+test('F74: System Readiness response validates complete tab inventory and summary counts', () => {
+  const validate = loadFunction(html, 'isConfirmedSystemReadinessResponse_');
+  const valid = {
+    success: true, spreadsheetName: 'PMS Database', spreadsheetId: 'SHEET-1',
+    userEmail: 'admin@example.test', role: 'Administrator', isGlobalViewer: true,
+    assignedProjectsCount: 2, totalSheetsInWorkbook: 30, activeProjectTriggers: 1,
+    missingCriticalTabs: 1,
+    tabChecks: [
+      { key: 'Projects', tabName: 'Projects', label: 'Projects Register', critical: true, present: true },
+      { key: 'Activity', tabName: 'Activity', label: 'Activity', critical: true, present: false },
+      { key: 'PMO_Snapshots', tabName: 'PMO_Snapshots', label: 'Snapshot Archive', critical: false, present: false }
+    ]
+  };
+  assert.equal(validate(valid), true);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' })), false);
+  assert.equal(validate(Object.assign({}, valid, { missingCriticalTabs: 0 })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    tabChecks: [valid.tabChecks[0], valid.tabChecks[0]]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    tabChecks: [Object.assign({}, valid.tabChecks[0], { present: 'true' }), valid.tabChecks[1]]
+  })), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectTriggers: -1 })), false);
+  assert.equal(validate(Object.assign({}, valid, { tabChecks: [] })), false);
+  assert.equal(validate(null), false);
+});
+
+test('F74: System Readiness loader ignores superseded requests and Project-scope changes', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const body = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', cutoverReadinessRequestSequence: 0 };
+  const sandbox = {
+    APP_STATE: appState,
+    ensureCutoverReadinessModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    isConfirmedSystemReadinessResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetSystemReadinessStatus(pid) { requests.push(pid); return this; }
+    },
+    renderCutoverReadinessContent_: res => rendered.push(res)
+  };
+  const open = loadFunction(html, 'openCutoverReadinessModal', sandbox);
+  open();
+  open();
+  assert.deepEqual(requests, ['P1', 'P1']);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(body.innerHTML, /Project changed/);
+});
