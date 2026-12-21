@@ -46,6 +46,7 @@ test('F01: cancelling either Progress Log review confirmation makes no review AP
   const review = loadFunction(html, 'reviewDailyLog', {
     APP_STATE: { phase8State: { logs: [{ Log_ID: 'LOG-1', Activity_ID: 'TASK-1' }] } },
     confirm: () => false,
+    alert() {},
     PMS_SERVER_RUN: {
       withSuccessHandler() { throw new Error('Review RPC must not be configured after cancellation'); },
       withFailureHandler() { throw new Error('Review RPC must not be configured after cancellation'); }
@@ -129,7 +130,7 @@ test('F09: Project Controls and Team Workload deletes require typed identity-bou
   assert.match(workloadDelete, /entityType:\s*'Team_Workload'/);
   assert.match(workloadDelete, /recordId:\s*String\(assignmentId\)/);
   assert.match(workloadDelete, /projectId:\s*pid/);
-  assert.match(html, /res\.status !== 'DELETED'/);
+  assert.match(html, /res\.success === true[\s\S]{0,100}res\.status === 'DELETED'/);
   assert.match(html, /String\(res\.recordId \|\| ''\) === String\(recordId\)/);
   assert.match(html, /String\(res\.entityType \|\| ''\) === requestedRegistryKey/);
   assert.match(html, /String\(res\.recordId \|\| ''\) === String\(assignmentId\)/);
@@ -219,8 +220,8 @@ test('F05: Team Workload, Finance, Procurement and Weekly Report mutations verif
   assert.match(html, /res\.assignment\.Assigned_Project_ID \|\| ''\) !== String\(APP_STATE\.selectedProjectId/);
   assert.match(html, /res\.success === true[\s\S]{0,120}res\.status === 'DELETED'[\s\S]{0,180}String\(res\.entityType \|\| ''\) === 'Procurement'[\s\S]{0,180}res\.recordId[\s\S]{0,140}res\.projectId/);
   assert.match(html, /res\.success === true[\s\S]{0,120}res\.status === 'DELETED'[\s\S]{0,180}String\(res\.entityType \|\| ''\) === 'Financial_Monitoring'[\s\S]{0,180}res\.recordId[\s\S]{0,140}res\.projectId/);
-  assert.match(html, /res\.status !== 'DELETED'[\s\S]{0,220}res\.reportId[\s\S]{0,160}res\.projectId/);
-  assert.match(html, /res\.status !== 'VOIDED'[\s\S]{0,220}res\.reportId[\s\S]{0,160}res\.report\.Report_Status/);
+  assert.match(html, /res\.status === expectedStatus[\s\S]{0,180}res\.reportId[\s\S]{0,180}res\.projectId/);
+  assert.match(html, /expectedStatus !== 'VOIDED'[\s\S]{0,160}res\.report\.Report_Status/);
   assert.match(code, /status: 'DELETED', entityType: 'Procurement', recordId: String\(procurementId\), projectId: pid/);
   assert.match(code, /status: 'DELETED', entityType: 'Financial_Monitoring', recordId: String\(financialId\), projectId: pid/);
   assert.match(code, /status: 'DELETED', reportId: String\(reportId\), projectId: pid/);
