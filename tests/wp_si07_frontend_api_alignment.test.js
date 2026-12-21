@@ -3373,3 +3373,79 @@ test('F102: Project Register save callbacks preserve a changed workspace and uns
     'the stale callback branch must return without resetting or refreshing the current workspace');
   assert.match(staleBranch, /The current form and workspace were preserved/);
 });
+
+
+test('F103: delayed User edit confirmation cannot close a different User editor', () => {
+  const elements = {
+    'edit-user-id': { value: 'USR-103-A' },
+    'edit-user-email': { value: 'a@example.invalid' },
+    'edit-user-name': { value: 'User A' },
+    'edit-user-role': { value: 'Project Manager' },
+    'edit-user-dept': { value: 'PMO' },
+    'edit-user-position': { value: 'Manager' },
+    'edit-user-projects': { selectedOptions: [] },
+    'btn-save-user-edit': { disabled: false, textContent: '' }
+  };
+  let successHandler = null, closed = 0, reloaded = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiUpdateUser() {}
+  };
+  const handler = loadFunction(html, 'handleEditUserSubmit', {
+    canManageUsers_: () => true,
+    document: { getElementById: id => elements[id] },
+    PMS_SERVER_RUN: rpc,
+    isConfirmedUpdatedUserResponse_: (res, id, email) => res.success === true && res.user.User_ID === id && res.user.Email === email,
+    userAdminMutationFailureMessage_: () => 'Update failed',
+    closeEditUserModal_: () => { closed++; },
+    reloadAdminUsersList_: () => { reloaded++; },
+    alert: message => alerts.push(String(message))
+  });
+  handler({ preventDefault() {} });
+  elements['edit-user-id'].value = 'USR-103-B';
+  successHandler({ success: true, user: { User_ID: 'USR-103-A', Email: 'a@example.invalid' } });
+  assert.equal(closed, 0);
+  assert.equal(reloaded, 1);
+  assert.match(alerts[0], /USR-103-A was updated/i);
+  assert.match(alerts[0], /current editor was left open/i);
+});
+
+test('F103: delayed User creation confirmation preserves a changed Add User draft', () => {
+  let resetCount = 0, successHandler = null, reloaded = 0, requestPayload = null;
+  const elements = {
+    'btn-add-user': { disabled: false, textContent: '' },
+    'admin-user-status-msg': { className: '', textContent: '' },
+    'new-user-email': { value: 'first@example.invalid' },
+    'new-user-username': { value: 'first.user' },
+    'new-user-password': { value: 'temporary-password-103' },
+    'new-user-name': { value: 'First User' },
+    'new-user-role': { value: 'Project Manager' },
+    'new-user-position': { value: 'Manager' },
+    'new-user-dept': { value: 'PMO' },
+    'new-user-projects': { selectedOptions: [{ value: 'P1' }] },
+    'add-user-form': { reset() { resetCount++; } }
+  };
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiCreateUser(payload) { requestPayload = payload; }
+  };
+  const handler = loadFunction(html, 'handleAddUserSubmit', {
+    document: { getElementById: id => elements[id] },
+    PMS_SERVER_RUN: rpc,
+    isConfirmedCreatedUserResponse_: (res, email) => res.success === true && res.user.Email === email,
+    userAdminMutationFailureMessage_: () => 'Create failed',
+    reloadAdminUsersList_: () => { reloaded++; }
+  });
+  handler({ preventDefault() {} });
+  assert.equal(requestPayload.email, 'first@example.invalid');
+  elements['new-user-email'].value = 'second@example.invalid';
+  elements['new-user-name'].value = 'Second User';
+  successHandler({ success: true, user: { User_ID: 'USR-103-A', Email: 'first@example.invalid' } });
+  assert.equal(resetCount, 0);
+  assert.equal(reloaded, 1);
+  assert.match(elements['admin-user-status-msg'].textContent, /Added first@example\.invalid/);
+  assert.match(elements['admin-user-status-msg'].textContent, /current draft was preserved/i);
+});
