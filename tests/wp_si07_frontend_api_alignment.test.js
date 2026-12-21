@@ -1855,3 +1855,63 @@ test('F78: Team Workload loader ignores superseded and stale Project responses',
   assert.equal(rendered.length, 0);
   assert.match(container.innerHTML, /Project changed/);
 });
+
+test('F79: Digest Trigger Status validates scope, trigger config, history and admin redaction', () => {
+  const validate = loadFunction(html, 'isConfirmedDigestTriggerStatusResponse_');
+  const valid = {
+    success: true, activeProjectId: 'P1', isAdmin: true,
+    config: { enabled: true, frequency: 'WEEKLY', hourOfDay: 8,
+      recipients: 'pm@example.test', projectId: 'P1' },
+    activeTriggerCount: 1, staleTriggerCount: 0, cleanupWarning: '',
+    history: [{ Timestamp: '2026-12-21 08:00', Actor_Email: 'admin@example.test',
+      Project_ID: 'P1', Summary: 'Digest sent' }]
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(valid, 'P2', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    config: Object.assign({}, valid.config, { hourOfDay: 24 })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    config: Object.assign({}, valid.config, { frequency: 'MONTHLY' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { history: new Array(31).fill(valid.history[0]) }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    isAdmin: false, config: Object.assign({}, valid.config, { recipients: 'secret@example.test' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    isAdmin: false, config: Object.assign({}, valid.config, { recipients: '' })
+  }), 'P1', 'P1'), true);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F79: Digest Trigger Status loader ignores superseded and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  const rendered = [];
+  const body = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', digestScheduleRequestSequence: 0 };
+  const sandbox = {
+    APP_STATE: appState,
+    ensureDigestScheduleModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    document: { getElementById: () => body },
+    isConfirmedDigestTriggerStatusResponse_: () => true,
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetDigestTriggerStatus(pid) { requests.push(pid); return this; }
+    },
+    renderDigestScheduleContent_: res => rendered.push(res)
+  };
+  const open = loadFunction(html, 'openDigestScheduleModal', sandbox);
+  open();
+  open();
+  assert.deepEqual(requests, ['P1', 'P1']);
+  handlers[0]({ success: true });
+  assert.equal(rendered.length, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered.length, 0);
+  assert.match(body.innerHTML, /Project changed/);
+});
