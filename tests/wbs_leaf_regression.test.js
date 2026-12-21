@@ -1084,7 +1084,7 @@ test('Project creation partial-failure audit captures Project and creator-assign
 });
 
 test('Project creation guards Project row, creator assignment, and primary audit stages', () => {
-  const create = extractFunction(code, 'apiCreateProject');
+  const create = extractFunction(code, 'apiCreateProjectLocked_');
   assert.ok(create.indexOf('generateNextId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS') < create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECTS"));
   assert.ok(create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECTS") < create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS"));
   assert.ok(create.indexOf("insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS") < create.indexOf("writeAuditLog_(ctx, 'CREATE_PROJECT'"));
