@@ -2148,3 +2148,32 @@ Regression coverage:
 - Progress Log Lifecycle Governance PR: **22/22** — run `50723233968`.
 
 F84 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main is untouched. No schema or live data change, merge, deployment, paid service or new branch.
+
+
+## SI07-F85 — Snapshot mutation Project-scope and pending-key isolation — CLOSED (2026-12-21)
+
+A current-source trace of `capturePhase19Snapshot_` found that the mutation confirmation helper verified the ledger-bound snapshot ID, request key and mutation Project ID, but did not validate the refreshed read model's `activeProjectId` or the currently selected workspace. After a Project switch, a valid response for the original Project could therefore be assigned to `APP_STATE.snapshotPhase19Data` and rendered into the new workspace. The browser also held one global pending idempotency key without recording its Project scope, so a new request in another Project could reuse a key whose earlier outcome was still uncertain.
+
+The bounded frontend correction now:
+- captures the requested Project/portfolio scope once and passes that exact value to the API;
+- validates the returned read-model `activeProjectId` against the requested scope in addition to the existing typed mutation identity/request-key/snapshot-row checks;
+- associates the pending idempotency key with its originating Project scope and blocks reuse in a different scope while the original outcome remains unconfirmed;
+- retains the same key/scope on malformed or transport-uncertain outcomes for safe retry/reconciliation;
+- clears the key/scope only after the mutation is positively confirmed;
+- if the confirmed response returns after the workspace changes, reports that the original snapshot was captured but does not cache or render its read model into the active workspace.
+
+The API already returns `activeProjectId` and typed mutation identity for both CAPTURED and ALREADY_CAPTURED outcomes. No backend/API payload, ledger, calculation, permission, schema, snapshot record or feature change was required.
+
+Regression coverage includes matching and mismatched read-model scope, portfolio replay, delayed P1 confirmation after switching to P2, no stale state/render, and prevention of cross-Project reuse of an unresolved idempotency key. Existing snapshot-idempotency static assertions were updated to the captured-scope contract. The first exact-head run exposed two outdated test assumptions (the former helper call argument and legacy static caller assertion); only those assertions were aligned, with no product-code rollback.
+
+**Final exact tested source/test head:** `02f698324ed5cd8a62bc9bd000a0e54944b8a067` (source commit `b51239ba7690d1083da167901499d25a4c2453b3`; regression/test commits `73a4cb2a24c9e265ef172416bfbe8461258aca0b` and `02f698324ed5cd8a62bc9bd000a0e54944b8a067`).
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **154/154 passed, 0 failed, 0 skipped** — run `50723689458` (F85 tests 152–154).
+- Progress Log Lifecycle Governance push: **22/22** — run `50723689461`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50723694375`.
+- Weekly Report Contract PR: **21/21** — run `50723694397`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50723694396`.
+- Project Controls Registry Mutation Recovery PR: **9/9** — run `50723694338`.
+
+F85 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
