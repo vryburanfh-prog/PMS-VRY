@@ -5579,16 +5579,15 @@ button, input, select, textarea { min-height: 2.25rem; }
               typeof item.Status !== 'string') return false;
           if (activeStatus(item.Status)) {
             activeCount++;
-            activeAllocation += item.Allocation_Pct;
+            activeAllocation = Number((activeAllocation + item.Allocation_Pct).toFixed(1));
             activeProjects.add(item.Project_ID);
           }
           return true;
         });
-        const roundedAllocation = Number(activeAllocation.toFixed(1));
         return validAssignments && resource.activeAssignmentsCount === activeCount &&
           resource.activeProjectsCount === activeProjects.size &&
-          Math.abs(resource.totalActiveAllocationPct - roundedAllocation) < 0.051 &&
-          resource.isOverallocated === (roundedAllocation > 100);
+          Math.abs(resource.totalActiveAllocationPct - activeAllocation) < 0.051 &&
+          resource.isOverallocated === (activeAllocation > 100);
       });
     }
 
