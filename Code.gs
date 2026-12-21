@@ -7853,6 +7853,7 @@ function apiGetDigestTriggerStatus(activeProjectId) {
 
   return {
     success: true,
+    activeProjectId: pid,
     isAdmin: isAdmin,
     config: {
       enabled: cfg.enabled,
