@@ -5532,30 +5532,104 @@ button, input, select, textarea { min-height: 2.25rem; }
       permissions: {}
     };
 
+    function isConfirmedTeamWorkloadResponse_(res, requestedProjectId, activeProjectId) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finite = value => typeof value === 'number' && Number.isFinite(value);
+      const nonNegativeInteger = value => Number.isInteger(value) && value >= 0;
+      const activeStatus = status => !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(String(status || 'Active').trim());
+      if (!requestedId || requestedId !== activeId || !isRecord(res) || res.success !== true ||
+          String(res.projectId || '').trim() !== requestedId ||
+          !Array.isArray(res.assignments) || !Array.isArray(res.resourceRollup) ||
+          !Array.isArray(res.mainWbs) || !Array.isArray(res.subWbs) || !isRecord(res.permissions) ||
+          !['create', 'edit', 'delete', 'export'].every(key => typeof res.permissions[key] === 'boolean')) return false;
+
+      const assignmentIds = new Set();
+      if (!res.assignments.every(row => isRecord(row) &&
+          String(row.Assigned_Project_ID || '').trim() === requestedId &&
+          typeof row.Assignment_ID === 'string' && !!row.Assignment_ID.trim() &&
+          !assignmentIds.has(row.Assignment_ID) && assignmentIds.add(row.Assignment_ID))) return false;
+      const mainIds = new Set();
+      if (!res.mainWbs.every(item => isRecord(item) && typeof item.id === 'string' &&
+          !!item.id.trim() && !mainIds.has(item.id) && mainIds.add(item.id) &&
+          typeof item.name === 'string')) return false;
+      const subIds = new Set();
+      if (!res.subWbs.every(item => isRecord(item) && typeof item.id === 'string' &&
+          !!item.id.trim() && !subIds.has(item.id) && subIds.add(item.id) &&
+          (item.parentId === null || typeof item.parentId === 'string') && typeof item.name === 'string')) return false;
+
+      return res.resourceRollup.every(resource => {
+        if (!isRecord(resource) || typeof resource.employeeId !== 'string' ||
+            typeof resource.employeeName !== 'string' || !resource.employeeName.trim() ||
+            typeof resource.position !== 'string' || typeof resource.department !== 'string' ||
+            !nonNegativeInteger(resource.activeProjectsCount) ||
+            !nonNegativeInteger(resource.activeAssignmentsCount) ||
+            typeof resource.activeProjectsSummary !== 'string' ||
+            !finite(resource.totalActiveAllocationPct) || resource.totalActiveAllocationPct < 0 ||
+            typeof resource.isOverallocated !== 'boolean' || !Array.isArray(resource.assignments)) return false;
+        let activeCount = 0;
+        let activeAllocation = 0;
+        const activeProjects = new Set();
+        const validAssignments = resource.assignments.every(item => {
+          if (!isRecord(item) || typeof item.Assignment_ID !== 'string' ||
+              !item.Assignment_ID.trim() || typeof item.Project_ID !== 'string' ||
+              !item.Project_ID.trim() || typeof item.Project_Name !== 'string' ||
+              !finite(item.Allocation_Pct) || item.Allocation_Pct < 0 ||
+              typeof item.Status !== 'string') return false;
+          if (activeStatus(item.Status)) {
+            activeCount++;
+            activeAllocation += item.Allocation_Pct;
+            activeProjects.add(item.Project_ID);
+          }
+          return true;
+        });
+        const roundedAllocation = Number(activeAllocation.toFixed(1));
+        return validAssignments && resource.activeAssignmentsCount === activeCount &&
+          resource.activeProjectsCount === activeProjects.size &&
+          Math.abs(resource.totalActiveAllocationPct - roundedAllocation) < 0.051 &&
+          resource.isOverallocated === (roundedAllocation > 100);
+      });
+    }
+
     function openTeamWorkloadModule() {
       const container = document.getElementById('ws-tab-content');
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading team workload & cross-project utilization...</div>`;
+      APP_STATE.workloadRequestSequence = (Number(APP_STATE.workloadRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.workloadRequestSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || res.success !== true || !Array.isArray(res.assignments) || !Array.isArray(res.resourceRollup)) {
-            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return complete team workload data. Reopen this module or inspect access before retrying.</div>';
+          if (APP_STATE.workloadRequestSequence !== requestSequence) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while Team Workload was loading. Reopen this module to refresh the current Project.</div>';
+            return;
+          }
+          if (!isConfirmedTeamWorkloadResponse_(res, requestedProjectId, activeProjectId)) {
+            container.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">The server did not return a complete, Project-scoped Team Workload response. Reopen this module or inspect access before retrying.</div>';
             return;
           }
           APP_STATE.workloadState = {
             projectId: res.projectId,
-            assignments: res.assignments || [],
-            resourceRollup: res.resourceRollup || [],
-            mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
-            permissions: res.permissions || {}
+            assignments: res.assignments,
+            resourceRollup: res.resourceRollup,
+            mainWbs: res.mainWbs,
+            subWbs: res.subWbs,
+            permissions: res.permissions
           };
           renderTeamWorkloadView();
         })
         .withFailureHandler(err => {
-          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading team workload: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.workloadRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            container.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">The Project changed while Team Workload was loading. Reopen this module to refresh the current Project.</div>';
+            return;
+          }
+          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading team workload: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetTeamWorkloadData(APP_STATE.selectedProjectId);
+        .apiGetTeamWorkloadData(requestedProjectId);
     }
 
     function renderTeamWorkloadView() {
