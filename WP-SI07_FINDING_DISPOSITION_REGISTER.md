@@ -317,3 +317,14 @@ F14–F26 and F29 are owner-approved and source-implemented with regression evid
 Exact tested source/test head: `9f513fea607dc17a2adc0a71f44dfb9c411e2d66`. API Dispatcher **151/151** (run 50723230253); Progress Log Lifecycle push **22/22** (50723230000); Project Controls Registry Recovery **9/9** (50723233913); Weekly Report Contract **21/21** (50723233934); Weekly Report Mutation Recovery **11/11** (50723233962); Progress Log Lifecycle PR **22/22** (50723233968). All 6/6 associated workflows succeeded.
 
 F84 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
+
+
+## 2026-12-21 — SI07-F85 snapshot mutation Project-scope and idempotency isolation
+
+| Finding | Severity | Disposition | Implementation / evidence |
+|---|---|---|---|
+| F85 — Snapshot mutation response could render a previous Project's read model in the current workspace; a pending global idempotency key could be reused across Project scopes | Medium | SOURCE-IMPLEMENTED / EXACT-HEAD VERIFIED | Frontend now validates returned `activeProjectId` and exact mutation identity, captures the request scope, binds the pending key to that scope, blocks cross-scope reuse while unresolved, and prevents stale callbacks from caching/rendering into another Project. Confirmed stale operations retire their key; uncertain operations retain it. No backend/API/schema/ledger change. |
+
+Final exact tested source/test head: `02f698324ed5cd8a62bc9bd000a0e54944b8a067`. API Dispatcher **154/154** (run 50723689458); Progress Log Lifecycle push **22/22** (50723689461); Weekly Report Mutation Recovery **11/11** (50723694375); Weekly Report Contract **21/21** (50723694397); Progress Log Lifecycle PR **22/22** (50723694396); Project Controls Registry Recovery **9/9** (50723694338). All 6/6 associated workflows succeeded. The initial attempt exposed two stale test-only assertions; they were aligned and the final exact-head CI passed.
+
+F85 is closed at source/mock level only. WP-SI07 remains ACTIVE / IN PROGRESS pending remaining non-digest mutation lifecycle and uncertain-outcome crosswalk, exact schema-v7 field/header reconciliation and consolidated source-level exit review. No live Apps Script/browser/Sheets/Drive/identity/email acceptance, schema/data change, merge, deployment, paid service or new branch.
