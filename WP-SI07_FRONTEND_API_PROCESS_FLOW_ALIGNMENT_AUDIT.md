@@ -2254,3 +2254,24 @@ Regression coverage exercises both archive and restore with a delayed P1 respons
 - Weekly Report Contract PR: **21/21** — run `50724781320`.
 
 F88 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
+
+
+## SI07-F89 — Project Controls Registry deletion workspace isolation — CLOSED (2026-12-21)
+
+A source trace found that `deleteControlsRegistryRecord` submitted the selected Project and registry key but validated the response against mutable current workspace state. A delayed deletion callback could therefore reopen the old registry module and refresh the new Project/module after navigation. The transport-failure branch also reopened/refreshed the new workspace even when the write outcome could be uncertain.
+
+The bounded correction now captures the initiating Project ID and registry key, requires both before dispatch, uses those captured values for the API call and exact typed response confirmation, and checks that both Project and registry module remain active before reopening or refreshing. Confirmed stale outcomes are reported against the original Project/registry without hijacking the current view. Unconfirmed stale and transport-failure/uncertain outcomes do not refresh the changed workspace; the operator is directed to inspect the original registry and Audit_Logs before retrying. Existing server permission, ownership, persistence, rollback, audit and partial-failure handling are unchanged.
+
+Regression coverage verifies delayed successful deletion after switching Project, switching registry module within the same Project, and uncertain transport failure after workspace change. Existing Project Controls recovery assertions were updated to check the new captured-context behavior. The first exact-head CI attempts exposed only stale test assertions (one old negative comparison and one expected message phrase); these were corrected. No product-code rollback was required.
+
+**Exact tested source/test head:** `53a7c4dcf8b6458f4a7e375cb1dc7483ed29e897` (source commit `163aa7bee27ad7be82b0448e22c278cc15fdbc37`; regression/test alignment commits `8f8d60619c7f7dd120dab9ee05f962324ded984f`, `5ecde6ca72aab4837b940b8464fe95a719a595a5`, `a248ae3a5f29b4a45597342467e54a0be9e46244`, `df1adbacbfb58e2eb5585ad2cd74f8d982fd15da`, `53a7c4dcf8b6458f4a7e375cb1dc7483ed29e897`).
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **162/162 passed, 0 failed, 0 skipped** — run `50725302161` (F89 tests 161–162).
+- Progress Log Lifecycle Governance push: **22/22** — run `50725302150`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50725308189`.
+- Project Controls Registry Mutation Recovery push: **9/9** — run `50725308185`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50725308180`.
+- Weekly Report Contract PR: **21/21** — run `50725308205`.
+
+F89 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
