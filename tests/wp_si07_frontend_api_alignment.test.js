@@ -1444,3 +1444,79 @@ test('F72: Project Module Report export uses the strict response contract before
   assert.match(exporter, /reportWindow\.close\(\)/);
   assert.match(exporter, /apiGetProjectModuleReportData\(pid,tab\)/);
 });
+
+test('F73: Presentation Scope Options response validates Project identity, WBS, progress, counts and deck rows', () => {
+  const validate = loadFunction(html, 'isConfirmedPresentationScopeOptionsResponse_');
+  const valid = {
+    success: true, projectId: 'P1',
+    mainWbs: [{ id: 'MOD-1', name: 'Module One', status: 'Active', progress: 0,
+      plannedProgress: 25, assignedProjectWeight: 50 }],
+    subWbs: [{ id: 'ACT-1', parentId: 'MOD-1', name: 'Activity One', status: 'Active',
+      progress: null, plannedProgress: null, assignedProjectWeight: 0 }],
+    progressSummary: { available: true, overallActual: 0, overallPlanned: 25,
+      dataQuality: 'VALID', unavailableReason: '' },
+    counts: { permits: 0, milestones: 1, deliverables: 2, risks: 0 },
+    decks: [{ deckId: 'DECK-1', deckTitle: 'Published Deck', focusScope: 'OVERALL',
+      audienceTone: 'CLIENT', shareToken: 'TOKEN-1', shareUrl: 'https://example.test/deck',
+      createdAt: '2026-12-21', createdBy: 'Owner' }]
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(valid, 'P1', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { projectId: 'P2' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    mainWbs: [Object.assign({}, valid.mainWbs[0], { progress: '0' })]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    subWbs: [Object.assign({}, valid.subWbs[0], { id: 'MOD-1' })]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    progressSummary: Object.assign({}, valid.progressSummary, { overallActual: null })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { permits: -1 })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    decks: [Object.assign({}, valid.decks[0], { shareUrl: null })]
+  }), 'P1', 'P1'), false);
+  const unavailable = Object.assign({}, valid, {
+    progressSummary: { available: false, overallActual: null, overallPlanned: null,
+      dataQuality: 'UNAVAILABLE', unavailableReason: 'PROJECT_PROGRESS_UNAVAILABLE' }
+  });
+  assert.equal(validate(unavailable, 'P1', 'P1'), true);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
+
+test('F73: Client Deck loader ignores superseded requests and stale Project responses', () => {
+  const handlers = [];
+  const requests = [];
+  let rendered = 0;
+  const history = { innerHTML: '' };
+  const appState = { selectedProjectId: 'P1', clientDeckScopeRequestSequence: 0 };
+  const sandbox = {
+    APP_STATE: appState,
+    DECK_SCOPE_CACHE_: { old: true },
+    ensureClientDeckModal_: () => ({}),
+    openAuxiliaryModal_: () => {},
+    onDeckFocusScopeChange: () => {},
+    document: { getElementById: () => history },
+    isConfirmedPresentationScopeOptionsResponse_: loadFunction(html, 'isConfirmedPresentationScopeOptionsResponse_'),
+    PMS_SERVER_RUN: {
+      withSuccessHandler(fn) { handlers.push(fn); return this; },
+      withFailureHandler() { return this; },
+      apiGetPresentationScopeOptions(pid) { requests.push(pid); return this; }
+    },
+    renderDeckWbsCheckboxes_: () => { rendered++; },
+    renderDeckHistoryList_: () => { rendered++; }
+  };
+  const open = loadFunction(html, 'openClientDeckModal', sandbox);
+  open();
+  open();
+  assert.deepEqual(requests, ['P1', 'P1']);
+  handlers[0]({ success: true });
+  assert.equal(rendered, 0);
+  appState.selectedProjectId = 'P2';
+  handlers[1]({ success: true });
+  assert.equal(rendered, 0);
+  assert.match(history.innerHTML, /Project changed/);
+  assert.equal(sandbox.DECK_SCOPE_CACHE_, null);
+});
