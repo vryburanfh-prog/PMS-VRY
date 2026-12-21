@@ -1,5 +1,19 @@
 
 
+## SI07-F69 — Project Register response contract and archive-filter consistency (2026-12-21)
+
+**Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
+
+The Project Register loader previously accepted any successful response containing a `projects` array without validating Project row identity, computed progress values or whether the returned archive state matched the requested filter. The archived checkbox invoked Portfolio refresh but did not refresh the separate Project Register table while that view was active.
+
+The frontend now requires explicit `success === true`, an exact boolean `includeArchived` echo, unique Project IDs, typed display fields, nullable finite planned/actual progress, recognized progress-quality state, progress method and roll-up basis. The archive checkbox refreshes both Portfolio and Project Register when the Register view is active. An in-flight Register request records a pending refresh in shared `APP_STATE`; after completion it re-reads the current filter and issues the latest request, so an older filter response is never rendered as current. No backend calculation, permission, API payload, schema or data changed.
+
+Source commit: `715378cba2861822e4b0ffbb03d54c567c483272`. Final regression commit: `e7f7f128226ababb1c0b93718a3c78541d291690`. Exact test-head runs: API Dispatcher push `50716811765`; Progress Log Lifecycle push `50716811792`; Progress Log Lifecycle PR `50716817568`; Weekly Report Contract PR `50716817597`; Project Controls Registry Mutation Recovery PR `50716817573`; Weekly Report Mutation Recovery PR `50716817530` — **6/6 successful**. API Dispatcher reports **118/118 passed, 0 failed, 0 skipped**, including F69. Source/mock CI only; live Apps Script/browser/Sheets/Drive/identity/production acceptance remains excluded.
+> **WP-SI07-F69 — Project Register response contract and archive-filter consistency (2026-12-21):** The Project Register loader now validates explicit success, exact archive-filter echo, unique Project identities, nullable computed progress, progress-quality state and required display fields. The archive checkbox refreshes both Portfolio and Project Register when the Register view is active. If a Register request is already in flight, a pending refresh is retained in shared application state; after the earlier request completes, the latest archive filter is re-read and fetched. Stale/malformed responses are not rendered. Backend calculations, permissions, API payload and schema are unchanged.
+>
+> Source commit `715378cba2861822e4b0ffbb03d54c567c483272`; final regression commit `e7f7f128226ababb1c0b93718a3c78541d291690`. Exact test-head CI: six successful workflows — push API Dispatcher `50716811765`, push Progress Log Lifecycle `50716811792`; pull_request Progress Log Lifecycle `50716817568`, Weekly Report Contract `50716817597`, Project Controls Registry Mutation Recovery `50716817573`, Weekly Report Mutation Recovery `50716817530`. API Dispatcher job log confirms **118/118 passed, 0 failed, 0 skipped**, including both F69 tests. F69 is closed at source level only; no live runtime/browser/Sheets/Drive/identity acceptance is implied.
+
+
 ## SI07-F68 — Portfolio response contract and refresh-order protection (2026-12-21)
 
 **Disposition:** Implemented and exact-head source/mock CI verified; closed at source level only.
