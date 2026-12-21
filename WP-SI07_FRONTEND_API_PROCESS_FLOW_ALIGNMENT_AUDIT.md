@@ -2177,3 +2177,31 @@ Regression coverage includes matching and mismatched read-model scope, portfolio
 - Project Controls Registry Mutation Recovery PR: **9/9** — run `50723694338`.
 
 F85 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
+
+
+## SI07-F86 — Escalation read-model and mutation workspace binding — CLOSED (2026-12-21)
+
+A source trace found that the Escalations read API did not echo the requested active Project scope. The read-only modal loader already ignored responses after a Project switch, but it could not validate that the returned read model itself matched the requested scope. More importantly, escalation save and resolve callbacks verified the mutation identity/scope/status/linked Projects but did not compare the current workspace with the workspace that initiated the request before calling `renderEscalationsContent_`.
+
+The bounded correction now:
+- adds `activeProjectId: pid` to the existing Escalations read-model response (an additive response field; no schema or persistence change);
+- requires `isConfirmedEscalationsResponse_` to validate that echoed scope against the requested Project in the read-only loader;
+- requires `isConfirmedEscalationMutation_` to validate the refreshed read-model scope in addition to exact escalation identity, mutation scope, status and linked Project IDs;
+- captures the initiating active Project in both save and resolve handlers, passes that exact value to the API and confirmation helper, and rejects rendering if the selected Project changed before the callback returns;
+- preserves the mutation's successful server-side outcome while informing the operator that the response was not rendered into the new workspace.
+
+Project and portfolio escalation authorization, link validation, status rules, persistence, audit logging, rollback, and escalation calculations are unchanged. The response echo is additive and uses the already-normalized `pid` passed to the read API.
+
+Regression coverage includes exact read-model scope, mismatched scope rejection, API scope echo, stale save callback and stale resolve callback. The first exact-head run exposed only two wording mismatches in new test assertions (tests expected “workspace changed”; UI correctly said “Project selection changed”). The assertions were corrected; no product-code rollback or rule change.
+
+**Final exact tested source/test head:** `980b31ef81e8f877e7d646145db5ae44f723b7bc` (backend response echo commit `cfcef5a28fa4114a83210adb75cc3b648f6c19ef`; frontend commit `04c0123dcbfc807489e019bcbc675c3c12801439`; regression commit `8469b1868b7eee4eee67365bce1b61ffed60ada4`; final test wording commit `980b31ef81e8f877e7d646145db5ae44f723b7bc`).
+
+**Exact-head CI — 6/6 successful workflows:**
+- API Dispatcher Contract Regression: **157/157 passed, 0 failed, 0 skipped** — run `50724116486` (F86 tests 155–157).
+- Progress Log Lifecycle Governance push: **22/22** — run `50724116507`.
+- Weekly Report Contract PR: **21/21** — run `50724123190`.
+- Project Controls Registry Mutation Recovery PR: **9/9** — run `50724123182`.
+- Weekly Report Mutation Recovery PR: **11/11** — run `50724123257`.
+- Progress Log Lifecycle Governance PR: **22/22** — run `50724123197`.
+
+F86 is closed at source/mock level only. Live Apps Script, browser, Google Sheets, Drive, identity and production acceptance remain reserved for the user's final validation. WP-SI07 remains active pending the remaining non-digest mutation lifecycle, exact schema-v7 field crosswalk and consolidated source-level exit review. PR #109 remains Draft/open/unmerged; main untouched. No schema/data change, merge, deployment, paid service or new branch.
