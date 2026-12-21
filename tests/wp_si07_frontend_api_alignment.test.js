@@ -889,6 +889,6 @@ test('F63: PMO Alert Thresholds requires a complete typed response for the activ
     alerts: [{ severity: 'HIGH', category: 'Budget', projectId: 'P1', isFocus: 'true', title: 'x', detail: 'y' }]
   }), 'P1', 'P1'), false);
   assert.equal(validate(Object.assign({}, valid, { digestText: null }), 'P1', 'P1'), false);
-  assert.equal(validate(valid, '', ''), true);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: '' }), '', ''), true);
   assert.equal(validate(null, 'P1', 'P1'), false);
 });
