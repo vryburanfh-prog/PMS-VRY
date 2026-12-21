@@ -1398,3 +1398,49 @@ test('F71: Cross-Module Work ignores superseded requests and Project/lookahead s
   assert.equal(rendered.length, 0);
   assert.match(body.innerHTML, /Project or lookahead window changed/);
 });
+
+test('F72: Project Module Report response validates requested identity, module and progress quality', () => {
+  const validate = loadFunction(html, 'isConfirmedProjectModuleReportResponse_');
+  const progress = {
+    planned: 60, actual: 55, method: 'QUANTITY', rollupWeightBasis: 'TECHNICAL',
+    dataQuality: 'VALID', unavailableReason: '', source: 'Effective Project WBS leaf projection'
+  };
+  const valid = {
+    success: true, project: { id: 'P1', name: 'Project One' },
+    module: 'Project Progress', generatedAt: '2026-12-21 10:00',
+    currentProgress: progress, records: [{ Log_ID: 'LOG-1', Status: 'Approved' }]
+  };
+  assert.equal(validate(valid, 'P1', 'Project Progress'), true);
+  assert.equal(validate(Object.assign({}, valid, { project: { id: 'P2', name: 'Project Two' } }), 'P1', 'Project Progress'), false);
+  assert.equal(validate(Object.assign({}, valid, { module: 'Milestones' }), 'P1', 'Project Progress'), false);
+  assert.equal(validate(Object.assign({}, valid, { records: {} }), 'P1', 'Project Progress'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    currentProgress: Object.assign({}, progress, { dataQuality: 'UNKNOWN' })
+  }), 'P1', 'Project Progress'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    currentProgress: Object.assign({}, progress, { actual: null })
+  }), 'P1', 'Project Progress'), false);
+  const unavailable = Object.assign({}, valid, {
+    currentProgress: Object.assign({}, progress, {
+      planned: null, actual: null, dataQuality: 'UNAVAILABLE',
+      unavailableReason: 'PROJECT_PROGRESS_UNAVAILABLE'
+    })
+  });
+  assert.equal(validate(unavailable, 'P1', 'Project Progress'), true);
+  assert.equal(validate(Object.assign({}, unavailable, {
+    currentProgress: Object.assign({}, unavailable.currentProgress, { actual: 0 })
+  }), 'P1', 'Project Progress'), false);
+  const milestones = Object.assign({}, valid, {
+    module: 'Milestones', currentProgress: null, records: []
+  });
+  assert.equal(validate(milestones, 'P1', 'Milestones'), true);
+  assert.equal(validate(Object.assign({}, milestones, { currentProgress: progress }), 'P1', 'Milestones'), false);
+  assert.equal(validate(null, 'P1', 'Project Progress'), false);
+});
+
+test('F72: Project Module Report export uses the strict response contract before printing', () => {
+  const exporter = extractFunction(html, 'exportCurrentModuleReport_');
+  assert.match(exporter, /isConfirmedProjectModuleReportResponse_\(res,pid,tab\)/);
+  assert.match(exporter, /reportWindow\.close\(\)/);
+  assert.match(exporter, /apiGetProjectModuleReportData\(pid,tab\)/);
+});
