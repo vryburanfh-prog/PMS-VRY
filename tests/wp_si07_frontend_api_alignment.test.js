@@ -859,3 +859,36 @@ test('F62: Project Reference Names API returns an explicit Project-bound envelop
   assert.equal(result.employees.EMP1, 'Employee One');
   assert.throws(() => api(' '), /Project_ID is required/);
 });
+
+test('F63: PMO Alert Thresholds requires a complete typed response for the active Project', () => {
+  const validate = loadFunction(html, 'isConfirmedAlertThresholdsResponse_');
+  const valid = {
+    success: true,
+    activeProjectId: 'P1',
+    thresholds: { maxAllocPct: 100, budgetWarnPct: 85 },
+    alerts: [{
+      severity: 'HIGH', category: 'Budget Overrun', projectId: 'P1',
+      isFocus: true, title: 'Budget exceeded', detail: 'Project P1'
+    }],
+    counts: {
+      total: 1, high: 1, medium: 0, openProcurement: null,
+      deliveryStatusAvailable: false, manufacturingDelay: 0, logisticsDelay: 0
+    },
+    digestText: 'PMO ALERTS'
+  };
+  assert.equal(validate(valid, 'P1', 'P1'), true);
+  assert.equal(validate(Object.assign({}, valid, { success: 'true' }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { activeProjectId: 'P2' }), 'P1', 'P1'), false);
+  assert.equal(validate(valid, 'P1', 'P2'), false);
+  assert.equal(validate(Object.assign({}, valid, { alerts: {} }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { counts: null }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    counts: Object.assign({}, valid.counts, { total: '1' })
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    alerts: [{ severity: 'HIGH', category: 'Budget', projectId: 'P1', isFocus: 'true', title: 'x', detail: 'y' }]
+  }), 'P1', 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, { digestText: null }), 'P1', 'P1'), false);
+  assert.equal(validate(valid, '', ''), true);
+  assert.equal(validate(null, 'P1', 'P1'), false);
+});
