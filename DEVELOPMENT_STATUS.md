@@ -5061,3 +5061,14 @@ F108 is CLOSED at source/mock level only. Live Apps Script trigger operations, a
 Exact tested source/test head: `3a4c83e0bac82bf644768851e265d01c01c12474`. Exact-head CI: **6/6 associated push/PR workflows succeeded**, zero failures/skips — API Dispatcher **207/207**; Progress Log Lifecycle **22/22** (push and PR); Weekly Report Contract **21/21**; Weekly Report Mutation Recovery **11/11**; Project Controls Registry Recovery **9/9**.
 
 F109 and F110 are CLOSED at source/mock level only. PMO_Snapshots/Audit_Logs persistence, Project archive/restore in the live workbook, and actual browser/workspace behavior remain subject to the user's final live validation. Continue only the bounded remaining mutation/failure review; do not reopen completed API inventory, schema/header crosswalk, F107, F108, F109, or F110 absent new evidence.
+
+
+## WP-SI07-F111 — Project Register form save uncertain-outcome reconciliation — CLOSED (2026-12-21)
+
+The Project create/update server call may have completed its write even when the Apps Script transport/failure callback fires. The prior same-workspace UI handler restored the button and showed a generic error but did not reload the authoritative Project Register. It now explicitly warns that the outcome may be unknown, advises inspection of the Project and Audit_Logs before retry, and refreshes the register for reconciliation. The existing changed-workspace guard remains first and returns without refreshing the newly selected Project or disturbing its form. The successful response path, including policy recalculation and baseline-capture warnings, is unchanged.
+
+A source-level regression verifies the same-workspace reconciliation warning/refresh and asserts that the stale-workspace error branch does not refresh. The first test attempt exposed an overbroad test assertion (it included the separate success handler); the assertion was narrowed to the `onErr` callback, and the corrected exact-head run is green.
+
+Exact tested source/test head: `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. Exact-head CI: **6/6 associated push/PR workflows succeeded**, zero failures/skips — API Dispatcher **208/208**; Progress Log Lifecycle **22/22** (push and PR); Weekly Report Contract **21/21**; Weekly Report Mutation Recovery **11/11**; Project Controls Registry Recovery **9/9**.
+
+F111 is CLOSED at source/mock level only. Actual Project create/update persistence and Audit_Logs behavior remain for the user's final live Google Sheets validation. Continue the remaining bounded mutation/failure review; do not reopen F107–F111 without new evidence.
