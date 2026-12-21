@@ -379,8 +379,8 @@ test('B39: WBS Schedule response fields are consumed by the active hierarchy and
   const dependencies = extractFunction(html, 'renderDependenciesTable');
   const editGate = extractFunction(html, 'canEditScheduleActivity_');
   [
-    /success: true/, /mainWbs: taskValidation\.activeMainRows\.map/,
-    /subWbs: taskValidation\.activeSubRows\.map/, /activities: activities\.map/,
+    /success: true/, /mainWbs: responseMainWbs/,
+    /subWbs: responseSubWbs/, /activities: responseActivities/,
     /progressIntegrity:/, /dependencies: responseDependencies/, /dependencyIntegrity:/,
     /canManageWbs:/, /canCreateActivities:/, /canEditActivities:/
   ].forEach(pattern => assert.match(api, pattern));
@@ -404,7 +404,7 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
   [
     /responseProject = stripInternalSheetRowIndex_/, /mainWbs: responseMainWbs/, /subWbs: responseSubWbs/,
     /activities: responseActivities/, /progressIntegrity:/, /orphanTaskCount:/,
-    /dependencies: dependencies/, /dependencyIntegrity:/, /baselines: responseBaselines/,
+    /dependencies: responseDependencies/, /dependencyIntegrity:/, /baselines: responseBaselines/,
     /canEdit:/, /canEditLeafActivity:/, /canManageControls:/, /canApprove:/
   ].forEach(pattern => assert.match(api, pattern));
   assert.match(loader, /APP_STATE\.ganttData = res/);
