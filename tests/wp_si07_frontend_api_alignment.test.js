@@ -3285,3 +3285,43 @@ test('F99: uncertain Gantt quick-edit failure does not refresh a switched Projec
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /Project selection changed/i);
 });
+
+
+test('F100: baseline capture validates the initiating Project and preserves a switched Gantt view', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null, requestArgs = null, loaded = 0;
+  const alerts = []; let prompts = 0;
+  const rpc = { withSuccessHandler(fn) { successHandler = fn; return this; }, withFailureHandler() { return this; }, apiCreateProjectBaseline(...args) { requestArgs = args; } };
+  const handler = loadFunction(html, 'promptCreateBaseline', {
+    APP_STATE: state, prompt: () => (++prompts === 1 ? 'Approved Baseline' : 'Approval reference'),
+    PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)), loadGanttAndBaselines: () => { loaded++; }
+  });
+  handler();
+  assert.deepEqual(Array.from(requestArgs), ['P1', 'Approved Baseline', 'Approval reference']);
+  state.selectedProjectId = 'P2';
+  successHandler({ success: true, baseline: { Baseline_ID: 'BASE-100', Project_ID: 'P1' } });
+  assert.equal(loaded, 0);
+  assert.match(alerts[0], /baseline was captured in Project P1/i);
+  assert.match(alerts[0], /current Gantt view was not refreshed/i);
+});
+
+test('F100: uncertain weighted-progress failure preserves a switched Project', () => {
+  const state = { selectedProjectId: 'P1' };
+  const elements = {
+    'btn-recalc-progress': { disabled: false, textContent: '' },
+    'gantt-weight-method': { value: 'Approved Activity Weights' }
+  };
+  let failureHandler = null, loaded = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = { withSuccessHandler() { return this; }, withFailureHandler(fn) { failureHandler = fn; return this; }, apiRecalculateWeightedProgress() {} };
+  const handler = loadFunction(html, 'runWeightedProgressRollup', {
+    APP_STATE: state, document: { getElementById: id => elements[id] || null }, PMS_SERVER_RUN: rpc,
+    alert: m => alerts.push(String(m)), loadGanttAndBaselines: () => { loaded++; }, refreshAll: () => { refreshed++; }
+  });
+  handler();
+  state.selectedProjectId = 'P2';
+  failureHandler(new Error('Rollup outcome uncertain'));
+  assert.equal(loaded, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /outcome may be unknown/i);
+  assert.match(alerts[0], /Project selection changed/i);
+});
