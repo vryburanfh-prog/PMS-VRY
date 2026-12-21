@@ -3529,7 +3529,7 @@ test('F105: out-of-order session refresh responses cannot replace the newest aut
     withFailureHandler(fn) { this.failure = fn; return this; },
     apiGetSessionContext() { callbacks.push({ success: this.success, failure: this.failure }); }
   };
-  const state = { ctx: { role: 'Initial', assignedProjectIds: [] } };
+  const state = { ctx: { role: 'Newest', assignedProjectIds: [] } };
   let applied = 0, refreshed = 0;
   const handler = loadFunction(html, 'refreshSessionContext_', {
     document: { visibilityState: 'visible', getElementById: id => elements[id] },
@@ -3578,11 +3578,11 @@ test('F105: pending session refresh cannot repopulate context after explicit sig
 });
 
 test('F105: logout and fresh bootstrap invalidate pending session refresh callbacks', () => {
-  const logout = functionSegment(html, 'logoutPmo_');
-  const bootstrap = functionSegment(html, 'initApp');
+  const logout = extractFunction(html, 'logoutPmo_');
+  const bootstrap = extractFunction(html, 'initApp');
   assert.match(logout, /refreshSessionContext_\._requestSequence = \(refreshSessionContext_\._requestSequence \|\| 0\) \+ 1/);
   assert.match(bootstrap, /refreshSessionContext_\._requestSequence = \(refreshSessionContext_\._requestSequence \|\| 0\) \+ 1/);
-  const refresh = functionSegment(html, 'refreshSessionContext_');
+  const refresh = extractFunction(html, 'refreshSessionContext_');
   assert.match(refresh, /pmo_explicit_signout/);
   assert.match(refresh, /requestedAuthToken/);
   assert.match(refresh, /isCurrentRequest/);
