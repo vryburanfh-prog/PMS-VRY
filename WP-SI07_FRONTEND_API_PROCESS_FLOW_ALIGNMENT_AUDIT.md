@@ -2543,3 +2543,16 @@ Continue remaining mutation callback inventory, exact API-to-schema-v7 ordered f
 Current branch source revalidation confirms 73 private API invocation expressions across 71 distinct index.html methods; all 71 have server definitions and allowlist entries. The 74-entry allowlist has three documented non-dashboard entries (apiImportDatabaseFromGoogleSheet, apiLoginWithGoogleCredential, apiSaveProjectWbsDepth). Presentation.html separately uses the token-scoped public apiGetPublishedClientDeckByToken endpoint; this is not a private dispatcher gap.
 
 The current schema-v7 manifest remains 30 tabs / 462 ordered headers. Literal source-reference screening found one zero-reference header, Task.Sub_Sub_WBS_ID (existing F27 candidate), and 33 low-occurrence fields (<3 literal references). Low counts do not establish excess because generic record objects and dynamic adapters may consume them. No schema change is proposed or authorized. This closes only the inventory revalidation; exact semantic and runtime crosswalk work remains open.
+
+
+## WP-SI07-B16.3 — Current UI API inventory parity (2026-12-21)
+
+Reconciled current `index.html` API-like names with current server definitions in `Code.gs`, `Security.gs` and `DigestDispatchLedger.gs`, the private dispatcher allowlist, and the API contract matrix. All **71/71** distinct private dashboard API names have a server definition, an allowlist entry and a dedicated matrix row. `apiDispatch` is the shared RPC dispatcher rather than a business API method. The allowlist's three additional entries are documented import/authentication/depth compatibility routes. The public tokenized Client Presentation endpoint remains separate. This closes name/definition/allowlist/matrix parity only; it does not replace method-specific nested-field and failure-path evidence. No backend or schema change.
+
+## WP-SI07-F107 — Gantt/Baselines read-response Project and request-generation isolation — CLOSED (2026-12-21)
+
+The Gantt/Baselines loader previously applied any successful response without checking that its Project identity matched the currently selected Project or that it was the latest overlapping request. It could also show a stale transport error after a Project switch. The loader now increments an application-state request sequence, captures the selected Project_ID, ignores callbacks when either the sequence or selected Project has changed, and validates `res.project.Project_ID` before assigning Gantt state. A current mismatched response displays an explicit warning; stale success/failure callbacks do nothing. No server API, permission, calculation, schema or persisted-data change.
+
+Regression tests cover late success and failure after Project switch, older overlapping response suppression, and mismatched response Project identity. Exact tested source/test head `ca3b80961155422a08fae626bd01d4133c938f7d`; all six associated push/PR workflows succeeded: API Dispatcher 201/201, Progress Log Lifecycle 22/22, Weekly Report Contract 21/21, Project Controls Registry Recovery 9/9, Weekly Report Mutation Recovery 11/11; zero failures/skips.
+
+F107 is closed at source/mock level only. Browser, Apps Script runtime and live Google Sheets validation remain deferred to the user's final operational stage. WP-SI07 remains active pending consolidated remaining exit assessment.
