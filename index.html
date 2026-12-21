@@ -8270,12 +8270,41 @@ ${!displayedAlertCount
       return modal;
     }
 
+    function isConfirmedPmoDigestResponse_(res, requestedProjectId, activeProjectId, requestedOptions) {
+      const requestedId = String(requestedProjectId || '').trim();
+      const activeId = String(activeProjectId || '').trim();
+      const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+      const finite = value => typeof value === 'number' && Number.isFinite(value);
+      const count = value => Number.isInteger(value) && value >= 0;
+      const bounded = (value, fallback, min, max) => {
+        if (value === null || value === undefined || String(value).trim() === '') return fallback;
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.min(max, Math.max(min, parsed));
+      };
+      if (requestedId !== activeId || !isRecord(requestedOptions) || !isRecord(res) ||
+          res.success !== true || String(res.activeProjectId || '').trim() !== requestedId ||
+          typeof res.digestText !== 'string' || !res.digestText.trim() ||
+          !isRecord(res.counts) || !['projects', 'alerts', 'highAlerts', 'overdue', 'dueSoon'].every(key => count(res.counts[key])) ||
+          res.counts.highAlerts > res.counts.alerts || !isRecord(res.options)) return false;
+      const expected = {
+        maxAllocPct: bounded(requestedOptions.maxAllocPct, 100, 1, 1000),
+        budgetWarnPct: bounded(requestedOptions.budgetWarnPct, 85, 1, 1000),
+        lookaheadDays: Math.round(bounded(requestedOptions.lookaheadDays, 7, 1, 90))
+      };
+      return ['maxAllocPct', 'budgetWarnPct', 'lookaheadDays'].every(key =>
+        finite(res.options[key]) && res.options[key] === expected[key]) &&
+        Number.isInteger(res.options.lookaheadDays) && res.options.lookaheadDays >= 1 &&
+        res.options.lookaheadDays <= 90;
+    }
+
     function openPmoDigestModal() {
       const modal = ensurePmoDigestModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('pmo-digest-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Aggregating portfolio, alert, and schedule risk summaries...</div>`;
 
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const alertOpts = APP_STATE.alertsState || {};
       const schedOpts = APP_STATE.scheduleRiskState || {};
       const digestOptions = {
@@ -8283,19 +8312,32 @@ ${!displayedAlertCount
         budgetWarnPct: alertOpts.budgetWarnPct || 85,
         lookaheadDays: schedOpts.lookaheadDays || 7
       };
+      APP_STATE.pmoDigestRequestSequence = (Number(APP_STATE.pmoDigestRequestSequence) || 0) + 1;
+      const requestSequence = APP_STATE.pmoDigestRequestSequence;
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (!res || !res.success) {
-            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The server did not return a verified digest preview.</div>';
+          if (APP_STATE.pmoDigestRequestSequence !== requestSequence) return;
+          const activeProjectId = String(APP_STATE.selectedProjectId || '').trim();
+          if (activeProjectId !== requestedProjectId) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project changed while the digest preview was being built. Reopen the preview to refresh the current scope.</div>';
+            return;
+          }
+          if (!isConfirmedPmoDigestResponse_(res, requestedProjectId, activeProjectId, digestOptions)) {
+            body.innerHTML = '<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">The server did not return a complete digest preview for the selected Project and thresholds.</div>';
             return;
           }
           renderPmoDigestContent_(res, digestOptions);
         })
         .withFailureHandler(err => {
-          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to build digest: ${escapeHtmlSafe_(err.message)}</div>`;
+          if (APP_STATE.pmoDigestRequestSequence !== requestSequence) return;
+          if (String(APP_STATE.selectedProjectId || '').trim() !== requestedProjectId) {
+            body.innerHTML = '<div class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800">The Project changed while the digest preview was being built. Reopen the preview to refresh the current scope.</div>';
+            return;
+          }
+          body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Failed to build digest: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiBuildUnifiedPmoDigest(APP_STATE.selectedProjectId || '', digestOptions);
+        .apiBuildUnifiedPmoDigest(requestedProjectId, digestOptions);
     }
 
     function closePmoDigestModal() {
