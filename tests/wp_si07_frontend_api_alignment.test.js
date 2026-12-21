@@ -845,7 +845,7 @@ test('F62: Project Reference Names API returns an explicit Project-bound envelop
       if (tab === 'Projects') return [{ Project_ID: 'P1', Project_Name: 'Project One' }];
       if (tab === 'Module') return [{ Project_ID: 'P1', Main_WBS_ID: 'MOD1', Module_Name: 'Module One' }];
       if (tab === 'Activity') return [{ Project_ID: 'P1', Sub_WBS_ID: 'ACT1', Task_Name: 'Activity One' }];
-      if (tab === 'Task') return [{ Project_ID: 'P1', Activity_ID: 'ACT1', Activity_ID: 'TASK1', Activity_Name: 'Task One' }];
+      if (tab === 'Task') return [{ Project_ID: 'P1', Activity_ID: 'TASK1', Activity_Name: 'Task One' }];
       if (tab === 'Team_Workload') return [{ Assigned_Project_ID: 'P1', Employee_ID: 'EMP1', Employee_Name: 'Employee One' }];
       return [];
     }
