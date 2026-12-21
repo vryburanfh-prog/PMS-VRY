@@ -38,6 +38,9 @@ function loadFunction(source, name, globals) {
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   if (source === code) {
+    if (typeof sandbox.stripInternalSheetRowIndex_ !== 'function') {
+      new vm.Script(extractFunction(code, 'stripInternalSheetRowIndex_')).runInContext(sandbox);
+    }
     ['validateScheduleDateValue_', 'validateScheduleDatePair_', 'validateNonNegativeScheduleDuration_'].forEach(function(helper) {
       if (typeof sandbox[helper] !== 'function') new vm.Script(extractFunction(code, helper)).runInContext(sandbox);
     });
