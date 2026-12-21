@@ -3171,3 +3171,8 @@ Digest Trigger Status is now explicitly bound to the active Project/portfolio co
 ## WP-SI07-F80 completion — 2026-12-21
 
 Unified PMO Digest preview is now explicitly bound to active Project context and the normalized request options. The UI validates non-empty digest text, count fields and high-alert consistency before rendering; stale callbacks cannot replace a newer or different-Project preview. Exact tested head `9f590ea7501f048d20625a38e8229d3d0daa3bcb`: API Dispatcher 140/140, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining dispatch/ledger mutation contracts, exact schema-v7 mapping and WP-SI07 source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F81 completion — 2026-12-21
+
+PMO Digest Dispatch Ledger reads now include the active Project context and are validated for initialization state, bounded record count, unique request/dispatch IDs, allowed statuses, metadata and recipient-fingerprint redaction. Overlapping and stale Project callbacks are ignored. Exact tested head `99713ed8067d8a12eddccd8f6d8d59e55c5dc50b`: API Dispatcher 143/143, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining digest mutation outcomes and final source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
