@@ -9449,6 +9449,7 @@ function apiGetPresentationScopeOptions(projectId) {
 
   return {
     success: true,
+    projectId: pid,
     mainWbs: mainOptions,
     subWbs: subOptions,
     progressSummary: {
