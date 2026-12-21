@@ -210,7 +210,7 @@ test('Digest trigger replacement installs and persists the new trigger before de
     atHour: value => { hour = value; return builder; },
     create: () => newTrigger
   };
-  const save = loadFunction('apiSaveDigestTriggerConfig', {
+  const save = loadFunction('apiSaveDigestTriggerConfigLocked_', {
     assertPermission_: () => ({ role: 'Administrator' }),
     isPhase17Admin_: () => true,
     PHASE17_TRIGGER_HANDLER_: 'runScheduledPmoDigestTrigger',
@@ -243,7 +243,7 @@ test('Digest trigger configuration failure removes the replacement and retains o
     everyDays: () => builder, everyWeeks: () => builder, onWeekDay: () => builder,
     atHour: () => builder, create: () => newTrigger
   };
-  const save = loadFunction('apiSaveDigestTriggerConfig', {
+  const save = loadFunction('apiSaveDigestTriggerConfigLocked_', {
     assertPermission_: () => ({ role: 'Administrator' }),
     isPhase17Admin_: () => true,
     PHASE17_TRIGGER_HANDLER_: 'runScheduledPmoDigestTrigger',
@@ -259,4 +259,28 @@ test('Digest trigger configuration failure removes the replacement and retains o
   });
   assert.throws(() => save({ enabled: true, recipients: 'ops@example.invalid' }, ''), /CONFIG_SAVE_FAILED/);
   assert.deepEqual(deleted, ['new-uid']);
+});
+
+
+test('Digest trigger configuration replacement executes under the shared script mutation lock', () => {
+  let held = false;
+  const events = [];
+  const save = loadFunction('apiSaveDigestTriggerConfig', {
+    withWbsExecutionMutationLock_: callback => {
+      assert.equal(held, false);
+      events.push('acquire');
+      held = true;
+      try { return callback(); }
+      finally { held = false; events.push('release'); }
+    },
+    apiSaveDigestTriggerConfigLocked_: (payload, projectId) => {
+      assert.equal(held, true, 'Trigger creation, config persistence and cleanup must be serialized');
+      events.push('save:' + String(payload.enabled) + ':' + projectId);
+      return { success: true, config: payload };
+    }
+  });
+  const result = save({ enabled: true }, 'PRJ-1');
+  assert.equal(result.success, true);
+  assert.deepEqual(events, ['acquire', 'save:true:PRJ-1', 'release']);
+  assert.equal(held, false);
 });
