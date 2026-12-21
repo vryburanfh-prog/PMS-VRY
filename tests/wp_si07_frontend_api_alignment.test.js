@@ -1295,6 +1295,11 @@ test('F70: Snapshot archive response validates current metrics, snapshot rows an
   assert.equal(validate(Object.assign({}, valid, {
     snapshots: [Object.assign({}, valid.snapshots[0], { Budget_Variance: 'invalid' })]
   }), 'P1'), false);
+  assert.equal(validate(Object.assign({}, valid, {
+    snapshots: [Object.assign({}, valid.snapshots[0], {
+      Project_ID: '', Budget_Variance: '', Open_Escalations: '', Overdue_Items: ''
+    })]
+  }), 'P1'), true);
   assert.equal(validate(Object.assign({}, valid, { snapshots: new Array(31).fill(valid.snapshots[0]) }), 'P1'), false);
   assert.equal(validate(null, 'P1'), false);
 });
