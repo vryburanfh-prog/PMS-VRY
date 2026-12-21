@@ -3151,3 +3151,8 @@ Project Controls Registry now rejects malformed, wrong-module or wrong-Project r
 ## WP-SI07-F76 completion — 2026-12-21
 
 Procurement/Financial read responses are validated before module state is replaced; malformed summaries, schema diagnostics or permission flags no longer become silent defaults. Request sequencing protects the current Project view. Exact tested head `ac239952c7aff16360f0a4f518d3600d1a5bf5b9`: API Dispatcher 132/132, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining API response/mutation contracts, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
+
+
+## WP-SI07-F77 completion — 2026-12-21
+
+Progress and Weekly Reports now require the full typed Project-bound envelope before replacing module state. Progress unavailability remains explicit null, weekly visibility must align with the permission flag, and Task/edit projections must be internally consistent. Stale Project/overlapping callbacks are ignored. Exact tested head `31afb817de4beb558370c10e192433f7abe82569`: API Dispatcher 134/134, 0 failures/skips; all six associated push/PR workflows succeeded. Continue remaining API/report and mutation lifecycle crosswalk, exact schema-v7 mapping and source exit review. PR #109 remains Draft/open/unmerged; no merge, deployment or live operational validation.
