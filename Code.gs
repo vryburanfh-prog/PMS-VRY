@@ -820,7 +820,7 @@ function apiGetPortfolioData(filters) {
  * enforces the stricter Project_Register page policy on the server.
  */
 
-// Remove the database adapter's private physical row locator before records cross an API boundary.
+// Keep the database adapter's private physical row locator inside server-side code only; API read projections must not expose it.
 function stripInternalSheetRowIndex_(record) {
   if (!record || typeof record !== 'object') return record;
   const copy = Object.assign({}, record);
