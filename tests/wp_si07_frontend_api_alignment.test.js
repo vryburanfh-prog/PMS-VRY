@@ -425,6 +425,60 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
   assert.match(renderer, /APP_STATE\.ganttData\.canEditLeafActivity/);
 });
 
+test('F107: Gantt loader ignores responses after a Project switch', () => {
+  const state = { selectedProjectId: 'P1' };
+  let successHandler = null;
+  let failureHandler = null;
+  const alerts = [];
+  const container = { innerHTML: '' };
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler(fn) { failureHandler = fn; return this; },
+    apiGetGanttAndBaselines(projectId) { assert.equal(projectId, 'P1'); }
+  };
+  const load = loadFunction(html, 'loadGanttAndBaselines', {
+    APP_STATE: state,
+    document: { getElementById: id => id === 'ws-tab-content' ? container : null },
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message))
+  });
+
+  load();
+  state.selectedProjectId = 'P2';
+  successHandler({ success: true, project: { Project_ID: 'P1' } });
+  failureHandler({ message: 'late failure' });
+
+  assert.equal(state.ganttData, undefined, 'A stale P1 response must not replace P2 Gantt state');
+  assert.equal(container.innerHTML, '', 'A stale response must not alter the current workspace');
+  assert.equal(alerts.length, 0, 'A stale failure must not alert in the new Project');
+});
+
+test('F107: Gantt loader rejects superseded and mismatched Project responses', () => {
+  const state = { selectedProjectId: 'P1' };
+  const successHandlers = [];
+  const container = { innerHTML: '' };
+  const rpc = {
+    withSuccessHandler(fn) { successHandlers.push(fn); return this; },
+    withFailureHandler() { return this; },
+    apiGetGanttAndBaselines(projectId) { assert.equal(projectId, 'P1'); }
+  };
+  const load = loadFunction(html, 'loadGanttAndBaselines', {
+    APP_STATE: state,
+    document: { getElementById: id => id === 'ws-tab-content' ? container : null },
+    PMS_SERVER_RUN: rpc,
+    alert() {}
+  });
+
+  load();
+  load();
+  successHandlers[0]({ success: true, project: { Project_ID: 'P1' } });
+  assert.equal(state.ganttData, undefined, 'An older overlapping response must be ignored');
+
+  successHandlers[1]({ success: true, project: { Project_ID: 'P2' } });
+  assert.equal(state.ganttData, undefined, 'A current response for a different Project must not be applied');
+  assert.match(container.innerHTML, /requested Project/i, 'The current mismatched response must show an explicit warning');
+});
+
 test('F45: Project Overview weighted rows preserve unavailable progress separately from numeric zero', () => {
   const rows = extractFunction(html, 'getOverviewWeightedRows_');
   const chart = extractFunction(html, 'updateProjectMainWbsChart_');
