@@ -37,16 +37,23 @@ test('Project Controls registry table escapes every database-derived cell and ba
   assert.doesNotMatch(body, /href="\$\{val\}"/);
 });
 
-test('Project Controls WBS option lists escape both option values and labels', () => {
+test('Project Controls Module and filtered Activity options escape both values and labels', () => {
   const body = extractFunction(html, 'renderControlsRegistryShell');
-  assert.match(body, /escapeHtmlSafe_\(s\.id\)/);
-  assert.match(body, /escapeHtmlSafe_\(s\.name\)/);
+  const change = extractFunction(html, 'onRegistryModuleChange_');
+  assert.match(body, /escapeHtmlSafe_\(m\.id\)/);
+  assert.match(body, /escapeHtmlSafe_\(m\.name\)/);
+  assert.match(change, /escapeHtmlSafe_\(item\.id\)/);
+  assert.match(change, /escapeHtmlSafe_\(item\.name\)/);
+  assert.match(change, /item\.parentId/);
 });
 
 test('Team Workload assignment and rollup renderers escape all database-derived text', () => {
   const workloadView = extractFunction(html, 'renderTeamWorkloadView');
-  assert.match(workloadView, /escapeHtmlSafe_\(s\.id\)/);
-  assert.match(workloadView, /escapeHtmlSafe_\(s\.name\)/);
+  const workloadChange = extractFunction(html, 'onWorkloadModuleChange_');
+  assert.match(workloadView, /escapeHtmlSafe_\(m\.id\)/);
+  assert.match(workloadView, /escapeHtmlSafe_\(m\.name\)/);
+  assert.match(workloadChange, /escapeHtmlSafe_\(item\.id\)/);
+  assert.match(workloadChange, /escapeHtmlSafe_\(item\.name\)/);
   const projectRows = extractFunction(html, 'renderProjectWorkloadTable');
   const rollup = extractFunction(html, 'renderResourceRollupTable');
   for (const token of [
