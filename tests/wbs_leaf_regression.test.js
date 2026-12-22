@@ -2210,7 +2210,7 @@ test('operational project forms use consistent sections, labels and responsive m
     assert.match(standardizer, new RegExp("'" + id + "'"));
   }
   for (const section of [
-    'Log details', 'Work scope', 'Progress measurement', 'Submission details', 'Evidence & notes',
+    'Log details', 'Work scope', 'Progress measurement', 'Work accomplished', 'Evidence reference', 'Correction reference',
     'Reporting details', 'Progress snapshot', 'Weekly performance', 'Risks, actions & management support',
     'Team member', 'Project assignment', 'Assignment period', 'Responsibilities & notes',
     'Record details', 'Dates & schedule', 'Assessment & status', 'Ownership', 'Supporting information'
@@ -2224,6 +2224,23 @@ test('operational project forms use consistent sections, labels and responsive m
     assert.ok(html.includes("'" + key + "': {"), 'Missing registry form schema: ' + key);
   }
   assert.match(html, /id="p8-log-form" onsubmit="submitDailyLogForm\(event\)/);
+  const dailyLogStart = html.indexOf('<form id="p8-log-form"');
+  const dailyLogEnd = html.indexOf('</form>', dailyLogStart);
+  const dailyLogForm = html.slice(dailyLogStart, dailyLogEnd + 7);
+  assert.match(dailyLogForm, /id="p8-log-date"/);
+  assert.match(dailyLogForm, /id="p8-log-by"/);
+  assert.match(dailyLogForm, /id="p8-log-main"/);
+  assert.match(dailyLogForm, /id="p8-log-sub"/);
+  assert.match(dailyLogForm, /id="p8-log-act"/);
+  assert.match(dailyLogForm, /id="p8-log-qty"/);
+  assert.match(dailyLogForm, /id="p8-log-pct"/);
+  assert.match(dailyLogForm, /<textarea id="p8-log-notes"/);
+  assert.match(dailyLogForm, /id="p8-log-evidence"/);
+  assert.match(dailyLogForm, /id="p8-log-correction-of"/);
+  assert.match(dailyLogForm, /id="btn-save-p8-log"/);
+  assert.match(standardizer, /node\.id === 'p8-log-scope-note'/);
+  assert.match(standardizer, /else if \(formId === 'p8-log-form'\) node\.remove\(\)/);
+  assert.match(html, /\.wbs-standard-form \.wbs-scope-note/);
   assert.match(html, /id="p8-wk-form" onsubmit="submitWeeklyReportForm\(event\)/);
   assert.match(html, /id="wl-form" onsubmit="submitWorkloadForm\(event\)/);
   assert.match(html, /\(REGISTRY_SCHEMAS\[APP_STATE\.registryState\.key\]\?\.singular \|\| 'Record'\) \+ ' Details'/);
