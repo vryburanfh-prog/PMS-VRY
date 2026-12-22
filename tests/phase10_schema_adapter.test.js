@@ -180,8 +180,8 @@ test('legacy schema write compatibility reports unsupported fields before enabli
 });
 
 test('canonical Phase 10 schema enables both forms and UI consumes compatibility flags', () => {
-  const procHeaders = ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description', 'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Expected_Delivery_Date', 'Delivery_Status', 'Remarks'];
-  const finHeaders = ['Financial_ID', 'Project_ID', 'Main_WBS_ID', 'Cost_Category', 'Line_Item_Description', 'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks'];
+  const procHeaders = ['Procurement_ID','Project_ID','Main_WBS_ID','PO_Or_Reference','Item_Description','Item_Category','Vendor_Or_Carrier','Required_Quantity','Ordered_Quantity','Unit_Of_Measure','Delivered_Quantity','Outstanding_Quantity','Unit_Cost','Total_Cost','Expected_Delivery_Date','Actual_Delivery_Date','Manufacturing_Status','Delivery_Status','Logistics_Status','Remarks'];
+  const finHeaders = ['Financial_ID','Project_ID','Main_WBS_ID','Cost_Category','Line_Item_Description','Budget_Amount','Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance','Financial_Status','Payment_Milestone','Payment_Status','Transaction_Date','Remarks'];
   const proc = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => ({
     kind: 'procurement', tab: 'Procurement_Logistics', headers: procHeaders,
     preferredIdentityHeader: 'Procurement_ID', aliases: { PO_Or_Reference: [], Vendor_Or_Carrier: [] }
@@ -542,7 +542,9 @@ test('sample workbook Phase 10 headers remain legacy-only and block unsupported 
   assert.equal(financial.canWrite, false);
   assert.deepEqual(Array.from(procurement.availableHeaders), procurementHeaders);
   assert.deepEqual(Array.from(financial.availableHeaders), financialHeaders);
-  assert.ok(procurement.unsupportedFields.includes('Quantity'));
+  assert.ok(procurement.unsupportedFields.includes('Unit_Of_Measure'));
+  assert.ok(procurement.unsupportedFields.includes('Unit_Cost'));
+  assert.ok(procurement.unsupportedFields.includes('Total_Cost'));
   assert.ok(procurement.unsupportedFields.includes('Delivery_Status'));
   assert.ok(financial.unsupportedFields.includes('Financial_Status'));
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
@@ -552,7 +554,7 @@ test('sample workbook Phase 10 headers remain legacy-only and block unsupported 
     assert.ok(html.includes(field), 'schema-aware read view must support ' + field);
   }
   assert.match(html, /Calculated Budget − Actual/);
-  assert.match(html, /Stored Cost Variance/);
+  assert.match(html, /Forecast Variance \(Budget − Forecast\)/);
   assert.doesNotMatch(html, /<td class="py-2 px-3">\$\{p\.Quantity \?\? 0\}<\/td>/);
 });
 
