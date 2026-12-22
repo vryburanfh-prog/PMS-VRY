@@ -850,3 +850,21 @@ test('Project Overview KPI cards retain seven-column layout with uniform fixed-h
   assert.match(overview, /id="overview-earned-weight"/);
   assert.match(overview, /line-clamp-2/);
 });
+
+
+test('WBS tree removes the redundant Record ID column and keeps WBS numbers flush', () => {
+  const tree = extractFunction(html, 'renderWbsTree');
+  assert.doesNotMatch(html.slice(html.indexOf('WBS No.'), html.indexOf('WBS No.') + 180), /Record ID/);
+  assert.match(tree, /colspan="9"/);
+  assert.match(tree, /toggleMainWbsCollapse\(\$\{safeJsArg_\(m\.Main_WBS_ID\)\}\).*Module_Name/s);
+  assert.match(tree, /toggleSubWbsCollapse\(\$\{safeJsArg_\(s\.Sub_WBS_ID\)\}\).*Task_Name/s);
+  assert.match(tree, /numbering\.taskNumbers\.get\(String\(a\.Activity_ID\)\)/);
+  assert.doesNotMatch(tree, /pl-14|Record ID:/);
+});
+
+test('Gantt hierarchy uses restrained indentation for Activity and Task rows', () => {
+  const gantt = extractFunction(html, 'renderInteractiveGantt');
+  assert.match(gantt, /r\.type === 'SUB' \? 'pl-2 font-medium text-slate-800'/);
+  assert.match(gantt, /: 'pl-4 text-slate-700'/);
+  assert.doesNotMatch(gantt, /r\.type === 'SUB' \? 'pl-4|: 'pl-12 text-slate-700'/);
+});
