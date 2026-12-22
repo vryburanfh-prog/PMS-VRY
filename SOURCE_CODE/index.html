@@ -362,6 +362,11 @@ input, select, textarea {
   padding: var(--pmo-space-compact) var(--pmo-space-control); font-size: var(--pmo-font-control);
 }
 textarea { min-height: 88px; }
+.pmo-multiline-control {
+  display: block !important; width: 100% !important; height: auto !important;
+  min-height: calc(1.45em * var(--pmo-multiline-rows, 3) + 1rem) !important;
+  line-height: 1.45 !important; white-space: pre-wrap; resize: vertical;
+}
 button { border-radius: var(--pmo-radius-control); }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid #6366f1 !important; outline-offset: 2px;
@@ -1851,6 +1856,11 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         }
         node.querySelectorAll('input, select, textarea').forEach(field => {
           field.classList.add('w-full', 'min-w-0');
+          if (field.tagName === 'TEXTAREA') {
+            const rows = Math.max(2, Math.min(8, Number(field.rows) || 3));
+            field.style.setProperty('--pmo-multiline-rows', String(rows));
+            field.classList.add('pmo-multiline-control');
+          }
         });
       });
     }
@@ -4548,7 +4558,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const placeholder = f.required ? '<option value="">-- Select an option --</option>' : '';
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${placeholder}${opts}</select>`;
         } else if (f.type === 'textarea') {
-          control = `<textarea id="reg-f-${escapeHtmlSafe_(f.name)}" rows="${Number(f.rows) || 3}" ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>`;
+          const rows = Math.max(2, Math.min(8, Number(f.rows) || 3));
+          control = `<textarea id="reg-f-${escapeHtmlSafe_(f.name)}" rows="${rows}" ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" style="--pmo-multiline-rows:${rows}" class="pmo-multiline-control w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>`;
         } else {
           const employeeField = /^(Requesting_Person|Requestor)$/i.test(f.name);
           control = `<input type="${f.type || 'text'}" id="reg-f-${escapeHtmlSafe_(f.name)}" ${employeeField ? 'list="registered-employee-options"' : ''} ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">`;
