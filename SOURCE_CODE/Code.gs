@@ -5804,6 +5804,7 @@ function getPhase10StorageContract_(kind) {
       Committed_Amount: ['Committed_Cost'],
       Actual_Spend: ['Actual_Expenditure']
     } : {
+      Main_WBS_ID: ['Related_Main_WBS_ID'],
       PO_Or_Reference: ['Purchase_Order_Number'],
       Vendor_Or_Carrier: ['Supplier_Or_Vendor']
     }
@@ -5816,10 +5817,14 @@ function getPhase10StorageContract_(kind) {
 function getPhase10WriteCompatibility_(kind) {
   const contract = getPhase10StorageContract_(kind);
   const required = kind === 'financials'
-    ? ['Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
-       'Committed_Amount', 'Actual_Spend', 'Financial_Status']
-    : ['Procurement_ID', 'Project_ID', 'PO_Or_Reference', 'Item_Description',
-       'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Delivery_Status'];
+    ? ['Financial_ID', 'Project_ID', 'Main_WBS_ID', 'Cost_Category', 'Line_Item_Description',
+       'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Forecast_Cost', 'Remaining_Budget',
+       'Cost_Variance', 'Financial_Status', 'Payment_Milestone', 'Payment_Status', 'Transaction_Date', 'Remarks']
+    : ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description',
+       'Item_Category', 'Vendor_Or_Carrier', 'Required_Quantity', 'Ordered_Quantity',
+       'Unit_Of_Measure', 'Delivered_Quantity', 'Outstanding_Quantity', 'Unit_Cost', 'Total_Cost',
+       'Expected_Delivery_Date', 'Actual_Delivery_Date', 'Manufacturing_Status', 'Delivery_Status',
+       'Logistics_Status', 'Remarks'];
   const unsupported = required.filter(field =>
     contract.headers.indexOf(field) < 0 &&
     !(contract.aliases[field] || []).some(alias => contract.headers.indexOf(alias) >= 0)
@@ -6448,94 +6453,48 @@ function recoverPhase10DeleteWriteFailure_(tabName, rowIndex, idColumn, recordId
 
 function apiSaveProcurementItem(projectId, payload) {
   return withPhase10MutationLock_(function () {
-  if (!projectId) throw new Error('Project_ID is required.');
-  const pid = String(projectId).trim();
-  payload = payload || {};
-  const rawId = String(payload.Procurement_ID || '').trim();
-  const isUpdate = Boolean(rawId);
-  const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
-
-  const contract = getPhase10StorageContract_('procurement');
-  const procTab = contract.tab;
-  const existing = rawId ? findPhase10RecordRowById_('procurement', rawId) : null;
-  if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId);
-  if (existing) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
-
-  const itemName = String(payload.Item_Description || '').trim();
-  if (!itemName) throw new Error('Item Description is required.');
-
-  const qty = Math.max(0, Number(payload.Quantity) || 0);
-  const unitCost = Math.max(0, Number(payload.Unit_Cost) || 0);
-  const explicitTotal = payload.Total_Cost !== '' && payload.Total_Cost !== undefined
-    ? Math.max(0, Number(payload.Total_Cost) || 0)
-    : Number((qty * unitCost).toFixed(2));
-
-  const procId = isUpdate ? rawId : generateNextId_(procTab, contract.preferredIdentityHeader, 'PRC', 4);
-
-  const record = {
-    Procurement_ID: procId,
-    Project_ID: pid,
-    Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
-    PO_Or_Reference: String(payload.PO_Or_Reference || '').trim(),
-    Item_Description: itemName,
-    Vendor_Or_Carrier: String(payload.Vendor_Or_Carrier || '').trim(),
-    Quantity: qty,
-    Unit_Cost: unitCost,
-    Total_Cost: explicitTotal,
-    Expected_Delivery_Date: String(payload.Expected_Delivery_Date || '').trim(),
-    Delivery_Status: String(payload.Delivery_Status || 'Pending').trim(),
-    Remarks: String(payload.Remarks || '').trim()
-  };
-
-  let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-    delete prevClean._phase10PhysicalIdColumn;
-    delete prevClean._phase10PhysicalId;
-    delete prevClean._phase10AliasConflicts;
-    const physical = buildPhase10PhysicalRecord_('procurement', record, existing);
-    const rollbackPatch = {};
-    Object.keys(physical.physicalRecord).forEach(field => {
-      rollbackPatch[field] = existing[field] === undefined ? '' : existing[field];
-    });
-    try {
-      updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
-    } catch (writeError) {
-      recoverPhase10UpdateWriteFailure_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord, rollbackPatch, 'Procurement', writeError);
+    if (!projectId) throw new Error('Project_ID is required.');
+    const pid = String(projectId).trim(); payload = payload || {};
+    const rawId = String(payload.Procurement_ID || '').trim(), isUpdate = Boolean(rawId);
+    const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
+    const contract = getPhase10StorageContract_('procurement'), tab = contract.tab;
+    const existing = rawId ? findPhase10RecordRowById_('procurement', rawId) : null;
+    if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId);
+    if (existing) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
+    const description = String(payload.Item_Description || '').trim();
+    if (!description) throw new Error('Item Description is required.');
+    const qty = field => { const raw=payload[field]; if(raw==null||String(raw).trim()==='')return 0; const n=Number(raw); if(!Number.isFinite(n)||n<0)throw new Error(field.replace(/_/g,' ')+' must be a valid non-negative number.'); return n; };
+    const required=qty('Required_Quantity'), ordered=qty('Ordered_Quantity'), delivered=qty('Delivered_Quantity'), unitCost=qty('Unit_Cost');
+    if(delivered>ordered) throw new Error('Delivered Quantity cannot exceed Ordered Quantity.');
+    const date = (value,label) => { const v=String(value||'').trim(); if(!v)return ''; if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))throw new Error(label+' must use YYYY-MM-DD format.'); const d=new Date(v+'T00:00:00Z'); if(isNaN(d.getTime())||d.toISOString().slice(0,10)!==v)throw new Error(label+' is not a valid calendar date.'); return v; };
+    const id=isUpdate?rawId:generateNextId_(tab,contract.preferredIdentityHeader,'PRC',4);
+    const record={Procurement_ID:id,Project_ID:pid,Main_WBS_ID:String(payload.Main_WBS_ID||'').trim(),
+      PO_Or_Reference:String(payload.PO_Or_Reference||'').trim(),Item_Description:description,
+      Item_Category:String(payload.Item_Category||'').trim(),Vendor_Or_Carrier:String(payload.Vendor_Or_Carrier||'').trim(),
+      Required_Quantity:required,Ordered_Quantity:ordered,Unit_Of_Measure:String(payload.Unit_Of_Measure||'').trim(),
+      Delivered_Quantity:delivered,Outstanding_Quantity:Number((ordered-delivered).toFixed(4)),
+      Unit_Cost:unitCost,Total_Cost:Number((ordered*unitCost).toFixed(2)),
+      Expected_Delivery_Date:date(payload.Expected_Delivery_Date,'Expected Delivery Date'),
+      Actual_Delivery_Date:date(payload.Actual_Delivery_Date,'Actual Delivery Date'),
+      Manufacturing_Status:String(payload.Manufacturing_Status||'Pending').trim(),
+      Delivery_Status:String(payload.Delivery_Status||'Pending').trim(),
+      Logistics_Status:String(payload.Logistics_Status||'Pending').trim(),Remarks:String(payload.Remarks||'').trim()};
+    let previous=null;
+    if(existing){
+      previous=Object.assign({},existing); ['_rowIndex','_phase10PhysicalIdColumn','_phase10PhysicalId','_phase10AliasConflicts'].forEach(k=>delete previous[k]);
+      const physical=buildPhase10PhysicalRecord_('procurement',record,existing), rollback={};
+      Object.keys(physical.physicalRecord).forEach(k=>rollback[k]=existing[k]===undefined?'':existing[k]);
+      try{updateRecordById_(tab,existing._phase10PhysicalIdColumn,existing._phase10PhysicalId,physical.physicalRecord);}
+      catch(err){recoverPhase10UpdateWriteFailure_(tab,existing._phase10PhysicalIdColumn,existing._phase10PhysicalId,physical.physicalRecord,rollback,'Procurement',err);}
+      try{writeAuditLog_(ctx,'UPDATE_PROCUREMENT',tab,id,previous,record,'Updated procurement/logistics item');}
+      catch(err){try{updateRecordById_(tab,existing._phase10PhysicalIdColumn,existing._phase10PhysicalId,rollback);}catch(rb){throw new Error('Procurement update audit failed and rollback could not be confirmed. '+err.message+' | '+rb.message);}throw new Error('Procurement update was rolled back because its audit record could not be written: '+err.message);}
+    }else{
+      const physical=buildPhase10PhysicalRecord_('procurement',record,null);
+      try{insertRecord_(tab,physical.physicalRecord);}catch(err){recoverPhase10CreateWriteFailure_(tab,contract.preferredIdentityHeader,id,'Procurement',err);}
+      try{writeAuditLog_(ctx,'CREATE_PROCUREMENT',tab,id,null,record,'Created procurement/logistics item');}
+      catch(err){try{deletePhase10RowByIdentity_(tab,contract.preferredIdentityHeader,id);}catch(rb){throw new Error('Procurement create audit failed and rollback could not be confirmed. '+err.message+' | '+rb.message);}throw new Error('Procurement creation was rolled back because its audit record could not be written: '+err.message);}
     }
-    try {
-      writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
-    } catch (auditError) {
-      try {
-        updateRecordById_(procTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, rollbackPatch);
-      } catch (rollbackError) {
-        throw new Error('Procurement update audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
-          auditError.message + ' | Rollback error: ' + rollbackError.message);
-      }
-      throw new Error('Procurement update was rolled back because its audit record could not be written: ' + auditError.message);
-    }
-  } else {
-    const physical = buildPhase10PhysicalRecord_('procurement', record, null);
-    try {
-      insertRecord_(procTab, physical.physicalRecord);
-    } catch (writeError) {
-      recoverPhase10CreateWriteFailure_(procTab, contract.preferredIdentityHeader, procId, 'Procurement', writeError);
-    }
-    try {
-      writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
-    } catch (auditError) {
-      try {
-        deletePhase10RowByIdentity_(procTab, contract.preferredIdentityHeader, procId);
-      } catch (rollbackError) {
-        throw new Error('Procurement create audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
-          auditError.message + ' | Rollback error: ' + rollbackError.message);
-      }
-      throw new Error('Procurement creation was rolled back because its audit record could not be written: ' + auditError.message);
-    }
-  }
-
-  return { success: true, item: record };
+    return {success:true,item:record};
   });
 }
 
@@ -6594,89 +6553,45 @@ function apiDeleteProcurementItem(projectId, procurementId) {
 
 function apiSaveFinancialItem(projectId, payload) {
   return withPhase10MutationLock_(function () {
-  if (!projectId) throw new Error('Project_ID is required.');
-  const pid = String(projectId).trim();
-  payload = payload || {};
-  const rawId = String(payload.Financial_ID || '').trim();
-  const isUpdate = Boolean(rawId);
-  const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
-
-  const contract = getPhase10StorageContract_('financials');
-  const finTab = contract.tab;
-  const existing = rawId ? findPhase10RecordRowById_('financials', rawId) : null;
-  if (rawId && !existing) throw new Error('Financial item not found: ' + rawId);
-  if (existing) assertRecordProjectOwnership_(existing, pid, 'Financial item');
-
-  const category = String(payload.Cost_Category || '').trim();
-  if (!category) throw new Error('Cost Category is required.');
-
-  const budget = Math.max(0, Number(payload.Budget_Amount) || 0);
-  const committed = Math.max(0, Number(payload.Committed_Amount) || 0);
-  const actual = Math.max(0, Number(payload.Actual_Spend) || 0);
-  const finId = isUpdate ? rawId : generateNextId_(finTab, contract.preferredIdentityHeader, 'FIN', 4);
-
-  const record = {
-    Financial_ID: finId,
-    Project_ID: pid,
-    Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
-    Cost_Category: category,
-    Line_Item_Description: String(payload.Line_Item_Description || '').trim(),
-    Budget_Amount: budget,
-    Committed_Amount: committed,
-    Actual_Spend: actual,
-    Financial_Status: String(payload.Financial_Status || 'On Track').trim(),
-    Remarks: String(payload.Remarks || '').trim()
-  };
-
-  let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-    delete prevClean._phase10PhysicalIdColumn;
-    delete prevClean._phase10PhysicalId;
-    delete prevClean._phase10AliasConflicts;
-    const physical = buildPhase10PhysicalRecord_('financials', record, existing);
-    const rollbackPatch = {};
-    Object.keys(physical.physicalRecord).forEach(field => {
-      rollbackPatch[field] = existing[field] === undefined ? '' : existing[field];
-    });
-    try {
-      updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord);
-    } catch (writeError) {
-      recoverPhase10UpdateWriteFailure_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, physical.physicalRecord, rollbackPatch, 'Financial', writeError);
+    if (!projectId) throw new Error('Project_ID is required.');
+    const pid=String(projectId).trim(); payload=payload||{};
+    const rawId=String(payload.Financial_ID||'').trim(), isUpdate=Boolean(rawId);
+    const ctx=assertPermission_('Financials',isUpdate?'edit':'create',pid);
+    const contract=getPhase10StorageContract_('financials'), tab=contract.tab;
+    const existing=rawId?findPhase10RecordRowById_('financials',rawId):null;
+    if(rawId&&!existing)throw new Error('Financial item not found: '+rawId);
+    if(existing)assertRecordProjectOwnership_(existing,pid,'Financial item');
+    const category=String(payload.Cost_Category||'').trim(); if(!category)throw new Error('Cost Category is required.');
+    const amount=(field,label,optional)=>{const raw=payload[field];if(raw==null||String(raw).trim()===''){return optional?null:0;}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw new Error(label+' must be a valid non-negative amount.');return Number(n.toFixed(2));};
+    const budget=amount('Budget_Amount','Budget Amount',false), committed=amount('Committed_Amount','Committed Amount',false);
+    const actual=amount('Actual_Spend','Actual Spend',false), forecast=amount('Forecast_Cost','Forecast Cost',true);
+    const remaining=Number((budget-actual-committed).toFixed(2));
+    const costVariance=forecast===null?'':Number((budget-forecast).toFixed(2));
+    const transactionDate=String(payload.Transaction_Date||'').trim();
+    if(transactionDate&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(transactionDate)||isNaN(new Date(transactionDate+'T00:00:00Z').getTime())||new Date(transactionDate+'T00:00:00Z').toISOString().slice(0,10)!==transactionDate))throw new Error('Transaction Date must be a valid calendar date in YYYY-MM-DD format.');
+    const id=isUpdate?rawId:generateNextId_(tab,contract.preferredIdentityHeader,'FIN',4);
+    const record={Financial_ID:id,Project_ID:pid,Main_WBS_ID:String(payload.Main_WBS_ID||'').trim(),
+      Cost_Category:category,Line_Item_Description:String(payload.Line_Item_Description||'').trim(),
+      Budget_Amount:budget,Committed_Amount:committed,Actual_Spend:actual,
+      Forecast_Cost:forecast===null?'':forecast,Remaining_Budget:remaining,Cost_Variance:costVariance,
+      Financial_Status:String(payload.Financial_Status||'On Track').trim(),
+      Payment_Milestone:String(payload.Payment_Milestone||'').trim(),Payment_Status:String(payload.Payment_Status||'').trim(),
+      Transaction_Date:transactionDate,Remarks:String(payload.Remarks||'').trim()};
+    if(existing){
+      const previous=Object.assign({},existing);['_rowIndex','_phase10PhysicalIdColumn','_phase10PhysicalId','_phase10AliasConflicts'].forEach(k=>delete previous[k]);
+      const physical=buildPhase10PhysicalRecord_('financials',record,existing),rollback={};
+      Object.keys(physical.physicalRecord).forEach(k=>rollback[k]=existing[k]===undefined?'':existing[k]);
+      try{updateRecordById_(tab,existing._phase10PhysicalIdColumn,existing._phase10PhysicalId,physical.physicalRecord);}
+      catch(err){recoverPhase10UpdateWriteFailure_(tab,existing._phase10PhysicalIdColumn,existing._phase10PhysicalId,physical.physicalRecord,rollback,'Financial',err);}
+      try{writeAuditLog_(ctx,'UPDATE_FINANCIAL',tab,id,previous,record,'Updated financial monitoring item');}
+      catch(err){try{updateRecordById_(tab,existing._phase10PhysicalIdColumn,existing._phase10PhysicalId,rollback);}catch(rb){throw new Error('Financial update audit failed and rollback could not be confirmed. '+err.message+' | '+rb.message);}throw new Error('Financial update was rolled back because its audit record could not be written: '+err.message);}
+    }else{
+      const physical=buildPhase10PhysicalRecord_('financials',record,null);
+      try{insertRecord_(tab,physical.physicalRecord);}catch(err){recoverPhase10CreateWriteFailure_(tab,contract.preferredIdentityHeader,id,'Financial',err);}
+      try{writeAuditLog_(ctx,'CREATE_FINANCIAL',tab,id,null,record,'Created financial monitoring item');}
+      catch(err){try{deletePhase10RowByIdentity_(tab,contract.preferredIdentityHeader,id);}catch(rb){throw new Error('Financial create audit failed and rollback could not be confirmed. '+err.message+' | '+rb.message);}throw new Error('Financial creation was rolled back because its audit record could not be written: '+err.message);}
     }
-    try {
-      writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
-    } catch (auditError) {
-      try {
-        updateRecordById_(finTab, existing._phase10PhysicalIdColumn, existing._phase10PhysicalId, rollbackPatch);
-      } catch (rollbackError) {
-        throw new Error('Financial update audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
-          auditError.message + ' | Rollback error: ' + rollbackError.message);
-      }
-      throw new Error('Financial update was rolled back because its audit record could not be written: ' + auditError.message);
-    }
-  } else {
-    const physical = buildPhase10PhysicalRecord_('financials', record, null);
-    try {
-      insertRecord_(finTab, physical.physicalRecord);
-    } catch (writeError) {
-      recoverPhase10CreateWriteFailure_(finTab, contract.preferredIdentityHeader, finId, 'Financial', writeError);
-    }
-    try {
-      writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
-    } catch (auditError) {
-      try {
-        deletePhase10RowByIdentity_(finTab, contract.preferredIdentityHeader, finId);
-      } catch (rollbackError) {
-        throw new Error('Financial create audit failed and rollback could not be confirmed. Manual reconciliation is required. Audit error: ' +
-          auditError.message + ' | Rollback error: ' + rollbackError.message);
-      }
-      throw new Error('Financial creation was rolled back because its audit record could not be written: ' + auditError.message);
-    }
-  }
-
-  return { success: true, item: record };
+    return {success:true,item:record};
   });
 }
 
