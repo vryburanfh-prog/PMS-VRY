@@ -4,7 +4,8 @@
 **Disposition:** <strong>Source-level exit criteria met</strong>; live operational acceptance remains deferred.  
 **Repository:** vryburanfh-prog/PMS-VRY  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
-**Exact tested head:** 4b4330e87ecc57078fa2c04b47880f2e5bb50dfc  
+**Final source commit:** 335a980a0315617bcdc558a52792689d7331cf0f  
+**Backup-contract test follow-up:** fd1286b449d25ea0d3231276c85ee14b2756087d  
 **Work package:** WP-SI09 — Database Transfer Integrity & Export Hardening
 
 ## 1. Audit scope
@@ -31,12 +32,14 @@ No feature expansion or database schema change was introduced. The 30-tab schema
 
 ## 3. Automated verification
 
-All 15 triggered GitHub Actions workflows passed on exact tested head 4b4330e87ecc57078fa2c04b47880f2e5bb50dfc.
+All 15 triggered GitHub Actions workflows passed across final source commit 335a980a0315617bcdc558a52792689d7331cf0f and the backup-contract test follow-up fd1286b449d25ea0d3231276c85ee14b2756087d. The 13 source/API workflows on the final source commit passed; the two follow-up contract workflows (API Dispatcher and Progress Log Lifecycle) passed after the test expectation was aligned to the new manifest contract.
 
 Key suites:
-- Database Import Preflight and Recovery Regression: **27/27 passed**, run 51123421962.
-- WP-SI02 Source Integrity Regression: **197/197 passed**, run 51123421993.
-- WP-SI01 Consolidated Source Regression: **340/340 passed**, run 51123422094.
+- Database Import Preflight and Recovery Regression: **31/31 passed**, run 51124326183.
+- WP-SI02 Source Integrity Regression: **197/197 passed**, run 51124326369.
+- WP-SI01 Consolidated Source Regression: **344/344 passed**, run 51124326240.
+- API Dispatcher Contract Regression: passed, run 51124725260.
+- Progress Log Lifecycle Governance Regression: passed, run 51124725090.
 
 Other successful workflows on the same head included API Dispatcher Contract, Database Schema, WBS Consumer Parity, WBS Leaf, WP-SI03 Progress Measurement, Composite Permission, Dependency and Archive Recovery, Project Controls Registry Mutation Recovery, Progress Log Lifecycle Governance, Weekly Report Contract and Mutation Recovery, and Project Progress / Client Presentation Security.
 
