@@ -11079,14 +11079,20 @@ function buildDatabaseImportPreflight_(source, target) {
       if (Number.isFinite(amounts.Budget_Amount) && Number.isFinite(amounts.Actual_Spend)) {
         var expectedRemaining = amounts.Committed_Amount === null ? '' :
           Number((amounts.Budget_Amount - amounts.Actual_Spend - amounts.Committed_Amount).toFixed(2));
-        if (expectedRemaining !== '' && !blank(row.Remaining_Budget) &&
+        if (expectedRemaining === '' && !blank(row.Remaining_Budget)) {
+          addIssue('FINANCIAL_REMAINING_BUDGET_UNEXPECTED', tabName, row._importRow, 'Remaining_Budget',
+            'Remaining Budget must be blank when Committed Amount is blank.', row.Remaining_Budget);
+        } else if (expectedRemaining !== '' && !blank(row.Remaining_Budget) &&
             (!Number.isFinite(Number(row.Remaining_Budget)) || Math.abs(Number(row.Remaining_Budget) - expectedRemaining) > 0.01)) {
           addIssue('FINANCIAL_REMAINING_BUDGET_MISMATCH', tabName, row._importRow, 'Remaining_Budget',
             'Remaining Budget must equal Budget Amount minus Actual Spend minus Committed Amount.', row.Remaining_Budget);
         }
         var expectedVariance = amounts.Forecast_Cost === null ? '' :
           Number((amounts.Budget_Amount - amounts.Forecast_Cost).toFixed(2));
-        if (expectedVariance !== '' && !blank(row.Cost_Variance) &&
+        if (expectedVariance === '' && !blank(row.Cost_Variance)) {
+          addIssue('FINANCIAL_COST_VARIANCE_UNEXPECTED', tabName, row._importRow, 'Cost_Variance',
+            'Cost Variance must be blank when Forecast Cost is blank.', row.Cost_Variance);
+        } else if (expectedVariance !== '' && !blank(row.Cost_Variance) &&
             (!Number.isFinite(Number(row.Cost_Variance)) || Math.abs(Number(row.Cost_Variance) - expectedVariance) > 0.01)) {
           addIssue('FINANCIAL_COST_VARIANCE_MISMATCH', tabName, row._importRow, 'Cost_Variance',
             'Cost Variance must equal Budget Amount minus Forecast Cost.', row.Cost_Variance);
