@@ -509,6 +509,18 @@ function assertCompositeSourcePermissions_(ctx, moduleNames) {
 }
 
 
+function summarizeProjectApprovals_(records, projectId) {
+  const finalStatuses = ['approved', 'approved with comments', 'approved with conditions', 'rejected'];
+  const scopedRecords = (records || []).filter(function (record) {
+    return String(record.Project_ID || '').trim() === String(projectId || '').trim();
+  });
+  const closed = scopedRecords.filter(function (record) {
+    return finalStatuses.indexOf(String(record.Approval_Status || '').trim().toLowerCase()) !== -1;
+  }).length;
+  return { total: scopedRecords.length, open: scopedRecords.length - closed, closed: closed };
+}
+
+
 function apiGetProjectOverviewData(projectId) {
   const ctx = assertPermission_('Projects', 'view', projectId);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Deliverables', 'Risks', 'Issues', 'Milestones', 'Weekly_Reports']);
@@ -587,6 +599,9 @@ function apiGetProjectOverviewData(projectId) {
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
+  const approvalSummary = ctx.permissions && ctx.permissions.Approvals && ctx.permissions.Approvals.view === true
+    ? summarizeProjectApprovals_(getTableRecords_(DB_CONFIG.TABS.APPROVALS), pid)
+    : null;
   return {
     success: true,
     project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: normalizeProgressMethod_(project.Progress_Method), Rollup_Weight_Basis: rollupBasis, Overall_Planned_Progress: progressSummary.available ? progressSummary.overallPlanned : null, Overall_Actual_Progress: progressSummary.available ? progressSummary.overallActual : null, Progress_Data_Quality: progressSummary.available ? (progressSummary.orphanTaskCount ? 'DEGRADED' : 'VALID') : 'UNAVAILABLE', Progress_Unavailable_Reason: progressSummary.available ? '' : String(progressSummary.reason || 'PROJECT_PROGRESS_UNAVAILABLE'), Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Actual_Start_Date: project.Actual_Start_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Actual_Completion_Date: project.Actual_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
@@ -612,6 +627,7 @@ function apiGetProjectOverviewData(projectId) {
     milestoneSummary: milestoneSummary,
     risks: { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
     issues: { open: openIssues.length, statuses: openIssues.reduce(function (acc, r) { const k = String(r.Issue_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
+    approvals: approvalSummary,
     deliverableRecords: deliverables,
     riskRecords: risks,
     issueRecords: issues,
