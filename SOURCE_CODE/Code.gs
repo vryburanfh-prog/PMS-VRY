@@ -3301,6 +3301,7 @@ function apiGetGanttAndBaselines(projectId) {
   const responseDependencies = dependencies.map(stripInternalSheetRowIndex_);
   const responseBaselines = baselines.map(stripInternalSheetRowIndex_);
 
+  // Gantt remains a schedule/monitoring surface; progress-edit permissions are exposed by the Project Progress API.
   return {
     success: true,
     project: responseProject,
