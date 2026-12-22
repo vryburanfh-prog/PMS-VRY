@@ -4427,6 +4427,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     allActivities: allActivities,
     wbsHierarchyDepth: 2,
     permissions: {
+      // Mirror the privileged-WBS edit gate in the Project Progress UI; mutation APIs revalidate it under lock.
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
       wbsStructureEdit: Boolean(typeof isPrivilegedProjectRole_ === 'function' && isPrivilegedProjectRole_(progCtx.role) && progCtx.permissions['WBS_Structure'] && progCtx.permissions['WBS_Structure'].edit),
