@@ -2589,3 +2589,37 @@ test('Gantt uses name-first labels and an accessible adjustable WBS column', () 
   assert.doesNotMatch(skeleton, /font-mono text-\[10px\][\s\S]*?escapeHtmlSafe_\(r\.id\)/);
   assert.doesNotMatch(skeleton, /Progress from Tasks|Update progress in Project Progress|Progress updates are managed in Project Progress|Progress calculated from Tasks/);
 });
+
+
+test('strict four-level hierarchy is enforced by Task UI, mutation APIs, logs, imports and restore', () => {
+  const taskForm = html.match(/<select id="act-sub-wbs"[\s\S]*?<\/select>/);
+  assert.ok(taskForm, 'Task parent Activity selector must exist');
+  assert.match(taskForm[0], /required/);
+  assert.match(taskForm[0], /Parent Activity/);
+  assert.doesNotMatch(taskForm[0], /optional|Module only/i);
+
+  const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
+  assert.match(saveTask, /if \(!payload\.Sub_WBS_ID\)/);
+  assert.match(saveTask, /Task parent Activity/);
+  assert.match(saveTask, /activityParentModuleId/);
+
+  const quickUpdate = extractFunction(code, 'apiQuickUpdateGanttActivityLocked_');
+  assert.match(quickUpdate, /if \(!parentSubId\)/);
+  const restore = extractFunction(code, 'apiSetWbsRecordArchivedLocked_');
+  assert.match(restore, /if \(!parentSubId\)/);
+
+  const progressLog = extractFunction(code, 'apiSaveProgressLogLocked_');
+  assert.match(progressLog, /!payload\.Sub_WBS_ID && !payload\.Activity_ID/);
+  assert.match(progressLog, /if \(!activitySubWbsId\)/);
+
+  const importPreflight = extractFunction(code, 'validateDatabaseImportPreflight_');
+  assert.match(importPreflight, /MISSING_TASK_ACTIVITY/);
+
+  const numbering = extractFunction(html, 'buildWbsNumberingMaps_');
+  assert.doesNotMatch(numbering, /directTasksByMain|\.0\.\'/);
+  const tree = extractFunction(html, 'renderWbsTree');
+  assert.doesNotMatch(tree, /directTasksByMain|directActivitiesByMain|Module only/);
+  const overviewReport = extractFunction(html, 'generateProjectOverviewReport_');
+  assert.doesNotMatch(overviewReport, /Direct Task/);
+  assert.match(overviewReport, /Hierarchy Integrity Exceptions/);
+});
