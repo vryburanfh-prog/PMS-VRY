@@ -86,3 +86,12 @@ Included:
 ## 7. Handoff
 
 Proceed to the final user-led operational acceptance stage: Apps Script runtime verification, browser/keyboard/mobile acceptance and live Google Sheets integration. Review any defects found there in the existing branch. Do not merge or deploy.
+
+
+## Procurement & Financial form layout refinement — 2026-12-23
+
+- Reused the existing operational form standardizer for Tabs 14 and 15, matching the grouped two-column form treatment already used by the other operational forms. Existing form IDs, field IDs, submission handlers, modal trigger behavior, validation and API contracts are preserved.
+- Procurement sections: Item & Supplier Details; Quantities & Order Value; Delivery & Fulfillment; Remarks & Supporting Information.
+- Financial sections: Cost Item Details; Budget & Cost Position; Payment & Transaction Details; Remarks & Supporting Information.
+- Converted only long-form Item / Line Item Description and Remarks fields to compact, two-row, vertically resizable textareas. Numeric values, dates, selectors, statuses and reference fields remain single-line controls. Textareas span the form width for comfortable entry.
+- Presentation-only change. No backend, calculations, permissions, schema, database headers, records, imports, or live Google Sheets behavior changed. No merge or deployment.
