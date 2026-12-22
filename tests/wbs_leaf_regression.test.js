@@ -2268,6 +2268,11 @@ test('project-control narrative fields render as multiline controls without chan
   const renderer = extractFunction(html, 'renderControlsRegistryShell');
   assert.match(renderer, /f\.type === 'textarea'/);
   assert.match(renderer, /<textarea id="reg-f-/);
+  assert.match(renderer, /pmo-multiline-control/);
+  assert.match(renderer, /--pmo-multiline-rows/);
+  assert.match(html, /\.pmo-multiline-control[\s\S]*?height:auto !important/);
+  assert.match(standardizer, /field\.tagName === 'TEXTAREA'/);
+  assert.match(standardizer, /field\.classList\.add\('pmo-multiline-control'\)/);
   const submit = extractFunction(html, 'submitControlsRegistryForm');
   assert.match(submit, /payload\[f\.name\] = el\.value/);
   assert.match(html, /<textarea id="p8-wk-(acc|ongoing|pending|issues|mit|next|support|remarks)"/);
