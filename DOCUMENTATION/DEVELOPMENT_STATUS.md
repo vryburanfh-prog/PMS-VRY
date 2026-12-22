@@ -1,3 +1,24 @@
+# WP-SI09 — Database Transfer Integrity & Export Hardening (2026-12-23)
+
+**Status:** Source implementation committed; focused and exact-head regression verification pending.  
+**Work package:** WP-SI09 — Database Transfer Integrity & Export Hardening  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms  
+**Scope:** Strict structural hardening; no feature additions or schema/header changes.
+
+- Full backup now takes the shared ScriptLock, reopens the copied spreadsheet and checks tab count/order, row/column dimensions and header rows. The API returns a structural manifest; the UI requires that manifest before reporting a verified backup.
+- Full Restore preflight now checks Procurement required description, non-negative quantities/costs, Delivered <= Ordered, and consistency of Outstanding Quantity and Total Cost. Financial preflight checks required Cost Category, non-negative amounts, and consistency of Remaining Budget and Cost Variance. Historical source values are validated, not silently recalculated.
+- Restore lifecycle events are persisted in an independent per-operation Script Properties journal (start, table start/completion, completion/failure), so the journal survives replacement of Audit_Logs during restore.
+- Restore uncertainty now tracks schema and data writes, including tab creation, legacy column/header migration, row clearing, row expansion and row writes.
+- Scoped CSV now preserves typed negative numeric values while applying formula-injection protection to text, and valid zero-row exports retain schema headers.
+- Database Transfer UI now calls the action “Create Full Database Backup” and discloses that restore replaces application data values, not spreadsheet presentation settings.
+- Added tests in tests/database_transfer_hardening.test.js and expanded tests/database_import_preflight.test.js and tests/scoped_csv_contract.test.js.
+- Work-package scope, boundaries, known limitations and exit criteria are documented in DOCUMENTATION/WP-SI09_DATABASE_TRANSFER_INTEGRITY_HARDENING.md.
+- Source/mock verification has not yet completed. No live Sheets/Drive backup, restore, CSV export, Start Fresh, Apps Script runtime, browser acceptance, deployment or merge has been performed. PR #109 remains Draft/Open/Unmerged.
+
+**Next:** Run focused and consolidated GitHub Actions on the exact branch head; diagnose all failures; then perform a source review and issue the WP-SI09 exit audit.
+
+---
+
 # Broader API Dispatcher regression reconciliation — 2026-12-22
 
 **Status:** Completed at source/test level. The four failures from API Dispatcher run 51047774967 were traced and the regression assertions were aligned to the current implementation. No application source changes were required for this reconciliation.
