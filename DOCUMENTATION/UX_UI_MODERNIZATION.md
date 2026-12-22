@@ -1,8 +1,21 @@
+## Strict WBS hierarchy — frontend correction (2026-12-22)
+
+**Current hierarchy:** Project → Module → Activity → Task. This supersedes earlier UI notes that described the Activity selector as optional or allowed direct Module Tasks.
+
+- Task creation/editing requires both the owning Module and a Parent Activity. The Activity selector is populated only with Activities under the selected Module; it is unavailable when no eligible Activity exists.
+- WBS tree and Gantt show Tasks only beneath their valid Activity. Orphan Tasks are not rendered as valid Module children; they appear in integrity diagnostics.
+- Project Overview breakdown and hierarchy exports use the same strict parent chain. Invalid Task records are listed separately as hierarchy exceptions.
+- Numbering follows Module 1.0, Activity 1.1, Task 1.1.1; no direct Module Task number is generated.
+- Daily Progress Logs target an Activity leaf or a Task under an Activity. A Module with no Activities remains a progress-bearing leaf and is updated through the existing Project Progress **Update WBS Progress** action.
+- Backend and frontend changes are aligned; exact-head automated CI verification is pending. Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
+
+---
+
 ## Project Overview — Earned Project Weight card (2026-12-22)\n\n- Removed the redundant subtitle “Weighted WBS accomplishment (not monetary EV)” beneath Earned Project Weight.\n- Preserve the KPI label, value, calculation, and all underlying data and reporting behavior; presentation-only change.\n\n---\n\n## Hierarchical WBS numbering — 2026-12-22
 
 - Added a dedicated WBS No. column to the WBS / Schedule hierarchy and Gantt Chart.
 - Module: `1.0`; Activity: `1.1`, `1.2`, …; Task under an Activity: `1.1.1`, `1.1.2`, … .
-- Direct Module-level Tasks use `1.0.1`, `1.0.2`, … so they remain distinct from Activities.
+- Only valid Tasks under an Activity are numbered; orphan Tasks are excluded from the valid hierarchy and shown as integrity exceptions.
 - Numbering is generated from ordered hierarchy data at render time; it is not a stored field and does not alter record IDs, APIs, progress, schedules, or database schema.
 - Original record IDs remain available in row tooltips.\n- Exact source/test head `444e3629839f6771ee3ecd740f9ce714dd769d0f` passed all four focused workflows: 618/618 assertions, zero failures or skips.
 
@@ -18,7 +31,7 @@
 
 ## WBS and Schedule hierarchy display-level control — 2026-12-22
 
-- Added a **Show hierarchy** selector with Level 1 (Modules), Level 2 (Modules + immediate child items: Activities and direct Module Tasks), Level 3 (all Tasks), and Custom.
+- Added a **Show hierarchy** selector with Level 1 (Modules), Level 2 (Modules + immediate Activities), Level 3 (all valid Tasks), and Custom.
 - Individual Module and Activity chevrons remain available; using one switches the selector to Custom so mixed branch expansion is preserved.
 - Display-only behavior: no record, schedule, progress, API, or schema changes. Selection persists within the current application session and is reapplied on WBS refresh.
 - Source-level implementation and focused regression added; exact-head push CI passed 4/4 workflows. Final browser/keyboard/mobile acceptance remains pending.
@@ -83,7 +96,7 @@ Scope:
 - Standardize modal width tiers, maximum height, internal scrolling, header/footer placement, spacing, button alignment, and responsive behavior.
 - Keep short forms compact and let complex forms use more width only when justified by field density.
 - Standardize dialog labels, Escape/backdrop close behavior where safe, focus handling, and body scroll locking.
-- Ensure the Task form remains a clear, usable Module → optional Activity → Task workflow.
+- Ensure the Task form requires a valid Module → Activity → Task parent chain.
 
 Initial size guidance (subject to content validation):
 - Compact: approximately 34–38rem.
