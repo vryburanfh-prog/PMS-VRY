@@ -96,5 +96,5 @@ test('Database Transfer UI discloses the schema-v8 baseline and keeps template c
   assert.doesNotMatch(html, /29 schema-v2 application-owned tabs \/ 440 ordered fields/);
   assert.match(html, /id="database-template-unavailable"/);
   assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
-  assert.match(html, /Blank templates remain paused pending the complete 30-tab field/API contract audit/);
+  assert.ok(html.includes('Blank templates remain paused pending the complete 30-tab field/API contract audit'));
 });
