@@ -1,3 +1,19 @@
+# Project Overview refresh and chart-state hardening — 2026-12-22
+
+**Status:** Implemented at source level. Focused Project Overview and consolidated regression suites passed. One unrelated API Dispatcher suite remains red due to four existing source/test expectation mismatches outside this change. Browser, Apps Script runtime and live Sheets acceptance remain deferred.
+
+- Retained the existing two-minute refresh cadence; no increase in polling frequency.
+- Same-Project refresh requests are coalesced. A request for another Project supersedes the older request. Success/failure callbacks are ignored when their request is stale, the selected Project changes, or the user has left Project Overview.
+- Identical response payloads are fingerprinted and skipped, avoiding a full dashboard DOM/chart rebuild when nothing changed.
+- Background refresh failures leave the last usable dashboard visible; explicit/manual load failures retain the visible error state.
+- Actual/Weighted metric mode and Module/Activity filter are held in APP_STATE and restored after a changed-data refresh.
+- Existing Chart.js canvas nodes and chart instances are retained across changed-data renders. The overall doughnut chart data and WBS chart datasets/options are updated in place; chart updates use update('none').
+- Added explicit Project Overview state fields to APP_STATE and focused regressions for request coalescing, stale-tab response rejection, unchanged-response skip, state retention, chart reuse and JavaScript syntax.
+- Source changes are in SOURCE_CODE/index.html (source commits 5aada8e1cad5407fc0ffe548609f37edca5337b1, 7e604604945b4538b1a7d271fd410e3bbae69b92, 3f82606c3a60fbc204d424debbaf22ef37ce5a02). Regression tests are in tests/wbs_consumer_parity.test.js (latest test commit db7f789d91014fd369c952fd525561d68e2f70d6).
+- WBS Consumer Parity: **166/166 passed** (run 51047775059); WP-SI01 Consolidated: **334/334 passed** (run 51047775080). All four associated PR workflows passed. Across the 17 push workflows, 16 passed and API Dispatcher Contract Regression failed on four assertions in unrelated F05/F42/B39/B41 areas of tests/wp_si07_frontend_api_alignment.test.js; those assertions concern stale Project Register text/method-count and WBS/Team Workload selector expectations, not Project Overview code touched here. No unrelated code was changed to mask those failures.
+- No backend/API, schema, permission, data, database, deployment or merge changes. No paid services. Final browser/keyboard/mobile, Apps Script runtime and live Google Sheets verification remain pending.
+
+---
 # WebApp-wide save confirmation diagnostics — 2026-12-22
 
 **Status:** Implemented at source level; focused and associated CI workflows passed. Live Apps Script/browser acceptance remains pending.
