@@ -5390,3 +5390,17 @@ The Gantt toolbar's Weighted Progress and Baseline Comparison controls are now p
 All existing control IDs, weighting options, baseline selection callback, recalculation/capture handlers and permission behavior are preserved. The weighting card remains admin-gated; baseline comparison remains available under its existing visibility rules, while only the baseline capture button is admin-gated. No calculation, API, permission, data, or schema behavior was changed.
 
 Source commit: `a43796c1ee177898264243441c0b34401a866907`; initial regression test commit: `25518ffef611a54f873678daeeaa2dccaffb7b77`. The first exact-head CI attempt exposed an overbroad negative test assertion: it scanned beyond the baseline card into later Gantt markup and falsely treated an unrelated `hidden` class as a hidden baseline selector. The assertion was narrowed to the baseline card's own markup in test commit `0699fd5dbb37bf12d1c249acae8e4506a86ecd4d`. The corrected test commit `0699fd5dbb37bf12d1c249acae8e4506a86ecd4d` passed **4/4 associated push workflows**, zero failures/skips: WBS Leaf **117/117** (run `50978270353`); WP-SI01 Consolidated **320/320** (run `50978270339`); WBS Consumer Parity **153/153** (run `50978270354`); Progress Log Lifecycle **22/22** (run `50978270729`). The earlier failed test-only attempt is superseded by this corrected exact-head result. Browser rendering, responsive/keyboard acceptance, Apps Script runtime and live Google Sheets validation remain pending. No merge, deployment, branch change or live data operation.
+
+
+## 2026-12-22 — Project Overview Approval KPI and Gantt frozen-column opacity
+
+**Status: SOURCE IMPLEMENTATION AND REGRESSION COVERAGE COMMITTED; CI VERIFICATION PENDING.**
+
+- Project Overview now includes a compact **Open Approvals** KPI using the same fixed-height, typography, spacing and neutral card styling as Open Risks and Open Issues. Its supporting line reports the number of closed approvals.
+- Approval records are aggregated by the selected Project. Final decision statuses (**Approved**, **Approved with Comments**, **Approved with Conditions**, **Rejected**) count as Closed; all other statuses count as Open. Total remains available in the server summary but is not added as another dashboard metric.
+- The summary is returned only when the current user has Approvals.view; users without that permission retain Project Overview access and see the KPI as unavailable rather than receiving approval data.
+- The KPI grid now accommodates eight cards at the wide desktop breakpoint. No database schema, approval workflow, status values, or mutation behavior changed.
+- Gantt frozen columns from **WBS No. through Progress** now use fully opaque row backgrounds. Module, orphan, Activity and Task row distinctions are preserved; the Progress cell now follows the same row background as the other frozen cells. Timeline bars and horizontal scrolling behavior are unchanged.
+- Source commits: Code.gs 7e53c13e5022bc9d4719145d25f8d50c4f06f12d; index.html bbf8e2888aaf86090e42c0c4a187a32ac39b531c; regression tests 8cc8fc172e0014b7a943a0a746dde67f00c827d4.
+- Added source regression coverage for Project-scoped Approval classification, permission-aware aggregation, eight-card consistency, and opaque frozen Gantt cells. Exact-head CI is pending.
+- Browser visual/keyboard/mobile acceptance, Apps Script runtime and live Google Sheets verification remain deferred to the final user-led operational acceptance. PR #109 remains Draft/open/unmerged; no deployment or live data operation.
