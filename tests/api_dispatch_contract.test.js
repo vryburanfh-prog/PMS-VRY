@@ -77,7 +77,7 @@ test('newly allowlisted endpoints retain their operation-level authorization che
     ['apiGetPmoDigestDispatchLedger', /assertAdministrator_\(\)/],
     ['apiReconcilePmoDigestDispatch', /assertAdministrator_\(\)/],
     ['apiUpdateLeafActivityProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
-    ['apiUpdateChildlessModuleProgress', /assertPrivilegedWbsRole_\\(pid,\\s*'edit'\\)/],
+    ['apiUpdateChildlessModuleProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
     ['apiVoidWeeklyReportLocked_', /assertPermission_\('Weekly_Reports',\s*'delete',\s*pid\)/],
     ['apiExportPhase10ReconciliationReport', /assertPermission_\('Procurement_Logistics',\s*'view',\s*pid\)[\s\S]*assertPermission_\('Financial_Monitoring',\s*'view',\s*pid\)/],
     ['apiPreviewDatabaseRestoreFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/],

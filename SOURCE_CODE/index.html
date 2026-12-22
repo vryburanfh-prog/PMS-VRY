@@ -2915,8 +2915,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
           <!-- Top Control Bar: Weighting Method, Baseline Snapshot & Zoom -->
-          <div id="gantt-admin-controls" class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div id="gantt-rollup-controls" class="flex flex-wrap items-center gap-2">
+          <div id="gantt-admin-controls" aria-label="Gantt progress and baseline actions" class="p-4 rounded-xl bg-slate-50/80 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div id="gantt-rollup-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
               <label class="font-semibold text-slate-700">Weighting Method:</label>
               <select id="gantt-weight-method" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 <option value="Approved Activity Weights">Approved Activity Weights</option>
@@ -2934,7 +2934,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div id="gantt-baseline-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
               <label class="font-semibold text-slate-700">Compare Baseline:</label>
               <select id="gantt-baseline-select" onchange="onBaselineSelectChange(this.value)"
                 class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
@@ -2985,7 +2985,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             <aside class="absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto bg-white shadow-2xl border-l border-slate-200">
               <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
                 <div>
-                  <h3 id="gp-title" class="text-base font-bold text-slate-900">Update Progress</h3>
+                  <h3 id="gp-title" tabindex="-1" class="text-base font-bold text-slate-900">Update Progress</h3>
                   <p class="mt-1 text-xs text-slate-500">Select an executable Module, Activity or Task. Parent progress is calculated from active child work.</p>
                 </div>
                 <button type="button" onclick="closeGanttProgressPanel_()" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
@@ -3114,7 +3114,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const rollupControls = document.getElementById('gantt-rollup-controls');
           const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
           const updateProgressButton = document.getElementById('btn-gantt-update-progress');
-          if (updateProgressButton) updateProgressButton.classList.toggle('hidden', !(res.canEditLeafActivity && res.canEdit));
+          if (updateProgressButton) updateProgressButton.classList.toggle('hidden', !(res.canEditLeafActivity || res.canEdit));
           if (rollupControls) rollupControls.classList.toggle('hidden', !canManageControls);
           if (captureBaselineButton) captureBaselineButton.classList.toggle('hidden', !canManageControls);
 
@@ -3280,7 +3280,11 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       const project = data.project || {};
       const modules = data.mainWbs || [];
       const activities = data.subWbs || [];
-      const tasks = (data.activities || []).filter(task => !task.Is_Orphan && !isArchivedFlag_(task.Is_Archived));
+      const allActiveTasks = (data.activities || []).filter(task => !isArchivedFlag_(task.Is_Archived));
+      const tasks = allActiveTasks.filter(task => !task.Is_Orphan);
+      const orphanTasks = data.orphanTasks || [];
+      const canEditWbs = Boolean(data.canEditLeafActivity);
+      const canEditTasks = Boolean(data.canEdit);
       const globalMethod = String(project.Progress_Method || '').trim();
       const methodOf = record => String(record && record.Progress_Measurement_Method || '').trim().toUpperCase() || 'LEGACY_COMPATIBILITY';
       const manuallyEditable = (record, type) => {
@@ -3295,28 +3299,30 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         const childActivities = activities.filter(item => String(item.Parent_Main_WBS_ID || '').trim() === id);
         const directTasks = tasks.filter(task => String(task.Main_WBS_ID || '').trim() === id && !String(task.Sub_WBS_ID || '').trim());
         const hasChildren = childActivities.length > 0 || directTasks.length > 0;
-        const editable = !hasChildren && manuallyEditable(module, 'MODULE');
+        const editable = canEditWbs && !hasChildren && manuallyEditable(module, 'MODULE');
         const reason = hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' :
-          (editable ? '' : 'The Module measurement method does not permit direct manual progress.');
+          (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
         targets.push({ type: 'MODULE', id, name: module.Module_Name || module.WBS_Name || id,
           current: module.Effective_Actual_Progress ?? module.Actual_Progress, planned: module.Effective_Planned_Progress ?? module.Planned_Progress,
           method: methodOf(module), editable, reason });
       });
       activities.forEach(activity => {
         const id = String(activity.Sub_WBS_ID || '').trim();
-        const childTasks = tasks.filter(task => String(task.Sub_WBS_ID || '').trim() === id);
-        const hasChildren = childTasks.length > 0;
-        const editable = !hasChildren && manuallyEditable(activity, 'ACTIVITY');
-        const reason = hasChildren ? 'Progress is derived from active Tasks.' :
-          (editable ? '' : 'The Activity measurement method does not permit direct manual progress.');
+        const childTasks = allActiveTasks.filter(task => String(task.Sub_WBS_ID || '').trim() === id);
+        const orphanChildTasks = orphanTasks.filter(task => String(task.Sub_WBS_ID || '').trim() === id);
+        const hasChildren = childTasks.length > 0 || orphanChildTasks.length > 0;
+        const editable = canEditWbs && !hasChildren && manuallyEditable(activity, 'ACTIVITY');
+        const reason = childTasks.length ? 'Progress is derived from active Tasks.' :
+          (orphanChildTasks.length ? 'An active Task has an invalid hierarchy reference. Resolve the WBS integrity warning before editing this Activity.' :
+            (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Activity measurement method does not permit direct manual progress.')));
         targets.push({ type: 'ACTIVITY', id, name: activity.Task_Name || activity.Activity_Name || id,
           current: activity.Effective_Actual_Progress ?? activity.Actual_Progress, planned: activity.Effective_Planned_Progress ?? activity.Planned_Progress,
           method: methodOf(activity), editable, reason });
       });
       tasks.forEach(task => {
         const id = String(task.Activity_ID || '').trim();
-        const editable = manuallyEditable(task, 'TASK');
-        const reason = editable ? '' : 'Progress is controlled by its measurement method or approved evidence.';
+        const editable = canEditTasks && manuallyEditable(task, 'TASK');
+        const reason = !canEditTasks ? 'Your role does not have WBS Schedule edit access.' : (editable ? '' : 'Progress is controlled by its measurement method or approved evidence.');
         targets.push({ type: 'TASK', id, name: task.Activity_Name || id,
           current: task.Effective_Actual_Progress ?? task.Actual_Progress, planned: task.Planned_Progress,
           method: methodOf(task), editable, reason });
