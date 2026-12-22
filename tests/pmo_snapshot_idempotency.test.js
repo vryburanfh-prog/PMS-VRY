@@ -120,7 +120,7 @@ test('F13/F05: escalation upsert returns typed mutation identity with refreshed 
 });
 
 test('F13: schema v8 retains explicit portfolio scope and normalized escalation project links', () => {
-  assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
+  assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 8/);
   assert.ok(schema.includes('"Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At","Scope_Type"]'));
   assert.match(schema, /"Escalation_Project_Links": \["Link_ID","Escalation_ID","Project_ID","Link_Role","Created_By","Created_At"\]/);
   assert.match(schema, /'Escalation_Project_Links'/);
@@ -219,6 +219,6 @@ test('F11/F13: explicit schema-v7 migration is Administrator-only, confirmed and
   assert.match(migration, /PMS_SCHEMA_V7_MIGRATION/);
   assert.match(migration, /PARTIAL_UNKNOWN/);
   assert.match(security, /apiMigrateDatabaseSchemaV7/);
-  assert.match(html, /Back Up &amp; Migrate Schema to v7/);
+  assert.match(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
   assert.match(html, /apiMigrateDatabaseSchemaV7\('MIGRATE SCHEMA V7'\)/);
 });
