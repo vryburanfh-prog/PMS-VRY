@@ -1039,7 +1039,7 @@ Progress weighting options now display the canonical `Approved Activity Weights`
 
 Project Overview and Gantt now consume server-derived effective Task progress and assigned project weights rather than calculating divergent client-side values. Quantity-based progress, weight basis and minimum-one fallback follow the authoritative WBS roll-up helpers. Derived values are response-only and do not rewrite persisted Task.Actual_Progress or WBS weights.
 
-Both surfaces use the canonical Task parent-chain validation contract. Invalid, archived, cross-project or mismatched parent references are surfaced in an integrity warning and excluded from valid progress weighting; no automatic repair or reparenting occurs. Valid direct Module→Task records remain supported. This source-level SI-D10/SI-D11 work remains on the existing modernization branch and is not a new UX work package.
+Both surfaces use the strict Task parent-chain validation contract. Invalid, archived, cross-Project, blank or mismatched Activity parent references are surfaced in an integrity warning and excluded from valid progress weighting; no automatic repair or reparenting occurs. Every valid Task must be nested beneath an Activity under its Module. This source-level SI-D10/SI-D11 work remains on the existing modernization branch and is not a new UX work package.
 
 ## Project Overview / Gantt WBS progress integrity update — 2026-12-19
 
