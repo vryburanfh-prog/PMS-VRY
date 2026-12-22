@@ -6231,7 +6231,7 @@ function apiGetProcurementFinancialData(projectId) {
     const budget = Number(f.Budget_Amount) || 0;
     const committedConflict = (f._phase10AliasConflicts || []).some(conflict => conflict.canonical === 'Committed_Amount');
     const committedRaw = f.Committed_Amount;
-    const committedKnown = !committedConflict && committedRaw !== undefined && committedRaw !== null &&
+    const committedKnown = committedSummary.reason !== 'FIELD_NOT_PRESENT' && !committedConflict && committedRaw !== undefined && committedRaw !== null &&
       String(committedRaw).trim() !== '' && Number.isFinite(Number(committedRaw)) && Number(committedRaw) >= 0;
     const committed = committedKnown ? Number(committedRaw) : null;
     const actual = Number(f.Actual_Spend) || 0;
