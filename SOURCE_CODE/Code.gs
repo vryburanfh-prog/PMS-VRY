@@ -1840,7 +1840,7 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
     ['Actual_Start_Date', 'Actual_Finish_Date'].forEach(function (field) {
       if (input[field] === undefined) return;
       const value = String(input[field] || '').trim();
-      if (value && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+      if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         throw new Error(field + ' must use YYYY-MM-DD format.');
       }
       if (value) {
@@ -6226,19 +6226,17 @@ function apiGetProcurementFinancialData(projectId) {
     const budget = Number(f.Budget_Amount) || 0;
     const committed = committedSummary.available ? (Number(f.Committed_Amount) || 0) : null;
     const actual = Number(f.Actual_Spend) || 0;
+    const forecast = f.Forecast_Cost === '' || f.Forecast_Cost == null ? null : Number(f.Forecast_Cost);
     const variance = Number((budget - actual).toFixed(2));
+    const remaining = committedSummary.available ? Number((budget - actual - committed).toFixed(2)) : null;
+    const forecastVariance = forecast !== null && Number.isFinite(forecast) ? Number((budget - forecast).toFixed(2)) : null;
     const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
-
     totalBudget += budget;
     totalActual += actual;
-
     return Object.assign({}, f, {
-      Budget_Amount: budget,
-      Committed_Amount: committed,
-      Actual_Spend: actual,
-      Committed_Available: committedSummary.available,
-      Variance_Amount: variance,
-      Burn_Pct: burnPct
+      Budget_Amount: budget, Committed_Amount: committed, Actual_Spend: actual,
+      Forecast_Cost: forecast, Remaining_Budget: remaining, Cost_Variance: forecastVariance,
+      Committed_Available: committedSummary.available, Variance_Amount: variance, Burn_Pct: burnPct
     });
   });
 
@@ -6458,6 +6456,8 @@ function apiSaveProcurementItem(projectId, payload) {
     const rawId = String(payload.Procurement_ID || '').trim(), isUpdate = Boolean(rawId);
     const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
     const contract = getPhase10StorageContract_('procurement'), tab = contract.tab;
+    const compatibility = getPhase10WriteCompatibility_('procurement');
+    if (!compatibility.canWrite) throw new Error('Procurement schema is not ready for safe writes. Unsupported fields: ' + compatibility.unsupportedFields.join(', '));
     const existing = rawId ? findPhase10RecordRowById_('procurement', rawId) : null;
     if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId);
     if (existing) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
@@ -6466,7 +6466,7 @@ function apiSaveProcurementItem(projectId, payload) {
     const qty = field => { const raw=payload[field]; if(raw==null||String(raw).trim()==='')return 0; const n=Number(raw); if(!Number.isFinite(n)||n<0)throw new Error(field.replace(/_/g,' ')+' must be a valid non-negative number.'); return n; };
     const required=qty('Required_Quantity'), ordered=qty('Ordered_Quantity'), delivered=qty('Delivered_Quantity'), unitCost=qty('Unit_Cost');
     if(delivered>ordered) throw new Error('Delivered Quantity cannot exceed Ordered Quantity.');
-    const date = (value,label) => { const v=String(value||'').trim(); if(!v)return ''; if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))throw new Error(label+' must use YYYY-MM-DD format.'); const d=new Date(v+'T00:00:00Z'); if(isNaN(d.getTime())||d.toISOString().slice(0,10)!==v)throw new Error(label+' is not a valid calendar date.'); return v; };
+    const date = (value,label) => { const v=String(value||'').trim(); if(!v)return ''; if(!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new Error(label+' must use YYYY-MM-DD format.'); const d=new Date(v+'T00:00:00Z'); if(isNaN(d.getTime())||d.toISOString().slice(0,10)!==v)throw new Error(label+' is not a valid calendar date.'); return v; };
     const id=isUpdate?rawId:generateNextId_(tab,contract.preferredIdentityHeader,'PRC',4);
     const record={Procurement_ID:id,Project_ID:pid,Main_WBS_ID:String(payload.Main_WBS_ID||'').trim(),
       PO_Or_Reference:String(payload.PO_Or_Reference||'').trim(),Item_Description:description,
@@ -6558,6 +6558,8 @@ function apiSaveFinancialItem(projectId, payload) {
     const rawId=String(payload.Financial_ID||'').trim(), isUpdate=Boolean(rawId);
     const ctx=assertPermission_('Financials',isUpdate?'edit':'create',pid);
     const contract=getPhase10StorageContract_('financials'), tab=contract.tab;
+    const compatibility=getPhase10WriteCompatibility_('financials');
+    if(!compatibility.canWrite)throw new Error('Financial schema is not ready for safe writes. Unsupported fields: '+compatibility.unsupportedFields.join(', '));
     const existing=rawId?findPhase10RecordRowById_('financials',rawId):null;
     if(rawId&&!existing)throw new Error('Financial item not found: '+rawId);
     if(existing)assertRecordProjectOwnership_(existing,pid,'Financial item');
@@ -6568,7 +6570,7 @@ function apiSaveFinancialItem(projectId, payload) {
     const remaining=Number((budget-actual-committed).toFixed(2));
     const costVariance=forecast===null?'':Number((budget-forecast).toFixed(2));
     const transactionDate=String(payload.Transaction_Date||'').trim();
-    if(transactionDate&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(transactionDate)||isNaN(new Date(transactionDate+'T00:00:00Z').getTime())||new Date(transactionDate+'T00:00:00Z').toISOString().slice(0,10)!==transactionDate))throw new Error('Transaction Date must be a valid calendar date in YYYY-MM-DD format.');
+    if(transactionDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)||isNaN(new Date(transactionDate+'T00:00:00Z').getTime())||new Date(transactionDate+'T00:00:00Z').toISOString().slice(0,10)!==transactionDate))throw new Error('Transaction Date must be a valid calendar date in YYYY-MM-DD format.');
     const id=isUpdate?rawId:generateNextId_(tab,contract.preferredIdentityHeader,'FIN',4);
     const record={Financial_ID:id,Project_ID:pid,Main_WBS_ID:String(payload.Main_WBS_ID||'').trim(),
       Cost_Category:category,Line_Item_Description:String(payload.Line_Item_Description||'').trim(),
