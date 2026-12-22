@@ -2189,6 +2189,9 @@ test('WBS Module, Activity and Task forms use consistent labels, sections and mo
   assert.match(sizeMap, /'sub-wbs-form': 'standard'/);
   assert.match(sizeMap, /'activity-form': 'standard'/);
   const standardizer = extractFunction(html, 'standardizeWbsProjectForm_');
+  assert.match(standardizer, /form\.querySelectorAll\('textarea'\)/);
+  assert.match(standardizer, /field\.classList\.add\('pmo-multiline-control'\)/);
+  assert.match(standardizer, /--pmo-multiline-rows/);
   assert.match(standardizer, /form\.insertBefore\(wrapper, node\)/);
   assert.doesNotMatch(standardizer, /form\.replaceChild\(wrapper, node\)/);
   assert.match(html, /Progress & actual execution/);
@@ -2279,6 +2282,8 @@ test('project-control narrative fields render as multiline controls without chan
   assert.match(html, /<textarea id="p8-wk-(acc|ongoing|pending|issues|mit|next|support|remarks)"/);
   assert.match(html, /<textarea id="wl-(main-scope|sub-scope|remarks)"/);
   assert.match(html, /<textarea id="mwbs-remarks"/);
+  assert.match(html, /<textarea id="p-desc" rows="3"[^>]*pmo-multiline-control/);
+  assert.match(html, /<textarea id="p-remarks" rows="2"[^>]*pmo-multiline-control/);
   assert.match(html, /<textarea id="p8-log-notes"/);
   const weeklySubmit = extractFunction(html, 'submitWeeklyReportForm');
   const workloadSubmit = extractFunction(html, 'submitWorkloadForm');
