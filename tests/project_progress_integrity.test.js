@@ -219,12 +219,15 @@ test('Project create/update/recalculation and read APIs use canonical method nor
   assert.match(engine, /const method = normalizeProgressMethod_\(project\.Progress_Method\)/);
 });
 
-test('Project Register UI removes direct progress inputs and preserves unknown legacy method values', () => {
+test('Project Register UI hides legacy progress-method controls and preserves server-owned progress policy', () => {
   assert.doesNotMatch(html, /id="p-planned"|id="p-actual"/);
   assert.doesNotMatch(html, /Approved Task Weights/);
-  assert.match(html, /Overall planned and actual progress are calculated from the approved WBS/);
-  assert.match(html, /The stored method is not in the approved list/);
-  assert.match(html, /if \(selectedProgressMethod\) payload\.Progress_Method = selectedProgressMethod/);
+  assert.doesNotMatch(html, /id="p-method"|id="p-method-note"/);
+  assert.doesNotMatch(html, /Overall planned and actual progress are calculated from the approved WBS/);
+  assert.doesNotMatch(html, /payload\.Progress_Method\s*=/);
+  assert.match(html, /payload\.Rollup_Weight_Basis = document\.getElementById\('p-rollup-basis'\)\.value/);
+  assert.match(html, /Progress_Method is intentionally omitted/);
+  assert.match(html, /Determines how approved child weights combine into parent progress/);
 });
 
 
