@@ -1886,7 +1886,7 @@ test('shared progress projection matches quantity roll-up, zero-basis fallback a
   assert.equal(projection.orphanTasks[0].reason, 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS');
 });
 
-test('Project Overview and Gantt consume server-assigned weights and surface invalid Task parents', () => {
+test('Project Overview omits the weighted WBS accomplishment disclaimer while retaining earned project weight', () => {\n  const overviewUi = functionSegment(html, 'renderProjectOverview_');\n  assert.match(overviewUi, /Earned Project Weight/);\n  assert.match(overviewUi, /overview-earned-weight/);\n  assert.doesNotMatch(overviewUi, /Weighted WBS accomplishment \\(not monetary EV\\)/);\n});\n\ntest('Project Overview and Gantt consume server-assigned weights and surface invalid Task parents', () => {
   const overview = functionSegment(code, 'apiGetProjectOverviewData');
   const gantt = functionSegment(code, 'apiGetGanttAndBaselines');
   const overviewUi = functionSegment(html, 'getOverviewWeightedRows_');
