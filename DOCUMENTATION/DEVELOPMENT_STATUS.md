@@ -1,6 +1,6 @@
 # Strict WBS parent-chain correction — 2026-12-22
 
-**Status:** Backend and frontend source changes implemented; regression suite updated. Exact-head automated CI verification pending. Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
+**Status:** Backend and frontend source changes implemented; all four relevant automated regression workflows passed (624 assertions/tests, zero failures). Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
 
 **Owner-approved canonical hierarchy:** **Project → Module → Activity → Task**.
 
@@ -10,7 +10,8 @@
 - Backend: the shared Task parent validator now classifies blank/missing/archived/cross-Project/mismatched Activity references as orphan exceptions. Persisted roll-up, read-side projection, manual sibling-weight validation, leaf-progress eligibility, Task save, Gantt quick update, restore, Daily Progress Log and import preflight enforce the strict chain.
 - Frontend: Task form requires Parent Activity; WBS hierarchy, Gantt, Project Overview, numbering and report exports no longer present orphan Tasks as valid Module children. Orphans are surfaced separately as integrity exceptions.
 - Existing legacy direct Module Task rows are preserved unchanged and excluded from valid hierarchy/progress. No automatic reparenting, deletion, archive, schema migration or live data mutation is performed. Authorized reconciliation must explicitly assign each affected Task to an Activity.
-- No Google Sheets schema/header changes, new branch, merge, deployment, paid service or production/runtime operation.
+- Automated verification: WBS Leaf Regression 121/121 (run 50991918234; source/test head `7d8a6c85`); WBS Consumer Parity 157/157 (run 50991943850; latest head `9159f7a3`); Progress Log Lifecycle 22/22 (run 50991944626); WP-SI01 Consolidated Regression 324/324 (run 50991943752). Total: **624 passed, 0 failed**. The WBS Leaf run used the same source and WBS Leaf test files; the subsequent latest-head commit only updated the separate consumer-parity test.
+- PR #109 remains Draft/Open/Unmerged on the existing modernization branch. No Google Sheets schema/header changes, live data mutation, new branch, merge, deployment, paid service or production/runtime operation.
 
 This supersedes earlier WBS-LEAF-02 / SI-D11 documentation that allowed direct Module→Task compatibility. Those statements are historical and are no longer the current application contract.
 
