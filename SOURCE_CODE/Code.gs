@@ -4476,6 +4476,9 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     assertRecordProjectOwnership_(progressSub, pid, 'Progress Sub WBS');
     if (payload.Main_WBS_ID && String(progressSub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Activity does not belong to the selected Module.');
   }
+  if (!payload.Sub_WBS_ID && !payload.Activity_ID) {
+    throw new Error('Select an Activity or Task for a Daily Progress Log. For a Module without Activities, use Update WBS Progress to record its leaf progress.');
+  }
   if (!isUpdate && !payload.Activity_ID && payload.Sub_WBS_ID) {
     const submissionMode = getActivityExecutionState_(pid, payload.Sub_WBS_ID);
     if (!submissionMode || submissionMode.mode !== 'LEAF_ACTIVITY') {
