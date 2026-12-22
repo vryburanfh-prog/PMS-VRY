@@ -553,7 +553,6 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
       !isTruthySheetFlag_(task.Is_Archived);
   });
   const tasksBySubId = validation.tasksBySubId;
-  const directTasksByMainId = validation.directTasksByMainId;
   const orphanTasks = validation.orphanTasks.map(function (task) {
     return {
       activityId: String(task.Activity_ID || ''),
@@ -579,9 +578,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     mainWeightById[mainId] = mainWeight;
 
     const childSubs = subs.filter(function (sub) { return String(sub.Parent_Main_WBS_ID || '').trim() === mainId; });
-    const directTasks = directTasksByMainId[mainId] || [];
-    const peers = childSubs.map(function (item) { return { item: item, isActivity: false }; })
-      .concat(directTasks.map(function (item) { return { item: item, isActivity: true }; }));
+    const peers = childSubs.map(function (item) { return { item: item, isActivity: false }; });
     const peerTotal = peers.reduce(function (sum, peer) {
       return sum + (useManualWeights
         ? Math.max(0, Number(peer.item[peer.isActivity ? 'Activity_Weight' : 'WBS_Weight']) || 0)
@@ -624,10 +621,6 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
           activityWeightById[taskId] = assigned * taskShare;
           activityProgressById[taskId] = getEffectiveTaskActualProgress_(task, method);
         });
-      } else {
-        const taskId = String(peer.item.Activity_ID || '').trim();
-        activityWeightById[taskId] = assigned;
-        activityProgressById[taskId] = getEffectiveTaskActualProgress_(peer.item, method);
       }
     });
   });
@@ -645,7 +638,6 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
     activities: tasksInput,
     validActivities: validTasks,
     tasksBySubId: tasksBySubId,
-    directTasksByMainId: directTasksByMainId,
     orphanTasks: orphanTasks,
     orphanTaskIds: orphanTasks.map(function (item) { return item.activityId; }),
     mainWeightById: mainWeightById,
@@ -728,9 +720,8 @@ function getEffectiveProgressWeightBasis_(item, isActivity, method) {
 
 
 /**
- * One parent-chain validator for roll-up, Overview and Gantt. A blank
- * Sub_WBS_ID is a valid direct Module->Task link. A nonblank invalid,
- * archived, cross-project or mismatched Activity parent is always an orphan.
+ * One strict parent-chain validator for roll-up, Overview, Gantt and imports.
+ * Every active Task must reference an active Activity under its active Module.
  */
 function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
   const pid = String(projectId || '').trim();
@@ -762,7 +753,6 @@ function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
   const orphanTasks = [];
   const orphanTaskIds = [];
   const tasksBySubId = Object.create(null);
-  const directTasksByMainId = Object.create(null);
   activeTasks.forEach(function(task) {
     const mainId = String(task.Main_WBS_ID || '').trim();
     const subId = String(task.Sub_WBS_ID || '').trim();
@@ -772,9 +762,8 @@ function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
       return;
     }
     if (!subId) {
-      validTasks.push(task);
-      if (!directTasksByMainId[mainId]) directTasksByMainId[mainId] = [];
-      directTasksByMainId[mainId].push(task);
+      orphanTasks.push(Object.assign({}, task, { Orphan_Reason: 'MISSING_ACTIVITY_PARENT' }));
+      orphanTaskIds.push(String(task.Activity_ID || ''));
       return;
     }
     const sub = activeSubById[subId];
@@ -797,7 +786,6 @@ function validateTaskParentChain_(projectId, mainRows, subRows, taskRows) {
     orphanTasks: orphanTasks,
     orphanTaskIds: orphanTaskIds,
     tasksBySubId: tasksBySubId,
-    directTasksByMainId: directTasksByMainId
   };
 }
 
@@ -807,8 +795,7 @@ function recalculateProjectProgressEngine_(projectId) {
   if (!project) throw new Error('Project not found: ' + pid);
 
   // Preserve the project's existing Progress_Method setting and behavior.
-  // The roll-up hierarchy is two-tier: Main WBS -> Sub WBS -> Activities,
-  // with direct activities also allowed under Main WBS.
+  // Strict execution hierarchy: Module -> Activity -> Task.
   const method = normalizeProgressMethod_(project.Progress_Method);
   const rollupBasis = getProjectRollupWeightBasis_(project);
   const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
@@ -827,7 +814,6 @@ function recalculateProjectProgressEngine_(projectId) {
   const activeSubsById = parentValidation.activeSubById;
   const activities = parentValidation.validTasks;
   const tasksBySubId = parentValidation.tasksBySubId;
-  const directTasksByMainId = parentValidation.directTasksByMainId;
   const orphanTaskIds = parentValidation.orphanTaskIds;
   // Manual allocation method follows the BSCS workbook: child weights are
   // percentages of their immediate parent and must total exactly 100%.
@@ -848,17 +834,9 @@ function recalculateProjectProgressEngine_(projectId) {
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
-      const directActs = (directTasksByMainId[mid] || []);
-      directActs.forEach(a => { if (a.Activity_Weight === null || a.Activity_Weight === undefined || String(a.Activity_Weight).trim() === '' || !Number.isFinite(Number(a.Activity_Weight)) || Number(a.Activity_Weight) < 0 || Number(a.Activity_Weight) > 100) throw new Error('Activity ' + a.Activity_ID + ': weight must be a numeric value between 0 and 100%.'); });
-      // Direct activities use Activity_Weight, Sub WBS uses WBS_Weight.
-      childSubs.forEach(sub => {
-        const sw = Number(sub.WBS_Weight);
-        if (sub.WBS_Weight === null || sub.WBS_Weight === undefined || String(sub.WBS_Weight).trim() === '' || !Number.isFinite(sw) || sw < 0 || sw > 100) throw new Error('Activity ' + sub.Sub_WBS_ID + ': weight must be a numeric value between 0 and 100%.');
-      });
-      const directTotal = directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight'), 0);
       const subTotal = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight'), 0);
-      if (directActs.length + childSubs.length && Math.abs(directTotal + subTotal - 100) > 0.01) {
-        throw new Error('Children of Module ' + mid + ': direct Task and Activity weights total ' + (directTotal + subTotal).toFixed(2) + '%. They must total exactly 100%.');
+      if (childSubs.length && Math.abs(subTotal - 100) > 0.01) {
+        throw new Error('Activities under Module ' + mid + ': manually assigned weights total ' + subTotal.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
       }
       childSubs.forEach(sub => {
         const acts = (tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []);
@@ -887,21 +865,18 @@ function recalculateProjectProgressEngine_(projectId) {
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
-      const directActs = (directTasksByMainId[mid] || []);
-      const hasChildren = childSubs.length + directActs.length > 0;
+      const hasChildren = childSubs.length > 0;
       const childlessActual = hasChildren ? null : getEffectiveExecutionProgress_(main, 'MODULE', method);
       if (!hasChildren && (!childlessActual || !childlessActual.valid)) throw new Error('Module ' + mid + ' progress is unavailable: ' + (childlessActual && childlessActual.reason || 'invalid measurement method'));
       const earned = hasChildren
         ? childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method, Boolean((tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []).length)) / 100, 0)
-          + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * getEffectiveTaskActualProgress_(a, method) / 100, 0)
         : weight(main, 'WBS_Weight') * childlessActual.progress / 100;
       const planned = hasChildren
         ? childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
-          + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0)
         : weight(main, 'WBS_Weight') * pct(main.Planned_Progress) / 100;
       main.Actual_Progress = Number((hasChildren ? earned : childlessActual.progress).toFixed(2));
       main.Planned_Progress = Number((hasChildren ? planned : pct(main.Planned_Progress)).toFixed(2));
-      main.Status = hasChildren ? deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status) : (main.Status || 'Not Started');
+      main.Status = hasChildren ? deriveWbsRollupStatus_(childSubs, main.Status) : (main.Status || 'Not Started');
       mainUpdates.push({ id: main.Main_WBS_ID, updates: { Actual_Progress: main.Actual_Progress, Planned_Progress: main.Planned_Progress, Status: main.Status } });
     });
     batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
@@ -967,29 +942,18 @@ const computeWeightedAvg = (items, isActivity) => {
   });
   batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
 
-  // 2. Sub WBS + direct Main WBS activities -> Main WBS.
+  // 2. Activity children -> Module.
   const mainUpdates = [];
   mainWbsList.forEach(main => {
     const mid = String(main.Main_WBS_ID || '').trim();
     const childSubs = subWbsList.filter(s => String(s.Parent_Main_WBS_ID || '').trim() === mid);
-    const directActs = (directTasksByMainId[mid] || []);
-
-    const combined = [
-      ...childSubs.map(s => ({
-        Planned_Progress: s.Planned_Progress,
-        Actual_Progress: getEffectiveActivityActualProgress_(s, method, Boolean((tasksBySubId[String(s.Sub_WBS_ID || '').trim()] || []).length)),
-        WBS_Weight: s.WBS_Weight,
-        Baseline_Duration: s.Baseline_Duration,
-        Status: s.Status
-      })),
-      ...directActs.map(a => ({
-        Planned_Progress: a.Planned_Progress,
-        Actual_Progress: getEffectiveTaskActualProgress_(a, method),
-        WBS_Weight: a.Activity_Weight,
-        Baseline_Duration: a.Baseline_Duration,
-        Status: a.Status
-      }))
-    ];
+    const combined = childSubs.map(s => ({
+      Planned_Progress: s.Planned_Progress,
+      Actual_Progress: getEffectiveActivityActualProgress_(s, method, Boolean((tasksBySubId[String(s.Sub_WBS_ID || '').trim()] || []).length)),
+      WBS_Weight: s.WBS_Weight,
+      Baseline_Duration: s.Baseline_Duration,
+      Status: s.Status
+    }));
 
     const roll = computeWeightedAvg(combined, false);
     if (roll) {
@@ -997,7 +961,7 @@ const computeWeightedAvg = (items, isActivity) => {
       main.Actual_Progress = roll.actual;
       mainUpdates.push({
         id: main.Main_WBS_ID,
-        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual, Status: (main.Status = deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status)) }
+        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual, Status: (main.Status = deriveWbsRollupStatus_(childSubs, main.Status)) }
       });
     } else {
       const ownProgress = getEffectiveExecutionProgress_(main, 'MODULE', method);
