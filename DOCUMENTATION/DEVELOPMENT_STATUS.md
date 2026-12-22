@@ -1,3 +1,17 @@
+# Project Register and WBS multiline control consistency — 2026-12-22
+
+**Status:** Implemented and committed; exact-head regression set passed. Browser and live Apps Script acceptance remain deferred.
+
+- Applied the shared `pmo-multiline-control` sizing behavior to every textarea within the Module, Activity, and Task WBS forms, including nested Activity progress/remarks controls that are not direct form children.
+- Project Register Project Description now starts at 3 rows; Project Remarks remains at 2 rows. Existing Module and Activity remarks retain their compact 2-row starting size.
+- Textareas remain vertically resizable and preserve native Enter-to-newline behavior. The existing shared CSS controls the visible height using the configured row count.
+- Preserved field IDs, values, handlers, validation, payload mappings, calculations, and database/API contracts. No new fields, schema changes, deployment, merge, or live data operation.
+- Source commit: `a59dd13c9d82669337ef333fbb9e4be0d0705031`. Focused regression commit: `b2389f5f062b465c30b8cb9074f137cce167c331`.
+- Exact test-head CI: **8/8 workflows successful** — WBS Leaf Regression, WBS Consumer Parity Regression, WP-SI01 Consolidated Source Regression, Progress Log Lifecycle Governance Regression (push and pull-request triggers), Weekly Report Contract Regression, Weekly Report Mutation Recovery Regression, and Project Controls Registry Mutation Recovery Regression.
+- Browser rendering, keyboard interaction in the deployed app, mobile acceptance, Apps Script runtime, and live Google Sheets integration remain for the user's final validation.
+
+---
+
 # WBS Activity form layout refinement — 2026-12-22
 
 **Status:** Implemented and committed; focused regression added. The focused WBS Leaf regression and the core WBS / source checks passed on the exact test commit; four additional workflows were still running at this checkpoint. Browser and live Apps Script acceptance remain deferred.
