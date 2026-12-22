@@ -1994,6 +1994,15 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
         'swbs-uom':'Unit of measure', 'swbs-b-start':'Baseline start date', 'swbs-b-end':'Baseline finish date',
         'swbs-dep-type':'Dependency relationship', 'swbs-lag':'Lag / lead (days)'
       });
+      const progressField = document.getElementById('swbs-planned');
+      const progressPanel = progressField && progressField.closest('div.grid')?.parentElement;
+      const activityForm = document.getElementById('sub-wbs-form');
+      if (progressPanel && activityForm && progressPanel.parentElement === activityForm) {
+        const heading = document.createElement('div');
+        heading.className = 'wbs-section-heading';
+        heading.textContent = 'Progress & actual execution';
+        activityForm.insertBefore(heading, progressPanel);
+      }
       standardizeWbsProjectForm_('activity-form', {
         'act-main-wbs':'Task assignment', 'act-measurement-method':'Progress measurement',
         'act-actual-qty':'Quantity & units', 'act-b-start':'Baseline & forecast schedule',
@@ -2636,7 +2645,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
     function resetMainWbsForm() {
       document.getElementById('main-wbs-form').reset();
       document.getElementById('mwbs-id').value = '';
-      document.getElementById('mwbs-form-title').textContent = '1. Add Module (Level 1)';
+      document.getElementById('mwbs-form-title').textContent = 'Module details';
       document.getElementById('mwbs-submit').textContent = 'Save Module';
       document.getElementById('mwbs-cancel-edit').classList.add('hidden');
     }
@@ -2703,7 +2712,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
     function resetSubWbsForm() {
       document.getElementById('sub-wbs-form').reset();
       document.getElementById('swbs-id').value = '';
-      document.getElementById('swbs-form-title').textContent = '2. Add Activity (Level 2)';
+      document.getElementById('swbs-form-title').textContent = 'Activity details';
       document.getElementById('swbs-submit').textContent = 'Save Activity';
       document.getElementById('swbs-cancel-edit').classList.add('hidden');
       ['swbs-planned','swbs-actual','swbs-status','swbs-actual-start','swbs-actual-finish','swbs-remarks'].forEach(id => {
@@ -2784,7 +2793,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
     function resetActivityForm() {
       document.getElementById('activity-form').reset();
       document.getElementById('act-id').value = '';
-      document.getElementById('act-form-title').textContent = '3. Add Task & Dependency';
+      document.getElementById('act-form-title').textContent = 'Task details & schedule';
       document.getElementById('act-submit').textContent = 'Save Task';
       document.getElementById('act-cancel-edit').classList.add('hidden');
     }
