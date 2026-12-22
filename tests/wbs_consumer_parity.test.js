@@ -231,6 +231,30 @@ test('Overview and Gantt renderer functions remain valid JavaScript', () => {
   }
 });
 
+test('Project Overview background refresh coalesces requests and ignores stale or unchanged responses', () => {
+  const load = extractFunction(html, 'loadProjectOverview_');
+  assert.match(load, /inFlightProjectId === requestedProjectId/);
+  assert.match(load, /requestState\.sequence === requestSequence/);
+  assert.match(load, /APP_STATE\.projectOverviewFingerprint === fingerprint/);
+  assert.match(load, /if \(!silent\) body\.innerHTML/);
+  assert.match(load, /background refresh failure must not replace a usable dashboard/);
+});
+
+test('Project Overview retains chart instances and user-selected metric/filter state on data refresh', () => {
+  const render = extractFunction(html, 'renderProjectOverview_');
+  const update = extractFunction(html, 'updateProjectMainWbsChart_');
+  assert.match(render, /existingWbsCanvas/);
+  assert.match(render, /nextWbsCanvas\.replaceWith\(existingWbsCanvas\)/);
+  assert.match(render, /existingOverallCanvas/);
+  assert.match(render, /nextOverallCanvas\.replaceWith\(existingOverallCanvas\)/);
+  assert.match(render, /projectOverviewMetricMode === 'actual' \? 'checked'/);
+  assert.match(render, /APP_STATE\.projectOverviewFilter \|\| 'ALL_MAIN'/);
+  assert.match(update, /APP_STATE\.projectOverviewMetricMode = actualMode \? 'actual' : 'weighted'/);
+  assert.match(update, /existingChart\.update\('none'\)/);
+  assert.doesNotMatch(render, /if \(APP_STATE\.projectOverviewWbsChart\) APP_STATE\.projectOverviewWbsChart\.destroy\(\)/);
+  assert.doesNotMatch(render, /if \(APP_STATE\.projectOverviewOverallChart\) APP_STATE\.projectOverviewOverallChart\.destroy\(\)/);
+});
+
 
 test('Task forecast dates remain independent from baseline dates across editor and Gantt quick edit', () => {
   const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
