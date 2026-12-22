@@ -2136,7 +2136,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Hierarchy: Module → Activity → Task (Tasks may also be assigned directly to a Module)</div>
+          <div class="text-right text-xs font-semibold text-slate-500">Hierarchy: Project → Module → Activity → Task</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
           <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
@@ -2237,8 +2237,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               <select id="act-main-wbs" aria-label="Parent module (required)" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Module --</option>
               </select>
-              <select id="act-sub-wbs" aria-label="Parent activity (optional)" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="">-- Module only / optional Activity --</option>
+              <select id="act-sub-wbs" aria-label="Parent activity (required)" required disabled class="border rounded px-2.5 py-1.5 bg-white">
+                <option value="">-- Select Module first --</option>
               </select>
               <input type="text" id="act-name" aria-label="Task name (required)" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="act-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
@@ -2437,21 +2437,26 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
     function buildWbsNumberingMaps_(mainWbs, subWbs, activities) {
       const moduleNumbers = new Map(), activityNumbers = new Map(), taskNumbers = new Map();
-      const subByMain = new Map(), directTasksByMain = new Map(), tasksBySub = new Map();
-      (subWbs || []).forEach(item => { const key = String(item.Parent_Main_WBS_ID || ''); if (!subByMain.has(key)) subByMain.set(key, []); subByMain.get(key).push(item); });
+      const subByMain = new Map(), tasksBySub = new Map();
+      (subWbs || []).forEach(item => {
+        const key = String(item.Parent_Main_WBS_ID || '');
+        if (!subByMain.has(key)) subByMain.set(key, []);
+        subByMain.get(key).push(item);
+      });
       (activities || []).forEach(item => {
-        const subId = String(item.Sub_WBS_ID || '').trim(), mainId = String(item.Main_WBS_ID || '').trim();
-        if (subId) { if (!tasksBySub.has(subId)) tasksBySub.set(subId, []); tasksBySub.get(subId).push(item); }
-        else { if (!directTasksByMain.has(mainId)) directTasksByMain.set(mainId, []); directTasksByMain.get(mainId).push(item); }
+        const subId = String(item.Sub_WBS_ID || '').trim();
+        if (!subId || item.Is_Orphan) return;
+        if (!tasksBySub.has(subId)) tasksBySub.set(subId, []);
+        tasksBySub.get(subId).push(item);
       });
       (mainWbs || []).forEach((module, moduleIndex) => {
         const moduleNo = moduleIndex + 1;
         moduleNumbers.set(String(module.Main_WBS_ID), moduleNo + '.0');
-        (directTasksByMain.get(String(module.Main_WBS_ID)) || []).forEach((task, taskIndex) => taskNumbers.set(String(task.Activity_ID), moduleNo + '.0.' + (taskIndex + 1)));
         (subByMain.get(String(module.Main_WBS_ID)) || []).forEach((activity, activityIndex) => {
           const activityNo = moduleNo + '.' + (activityIndex + 1);
           activityNumbers.set(String(activity.Sub_WBS_ID), activityNo);
-          (tasksBySub.get(String(activity.Sub_WBS_ID)) || []).forEach((task, taskIndex) => taskNumbers.set(String(task.Activity_ID), activityNo + '.' + (taskIndex + 1)));
+          (tasksBySub.get(String(activity.Sub_WBS_ID)) || []).forEach((task, taskIndex) =>
+            taskNumbers.set(String(task.Activity_ID), activityNo + '.' + (taskIndex + 1)));
         });
       });
       return { moduleNumbers, activityNumbers, taskNumbers };
@@ -2468,17 +2473,12 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       }
 
       const activitiesBySub = new Map();
-      const directTasksByMain = new Map();
       const subWbsByMain = new Map();
       activities.forEach(activity => {
-        const subKey = String(activity.Sub_WBS_ID);
+        const subKey = String(activity.Sub_WBS_ID || '').trim();
+        if (!subKey || activity.Is_Orphan) return;
         if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []);
         activitiesBySub.get(subKey).push(activity);
-        if (!activity.Sub_WBS_ID) {
-          const mainKey = String(activity.Main_WBS_ID);
-          if (!directTasksByMain.has(mainKey)) directTasksByMain.set(mainKey, []);
-          directTasksByMain.get(mainKey).push(activity);
-        }
       });
       subWbs.forEach(sub => {
         const mainKey = String(sub.Parent_Main_WBS_ID);
@@ -2507,13 +2507,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         `;
 
         if (!collapsed) {
-          // Level 2 schedule activities are direct children of Module, alongside Activity nodes.
-          const directMainActs = directTasksByMain.get(String(m.Main_WBS_ID)) || [];
-          directMainActs.forEach(a => {
-            const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
-            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-indigo-700">${numbering.taskNumbers.get(String(a.Activity_ID)) || '—'}</td><td class="py-1.5 px-3 pl-8 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(a.Activity_ID)}">•</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${a.Activity_Weight || 0}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${a.Baseline_Duration || 0}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days === null || a.Schedule_Variance_Days === undefined || a.Schedule_Variance_Days === '' ? '—' : a.Schedule_Variance_Days + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
-          });
-          // Keep direct Module-level Tasks ahead of Activities, matching the WBS hierarchy display order.
+          // Activities are the only permitted immediate children of a Module.
         (directActivitiesByMain.get(String(m.Main_WBS_ID)) || []).forEach(a => {
           if (usedActIds.has(a.Activity_ID)) return;
           usedActIds.add(a.Activity_ID);
@@ -2918,7 +2912,12 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       if (!subSel) return;
       subSel.value = '';
       const rows = (APP_STATE.wbsData && APP_STATE.wbsData.subWbs || []).filter(x => String(x.Parent_Main_WBS_ID) === String(mainId));
-      subSel.innerHTML = '<option value="">-- Module only (optional Activity) --</option>' + rows.map(x => `<option value="${escapeHtmlSafe_(x.Sub_WBS_ID)}">${escapeHtmlSafe_(x.Sub_WBS_ID)}: ${escapeHtmlSafe_(x.Task_Name)}</option>`).join('');
+      subSel.innerHTML = !mainId
+        ? '<option value="">-- Select Module first --</option>'
+        : (rows.length
+          ? '<option value="">-- Select Parent Activity * --</option>' + rows.map(x => `<option value="${escapeHtmlSafe_(x.Sub_WBS_ID)}">${escapeHtmlSafe_(x.Sub_WBS_ID)}: ${escapeHtmlSafe_(x.Task_Name)}</option>`).join('')
+          : '<option value="">-- No active Activities under this Module --</option>');
+      subSel.disabled = !mainId || rows.length === 0;
     }
 
     function saveWbsDepth_() { return; // WBS hierarchy is fixed at two tiers.
@@ -3372,7 +3371,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       const validActivities = (activities || []).filter(activity => !activity.Is_Orphan);
       const orphanActivities = (activities || []).filter(activity => activity.Is_Orphan);
       const integrityWarningHtml = Number(progressIntegrity.orphanTaskCount || 0) > 0
-        ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(progressIntegrity.orphanTaskCount)} Task(s) excluded from progress</div><p class="mt-1 text-[11px]">Invalid parent references are not treated as direct Module Tasks and have zero assigned/earned weight. No automatic repair was performed.</p><ul class="mt-2 space-y-1">${(progressIntegrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>`
+        ? `<div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(progressIntegrity.orphanTaskCount)} Task(s) excluded from progress</div><p class="mt-1 text-[11px]">Tasks without a valid Activity parent are excluded from the hierarchy and progress and have zero assigned/earned weight. Reconcile their parent links; no automatic repair was performed.</p><ul class="mt-2 space-y-1">${(progressIntegrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>`
         : '';
       const dependencyIntegrity = APP_STATE.ganttData.dependencyIntegrity || { issueCount: 0, diagnostics: [] };
       const dependencyWarningHtml = Number(dependencyIntegrity.issueCount || 0) > 0
@@ -3402,14 +3401,14 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       // Build ordered hierarchy indexes once; each bucket retains source-array order.
       const rows = [];
       const usedActIds = new Set();
-      const subWbsByMain = new Map(), activitiesBySub = new Map(), activitiesByMain = new Map();
-      const directActivitiesByMain = new Map(), activitiesById = new Map(), dependenciesBySuccessor = new Map();
+      const subWbsByMain = new Map(), activitiesBySub = new Map();
+      const activitiesById = new Map(), dependenciesBySuccessor = new Map();
       (subWbs || []).forEach(sub => { const key = String(sub.Parent_Main_WBS_ID); if (!subWbsByMain.has(key)) subWbsByMain.set(key, []); subWbsByMain.get(key).push(sub); });
       validActivities.forEach(activity => {
-        const subKey = String(activity.Sub_WBS_ID), mainKey = String(activity.Main_WBS_ID);
-        if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []); activitiesBySub.get(subKey).push(activity);
-        if (!activitiesByMain.has(mainKey)) activitiesByMain.set(mainKey, []); activitiesByMain.get(mainKey).push(activity);
-        if (!String(activity.Sub_WBS_ID || '').trim()) { if (!directActivitiesByMain.has(mainKey)) directActivitiesByMain.set(mainKey, []); directActivitiesByMain.get(mainKey).push(activity); }
+        const subKey = String(activity.Sub_WBS_ID || '').trim();
+        if (!subKey) return;
+        if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []);
+        activitiesBySub.get(subKey).push(activity);
         if (!activitiesById.has(String(activity.Activity_ID))) activitiesById.set(String(activity.Activity_ID), activity);
       });
       (dependencies || []).forEach(dependency => { const key = String(dependency.Successor_ID); if (!dependenciesBySuccessor.has(key)) dependenciesBySuccessor.set(key, []); dependenciesBySuccessor.get(key).push(dependency); });
@@ -3457,12 +3456,6 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           });
         });
 
-        // Also attach activities linked to this Main_WBS whose Sub_WBS_ID isn't in Sub_WBS yet
-        (activitiesByMain.get(String(m.Main_WBS_ID)) || []).forEach(a => {
-          if (usedActIds.has(a.Activity_ID)) return;
-          usedActIds.add(a.Activity_ID);
-          rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor));
-        });
       });
 
       // Any remaining unlinked activities
@@ -5250,12 +5243,11 @@ function getProjectProgressTargets_() {
       modules.forEach(m => {
         const id = String(m.id || '').trim();
         const childActivities = activities.filter(a => String(a.parentId || '').trim() === id);
-        const directTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && !String(t.subWbsId || '').trim());
         // Invalid Activity links must not make a Module appear childless and editable.
         const orphanTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && t.isOrphan);
-        const hasChildren = childActivities.length > 0 || directTasks.length > 0 || orphanTasks.length > 0;
+        const hasChildren = childActivities.length > 0 || orphanTasks.length > 0;
         const editable = canEditWbs && !hasChildren && manuallyEditable(m, 'MODULE') && project.Progress_Data_Quality !== 'UNAVAILABLE';
-        const reason = project.Progress_Data_Quality === 'UNAVAILABLE' ? 'Project progress calculation is unavailable.' : orphanTasks.length ? 'An active Task has an invalid hierarchy reference. Resolve the WBS integrity issue before editing this Module.' : hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' : (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
+        const reason = project.Progress_Data_Quality === 'UNAVAILABLE' ? 'Project progress calculation is unavailable.' : orphanTasks.length ? 'An active Task has an invalid hierarchy reference. Resolve the WBS integrity issue before editing this Module.' : hasChildren ? 'Progress is derived from active child Activities.' : (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
         out.push({type:'MODULE',id,name:m.name||id,current:m.actualPct,planned:m.plannedPct,method:methodOf(m),editable,requiresRemarks:methodOf(m)==='MANUAL_PERCENT',reason});
       });
       activities.forEach(a => {
@@ -5477,8 +5469,7 @@ function getProjectProgressTargets_() {
       }
     }
 
-    // Daily Progress Log hierarchy supports both valid two-tier paths:
-    // Module -> direct Task, and Module -> Activity -> Task.
+    // Daily Progress Logs follow the strict Module → Activity → Task hierarchy.
     function updateProgressLogMethodGuidance_(method) {
       const selected = String(method || '').trim().toUpperCase();
       const quantity = document.getElementById('p8-log-qty');
@@ -5513,7 +5504,7 @@ function getProjectProgressTargets_() {
       if (!subSel || !actSel) return;
 
       const subs = (st.subWbs || []).filter(s => String(s.parentId || '') === String(mainId || ''));
-      subSel.innerHTML = '<option value="">-- Direct Module Tasks / No Activity --</option>' +
+      subSel.innerHTML = (mainId ? '<option value="">-- Select Activity * --</option>' : '<option value="">-- Select Module first --</option>') +
         subs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
       subSel.disabled = !mainId || subs.length === 0;
       if (!mainId) {
@@ -5537,12 +5528,9 @@ function getProjectProgressTargets_() {
         return;
       }
 
-      const activities = (st.activities || []).filter(a => {
-        const activityMainId = String(a.mainWbsId || '');
-        const activitySubId = String(a.subWbsId || '');
-        return activityMainId === String(mainId) &&
-          (subId ? activitySubId === String(subId) : !activitySubId);
-      });
+      const activities = (st.activities || []).filter(a =>
+        !a.isOrphan && String(a.mainWbsId || '') === String(mainId) &&
+        String(a.subWbsId || '') === String(subId || '') && Boolean(subId));
       const isLeafActivity = Boolean(subId) && activities.length === 0;
       const firstOption = isLeafActivity
         ? '<option value="">-- Activity-level log (leaf Activity; no Task) --</option>'
@@ -5554,7 +5542,7 @@ function getProjectProgressTargets_() {
       if (scopeNote) {
         scopeNote.textContent = isLeafActivity
           ? 'This Activity has no active Tasks. Leave Task blank to submit an Activity-level progress snapshot.'
-          : (subId ? 'This Activity has active Tasks. Select the Task that owns the progress entry.' : 'Select an Activity to log Activity-level progress, or leave Activity blank for a direct Module Task.');
+          : (subId ? 'This Activity has active Tasks. Select the Task that owns the progress entry.' : 'Select an Activity. For a Module without Activities, use Update WBS Progress to update its leaf progress.');
       }
       const leafActivity = (st.subWbs || []).find(s => String(s.id) === String(subId || ''));
       updateProgressLogMethodGuidance_(isLeafActivity && leafActivity ? leafActivity.measurementMethod : '');
@@ -5744,7 +5732,7 @@ function getProjectProgressTargets_() {
         String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
         String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim() === requestedSubtab;
       const log = (APP_STATE.phase8State.logs || []).find(item => String(item.Log_ID) === String(logId)) || {};
-      const targetLabel = log.Activity_ID ? 'the selected Task' : (log.Sub_WBS_ID ? 'the leaf Activity' : 'the direct Module Task');
+      const targetLabel = log.Activity_ID ? 'the selected Task' : (log.Sub_WBS_ID ? 'the leaf Activity' : 'the Module progress record');
       const applyToSchedule = decision === 'Approved'
         ? confirm('Approve ' + logId + ' and apply its progress snapshot to ' + targetLabel + '?')
         : confirm('Reject ' + logId + '?');
@@ -8233,35 +8221,34 @@ button, input, select, textarea { min-height: 2.25rem; }
       const w = APP_STATE.wbsData || {};
       const project = APP_STATE.allProjects.find(x => String(x.Project_ID) === String(APP_STATE.selectedProjectId)) || {};
       const rows = [];
+      const orphanRows = [];
       const activitiesBySub = new Map();
-      const directTasksByMain = new Map();
       const subWbsByMain = new Map();
-
       (w.activities || []).forEach(activity => {
-        const subKey = String(activity.Sub_WBS_ID);
-        if (!activitiesBySub.has(subKey)) activitiesBySub.set(subKey, []);
-        activitiesBySub.get(subKey).push(activity);
-        if (!activity.Sub_WBS_ID) {
-          const mainKey = String(activity.Main_WBS_ID);
-          if (!directTasksByMain.has(mainKey)) directTasksByMain.set(mainKey, []);
-          directTasksByMain.get(mainKey).push(activity);
+        const subId = String(activity.Sub_WBS_ID || '').trim();
+        if (activity.Is_Orphan || !subId) {
+          orphanRows.push({'Task ID':activity.Activity_ID,'Task':activity.Activity_Name,'Module ID':activity.Main_WBS_ID,'Activity ID':activity.Sub_WBS_ID,'Issue':activity.Orphan_Reason || 'Missing or invalid Activity parent'});
+          return;
         }
+        if (!activitiesBySub.has(subId)) activitiesBySub.set(subId, []);
+        activitiesBySub.get(subId).push(activity);
       });
-      (w.subWbs || []).forEach(sub => {
-        const mainKey = String(sub.Parent_Main_WBS_ID);
+      (w.subWbs || []).forEach(activity => {
+        const mainKey = String(activity.Parent_Main_WBS_ID || '');
         if (!subWbsByMain.has(mainKey)) subWbsByMain.set(mainKey, []);
-        subWbsByMain.get(mainKey).push(sub);
+        subWbsByMain.get(mainKey).push(activity);
       });
-
-      (w.mainWbs || []).forEach(m => {
-        rows.push({'Level':'Module','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':(m.Effective_Actual_Progress ?? m.Actual_Progress),'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Actual Start':m.Actual_Start_Date,'Actual Finish':m.Actual_Finish_Date,'Duration (calendar days)':m.Baseline_Duration,'Status':m.Status});
-        (directTasksByMain.get(String(m.Main_WBS_ID)) || []).forEach(a => rows.push({'Level':'Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':(a.Effective_Actual_Progress ?? a.Actual_Progress),'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Start':a.Forecast_Start_Date,'Forecast Finish':a.Forecast_Finish_Date,'Actual Start':a.Actual_Start_Date,'Actual Finish':a.Actual_Finish_Date,'Duration (calendar days)':a.Baseline_Duration,'Variance (calendar days)':a.Schedule_Variance_Days,'Critical Designation':a.Is_Critical,'Status':a.Status}));
-        (subWbsByMain.get(String(m.Main_WBS_ID)) || []).forEach(sub => {
-          rows.push({'Level':'  Activity','ID':sub.Sub_WBS_ID,'Name':sub.Task_Name,'Responsible':sub.Responsible_Person,'Weight':sub.WBS_Weight,'Progress':(sub.Effective_Actual_Progress ?? sub.Actual_Progress),'Baseline Start':sub.Baseline_Start_Date,'Baseline Finish':sub.Baseline_Finish_Date,'Actual Start':sub.Actual_Start_Date,'Actual Finish':sub.Actual_Finish_Date,'Duration (calendar days)':sub.Baseline_Duration,'Status':sub.Status});
-          (activitiesBySub.get(String(sub.Sub_WBS_ID)) || []).forEach(a => rows.push({'Level':'    Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':(a.Effective_Actual_Progress ?? a.Actual_Progress),'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Start':a.Forecast_Start_Date,'Forecast Finish':a.Forecast_Finish_Date,'Actual Start':a.Actual_Start_Date,'Actual Finish':a.Actual_Finish_Date,'Duration (calendar days)':a.Baseline_Duration,'Variance (calendar days)':a.Schedule_Variance_Days,'Critical Designation':a.Is_Critical,'Status':a.Status}));
+      (w.mainWbs || []).forEach(module => {
+        rows.push({'Level':'Module','ID':module.Main_WBS_ID,'Name':module.Module_Name,'Responsible':module.Responsible_Team_Lead,'Weight':module.WBS_Weight,'Progress':(module.Effective_Actual_Progress ?? module.Actual_Progress),'Baseline Start':module.Baseline_Start_Date,'Baseline Finish':module.Baseline_Finish_Date,'Actual Start':module.Actual_Start_Date,'Actual Finish':module.Actual_Finish_Date,'Duration (calendar days)':module.Baseline_Duration,'Status':module.Status});
+        (subWbsByMain.get(String(module.Main_WBS_ID)) || []).forEach(activity => {
+          rows.push({'Level':'  Activity','ID':activity.Sub_WBS_ID,'Name':activity.Task_Name,'Responsible':activity.Responsible_Person,'Weight':activity.WBS_Weight,'Progress':(activity.Effective_Actual_Progress ?? activity.Actual_Progress),'Baseline Start':activity.Baseline_Start_Date,'Baseline Finish':activity.Baseline_Finish_Date,'Actual Start':activity.Actual_Start_Date,'Actual Finish':activity.Actual_Finish_Date,'Duration (calendar days)':activity.Baseline_Duration,'Status':activity.Status});
+          (activitiesBySub.get(String(activity.Sub_WBS_ID)) || []).forEach(task => rows.push({'Level':'    Task','ID':task.Activity_ID,'Name':task.Activity_Name,'Responsible':task.Responsible_Person,'Weight':task.Activity_Weight,'Progress':(task.Effective_Actual_Progress ?? task.Actual_Progress),'Baseline Start':task.Baseline_Start_Date,'Baseline Finish':task.Baseline_Finish_Date,'Forecast Start':task.Forecast_Start_Date,'Forecast Finish':task.Forecast_Finish_Date,'Actual Start':task.Actual_Start_Date,'Actual Finish':task.Actual_Finish_Date,'Duration (calendar days)':task.Baseline_Duration,'Variance (calendar days)':task.Schedule_Variance_Days,'Critical Designation':task.Is_Critical,'Status':task.Status}));
         });
       });
-      openPrintDocument_('Module / Activity / Task Hierarchy',reportHeader_('Module / Activity / Task Hierarchy',project)+'<p class="muted">Hierarchy: Module → Activity → Task, with Tasks also allowed directly under Module.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
+      const integritySection = orphanRows.length
+        ? '<h2>Hierarchy Integrity Exceptions — Tasks excluded from the valid hierarchy</h2>' + reportTable_(orphanRows)
+        : '';
+      openPrintDocument_('Module / Activity / Task Hierarchy',reportHeader_('Module / Activity / Task Hierarchy',project)+'<p class="muted">Hierarchy: Project → Module → Activity → Task. Tasks without a valid Activity parent are excluded and listed as integrity exceptions.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+integritySection+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function isConfirmedProjectModuleReportResponse_(res, requestedProjectId, requestedModuleKey) {
       const projectId = String(requestedProjectId || '').trim();
