@@ -5189,3 +5189,11 @@ Following user visual review, refined only the Daily Progress Log form (p8-log-f
 Source commit: `c0dd72f9e9bb36abd99df23af9c83a47cb77ea2f`; regression test commit: `6275a5882380a8869f7cd8f16551c75b5e55cde8`.
 
 Exact test-head CI: **8/8 workflows succeeded** — WBS Leaf 107/107; WBS Consumer Parity 143/143; WP-SI01 Consolidated Regression 310/310; Progress Log Lifecycle 22/22 (two matching workflow triggers); Weekly Report Contract 21/21; Weekly Report Mutation Recovery 11/11; Project Controls Registry Recovery 9/9. No failures. Browser visual acceptance remains with the user; no Apps Script runtime or live Google Sheets validation was performed.
+
+## Operational form multiline narrative refinement — 2026-12-22
+
+Following user approval, converted substantive narrative fields to multiline textareas across the standardized Project Controls forms (Milestones, Deliverables, Permits, Risks, Issues, Repository Links and Approvals), Weekly Report and Team Workload forms. Also converted Module remarks to multiline; Activity remarks and Daily Progress Log work notes were already multiline. Task has no existing narrative/remarks field, so no new field was introduced.
+
+Textarea row heights are content-appropriate (3–4 rows), remain vertically resizable, and retain existing field IDs, required attributes, value-based population/submission, API payload keys and database columns. The shared registry renderer now supports an explicit textarea field type. No rich-text editor, schema/API/business-rule change or new feature was introduced.
+
+Source commit: 36ed7196e2f70a7154bc7e71439e4f96819b3efb; regression test commit: b9550ff44df7111de9bbad1fa41a5ff95263e896. Exact-head CI is running; results will be recorded after completion. Browser visual acceptance, keyboard/mobile acceptance, Apps Script runtime and live Google Sheets validation remain pending.
