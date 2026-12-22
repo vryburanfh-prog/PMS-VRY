@@ -561,11 +561,13 @@ test('sample workbook Phase 10 headers remain legacy-only and block unsupported 
 function runPhase10CrudRoundTrip(kind) {
   const procurement = kind === 'procurement';
   const headers = procurement
-    ? ['Procurement_ID', 'Project_ID', 'Main_WBS_ID', 'PO_Or_Reference', 'Item_Description',
-       'Vendor_Or_Carrier', 'Quantity', 'Unit_Cost', 'Total_Cost', 'Expected_Delivery_Date',
-       'Delivery_Status', 'Remarks']
-    : ['Financial_ID', 'Project_ID', 'Main_WBS_ID', 'Cost_Category', 'Line_Item_Description',
-       'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Financial_Status', 'Remarks'];
+    ? ['Procurement_ID','Project_ID','Main_WBS_ID','PO_Or_Reference','Item_Description','Item_Category',
+       'Vendor_Or_Carrier','Required_Quantity','Ordered_Quantity','Unit_Of_Measure','Delivered_Quantity',
+       'Outstanding_Quantity','Unit_Cost','Total_Cost','Expected_Delivery_Date','Actual_Delivery_Date',
+       'Manufacturing_Status','Delivery_Status','Logistics_Status','Remarks']
+    : ['Financial_ID','Project_ID','Main_WBS_ID','Cost_Category','Line_Item_Description','Budget_Amount',
+       'Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance','Financial_Status',
+       'Payment_Milestone','Payment_Status','Transaction_Date','Remarks'];
   const contract = procurement ? procurementContract(headers) : financialContract(headers);
   const rows = [];
   const audits = [];
@@ -647,11 +649,16 @@ function runPhase10CrudRoundTrip(kind) {
   const save = loadFunction(procurement ? 'apiSaveProcurementItem' : 'apiSaveFinancialItem', globals);
   const remove = loadFunction(procurement ? 'apiDeleteProcurementItem' : 'apiDeleteFinancialItem', globals);
   const firstPayload = procurement ? {
-    Item_Description: 'Fiber cable', PO_Or_Reference: 'PO-1', Vendor_Or_Carrier: 'Vendor A',
-    Quantity: 10, Unit_Cost: 2, Total_Cost: 20, Delivery_Status: 'Ordered'
+    Item_Description: 'Fiber cable', Item_Category: 'Material', PO_Or_Reference: 'PO-1',
+    Vendor_Or_Carrier: 'Vendor A', Required_Quantity: 20, Ordered_Quantity: 10,
+    Unit_Of_Measure: 'km', Delivered_Quantity: 3, Unit_Cost: 2,
+    Expected_Delivery_Date: '2027-01-10', Manufacturing_Status: 'In Production',
+    Delivery_Status: 'In Transit', Logistics_Status: 'On Schedule'
   } : {
     Cost_Category: 'Capex', Line_Item_Description: 'Cable supply',
-    Budget_Amount: 100, Committed_Amount: 30, Actual_Spend: 10, Financial_Status: 'On Track'
+    Budget_Amount: 100, Committed_Amount: 30, Actual_Spend: 10,
+    Forecast_Cost: 120, Financial_Status: 'On Track', Payment_Milestone: 'Delivery',
+    Payment_Status: 'Pending', Transaction_Date: '2026-12-22'
   };
   const created = save('PRJ-1', firstPayload);
   const id = procurement ? created.item.Procurement_ID : created.item.Financial_ID;
@@ -661,12 +668,20 @@ function runPhase10CrudRoundTrip(kind) {
   assert.equal(lockHeld, false, 'mutation lock must be released after create');
 
   const updatePayload = Object.assign({}, firstPayload, procurement
-    ? { Procurement_ID: id, Quantity: 12, Total_Cost: 24, Delivery_Status: 'In Transit' }
-    : { Financial_ID: id, Budget_Amount: 120, Actual_Spend: 15 });
+    ? { Procurement_ID: id, Ordered_Quantity: 12, Delivered_Quantity: 4, Unit_Cost: 2, Delivery_Status: 'Delivered' }
+    : { Financial_ID: id, Budget_Amount: 120, Actual_Spend: 15, Forecast_Cost: 110 });
   const updated = save('PRJ-1', updatePayload);
   assert.equal(updated.success, true);
   assert.equal(rows.length, 1);
-  assert.equal(rows[0][procurement ? 'Quantity' : 'Budget_Amount'], procurement ? 12 : 120);
+  if (procurement) {
+    assert.equal(rows[0].Ordered_Quantity, 12);
+    assert.equal(rows[0].Outstanding_Quantity, 8);
+    assert.equal(rows[0].Total_Cost, 24);
+  } else {
+    assert.equal(rows[0].Budget_Amount, 120);
+    assert.equal(rows[0].Remaining_Budget, 75);
+    assert.equal(rows[0].Cost_Variance, 10);
+  }
   assert.equal(audits.length, 2);
   assert.equal(lockHeld, false, 'mutation lock must be released after update');
 
@@ -686,8 +701,9 @@ test('Financial API create-update-delete round trip works against isolated canon
 
 test('Phase 10 API updates reject cross-project records before any physical write', () => {
   const contract = financialContract([
-    'Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
-    'Committed_Amount', 'Actual_Spend', 'Financial_Status'
+    'Financial_ID','Project_ID','Main_WBS_ID','Cost_Category','Line_Item_Description','Budget_Amount',
+    'Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance','Financial_Status',
+    'Payment_Milestone','Payment_Status','Transaction_Date','Remarks'
   ]);
   let writes = 0;
   const existing = {
@@ -769,11 +785,11 @@ test('sample workbook legacy schemas reject Phase 10 create and update attempts 
     const payload = kind === 'procurement'
       ? { Item_Description: 'New cable', Quantity: 0, Unit_Cost: 0, Total_Cost: 0, Delivery_Status: 'Pending' }
       : { Cost_Category: 'Capex', Budget_Amount: 100, Committed_Amount: 0, Actual_Spend: 0 };
-    assert.throws(() => save('PRJ-1', payload), /cannot safely store/);
+    assert.throws(() => save('PRJ-1', payload), /schema is not ready for safe writes|cannot safely store/);
     const updatePayload = Object.assign({}, payload, kind === 'procurement'
       ? { Procurement_ID: 'PRC-OLD' }
       : { Financial_ID: 'FIN-OLD' });
-    assert.throws(() => save('PRJ-1', updatePayload), /cannot safely store/);
+    assert.throws(() => save('PRJ-1', updatePayload), /schema is not ready for safe writes|cannot safely store/);
     assert.equal(writes, 0, kind + ' legacy schema must not receive a physical write or audit event');
   }
 });
