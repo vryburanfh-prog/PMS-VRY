@@ -1413,11 +1413,13 @@ test('Activity-only Progress Logs remain leaf-only at submission and application
 });
 
 
-test('Gantt exposes leaf Activity edit only when the WBS Structure permission allows it', () => {
+test('Gantt exposes centralized progress updates only with the relevant edit permission', () => {
   const read = extractFunction(code, 'apiGetGanttAndBaselines');
   assert.match(read, /canEditLeafActivity: Boolean\(isPrivilegedProjectRole_\(ctx\.role\)/);
   assert.match(read, /ctx\.permissions\['WBS_Structure'\] && ctx\.permissions\['WBS_Structure'\]\.edit/);
   assert.match(html, /res\.canEditLeafActivity \|\| res\.canEdit/);
+  assert.match(html, /id="gantt-progress-controls"/);
+  assert.match(html, /id="gantt-rollup-controls"/);
   assert.match(html, /function getGanttProgressPanelTargets_\(/);
   assert.doesNotMatch(html, /canEditLeafActivity && r\.type === 'SUB' && r\.canQuickEdit/);
 });

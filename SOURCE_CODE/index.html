@@ -2924,13 +2924,16 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
-              <button onclick="openGanttProgressPanel_()" id="btn-gantt-update-progress"
-                class="hidden px-3 py-1.5 rounded-md border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-semibold shadow-sm">
-                Update Progress
-              </button>
               <button onclick="runWeightedProgressRollup()" id="btn-recalc-progress"
                 class="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                 ⟳ Recalculate Weighted Progress
+              </button>
+            </div>
+
+            <div id="gantt-progress-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 px-3 py-2 shadow-sm">
+              <button onclick="openGanttProgressPanel_()" id="btn-gantt-update-progress"
+                class="hidden px-3 py-1.5 rounded-md border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-semibold shadow-sm">
+                Update Progress
               </button>
             </div>
 
@@ -3113,6 +3116,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const canManageControls = Boolean(res.canManageControls);
           const rollupControls = document.getElementById('gantt-rollup-controls');
           const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
+          const updateProgressControls = document.getElementById('gantt-progress-controls');
+          if (updateProgressControls) updateProgressControls.classList.toggle('hidden', !(res.canEditLeafActivity || res.canEdit));
           const updateProgressButton = document.getElementById('btn-gantt-update-progress');
           if (updateProgressButton) updateProgressButton.classList.toggle('hidden', !(res.canEditLeafActivity || res.canEdit));
           if (rollupControls) rollupControls.classList.toggle('hidden', !canManageControls);
