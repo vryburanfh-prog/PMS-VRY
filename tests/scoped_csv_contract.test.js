@@ -16,7 +16,7 @@ function extractFunction(source, name) {
   let depth = 1, quote = '', escaped = false, line = false, block = false;
   for (let i = open + 1; i < source.length; i++) {
     const c = source[i], n = source[i + 1];
-    if (line) { if (c === '\\n') line = false; continue; }
+    if (line) { if (c === '\n') line = false; continue; }
     if (block) { if (c === '*' && n === '/') { block = false; i++; } continue; }
     if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
     if (c === '/' && n === '/') { line = true; i++; continue; }
@@ -32,7 +32,7 @@ function loadExport(globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(code, 'apiExportScopedDatasetCsv') +
-    '\\nglobalThis.result = apiExportScopedDatasetCsv;').runInContext(sandbox);
+    '\nglobalThis.result = apiExportScopedDatasetCsv;').runInContext(sandbox);
   return sandbox.result;
 }
 
@@ -147,7 +147,7 @@ test('permission denial is surfaced and never converted to an empty CSV or audit
 function loadCsvSerializer() {
   const sandbox = {};
   vm.createContext(sandbox);
-  new vm.Script(extractFunction(code, 'convertRecordsToCsv_') + '\\nglobalThis.result = convertRecordsToCsv_;').runInContext(sandbox);
+  new vm.Script(extractFunction(code, 'convertRecordsToCsv_') + '\nglobalThis.result = convertRecordsToCsv_;').runInContext(sandbox);
   return sandbox.result;
 }
 
@@ -160,7 +160,7 @@ test('CSV serialization preserves typed negative numbers but neutralizes formula
     Plus_Text: '+cmd',
     At_Text: '@SUM(A1:A2)'
   }]);
-  const lines = csv.split('\\r\\n');
+  const lines = csv.split('\r\n');
   assert.equal(lines[1].split(',')[0], '-2500.75');
   assert.equal(lines[1].split(',')[1], "'-2500+SUM(A1:A2)");
   assert.ok(csv.includes("'=IMPORTXML"));
