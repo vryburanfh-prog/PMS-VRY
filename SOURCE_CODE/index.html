@@ -2513,7 +2513,14 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
             html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-indigo-700">${numbering.taskNumbers.get(String(a.Activity_ID)) || '—'}</td><td class="py-1.5 px-3 pl-8 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(a.Activity_ID)}">•</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${a.Activity_Weight || 0}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${a.Baseline_Duration || 0}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days === null || a.Schedule_Variance_Days === undefined || a.Schedule_Variance_Days === '' ? '—' : a.Schedule_Variance_Days + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
           });
-          const childSubs = subWbsByMain.get(String(m.Main_WBS_ID)) || [];
+          // Keep direct Module-level Tasks ahead of Activities, matching the WBS hierarchy display order.
+        (directActivitiesByMain.get(String(m.Main_WBS_ID)) || []).forEach(a => {
+          if (usedActIds.has(a.Activity_ID)) return;
+          usedActIds.add(a.Activity_ID);
+          rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor));
+        });
+
+        const childSubs = subWbsByMain.get(String(m.Main_WBS_ID)) || [];
           childSubs.forEach(s => {
             const subCollapsed = Boolean(APP_STATE.collapsedSubIds[s.Sub_WBS_ID]);
             html += `
