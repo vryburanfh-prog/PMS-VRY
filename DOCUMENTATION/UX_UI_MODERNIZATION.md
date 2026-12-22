@@ -1030,3 +1030,8 @@ The approved WP-SI02 remediation pass aligned visible controls with server contr
 - Import copy explicitly states that the 25-table import is not a full 28-tab restore.
 - Snapshot capture retains an idempotency request key after uncertain failure and clears it only after confirmed success.
 
+
+
+## Operational form consistency pass — 2026-12-22
+
+The Daily Progress Log, Weekly Report, Team Workload assignment and shared Project Controls Registry create/edit forms (Milestones, Deliverables, Permits, Risks, Issues, Repository Links and Approvals) now use a common responsive field and section treatment. Form labels, spacing, two-column layout, wide fields and action rows are standardized; registry dialogs identify the current record type. Existing form behavior and data contracts are preserved. Source-level implementation and regression coverage are committed; browser/device and live runtime acceptance remain pending.
