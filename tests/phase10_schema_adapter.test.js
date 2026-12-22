@@ -46,7 +46,6 @@ function financialContract(headers) {
       Financial_ID: ['Financial_Record_ID'],
       Cost_Category: ['Budget_Category'],
       Budget_Amount: ['Approved_Budget'],
-      Committed_Amount: ['Committed_Cost'],
       Actual_Spend: ['Actual_Expenditure']
     }
   };
@@ -62,7 +61,8 @@ test('legacy Financial fields normalize to canonical API fields without deleting
   assert.equal(result.Financial_ID, 'FIN-0007');
   assert.equal(result.Cost_Category, 'Capex');
   assert.equal(result.Budget_Amount, 1200);
-  assert.equal(result.Committed_Amount, 300);
+  assert.equal(result.Committed_Amount, undefined, 'legacy Committed_Cost is not assumed to exclude already recognized actual spend');
+  assert.equal(result.Committed_Cost, 300);
   assert.equal(result.Actual_Spend, 100);
   assert.equal(result.Payment_Status, 'Partially Paid');
   assert.equal(result.Financial_Record_ID, 'FIN-0007');
@@ -104,7 +104,7 @@ test('duplicate Financial identities fail closed rather than selecting the first
   assert.throws(() => find('financials', 'FIN-1'), /Duplicate Phase 10 identity/);
 });
 
-test('legacy Financial update maps only approved aliases and preserves legacy-only fields', () => {
+test('legacy Financial update does not reinterpret ambiguous Committed_Cost values', () => {
   const contract = financialContract([
     'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
     'Actual_Expenditure', 'Committed_Cost', 'Payment_Status', 'Payment_Milestone', 'Remarks'
@@ -117,12 +117,13 @@ test('legacy Financial update maps only approved aliases and preserves legacy-on
   };
   const result = build('financials', {
     Financial_ID: 'FIN-1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
-    Budget_Amount: 100, Committed_Amount: 20, Actual_Spend: 10, Remarks: 'Updated'
+    Budget_Amount: 100, Actual_Spend: 10, Remarks: 'Updated'
   }, existing);
   assert.equal(result.physicalRecord.Financial_Record_ID, 'FIN-1');
   assert.equal(result.physicalRecord.Budget_Category, 'Capex');
   assert.equal(result.physicalRecord.Approved_Budget, 100);
-  assert.equal(result.physicalRecord.Committed_Cost, 20);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.physicalRecord, 'Committed_Cost'), false);
+  assert.equal(existing.Committed_Cost, 10, 'legacy committed value remains unchanged');
   assert.equal(result.physicalRecord.Actual_Expenditure, 10);
   assert.equal(Object.prototype.hasOwnProperty.call(result.physicalRecord, 'Payment_Status'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result.physicalRecord, 'Payment_Milestone'), false);
@@ -237,7 +238,7 @@ test('Procurement and Financial UI render read-only discrepancy warnings', () =>
   assert.match(html, /No values were automatically changed/);
 });
 
-test('mixed Financial schema keeps approved canonical and legacy alias columns synchronized', () => {
+test('mixed Financial schema synchronizes only semantically approved aliases', () => {
   const contract = financialContract([
     'Financial_ID', 'Financial_Record_ID', 'Project_ID',
     'Cost_Category', 'Budget_Category', 'Budget_Amount', 'Approved_Budget',
@@ -254,7 +255,7 @@ test('mixed Financial schema keeps approved canonical and legacy alias columns s
   assert.equal(result.physicalRecord.Budget_Amount, 200);
   assert.equal(result.physicalRecord.Approved_Budget, 200);
   assert.equal(result.physicalRecord.Committed_Amount, 80);
-  assert.equal(result.physicalRecord.Committed_Cost, 80);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.physicalRecord, 'Committed_Cost'), false);
   assert.equal(result.physicalRecord.Actual_Spend, 40);
   assert.equal(result.physicalRecord.Actual_Expenditure, 40);
 });
@@ -308,7 +309,7 @@ test('canonical-only Financial schema round-trips canonical identity and valid z
   assert.equal(roundTrip.Actual_Spend, 0);
 });
 
-test('legacy-only Financial schema round-trips approved aliases and preserves unmapped legacy fields', () => {
+test('legacy-only Financial schema preserves ambiguous committed values without canonical reinterpretation', () => {
   const contract = financialContract([
     'Financial_Record_ID', 'Project_ID', 'Budget_Category', 'Approved_Budget',
     'Committed_Cost', 'Actual_Expenditure', 'Payment_Status', 'Payment_Milestone', 'Remaining_Budget'
@@ -322,14 +323,15 @@ test('legacy-only Financial schema round-trips approved aliases and preserves un
   const normalize = loadFunction('normalizePhase10Record_', { getPhase10StorageContract_: () => contract });
   const patch = build('financials', {
     Financial_ID: 'FIN-L1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
-    Budget_Amount: 100, Committed_Amount: 20, Actual_Spend: 10,
+    Budget_Amount: 100, Actual_Spend: 10,
     Financial_Status: '', Remarks: ''
   }, existing).physicalRecord;
   const persisted = Object.assign({}, existing, patch);
   const roundTrip = normalize('financials', persisted, contract);
   assert.equal(roundTrip.Financial_ID, 'FIN-L1');
   assert.equal(roundTrip.Budget_Amount, 100);
-  assert.equal(roundTrip.Committed_Amount, 20);
+  assert.equal(roundTrip.Committed_Amount, undefined);
+  assert.equal(roundTrip.Committed_Cost, 2);
   assert.equal(roundTrip.Actual_Spend, 10);
   assert.equal(roundTrip.Payment_Status, 'Partially Paid');
   assert.equal(roundTrip.Payment_Milestone, 'Advance');
