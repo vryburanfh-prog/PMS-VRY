@@ -208,7 +208,7 @@ test('WBS weight revisions require approval and a controlled baseline checkpoint
 
 test('manual WBS weighting validates each immediate-child allocation without normalization', () => {
   assert.match(database, /assert100\(mainWbsList, 'WBS_Weight', 'Module allocation', true\)/);
-  assert.match(database, /directTotal \+ subTotal - 100/);
+  assert.match(database, /Math\.abs\(subTotal - 100\)/);
   assert.match(database, /assert100\(acts, 'Activity_Weight', 'Tasks under Activity/);
   assert.match(database, /No automatic normalization was applied/);
 });
@@ -231,17 +231,15 @@ test('Progress Log application retains duplicate and stale snapshot guards', () 
   assert.match(apply, /stale|older|Reported_Date|lastApplied/i);
 });
 
-test('invalid nonblank Activity references are treated as orphans, not direct Module Tasks', () => {
+test('Tasks without a valid Activity parent are classified as hierarchy orphans', () => {
   const validator = functionSegment(database, 'validateTaskParentChain_');
   assert.match(validator, /if \(!subId\)/);
-  assert.match(validator, /if \(!subId\)/);
+  assert.match(validator, /MISSING_ACTIVITY_PARENT/);
   assert.match(validator, /!activeMainById\[mainId\]/);
   assert.match(validator, /!sub \|\| String\(sub\.Project_ID/);
   assert.match(validator, /orphanTaskIds\.push/);
-});
-
-
-test('Progress Log submission is evidence-only and protects reviewed logs from team-member edits', () => {
+  assert.doesNotMatch(validator, /directTasksByMainId/);
+});test('Progress Log submission is evidence-only and protects reviewed logs from team-member edits', () => {
   const save = extractFunction(code, 'apiSaveProgressLogLocked_');
   const review = extractFunction(code, 'apiReviewProgressLogLocked_');
 
@@ -1913,15 +1911,15 @@ test('Project Overview and Gantt consume server-assigned weights and surface inv
   assert.match(ganttRow, /Effective_Actual_Progress/);
 });
 
-test('manual WBS weighting calculates nested Activity, direct Module Task and Project allocations without normalization', () => {
+test('manual WBS weighting rolls up only Activity children and excludes direct Module Task orphans', () => {
   const project = { Project_ID: 'PRJ-MANUAL', Progress_Method: 'Manually Approved WBS Weights' };
   const modules = [
     { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-MANUAL', Is_Archived: 'FALSE', WBS_Weight: 60, Status: 'In Progress' },
-    { Main_WBS_ID: 'MOD-2', Project_ID: 'PRJ-MANUAL', Is_Archived: 'FALSE', WBS_Weight: 40, Status: 'In Progress' }
+    { Main_WBS_ID: 'MOD-2', Project_ID: 'PRJ-MANUAL', Is_Archived: 'FALSE', WBS_Weight: 40, Planned_Progress: 20, Actual_Progress: 10, Status: 'In Progress' }
   ];
   const activities = [
     { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-MANUAL', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE',
-      WBS_Weight: 70, Planned_Progress: 0, Actual_Progress: 0, Status: 'In Progress' }
+      WBS_Weight: 100, Planned_Progress: 0, Actual_Progress: 0, Status: 'In Progress' }
   ];
   const tasks = [
     { Activity_ID: 'TSK-A', Project_ID: 'PRJ-MANUAL', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1',
@@ -1955,16 +1953,14 @@ test('manual WBS weighting calculates nested Activity, direct Module Task and Pr
   const result = rollup('PRJ-MANUAL');
   assert.equal(activities[0].Actual_Progress, 70);
   assert.equal(activities[0].Planned_Progress, 50);
-  assert.equal(modules[0].Actual_Progress, 64);
-  assert.equal(modules[0].Planned_Progress, 65);
+  assert.equal(modules[0].Actual_Progress, 70);
+  assert.equal(modules[0].Planned_Progress, 50);
   assert.equal(modules[1].Actual_Progress, 10);
   assert.equal(modules[1].Planned_Progress, 20);
-  assert.equal(result.overallActual, 42.4);
-  assert.equal(result.overallPlanned, 47);
-});
-
-
-test('WBS structure authorization requires a privileged role, project assignment and WBS permission', () => {
+  assert.equal(result.overallActual, 46);
+  assert.equal(result.overallPlanned, 38);
+  assert.equal(result.orphanTaskCount, 2);
+});test('WBS structure authorization requires a privileged role, project assignment and WBS permission', () => {
   const makeGuard = ctx => {
     const calls = [];
     const guard = sourceFunction(code, 'assertPrivilegedWbsRole_', {
@@ -2152,25 +2148,25 @@ test('Project progress policy baseline failure is returned as uncertain and is n
 });
 
 
-test('persisted roll-up uses effective measurement for direct Module Tasks in manual and technical weighting modes', () => {
+test('persisted roll-up excludes direct Module Task orphans in manual and technical weighting modes', () => {
   const run = (basis) => {
     const manual = basis === 'MANUAL_WBS_WEIGHT';
-    const project = { Project_ID: 'PRJ-DIRECT', Progress_Method: manual ? 'Manually Approved WBS Weights' : 'Approved Activity Weights', Rollup_Weight_Basis: basis };
+    const project = { Project_ID: 'PRJ-STRICT', Progress_Method: manual ? 'Manually Approved WBS Weights' : 'Approved Activity Weights', Rollup_Weight_Basis: basis };
     const modules = [
-      { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-DIRECT', Is_Archived: 'FALSE', WBS_Weight: 60, Status: 'In Progress' },
-      { Main_WBS_ID: 'MOD-2', Project_ID: 'PRJ-DIRECT', Is_Archived: 'FALSE', WBS_Weight: 40, Status: 'In Progress' }
+      { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-STRICT', Is_Archived: 'FALSE', WBS_Weight: 60, Status: 'In Progress' },
+      { Main_WBS_ID: 'MOD-2', Project_ID: 'PRJ-STRICT', Is_Archived: 'FALSE', WBS_Weight: 40, Planned_Progress: 0, Actual_Progress: 10, Status: 'In Progress' }
     ];
-    const activities = [{ Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-DIRECT', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE',
-      WBS_Weight: 70, Planned_Progress: 0, Actual_Progress: 0, Status: 'In Progress' }];
+    const activities = [{ Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-STRICT', Parent_Main_WBS_ID: 'MOD-1', Is_Archived: 'FALSE',
+      WBS_Weight: 100, Planned_Progress: 0, Actual_Progress: 0, Status: 'In Progress' }];
     const tasks = [
-      { Activity_ID: 'TSK-NESTED', Project_ID: 'PRJ-DIRECT', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 0, Actual_Progress: 40, Status: 'In Progress' },
-      { Activity_ID: 'TSK-DIRECT-QTY', Project_ID: 'PRJ-DIRECT', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 30, Planned_Progress: 0, Actual_Progress: 20, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 80, Unit_Of_Measure: 'm', Status: 'In Progress' },
-      { Activity_ID: 'TSK-DIRECT-2', Project_ID: 'PRJ-DIRECT', Main_WBS_ID: 'MOD-2', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 0, Actual_Progress: 10, Status: 'In Progress' }
+      { Activity_ID: 'TSK-NESTED', Project_ID: 'PRJ-STRICT', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 0, Actual_Progress: 40, Status: 'In Progress' },
+      { Activity_ID: 'TSK-DIRECT-QTY', Project_ID: 'PRJ-STRICT', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 30, Planned_Progress: 0, Actual_Progress: 20, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 80, Unit_Of_Measure: 'm', Status: 'In Progress' },
+      { Activity_ID: 'TSK-DIRECT-2', Project_ID: 'PRJ-STRICT', Main_WBS_ID: 'MOD-2', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 0, Actual_Progress: 10, Status: 'In Progress' }
     ];
     const tables = { Projects: [project], Main_WBS: modules, Sub_WBS: activities, Activities: tasks, Dependencies: [] };
     const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
       DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
-      findRecordRowById_: (tab) => tab === 'Projects' ? project : null,
+      findRecordRowById_: tab => tab === 'Projects' ? project : null,
       getTableRecords_: tab => tables[tab] || [],
       deriveWbsRollupStatus_: (items, previous) => items.some(item => item.Status === 'In Progress') ? 'In Progress' : previous,
       deriveEmptyWbsParentStatus_: previous => previous || 'Not Started',
@@ -2185,17 +2181,15 @@ test('persisted roll-up uses effective measurement for direct Module Tasks in ma
       },
       getNowTimestamp_: () => '2026-12-20T00:00:00Z'
     });
-    const result = rollup('PRJ-DIRECT');
-    assert.equal(modules[0].Actual_Progress, 52);
+    const result = rollup('PRJ-STRICT');
+    assert.equal(modules[0].Actual_Progress, 40);
     assert.equal(modules[1].Actual_Progress, 10);
-    assert.equal(result.overallActual, 35.2);
+    assert.equal(result.overallActual, 28);
+    assert.equal(result.orphanTaskCount, 2);
   };
   run('MANUAL_WBS_WEIGHT');
   run('TECHNICAL_WBS_WEIGHT');
-});
-
-
-test('WBS save endpoints reject explicitly submitted planned or actual progress outside 0 to 100', () => {
+});test('WBS save endpoints reject explicitly submitted planned or actual progress outside 0 to 100', () => {
   const validate = sourceFunction(code, 'assertProgressPercentInput_');
   assert.doesNotThrow(() => validate({ Planned_Progress: 0, Actual_Progress: 100 }));
   assert.doesNotThrow(() => validate({ Planned_Progress: '', Actual_Progress: '' }));
@@ -2380,7 +2374,7 @@ test('Gantt is monitoring-only for progress; Project Progress owns the WBS edito
   assert.match(html, /apiUpdateChildlessModuleProgress\(pid,id,payload\)/);
   assert.match(html, /apiUpdateLeafActivityProgress\(pid,id,payload\)/);
   assert.match(html, /apiQuickUpdateGanttActivity\(id,payload\)/);
-  assert.match(html, /Progress is derived from active child Activities or direct Tasks/);
+  assert.match(html, /Progress is derived from active child Activities/);
   assert.match(html, /Progress is derived from active Tasks/);
   assert.doesNotMatch(html, /openGanttLeafActivityQuickEdit/);
 });
@@ -2425,8 +2419,14 @@ test('childless Module update enforces edit authorization, active-child eligibil
   const withActivity = makeApi({ Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' }, {
     activeSubRows: [{ Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1' }]
   });
-  assert.throws(() => withActivity.api('PRJ-1', 'MOD-1', { Actual_Progress: 50 }), /active child Activities or validated direct Tasks/);
+  assert.throws(() => withActivity.api('PRJ-1', 'MOD-1', { Actual_Progress: 50 }), /active child Activities/);
   assert.equal(withActivity.writes.length, 0);
+
+  const withOrphanTask = makeApi({ Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' }, {
+    orphanTasks: [{ Activity_ID: 'TSK-1', Main_WBS_ID: 'MOD-1', Orphan_Reason: 'MISSING_ACTIVITY_PARENT' }]
+  });
+  assert.throws(() => withOrphanTask.api('PRJ-1', 'MOD-1', { Actual_Progress: 50 }), /invalid Activity parent references/);
+  assert.equal(withOrphanTask.writes.length, 0);
 
   const manual = makeApi({ Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE',
     Progress_Measurement_Method: 'MANUAL_PERCENT', Actual_Progress: 0 });
@@ -2545,7 +2545,6 @@ test('WBS numbering follows ordered Module, Activity and Task hierarchy without 
     [{ Main_WBS_ID: 'M1' }, { Main_WBS_ID: 'M2' }],
     [{ Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1' }, { Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M1' }],
     [
-      { Activity_ID: 'D1', Main_WBS_ID: 'M1', Sub_WBS_ID: '' },
       { Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1' },
       { Activity_ID: 'T2', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1' },
       { Activity_ID: 'T3', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A2' }
@@ -2555,7 +2554,7 @@ test('WBS numbering follows ordered Module, Activity and Task hierarchy without 
   assert.equal(result.moduleNumbers.get('M2'), '2.0');
   assert.equal(result.activityNumbers.get('A1'), '1.1');
   assert.equal(result.activityNumbers.get('A2'), '1.2');
-  assert.equal(result.taskNumbers.get('D1'), '1.0.1');
+  assert.equal(result.taskNumbers.has('D1'), false);
   assert.equal(result.taskNumbers.get('T1'), '1.1.1');
   assert.equal(result.taskNumbers.get('T2'), '1.1.2');
   assert.equal(result.taskNumbers.get('T3'), '1.2.1');
@@ -2563,7 +2562,8 @@ test('WBS numbering follows ordered Module, Activity and Task hierarchy without 
   assert.match(html, /title="Record ID: \$\{escapeHtmlSafe_\(m\.Main_WBS_ID\)\}"/);
   assert.match(html, /title="WBS reference"/);
   const gantt = extractFunction(html, 'renderInteractiveGantt');
-  assert.ok(gantt.indexOf('directActivitiesByMain.get') < gantt.indexOf('const childSubs = subWbsByMain.get'));
+  assert.doesNotMatch(gantt, /activitiesByMain|directActivitiesByMain|direct Module Task/);
+  assert.match(gantt, /activitiesBySub/);
 });
 
 test('Gantt uses name-first labels and an accessible adjustable WBS column', () => {
