@@ -1,0 +1,48 @@
+# Next Session Continuation Prompt — PMS-VRY Multi-Database Modernization
+
+Continue the separate PMS-VRY Multi-Database Architecture Modernization workstream.
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-multidb/project-isolated-databases`  
+**Current WP:** WP-MDB01 — Current-State Database Dependency Audit  
+**Current status:** Not Started  
+**Latest recorded branch commit:** `ba2405f535f6d5f7d1a88395488154effb6487d1`
+
+## Mandatory first actions
+
+1. Verify the active branch and current HEAD; do not assume the recorded SHA is still the tip.
+2. Read, in order:
+   - `DOCUMENTATION/MULTI_DATABASE_ARCHITECTURE_CHARTER.md`
+   - `DOCUMENTATION/MULTI_DATABASE_ROADMAP.md`
+   - `DOCUMENTATION/MULTI_DATABASE_DEVELOPMENT_STATUS.md`
+   - `DOCUMENTATION/MULTI_DATABASE_SESSION_HANDOFF.md`
+   - `DOCUMENTATION/WP-MDB01_SCOPE_AND_EXIT_AUDIT.md`
+   - `DOCUMENTATION/MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md`
+3. Inspect the complete current source and test set needed for WP-MDB01. Use repository tree/search to identify all spreadsheet/database access and follow callers/callees.
+4. Build an evidence-backed inventory of spreadsheet APIs, tabs, schema creation, persistence helpers, endpoint paths, project scoping, authentication/authorization, imports/exports, triggers, reports, background jobs and tests.
+5. Keep the audit read-only. Do not modify application source, tests, schemas, or live spreadsheets during MDB01.
+6. Update the WP-MDB01 audit evidence, development status, risk/decision log, handoff and this continuation prompt.
+7. Present the WP-MDB01 exit conclusion and ask for owner acceptance before starting MDB02.
+
+## Non-negotiable restrictions
+
+- One portfolio only; no multi-portfolio feature.
+- One PMS-VRY Web App; intended independent database per project.
+- Zero-cost tools and services only.
+- No source implementation before approved architecture and package gates.
+- No live Sheets mutation, migration, merge, cherry-pick or deployment.
+- Do not alter the active modernization branch.
+- Preserve IDs, history, permissions, auditability and existing behavior unless evidence supports a separately approved change.
+- Never claim source/mock tests prove Apps Script runtime or live Google Sheets acceptance.
+
+## Expected MDB01 outputs
+
+- Spreadsheet/database access inventory with exact source paths and symbols.
+- Table ownership classification candidates: central, project-owned, shared-reference, derived, historical, compatibility, uncertain.
+- End-to-end call/data-flow map from UI/API through persistence to reporting/export/background consumers.
+- Project-ID and record-ID scoping assessment.
+- Security and cross-project isolation dependency map.
+- Risks, assumptions, unresolved questions and evidence gaps.
+- Exit audit using the mandatory template and a clear **Close / Rework / Block / Hold** recommendation.
+
+Do not move to MDB02 unless the MDB01 evidence is complete and the user accepts its exit conclusion.
