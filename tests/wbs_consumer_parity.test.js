@@ -226,7 +226,7 @@ test('WBS hierarchy print/export consumes effective Module, Activity and Task pr
 });
 
 test('Overview and Gantt renderer functions remain valid JavaScript', () => {
-  for (const name of ['renderProjectOverview_', 'getOverviewWeightedRows_', 'renderInteractiveGantt', 'buildActivityGanttRow']) {
+  for (const name of ['loadProjectOverview_', 'renderProjectOverview_', 'updateProjectMainWbsChart_', 'getOverviewWeightedRows_', 'renderInteractiveGantt', 'buildActivityGanttRow']) {
     assert.doesNotThrow(() => new vm.Script(extractFunction(html, name), { filename: name + '.js' }));
   }
 });
