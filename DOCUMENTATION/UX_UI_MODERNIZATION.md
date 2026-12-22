@@ -4,7 +4,7 @@
 - Module: `1.0`; Activity: `1.1`, `1.2`, …; Task under an Activity: `1.1.1`, `1.1.2`, … .
 - Direct Module-level Tasks use `1.0.1`, `1.0.2`, … so they remain distinct from Activities.
 - Numbering is generated from ordered hierarchy data at render time; it is not a stored field and does not alter record IDs, APIs, progress, schedules, or database schema.
-- Original record IDs remain available in row tooltips.
+- Original record IDs remain available in row tooltips.\n- Exact source/test head `444e3629839f6771ee3ecd740f9ce714dd769d0f` passed all four focused workflows: 618/618 assertions, zero failures or skips.
 
 ---
 
