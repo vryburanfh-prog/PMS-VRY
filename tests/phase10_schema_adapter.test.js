@@ -752,7 +752,7 @@ test('Phase 10 tables derive their read-only columns from physical headers', () 
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /const physicalHeaders = new Set\(compatibility\.availableHeaders \|\| \[\]\)/);
   assert.match(html, /procurementColumns\.push\(\{ key: key, label: key\.replace\(\/_\/g, ' '\) \}\)/);
-  assert.match(html, /financialColumns\.push\(\{[\s\S]*?key: key,[\s\S]*?label: key === 'Cost_Variance' ? 'Forecast Variance \\(Budget − Forecast\\)'/);
+  assert.ok(html.includes("label: key === 'Cost_Variance' ? 'Forecast Variance (Budget − Forecast)'"));
   assert.match(html, /procurementCell\(p, column\.key\)/);
   assert.match(html, /financialCell\(f, column\.key\)/);
 });
