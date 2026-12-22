@@ -1,6 +1,6 @@
 # WBS hierarchy display-level control — 2026-12-22
 
-**Status:** Implemented on the existing development branch; focused regression coverage added. Exact-head CI is pending.
+**Status:** Implemented on the existing development branch; focused regression coverage added. Exact-head push CI passed 4/4 workflows.
 
 - Added a compact **Show hierarchy** selector above the Module / Activity / Task hierarchy table in WBS and Schedule.
 - Level 1 shows Modules only; Level 2 shows Modules, Activities and Tasks assigned directly to Modules; Level 3 expands the complete hierarchy; Custom preserves per-Module and per-Activity expand/collapse arrows.
