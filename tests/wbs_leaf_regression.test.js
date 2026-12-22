@@ -2332,3 +2332,102 @@ test('Gantt progress editing is centralized in the toolbar panel, not Activity r
   assert.match(html, /Progress is derived from active child Activities or direct Tasks/);
   assert.match(html, /Progress is derived from active Tasks/);
 });
+
+
+test('childless Module update enforces edit authorization, active-child eligibility and manual evidence', () => {
+  const makeApi = (module, hierarchy) => {
+    const writes = [];
+    const audits = [];
+    const api = sourceFunction(code, 'apiUpdateChildlessModuleProgress', {
+      DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
+      withWbsExecutionMutationLock_: callback => callback(),
+      assertPrivilegedWbsRole_: () => ({ email: 'pm@example.test' }),
+      findRecordRowById_: () => module,
+      assertRecordProjectOwnership_: () => true,
+      isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+      validateTaskParentChain_: () => Object.assign({
+        activeMainById: { 'MOD-1': module }, activeSubRows: [], directTasksByMainId: {}
+      }, hierarchy || {}),
+      getTableRecords_: () => [],
+      getNowTimestamp_: () => '2026-12-22T00:00:00Z',
+      updateRecordById_: (table, key, id, patch) => {
+        const previous = Object.assign({}, module);
+        Object.assign(module, patch);
+        writes.push(patch);
+        return { previous, updated: Object.assign({}, module) };
+      },
+      writeAuditLog_: (...args) => audits.push(args),
+      recalculateProjectProgressEngine_: () => ({ projectId: 'PRJ-1', overallActual: module.Actual_Progress })
+    });
+    return { api, writes, audits };
+  };
+  const childless = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE', Actual_Progress: 20, Planned_Progress: 10 };
+  const editable = makeApi(childless);
+  const saved = editable.api('PRJ-1', 'MOD-1', { Actual_Progress: 45, Planned_Progress: 30, Remarks: 'Verified field progress' });
+  assert.equal(saved.success, true);
+  assert.equal(saved.module.Actual_Progress, 45);
+  assert.equal(saved.rollupSummary.overallActual, 45);
+  assert.equal(editable.writes.length, 1);
+  assert.ok(editable.audits.some(entry => entry[1] === 'UPDATE_CHILDLESS_MODULE_PROGRESS'));
+
+  const withActivity = makeApi({ Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' }, {
+    activeSubRows: [{ Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1' }]
+  });
+  assert.throws(() => withActivity.api('PRJ-1', 'MOD-1', { Actual_Progress: 50 }), /active child Activities or validated direct Tasks/);
+  assert.equal(withActivity.writes.length, 0);
+
+  const manual = makeApi({ Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE',
+    Progress_Measurement_Method: 'MANUAL_PERCENT', Actual_Progress: 0 });
+  assert.throws(() => manual.api('PRJ-1', 'MOD-1', { Actual_Progress: 50 }), /evidence reference or notes/i);
+  assert.equal(manual.writes.length, 0);
+});
+
+test('childless Module stored progress is preserved in manual and technical Project roll-ups', () => {
+  ['MANUAL_WBS_WEIGHT', 'TECHNICAL_WBS_WEIGHT'].forEach(basis => {
+    const project = { Project_ID: 'PRJ-1', Progress_Method: basis === 'MANUAL_WBS_WEIGHT'
+      ? 'Manually Approved WBS Weights' : 'Approved Activity Weights', Rollup_Weight_Basis: basis };
+    const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE',
+      WBS_Weight: 100, Planned_Progress: 30, Actual_Progress: 45, Status: 'In Progress' };
+    const tables = { Main_WBS: [module], Sub_WBS: [], Activities: [] };
+    const engine = sourceFunction(database, 'recalculateProjectProgressEngine_', {
+      DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+      PMS_PROGRESS_ROLLUP_BASES_: { LEGACY: 'LEGACY_COMPATIBILITY', TECHNICAL: 'TECHNICAL_WBS_WEIGHT', MANUAL: 'MANUAL_WBS_WEIGHT' },
+      findRecordRowById_: () => project,
+      getTableRecords_: tab => tables[tab] || [],
+      getProjectRollupWeightBasis_: () => basis,
+      getProjectRollupWeight_: item => Number(item.WBS_Weight),
+      validateTaskParentChain_: () => ({
+        activeMainRows: [module], activeSubRows: [], activeMainById: { 'MOD-1': module },
+        activeSubById: {}, validTasks: [], tasksBySubId: {}, directTasksByMainId: {}, orphanTaskIds: []
+      }),
+      batchUpdateRecordsById_: (tab, key, updates) => (tables[tab] || []).forEach(row => {
+        const patch = updates.find(item => String(item.id) === String(row[key]));
+        if (patch) Object.assign(row, patch.updates);
+      }),
+      updateRecordById_: (tab, key, id, patch) => { Object.assign(project, patch); return { updated: project }; },
+      getNowTimestamp_: () => '2026-12-22T00:00:00Z'
+    });
+    const result = engine('PRJ-1');
+    assert.equal(module.Actual_Progress, 45, basis);
+    assert.equal(module.Planned_Progress, 30, basis);
+    assert.equal(result.overallActual, 45, basis);
+    assert.equal(result.overallPlanned, 30, basis);
+  });
+});
+
+test('Gantt progress summary reports a childless Module own progress without synthetic children', () => {
+  const summarize = sourceFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_');
+  const projection = {
+    method: 'Approved Activity Weights', rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT',
+    mainWeightById: { 'MOD-1': 100 }, subWeightById: {}, subProgressById: {},
+    activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, directTasksByMainId: {},
+    orphanTasks: []
+  };
+  const result = summarize({ Project_ID: 'PRJ-1' },
+    [{ Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Actual_Progress: 45, Planned_Progress: 30, WBS_Weight: 100 }],
+    [], [], projection);
+  assert.equal(result.available, true);
+  assert.equal(result.overallActual, 45);
+  assert.equal(result.overallPlanned, 30);
+  assert.equal(result.modules['MOD-1'].actual, 45);
+});
