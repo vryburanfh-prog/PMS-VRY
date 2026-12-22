@@ -2223,9 +2223,9 @@ test('operational project forms use consistent sections, labels and responsive m
   for (const key of ['Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Approvals']) {
     assert.ok(html.includes("'" + key + "': {"), 'Missing registry form schema: ' + key);
   }
-  assert.match(html, /p8-log-form' onsubmit="submitDailyLogForm\(event\)/);
-  assert.match(html, /p8-wk-form' onsubmit="submitWeeklyReportForm\(event\)/);
-  assert.match(html, /wl-form' onsubmit="submitWorkloadForm\(event\)/);
+  assert.match(html, /id="p8-log-form" onsubmit="submitDailyLogForm\(event\)/);
+  assert.match(html, /id="p8-wk-form" onsubmit="submitWeeklyReportForm\(event\)/);
+  assert.match(html, /id="wl-form" onsubmit="submitWorkloadForm\(event\)/);
   assert.match(html, /\(REGISTRY_SCHEMAS\[APP_STATE\.registryState\.key\]\?\.singular \|\| 'Record'\) \+ ' Details'/);
   const sizes = extractFunction(html, 'enableProjectFormModal_');
   assert.match(sizes, /'controls-registry-form': 'standard'/);
