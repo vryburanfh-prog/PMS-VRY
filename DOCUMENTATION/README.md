@@ -9,6 +9,7 @@ All project records and supporting documents are grouped here. Files are retaine
 - `NEXT_SESSION_CONTINUATION_PROMPT.md` — continuation instructions.
 - `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md` — structural integrity milestone baseline.
 - `UX_UI_MODERNIZATION.md` — UX/UI modernization plan.
+- `MULTI_DATABASE_ARCHITECTURE_CHARTER.md` — separate one-portfolio / per-project-database architecture workstream charter and controls.
 
 ## Work-package evidence
 - `WP-SI01_*` through `WP-SI07_*` — database, structure, progress, scheduling, reporting, API/frontend alignment audits, decisions and exit records.
