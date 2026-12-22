@@ -2532,6 +2532,31 @@ test('Gantt weighting and baseline controls use balanced responsive cards and re
   assert.doesNotMatch(baselineCard, /class="[^"]*hidden/);
 });
 
+test('WBS numbering follows ordered Module, Activity and Task hierarchy without changing record IDs', () => {
+  const build = sourceFunction(html, 'buildWbsNumberingMaps_');
+  const result = build(
+    [{ Main_WBS_ID: 'M1' }, { Main_WBS_ID: 'M2' }],
+    [{ Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1' }, { Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M1' }],
+    [
+      { Activity_ID: 'D1', Main_WBS_ID: 'M1', Sub_WBS_ID: '' },
+      { Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1' },
+      { Activity_ID: 'T2', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1' },
+      { Activity_ID: 'T3', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A2' }
+    ]
+  );
+  assert.equal(result.moduleNumbers.get('M1'), '1.0');
+  assert.equal(result.moduleNumbers.get('M2'), '2.0');
+  assert.equal(result.activityNumbers.get('A1'), '1.1');
+  assert.equal(result.activityNumbers.get('A2'), '1.2');
+  assert.equal(result.taskNumbers.get('D1'), '1.0.1');
+  assert.equal(result.taskNumbers.get('T1'), '1.1.1');
+  assert.equal(result.taskNumbers.get('T2'), '1.1.2');
+  assert.equal(result.taskNumbers.get('T3'), '1.2.1');
+  assert.match(html, /<th class="py-2 px-3">WBS No\.<\/th>/);
+  assert.match(html, /title="Record ID: \$\{escapeHtmlSafe_\(m\.Main_WBS_ID\)\}"/);
+  assert.match(html, /title="WBS reference"/);
+});
+
 test('Gantt uses name-first labels and an accessible adjustable WBS column', () => {
   const skeleton = extractFunction(html, 'renderInteractiveGantt');
   assert.match(html, /ganttNameColumnWidth: 288/);
