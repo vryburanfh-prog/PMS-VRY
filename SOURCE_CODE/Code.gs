@@ -599,7 +599,11 @@ function apiGetProjectOverviewData(projectId) {
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
-  const approvalSummary = ctx.permissions && ctx.permissions.Approvals && ctx.permissions.Approvals.view === true
+  // Administrators bypass module-level restrictions in assertPermission_; keep the
+  // Project Overview KPI consistent with that authorization contract. Other roles
+  // must still hold the explicit Approvals.view permission.
+  const canViewApprovals = ctx.isAdmin === true || Boolean(ctx.permissions && ctx.permissions.Approvals && ctx.permissions.Approvals.view === true);
+  const approvalSummary = canViewApprovals
     ? summarizeProjectApprovals_(getTableRecords_(DB_CONFIG.TABS.APPROVALS), pid)
     : null;
   return {
