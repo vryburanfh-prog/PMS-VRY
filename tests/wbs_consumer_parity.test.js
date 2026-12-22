@@ -222,7 +222,7 @@ test('WBS hierarchy print/export consumes effective Module, Activity and Task pr
   const exportBody = extractFunction(html, 'exportHierarchicalWbsTree_');
   assert.match(exportBody, /module\.Effective_Actual_Progress \?\? module\.Actual_Progress/);
   assert.match(exportBody, /activity\.Effective_Actual_Progress \?\? activity\.Actual_Progress/);
-  assert.match(exportBody, /a\.Effective_Actual_Progress \?\? a\.Actual_Progress/);
+  assert.match(exportBody, /task\.Effective_Actual_Progress \?\? task\.Actual_Progress/);
 });
 
 test('Overview and Gantt renderer functions remain valid JavaScript', () => {
