@@ -1388,13 +1388,12 @@ function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archive
       assertRecordProjectOwnership_(parentMain, pid, 'Task parent Module');
       if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before restoring this Task.');
       const parentSubId = String(existing.Sub_WBS_ID || '').trim();
-      if (parentSubId) {
-        const parentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', parentSubId);
-        assertRecordProjectOwnership_(parentSub, pid, 'Task parent Activity');
-        if (isTruthySheetFlag_(parentSub.Is_Archived) ||
-            String(parentSub.Parent_Main_WBS_ID || '').trim() !== String(existing.Main_WBS_ID || '').trim()) {
-          throw new Error('Restore the Task parent Activity and verify its Module relationship before restoring this Task.');
-        }
+      if (!parentSubId) throw new Error('This Task has no Activity parent and cannot be restored until it is reconciled under an active Activity.');
+      const parentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', parentSubId);
+      assertRecordProjectOwnership_(parentSub, pid, 'Task parent Activity');
+      if (isTruthySheetFlag_(parentSub.Is_Archived) ||
+          String(parentSub.Parent_Main_WBS_ID || '').trim() !== String(existing.Main_WBS_ID || '').trim()) {
+        throw new Error('Restore the Task parent Activity and verify its Module relationship before restoring this Task.');
       }
     }
   }
@@ -3765,13 +3764,12 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   assertRecordProjectOwnership_(parentMain, pid, 'Task parent Module');
   if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Cannot quick-update a Task under an archived Module.');
   const parentSubId = String(existing.Sub_WBS_ID || '').trim();
-  if (parentSubId) {
-    const parentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', parentSubId);
-    assertRecordProjectOwnership_(parentSub, pid, 'Task parent Activity');
-    if (isTruthySheetFlag_(parentSub.Is_Archived) ||
-        String(parentSub.Parent_Main_WBS_ID || '').trim() !== String(existing.Main_WBS_ID || '').trim()) {
-      throw new Error('Cannot quick-update a Task with an archived or inconsistent Activity parent.');
-    }
+  if (!parentSubId) throw new Error('Cannot quick-update a Task without an Activity parent. Reconcile the Task hierarchy first.');
+  const parentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', parentSubId);
+  assertRecordProjectOwnership_(parentSub, pid, 'Task parent Activity');
+  if (isTruthySheetFlag_(parentSub.Is_Archived) ||
+      String(parentSub.Parent_Main_WBS_ID || '').trim() !== String(existing.Main_WBS_ID || '').trim()) {
+    throw new Error('Cannot quick-update a Task with an archived or inconsistent Activity parent.');
   }
 
   const bStart = input.Baseline_Start_Date !== undefined ? input.Baseline_Start_Date : existing.Baseline_Start_Date;
@@ -4487,8 +4485,7 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
     assertRecordProjectOwnership_(progressActivity, pid, 'Progress activity');
-    // Validate against the activity's actual parent. In a two-tier WBS,
-    // activities may be linked directly to Main WBS or nested under Sub WBS.
+    // Validate the strict Task → Activity → Module parent chain.
     const activitySubWbsId = String(progressActivity.Sub_WBS_ID || '').trim();
     const selectedSubWbsId = String(payload.Sub_WBS_ID || '').trim();
     const activityMainWbsId = String(progressActivity.Main_WBS_ID || '').trim();
@@ -10800,7 +10797,9 @@ function buildDatabaseImportPreflight_(source, target) {
       var mainId = String(row.Main_WBS_ID || '').trim(), main = moduleById[mainId];
       if (!mainId || !main || !sameProject(row, main)) addIssue('INVALID_TASK_MODULE', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Main_WBS_ID', 'Task must reference a Module in the same Project.', mainId);
       var subId = String(row.Sub_WBS_ID || '').trim();
-      if (subId) {
+      if (!subId) {
+        addIssue('MISSING_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Every Task must reference an Activity; direct Module-to-Task assignment is not permitted.');
+      } else {
         var sub = activityById[subId];
         if (!sub || !sameProject(row, sub) || String(sub.Parent_Main_WBS_ID || '').trim() !== mainId) addIssue('INVALID_TASK_ACTIVITY', DB_CONFIG.TABS.ACTIVITIES, row._importRow, 'Sub_WBS_ID', 'Task Activity must exist in the same Project and belong to the Task Module.', subId);
       }
