@@ -3441,8 +3441,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               ${r.isOrphan ? `<span class="ml-1 text-[10px] font-semibold text-amber-800">[ORPHAN — EXCLUDED]</span>` : ''}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
               ${r.isOrphan ? `<span class="ml-1 text-[10px] text-amber-800">(${escapeHtmlSafe_(r.orphanReason)})</span>` : ''}
-              ${r.type === 'SUB' && !r.canQuickEdit
-                ${r.type === 'SUB' && !r.canQuickEdit ? '<span class="ml-2 text-[10px] text-slate-500">' + (r.executionMode === 'LEAF_ACTIVITY_MONITORING' ? 'Update progress in Project Progress' : 'Progress from Tasks') + '</span>' : ''}
+              ${r.type === 'SUB' && !r.canQuickEdit ? '<span class="ml-2 text-[10px] text-slate-500">' + (r.executionMode === 'LEAF_ACTIVITY_MONITORING' ? 'Update progress in Project Progress' : 'Progress from Tasks') + '</span>' : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight.toFixed(2)}%</div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-emerald-700">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
