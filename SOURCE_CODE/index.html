@@ -8190,14 +8190,12 @@ button, input, select, textarea { min-height: 2.25rem; }
           subWbsByParent.get(key).push(sub);
         });
         (d.activities||[]).forEach(activity=>{
-          if(activity.isOrphan || !activity.subWbsId) {
-            orphanTasks.push({'Task ID':activity.id,'Task':activity.name,'Module ID':activity.mainWbsId,'Activity ID':activity.subWbsId,'Issue':'Missing or invalid Activity parent'});
-            return;
-          }
-          const key=String(activity.subWbsId);
+          const key=String(activity.subWbsId||'');
+          if(!key) return;
           if(!activitiesBySub.has(key)) activitiesBySub.set(key,[]);
           activitiesBySub.get(key).push(activity);
         });
+        (d.orphanTasks||[]).forEach(task=>orphanTasks.push({'Task ID':task.id,'Task':task.name,'Module ID':task.mainWbsId,'Activity ID':task.subWbsId,'Issue':task.reason||'Missing or invalid Activity parent'}));
         (d.mainWbs||[]).forEach(m=>{rows.push({'Level':'Module','WBS / Task ID':m.id,'Name':m.name,'Weight (%)':m.weight,'Actual (%)':m.progress,'Planned (%)':m.planned,'Status':m.status});
           (subWbsByParent.get(String(m.id))||[]).forEach(sub=>{rows.push({'Level':'  Activity','WBS / Task ID':sub.id,'Name':sub.name,'Weight (%)':sub.weight,'Actual (%)':sub.progress,'Planned (%)':sub.planned,'Status':sub.status});
             (activitiesBySub.get(String(sub.id))||[]).forEach(a=>rows.push({'Level':'    Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));});
