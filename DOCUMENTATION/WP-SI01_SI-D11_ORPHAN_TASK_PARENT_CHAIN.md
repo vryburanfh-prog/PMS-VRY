@@ -1,33 +1,54 @@
-# SI-D11 — Orphan Task Parent-Chain Integrity
+# SI-D11 — Strict Task Parent-Chain Integrity
 
-**Status:** Source-level implementation complete; live/runtime acceptance remains pending.  
+**Status:** Source implementation revised; exact-head automated verification pending. Browser, Apps Script runtime, and live Google Sheets acceptance remain pending.  
 **Work package:** WP-SI01 — Structural Integrity & Project Controls  
+**Revision:** 2026-12-22  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
-## Approved parent-chain contract
+## Owner-approved parent-chain contract
 
-A valid Task must reference an active Main_WBS row in the same project. A blank `Sub_WBS_ID` is a valid direct Module→Task relationship. A nonblank `Sub_WBS_ID` must reference an active Sub_WBS row in the same project whose `Parent_Main_WBS_ID` exactly matches the Task's `Main_WBS_ID`.
+The canonical hierarchy is:
 
-Tasks with a missing/inactive Main WBS, or a missing, archived, cross-project or mismatched Sub WBS, are orphans. They are not reinterpreted as direct Tasks and are excluded from valid progress totals. No automatic re-parenting, repair, archive, or deletion is performed.
+**Project → Module → Activity → Task**
 
-## Implemented
+- Project contains Modules only.
+- Module contains Activities only.
+- Activity contains Tasks only.
+- Task has no children.
+- A Module without Activities is a valid progress-bearing leaf.
+- An Activity without Tasks is a valid progress-bearing leaf.
+- Every Task must reference an active Module and an active Activity in the same Project. The Activity's `Parent_Main_WBS_ID` must match the Task's `Main_WBS_ID`.
 
-- Added shared pure `validateTaskParentChain_` in Database.gs.
-- The WBS roll-up engine and `buildProjectWbsProgressProjection_` use the same validator.
-- Project Overview includes only valid Tasks in its progress rows and returns orphan count, IDs, parent references and reason codes in a separate diagnostic payload.
-- Gantt returns full active Task rows with `Is_Orphan`, `Orphan_Reason`, effective progress and assigned project weight. Orphans have zero assigned/earned weight and are rendered only as diagnostic rows.
-- Gantt and Overview display explicit integrity warnings. The Gantt diagnostic row preserves the Task identity and date/status context without treating the Task as a valid hierarchy child.
-- Valid direct Module→Task rows (blank Sub_WBS_ID with a valid Main_WBS_ID) remain supported.
+A blank `Sub_WBS_ID` is **not** a direct Module→Task relationship. It is a missing Activity parent and must be classified as an orphan with reason `MISSING_ACTIVITY_PARENT`. Missing, archived, cross-Project, or mismatched Activity references are also hierarchy exceptions.
 
-## Validation
+This owner-approved rule supersedes the earlier WBS-LEAF-02 / SI-D11 direct Module Task compatibility decision dated 2026-12-18. The earlier decision is retained only as historical decision context.
 
-- WBS Consumer Parity Regression #6: 103 passed, 0 failed (includes WBS Leaf Regression coverage).
-- Project Progress Integrity Regression #28: 12 passed, 0 failed.
-- Database Schema Regression #106: 49 passed, 0 failed.
-- Composite Permission Regression #25: 16 passed, 0 failed.
+## Source implementation
 
-Coverage includes missing, archived, cross-project and mismatched parents; valid direct Tasks; consistent engine/projection classification; zero orphan weight; and API/UI diagnostic visibility.
+- `validateTaskParentChain_` is the shared validator for persisted roll-up, read-side progress projection, Project Overview, and Gantt.
+- `Database.gs` no longer creates a direct-Task-under-Module allocation group. Module progress derives only from Activities; Activity progress derives only from Tasks.
+- `ProgressMeasurement.gs` uses the same strict Activity-child calculation. Childless Modules and Activities retain their own progress as leaf values.
+- Task save requires an active Activity parent and verifies that the Activity belongs to the selected Module. The Module reference is derived/verified from the Activity.
+- Gantt quick update and Task restore require an active Activity parent.
+- Daily Progress Logs require an Activity leaf or a Task under an Activity. Module leaf progress remains in the existing Project Progress **Update WBS Progress** workflow.
+- Activity leaf eligibility checks the complete parent chain. An orphan Task that references an Activity blocks direct Activity-leaf progress editing until reconciled.
+- Module leaf progress editing is blocked while unresolved orphan Tasks still reference that Module.
+- Database import preflight rejects Tasks with blank or invalid Activity parents and no longer counts direct Module Tasks in manual sibling-weight validation.
+- WBS/Schedule forms require a Parent Activity. WBS tree, Gantt, Overview breakdown, and exports no longer display orphan Tasks as valid Module children. Orphans remain visible in integrity diagnostics and separate report/export exception sections.
+- WBS numbering is generated only for valid Module → Activity → Task paths. No `1.0.1` direct Module Task numbering remains.
 
-## Boundaries
+## Existing record handling
 
-Orphan records remain unchanged in storage. No automated repair, migration, live Sheet mutation, Apps Script runtime, browser acceptance or production operation was performed.
+Existing Task rows with blank `Sub_WBS_ID` or another invalid parent chain are **not deleted, auto-reparented, archived, or rewritten**. They remain stored and are surfaced as integrity exceptions with zero valid assigned/earned project weight. An authorized user must explicitly edit/reconcile each affected Task under a valid Activity. No Google Sheets schema/header changes or bulk data migration are part of this source correction.
+
+## Verification coverage
+
+Regression coverage is being aligned for:
+- Blank Activity parent, missing/archived Activity, cross-Project Activity, and mismatched Module/Activity parent references.
+- Valid Task-only-under-Activity roll-up and zero weighting for orphan Tasks.
+- Childless Module and Activity progress behavior.
+- Task create/edit, Gantt quick update, restore, Daily Progress Log, and import-preflight enforcement.
+- WBS hierarchy, Gantt, Overview, numbering, and export rendering.
+- Manual weighting: Module sibling weights apply to Activities; Activity sibling weights apply to Tasks.
+
+Exact-head CI results will be recorded after the updated regression suite completes. No browser acceptance, Apps Script runtime verification, live Google Sheets mutation, deployment, merge, or paid service is authorized in this work package.
