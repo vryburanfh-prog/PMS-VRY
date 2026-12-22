@@ -2,6 +2,8 @@
 
 **Status:** Implemented at source level on the existing modernization branch; focused regression coverage added. Exact-head CI verification pending.
 
+- Gantt rows use the same hierarchy order as the WBS table: direct Module-level Tasks first, followed by Activities and their child Tasks.
+
 - Added a dedicated **WBS No.** column to the WBS / Schedule hierarchy and Gantt Chart. Module numbers use `1.0`, `2.0`; Activities use `1.1`, `1.2` … `1.10`; Tasks use `1.1.1`, `1.1.2`, etc.
 - Numbering is generated at render time from the ordered hierarchy data. It is read-only, is not persisted, and does not replace or alter Module / Activity / Task record IDs or API/database contracts.
 - Tasks assigned directly to a Module use `1.0.1`, `1.0.2`, etc. to distinguish them from Activities and Tasks nested beneath an Activity.
