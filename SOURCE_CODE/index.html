@@ -8336,12 +8336,12 @@ function resetProcurementForm() {
     function createDatabaseBackupCopy_(){
       databaseTransferStatus_('Creating complete database copy…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
-        if(!r||r.success!==true||!String(r.id||'').trim()||!String(r.name||'').trim()||!String(r.url||'').trim()){
+        if(!r||r.success!==true||!String(r.id||'').trim()||!String(r.name||'').trim()||!String(r.url||'').trim()||!r.manifest||r.manifest.verified!==true||!Number.isInteger(Number(r.manifest.tabCount))){
           databaseTransferStatus_('Backup result was not verified. A copy may already exist; inspect Google Drive and the audit history before retrying.');
           return;
         }
         const auditNote=String(r.auditWarning||'').trim();
-        databaseTransferStatus_('Database copy created: '+r.name+' — '+r.url+(auditNote?' | AUDIT WARNING: '+auditNote+' Do not recreate the backup until checked.':''));
+        databaseTransferStatus_('Full database backup verified: '+r.name+' — '+r.url+' | '+r.manifest.tabCount+' tabs / '+r.manifest.dataRowCount+' data rows | Schema '+r.manifest.schemaVersion+(auditNote?' | AUDIT WARNING: '+auditNote+' Do not recreate the backup until checked.':''));
       }).withFailureHandler(e=>databaseTransferStatus_('Backup request failed. A copy may have been created before the response failed; inspect Google Drive and Audit_Logs before retrying: '+(e.message||e))).apiCreateDatabaseBackupCopy();
     }
     function createDatabaseTemplateCopy_(){
