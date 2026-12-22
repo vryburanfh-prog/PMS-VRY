@@ -240,7 +240,7 @@ test('WebApp mutation confirmation diagnostics distinguish rejection, uncertain 
     const sandbox = {};
     vm.createContext(sandbox);
     new vm.Script(extractFunction(ui, 'mutationConfirmationFailureMessage_') +
-      '\\n; globalThis.result = mutationConfirmationFailureMessage_;').runInContext(sandbox);
+      '\n; globalThis.result = mutationConfirmationFailureMessage_;').runInContext(sandbox);
     return sandbox.result;
   })();
 
