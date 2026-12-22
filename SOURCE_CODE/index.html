@@ -7188,11 +7188,12 @@ button, input, select, textarea { min-height: 2.25rem; }
         { key: 'Item_Description', label: 'Description' }
       ];
       if (physicalHeaders.has('Item_Category')) procurementColumns.push({ key: 'Item_Category', label: 'Category' });
-      if (physicalHeaders.has('Related_Main_WBS_ID')) procurementColumns.push({ key: 'Related_Main_WBS_ID', label: 'Related Module' });
+      if (physicalHeaders.has('Main_WBS_ID')) procurementColumns.push({ key: 'Main_WBS_ID', label: 'Module' });
+      else if (physicalHeaders.has('Related_Main_WBS_ID')) procurementColumns.push({ key: 'Related_Main_WBS_ID', label: 'Module' });
       if (physicalHeaders.has('Related_Sub_WBS_ID')) procurementColumns.push({ key: 'Related_Sub_WBS_ID', label: 'Related Activity' });
       procurementColumns.push({ key: 'Vendor_Or_Carrier', label: 'Vendor / Carrier' });
       if (physicalHeaders.has('Quantity')) procurementColumns.push({ key: 'Quantity', label: 'Quantity' });
-      else ['Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity'].forEach(key => {
+      else ['Required_Quantity', 'Ordered_Quantity', 'Unit_Of_Measure', 'Delivered_Quantity', 'Outstanding_Quantity'].forEach(key => {
         if (physicalHeaders.has(key)) procurementColumns.push({ key: key, label: key.replace(/_/g, ' ') });
       });
       ['Unit_Cost', 'Total_Cost'].forEach(key => {
@@ -7235,6 +7236,10 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
+                  <label for="proc-category" class="block text-[11px] font-semibold text-slate-600 mb-1">Item Category</label>
+                  <input type="text" id="proc-category" placeholder="Material, service, logistics" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
                   <label for="proc-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="proc-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
@@ -7244,21 +7249,41 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="proc-vendor" placeholder="Supplier or shipping carrier" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label for="proc-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity</label>
-                  <input type="number" step="any" min="0" id="proc-qty" value="1" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <label for="proc-required-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Required Quantity</label>
+                  <input type="number" step="any" min="0" id="proc-required-qty" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="proc-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Ordered Quantity</label>
+                  <input type="number" step="any" min="0" id="proc-qty" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="proc-uom" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit of Measure</label>
+                  <input type="text" id="proc-uom" placeholder="pcs, km, lot" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="proc-delivered-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Delivered Quantity</label>
+                  <input type="number" step="any" min="0" id="proc-delivered-qty" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label for="proc-unit-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit Cost</label>
                   <input type="number" step="0.01" min="0" id="proc-unit-cost" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label for="proc-total-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Total Cost (blank = Qty × Unit)</label>
-                  <input type="number" step="0.01" min="0" id="proc-total-cost" placeholder="Auto-calculated if blank" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <label for="proc-total-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Total Order Cost (calculated)</label>
+                  <input type="number" step="0.01" min="0" id="proc-total-cost" readonly placeholder="Ordered Qty × Unit Cost" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-slate-100">
                 </div>
 
                 <div>
                   <label for="proc-eta" class="block text-[11px] font-semibold text-slate-600 mb-1">Expected Delivery Date</label>
                   <input type="date" id="proc-eta" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="proc-actual-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Actual Delivery Date</label>
+                  <input type="date" id="proc-actual-date" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="proc-mfg-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Manufacturing Status</label>
+                  <input type="text" id="proc-mfg-status" placeholder="Pending / In Production / Complete" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label for="proc-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Delivery Status</label>
@@ -7269,6 +7294,10 @@ button, input, select, textarea { min-height: 2.25rem; }
                     <option value="Customs / Port">Customs / Port</option>
                     <option value="Delivered">Delivered</option>
                   </select>
+                </div>
+                <div>
+                  <label for="proc-logistics-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Logistics Status</label>
+                  <input type="text" id="proc-logistics-status" placeholder="Pending / In Transit / Delayed" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
                   <label for="proc-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
@@ -7344,10 +7373,10 @@ button, input, select, textarea { min-height: 2.25rem; }
         { key: 'Variance_Amount', label: 'Calculated Budget − Actual' },
         { key: 'Burn_Pct', label: 'Burn %' }
       );
-      ['Remaining_Budget', 'Forecast_Cost', 'Cost_Variance', 'Payment_Milestone', 'Payment_Status', 'Financial_Status', 'Remarks'].forEach(key => {
+      ['Forecast_Cost', 'Remaining_Budget', 'Cost_Variance', 'Financial_Status', 'Payment_Milestone', 'Payment_Status', 'Transaction_Date', 'Remarks'].forEach(key => {
         if (physicalHeaders.has(key)) financialColumns.push({
           key: key,
-          label: key === 'Cost_Variance' ? 'Stored Cost Variance' : key.replace(/_/g, ' ')
+          label: key === 'Cost_Variance' ? 'Forecast Variance (Budget − Forecast)' : key.replace(/_/g, ' ')
         });
       });
       financialColumns.push({ key: '__actions', label: 'Actions' });
@@ -7402,6 +7431,10 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="number" step="0.01" min="0" id="fin-actual" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
+                  <label for="fin-forecast" class="block text-[11px] font-semibold text-slate-600 mb-1">Forecast Cost</label>
+                  <input type="number" step="0.01" min="0" id="fin-forecast" placeholder="Current estimate at completion" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
                   <label for="fin-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
                   <select id="fin-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="On Track">On Track</option>
@@ -7410,7 +7443,19 @@ button, input, select, textarea { min-height: 2.25rem; }
                   </select>
                 </div>
 
-                <div class="sm:col-span-2 lg:col-span-3">
+                <div>
+                  <label for="fin-milestone" class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Milestone</label>
+                  <input type="text" id="fin-milestone" placeholder="Advance / delivery / acceptance" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="fin-payment-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Status</label>
+                  <input type="text" id="fin-payment-status" placeholder="Pending / Partially Paid / Paid" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label for="fin-transaction-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Transaction Date</label>
+                  <input type="date" id="fin-transaction-date" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div class="sm:col-span-2 lg:col-span-4">
                   <label for="fin-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="fin-remarks" placeholder="Variance notes or billing milestones" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
@@ -7666,13 +7711,20 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('proc-form-title').textContent = 'Edit Procurement Item — ' + p.Procurement_ID;
       document.getElementById('proc-po').value = p.PO_Or_Reference || '';
       document.getElementById('proc-desc').value = p.Item_Description || '';
+      document.getElementById('proc-category').value = p.Item_Category || '';
       document.getElementById('proc-wbs').value = p.Main_WBS_ID || '';
       document.getElementById('proc-vendor').value = p.Vendor_Or_Carrier || '';
-      document.getElementById('proc-qty').value = p.Quantity ?? 1;
+      document.getElementById('proc-required-qty').value = p.Required_Quantity ?? 0;
+      document.getElementById('proc-qty').value = p.Ordered_Quantity ?? 0;
+      document.getElementById('proc-uom').value = p.Unit_Of_Measure || '';
+      document.getElementById('proc-delivered-qty').value = p.Delivered_Quantity ?? 0;
       document.getElementById('proc-unit-cost').value = p.Unit_Cost ?? 0;
       document.getElementById('proc-total-cost').value = p.Total_Cost ?? '';
       document.getElementById('proc-eta').value = p.Expected_Delivery_Date || '';
+      document.getElementById('proc-actual-date').value = p.Actual_Delivery_Date || '';
+      document.getElementById('proc-mfg-status').value = p.Manufacturing_Status || 'Pending';
       document.getElementById('proc-status').value = p.Delivery_Status || 'Pending';
+      document.getElementById('proc-logistics-status').value = p.Logistics_Status || 'Pending';
       document.getElementById('proc-remarks').value = p.Remarks || '';
       document.getElementById('proc-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openProjectFormModal_('proc-form');
@@ -7704,11 +7756,18 @@ button, input, select, textarea { min-height: 2.25rem; }
         Item_Description: document.getElementById('proc-desc').value,
         Main_WBS_ID: document.getElementById('proc-wbs').value,
         Vendor_Or_Carrier: document.getElementById('proc-vendor').value,
-        Quantity: document.getElementById('proc-qty').value,
+        Item_Category: document.getElementById('proc-category').value,
+        Required_Quantity: document.getElementById('proc-required-qty').value,
+        Ordered_Quantity: document.getElementById('proc-qty').value,
+        Unit_Of_Measure: document.getElementById('proc-uom').value,
+        Delivered_Quantity: document.getElementById('proc-delivered-qty').value,
         Unit_Cost: document.getElementById('proc-unit-cost').value,
         Total_Cost: document.getElementById('proc-total-cost').value,
         Expected_Delivery_Date: document.getElementById('proc-eta').value,
+        Actual_Delivery_Date: document.getElementById('proc-actual-date').value,
+        Manufacturing_Status: document.getElementById('proc-mfg-status').value,
         Delivery_Status: document.getElementById('proc-status').value,
+        Logistics_Status: document.getElementById('proc-logistics-status').value,
         Remarks: document.getElementById('proc-remarks').value
       };
 
@@ -7804,7 +7863,11 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('fin-budget').value = f.Budget_Amount ?? 0;
       document.getElementById('fin-committed').value = f.Committed_Amount ?? 0;
       document.getElementById('fin-actual').value = f.Actual_Spend ?? 0;
+      document.getElementById('fin-forecast').value = f.Forecast_Cost ?? '';
       document.getElementById('fin-status').value = f.Financial_Status || 'On Track';
+      document.getElementById('fin-milestone').value = f.Payment_Milestone || '';
+      document.getElementById('fin-payment-status').value = f.Payment_Status || '';
+      document.getElementById('fin-transaction-date').value = f.Transaction_Date || '';
       document.getElementById('fin-remarks').value = f.Remarks || '';
       document.getElementById('fin-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openProjectFormModal_('fin-form');
@@ -7838,7 +7901,11 @@ button, input, select, textarea { min-height: 2.25rem; }
         Budget_Amount: document.getElementById('fin-budget').value,
         Committed_Amount: document.getElementById('fin-committed').value,
         Actual_Spend: document.getElementById('fin-actual').value,
+        Forecast_Cost: document.getElementById('fin-forecast').value,
         Financial_Status: document.getElementById('fin-status').value,
+        Payment_Milestone: document.getElementById('fin-milestone').value,
+        Payment_Status: document.getElementById('fin-payment-status').value,
+        Transaction_Date: document.getElementById('fin-transaction-date').value,
         Remarks: document.getElementById('fin-remarks').value
       };
 
