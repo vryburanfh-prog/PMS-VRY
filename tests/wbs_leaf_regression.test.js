@@ -2170,3 +2170,27 @@ test('effective Task progress distinguishes legacy completion, measured quantity
 });
 
 // WP-SI05 governance alignment: save-time Approval_Status is server-forced to Submitted.
+
+
+test('WBS Module, Activity and Task forms use consistent labels, sections and modal sizing', () => {
+  const forms = [
+    { id: 'main-wbs-form', title: 'Module details', submit: 'handleSaveMainWbs(event)', label: "'mwbs-name':'Module name'" },
+    { id: 'sub-wbs-form', title: 'Activity details', submit: 'handleSaveSubWbs(event)', label: "'swbs-parent':'Parent module'" },
+    { id: 'activity-form', title: 'Task details & schedule', submit: 'handleSaveActivity(event)', label: "'act-main-wbs':'Parent module'" }
+  ];
+  for (const form of forms) {
+    assert.match(html, new RegExp('id="' + form.id + '"'));
+    assert.ok(html.includes(form.title));
+    assert.ok(html.includes(form.submit));
+    assert.ok(html.includes(form.label));
+  }
+  const sizeMap = extractFunction(html, 'enableProjectFormModal_');
+  assert.match(sizeMap, /'main-wbs-form': 'standard'/);
+  assert.match(sizeMap, /'sub-wbs-form': 'standard'/);
+  assert.match(sizeMap, /'activity-form': 'standard'/);
+  const standardizer = extractFunction(html, 'standardizeWbsProjectForm_');
+  assert.match(standardizer, /form\.insertBefore\(wrapper, node\)/);
+  assert.doesNotMatch(standardizer, /form\.replaceChild\(wrapper, node\)/);
+  assert.match(html, /Progress & actual execution/);
+  assert.match(html, /Baseline & forecast schedule/);
+});
