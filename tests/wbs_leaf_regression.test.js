@@ -2572,7 +2572,8 @@ test('WBS numbering follows ordered Module, Activity and Task hierarchy without 
   assert.equal(result.taskNumbers.get('T2'), '1.1.2');
   assert.equal(result.taskNumbers.get('T3'), '1.2.1');
   assert.match(html, /<th class="py-2 px-3">WBS No\.<\/th>/);
-  assert.match(html, /title="Record ID: \$\{escapeHtmlSafe_\(m\.Main_WBS_ID\)\}"/);
+  assert.doesNotMatch(html, /<th class="py-2 px-3">Record ID<\\/th>/);
+  assert.match(html, /toggleMainWbsCollapse\\(\\$\\{safeJsArg_\\(m\\.Main_WBS_ID\\)\\}\\).*Module_Name/s);
   assert.match(html, /title="WBS reference"/);
   const gantt = extractFunction(html, 'renderInteractiveGantt');
   assert.doesNotMatch(gantt, /activitiesByMain|directActivitiesByMain|direct Module Task/);
