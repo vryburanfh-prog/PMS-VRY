@@ -162,7 +162,6 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
   // Only validated parent-chain Tasks may own Activity progress or enter a Module roll-up.
   // Raw Task rows can include orphan/cross-parent records that reuse a valid Sub_WBS_ID.
   const validatedTasksBySubId = projection && projection.tasksBySubId || {};
-  const validatedDirectTasksByMainId = projection && projection.directTasksByMainId || {};
   const normalizePercent = function(value) { return Math.min(100, Math.max(0, Number(value) || 0)); };
   const moduleSummary = {};
   const activitySummary = {};
@@ -180,7 +179,6 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
     const childActivities = activities.filter(function(row) {
       return String(row.Parent_Main_WBS_ID || '').trim() === mainId;
     });
-    const directTasks = validatedDirectTasksByMainId[mainId] || [];
 
     childActivities.forEach(function(activity) {
       const activityId = String(activity.Sub_WBS_ID || '').trim();
@@ -216,16 +214,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       }
     });
 
-    directTasks.forEach(function(task) {
-      const taskId = String(task.Activity_ID || '').trim();
-      const taskWeight = Number(activityWeightById[taskId] || 0);
-      const actual = Number(activityProgressById[taskId] || 0);
-      const planned = normalizePercent(task.Planned_Progress);
-      actualEarned += taskWeight * actual / 100;
-      plannedEarned += taskWeight * planned / 100;
-    });
-
-    const isChildlessModule = childActivities.length === 0 && directTasks.length === 0;
+    const isChildlessModule = childActivities.length === 0;
     const childlessModuleProgress = isChildlessModule ? getEffectiveExecutionProgress_(main, 'MODULE', projection.method) : null;
     if (isChildlessModule && (!childlessModuleProgress || !childlessModuleProgress.valid)) {
       throw new Error('Module ' + mainId + ' progress is unavailable: ' + (childlessModuleProgress && childlessModuleProgress.reason || 'invalid measurement method'));
@@ -271,13 +260,6 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       localWeightTotal += activityWeight;
       localActualEarned += activityWeight * activityActual / 100;
       localPlannedEarned += activityWeight * activityPlanned / 100;
-    });
-    directTasks.forEach(function(task) {
-      const taskId = String(task.Activity_ID || '').trim();
-      const taskWeight = localWeight(task, true);
-      localWeightTotal += taskWeight;
-      localActualEarned += taskWeight * Number(activityProgressById[taskId] || 0) / 100;
-      localPlannedEarned += taskWeight * normalizePercent(task.Planned_Progress) / 100;
     });
     const moduleActual = isChildlessModule ? childlessModuleProgress.progress : (localWeightTotal > 0 ? localActualEarned / localWeightTotal * 100 : 0);
     const modulePlanned = isChildlessModule ? normalizePercent(main.Planned_Progress) : (localWeightTotal > 0 ? localPlannedEarned / localWeightTotal * 100 : 0);
