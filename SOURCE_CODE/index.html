@@ -440,6 +440,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 .wbs-standard-form .wbs-field > select,
 .wbs-standard-form .wbs-field > textarea { display:block; width:100%; min-width:0; }
 .wbs-standard-form .wbs-section-heading { grid-column:1/-1; margin-top:.25rem; padding-bottom:.4rem; border-bottom:1px solid #e2e8f0; color:#334155; font-size:11px; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
+.wbs-standard-form .wbs-scope-note { grid-column:1/-1; padding:.6rem .75rem; border:1px solid #cbd5e1; border-radius:.5rem; background:#f8fafc; color:#475569; line-height:1.45; }
+html[data-theme="dark"] .wbs-standard-form .wbs-scope-note { background:#1e293b; border-color:#475569; color:#cbd5e1; }
 .wbs-standard-form .wbs-form-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; padding-top:.35rem; }
 .wbs-standard-form .wbs-progress-panel { grid-column:1/-1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem 1rem; padding:.85rem; border:1px solid #e2e8f0; border-radius:.65rem; background:#f8fafc; }
 @media (min-width:640px) { .wbs-standard-form .wbs-progress-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -1783,11 +1785,12 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         : '';
       const sectionFor = fieldId => {
         if (formId === 'p8-log-form') {
-          if (fieldId === 'p8-log-date') return 'Log details';
+          if (/p8-log-(date|by)$/.test(fieldId)) return 'Log details';
           if (/p8-log-(main|sub|act)$/.test(fieldId)) return 'Work scope';
           if (/p8-log-(qty|pct)$/.test(fieldId)) return 'Progress measurement';
-          if (fieldId === 'p8-log-by') return 'Submission details';
-          if (/p8-log-(notes|evidence|correction-of)$/.test(fieldId)) return 'Evidence & notes';
+          if (fieldId === 'p8-log-notes') return 'Work accomplished';
+          if (fieldId === 'p8-log-evidence') return 'Evidence reference';
+          if (fieldId === 'p8-log-correction-of') return 'Correction reference';
         }
         if (formId === 'p8-wk-form') {
           if (/p8-wk-(corrects|week|period|main|lead)$/.test(fieldId)) return 'Reporting details';
@@ -1823,7 +1826,9 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         const control = node.querySelector('input:not([type="hidden"]), select, textarea');
         if (!control) {
           if (node.querySelector('button[type="submit"]')) node.classList.add('wbs-form-actions');
+          else if (node.id === 'p8-log-scope-note') node.classList.add('sm:col-span-2', 'wbs-scope-note');
           else if (node.textContent.trim()) node.classList.add('sm:col-span-2');
+          else if (formId === 'p8-log-form') node.remove();
           return;
         }
         const section = sectionFor(control.id);
@@ -5140,15 +5145,20 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
-                <h3 id="p8-log-form-title" class="font-bold text-slate-900">+ Submit Daily Progress Log</h3>
-                <button type="button" onclick="resetDailyLogForm()" class="text-slate-500 hover:text-slate-800 w-full sm:w-auto">Clear Form</button>
+                <h3 id="p8-log-form-title" class="font-bold text-slate-900">Daily progress entry</h3>
+                <button type="button" onclick="resetDailyLogForm()" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                 <input type="hidden" id="p8-log-id">
                 <div>
-                  <label for="p8-log-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Status Date (accomplishment as-of date) *</label>
+                  <label for="p8-log-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Progress as-of date *</label>
                   <input type="date" id="p8-log-date" value="${todayStr}" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
+                <div>
+                  <label for="p8-log-by" class="block text-[11px] font-semibold text-slate-600 mb-1">Submitted by</label>
+                  <input type="text" id="p8-log-by" readonly placeholder="Assigned automatically by the system" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-slate-100">
+                </div>
+
                 <div>
                   <label for="p8-log-main" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
@@ -5162,36 +5172,31 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                   <select id="p8-log-act" onchange="onLogActivityChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${actOpts}</select>
                 </div>
 
-                <div id="p8-log-scope-note" class="sm:col-span-2 lg:col-span-3 text-[11px] text-slate-500" role="status">Select a Module and Activity or Task to define the progress-log scope.</div>
+                <div id="p8-log-scope-note" class="sm:col-span-2 text-[11px] text-slate-500" role="status">Select a Module and Activity or Task to define the progress-log scope.</div>
+
                 <div>
-                  <label for="p8-log-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity Accomplished</label>
+                  <label for="p8-log-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity completed</label>
                   <input type="number" step="0.01" min="0" id="p8-log-qty" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label for="p8-log-pct" class="block text-[11px] font-semibold text-slate-600 mb-1">Reported Progress (%) *</label>
+                  <label for="p8-log-pct" class="block text-[11px] font-semibold text-slate-600 mb-1">Reported progress (%) *</label>
                   <input type="number" step="0.01" min="0" max="100" id="p8-log-pct" required placeholder="0 to 100" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div>
-                  <label for="p8-log-by" class="block text-[11px] font-semibold text-slate-600 mb-1">Submitter (authenticated account)</label>
-                  <input type="text" id="p8-log-by" readonly placeholder="Assigned automatically by the system" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-slate-100">
+
+                <div class="sm:col-span-2">
+                  <label for="p8-log-notes" class="block text-[11px] font-semibold text-slate-600 mb-1">Work accomplished / field notes</label>
+                  <textarea id="p8-log-notes" rows="3" placeholder="Describe work completed, site conditions, or blockers." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="p8-log-evidence" class="block text-[11px] font-semibold text-slate-600 mb-1">Evidence reference</label>
+                  <input type="text" id="p8-log-evidence" placeholder="Optional document ID or evidence URL" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="p8-log-correction-of" class="block text-[11px] font-semibold text-slate-600 mb-1">Correction reference (if correcting an earlier log)</label>
+                  <input type="text" id="p8-log-correction-of" placeholder="Original approved or rejected Log ID, if applicable" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="sm:col-span-2 lg:col-span-3">
-                  <label for="p8-log-notes" class="block text-[11px] font-semibold text-slate-600 mb-1">Work Accomplished / Field Notes</label>
-                  <input type="text" id="p8-log-notes" placeholder="Summary of daily work completed, site conditions, or blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                </div>
-                <div class="sm:col-span-2 lg:col-span-3">
-                  <label for="p8-log-evidence" class="block text-[11px] font-semibold text-slate-600 mb-1">Evidence Reference (document ID or URL)</label>
-                  <input type="text" id="p8-log-evidence" placeholder="Optional file/document reference or evidence URL" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                </div>
-                <div class="sm:col-span-2 lg:col-span-3">
-                  <label for="p8-log-correction-of" class="block text-[11px] font-semibold text-slate-600 mb-1">Correction of Log ID (new logs only)</label>
-                  <input type="text" id="p8-log-correction-of" placeholder="Original Approved / Rejected Log_ID" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                </div>
-                <div class="flex items-end">
-                </div>
-
-                <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
                   <button type="button" onclick="resetDailyLogForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white w-full sm:w-auto">Reset</button>
                   <button type="submit" id="btn-save-p8-log" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold w-full sm:w-auto">
                     Save Progress Log
