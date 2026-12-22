@@ -114,32 +114,39 @@ test('Activity execution mode ignores archived Tasks and counts active Tasks onl
     Planned_Progress: 42, Actual_Progress: 37, Status: 'In Progress',
     Actual_Start_Date: '2026-01-02', Actual_Finish_Date: ''
   };
+  const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' };
   let tasks = [
-    { Activity_ID: 'TSK-ARCH', Project_ID: 'PRJ-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'TRUE' },
-    { Activity_ID: 'TSK-OTHER', Project_ID: 'PRJ-2', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' }
+    { Activity_ID: 'TSK-ARCH', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'TRUE' },
+    { Activity_ID: 'TSK-OTHER', Project_ID: 'PRJ-2', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' }
   ];
+  const tables = { Main_WBS: [module], Sub_WBS: [activity], Activities: tasks };
   const fn = sourceFunction(code, 'getActivityExecutionState_', {
-    DB_CONFIG: { TABS: { SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     findRecordRowById_: () => activity,
-    getTableRecords_: () => tasks,
+    getTableRecords_: tab => tables[tab] || [],
     isTruthySheetFlag_: value => String(value).toUpperCase() === 'TRUE'
   });
   assert.equal(fn('PRJ-1', 'ACT-1').mode, 'LEAF_ACTIVITY');
   assert.equal(fn('PRJ-1', 'ACT-1').activeTaskCount, 0);
   tasks = tasks.concat([
-    { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' }
+    { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' }
   ]);
+  tables.Activities = tasks;
   assert.equal(fn('PRJ-1', 'ACT-1').mode, 'TASK_BEARING');
   assert.equal(fn('PRJ-1', 'ACT-1').activeTaskCount, 1);
   assert.equal(fn('PRJ-1', 'ACT-1').activitySnapshot.Actual_Progress, 37);
+  tables.Activities = tasks.concat([{ Activity_ID: 'TSK-ORPHAN', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-OTHER', Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE' }]);
+  assert.equal(fn('PRJ-1', 'ACT-1').mode, 'INVALID_PARENT_CHAIN');
+  assert.equal(fn('PRJ-1', 'ACT-1').orphanTaskCount, 1);
 });
 
 test('Activity execution mode rejects missing, archived and cross-project Activity targets', () => {
   let activity = null;
+  const module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' };
   const fn = sourceFunction(code, 'getActivityExecutionState_', {
-    DB_CONFIG: { TABS: { SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     findRecordRowById_: () => activity,
-    getTableRecords_: () => [],
+    getTableRecords_: tab => tab === 'Main_WBS' ? [module] : tab === 'Sub_WBS' && activity ? [activity] : [],
     isTruthySheetFlag_: value => String(value).toUpperCase() === 'TRUE'
   });
   assert.equal(fn('PRJ-1', 'MISSING'), null);
