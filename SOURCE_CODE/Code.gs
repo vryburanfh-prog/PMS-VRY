@@ -4432,6 +4432,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
       progressEdit: Boolean(progPerms.edit),
       wbsStructureEdit: Boolean(typeof isPrivilegedProjectRole_ === 'function' && isPrivilegedProjectRole_(progCtx.role) && progCtx.permissions['WBS_Structure'] && progCtx.permissions['WBS_Structure'].edit),
       wbsScheduleEdit: Boolean(progCtx.permissions['WBS_Schedule'] && progCtx.permissions['WBS_Schedule'].edit),
+      wbsPrivileged: Boolean(typeof isPrivilegedProjectRole_ === 'function' && isPrivilegedProjectRole_(progCtx.role)),
       progressApprove: Boolean(progPerms.approve),
       progressExport: Boolean(progPerms.export),
       weeklyView: canViewWeekly,
