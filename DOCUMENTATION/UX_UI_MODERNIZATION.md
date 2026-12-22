@@ -1058,7 +1058,7 @@ The shared registry field renderer now handles an explicit textarea type. Existi
 
 ## Gantt Progress Management panel refinement — 2026-12-22
 
-**Status:** Implemented at source level; latest exact-head regression is pending.
+**Status:** Implemented at source level; exact source/test-head CI passed 16/16 associated workflow runs.
 
 - Centralize progress changes behind one **Update Progress** action in the Gantt toolbar. Keep the progress action in its own responsive group, separate from the admin-only weighting/recalculation controls and baseline controls.
 - Use a right-side drawer to list active Modules, Activities and Tasks with current progress, measurement method, editability and a concise read-only reason.
