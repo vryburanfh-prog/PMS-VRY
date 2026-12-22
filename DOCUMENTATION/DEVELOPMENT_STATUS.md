@@ -1,6 +1,6 @@
 # Project Overview KPI card dimension consistency — 2026-12-22
 
-**Status:** Implemented at source level; focused regression added. Exact-head CI verification is pending.
+**Status:** Implemented at source level; focused regression and its exact test-commit CI passed.
 
 - Preserved the existing single-row seven-column desktop KPI layout and responsive one-/two-column behavior at smaller breakpoints.
 - Standardized all seven cards to the same 120px height, padding, flex structure, label area and supporting-text area. KPI values share a consistent vertically aligned position.
@@ -8,6 +8,7 @@
 - Preserved KPI order, labels, colors, values, calculations, data sources, and all downstream charts. No API, permission, database, schema, or backend changes.
 - Added a focused Project Overview KPI markup regression to `tests/wbs_consumer_parity.test.js`.
 - Source commit: `a32d39be415aaf806257c620197e0fefd7d88260`; regression commit: `d96f0af2998fa205937d464181aa7f76e656c859`.
+- Exact regression-commit CI: WBS Consumer Parity Regression run `50994663929`, Progress Log Lifecycle Governance Regression run `50994663891`, and WP-SI01 Consolidated Source Regression run `50994663925` all completed successfully. The focused WBS Consumer Parity workflow executed the new KPI layout assertions.
 - Browser rendering, actual responsive viewport, keyboard, Apps Script runtime and live Google Sheets acceptance remain deferred to the user's final validation. PR #109 remains Draft/Open/Unmerged; no merge or deployment.
 
 ---
