@@ -2507,7 +2507,7 @@ test('WBS hierarchy display levels map to the correct collapsed parent states', 
   fn('custom');
   assert.equal(appState.wbsHierarchyDisplayLevel, 'custom');
   assert.match(html, /Level 1 — Modules/);
-  assert.match(html, /Level 2 — Modules \+ Activities/);
+  assert.match(html, /Level 2 — Modules \+ child items/);
   assert.match(html, /Level 3 — All Tasks/);
   assert.match(html, /Custom — Individual rows/);
   assert.match(html, /syncWbsHierarchyDisplayLevelToCustom_/);
