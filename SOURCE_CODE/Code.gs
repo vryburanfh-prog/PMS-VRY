@@ -1892,71 +1892,7 @@ function apiSaveSubWbs(payload) {
 }
 
 
-function assertManualWbsWeightsAfterActivityReparent_(projectId, subWbsId, targetMainId) {
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
-  const basis = getProjectRollupWeightBasis_(project);
-  const method = normalizeProgressMethod_(project && project.Progress_Method);
-  const manualWeights = basis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL ||
-    (basis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
-  if (!manualWeights) return;
-  const modules = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(r =>
-    String(r.Project_ID || '').trim() === String(projectId).trim() && !isTruthySheetFlag_(r.Is_Archived));
-  const moduleIds = Object.create(null);
-  modules.forEach(r => { moduleIds[String(r.Main_WBS_ID || '').trim()] = true; });
-  const subs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(r =>
-    String(r.Project_ID || '').trim() === String(projectId).trim() &&
-    !isTruthySheetFlag_(r.Is_Archived) && moduleIds[String(r.Parent_Main_WBS_ID || '').trim()])
-    .map(r => String(r.Sub_WBS_ID || '').trim() === String(subWbsId).trim()
-      ? Object.assign({}, r, { Parent_Main_WBS_ID: String(targetMainId).trim() }) : r);
-  const subById = Object.create(null);
-  subs.forEach(r => { subById[String(r.Sub_WBS_ID || '').trim()] = r; });
-  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(r =>
-    String(r.Project_ID || '').trim() === String(projectId).trim() && !isTruthySheetFlag_(r.Is_Archived))
-    .map(r => String(r.Sub_WBS_ID || '').trim() === String(subWbsId).trim()
-      ? Object.assign({}, r, { Main_WBS_ID: String(targetMainId).trim() }) : r);
-  const tasksBySub = Object.create(null), directByModule = Object.create(null);
-  tasks.forEach(task => {
-    const mid = String(task.Main_WBS_ID || '').trim(), sid = String(task.Sub_WBS_ID || '').trim();
-    if (!moduleIds[mid]) return;
-    if (!sid) { (directByModule[mid] = directByModule[mid] || []).push(task); return; }
-    const sub = subById[sid];
-    if (sub && String(sub.Parent_Main_WBS_ID || '').trim() === mid) (tasksBySub[sid] = tasksBySub[sid] || []).push(task);
-  });
-  const validate = function (items, field, label, require100) {
-    if (!items.length) return;
-    let total = 0;
-    items.forEach(item => {
-      const raw = item[field], value = Number(raw);
-      if (raw === null || raw === undefined || String(raw).trim() === '' ||
-          !Number.isFinite(value) || value < 0 || value > 100) {
-        throw new Error(label + ': weights must be numeric values between 0 and 100%.');
-      }
-      total += value;
-    });
-    if (require100 && Math.abs(total - 100) > 0.01) {
-      throw new Error(label + ': manually assigned sibling weights total ' + total.toFixed(2) +
-        '%. They must total exactly 100%. No automatic normalization was applied.');
-    }
-  };
-  validate(modules, 'WBS_Weight', 'Module allocation', true);
-  modules.forEach(module => {
-    const mid = String(module.Main_WBS_ID || '').trim();
-    const childSubs = subs.filter(s => String(s.Parent_Main_WBS_ID || '').trim() === mid);
-    const direct = directByModule[mid] || [];
-    const childTotal = childSubs.reduce((sum, s) => sum + Number(s.WBS_Weight), 0) +
-      direct.reduce((sum, t) => sum + Number(t.Activity_Weight), 0);
-    validate(childSubs, 'WBS_Weight', 'Activities under Module ' + mid, false);
-    validate(direct, 'Activity_Weight', 'Direct Tasks under Module ' + mid, false);
-    if (childSubs.length + direct.length && Math.abs(childTotal - 100) > 0.01) {
-      throw new Error('Children of Module ' + mid + ': direct Task and Activity weights total ' +
-        childTotal.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
-    }
-    childSubs.forEach(sub => validate(tasksBySub[String(sub.Sub_WBS_ID || '').trim()] || [],
-      'Activity_Weight', 'Tasks under Activity ' + sub.Sub_WBS_ID, true));
-  });
-}
-
-function assertManualWbsWeightsAfterTaskReparent_(projectId, taskId, targetMainId, targetSubId) {
+function assertManualWbsHierarchyAllocations_(projectId, activityOverride, taskOverride) {
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
   const basis = getProjectRollupWeightBasis_(project);
   const method = normalizeProgressMethod_(project && project.Progress_Method);
@@ -1965,27 +1901,29 @@ function assertManualWbsWeightsAfterTaskReparent_(projectId, taskId, targetMainI
   if (!manualWeights) return;
 
   const pid = String(projectId || '').trim();
-  const modules = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(r =>
-    String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const modules = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(row =>
+    String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived));
   const moduleIds = Object.create(null);
-  modules.forEach(r => { moduleIds[String(r.Main_WBS_ID || '').trim()] = true; });
-  const subs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(r =>
-    String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived) &&
-    moduleIds[String(r.Parent_Main_WBS_ID || '').trim()]);
-  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(r =>
-    String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
-    .map(r => String(r.Activity_ID || '').trim() === String(taskId || '').trim()
-      ? Object.assign({}, r, { Main_WBS_ID: String(targetMainId || '').trim(), Sub_WBS_ID: String(targetSubId || '').trim() })
-      : r);
+  modules.forEach(row => { moduleIds[String(row.Main_WBS_ID || '').trim()] = true; });
+  const subs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(row =>
+    String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived) &&
+    moduleIds[String(row.Parent_Main_WBS_ID || '').trim()])
+    .map(row => activityOverride && String(row.Sub_WBS_ID || '').trim() === String(activityOverride.id || '').trim()
+      ? Object.assign({}, row, { Parent_Main_WBS_ID: String(activityOverride.mainId || '').trim() }) : row);
   const subById = Object.create(null);
-  subs.forEach(r => { subById[String(r.Sub_WBS_ID || '').trim()] = r; });
-  const tasksBySub = Object.create(null), directByModule = Object.create(null);
+  subs.forEach(row => { subById[String(row.Sub_WBS_ID || '').trim()] = row; });
+  const tasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(row =>
+    String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived))
+    .map(row => taskOverride && String(row.Activity_ID || '').trim() === String(taskOverride.id || '').trim()
+      ? Object.assign({}, row, { Main_WBS_ID: String(taskOverride.mainId || '').trim(), Sub_WBS_ID: String(taskOverride.subId || '').trim() }) : row);
+  const tasksBySub = Object.create(null);
   tasks.forEach(task => {
-    const mid = String(task.Main_WBS_ID || '').trim(), sid = String(task.Sub_WBS_ID || '').trim();
-    if (!moduleIds[mid]) return;
-    if (!sid) { (directByModule[mid] = directByModule[mid] || []).push(task); return; }
-    const sub = subById[sid];
-    if (sub && String(sub.Parent_Main_WBS_ID || '').trim() === mid) (tasksBySub[sid] = tasksBySub[sid] || []).push(task);
+    const mainId = String(task.Main_WBS_ID || '').trim(), subId = String(task.Sub_WBS_ID || '').trim();
+    if (!moduleIds[mainId] || !subId) return;
+    const parent = subById[subId];
+    if (parent && String(parent.Parent_Main_WBS_ID || '').trim() === mainId) {
+      (tasksBySub[subId] = tasksBySub[subId] || []).push(task);
+    }
   });
   const validate = function(items, field, label, require100) {
     if (!items.length) return;
@@ -2006,20 +1944,29 @@ function assertManualWbsWeightsAfterTaskReparent_(projectId, taskId, targetMainI
   validate(modules, 'WBS_Weight', 'Module allocation', true);
   modules.forEach(module => {
     const mid = String(module.Main_WBS_ID || '').trim();
-    const childSubs = subs.filter(s => String(s.Parent_Main_WBS_ID || '').trim() === mid);
-    const direct = directByModule[mid] || [];
-    const childTotal = childSubs.reduce((sum, s) => sum + Number(s.WBS_Weight), 0) +
-      direct.reduce((sum, task) => sum + Number(task.Activity_Weight), 0);
-    validate(childSubs, 'WBS_Weight', 'Activities under Module ' + mid, false);
-    validate(direct, 'Activity_Weight', 'Direct Tasks under Module ' + mid, false);
-    if (childSubs.length + direct.length && Math.abs(childTotal - 100) > 0.01) {
-      throw new Error('Children of Module ' + mid + ': direct Task and Activity weights total ' +
-        childTotal.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
+    const childActivities = subs.filter(activity => String(activity.Parent_Main_WBS_ID || '').trim() === mid);
+    validate(childActivities, 'WBS_Weight', 'Activities under Module ' + mid, false);
+    if (childActivities.length) {
+      const total = childActivities.reduce((sum, activity) => sum + Number(activity.WBS_Weight), 0);
+      if (Math.abs(total - 100) > 0.01) {
+        throw new Error('Activities under Module ' + mid + ': manually assigned weights total ' +
+          total.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
+      }
     }
-    childSubs.forEach(sub => validate(tasksBySub[String(sub.Sub_WBS_ID || '').trim()] || [],
-      'Activity_Weight', 'Tasks under Activity ' + sub.Sub_WBS_ID, true));
+    childActivities.forEach(activity => validate(tasksBySub[String(activity.Sub_WBS_ID || '').trim()] || [],
+      'Activity_Weight', 'Tasks under Activity ' + activity.Sub_WBS_ID, true));
   });
 }
+
+function assertManualWbsWeightsAfterActivityReparent_(projectId, subWbsId, targetMainId) {
+  return assertManualWbsHierarchyAllocations_(projectId, { id: subWbsId, mainId: targetMainId }, null);
+}
+
+function assertManualWbsWeightsAfterTaskReparent_(projectId, taskId, targetMainId, targetSubId) {
+  return assertManualWbsHierarchyAllocations_(projectId, null, { id: taskId, mainId: targetMainId, subId: targetSubId });
+}
+
+
 
 
 
@@ -2506,21 +2453,21 @@ function apiSaveActivityLocked_(payload) {
     if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Activity does not belong to the selected Module.');
     if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
   }
-  // A schedule activity may be assigned at either of the two WBS tiers.
-  // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
-  // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
-  if (!payload.Main_WBS_ID) throw new Error('Select a Module for this Task.');
+  // Every Task must be nested beneath an active Activity; the Module reference
+  // is retained for compatibility and must match that Activity's parent.
+  if (!payload.Sub_WBS_ID) throw new Error('Select a parent Activity for this Task. Direct Module-to-Task assignment is not permitted.');
+  const activeParentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+  assertRecordProjectOwnership_(activeParentSub, payload.Project_ID, 'Task parent Activity');
+  if (isTruthySheetFlag_(activeParentSub.Is_Archived)) throw new Error('Tasks cannot be created or moved under an archived Activity.');
+  const activityParentModuleId = String(activeParentSub.Parent_Main_WBS_ID || '').trim();
+  if (!activityParentModuleId) throw new Error('The selected Activity has no valid parent Module.');
+  if (payload.Main_WBS_ID && String(payload.Main_WBS_ID).trim() !== activityParentModuleId) {
+    throw new Error('Selected Activity does not belong to the selected Module.');
+  }
+  payload.Main_WBS_ID = activityParentModuleId;
   const activeParentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
   assertRecordProjectOwnership_(activeParentMain, payload.Project_ID, 'Task parent Module');
   if (isTruthySheetFlag_(activeParentMain.Is_Archived)) throw new Error('Tasks cannot be created or moved under an archived Module.');
-  if (payload.Sub_WBS_ID) {
-    const activeParentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
-    assertRecordProjectOwnership_(activeParentSub, payload.Project_ID, 'Task parent Activity');
-    if (isTruthySheetFlag_(activeParentSub.Is_Archived) ||
-        String(activeParentSub.Parent_Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID).trim()) {
-      throw new Error('Tasks must reference an active Activity under the selected Module.');
-    }
-  }
   const taskReparented = Boolean(isUpdate && (
     String(existing.Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID || '').trim() ||
     String(existing.Sub_WBS_ID || '').trim() !== String(payload.Sub_WBS_ID || '').trim()
@@ -3723,8 +3670,9 @@ function apiUpdateChildlessModuleProgress(projectId, mainWbsId, updates) {
       getTableRecords_(DB_CONFIG.TABS.SUB_WBS), getTableRecords_(DB_CONFIG.TABS.ACTIVITIES));
     if (!validation.activeMainById || !validation.activeMainById[mid]) throw new Error('Module is not part of the active Project hierarchy.');
     const activeActivities = (validation.activeSubRows || []).filter(row => String(row.Parent_Main_WBS_ID || '').trim() === mid);
-    const directTasks = validation.directTasksByMainId && validation.directTasksByMainId[mid] || [];
-    if (activeActivities.length || directTasks.length) throw new Error('This Module has active child Activities or validated direct Tasks. Its progress is derived from its children and is read-only.');
+    const moduleOrphanTasks = (validation.orphanTasks || []).filter(row => String(row.Main_WBS_ID || '').trim() === mid);
+    if (moduleOrphanTasks.length) throw new Error('This Module has active Task records with invalid Activity parent references. Reconcile those Tasks before updating Module progress.');
+    if (activeActivities.length) throw new Error('This Module has active child Activities. Its progress is derived from those Activities and is read-only.');
     const input = updates && typeof updates === 'object' ? updates : {};
     const method = getProgressMeasurementMethod_(module);
     if ([PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY, PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE,
@@ -4546,21 +4494,13 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
     const activityMainWbsId = String(progressActivity.Main_WBS_ID || '').trim();
     const selectedMainWbsId = String(payload.Main_WBS_ID || '').trim();
 
-    if (activitySubWbsId) {
-      if (!selectedSubWbsId || activitySubWbsId !== selectedSubWbsId) {
-        throw new Error('Selected Task does not belong to the selected Activity.');
-      }
-      if (!progressSub) throw new Error('Select the Activity linked to the selected Task.');
-      if (String(progressSub.Sub_WBS_ID || '').trim() !== activitySubWbsId) {
-        throw new Error('Selected Task does not belong to the selected Activity.');
-      }
-    } else {
-      if (selectedSubWbsId) {
-        throw new Error('This Task is assigned directly to the Module. Clear the Activity selection and try again.');
-      }
-      if (!selectedMainWbsId || activityMainWbsId !== selectedMainWbsId) {
-        throw new Error('Selected Task does not belong to the selected Module.');
-      }
+    if (!activitySubWbsId) throw new Error('This Task has no Activity parent. Assign it to an Activity before submitting or applying progress.');
+    if (!selectedSubWbsId || activitySubWbsId !== selectedSubWbsId || !progressSub ||
+        String(progressSub.Sub_WBS_ID || '').trim() !== activitySubWbsId) {
+      throw new Error('Selected Task does not belong to the selected Activity.');
+    }
+    if (!selectedMainWbsId || activityMainWbsId !== selectedMainWbsId) {
+      throw new Error('Selected Task does not belong to the selected Module.');
     }
     if (selectedMainWbsId && activityMainWbsId && activityMainWbsId !== selectedMainWbsId) {
       throw new Error('Selected Task does not belong to the selected Module.');
@@ -4912,7 +4852,7 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
       const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', actualSubId);
       if (!sub || String(sub.Project_ID || '').trim() !== pid || isTruthySheetFlag_(sub.Is_Archived) ||
           String(sub.Parent_Main_WBS_ID || '').trim() !== mainId || subId !== actualSubId) return { applied: false, reason: 'task_parent_activity_not_active' };
-    } else if (subId) return { applied: false, reason: 'direct_module_task_activity_mismatch' };
+    } else return { applied: false, reason: 'task_parent_activity_missing' };
     targetType = 'TASK'; targetId = taskId; targetTable = DB_CONFIG.TABS.ACTIVITIES; targetIdColumn = 'Activity_ID';
   } else if (subId) {
     targetRecord = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId);
@@ -11237,11 +11177,9 @@ function buildDatabaseImportPreflight_(source, target) {
         addIssue('INVALID_PROGRESS_TASK', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Activity_ID', 'Progress log Task must be active, exist in the same Project and match the Module.', taskId);
       }
       if (!subId && !taskId) addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Progress target must be an Activity leaf or a Task.');
+      if (taskId && !subId) addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Every Task progress log must identify its parent Activity.');
       if (subId && taskId && taskById[taskId] && String(taskById[taskId].Sub_WBS_ID || '').trim() !== subId) {
         addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Task must belong to the selected Activity.');
-      }
-      if (!subId && taskId && taskById[taskId] && String(taskById[taskId].Sub_WBS_ID || '').trim()) {
-        addIssue('INVALID_PROGRESS_TARGET_MODE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Sub_WBS_ID/Activity_ID', 'Direct Module Task must not reference an Activity.');
       }
       if (!validPct(row.Reported_Progress_Pct)) addIssue('INVALID_PROGRESS_PERCENTAGE', DB_CONFIG.TABS.PROGRESS_UPDATES, row._importRow, 'Reported_Progress_Pct', 'Reported progress must be between 0 and 100.', row.Reported_Progress_Pct);
       if (!blank(row.Quantity_Accomplished) && (!Number.isFinite(Number(row.Quantity_Accomplished)) || Number(row.Quantity_Accomplished) < 0)) {
