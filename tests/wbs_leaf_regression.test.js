@@ -558,16 +558,17 @@ test('partial Task save audit failure never masks the original persistence error
 test('Gantt quick-update failure is audited after Task persistence and preserves the roll-up error', () => {
   const task = {
     Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1',
-    Sub_WBS_ID: '', Is_Archived: 'FALSE', Baseline_Start_Date: '2026-01-01',
+    Sub_WBS_ID: 'ACT-1', Is_Archived: 'FALSE', Baseline_Start_Date: '2026-01-01',
     Baseline_Finish_Date: '2026-01-10', Forecast_Start_Date: '2026-01-01',
     Forecast_Finish_Date: '2026-01-10', Actual_Start_Date: '', Actual_Finish_Date: ''
   };
   const writes = [];
   const audits = [];
   const handler = sourceFunction(code, 'apiQuickUpdateGanttActivityLocked_', {
-    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS' } },
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
     findRecordRowById_: (tab, key, id) => tab === 'Activities' ? task :
-      (tab === 'Main_WBS' ? { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } : null),
+      (tab === 'SUB_WBS' ? { Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } :
+      (tab === 'Main_WBS' ? { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } : null)),
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     assertPermission_: () => ({ email: 'pm@example.test' }),
     assertRecordProjectOwnership_: () => true,
@@ -1396,7 +1397,8 @@ test('Project Progress is the sole WBS progress editor for eligible childless Mo
   assert.match(read, /measurementMethod/);
   assert.match(read, /isOrphan/);
   const targets = extractFunction(html, 'getProjectProgressTargets_');
-  assert.match(targets, /childActivities\.length > 0 \|\| directTasks\.length > 0/);
+  assert.match(targets, /childActivities\.length > 0 \|\| orphanTasks\.length > 0/);
+  assert.doesNotMatch(targets, /directTasks/);
   assert.match(targets, /orphanTasks\.length > 0/);
   assert.match(targets, /children\.length===0/);
   assert.match(targets, /isOrphan/);
@@ -1454,7 +1456,7 @@ test('Activity-only Progress Logs remain leaf-only at submission and application
   assert.match(apply, /activity_is_task_bearing_historical_log_only/);
   assert.match(apply, /targetType = 'ACTIVITY_LEAF'; targetId = subId; targetTable = DB_CONFIG\.TABS\.SUB_WBS/);
   assert.match(apply, /if \(measurementMethod === PMS_PROGRESS_MEASUREMENT_METHODS_\.QUANTITY\) patch\.Actual_Quantity/);
-  assert.match(apply, /direct_module_task_activity_mismatch/);
+  assert.match(apply, /task_parent_activity_missing/);
 });
 
 
@@ -1542,15 +1544,16 @@ test('Progress Log application enforces exact direct-Module Task and leaf Activi
 
 
 test('Progress Log application is idempotent and rejects older cumulative snapshots without writes', () => {
-  const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: '', Status: 'In Progress' };
+  const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Status: 'In Progress' };
   const main = { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1' };
+  const sub = { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-1', Is_Archived: 'FALSE' };
   const execute = (auditState, logId, logDate) => {
     const writes = [];
     const audits = [];
     let rollups = 0;
     const apply = sourceFunction(code, 'applyApprovedProgressLogToExecutionTarget_', {
       DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', PROGRESS_UPDATES: 'Progress_Updates' } },
-      findRecordRowById_: (table, column, id) => table === 'Activities' ? task : (table === 'Main_WBS' ? main : null),
+      findRecordRowById_: (table, column, id) => table === 'Activities' ? task : (table === 'Main_WBS' ? main : (table === 'Sub_WBS' ? sub : null)),
       isTruthySheetFlag_: () => false,
       getProgressLogApplicationAuditState_: () => auditState,
       updateRecordById_: (...args) => { writes.push(args); return { previous: task, updated: task }; },
@@ -1559,7 +1562,7 @@ test('Progress Log application is idempotent and rejects older cumulative snapsh
     });
     const result = apply({}, 'PRJ-1', {
       Log_ID: logId, Approval_Status: 'Approved', Log_Date: logDate,
-      Activity_ID: 'TSK-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: '', Reported_Progress_Pct: 45
+      Activity_ID: 'TSK-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Reported_Progress_Pct: 45
     });
     return { result, writes, audits, rollups };
   };
@@ -2351,7 +2354,8 @@ test('childless Module progress API is locked, validates active hierarchy and me
   assert.match(api, /withWbsExecutionMutationLock_/);
   assert.match(api, /assertPrivilegedWbsRole_\(pid, 'edit'\)/);
   assert.match(api, /validateTaskParentChain_/);
-  assert.match(api, /activeActivities\.length \|\| directTasks\.length/);
+  assert.match(api, /moduleOrphanTasks\.length/);
+  assert.match(api, /if \(activeActivities\.length\)/);
   assert.match(api, /PMS_PROGRESS_MEASUREMENT_METHODS_\.QUANTITY/);
   assert.match(api, /requireEvidence: method === PMS_PROGRESS_MEASUREMENT_METHODS_\.MANUAL/);
   assert.match(api, /writeAuditLog_/);
@@ -2522,7 +2526,7 @@ test('WBS hierarchy display levels map to the correct collapsed parent states', 
   fn('custom');
   assert.equal(appState.wbsHierarchyDisplayLevel, 'custom');
   assert.match(html, /Level 1 — Modules/);
-  assert.match(html, /Level 2 — Modules \+ child items/);
+  assert.match(html, /Level 2 — Modules \+ Activities/);
   assert.match(html, /Level 3 — All Tasks/);
   assert.match(html, /Custom — Individual rows/);
   assert.match(html, /syncWbsHierarchyDisplayLevelToCustom_/);
@@ -2595,7 +2599,7 @@ test('strict four-level hierarchy is enforced by Task UI, mutation APIs, logs, i
   const taskForm = html.match(/<select id="act-sub-wbs"[\s\S]*?<\/select>/);
   assert.ok(taskForm, 'Task parent Activity selector must exist');
   assert.match(taskForm[0], /required/);
-  assert.match(taskForm[0], /Parent Activity/);
+  assert.match(taskForm[0], /Parent activity/i);
   assert.doesNotMatch(taskForm[0], /optional|Module only/i);
 
   const saveTask = extractFunction(code, 'apiSaveActivityLocked_');
