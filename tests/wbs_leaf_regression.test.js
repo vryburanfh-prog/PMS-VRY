@@ -2479,7 +2479,7 @@ test('Gantt progress summary reports a childless Module own progress without syn
   const projection = {
     method: 'Approved Activity Weights', rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT',
     mainWeightById: { 'MOD-1': 100 }, subWeightById: {}, subProgressById: {},
-    activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, ,
+    activityWeightById: {}, activityProgressById: {}, tasksBySubId: {},
     orphanTasks: []
   };
   const result = summarize({ Project_ID: 'PRJ-1' },
