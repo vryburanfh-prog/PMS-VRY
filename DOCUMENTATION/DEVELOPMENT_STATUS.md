@@ -4510,7 +4510,7 @@ Source/mock cross-check completed for scoped CSV exports, redacted Phase 10 reco
 
 ## 2026-12-20 — WP-SI06 hierarchy/recovery review
 
-Source-level review confirms approved hierarchy and direct Module→Task compatibility, leaf/Task-bearing transitions, orphan exclusion, canonical dependency relations, reparent compensation, shared WBS mutation lock and archive/delete guards are covered by existing regression evidence. No new defect confirmed. Operational atomicity/recovery, live Sheets/Drive and runtime acceptance remain outstanding. SI06-F04 is implemented and regression-verified.
+Source-level review confirms the strict Project → Module → Activity → Task parent chain, childless Module/Activity leaf behavior, orphan exclusion, canonical dependency relations, reparent compensation, shared WBS mutation lock and archive/delete guards. The former direct Module→Task compatibility rule is superseded. Operational atomicity/recovery, live Sheets/Drive and runtime acceptance remain outstanding. SI06-F04 is implemented and regression-verified.
 
 
 ## 2026-12-20 — WP-SI06 current exit position
