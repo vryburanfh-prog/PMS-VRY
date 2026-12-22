@@ -10531,14 +10531,9 @@ function buildDatabaseImportPreflight_(source, target) {
     var sourceLegacyV6 = src && (tabName === 'Escalations' || tabName === 'PMO_Snapshots') &&
       JSON.stringify(srcHeaders) === JSON.stringify(sourceLegacyHeaders);
     if (isNewV7LinkTab && !src) {
-      sourceVersion = 6;
-      rows = [];
-      effectiveHeaders = expected.slice();
-      effectiveCols = expected.length;
-      sourceHasV6Ancillary = true;
+      sourceVersion = 6; rows = []; effectiveHeaders = expected.slice(); effectiveCols = expected.length; sourceHasV6Ancillary = true;
     } else if (sourceLegacyV6) {
-      sourceVersion = 6;
-      sourceHasV6Ancillary = true;
+      sourceVersion = 6; sourceHasV6Ancillary = true;
       rows = rawRows.map(function(row) {
         if (tabName === 'Escalations') {
           var projectId = String(row[1] || '').trim();
@@ -10547,51 +10542,50 @@ function buildDatabaseImportPreflight_(source, target) {
         }
         return row.concat(['']);
       });
-      effectiveHeaders = expected.slice();
-      effectiveCols = expected.length;
-      addWarning('SCHEMA_V6_ANCILLARY_MAPPED_TO_V7', tabName,
+      effectiveHeaders = expected.slice(); effectiveCols = expected.length;
+      addWarning('SCHEMA_V6_ANCILLARY_MAPPED_TO_V8', tabName,
         tabName === 'Escalations'
-          ? 'Schema-v6 Escalations were mapped by appending Scope_Type; existing PORTFOLIO/blank scopes remain portfolio-scoped and are not assigned fabricated project links.'
-          : 'Schema-v6 PMO_Snapshots were mapped by appending a blank Request_Key; historical idempotency keys are not inferred.',
-        1);
+          ? 'Schema-v6 Escalations were mapped by appending Scope_Type; existing PORTFOLIO/blank scopes remain portfolio-scoped and no project links are inferred.'
+          : 'Schema-v6 PMO_Snapshots were mapped by appending a blank Request_Key; historical idempotency keys are not inferred.', 1);
     } else if (srcHeaders.length === expected.length && srcHeaders.every(function(header, index) { return header === expected[index]; })) {
-      sourceVersion = 7;
+      sourceVersion = 8;
     } else {
-      var mappedV4 = mapSchemaV4WeeklyRowsToV5_(tabName, srcHeaders, rawRows, expected);
-      if (mappedV4 && mappedV4.valid) {
-        sourceVersion = 4;
-        rows = mappedV4.rows;
-        effectiveHeaders = expected.slice();
-        effectiveCols = expected.length;
-        addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V7', tabName,
-          'Exact schema-v4 Weekly Report headers were mapped by appending blank Snapshot_Source and Snapshot_As_Of values. Historical provenance remains unknown.', mappedV4.addedFields.length);
-      } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
-        var schemaV4Headers = tabName === 'Weekly_Reports' ? expected.slice(0, expected.length - 2) : expected;
-        var mappedV3 = mapSchemaV3RowsToV4_(tabName, srcHeaders, rawRows, schemaV4Headers);
-        if (mappedV3 && mappedV3.valid) {
-          sourceVersion = 3;
-          rows = mappedV3.rows.map(function(row) { return row.concat(['', '']); });
-          effectiveHeaders = expected.slice();
-          effectiveCols = expected.length;
-          addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V7', tabName,
-            'Exact schema-v3 Weekly Report headers were mapped by field name; post-v3 fields and snapshot provenance were left blank, and legacy reports remain Submitted by default.', mappedV3.addedFields.length + 2);
-        } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
-          var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, schemaV4Headers);
-          if (mappedV2 && mappedV2.valid) {
-            sourceVersion = 2;
-            rows = mappedV2.rows.map(function(row) { return row.concat(['', '']); });
-            effectiveHeaders = expected.slice();
-            effectiveCols = expected.length;
-            addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V7', tabName,
-              'Exact schema-v2 source headers were mapped by field name; post-v2 fields and snapshot provenance were left blank to preserve historical reporting behavior.', mappedV2.addedFields.length + 2);
+      var mappedV7 = mapSchemaV7ProcurementFinancialRowsToV8_(tabName, srcHeaders, rawRows, expected);
+      if (mappedV7 && mappedV7.valid) {
+        sourceVersion = 7; rows = mappedV7.rows; effectiveHeaders = expected.slice(); effectiveCols = expected.length;
+        addWarning('SCHEMA_V7_FINANCIAL_PROCUREMENT_MAPPED_TO_V8', tabName,
+          'Exact schema-v7 legacy headers were mapped by field name. Ambiguous committed, remaining-budget and cost-variance values were withheld rather than assigned new semantics.',
+          mappedV7.addedFields.length + mappedV7.withheldFields.length);
+      } else {
+        var mappedV4 = mapSchemaV4WeeklyRowsToV5_(tabName, srcHeaders, rawRows, expected);
+        if (mappedV4 && mappedV4.valid) {
+          sourceVersion = 4; rows = mappedV4.rows; effectiveHeaders = expected.slice(); effectiveCols = expected.length;
+          addWarning('SCHEMA_V4_SOURCE_MAPPED_TO_V8', tabName,
+            'Exact schema-v4 Weekly Report headers were mapped by appending blank Snapshot_Source and Snapshot_As_Of values. Historical provenance remains unknown.', mappedV4.addedFields.length);
+        } else if (typeof mapSchemaV3RowsToV4_ === 'function') {
+          var schemaV4Headers = tabName === 'Weekly_Reports' ? expected.slice(0, expected.length - 2) : expected;
+          var mappedV3 = mapSchemaV3RowsToV4_(tabName, srcHeaders, rawRows, schemaV4Headers);
+          if (mappedV3 && mappedV3.valid) {
+            sourceVersion = 3; rows = mappedV3.rows.map(function(row) { return row.concat(['', '']); });
+            effectiveHeaders = expected.slice(); effectiveCols = expected.length;
+            addWarning('SCHEMA_V3_SOURCE_MAPPED_TO_V8', tabName,
+              'Exact schema-v3 Weekly Report headers were mapped by field name; post-v3 fields and snapshot provenance were left blank.', mappedV3.addedFields.length + 2);
+          } else if (typeof mapSchemaV2RowsToV3_ === 'function') {
+            var mappedV2 = mapSchemaV2RowsToV3_(tabName, srcHeaders, rawRows, schemaV4Headers);
+            if (mappedV2 && mappedV2.valid) {
+              sourceVersion = 2; rows = mappedV2.rows.map(function(row) { return row.concat(['', '']); });
+              effectiveHeaders = expected.slice(); effectiveCols = expected.length;
+              addWarning('SCHEMA_V2_SOURCE_MAPPED_TO_V8', tabName,
+                'Exact schema-v2 source headers were mapped by field name; post-v2 fields and snapshot provenance were left blank.', mappedV2.addedFields.length + 2);
+            } else {
+              addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v8, exact schema-v7 Procurement/Financial layouts, schema-v6 ancillary, or an approved schema-v2/v3/v4 legacy manifest.');
+            }
           } else {
-            addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v7, schema-v6 ancillary, or an approved schema-v2/v3/v4 legacy manifest.');
+            addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v8 or an approved legacy manifest.');
           }
         } else {
-          addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v6 or an approved schema-v2/v3/v4 legacy manifest.');
+          addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v8 or an approved legacy manifest.');
         }
-      } else {
-        addIssue('SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Source headers do not match schema-v6 or an approved schema-v2/v3/v4 legacy manifest.');
       }
     }
     if (tabName === 'Weekly_Reports') weeklySourceVersion = sourceVersion;
