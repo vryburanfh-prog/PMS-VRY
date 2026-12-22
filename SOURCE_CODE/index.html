@@ -5103,9 +5103,10 @@ function getProjectProgressTargets_() {
         const id = String(m.id || '').trim();
         const childActivities = activities.filter(a => String(a.parentId || '').trim() === id);
         const directTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && !String(t.subWbsId || '').trim());
-        const hasChildren = childActivities.length > 0 || directTasks.length > 0;
+        const orphanTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && t.isOrphan);
+        const hasChildren = childActivities.length > 0 || directTasks.length > 0 || orphanTasks.length > 0;
         const editable = canEditWbs && !hasChildren && manuallyEditable(m, 'MODULE') && project.Progress_Data_Quality !== 'UNAVAILABLE';
-        const reason = project.Progress_Data_Quality === 'UNAVAILABLE' ? 'Project progress calculation is unavailable.' : hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' : (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
+        const reason = project.Progress_Data_Quality === 'UNAVAILABLE' ? 'Project progress calculation is unavailable.' : orphanTasks.length ? 'An active Task has an invalid hierarchy reference. Resolve the WBS integrity issue before editing this Module.' : hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' : (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
         out.push({type:'MODULE',id,name:m.name||id,current:m.actualPct,planned:m.plannedPct,method:methodOf(m),editable,requiresRemarks:methodOf(m)==='MANUAL_PERCENT',reason});
       });
       activities.forEach(a => {
