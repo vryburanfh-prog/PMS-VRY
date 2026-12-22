@@ -2960,32 +2960,44 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
           <!-- Top Control Bar: Weighting Method, Baseline Snapshot & Zoom -->
-          <div id="gantt-admin-controls" aria-label="Gantt progress and baseline actions" class="p-4 rounded-xl bg-slate-50/80 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div id="gantt-rollup-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
-              <label class="font-semibold text-slate-700">Weighting Method:</label>
-              <select id="gantt-weight-method" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="Approved Activity Weights">Approved Activity Weights</option>
-                <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
-                <option value="Duration-Based Weighting">Duration-Based Weighting</option>
-                <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
-              </select>
+          <div id="gantt-admin-controls" aria-label="Gantt weighting and baseline controls" class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <section id="gantt-rollup-controls" aria-labelledby="gantt-weighting-heading" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col gap-3">
+              <div>
+                <h3 id="gantt-weighting-heading" class="text-sm font-semibold text-slate-800">Weighted Progress</h3>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">Select the approved weighting basis, then recalculate the Project progress roll-up.</p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="gantt-weight-method" class="font-medium text-slate-700">Weighting method</label>
+                <select id="gantt-weight-method" class="w-full min-w-0 min-h-10 border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-800">
+                  <option value="Approved Activity Weights">Approved Activity Weights</option>
+                  <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
+                  <option value="Duration-Based Weighting">Duration-Based Weighting</option>
+                  <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
+                </select>
+              </div>
               <button onclick="runWeightedProgressRollup()" id="btn-recalc-progress"
-                class="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
-                ⟳ Recalculate Weighted Progress
+                class="w-full min-h-10 mt-auto px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                Recalculate Weighted Progress
               </button>
-            </div>
+            </section>
 
-            <div id="gantt-baseline-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
-              <label class="font-semibold text-slate-700">Compare Baseline:</label>
-              <select id="gantt-baseline-select" onchange="onBaselineSelectChange(this.value)"
-                class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="CURRENT">Current Schedule Baseline</option>
-              </select>
+            <section id="gantt-baseline-controls" aria-labelledby="gantt-baseline-heading" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col gap-3">
+              <div>
+                <h3 id="gantt-baseline-heading" class="text-sm font-semibold text-slate-800">Baseline Comparison</h3>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">Choose a saved schedule baseline to compare with the current schedule.</p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="gantt-baseline-select" class="font-medium text-slate-700">Baseline to compare</label>
+                <select id="gantt-baseline-select" onchange="onBaselineSelectChange(this.value)"
+                  class="w-full min-w-0 min-h-10 border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-800">
+                  <option value="CURRENT">Current Schedule Baseline</option>
+                </select>
+              </div>
               <button onclick="promptCreateBaseline()" id="gantt-capture-baseline-btn"
-                class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
-                + Capture Baseline Snapshot
+                class="w-full min-h-10 mt-auto px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                Capture Baseline Snapshot
               </button>
-            </div>
+            </section>
           </div>
 
           <!-- Rollup Summary Strip & Zoom Controls -->
