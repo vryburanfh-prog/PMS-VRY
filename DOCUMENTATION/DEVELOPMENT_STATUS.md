@@ -1,6 +1,6 @@
 # Hierarchical WBS numbering — 2026-12-22
 
-**Status:** Implemented at source level on the existing modernization branch; focused regression coverage added. Exact-head CI verification pending.
+**Status:** Implemented at source level on the existing modernization branch; focused regression coverage added. Exact-head CI passed 4/4 workflows.\n\n- Exact source/test head: `444e3629839f6771ee3ecd740f9ce714dd769d0f`. WBS Leaf Regression **119/119**, WBS Consumer Parity **155/155**, WP-SI01 Consolidated Source Regression **322/322**, and Progress Log Lifecycle Governance **22/22**; **618/618** total assertions, zero failures or skips. The first run exposed a test-harness extraction mistake in the new ordering assertion; the assertion was corrected and all four workflows passed on the corrected exact head.
 
 - Gantt rows use the same hierarchy order as the WBS table: direct Module-level Tasks first, followed by Activities and their child Tasks.
 
