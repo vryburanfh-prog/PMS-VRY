@@ -1203,4 +1203,4 @@ Added a compact **Open Approvals** KPI to Project Overview, matching the existin
 
 The KPI grid now supports eight cards at the wide desktop breakpoint. Gantt frozen cells from WBS No. through Progress now use fully opaque row backgrounds, preserving Module, orphan, Activity and Task distinctions while preventing timeline bars from showing through during horizontal scrolling.
 
-No approval workflow, status taxonomy, calculations, schema, or database records were changed. Source-level regression coverage was added; exact-head CI and browser/live operational acceptance remain pending.
+No approval workflow, status taxonomy, calculations, schema, or database records were changed. Exact tested test commit 8cc8fc172e0014b7a943a0a746dde67f00c827d4 passed all three associated push workflows: WBS Consumer Parity 162/162, WP-SI01 Consolidated 329/329 and Progress Log Lifecycle 22/22, with zero failures or skips. Browser visual/keyboard/mobile acceptance, Apps Script runtime and live Google Sheets validation remain deferred.
