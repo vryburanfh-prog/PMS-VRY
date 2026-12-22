@@ -907,3 +907,35 @@ test('Gantt WBS identity and progress columns remain frozen during horizontal sc
   assert.match(gantt, /\$\{rowBg\} text-right font-semibold text-slate-700/);
   assert.doesNotMatch(gantt, /bg-slate-50\/80|bg-amber-50\/70|bg-indigo-50\/20/);
 });
+
+
+test('Project-control registry Module and Activity selectors are parent-filtered and preserve only valid edit selections', () => {
+  const render = extractFunction(html, 'renderControlsRegistryShell');
+  const change = extractFunction(html, 'onRegistryModuleChange_');
+  const edit = extractFunction(html, 'editControlsRegistryRecord');
+  const reset = extractFunction(html, 'resetControlsRegistryForm');
+  assert.match(render, /onRegistryModuleChange_/);
+  assert.match(change, /item\.parentId/);
+  assert.match(change, /No Activities under this Module/);
+  assert.match(change, /activityEl\.value = ''/);
+  assert.match(edit, /onRegistryModuleChange_\(moduleField\.name\)/);
+  assert.match(edit, /validActivity/);
+  assert.match(reset, /onRegistryModuleChange_\(moduleField\.name\)/);
+  for (const key of ['Deliverables', 'Permits', 'Risks', 'Issues', 'Approvals']) {
+    assert.ok(html.includes("'" + key + "': {"), key + ' registry schema exists');
+  }
+});
+
+test('Team Workload Activity selector is filtered by Module and stale edit values are cleared', () => {
+  const render = extractFunction(html, 'renderTeamWorkloadView');
+  const change = extractFunction(html, 'onWorkloadModuleChange_');
+  const edit = extractFunction(html, 'editWorkloadAssignment');
+  const reset = extractFunction(html, 'resetWorkloadForm');
+  assert.match(render, /onWorkloadModuleChange_/);
+  assert.match(change, /item\.parentId/);
+  assert.match(change, /No Activities under this Module/);
+  assert.match(change, /activityEl\.value = ''/);
+  assert.match(edit, /onWorkloadModuleChange_\(\)/);
+  assert.match(edit, /validActivity/);
+  assert.match(reset, /onWorkloadModuleChange_\(\)/);
+});
