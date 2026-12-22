@@ -1088,3 +1088,23 @@ test('Phase 10 CRUD endpoints route primary write exceptions through compensatio
     assert.match(extractFunction(code, name), /recoverPhase10DeleteWriteFailure_/);
   }
 });
+
+
+test('Procurement and Financial forms use grouped operational layout and purposeful multiline fields', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+  const standardizer = html.slice(html.indexOf('function standardizeOperationalProjectForm_'), html.indexOf('function enableProjectFormModal_'));
+  assert.match(standardizer, /'proc-form', 'fin-form'/);
+  assert.match(standardizer, /Item & supplier details/);
+  assert.match(standardizer, /Quantities & order value/);
+  assert.match(standardizer, /Delivery & fulfillment/);
+  assert.match(standardizer, /Cost item details/);
+  assert.match(standardizer, /Budget & cost position/);
+  assert.match(standardizer, /Payment & transaction details/);
+  assert.match(standardizer, /control\.tagName === 'TEXTAREA'/);
+  for (const id of ['proc-desc', 'proc-remarks', 'fin-desc', 'fin-remarks']) {
+    assert.match(html, new RegExp('<textarea id="' + id + '"'));
+  }
+  for (const id of ['proc-po', 'proc-required-qty', 'proc-qty', 'proc-uom', 'proc-delivered-qty', 'proc-unit-cost', 'proc-total-cost', 'proc-eta', 'proc-actual-date', 'proc-status', 'fin-budget', 'fin-committed', 'fin-actual', 'fin-forecast', 'fin-milestone', 'fin-payment-status', 'fin-transaction-date']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+});
