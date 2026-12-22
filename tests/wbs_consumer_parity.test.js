@@ -868,3 +868,16 @@ test('Gantt hierarchy uses restrained indentation for Activity and Task rows', (
   assert.match(gantt, /: 'pl-4 text-slate-700'/);
   assert.doesNotMatch(gantt, /r\.type === 'SUB' \? 'pl-4|: 'pl-12 text-slate-700'/);
 });
+
+test('Gantt WBS identity and progress columns remain frozen during horizontal scrolling', () => {
+  const gantt = extractFunction(html, 'renderInteractiveGantt');
+  assert.match(gantt, /id="gantt-container" class="border border-slate-200 rounded-lg overflow-auto/);
+  assert.match(gantt, /sticky left-0 z-40 w-\[76px\]/);
+  assert.match(gantt, /position:sticky;left:76px/);
+  assert.match(gantt, /position:sticky;left:\$\{76 \+ nameColumnWidth\}px/);
+  assert.match(gantt, /position:sticky;left:\$\{140 \+ nameColumnWidth\}px/);
+  assert.match(gantt, /position:sticky;left:\$\{204 \+ nameColumnWidth\}px;box-shadow/);
+  assert.match(gantt, /sticky top-0 z-30/);
+  assert.match(gantt, /gantt-name-column sticky z-40/);
+  assert.match(gantt, /\$\{rowBg\} text-right font-semibold/);
+});
