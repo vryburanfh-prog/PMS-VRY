@@ -3,7 +3,7 @@
 **Status:** Implemented on the existing development branch; focused regression coverage added. Exact-head push CI passed 4/4 workflows.
 
 - Added a compact **Show hierarchy** selector above the Module / Activity / Task hierarchy table in WBS and Schedule.
-- Level 1 shows Modules only; Level 2 shows Modules, Activities and Tasks assigned directly to Modules; Level 3 expands the complete hierarchy; Custom preserves per-Module and per-Activity expand/collapse arrows.
+- Level 1 shows Modules only; Level 2 shows Modules and their immediate child items (Activities and Tasks assigned directly to Modules); Level 3 expands the complete hierarchy; Custom preserves per-Module and per-Activity expand/collapse arrows.
 - Individual arrow interaction automatically switches the selector to Custom, preserving the user's ability to make mixed per-branch choices.
 - The control only changes row visibility. It does not mutate WBS records, schedule data, progress, calculations, APIs or database schema.
 - The selected level is retained in the current application session and reapplied when the hierarchy is refreshed.
