@@ -1389,8 +1389,9 @@ test('leaf Activity Gantt quick edit does not expose Task-only schedule or criti
   const criticalWrapperEnd = html.indexOf('</div>', criticalWrapper);
   const submitButton = html.indexOf('<button type="submit" id="ge-submit"', criticalWrapperEnd);
   assert.ok(criticalWrapper >= 0 && submitButton > criticalWrapperEnd, 'Submit button must remain outside the hidden Task-only critical field');
-  assert.ok(html.includes('Edit progress'));
+  assert.ok(html.includes('id="btn-gantt-update-progress"'));
   assert.ok(html.includes('Progress from Tasks'));
+  assert.ok(!html.includes('Edit progress'), 'Activity progress must be managed centrally from the Gantt toolbar');
   const leafUpdate = extractFunction(code, 'apiUpdateLeafActivityProgress');
   assert.match(leafUpdate, /withWbsExecutionMutationLock_/);
   assert.match(leafUpdate, /state\.mode !== 'LEAF_ACTIVITY'/);
@@ -1416,8 +1417,9 @@ test('Gantt exposes leaf Activity edit only when the WBS Structure permission al
   const read = extractFunction(code, 'apiGetGanttAndBaselines');
   assert.match(read, /canEditLeafActivity: Boolean\(isPrivilegedProjectRole_\(ctx\.role\)/);
   assert.match(read, /ctx\.permissions\['WBS_Structure'\] && ctx\.permissions\['WBS_Structure'\]\.edit/);
-  assert.match(html, /canEditLeafActivity && r\.type === 'SUB' && r\.canQuickEdit/);
-  assert.match(html, /r\.type === 'SUB' && APP_STATE\.ganttData\.canEditLeafActivity/);
+  assert.match(html, /res\.canEditLeafActivity && res\.canEdit/);
+  assert.match(html, /function getGanttProgressPanelTargets_\(/);
+  assert.doesNotMatch(html, /canEditLeafActivity && r\.type === 'SUB' && r\.canQuickEdit/);
 });
 
 

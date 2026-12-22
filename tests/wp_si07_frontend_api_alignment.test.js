@@ -373,7 +373,7 @@ test('F44: Frontend WBS, Gantt and Project Register share TRUE/YES/1 archive sem
   const helper = extractFunction(html, 'isArchivedFlag_');
   assert.match(helper, /value === true/);
   assert.match(helper, /normalized === 'TRUE' \|\| normalized === 'YES' \|\| normalized === '1'/);
-  assert.equal((html.match(/!isArchivedFlag_\((?:x|task)\.Is_Archived\)/g) || []).length, 3);
+  assert.equal((html.match(/!isArchivedFlag_\((?:x|task)\.Is_Archived\)/g) || []).length, 4);
   assert.match(html, /const archived = isArchivedFlag_\(p\.Is_Archived\)/);
   assert.match(html, /const archived = project && isArchivedFlag_\(project\.Is_Archived\)/);
 });
