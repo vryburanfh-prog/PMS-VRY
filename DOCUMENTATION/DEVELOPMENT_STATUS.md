@@ -5478,3 +5478,33 @@ Regression coverage verifies the Administrator bypass path, the explicit permiss
 
 
 **Verification update:** Source commit `3683ed68a31d7df20bd1016a46b3982f8ee0a344`; regression test commit `a6fa4749aa1848fbd1265f33fff817cdb2a2b5b2`. Exact test-commit workflows passed: Composite Permission **17/17** (run `51018538671`), WP-SI01 Consolidated **332/332** (run `51018538637`), and Progress Log Lifecycle **22/22** (run `51018538571`). A later documentation-head Progress Log Lifecycle run `51018565277` also passed **22/22**. No skipped tests in these runs. A separate API Dispatcher Contract run triggered by the source commit failed four unrelated field-alignment assertions (tests F05, F42, B39 and B41); this is recorded as an unrelated suite failure requiring separate review, not as a pass. PR #109 remains Draft/open/unmerged; no deployment or merge. The fix is not yet present in the live Apps Script deployment.
+
+
+## WP-SI08 — Procurement & Financial Monitoring schema-v8 alignment — 2026-12-23
+
+**Status:** Source implementation and focused automated verification passed. Final operational acceptance remains deferred.
+
+- Approved schema-v8 manifest now defines 20 ordered Procurement_Logistics headers and 16 ordered Financial_Monitoring headers; total application manifest is 30 tabs / 469 ordered headers.
+- Procurement forms/APIs now capture item category, Module, PO/reference, vendor/carrier, required/ordered/delivered/outstanding quantities, unit of measure, unit cost, calculated order value, expected/actual delivery dates and separate manufacturing/delivery/logistics statuses.
+- Procurement validation rejects negative numeric inputs, invalid dates and delivered quantity greater than ordered quantity. Outstanding quantity is derived as Ordered − Delivered; Total Cost is derived as Ordered × Unit Cost.
+- Financial forms/APIs now capture Module, cost category/description, budget, commitment, actual spend, forecast, financial status, payment milestone/status, transaction date and remarks.
+- Approved formulas are enforced: Remaining Budget = Budget − Actual − Committed (only when committed is known); Cost Variance = Budget − Forecast (blank if forecast is unknown). Existing Budget − Actual variance and Burn % remain separate.
+- Legacy `Committed_Cost` is deliberately not aliased to `Committed_Amount`; legacy import values with ambiguous semantics are withheld. Blank commitments remain unknown; explicit zero means no outstanding commitments.
+- Optional Module references are validated server-side as active and Project-scoped. Full schema compatibility is required for both write APIs; legacy partial schemas fail closed.
+- Exact schema-v7 Procurement/Financial imports are mapped additively to v8 by field name. Ambiguous commitment, remaining-budget and cost-variance values are not invented. The user's read-only live audit found both target tabs header-only, so no historical-row migration was required.
+- Blank template generation remains disabled pending the complete 30-tab field/API contract audit. The schema-v6 to v7 UI action is explicitly described as an ancillary Escalations/PMO_Snapshots migration only; it does not apply the schema-v8 Procurement/Financial headers.
+
+**Automated verification (zero failures / zero skipped):**
+
+| Suite | Result | Run |
+|---|---:|---:|
+| WP-SI01 Consolidated Source Regression | 337/337 | 51114552333 |
+| WP-SI02 Source Integrity Regression | 196/196 | 51114552285 |
+| WP-SI03 Progress Measurement Contract | 12/12 | 51114552311 |
+| Database Schema Regression | 51/51 | 51114552334 |
+| Database Import Preflight and Recovery | 25/25 | 51114552323 |
+| API Dispatcher Contract Regression | 209/209 | 51114822105 |
+
+Additional associated Weekly Report Contract, Weekly Report Mutation Recovery, Project Controls Registry Mutation Recovery and Progress Log Lifecycle workflows passed on the tested branch head. The final API Dispatcher assertion-only test correction is commit `5a6fdcc6b3450025344e28ba97a1d338a137d085`; it changes no production source. Latest source/schema head before that test-only correction: `a2b7f83850d030bce8f8bb48c69aa7216a5d3abb`.
+
+PR #109 remains Draft / Open / Unmerged on `pms-modernization/workspace-actions-and-compact-forms`. No deployment, live sheet write, Apps Script execution or production operation was performed. Browser visual/keyboard/mobile acceptance and live Apps Script/Google Sheets verification remain part of the final user-led acceptance stage.
