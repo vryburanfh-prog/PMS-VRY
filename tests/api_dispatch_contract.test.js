@@ -88,13 +88,13 @@ test('newly allowlisted endpoints retain their operation-level authorization che
   }
 });
 
-test('Database Transfer UI discloses the schema-v7 baseline and keeps template creation visibly disabled', () => {
+test('Database Transfer UI discloses the schema-v8 baseline and keeps template creation visibly disabled', () => {
   const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
   assert.ok(schemaVersion);
-  assert.equal(schemaVersion[1], '7');
-  assert.match(html, /Restore covers all 30 schema-v7 application-owned tabs and 462 ordered headers/);
+  assert.equal(schemaVersion[1], '8');
+  assert.match(html, /Restore covers all 30 schema-v8 application-owned tabs and 469 ordered headers/);
   assert.doesNotMatch(html, /29 schema-v2 application-owned tabs \/ 440 ordered fields/);
   assert.match(html, /id="database-template-unavailable"/);
   assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
-  assert.match(html, /Blank templates are paused because the current schema-v7 headers do not yet satisfy the full Procurement and Financial Monitoring write contracts/);
+  assert.match(html, /Blank templates remain paused pending the complete 30-tab field/API contract audit/);
 });
