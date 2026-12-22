@@ -3,7 +3,7 @@
  *
  * Scope: ordered headers for the 25 DB_CONFIG tabs plus five
  * application-owned ancillary tabs with source-code sheet creation/read paths.
- * Workbook-backed headers are transcribed from the supplied sample workbook;
+ * Existing workbook-backed headers are transcribed from the supplied sample workbook; Procurement and Financial Monitoring use the approved schema-v8 contracts;
  * PMO_Snapshots is sourced from its Phase 19 code-defined header array. Schema v8 aligns Procurement and Financial Monitoring with the approved canonical field contracts.
  *
  * IMPORTANT:
