@@ -2326,7 +2326,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-100 text-slate-600 border-b">
-                    <th class="py-2 px-3">WBS No.</th><th class="py-2 px-3">Record ID</th>
+                    <th class="py-2 px-3">WBS No.</th>
                     <th class="py-2 px-3">Name</th>
                     <th class="py-2 px-3">Owner</th>
                     <th class="py-2 px-3">Weight</th>
@@ -2494,7 +2494,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
       const numbering = buildWbsNumberingMaps_(mainWbs, subWbs, activities);
       if (!mainWbs.length && !subWbs.length && !activities.length) {
-        tbody.innerHTML = '<tr><td colspan="10" class="py-4 text-center text-slate-400">No Modules, Activities or Tasks added yet for this project.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No Modules, Activities or Tasks added yet for this project.</td></tr>';
         return;
       }
 
@@ -2515,17 +2515,14 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       let html = '';
       const integrity = APP_STATE.wbsData.progressIntegrity || {};
       if (Number(integrity.orphanTaskCount || 0) > 0) {
-        html += `<tr><td colspan="10"><div class="m-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">Hierarchy integrity warning — ${Number(integrity.orphanTaskCount)} Task(s) need parent reconciliation</div><p class="mt-1 text-[11px]">Tasks must belong to an Activity under their Module. These records are excluded from the valid hierarchy and progress; no automatic reparenting was performed.</p><ul class="mt-2 space-y-1">${(integrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div></td></tr>`;
+        html += `<tr><td colspan="9"><div class="m-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><div class="font-semibold">Hierarchy integrity warning — ${Number(integrity.orphanTaskCount)} Task(s) need parent reconciliation</div><p class="mt-1 text-[11px]">Tasks must belong to an Activity under their Module. These records are excluded from the valid hierarchy and progress; no automatic reparenting was performed.</p><ul class="mt-2 space-y-1">${(integrity.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.Activity_ID)}</span> — ${escapeHtmlSafe_(item.Activity_Name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.Reason || 'Invalid parent chain')}</li>`).join('')}</ul></div></td></tr>`;
       }
       mainWbs.forEach(m => {
         const collapsed = Boolean(APP_STATE.collapsedMainIds[m.Main_WBS_ID]);
         html += `
           <tr class="bg-indigo-50/40 font-semibold text-slate-900">
             <td class="py-2 px-3 font-mono text-indigo-700">${numbering.moduleNumbers.get(String(m.Main_WBS_ID)) || '—'}</td>
-            <td class="py-2 px-3 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(m.Main_WBS_ID)}">
-              <button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Module ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Module" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>
-            </td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
+            <td class="py-2 px-3"><button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Module ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Module" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>${escapeHtmlSafe_(m.Module_Name)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Responsible_Team_Lead || '-')}</td>
             <td class="py-2 px-3">${m.WBS_Weight || 0}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(m.Baseline_Finish_Date || '-')}</td>
@@ -2544,8 +2541,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             html += `
               <tr class="bg-white text-slate-800">
                 <td class="py-1.5 px-3 font-mono text-indigo-700">${numbering.activityNumbers.get(String(s.Sub_WBS_ID)) || '—'}</td>
-                <td class="py-1.5 px-3 pl-8 font-mono text-slate-600" title="Record ID: ${escapeHtmlSafe_(s.Sub_WBS_ID)}"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Activity ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Activity" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button></td>
-                <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
+                <td class="py-1.5 px-3 pl-2 font-medium"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Activity ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Activity" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button>${escapeHtmlSafe_(s.Task_Name)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
                 <td class="py-1.5 px-3">${s.WBS_Weight || 0}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(s.Baseline_Finish_Date || '-')}</td>
@@ -2562,9 +2558,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                 : '';
               html += `
                 <tr class="bg-slate-50/50 text-slate-700">
-                  <td class="py-1.5 px-3 pl-14 font-mono text-indigo-700">${numbering.taskNumbers.get(String(a.Activity_ID)) || '—'}</td>
-                  <td class="py-1.5 px-3 pl-14 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(a.Activity_ID)}">•</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
+                  <td class="py-1.5 px-3 font-mono text-indigo-700">${numbering.taskNumbers.get(String(a.Activity_ID)) || '—'}</td>
+                  <td class="py-1.5 px-3 pl-4">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td>
                   <td class="py-1.5 px-3">${a.Activity_Weight || 0}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td>
@@ -3582,7 +3577,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       const rowsHtml = rows.map(r => {
         const baseSpan = calcSpan(r.bStart, r.bEnd);
         const foreSpan = calcSpan(r.fStart || r.bStart, r.fEnd || r.bEnd);
-        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-4 font-medium text-slate-800' : r.type === 'ORPHAN' ? 'pl-12 text-amber-900' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-700';
+        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-2 font-medium text-slate-800' : r.type === 'ORPHAN' ? 'pl-8 text-amber-900' : r.type === 'SUBSUB' ? 'pl-4 font-medium text-slate-700' : 'pl-4 text-slate-700';
         const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'ORPHAN' ? 'bg-amber-50/70' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
 
         let barColor = r.isOrphan ? 'bg-amber-500' : 'bg-indigo-500';
