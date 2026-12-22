@@ -1,13 +1,13 @@
 ## Strict WBS hierarchy — frontend correction (2026-12-22)
 
-**Current hierarchy:** Project → Module → Activity → Task. This supersedes earlier UI notes that described the Activity selector as optional or allowed direct Module Tasks.
+**Current hierarchy:** Project → Module → Activity → Task. This supersedes earlier UI notes that described the Activity selector as optional or allowed direct Module Tasks. Older optimization notes later in this file that mention direct-Task indexing, display, or export describe the former compatibility model and are historical only; they do not authorize or define the current hierarchy.
 
 - Task creation/editing requires both the owning Module and a Parent Activity. The Activity selector is populated only with Activities under the selected Module; it is unavailable when no eligible Activity exists.
 - WBS tree and Gantt show Tasks only beneath their valid Activity. Orphan Tasks are not rendered as valid Module children; they appear in integrity diagnostics.
 - Project Overview breakdown and hierarchy exports use the same strict parent chain. Invalid Task records are listed separately as hierarchy exceptions.
 - Numbering follows Module 1.0, Activity 1.1, Task 1.1.1; no direct Module Task number is generated.
 - Daily Progress Logs target an Activity leaf or a Task under an Activity. A Module with no Activities remains a progress-bearing leaf and is updated through the existing Project Progress **Update WBS Progress** action.
-- Backend and frontend changes are aligned; all four relevant automated regression workflows passed (624 assertions/tests, zero failures). Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
+- Backend and frontend changes are aligned. The 624 passing assertions are a combined checkpoint across four related runs at component heads, not one exact-head CI run; see `DEVELOPMENT_STATUS.md` for run IDs and commit-head qualifications. The current branch-tip PR CI is separately recorded in `SESSION_HANDOFF.md`. Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
 
 ---
 
