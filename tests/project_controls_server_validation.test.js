@@ -232,3 +232,51 @@ test('Project Controls registry UI refreshes and warns on uncertain and transpor
   assert.match(del, /openControlsRegistryModule\(requestedRegistryKey\);\s*refreshAll\(\);/);
   assert.match(del, /current workspace was not refreshed because it has changed/i);
 });
+
+
+test('WebApp mutation confirmation diagnostics distinguish rejection, uncertain writes and response-contract mismatches', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+  const diagnose = (() => {
+    const sandbox = {};
+    vm.createContext(sandbox);
+    new vm.Script(extractFunction(ui, 'mutationConfirmationFailureMessage_') +
+      '\\n; globalThis.result = mutationConfirmationFailureMessage_;').runInContext(sandbox);
+    return sandbox.result;
+  })();
+
+  const rejected = diagnose({ success: false, outcome: 'rejected', partialFailure: false, error: 'Approval Description is required.' },
+    'record', 'Approval_ID', '', 'P1', 'Approval');
+  assert.match(rejected, /rejected before a confirmed write/i);
+  assert.match(rejected, /Approval Description is required/);
+
+  const uncertain = diagnose({ success: false, partialFailure: true, outcome: 'uncertain',
+    failedStage: 'CREATE_APPROVALS audit written', recordId: 'APR-0008', error: 'Audit write failed.' },
+    'record', 'Approval_ID', '', 'P1', 'Approval');
+  assert.match(uncertain, /uncertain/i);
+  assert.match(uncertain, /APR-0008/);
+  assert.match(uncertain, /Audit write failed/);
+  assert.match(uncertain, /before retrying/i);
+
+  const missingRecord = diagnose({ success: true }, 'record', 'Approval_ID', '', 'P1', 'Approval');
+  assert.match(missingRecord, /omitted the expected "record" record object/i);
+
+  const missingIdentity = diagnose({ success: true, record: { Project_ID: 'P1' } },
+    'record', 'Approval_ID', '', 'P1', 'Approval');
+  assert.match(missingIdentity, /omitted Approval_ID/i);
+
+  const wrongProject = diagnose({ success: true, record: { Approval_ID: 'APR-0008', Project_ID: 'P2' } },
+    'record', 'Approval_ID', '', 'P1', 'Approval');
+  assert.match(wrongProject, /did not match Project P1/i);
+
+  const missingResponse = diagnose(null, 'record', 'Approval_ID', '', 'P1', 'Approval');
+  assert.match(missingResponse, /no structured server response/i);
+});
+
+test('shared mutation confirmation diagnostics are used by the WebApp record-save flows', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+  assert.equal((ui.match(/mutationConfirmationFailureMessage_\\(/g) || []).length - 1, 10);
+  for (const label of ['Module', 'Activity', 'Task', 'Project', 'schema.singular',
+    'Progress Log', 'Weekly Report', 'Procurement Item', 'Financial Item']) {
+    assert.ok(ui.includes(label), 'Expected mutation diagnostic coverage for ' + label);
+  }
+});
