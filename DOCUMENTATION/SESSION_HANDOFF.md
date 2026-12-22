@@ -1,3 +1,18 @@
+# Broader API Dispatcher regression reconciliation — 2026-12-22
+
+**Status:** Completed at source/test level. The four failures from API Dispatcher run 51047774967 were traced and the regression assertions were aligned to the current implementation. No application source changes were required for this reconciliation.
+
+- **F05:** Replaced obsolete literal Project Register warning-string assertions with checks for the current shared `mutationConfirmationFailureMessage_` helper and its Project/WBS/Activity/Progress Log/Weekly Report call sites. The helper distinguishes rejected, uncertain, missing, mismatched identity and wrong-Project confirmations; existing behavior remains under test.
+- **F42:** Corrected the expected shared archive-helper occurrence count from 10 to 9 after inspecting the current `buildDatabaseImportPreflight_` function. The existing assertion that rejects legacy inline archive-string parsing remains.
+- **B39:** Updated the test to reflect the current cascading WBS selector design: initial Activity selector is disabled, and `onActivityMainWbsChange` filters Activities by `Parent_Main_WBS_ID`, then disables the selector when no eligible Activity exists.
+- **B41:** Updated the test to reflect the current Team Workload cascading design: initial Activity placeholder is disabled, and `onWorkloadModuleChange_` filters Activity options by the selected Module's `parentId`.
+- **Regression change was test-only** in `tests/wp_si07_frontend_api_alignment.test.js`; no application source, API, permission, schema, database, workflow, or data behavior was changed.
+- Exact tested commit: `64dcd7d3d5f617dbe70a2bf4bb94921ff992fa7b`. API Dispatcher **209/209 passed** (run `51049622345`). All six associated push/PR workflows passed: API Dispatcher, Progress Log Lifecycle (push + PR), Project Controls Registry Mutation Recovery, Weekly Report Contract, and Weekly Report Mutation Recovery. Run IDs: `51049622345`, `51049622464`, `51049632977`, `51049632989`, `51049633003`, `51049633182`.
+- Earlier Project Overview-focused evidence remains separate: WBS Consumer Parity **166/166** (run `51047775059`) and WP-SI01 Consolidated **334/334** (run `51047775080`). These were not rerun by the test-only API Dispatcher correction.
+- Browser/keyboard/mobile acceptance, Apps Script runtime, live Google Sheets integration, identity/role behavior and production operations remain untested and deferred to the user's final acceptance. PR #109 remains Draft/Open/Unmerged; no merge or deployment.
+
+---
+
 # Project Overview refresh and chart-state hardening — 2026-12-22
 
 **Status:** Implemented at source level. Focused Project Overview and consolidated regression suites passed. One unrelated API Dispatcher suite remains red due to four unrelated source/test expectation mismatches outside this change. Browser, Apps Script runtime and live Sheets acceptance remain deferred.
