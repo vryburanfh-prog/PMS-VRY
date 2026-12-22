@@ -3660,7 +3660,7 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
 
 
 // Update progress for a childless Module. A Module with active Activities or
-// validated direct Tasks remains a derived parent and cannot be edited here.
+// active child Activities remain a derived parent and cannot be edited here.
 function apiUpdateChildlessModuleProgress(projectId, mainWbsId, updates) {
   return withWbsExecutionMutationLock_(function () {
     const pid = String(projectId || '').trim();
@@ -10843,20 +10843,15 @@ function buildDatabaseImportPreflight_(source, target) {
         var childActivities = activities.filter(function(row) {
           return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '').trim() === mid && !isTruthySheetFlag_(row.Is_Archived);
         });
-        var directTasks = tasks.filter(function(row) {
-          return String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === mid &&
-            !String(row.Sub_WBS_ID || '').trim() && !isTruthySheetFlag_(row.Is_Archived);
-        });
-        var peers = childActivities.map(function(row) { return { row: row, field: 'WBS_Weight' }; })
-          .concat(directTasks.map(function(row) { return { row: row, field: 'Activity_Weight' }; }));
+        var peers = childActivities.map(function(row) { return { row: row, field: 'WBS_Weight' }; });
         validateGroup(peers.map(function(item) {
           return { Weight: item.row[item.field], _importRow: item.row._importRow };
         }), 'Weight', 'Module ' + mid + ' child WBS/Tasks', manualBasis);
         childActivities.forEach(function(activity) {
           var sid = String(activity.Sub_WBS_ID || '').trim();
           var childTasks = tasks.filter(function(row) {
-            return String(row.Project_ID || '').trim() === pid && String(row.Sub_WBS_ID || '').trim() === sid &&
-              !isTruthySheetFlag_(row.Is_Archived);
+            return String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === mid &&
+              String(row.Sub_WBS_ID || '').trim() === sid && !isTruthySheetFlag_(row.Is_Archived);
           });
           validateGroup(childTasks, 'Activity_Weight', 'Activity ' + sid + ' Tasks', manualBasis);
         });
