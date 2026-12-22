@@ -235,6 +235,7 @@ test('Project Overview background refresh coalesces requests and ignores stale o
   const load = extractFunction(html, 'loadProjectOverview_');
   assert.match(load, /inFlightProjectId === requestedProjectId/);
   assert.match(load, /requestState\.sequence === requestSequence/);
+  assert.match(load, /APP_STATE\.selectedProjectTab === 'Project Overview'/);
   assert.match(load, /APP_STATE\.projectOverviewFingerprint === fingerprint/);
   assert.match(load, /if \(!silent\) body\.innerHTML/);
   assert.match(load, /background refresh failure must not replace a usable dashboard/);
