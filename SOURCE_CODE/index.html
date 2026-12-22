@@ -5149,13 +5149,23 @@ function getProjectProgressTargets_() {
       button.disabled=true; button.textContent='Saving...';
       const payload={Actual_Progress:document.getElementById('p8-progress-actual').value,Remarks:document.getElementById('p8-progress-remarks').value.trim()};
       const planned=document.getElementById('p8-progress-planned').value; if(planned!=='')payload.Planned_Progress=planned;
+      const isCurrentProject=()=>String(APP_STATE.selectedProjectId||'').trim()===pid;
       const finish=()=>{button.disabled=false;button.textContent='Save Progress';};
-      const failure=err=>{finish();alert('Progress update could not be confirmed. Inspect the record and Audit_Logs before retrying. '+String(err&&err.message||err||''));};
+      const failure=err=>{
+        finish(); const changed=!isCurrentProject();
+        alert('Progress update request failed for Project '+pid+'. The outcome may be unknown; inspect the record and Audit_Logs before retrying. '+(changed?'The Project selection changed, so the current view was not refreshed. ':'')+String(err&&err.message||err||''));
+        if(!changed)openProgressAndWeeklyReportsModule('logs');
+      };
       const success=res=>{
         finish(); const record=type==='MODULE'?res&&res.module:res&&res.activity;
         const recordId=record&&(type==='MODULE'?record.Main_WBS_ID:type==='ACTIVITY'?record.Sub_WBS_ID:record.Activity_ID);
         const rollup=res&&(res.rollupSummary||res.rollSummary);
-        if(!res||res.success!==true||String(recordId||'')!==id||String(record.Project_ID||'')!==pid||!rollup){alert((res&&res.error)||'The server did not confirm the expected record, Project and roll-up. Refresh before retrying.');openProgressAndWeeklyReportsModule('logs');return;}
+        const confirmed=!!res&&res.success===true&&!!record&&String(recordId||'')===id&&String(record.Project_ID||'')===pid&&!!rollup;
+        if(!isCurrentProject()){
+          alert(confirmed?'The progress update was confirmed in Project '+pid+', but the Project selection changed before the response returned. The current view was not refreshed. Reopen the original Project to verify.':'The progress update for Project '+pid+' could not be confirmed after the Project selection changed. Inspect the original record and Audit_Logs before retrying.');
+          return;
+        }
+        if(!confirmed){alert((res&&res.error)||'The server did not confirm the expected record, Project and roll-up. Refresh and inspect the record before retrying.');openProgressAndWeeklyReportsModule('logs');return;}
         openProgressAndWeeklyReportsModule('logs');refreshAll();
       };
       const request=PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
