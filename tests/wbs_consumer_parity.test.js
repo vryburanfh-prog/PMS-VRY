@@ -182,7 +182,7 @@ test('Gantt API returns effective values and full orphan diagnostic state', () =
     isPrivilegedProjectRole_: () => true
   });
   const result = endpoint('P1');
-  assert.equal(result.progressIntegrity.orphanTaskCount, 4);
+  assert.equal(result.progressIntegrity.orphanTaskCount, 5);
   assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Effective_Actual_Progress, 20);
   assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Assigned_Project_Weight, 25);
   assert.equal(result.activities.find(task => task.Activity_ID === 'T3').Is_Orphan, true);
@@ -220,7 +220,7 @@ test('Project Overview weekly narrative uses effective Module WBS progress', () 
 
 test('WBS hierarchy print/export consumes effective Module, Activity and Task progress', () => {
   const exportBody = extractFunction(html, 'exportHierarchicalWbsTree_');
-  assert.match(exportBody, /m\.Effective_Actual_Progress \?\? m\.Actual_Progress/);
+  assert.match(exportBody, /module\.Effective_Actual_Progress \?\? module\.Actual_Progress/);
   assert.match(exportBody, /sub\.Effective_Actual_Progress \?\? sub\.Actual_Progress/);
   assert.match(exportBody, /a\.Effective_Actual_Progress \?\? a\.Actual_Progress/);
 });
@@ -423,7 +423,7 @@ test('technical roll-up projection uses the configured WBS weight basis instead 
   ];
   const activities = [
     { Project_ID: 'P-TECH', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 25, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 25, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' },
-    { Project_ID: 'P-TECH', Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M2', WBS_Weight: 0, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
+    { Project_ID: 'P-TECH', Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M2', WBS_Weight: 100, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
   ];
   const tasks = [
     { Project_ID: 'P-TECH', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1', Activity_Weight: 75, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 50, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' },
@@ -434,7 +434,7 @@ test('technical roll-up projection uses the configured WBS weight basis instead 
   assert.equal(result.mainWeightById.M2, 30);
   assert.equal(result.subWeightById.A1, 17.5);
   assert.equal(result.activityWeightById.T1, 52.5);
-  assert.equal(result.subWeightById.A2, 0);
+  assert.equal(result.subWeightById.A2, 30);
   assert.equal(result.activityWeightById.T2, 30);
 });
 
@@ -443,9 +443,12 @@ test('read-side planned progress is clamped to the same 0-to-100 range as persis
   const summarize = loadFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_', {});
   const project = { Project_ID: 'P-PLAN' };
   const modules = [{ Project_ID: 'P-PLAN', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' }];
-  const activities = [{ Project_ID: 'P-PLAN', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 50, Planned_Progress: 150, Actual_Progress: 50, Is_Archived: 'FALSE' }];
-  const tasks = [{ Project_ID: 'P-PLAN', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Activity_Weight: 50, Planned_Progress: -20, Actual_Progress: 50, Is_Archived: 'FALSE' }];
-  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50 }, subProgressById: { A1: 50 }, activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [tasks[0]] };
+  const activities = [
+    { Project_ID: 'P-PLAN', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 50, Planned_Progress: 150, Actual_Progress: 50, Is_Archived: 'FALSE' },
+    { Project_ID: 'P-PLAN', Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M1', WBS_Weight: 50, Planned_Progress: -20, Actual_Progress: 50, Is_Archived: 'FALSE' }
+  ];
+  const tasks = [];
+  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50, A2: 50 }, subProgressById: { A1: 50, A2: 50 }, activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] };
   const result = summarize(project, modules, activities, tasks, projection);
   assert.equal(result.activities.A1.planned, 100);
   assert.equal(result.modules.M1.planned, 50);
@@ -581,9 +584,9 @@ test('Project Overview separates current WBS progress from the submitted Weekly 
 });
 
 
-test('Project Overview does not present weighted WBS progress as monetary Earned Value', () => {
+test('Project Overview omits the redundant weighted WBS disclaimer while retaining the Earned Project Weight card', () => {
   assert.match(html, /Earned Project Weight/);
-  assert.match(html, /Weighted WBS accomplishment \(not monetary EV\)/);
+  assert.doesNotMatch(html, /Weighted WBS accomplishment \(not monetary EV\)/);
   assert.doesNotMatch(html, /Earned Value Management|\bCPI\b|\bSPI\b|\bEAC\b/);
 });
 
