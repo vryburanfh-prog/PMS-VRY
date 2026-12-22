@@ -11331,14 +11331,14 @@ function persistDatabaseRestoreJournal_(operationId, eventName, details) {
   var detail = details || {};
   journal.updatedAt = new Date().toISOString();
   journal.state = eventName;
-  journal.events.push({
-    at: journal.updatedAt, event: eventName,
-    stage: String(detail.stage || ''), tab: String(detail.tab || ''),
-    tableIndex: Number(detail.tableIndex || 0), tableCount: Number(detail.tableCount || 0),
-    completedTabCount: Number(detail.completedTabCount || 0),
-    backupId: String(detail.backupId || ''), error: String(detail.error || '').slice(0, 500)
-  });
-  // Keep the independent journal compact and bounded below Script Properties' per-value limit.
+  journal.lastStage = String(detail.stage || '');
+  journal.lastTab = String(detail.tab || '');
+  journal.backupId = String(detail.backupId || journal.backupId || '');
+  journal.tableCount = Number(detail.tableCount || journal.tableCount || 0);
+  journal.completedTabCount = Number(detail.completedTabCount || journal.completedTabCount || 0);
+  journal.error = String(detail.error || '').slice(0, 300);
+  // Compact tuple entries keep a full 30-table lifecycle within the property-value quota.
+  journal.events.push([eventName, journal.lastTab, Number(detail.tableIndex || 0), journal.updatedAt]);
   if (journal.events.length > 70) journal.events = journal.events.slice(-70);
   var serialized = JSON.stringify(journal);
   if (serialized.length > 8500) throw new Error('Independent restore journal exceeded its safe storage limit.');
