@@ -1,3 +1,16 @@
+# Gantt Chart name-first labels and adjustable WBS column — 2026-12-22
+
+**Status:** Implemented at source level on the existing development branch; focused regression coverage added. Exact-head CI verification pending.
+
+- WBS / Task rows now show the item name as the primary visible label. The record ID remains available in the label tooltip and remains unchanged in the underlying record, API, and audit data.
+- Removed repeated per-row guidance (“Progress from Tasks” / “Update progress in Project Progress”) and the duplicated progress-management wording from Task bar tooltips. The Gantt remains schedule monitoring/editing; Project Progress remains the WBS progress-editing location. The separate quantity-based calculation note and integrity/dependency warnings remain.
+- Added a draggable vertical divider to resize the WBS / Task name column from 220px to 560px. The width is retained in application state during the current session and reapplied when the Gantt is re-rendered. Keyboard users can focus the separator and use Left/Right arrows, Shift+Left/Right, Home and End.
+- The Weighted Progress and Baseline Comparison cards already present on the branch were preserved. Existing schedule quick-edit, weighting, baseline selection/capture, permissions, calculations, data, and schema contracts were not changed.
+- Source commit: `afebe5ff3d73c4faff113962a5dc7c464c2a080f`; focused regression commit: `67dfbe0f8517b252a53619b38d3ce35107fd0f1f`.
+- No new branch, schema change, merge, deployment, paid service, Apps Script runtime execution, or live Google Sheets operation. PR #109 remains Draft/Open/Unmerged; browser, keyboard and mobile visual acceptance remain pending.
+
+---
+
 # WBS hierarchy display-level control — 2026-12-22
 
 **Status:** Implemented on the existing development branch; focused regression coverage added. Exact-head push CI passed 4/4 workflows.
