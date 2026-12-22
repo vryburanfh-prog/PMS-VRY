@@ -1278,12 +1278,15 @@ function getActivityExecutionState_(projectId, subWbsId) {
   const pid = String(projectId || '').trim();
   const sid = String(subWbsId || '').trim();
   if (!pid || !sid) return null;
-  const activity = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid);
-  if (!activity || String(activity.Project_ID || '').trim() !== pid || isTruthySheetFlag_(activity.Is_Archived)) return null;
-  const activeTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).filter(function (task) {
-    return String(task.Project_ID || '').trim() === pid &&
-      String(task.Sub_WBS_ID || '').trim() === sid &&
-      !isTruthySheetFlag_(task.Is_Archived);
+  const rawModules = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [];
+  const rawActivities = getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [];
+  const rawTasks = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [];
+  const validation = validateTaskParentChain_(pid, rawModules, rawActivities, rawTasks);
+  const activity = validation.activeSubById && validation.activeSubById[sid];
+  if (!activity) return null;
+  const activeTasks = validation.tasksBySubId && validation.tasksBySubId[sid] || [];
+  const orphanTasks = (validation.orphanTasks || []).filter(function (task) {
+    return String(task.Sub_WBS_ID || '').trim() === sid;
   });
   const snapshot = {
     Sub_WBS_ID: sid,
@@ -1297,9 +1300,11 @@ function getActivityExecutionState_(projectId, subWbsId) {
   return {
     projectId: pid,
     subWbsId: sid,
-    mode: activeTasks.length ? 'TASK_BEARING' : 'LEAF_ACTIVITY',
+    mode: orphanTasks.length ? 'INVALID_PARENT_CHAIN' : activeTasks.length ? 'TASK_BEARING' : 'LEAF_ACTIVITY',
     activeTaskCount: activeTasks.length,
     activeTaskIds: activeTasks.map(function (task) { return String(task.Activity_ID || '').trim(); }),
+    orphanTaskCount: orphanTasks.length,
+    orphanTaskIds: orphanTasks.map(function (task) { return String(task.Activity_ID || '').trim(); }),
     activitySnapshot: snapshot
   };
 }
@@ -1784,7 +1789,7 @@ function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
     const state = getActivityExecutionState_(pid, sid);
     if (!state) throw new Error('Activity not found, archived, or outside the active Project.');
     if (state.mode !== 'LEAF_ACTIVITY') {
-      throw new Error('This Activity has active Tasks. Its progress and status are calculated from Tasks and cannot be edited directly.');
+      throw new Error(state.mode === 'INVALID_PARENT_CHAIN' ? 'This Activity has Task records with invalid parent references. Reconcile those Tasks before updating Activity progress.' : 'This Activity has active Tasks. Its progress and status are calculated from Tasks and cannot be edited directly.');
     }
 
     const activity = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid);
@@ -4482,7 +4487,7 @@ function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
   if (!isUpdate && !payload.Activity_ID && payload.Sub_WBS_ID) {
     const submissionMode = getActivityExecutionState_(pid, payload.Sub_WBS_ID);
     if (!submissionMode || submissionMode.mode !== 'LEAF_ACTIVITY') {
-      throw new Error('Activity-only Progress Logs are allowed only while the Activity has no active Tasks. Select a Task instead.');
+      throw new Error(submissionMode && submissionMode.mode === 'INVALID_PARENT_CHAIN' ? 'This Activity has Tasks with invalid parent references. Reconcile them before submitting an Activity-level Progress Log.' : 'Activity-only Progress Logs are allowed only while the Activity has no active Tasks. Select a Task instead.');
     }
   }
   if (payload.Activity_ID) {
