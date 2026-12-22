@@ -64,7 +64,7 @@ test('Start Fresh UI explains optional tabs, token revocation and no-retry recov
 test('Import preflight validates exact Progress target modes and Task parent chain', () => {
   const body = extractFunction(code, 'buildDatabaseImportPreflight_');
   assert.match(body, /INVALID_PROGRESS_TARGET_MODE/);
-  assert.match(body, /Direct Module Task must not reference an Activity/);
+  assert.match(body, /Every Task progress log must identify its parent Activity/);
   assert.match(body, /Task must belong to the selected Activity/);
   assert.match(body, /MISSING_PROGRESS_MODULE/);
 });
