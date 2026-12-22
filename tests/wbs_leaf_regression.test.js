@@ -2200,3 +2200,36 @@ test('WBS Module, Activity and Task forms use consistent labels, sections and mo
   assert.match(html, /\.wbs-progress-panel > label select/);
   assert.match(html, /\.wbs-progress-panel > label textarea/);
 });
+
+
+test('operational project forms use consistent sections, labels and responsive modal sizing', () => {
+  const standardizer = extractFunction(html, 'standardizeOperationalProjectForm_');
+  const modal = extractFunction(html, 'enableProjectFormModal_');
+  assert.match(modal, /standardizeOperationalProjectForm_\(formId\)/);
+  for (const id of ['controls-registry-form', 'p8-log-form', 'p8-wk-form', 'wl-form']) {
+    assert.match(standardizer, new RegExp("'" + id + "'"));
+  }
+  for (const section of [
+    'Log details', 'Work scope', 'Progress measurement', 'Submission details', 'Evidence & notes',
+    'Reporting details', 'Progress snapshot', 'Weekly performance', 'Risks, actions & management support',
+    'Team member', 'Project assignment', 'Assignment period', 'Responsibilities & notes',
+    'Record details', 'Dates & schedule', 'Assessment & status', 'Ownership', 'Supporting information'
+  ]) assert.ok(standardizer.includes(section), 'Missing operational form section: ' + section);
+  assert.match(standardizer, /form\.classList\.add\('wbs-standard-form'/);
+  assert.match(standardizer, /node\.classList\.add\('wbs-field', 'min-w-0'\)/);
+  assert.match(standardizer, /node\.classList\.add\('sm:col-span-2'\)/);
+  assert.match(standardizer, /node\.querySelectorAll\('input, select, textarea'\)/);
+  assert.match(standardizer, /node\.classList\.add\('wbs-form-actions'\)/);
+  for (const key of ['Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Approvals']) {
+    assert.ok(html.includes("'" + key + "': {"), 'Missing registry form schema: ' + key);
+  }
+  assert.match(html, /p8-log-form' onsubmit="submitDailyLogForm\(event\)/);
+  assert.match(html, /p8-wk-form' onsubmit="submitWeeklyReportForm\(event\)/);
+  assert.match(html, /wl-form' onsubmit="submitWorkloadForm\(event\)/);
+  assert.match(html, /\(REGISTRY_SCHEMAS\[APP_STATE\.registryState\.key\]\?\.singular \|\| 'Record'\) \+ ' Details'/);
+  const sizes = extractFunction(html, 'enableProjectFormModal_');
+  assert.match(sizes, /'controls-registry-form': 'standard'/);
+  assert.match(sizes, /'p8-log-form': 'standard'/);
+  assert.match(sizes, /'p8-wk-form': 'wide'/);
+  assert.match(sizes, /'wl-form': 'wide'/);
+});
