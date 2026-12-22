@@ -1772,9 +1772,87 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       'Risks', 'Issues', 'Repository', 'Weekly Reports', 'Team Workload',
       'Approvals', 'Procurement and Logistics', 'Procurement & Logistics', 'Financial Monitoring'
     ]);
+    function standardizeOperationalProjectForm_(formId) {
+      const form = document.getElementById(formId);
+      if (!form || form.dataset.operationalStandardized === 'true') return;
+      const supported = ['controls-registry-form', 'p8-log-form', 'p8-wk-form', 'wl-form'];
+      if (!supported.includes(formId)) return;
+
+      const registryKey = formId === 'controls-registry-form'
+        ? String(APP_STATE.registryState && APP_STATE.registryState.key || '')
+        : '';
+      const sectionFor = fieldId => {
+        if (formId === 'p8-log-form') {
+          if (fieldId === 'p8-log-date') return 'Log details';
+          if (/p8-log-(main|sub|act)$/.test(fieldId)) return 'Work scope';
+          if (/p8-log-(qty|pct)$/.test(fieldId)) return 'Progress measurement';
+          if (fieldId === 'p8-log-by') return 'Submission details';
+          if (/p8-log-(notes|evidence|correction-of)$/.test(fieldId)) return 'Evidence & notes';
+        }
+        if (formId === 'p8-wk-form') {
+          if (/p8-wk-(corrects|week|period|main|lead)$/.test(fieldId)) return 'Reporting details';
+          if (/p8-wk-(snapshot-source|planned|actual)$/.test(fieldId)) return 'Progress snapshot';
+          if (/p8-wk-(acc|ongoing|pending)$/.test(fieldId)) return 'Weekly performance';
+          if (/p8-wk-(issues|mit|next|support|remarks)$/.test(fieldId)) return 'Risks, actions & management support';
+        }
+        if (formId === 'wl-form') {
+          if (/wl-(emp-id|emp-name|pos|dept)$/.test(fieldId)) return 'Team member';
+          if (/wl-(main-wbs|sub-wbs|alloc|status)$/.test(fieldId)) return 'Project assignment';
+          if (/wl-(start|end)$/.test(fieldId)) return 'Assignment period';
+          if (/wl-(main-scope|sub-scope|remarks)$/.test(fieldId)) return 'Responsibilities & notes';
+        }
+        if (formId === 'controls-registry-form') {
+          const name = fieldId.replace(/^reg-f-/, '').toLowerCase();
+          if (/related_|_name$|_title$|description|subject|summary/.test(name)) return 'Record details';
+          if (/start_date|end_date|due_date|_date$|deadline|submission/.test(name)) return 'Dates & schedule';
+          if (/status|priority|probability|impact|rating|severity|classification|approval|category|_type$/.test(name)) return 'Assessment & status';
+          if (/responsible|owner|person|requestor|requesting|custodian|assigned/.test(name)) return 'Ownership';
+          return 'Supporting information';
+        }
+        return '';
+      };
+
+      form.dataset.operationalStandardized = 'true';
+      form.classList.remove('sm:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'gap-2.5', 'gap-3');
+      form.classList.add('wbs-standard-form', 'grid', 'grid-cols-1', 'sm:grid-cols-2', 'gap-x-4', 'gap-y-3', 'text-xs');
+
+      let lastSection = '';
+      Array.from(form.children).forEach(node => {
+        if (!/^(DIV)$/.test(node.tagName)) return;
+        const control = node.querySelector('input:not([type="hidden"]), select, textarea');
+        if (!control) {
+          if (node.querySelector('button[type="submit"]')) node.classList.add('wbs-form-actions');
+          else if (node.textContent.trim()) node.classList.add('sm:col-span-2');
+          return;
+        }
+        const section = sectionFor(control.id);
+        if (section && section !== lastSection) {
+          const heading = document.createElement('div');
+          heading.className = 'wbs-section-heading';
+          heading.textContent = section;
+          form.insertBefore(heading, node);
+          lastSection = section;
+        }
+        node.classList.add('wbs-field', 'min-w-0');
+        if (node.classList.contains('sm:col-span-2') || node.classList.contains('lg:col-span-3') || node.classList.contains('lg:col-span-4')) {
+          node.classList.add('sm:col-span-2');
+        }
+        node.classList.remove('lg:col-span-3', 'lg:col-span-4');
+        const label = node.querySelector('label');
+        if (label) {
+          label.classList.remove('text-[10px]', 'text-[11px]');
+          label.classList.add('block', 'text-[11px]', 'font-semibold', 'text-slate-600', 'mb-1');
+        }
+        node.querySelectorAll('input, select, textarea').forEach(field => {
+          field.classList.add('w-full', 'min-w-0');
+        });
+      });
+    }
+
     function enableProjectFormModal_(formId, buttonLabel, modalTitle) {
       const form = document.getElementById(formId);
       if (!form) return;
+      standardizeOperationalProjectForm_(formId);
       const modalId = 'project-form-modal-' + formId;
       const oldModal = document.getElementById(modalId);
       if (oldModal) oldModal.remove();
@@ -4545,7 +4623,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       `;
 
       renderRegistrySummaryAndMatrix();
-      enableProjectFormModal_('controls-registry-form', '+ Add New ' + (REGISTRY_SCHEMAS[APP_STATE.registryState.key]?.singular || 'Record'), 'Add or Edit Record');
+      enableProjectFormModal_('controls-registry-form', '+ Add New ' + (REGISTRY_SCHEMAS[APP_STATE.registryState.key]?.singular || 'Record'), (REGISTRY_SCHEMAS[APP_STATE.registryState.key]?.singular || 'Record') + ' Details');
     }
 
     function renderRegistrySummaryAndMatrix() {
