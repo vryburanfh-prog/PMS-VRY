@@ -1,3 +1,16 @@
+# Gantt Chart frozen identity and progress columns — 2026-12-22
+
+**Status:** Implemented at source level; exact-head regression verification pending.
+
+- Froze the Gantt Chart's WBS No., WBS / Task, Assigned, Earned and Progress columns during horizontal scrolling. The timeline remains the horizontally scrollable region.
+- Sticky offsets are calculated from the existing adjustable WBS / Task column width, so the frozen metric columns remain aligned when the user resizes that column.
+- The frozen cells use opaque row/header backgrounds and layered stacking order; a subtle shadow after Progress separates the fixed project information from the moving timeline.
+- Existing vertical scroll container, sticky header, row colors, column sizing control, Gantt bars, schedule editing, calculations and data remain unchanged.
+- Added a focused source regression for the sticky columns and dynamic offsets.
+- No backend, API, permissions, database, schema, Google Sheets, runtime or production changes. Browser/keyboard/mobile visual acceptance remains pending. No merge or deployment.
+
+---
+
 # WBS and Gantt hierarchy visual simplification — 2026-12-22
 
 **Status:** Implemented at source level; focused regression CI pending.
