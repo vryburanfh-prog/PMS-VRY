@@ -118,7 +118,7 @@ test('F22: backup/template creation validates file references and preserves audi
   assert.match(backup, /lock\.releaseLock\(\)/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.success!==true/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.id/);
-  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.manifest\.verified===true/);
+  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.manifest\.verified!==true/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.manifest\.tabCount/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /Do not recreate the backup until checked/);
   assert.match(extractFunction(html, 'createDatabaseTemplateCopy_'), /r\.schemaVersion/);
