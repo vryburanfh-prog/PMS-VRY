@@ -1228,3 +1228,12 @@ The shared record-save confirmation path now reports actionable outcomes instead
 Coverage includes Module, Activity, Task, Project, all Project Controls registries (including Approvals), Progress Logs, Weekly Reports, Procurement and Financial Monitoring. Registry uncertain-save alerts now include the generated record ID and server error detail where available. Users are still instructed to inspect the original register and Audit_Logs before retrying an uncertain write.
 
 This is a client-side response-diagnostics improvement only. Server validation, mutation locking, audit journals, permissions, API response contracts, data, schema and refresh/workspace safeguards remain unchanged. Regression tests cover rejection, uncertainty, missing response/record/identity and wrong-Project responses. Exact test commit `f2318e8304fa6d53b76e47932a8eedf2aa20bf06`: Project Controls Registry Mutation Recovery **11/11**; associated WP-SI02, Progress Log Lifecycle, Weekly Report Contract and Weekly Report Mutation Recovery workflows passed. Browser and live Apps Script/Google Sheets acceptance remain pending. No merge or deployment.
+
+
+## Project Overview Open Approvals Administrator visibility correction — 2026-12-22
+
+The Open Approvals KPI previously relied only on `ctx.permissions.Approvals.view`. The central authorization contract explicitly bypasses module-level permission rows for trusted Administrators, but this KPI's separate summary gate did not apply that bypass. This mismatch could return `approvals: null` and display “Approval view unavailable” to an Administrator even though the Administrator could access the Approvals module.
+
+The overview summary now includes approvals when `ctx.isAdmin === true`; all other roles still require the explicit `Approvals.view === true` permission. Approval aggregation remains scoped to the selected Project, and the existing final-status classification is unchanged. No permission grants, approval records, workflow/status rules, database schema, or data were modified.
+
+Regression coverage verifies the Administrator bypass path, the explicit permission path for other roles, and inclusion of the summary in the Overview response. Source-level correction only; Apps Script deployment/runtime and live Google Sheets verification remain pending. No merge or deployment.
