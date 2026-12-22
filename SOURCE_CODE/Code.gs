@@ -10425,7 +10425,7 @@ function buildDatabaseImportPreflight_(source, target) {
     sensitiveTables: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'Project_Assignments', 'System_Settings', 'Audit_Logs', 'PMO_Digest_Dispatches'],
     tables: [], issues: [], warnings: [], issueCount: 0, warningCount: 0
   };
-  var plan = [], recordsByTab = {}, weeklySourceVersion = null, sourceHasV6Ancillary = false;
+  var plan = [], recordsByTab = {}, weeklySourceVersion = null, sourceHasV6Ancillary = false, sourceHasV7Phase10 = false;
   var maxExamples = 100;
   function addIssue(code, tab, row, field, message, value) {
     report.issueCount++;
@@ -10552,7 +10552,7 @@ function buildDatabaseImportPreflight_(source, target) {
     } else {
       var mappedV7 = mapSchemaV7ProcurementFinancialRowsToV8_(tabName, srcHeaders, rawRows, expected);
       if (mappedV7 && mappedV7.valid) {
-        sourceVersion = 7; rows = mappedV7.rows; effectiveHeaders = expected.slice(); effectiveCols = expected.length;
+        sourceVersion = 7; sourceHasV7Phase10 = true; rows = mappedV7.rows; effectiveHeaders = expected.slice(); effectiveCols = expected.length;
         addWarning('SCHEMA_V7_FINANCIAL_PROCUREMENT_MAPPED_TO_V8', tabName,
           'Exact schema-v7 legacy headers were mapped by field name. Ambiguous committed, remaining-budget and cost-variance values were withheld rather than assigned new semantics.',
           mappedV7.addedFields.length + mappedV7.withheldFields.length);
@@ -10624,7 +10624,7 @@ function buildDatabaseImportPreflight_(source, target) {
     mixedSourceVersions = mappedV2ProgressCount > 0 && mappedV2ProgressCount < versionedProgressTabs.length;
     report.sourceSchemaVersion = 2;
   } else if (weeklySourceVersion === 8) {
-    report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : 8;
+    report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : (sourceHasV7Phase10 ? 7 : 8);
   } else if (weeklySourceVersion === 7) {
     report.sourceSchemaVersion = 7;
   } else {
@@ -10846,7 +10846,8 @@ function buildDatabaseImportPreflight_(source, target) {
       
       Team_Workload: ['Assignment_Start_Date','Assignment_End_Date'],
       Approvals: ['Submission_Date','Required_Approval_Date','Actual_Approval_Date'],
-      Procurement_Logistics: ['Expected_Delivery_Date','Actual_Delivery_Date']
+      Procurement_Logistics: ['Expected_Delivery_Date','Actual_Delivery_Date'],
+      Financial_Monitoring: ['Transaction_Date']
     };
     var numericFieldsByTab = {
       Projects: ['Contract_Value','Approved_Budget','Overall_Planned_Progress','Overall_Actual_Progress'],
@@ -10859,8 +10860,8 @@ function buildDatabaseImportPreflight_(source, target) {
       Deliverables: ['Revision_Number'],
       Risks: ['Probability','Impact_Level'],
       Team_Workload: ['Workload_Allocation_Pct'],
-      Procurement_Logistics: ['Required_Quantity','Ordered_Quantity','Delivered_Quantity','Outstanding_Quantity'],
-      Financial_Monitoring: ['Approved_Budget','Actual_Expenditure','Committed_Cost','Remaining_Budget','Forecast_Cost','Cost_Variance'],
+      Procurement_Logistics: ['Required_Quantity','Ordered_Quantity','Delivered_Quantity','Outstanding_Quantity','Unit_Cost','Total_Cost'],
+      Financial_Monitoring: ['Budget_Amount','Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance'],
       PMO_Snapshots: ['Total_Budget','Total_Committed','Total_Actual','Budget_Variance','Open_Escalations','Overdue_Items','High_Alerts']
     };
     // Validate schema-v3 progress policy fields after any approved v2->v3 mapping.
