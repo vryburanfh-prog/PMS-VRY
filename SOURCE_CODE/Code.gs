@@ -11207,6 +11207,31 @@ function apiPreviewDatabaseRestoreFromGoogleSheet(sourceSpreadsheetId) {
   return buildDatabaseImportPreflight_(source, target).report;
 }
 
+function persistDatabaseRestoreJournal_(operationId, eventName, details) {
+  var key = 'PMS_DATABASE_RESTORE_JOURNAL_' + String(operationId || '').replace(/[^A-Za-z0-9_-]/g, '_');
+  var properties = PropertiesService.getScriptProperties();
+  var current = properties.getProperty(key);
+  var journal = current ? JSON.parse(current) : {
+    operationId: String(operationId || ''), createdAt: new Date().toISOString(), events: []
+  };
+  var detail = details || {};
+  journal.updatedAt = new Date().toISOString();
+  journal.state = eventName;
+  journal.events.push({
+    at: journal.updatedAt, event: eventName,
+    stage: String(detail.stage || ''), tab: String(detail.tab || ''),
+    tableIndex: Number(detail.tableIndex || 0), tableCount: Number(detail.tableCount || 0),
+    completedTabCount: Number(detail.completedTabCount || 0),
+    backupId: String(detail.backupId || ''), error: String(detail.error || '').slice(0, 500)
+  });
+  // Keep the independent journal compact and bounded below Script Properties' per-value limit.
+  if (journal.events.length > 70) journal.events = journal.events.slice(-70);
+  var serialized = JSON.stringify(journal);
+  if (serialized.length > 8500) throw new Error('Independent restore journal exceeded its safe storage limit.');
+  properties.setProperty(key, serialized);
+  return { key: key, eventCount: journal.events.length, state: journal.state };
+}
+
 function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx = assertDatabaseTransferAdmin_();
   var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
@@ -11218,6 +11243,7 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   lock.waitLock(30000);
   var backup = null, operationId = 'RST-' + Utilities.getUuid();
   var completedTabs = [], attemptedTab = '', persistenceStage = 'PREFLIGHT', mutationStarted = false;
+  var schemaMutationStarted = false, dataMutationStarted = false, backupManifest = null, restoreJournal = null;
   try {
     var preflight = buildDatabaseImportPreflight_(source, target);
     if (!preflight.report.canImport) return {
@@ -11236,7 +11262,11 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         typeof backup.getUrl !== 'function' || !backup.getUrl()) {
       throw new Error('The full-spreadsheet backup could not be verified through Drive. No destination table mutation began.');
     }
+    backupManifest = verifyDatabaseBackupCopy_(target, backupCopyId);
     persistenceStage = 'RESTORE_JOURNAL_START';
+    restoreJournal = persistDatabaseRestoreJournal_(operationId, 'STARTED', {
+      stage: persistenceStage, backupId: backupCopyId, tableCount: preflight.plan.length
+    });
     writeAuditLog_(ctx, 'DATABASE_RESTORE_STARTED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(),
       requiredTabs: preflight.report.requiredTabCount, importedTabs: preflight.report.importedTabCount,
@@ -11247,32 +11277,44 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     preflight.plan.forEach(function(item, index) {
       attemptedTab = item.tab;
       persistenceStage = 'TABLE_JOURNAL_START';
+      restoreJournal = persistDatabaseRestoreJournal_(operationId, 'TABLE_STARTED', {
+        stage: persistenceStage, tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length,
+        completedTabCount: completedTabs.length, backupId: backup.getId()
+      });
       writeAuditLog_(ctx, 'DATABASE_RESTORE_TABLE_STARTED', 'Database', operationId, null, {
         tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, sourceRows: item.rows.length
       }, 'About to replace destination data rows for this table');
       persistenceStage = 'DESTINATION_SCHEMA_MIGRATION';
       if (!item.dst) {
+        mutationStarted = true; schemaMutationStarted = true;
         item.dst = target.insertSheet(item.tab);
         var newHeaders = getPMSDatabaseSchema_().tabs.find(function(tab) { return tab.name === item.tab; }).headers;
+        mutationStarted = true; schemaMutationStarted = true;
         item.dst.getRange(1, 1, 1, newHeaders.length).setValues([newHeaders]);
       } else if (item.destinationLegacy) {
+        mutationStarted = true; schemaMutationStarted = true;
         item.dst.insertColumnAfter(item.cols - 1);
         var migratedHeader = getPMSDatabaseSchema_().tabs.find(function(tab) { return tab.name === item.tab; }).headers[item.cols - 1];
+        mutationStarted = true; schemaMutationStarted = true;
         item.dst.getRange(1, item.cols).setValue(migratedHeader);
       }
       persistenceStage = 'DESTINATION_CLEAR';
       var dstLast = item.dst.getLastRow();
-      if (dstLast > 1) { mutationStarted = true; item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent(); }
+      if (dstLast > 1) { mutationStarted = true; dataMutationStarted = true; item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent(); }
       persistenceStage = 'DESTINATION_WRITE';
       if (item.rows.length) {
-        mutationStarted = true;
+        mutationStarted = true; dataMutationStarted = true;
         var requiredLastRow = item.rows.length + 1;
-        if (requiredLastRow > item.dst.getMaxRows()) item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLastRow - item.dst.getMaxRows());
+        if (requiredLastRow > item.dst.getMaxRows()) { schemaMutationStarted = true; item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLastRow - item.dst.getMaxRows()); }
         item.dst.getRange(2, 1, item.rows.length, item.cols).setValues(item.rows);
       }
       completedTabs.push({ tab: item.tab, rows: item.rows.length });
       if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
       persistenceStage = 'TABLE_JOURNAL_COMPLETE';
+      restoreJournal = persistDatabaseRestoreJournal_(operationId, 'TABLE_COMPLETED', {
+        stage: persistenceStage, tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length,
+        completedTabCount: completedTabs.length, backupId: backup.getId()
+      });
       writeAuditLog_(ctx, 'DATABASE_RESTORE_TABLE_COMPLETED', 'Database', operationId, null, {
         tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, rows: item.rows.length
       }, 'Destination table replacement completed');
@@ -11281,21 +11323,35 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     writeAuditLog_(ctx, 'DATABASE_RESTORE_COMPLETED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(), completedTabs: completedTabs
     }, 'All schema-defined application-owned restore tables completed');
+    restoreJournal = persistDatabaseRestoreJournal_(operationId, 'COMPLETED', {
+      stage: persistenceStage, tableCount: preflight.plan.length, completedTabCount: completedTabs.length, backupId: backup.getId()
+    });
     return { success: true, operationId: operationId, restoredTabCount: completedTabs.length,
       schemaTabCount: preflight.report.schemaTabCount, headerCount: preflight.report.expectedHeaderCount,
-      updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(),
+      updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(), backupManifest: backupManifest,
+      restoreJournal: restoreJournal,
       preservedWorkbookOnlyTabs: preflight.report.excludedWorkbookOnlyTabs };
   } catch (error) {
     var partial = {
       operationId: operationId, sourceId: sourceId[0], destinationId: target.getId(),
       backupId: backup && backup.getId ? backup.getId() : '', backupUrl: backup && backup.getUrl ? backup.getUrl() : '',
       completedTabs: completedTabs, attemptedTab: attemptedTab, persistenceStage: persistenceStage,
-      mutationStarted: mutationStarted, uncertain: mutationStarted,
+      mutationStarted: mutationStarted, schemaMutationStarted: schemaMutationStarted,
+      dataMutationStarted: dataMutationStarted, uncertain: mutationStarted,
       error: String(error && error.message || error || 'Unknown import failure'),
       recoveryInstruction: mutationStarted
         ? 'DO NOT RETRY. Destination may be partially restored. Verify completed/attempted tabs and use the identified full backup through an authorized recovery procedure.'
         : 'No destination table mutation began. The backup, if created, is retained for inspection.'
     };
+    try {
+      restoreJournal = persistDatabaseRestoreJournal_(operationId, 'FAILED', {
+        stage: persistenceStage, tab: attemptedTab, completedTabCount: completedTabs.length,
+        backupId: partial.backupId, error: partial.error
+      });
+    } catch (restoreJournalError) {
+      partial.restoreJournalWritten = false;
+      partial.restoreJournalError = String(restoreJournalError && restoreJournalError.message || restoreJournalError);
+    }
     try {
       writeAuditLog_(ctx, 'DATABASE_RESTORE_PARTIAL_FAILURE', 'Database', operationId, null, partial,
         'Restore stopped after a failure. Review journal and backup before any retry or recovery.');
@@ -11305,8 +11361,11 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     }
     return { success: false, uncertain: mutationStarted, operationId: operationId, backupId: partial.backupId,
       backupUrl: partial.backupUrl, completedTabs: completedTabs, attemptedTab: attemptedTab,
-      persistenceStage: persistenceStage, message: partial.recoveryInstruction + ' Details: ' + partial.error,
-      journalWritten: partial.partialFailureAuditWritten !== false };
+      persistenceStage: persistenceStage, schemaMutationStarted: schemaMutationStarted,
+      dataMutationStarted: dataMutationStarted, message: partial.recoveryInstruction + ' Details: ' + partial.error,
+      journalWritten: partial.partialFailureAuditWritten !== false,
+      independentJournalWritten: partial.restoreJournalWritten !== false,
+      independentJournalError: partial.restoreJournalError || '' };
   } finally {
     lock.releaseLock();
   }
