@@ -445,7 +445,7 @@ test('read-side planned progress is clamped to the same 0-to-100 range as persis
   const modules = [{ Project_ID: 'P-PLAN', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' }];
   const activities = [{ Project_ID: 'P-PLAN', Sub_WBS_ID: 'A1', Parent_Main_WBS_ID: 'M1', WBS_Weight: 50, Planned_Progress: 150, Actual_Progress: 50, Is_Archived: 'FALSE' }];
   const tasks = [{ Project_ID: 'P-PLAN', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Activity_Weight: 50, Planned_Progress: -20, Actual_Progress: 50, Is_Archived: 'FALSE' }];
-  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50 }, subProgressById: { A1: 50 }, activityWeightById: { T1: 50 }, activityProgressById: { T1: 50 }, tasksBySubId: {}, directTasksByMainId: { M1: [tasks[0]] }, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [] };
+  const projection = { mainWeightById: { M1: 100 }, subWeightById: { A1: 50 }, subProgressById: { A1: 50 }, activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT', orphanTasks: [tasks[0]] };
   const result = summarize(project, modules, activities, tasks, projection);
   assert.equal(result.activities.A1.planned, 100);
   assert.equal(result.modules.M1.planned, 50);
