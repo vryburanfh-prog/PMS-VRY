@@ -1271,3 +1271,12 @@ Regression coverage verifies the Administrator bypass path, the explicit permiss
 
 
 **Verification update:** Source commit `3683ed68a31d7df20bd1016a46b3982f8ee0a344`; regression test commit `a6fa4749aa1848fbd1265f33fff817cdb2a2b5b2`. Exact test-commit workflows passed: Composite Permission **17/17** (run `51018538671`), WP-SI01 Consolidated **332/332** (run `51018538637`), and Progress Log Lifecycle **22/22** (run `51018538571`). A later documentation-head Progress Log Lifecycle run `51018565277` also passed **22/22**. No skipped tests in these runs. A separate API Dispatcher Contract run triggered by the source commit failed four unrelated field-alignment assertions (tests F05, F42, B39 and B41); this is recorded as an unrelated suite failure requiring separate review, not as a pass. PR #109 remains Draft/open/unmerged; no deployment or merge. The fix is not yet present in the live Apps Script deployment.
+
+
+## Procurement & Financial Monitoring form/schema alignment — 2026-12-23
+
+WP-SI08 aligns the Procurement and Financial Monitoring UI with the approved schema-v8 contracts. Procurement forms now expose all 20 fields, including distinct required/ordered/delivered quantities, unit of measure, costs, delivery dates and three separate statuses. Total Order Cost is read-only and calculated from Ordered Quantity × Unit Cost. Financial forms expose the complete 16-field contract, including Forecast Cost, Payment Milestone, Payment Status and Transaction Date. The Committed Amount field now explains that it excludes Actual Spend; blank means unknown and zero means no outstanding commitments. The table distinguishes Forecast Variance (Budget − Forecast) from the existing Budget − Actual variance.
+
+The Database Backup / Full Restore panel now describes the schema-v8 30-tab / 469-header baseline. Blank template creation remains disabled pending the complete 30-tab field/API audit. The existing schema-v6 to v7 action is explicitly scoped to ancillary Escalations/PMO_Snapshots migration and does not claim to apply schema-v8 Procurement/Financial headers.
+
+Source and automated regression verification passed: WP-SI01 337/337, WP-SI02 196/196, WP-SI03 12/12, Database Schema 51/51, Database Import Preflight 25/25 and API Dispatcher 209/209. Browser visual, keyboard and mobile acceptance, Apps Script runtime and live Google Sheets integration remain deferred to final user-led acceptance. PR #109 remains Draft/open/unmerged; no merge or deployment.
