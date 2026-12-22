@@ -1365,7 +1365,8 @@ test('Progress Log review refreshes source records after uncertain approval/appl
 
 test('Gantt is progress-monitoring only and Task quick edit is schedule-only', () => {
   assert.match(html, /canQuickEdit: false/);
-  assert.match(html, /Update progress in Project Progress/);
+  assert.match(html, /function getProjectProgressTargets_\(/);
+  assert.doesNotMatch(extractFunction(html, 'renderInteractiveGantt'), /Update progress in Project Progress|Progress from Tasks/);
   assert.doesNotMatch(html, /openGanttLeafActivityQuickEdit/);
   assert.doesNotMatch(html, /id="btn-gantt-update-progress"/);
   assert.doesNotMatch(html, /id="gantt-progress-panel"/);
