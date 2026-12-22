@@ -2665,7 +2665,7 @@ function apiSaveActivityLocked_(payload) {
       const signature = function (rows) {
         return (rows || []).map(function (d) {
           return [d.Dependency_ID, d.Predecessor_ID, d.Successor_ID, d.Dependency_Type, d.Lag_Or_Lead_Days].map(function (v) { return String(v || '').trim(); }).join('|');
-        }).sort().join('\n');
+        }).sort().join('\\n');
       };
       if (signature(dependencyRows) !== signature(currentActivityDependencies)) {
         throw new Error('Dependency relation changed during Task save preflight. The Task row may have been saved, but no dependency relation was changed; inspect the journal and reconcile before retrying.');
