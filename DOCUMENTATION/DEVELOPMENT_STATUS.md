@@ -17,9 +17,21 @@ This supersedes earlier WBS-LEAF-02 / SI-D11 documentation that allowed direct M
 
 ---
 
-# Project Overview — remove redundant earned-weight note (2026-12-22)\n\n**Status:** Implemented; focused regression added. Exact-head CI verification pending.\n\n- Removed only the visible explanatory note “Weighted WBS accomplishment (not monetary EV)” from the Earned Project Weight KPI card.\n- Kept the Earned Project Weight label, displayed value, calculation, data source, and all monetary Earned Value / EVM reporting behavior unchanged.\n- No API, permission, database, or schema changes.\n\n---\n\n# Hierarchical WBS numbering — 2026-12-22
+# Project Overview — remove redundant earned-weight note (2026-12-22)
 
-**Status:** Implemented at source level on the existing modernization branch; focused regression coverage added. Exact-head CI passed 4/4 workflows.\n\n- Exact source/test head: `444e3629839f6771ee3ecd740f9ce714dd769d0f`. WBS Leaf Regression **119/119**, WBS Consumer Parity **155/155**, WP-SI01 Consolidated Source Regression **322/322**, and Progress Log Lifecycle Governance **22/22**; **618/618** total assertions, zero failures or skips. The first run exposed a test-harness extraction mistake in the new ordering assertion; the assertion was corrected and all four workflows passed on the corrected exact head.
+**Status:** Implemented; focused regression added. Exact-head CI verification pending.
+
+- Removed only the visible explanatory note “Weighted WBS accomplishment (not monetary EV)” from the Earned Project Weight KPI card.
+- Kept the Earned Project Weight label, displayed value, calculation, data source, and all monetary Earned Value / EVM reporting behavior unchanged.
+- No API, permission, database, or schema changes.
+
+---
+
+# Hierarchical WBS numbering — 2026-12-22
+
+**Status:** Implemented at source level on the existing modernization branch; focused regression coverage added. Exact-head CI passed 4/4 workflows.
+
+- Exact source/test head: `444e3629839f6771ee3ecd740f9ce714dd769d0f`. WBS Leaf Regression **119/119**, WBS Consumer Parity **155/155**, WP-SI01 Consolidated Source Regression **322/322**, and Progress Log Lifecycle Governance **22/22**; **618/618** total assertions, zero failures or skips. The first run exposed a test-harness extraction mistake in the new ordering assertion; the assertion was corrected and all four workflows passed on the corrected exact head.
 
 - Gantt rows now follow the strict hierarchy: Modules, their Activities, and each Activity's Tasks. Invalid Task parent chains appear only as diagnostic rows.
 
