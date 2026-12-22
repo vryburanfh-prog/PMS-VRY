@@ -1,6 +1,6 @@
 # WP-SI09 — Database Transfer Integrity & Export Hardening
 
-**Status:** Source implementation and exact-head regression verification completed; live acceptance deferred.  
+**Status:** Source implementation and final regression verification completed; live acceptance deferred.  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Workstream:** Structural Integrity & Project Controls Standardization  
 **Implementation mode:** Strict hardening only — no feature additions, no schema/header changes.
@@ -59,6 +59,9 @@ Harden the existing Database Backup, Full Restore and scoped CSV Export workflow
 - Restore semantic validation: 3ae39263a1ff207120dd54533222279a6555e2b4
 - CSV implementation: cfaca69a7f2fe826222f8fda3477a268bfa80089
 - Backup/restore UI disclosure: c84fd0fe6f4a3447141729d8660555c6f7833160, f94d854e6e48496874d3aec1cdbdcb4f6e888b7e
+- Final backup endpoint implementation: 335a980a0315617bcdc558a52792689d7331cf0f
+- Additional restore semantic and backup/journal tests: 519787834e22cb4e6f95065c08779ccad419321e, e24669c76541a2929c697a39712ebecb2d0d8446
+- Backup API contract test alignment: fd1286b449d25ea0d3231276c85ee14b2756087d
 - CSV tests: af5b158477e5d9973d5f6449bd7231b0f560333a, f3ef7160dbf027ff62842db4cedb399b5ac8e957
 - Restore preflight tests: 1f3cfae8d6a0f6fec026735126557455a6eb56f9
 - Backup/restore hardening tests: f545ebacaa8823e42511cd69772980da96085e0f
@@ -82,4 +85,4 @@ Harden the existing Database Backup, Full Restore and scoped CSV Export workflow
 
 ## 6. Exit audit
 
-**Current disposition:** Source-level WP-SI09 exit criteria are met. All 15 triggered workflows passed on exact head 4b4330e87ecc57078fa2c04b47880f2e5bb50dfc; key suites: Database Import 27/27, WP-SI02 197/197 and WP-SI01 340/340. See DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. No live operation has been performed. PR #109 remains Draft/Open/Unmerged; no deployment or merge is authorized by this work package.
+**Current disposition:** Source-level WP-SI09 exit criteria are met. All 15 triggered workflows passed across final source commit 335a980a0315617bcdc558a52792689d7331cf0f and backup-contract test follow-up fd1286b449d25ea0d3231276c85ee14b2756087d; key suites: Database Import 31/31, WP-SI02 197/197 and WP-SI01 344/344. See DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. No live operation has been performed. PR #109 remains Draft/Open/Unmerged; no deployment or merge is authorized by this work package.
