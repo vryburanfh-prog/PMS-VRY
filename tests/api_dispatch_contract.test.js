@@ -58,13 +58,17 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
     AUTH_CALL_TOKEN_: '',
     AUTH_CONTEXT_CACHE_: null,
     getCurrentUserContext_: () => ({ authenticated: true }),
-    apiUpdateLeafActivityProgress: (...args) => ({ called: 'apiUpdateLeafActivityProgress', args })
+    apiUpdateLeafActivityProgress: (...args) => ({ called: 'apiUpdateLeafActivityProgress', args }),
+    apiUpdateChildlessModuleProgress: (...args) => ({ called: 'apiUpdateChildlessModuleProgress', args })
   };
   vm.createContext(sandbox);
   new vm.Script(allowlistDeclaration + '\n' + dispatcher + '\nthis.dispatch = apiDispatch;').runInContext(sandbox);
   const result = sandbox.dispatch('apiUpdateLeafActivityProgress', ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }], 'session-token');
   assert.equal(result.called, 'apiUpdateLeafActivityProgress');
   assert.deepEqual(Array.from(result.args), ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }]);
+  const moduleResult = sandbox.dispatch('apiUpdateChildlessModuleProgress', ['PRJ-1', 'MOD-1', { Actual_Progress: 45 }], 'session-token');
+  assert.equal(moduleResult.called, 'apiUpdateChildlessModuleProgress');
+  assert.deepEqual(Array.from(moduleResult.args), ['PRJ-1', 'MOD-1', { Actual_Progress: 45 }]);
   assert.throws(() => sandbox.dispatch('apiMethodNotInAllowlist', [], 'session-token'), /API method is not available/);
 });
 
@@ -73,6 +77,7 @@ test('newly allowlisted endpoints retain their operation-level authorization che
     ['apiGetPmoDigestDispatchLedger', /assertAdministrator_\(\)/],
     ['apiReconcilePmoDigestDispatch', /assertAdministrator_\(\)/],
     ['apiUpdateLeafActivityProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
+    ['apiUpdateChildlessModuleProgress', /assertPrivilegedWbsRole_\\(pid,\\s*'edit'\\)/],
     ['apiVoidWeeklyReportLocked_', /assertPermission_\('Weekly_Reports',\s*'delete',\s*pid\)/],
     ['apiExportPhase10ReconciliationReport', /assertPermission_\('Procurement_Logistics',\s*'view',\s*pid\)[\s\S]*assertPermission_\('Financial_Monitoring',\s*'view',\s*pid\)/],
     ['apiPreviewDatabaseRestoreFromGoogleSheet', /assertDatabaseTransferAdmin_\(\)/],

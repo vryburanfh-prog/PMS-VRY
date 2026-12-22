@@ -283,6 +283,7 @@ The matrix covers 71 distinct private frontend API methods and 75 direct fronten
 | WBS, scheduling and progress | `apiCreateProjectBaseline` | `apiCreateProjectBaseline(projectId, baselineName, remarks)` | 1 | `Code.gs` |
 | WBS, scheduling and progress | `apiRecalculateWeightedProgress` | `apiRecalculateWeightedProgress(projectId, newProgressMethod)` | 1 | `Code.gs` |
 | WBS, scheduling and progress | `apiUpdateLeafActivityProgress` | `apiUpdateLeafActivityProgress(projectId, subWbsId, updates)` | 1 | `Code.gs` |
+| WBS, scheduling and progress | `apiUpdateChildlessModuleProgress` | `apiUpdateChildlessModuleProgress(projectId, mainWbsId, updates)` | 1 | `Code.gs` |
 | WBS, scheduling and progress | `apiQuickUpdateGanttActivity` | `apiQuickUpdateGanttActivity(activityId, updates)` | 1 | `Code.gs` |
 | Project controls and reports | `apiGetProjectControlRegistry` | `apiGetProjectControlRegistry(projectId, registryKey)` | 1 | `Code.gs` |
 | Project controls and reports | `apiSaveProjectControlRecord` | `apiSaveProjectControlRecord(projectId, registryKey, payload)` | 1 | `Code.gs` |
