@@ -1411,7 +1411,7 @@ test('Project Progress WBS updates verify target identity and preserve a switche
     withFailureHandler() { return this; },
     apiUpdateChildlessModuleProgress(...args) { moduleArgs = args; }
   };
-  const handler = loadFunction(html, 'submitProjectProgressUpdate_', {
+  const handler = sourceFunction(html, 'submitProjectProgressUpdate_', {
     APP_STATE: state,
     document: { getElementById: id => elements[id] },
     PMS_SERVER_RUN: rpc,
