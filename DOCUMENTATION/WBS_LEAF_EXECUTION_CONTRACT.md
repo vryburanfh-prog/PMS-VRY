@@ -1,7 +1,7 @@
 # WBS Leaf Execution — Strict Hierarchy Contract
 
 **Work package:** WBS-LEAF-02 — Define Execution-Mode Contract  
-**Status:** **Superseding hierarchy correction approved; implementation in progress**  
+**Status:** **Strict hierarchy implemented; automated regression verification passed; final user acceptance pending**  
 **Original baseline:** 2026-12-18  
 **Revision:** 2026-12-22  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
