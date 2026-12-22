@@ -4,7 +4,7 @@
  * Scope: ordered headers for the 25 DB_CONFIG tabs plus five
  * application-owned ancillary tabs with source-code sheet creation/read paths.
  * Workbook-backed headers are transcribed from the supplied sample workbook;
- * PMO_Snapshots is sourced from its Phase 19 code-defined header array. Schema v7 adds exact snapshot Request_Key persistence and normalized portfolio escalation links.
+ * PMO_Snapshots is sourced from its Phase 19 code-defined header array. Schema v8 aligns Procurement and Financial Monitoring with the approved canonical field contracts.
  *
  * IMPORTANT:
  * - This is a structural/header baseline, not yet a complete field-semantic
@@ -19,8 +19,8 @@
  *   application reader/writer/creation path; they remain excluded.
  */
 
-const PMS_DATABASE_SCHEMA_VERSION_ = 7;
-const PMS_DATABASE_SCHEMA_SOURCE_ = 'Sample workbook plus application-owned source headers';
+const PMS_DATABASE_SCHEMA_VERSION_ = 8;
+const PMS_DATABASE_SCHEMA_SOURCE_ = 'Approved canonical Procurement and Financial Monitoring headers plus application-owned source headers';
 const PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ = ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations', 'PMO_Digest_Dispatches'];
 // Keep PMO Tools template creation blocked until all API/UI field contracts reconcile.
 var PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false;
@@ -52,8 +52,8 @@ const PMS_DATABASE_SCHEMA_HEADERS_ = {
     "Weekly_Reports": ["Report_ID","Project_ID","Reporting_Week","Reporting_Period","Main_WBS_ID","Ongoing_Activities","Accomplishments","Pending_Activities","Issues_Encountered","Mitigation_Measures","Next_Steps","Responsible_Team_Lead","Overall_Planned_Progress","Overall_Actual_Progress","Management_Support_Required","Remarks","Project_Status","Key_Accomplishments","Activities_Completed","Planned_Activities","Major_Concerns","Risks_and_Issues","Management_Attention_Required","Submitted_By","Submission_Date","Report_Status","Voided_At","Voided_By","Void_Reason","Corrects_Report_ID","Snapshot_Source","Snapshot_As_Of"],
     "Team_Workload": ["Assignment_ID","Employee_ID","Employee_Name","Position","Department_Or_Team","Main_Scope_Of_Responsibility","Supporting_Scope","Assigned_Project_ID","Main_WBS_ID","Sub_WBS_ID","Assignment_Start_Date","Assignment_End_Date","Workload_Allocation_Pct","Assignment_Status","Project_Manager_Remarks"],
     "Approvals": ["Approval_ID","Project_ID","Approval_Category","Approval_Description","Related_Main_WBS_ID","Related_Sub_WBS_ID","Requesting_Person","Approving_Person_Or_Authority","Submission_Date","Required_Approval_Date","Actual_Approval_Date","Approval_Status","Priority","Pending_Requirements","Remarks"],
-    "Procurement_Logistics": ["Procurement_ID","Project_ID","Related_Main_WBS_ID","Related_Sub_WBS_ID","Item_Description","Item_Category","Supplier_Or_Vendor","Purchase_Order_Number","Required_Quantity","Ordered_Quantity","Delivered_Quantity","Outstanding_Quantity","Manufacturing_Status","Expected_Delivery_Date","Actual_Delivery_Date","Logistics_Status","Remarks"],
-    "Financial_Monitoring": ["Financial_Record_ID","Project_ID","Budget_Category","Approved_Budget","Actual_Expenditure","Committed_Cost","Remaining_Budget","Forecast_Cost","Cost_Variance","Payment_Milestone","Payment_Status","Remarks"],
+    "Procurement_Logistics": ["Procurement_ID","Project_ID","Main_WBS_ID","PO_Or_Reference","Item_Description","Item_Category","Vendor_Or_Carrier","Required_Quantity","Ordered_Quantity","Unit_Of_Measure","Delivered_Quantity","Outstanding_Quantity","Unit_Cost","Total_Cost","Expected_Delivery_Date","Actual_Delivery_Date","Manufacturing_Status","Delivery_Status","Logistics_Status","Remarks"],
+    "Financial_Monitoring": ["Financial_ID","Project_ID","Main_WBS_ID","Cost_Category","Line_Item_Description","Budget_Amount","Committed_Amount","Actual_Spend","Forecast_Cost","Remaining_Budget","Cost_Variance","Financial_Status","Payment_Milestone","Payment_Status","Transaction_Date","Remarks"],
     "PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes","Request_Key"],
     "PMO_Digest_Dispatches": ["Request_Key","Dispatch_ID","Dispatch_Type","Project_ID","Status","Recipients_Count","Recipients_Fingerprint","Subject","Actor_Identity","Trigger_UID","Scheduled_Occurrence","Created_At","Updated_At","Send_Started_At","Sent_At","Error_Code","Reconciled_By","Reconciled_At","Reconciliation_Notes"]
 };
