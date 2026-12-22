@@ -3,7 +3,7 @@
 - Added a **Show hierarchy** selector with Level 1 (Modules), Level 2 (Modules + Activities and direct Module Tasks), Level 3 (all Tasks), and Custom.
 - Individual Module and Activity chevrons remain available; using one switches the selector to Custom so mixed branch expansion is preserved.
 - Display-only behavior: no record, schedule, progress, API, or schema changes. Selection persists within the current application session and is reapplied on WBS refresh.
-- Source-level implementation and focused regression added; exact-head CI and final browser/keyboard/mobile acceptance pending.
+- Source-level implementation and focused regression added; exact-head push CI passed 4/4 workflows. Final browser/keyboard/mobile acceptance remains pending.
 
 ---
 
