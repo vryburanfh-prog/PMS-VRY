@@ -1220,3 +1220,11 @@ Added a compact **Open Approvals** KPI to Project Overview, matching the existin
 The KPI grid now supports eight cards at the wide desktop breakpoint. Gantt frozen cells from WBS No. through Progress now use fully opaque row backgrounds, preserving Module, orphan, Activity and Task distinctions while preventing timeline bars from showing through during horizontal scrolling.
 
 No approval workflow, status taxonomy, calculations, schema, or database records were changed. Exact tested test commit 8cc8fc172e0014b7a943a0a746dde67f00c827d4 passed all three associated push workflows: WBS Consumer Parity 162/162, WP-SI01 Consolidated 329/329 and Progress Log Lifecycle 22/22, with zero failures or skips. Browser visual/keyboard/mobile acceptance, Apps Script runtime and live Google Sheets validation remain deferred.
+
+## WebApp-wide save confirmation diagnostics — 2026-12-22
+
+The shared record-save confirmation path now reports actionable outcomes instead of collapsing every mismatch into the same generic warning. The diagnostic distinguishes a clear server rejection and its error detail, an uncertain/possibly persisted write with failed stage and generated record ID where available, and a nominal success response whose record, identity or Project scope does not match the expected contract.
+
+Coverage includes Module, Activity, Task, Project, all Project Controls registries (including Approvals), Progress Logs, Weekly Reports, Procurement and Financial Monitoring. Registry uncertain-save alerts now include the generated record ID and server error detail where available. Users are still instructed to inspect the original register and Audit_Logs before retrying an uncertain write.
+
+This is a client-side response-diagnostics improvement only. Server validation, mutation locking, audit journals, permissions, API response contracts, data, schema and refresh/workspace safeguards remain unchanged. Regression tests cover rejection, uncertainty, missing response/record/identity and wrong-Project responses. Exact test commit `f2318e8304fa6d53b76e47932a8eedf2aa20bf06`: Project Controls Registry Mutation Recovery **11/11**; associated WP-SI02, Progress Log Lifecycle, Weekly Report Contract and Weekly Report Mutation Recovery workflows passed. Browser and live Apps Script/Google Sheets acceptance remain pending. No merge or deployment.
