@@ -6471,7 +6471,7 @@ function apiSaveProcurementItem(projectId, payload) {
       PO_Or_Reference:String(payload.PO_Or_Reference||'').trim(),Item_Description:description,
       Item_Category:String(payload.Item_Category||'').trim(),Vendor_Or_Carrier:String(payload.Vendor_Or_Carrier||'').trim(),
       Required_Quantity:required,Ordered_Quantity:ordered,Unit_Of_Measure:String(payload.Unit_Of_Measure||'').trim(),
-      Delivered_Quantity:delivered,Outstanding_Quantity:Number((ordered-delivered).toFixed(4)),
+      Delivered_Quantity:delivered,Outstanding_Quantity:Number((ordered-delivered).toFixed(6)),
       Unit_Cost:unitCost,Total_Cost:Number((ordered*unitCost).toFixed(2)),
       Expected_Delivery_Date:date(payload.Expected_Delivery_Date,'Expected Delivery Date'),
       Actual_Delivery_Date:date(payload.Actual_Delivery_Date,'Actual Delivery Date'),
@@ -6898,7 +6898,7 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
     : 'Restricted (Financial_Monitoring.view required)'));
   lines.push('Portfolio Committed: ' + (!hasFinancialAccess
     ? 'Restricted (Financial_Monitoring.view required)'
-    : (hasCommittedAccess ? totCommitted.toFixed(2) : 'Unavailable (Committed_Amount / Committed_Cost not present or conflicting)')));
+    : (hasCommittedAccess ? totCommitted.toFixed(2) : 'Unavailable (Committed_Amount not present or conflicting)')));
   lines.push('Over-Allocated Team Members (>100%): ' + overallocatedPeople.length);
   lines.push('');
 
