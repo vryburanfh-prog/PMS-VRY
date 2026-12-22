@@ -5801,7 +5801,6 @@ function getPhase10StorageContract_(kind) {
       Financial_ID: ['Financial_Record_ID'],
       Cost_Category: ['Budget_Category'],
       Budget_Amount: ['Approved_Budget'],
-      Committed_Amount: ['Committed_Cost'],
       Actual_Spend: ['Actual_Expenditure']
     } : {
       Main_WBS_ID: ['Related_Main_WBS_ID'],
@@ -6029,7 +6028,7 @@ function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
 function summarizePhase10CommittedAmounts_(records, physicalHeaders) {
   const headers = Array.isArray(physicalHeaders) ? physicalHeaders : [];
   const rows = Array.isArray(records) ? records : [];
-  const fieldAvailable = headers.indexOf('Committed_Amount') >= 0 || headers.indexOf('Committed_Cost') >= 0;
+  const fieldAvailable = headers.indexOf('Committed_Amount') >= 0;
   if (!fieldAvailable) return { available: false, total: null, reason: 'FIELD_NOT_PRESENT' };
 
   const hasAliasConflict = rows.some(record =>
