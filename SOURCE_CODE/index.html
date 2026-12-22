@@ -5072,7 +5072,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           return;
         }
         if (res && res.partialFailure === true && res.outcome === 'uncertain') {
-          alert('The registry save outcome is uncertain (' + (res.failedStage || 'unknown stage') + '). Inspect ' + requestedRegistryKey + ' and Audit_Logs before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'record', schema.idCol, editingId, requestedProjectId, schema.singular) +
+            ' Registry: ' + requestedRegistryKey + '.');
           openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
         }
         if (!confirmed) {
