@@ -561,7 +561,7 @@ test('Project-scoped Financial API shares committed availability rules with Exec
   assert.equal(missing.summary.committedAvailable, false);
   assert.equal(missing.financialItems[0].Committed_Amount, null);
 
-  const available = loadFinancialApi(['Financial_Record_ID', 'Project_ID', 'Committed_Cost'], 0);
+  const available = loadFinancialApi(['Financial_ID', 'Project_ID', 'Committed_Amount'], 0);
   assert.equal(available.summary.totalCommitted, 0);
   assert.equal(available.summary.committedAvailable, true);
   assert.equal(available.financialItems[0].Committed_Amount, 0);
