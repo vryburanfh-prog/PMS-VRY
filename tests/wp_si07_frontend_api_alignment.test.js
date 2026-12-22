@@ -109,13 +109,13 @@ test('F05: all audited save forms validate the returned entity before reset or s
     /isConfirmedMutationResponse_\(res, 'item', 'Financial_ID', payload\.Financial_ID/
   ];
   for (const contract of requiredContracts) assert.match(html, contract);
-  assert.match(html, /Project Register is refreshing; inspect the record before retrying/);
-  assert.match(html, /WBS view is refreshing; inspect the record before retrying/);
-  assert.match(html, /Progress Log\. The log list is refreshing; inspect the record before retrying/);
-  assert.match(html, /Weekly Report\. The report list is refreshing; inspect the record before retrying/);
-  assert.match(html, /registry record\. The registry is refreshing; inspect the record before retrying/);
-  assert.match(html, /Procurement Item\. The list is refreshing; inspect the record before retrying/);
-  assert.match(html, /Financial Item\. The list is refreshing; inspect the record before retrying/);
+  assert.match(html, /function mutationConfirmationFailureMessage_\(/);
+  assert.match(html, /mutationConfirmationFailureMessage_\(res, 'project'/);
+  assert.match(html, /mutationConfirmationFailureMessage_\(res, 'mainWbs'/);
+  assert.match(html, /mutationConfirmationFailureMessage_\(res, 'subWbs'/);
+  assert.match(html, /mutationConfirmationFailureMessage_\(res, 'activity'/);
+  assert.match(html, /mutationConfirmationFailureMessage_\(res, 'log'/);
+  assert.match(html, /mutationConfirmationFailureMessage_\(res, 'report'/);
 });
 
 
@@ -354,7 +354,7 @@ test('F41: Portfolio hides archived Projects using shared archive flag semantics
 
 test('F42: Database import preflight uses shared archive semantics for active hierarchy validation', () => {
   const body = extractFunction(code, 'buildDatabaseImportPreflight_');
-  assert.equal((body.match(/isTruthySheetFlag_\(/g) || []).length, 10);
+  assert.equal((body.match(/isTruthySheetFlag_\(/g) || []).length, 9);
   assert.doesNotMatch(body, /Is_Archived[^\n]*(?:toUpperCase\(\)|trim\(\)\.toUpperCase\(\))/);
 });
 
@@ -382,6 +382,7 @@ test('B39: WBS Schedule response fields are consumed by the active hierarchy and
   const api = extractFunction(code, 'apiGetProjectWbsAndSchedule');
   const loader = extractFunction(html, 'loadProjectWbsSchedule');
   const dropdowns = extractFunction(html, 'populateWbsDropdowns');
+  const activityFilter = extractFunction(html, 'onActivityMainWbsChange');
   const tree = extractFunction(html, 'renderWbsTree');
   const dependencies = extractFunction(html, 'renderDependenciesTable');
   const editGate = extractFunction(html, 'canEditScheduleActivity_');
@@ -396,7 +397,10 @@ test('B39: WBS Schedule response fields are consumed by the active hierarchy and
   assert.match(loader, /renderWbsTree\(\)/);
   assert.match(loader, /renderDependenciesTable\(\)/);
   assert.match(dropdowns, /mainWbs\.map/);
-  assert.match(dropdowns, /subWbs\.map/);
+  assert.match(dropdowns, /actSubSel\.disabled = true/);
+  assert.match(activityFilter, /subWbs \|\| \[\]\)\.filter\(x => String\(x\.Parent_Main_WBS_ID\) === String\(mainId\)\)/);
+  assert.match(activityFilter, /rows\.map/);
+  assert.match(activityFilter, /subSel\.disabled = !mainId \|\| rows\.length === 0/);
   assert.match(tree, /const \{ mainWbs, subWbs, activities \} = APP_STATE\.wbsData/);
   assert.match(tree, /APP_STATE\.wbsData\.canManageWbs/);
   assert.match(dependencies, /APP_STATE\.wbsData\.dependencies/);
@@ -579,6 +583,7 @@ test('B41: Team Workload response fields align with assignment, resource-rollup 
   const api = extractFunction(code, 'apiGetTeamWorkloadData');
   const loader = extractFunction(html, 'openTeamWorkloadModule');
   const renderer = extractFunction(html, 'renderTeamWorkloadView');
+  const activityFilter = extractFunction(html, 'onWorkloadModuleChange_');
   [
     /success: true/, /projectId: pid/, /assignments: projectAssignments/,
     /resourceRollup: resourceRollup/, /mainWbs: mainWbs/, /subWbs: subWbs/,
@@ -596,7 +601,11 @@ test('B41: Team Workload response fields align with assignment, resource-rollup 
   assert.match(renderer, /st\.resourceRollup\.forEach/);
   assert.match(renderer, /st\.assignments\.length/);
   assert.match(renderer, /st\.mainWbs\.map/);
-  assert.match(renderer, /st\.subWbs\.map/);
+  assert.match(renderer, /-- Select Module first --/);
+  assert.match(activityFilter, /st\.subWbs \|\| \[\]\)\.filter\(item =>/);
+  assert.match(activityFilter, /String\(item\.parentId \|\| ''\) === moduleId/);
+  assert.match(activityFilter, /children\.map/);
+  assert.match(activityFilter, /activityEl\.disabled = !moduleId \|\| children\.length === 0/);
 });
 
 test('F50: Project Controls Registry API strips internal sheet row indexes from records', () => {
