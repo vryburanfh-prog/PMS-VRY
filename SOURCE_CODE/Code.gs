@@ -10980,6 +10980,74 @@ function buildDatabaseImportPreflight_(source, target) {
       });
     });
 
+    // Restore must enforce the same Phase 10 business rules as the normal save APIs.
+    // Historical rows are validated as supplied; derived fields are checked, never silently rewritten.
+    (recordsByTab['Procurement_Logistics'] || []).forEach(function(row) {
+      var tabName = 'Procurement_Logistics';
+      if (blank(row.Item_Description)) addIssue('MISSING_PROCUREMENT_DESCRIPTION', tabName, row._importRow,
+        'Item_Description', 'Item Description is required by the Procurement API.');
+      var quantityFields = ['Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Unit_Cost'];
+      var numeric = {};
+      quantityFields.forEach(function(field) {
+        if (blank(row[field])) { numeric[field] = 0; return; }
+        numeric[field] = Number(row[field]);
+        if (!Number.isFinite(numeric[field]) || numeric[field] < 0) {
+          addIssue('INVALID_PROCUREMENT_NON_NEGATIVE_VALUE', tabName, row._importRow, field,
+            field.replace(/_/g, ' ') + ' must be a valid non-negative number.', row[field]);
+        }
+      });
+      if (Number.isFinite(numeric.Ordered_Quantity) && Number.isFinite(numeric.Delivered_Quantity) &&
+          numeric.Delivered_Quantity > numeric.Ordered_Quantity) {
+        addIssue('PROCUREMENT_DELIVERED_EXCEEDS_ORDERED', tabName, row._importRow, 'Delivered_Quantity',
+          'Delivered Quantity cannot exceed Ordered Quantity.', row.Delivered_Quantity);
+      }
+      if (quantityFields.every(function(field) { return Number.isFinite(numeric[field]); })) {
+        var expectedOutstanding = Number((numeric.Ordered_Quantity - numeric.Delivered_Quantity).toFixed(6));
+        var expectedTotal = Number((numeric.Ordered_Quantity * numeric.Unit_Cost).toFixed(2));
+        if (!blank(row.Outstanding_Quantity) &&
+            (!Number.isFinite(Number(row.Outstanding_Quantity)) || Math.abs(Number(row.Outstanding_Quantity) - expectedOutstanding) > 0.000001)) {
+          addIssue('PROCUREMENT_OUTSTANDING_QUANTITY_MISMATCH', tabName, row._importRow, 'Outstanding_Quantity',
+            'Outstanding Quantity must equal Ordered Quantity minus Delivered Quantity.', row.Outstanding_Quantity);
+        }
+        if (!blank(row.Total_Cost) &&
+            (!Number.isFinite(Number(row.Total_Cost)) || Math.abs(Number(row.Total_Cost) - expectedTotal) > 0.01)) {
+          addIssue('PROCUREMENT_TOTAL_COST_MISMATCH', tabName, row._importRow, 'Total_Cost',
+            'Total Cost must equal Ordered Quantity multiplied by Unit Cost, rounded to two decimals.', row.Total_Cost);
+        }
+      }
+    });
+    (recordsByTab['Financial_Monitoring'] || []).forEach(function(row) {
+      var tabName = 'Financial_Monitoring';
+      if (blank(row.Cost_Category)) addIssue('MISSING_FINANCIAL_COST_CATEGORY', tabName, row._importRow,
+        'Cost_Category', 'Cost Category is required by the Financial Monitoring API.');
+      var amountFields = ['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Forecast_Cost'];
+      var amounts = {};
+      amountFields.forEach(function(field) {
+        if (blank(row[field])) { amounts[field] = null; return; }
+        amounts[field] = Number(row[field]);
+        if (!Number.isFinite(amounts[field]) || amounts[field] < 0) {
+          addIssue('INVALID_FINANCIAL_NON_NEGATIVE_AMOUNT', tabName, row._importRow, field,
+            field.replace(/_/g, ' ') + ' must be a valid non-negative amount.', row[field]);
+        }
+      });
+      if (Number.isFinite(amounts.Budget_Amount) && Number.isFinite(amounts.Actual_Spend)) {
+        var expectedRemaining = amounts.Committed_Amount === null ? '' :
+          Number((amounts.Budget_Amount - amounts.Actual_Spend - amounts.Committed_Amount).toFixed(2));
+        if (expectedRemaining !== '' && !blank(row.Remaining_Budget) &&
+            (!Number.isFinite(Number(row.Remaining_Budget)) || Math.abs(Number(row.Remaining_Budget) - expectedRemaining) > 0.01)) {
+          addIssue('FINANCIAL_REMAINING_BUDGET_MISMATCH', tabName, row._importRow, 'Remaining_Budget',
+            'Remaining Budget must equal Budget Amount minus Actual Spend minus Committed Amount.', row.Remaining_Budget);
+        }
+        var expectedVariance = amounts.Forecast_Cost === null ? '' :
+          Number((amounts.Budget_Amount - amounts.Forecast_Cost).toFixed(2));
+        if (expectedVariance !== '' && !blank(row.Cost_Variance) &&
+            (!Number.isFinite(Number(row.Cost_Variance)) || Math.abs(Number(row.Cost_Variance) - expectedVariance) > 0.01)) {
+          addIssue('FINANCIAL_COST_VARIANCE_MISMATCH', tabName, row._importRow, 'Cost_Variance',
+            'Cost Variance must equal Budget Amount minus Forecast Cost.', row.Cost_Variance);
+        }
+      }
+    });
+
     var scheduleDatePairsByTab = {
       Module: [['Baseline_Start_Date', 'Baseline_Finish_Date'], ['Actual_Start_Date', 'Actual_Finish_Date']],
       Activity: [['Baseline_Start_Date', 'Baseline_Finish_Date'], ['Actual_Start_Date', 'Actual_Finish_Date']],
