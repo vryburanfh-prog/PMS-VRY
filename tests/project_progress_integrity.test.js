@@ -390,9 +390,10 @@ test('Financial committed aggregation uses canonical or approved legacy Financia
   assert.equal(canonical.available, true);
   assert.equal(canonical.total, 25.5);
 
-  const legacy = summarize([{ Committed_Amount: 40 }], ['Financial_Record_ID', 'Committed_Cost']);
-  assert.equal(legacy.available, true);
-  assert.equal(legacy.total, 40);
+  const legacy = summarize([{ Committed_Cost: 40 }], ['Financial_Record_ID', 'Committed_Cost']);
+  assert.equal(legacy.available, false);
+  assert.equal(legacy.total, null);
+  assert.equal(legacy.reason, 'FIELD_NOT_PRESENT');
 
   const missing = summarize([{ Committed_Amount: 40 }], ['Financial_ID', 'Project_ID']);
   assert.equal(missing.available, false);
@@ -432,7 +433,7 @@ test('Executive current progress remains WBS-derived while submitted logs and re
 
 test('Executive project rows and portfolio summary expose committed amounts from Financial_Monitoring only', () => {
   const fixture = loadExecutiveDashboardFixture({
-    financialHeaders: ['Financial_Record_ID', 'Project_ID', 'Committed_Cost'],
+    financialHeaders: ['Financial_ID', 'Project_ID', 'Committed_Amount'],
     financialRows: [
       { Project_ID: 'PRJ-1', Budget_Amount: 100, Committed_Amount: 25, Actual_Spend: 10 },
       { Project_ID: 'PRJ-2', Budget_Amount: 200, Committed_Amount: 40, Actual_Spend: 20 }
