@@ -32,7 +32,7 @@ Rules:
 `Financial_ID`, `Project_ID`, `Main_WBS_ID`, `Cost_Category`, `Line_Item_Description`, `Budget_Amount`, `Committed_Amount`, `Actual_Spend`, `Forecast_Cost`, `Remaining_Budget`, `Cost_Variance`, `Financial_Status`, `Payment_Milestone`, `Payment_Status`, `Transaction_Date`, `Remarks`.
 
 Approved accounting definitions:
-- **Committed Amount:** outstanding contractual or purchase commitments not yet recognized in Actual Spend. It must not include amounts already recognized as Actual Spend.
+- **Committed Amount:** outstanding contractual or purchase commitments not yet recognized in Actual Spend. It must not include amounts already recognized as Actual Spend. Enter zero only when there are no outstanding commitments; a blank value means unknown and keeps dependent Remaining Budget/portfolio committed totals unavailable.
 - **Remaining Budget:** Budget Amount − Actual Spend − Committed Amount. Negative values are allowed and indicate an over-allocation against the current budget.
 - **Cost Variance:** Budget Amount − Forecast Cost. Positive is favorable; negative is unfavorable.
 - The existing Budget − Actual metric remains a separate metric and is not renamed or replaced by Cost Variance.
