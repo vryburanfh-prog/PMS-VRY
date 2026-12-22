@@ -1046,3 +1046,11 @@ The Daily Progress Log form was separately refined after user review. Fields are
 Substantive descriptions, causes, impacts, plans, actions, requirements and remarks now use multiline textareas in the Project Controls Registry forms. Weekly Report narrative sections and Team Workload responsibility/remarks fields are multiline; Module remarks is also multiline. Daily Progress Log notes and Activity remarks were already multiline. No Task narrative field was added because none exists in the current Task form.
 
 The shared registry field renderer now handles an explicit textarea type. Existing field IDs, required validation, value-based edit/save behavior, API payload mappings and database schema are retained. Controls use compact 3–4 row defaults and remain vertically resizable. No rich-text editor or schema/API/business-rule changes were introduced. Exact-head CI: **8/8 associated push/PR workflows succeeded**, zero failures; WBS Leaf Regression **108/108**, including the new multiline-form contract test. Browser/device and live runtime acceptance remain deferred.
+## Project Register and WBS multiline consistency — 2026-12-22
+
+- Project Description uses a 3-row starting height; Project Remarks and WBS Module/Activity remarks remain compact at 2 rows.
+- All WBS form textareas, including nested progress/remarks controls, use the shared multiline-control class and row-based sizing already used by the Project Controls Registry, Daily Progress Log, Weekly Report, and Team Workload forms.
+- Native multiline editing and vertical resizing are retained. Existing control IDs, event handlers, validation, payloads, and data contracts are unchanged.
+- Source commit: `a59dd13c9d82669337ef333fbb9e4be0d0705031`; regression commit: `b2389f5f062b465c30b8cb9074f137cce167c331`. Exact-head CI: 8/8 relevant workflows successful.
+- Browser and deployed-runtime acceptance remain pending; no deployment or live data operation.
+
