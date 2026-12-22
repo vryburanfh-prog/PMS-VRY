@@ -441,8 +441,18 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 .wbs-standard-form .wbs-field > textarea { display:block; width:100%; min-width:0; }
 .wbs-standard-form .wbs-section-heading { grid-column:1/-1; margin-top:.25rem; padding-bottom:.4rem; border-bottom:1px solid #e2e8f0; color:#334155; font-size:11px; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
 .wbs-standard-form .wbs-form-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; padding-top:.35rem; }
-html[data-theme="dark"] .wbs-standard-form .wbs-field > label { color:#cbd5e1; }
+.wbs-standard-form .wbs-progress-panel { grid-column:1/-1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem 1rem; padding:.85rem; border:1px solid #e2e8f0; border-radius:.65rem; background:#f8fafc; }
+@media (min-width:640px) { .wbs-standard-form .wbs-progress-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.wbs-standard-form .wbs-progress-panel > .wbs-section-heading { grid-column:1/-1; }
+.wbs-standard-form .wbs-progress-panel > label { display:block; min-width:0; color:#475569; font-size:11px; font-weight:600; line-height:1.35; }
+.wbs-standard-form .wbs-progress-panel > label input,
+.wbs-standard-form .wbs-progress-panel > label select,
+.wbs-standard-form .wbs-progress-panel > label textarea { display:block; width:100%; min-width:0; margin-top:.35rem; }
+.wbs-standard-form .wbs-progress-panel > label:has(textarea) { grid-column:1/-1; }
+html[data-theme="dark"] .wbs-standard-form .wbs-field > label,
+html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel > label { color:#cbd5e1; }
 html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0; border-color:#475569; }
+html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e293b; border-color:#475569; }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
@@ -1995,13 +2005,14 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
         'swbs-dep-type':'Dependency relationship', 'swbs-lag':'Lag / lead (days)'
       });
       const progressField = document.getElementById('swbs-planned');
-      const progressPanel = progressField && progressField.closest('div.grid')?.parentElement;
+      const progressPanel = progressField && progressField.closest('div.grid');
       const activityForm = document.getElementById('sub-wbs-form');
-      if (progressPanel && activityForm && progressPanel.parentElement === activityForm) {
+      if (progressPanel && activityForm) {
+        progressPanel.classList.add('wbs-progress-panel');
         const heading = document.createElement('div');
         heading.className = 'wbs-section-heading';
-        heading.textContent = 'Progress & actual execution';
-        activityForm.insertBefore(heading, progressPanel);
+        heading.textContent = 'Progress, status & actual dates';
+        progressPanel.insertBefore(heading, progressPanel.firstChild);
       }
       standardizeWbsProjectForm_('activity-form', {
         'act-main-wbs':'Task assignment', 'act-measurement-method':'Progress measurement',
