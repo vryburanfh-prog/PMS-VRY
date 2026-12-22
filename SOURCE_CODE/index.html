@@ -1511,13 +1511,41 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       body.innerHTML = `
         <div class="space-y-5 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-stretch">
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Actual Progress</div><div class="text-2xl leading-none font-bold tabular-nums text-indigo-700">${formatProjectProgress_(p.Overall_Actual_Progress)}</div><div class="text-[11px] leading-4 text-slate-500">Planned output: ${formatProjectProgress_(p.Overall_Planned_Progress)}</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-emerald-800">Earned Project Weight</div><div id="overview-earned-weight" class="text-2xl leading-none font-bold tabular-nums text-emerald-700">—</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Pending Deliverables</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.deliverables.pending || 0))}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Number(data.deliverables.total || 0))} total · ${escapeHtmlSafe_(Object.entries(data.deliverables.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No pending status')}</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Risks</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.risks.open || 0))}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.risks.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open risks')}</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Issues</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.issues.open || 0))}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.issues.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open issues')}</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Milestones Achieved</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${Number((data.milestoneSummary || {}).achieved || 0)} / ${Number((data.milestoneSummary || {}).total || 0)}</div><div class="text-[11px] leading-4 text-slate-500">${Number((data.milestoneSummary || {}).delayed || 0)} delayed</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Project Status</div><div class="text-lg leading-tight font-bold text-slate-800 break-words">${escapeHtmlSafe_(p.Project_Status || '—')}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(p.Project_Health || '')}</div></div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Actual Progress</div>
+              <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-indigo-700">${formatProjectProgress_(p.Overall_Actual_Progress)}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">Planned output: ${formatProjectProgress_(p.Overall_Planned_Progress)}</div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-emerald-800">Earned Project Weight</div>
+              <div id="overview-earned-weight" class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-emerald-700">—</div>
+              <div class="min-h-[28px]" aria-hidden="true"></div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Pending Deliverables</div>
+              <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.deliverables.pending || 0))}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${escapeHtmlSafe_(Number(data.deliverables.total || 0))} total · ${escapeHtmlSafe_(Object.entries(data.deliverables.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No pending status')}</div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Risks</div>
+              <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.risks.open || 0))}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${escapeHtmlSafe_(Object.entries(data.risks.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open risks')}</div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Issues</div>
+              <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.issues.open || 0))}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${escapeHtmlSafe_(Object.entries(data.issues.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open issues')}</div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Milestones Achieved</div>
+              <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-slate-800">${Number((data.milestoneSummary || {}).achieved || 0)} / ${Number((data.milestoneSummary || {}).total || 0)}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${Number((data.milestoneSummary || {}).delayed || 0)} delayed</div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Project Status</div>
+              <div class="flex-1 min-h-0 flex items-center text-lg leading-tight font-bold text-slate-800 break-words">${escapeHtmlSafe_(p.Project_Status || '—')}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${escapeHtmlSafe_(p.Project_Health || '')}</div>
+            </div>
           </div>
           ${p.Progress_Data_Quality === 'UNAVAILABLE' ? `<div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-900"><strong>Project progress unavailable.</strong> ${escapeHtmlSafe_(p.Progress_Unavailable_Reason || 'The current WBS calculation could not be verified. No zero-progress value is implied.')}</div>` : ''}
           ${(data.orphanTaskCount || 0) > 0 ? `<div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900"><div class="font-semibold">WBS integrity warning — ${Number(data.orphanTaskCount)} Task(s) excluded from valid progress</div><p class="mt-1 text-[11px]">These records have missing, archived, or mismatched parent references. They remain unchanged, are excluded from the valid hierarchy and progress, and require parent reconciliation.</p><ul class="mt-2 space-y-1">${(data.orphanTasks || []).map(item => `<li class="text-[11px]"><span class="font-mono">${escapeHtmlSafe_(item.id)}</span> — ${escapeHtmlSafe_(item.name || 'Unnamed Task')} · ${escapeHtmlSafe_(item.reason || 'Invalid parent chain')}</li>`).join('')}</ul></div>` : ''}
