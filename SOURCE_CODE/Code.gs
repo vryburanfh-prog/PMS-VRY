@@ -3791,6 +3791,7 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
   const input = updates && typeof updates === 'object' ? updates : {};
   const quickMeasurementMethod = String(existing.Progress_Measurement_Method || '').trim().toUpperCase();
+  // Legacy Tasks still follow the Project's quantity-based earning rule when no item-level method is set.
   const directActualRequested = Object.prototype.hasOwnProperty.call(input, 'Actual_Progress');
   if (directActualRequested && !quickMeasurementMethod) {
     const taskProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
