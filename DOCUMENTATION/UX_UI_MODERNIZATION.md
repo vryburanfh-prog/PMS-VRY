@@ -1101,3 +1101,9 @@ The shared registry field renderer now handles an explicit textarea type. Existi
 - 19 associated push/PR workflow runs passed. Focused results: WBS Leaf 115/115; WBS Consumer Parity 151/151; WP-SI01 Consolidated 318/318; API Dispatcher Contract 209/209; Project Progress Security 38/38; Progress Log Lifecycle 22/22. Zero failures/skips.
 - Project Progress contains the direct cumulative WBS progress editor; daily logs remain evidence-and-approval records. Gantt is progress-monitoring only; Task quick edit is schedule-only.
 - Live Apps Script, browser, keyboard/mobile and Google Sheets acceptance remain deferred. No merge, deployment, schema change or live data operation.
+
+## Gantt Weighted Progress and Baseline Comparison cards — 2026-12-22
+
+The Gantt toolbar now uses two balanced responsive cards for Weighted Progress and Baseline Comparison. Headings, short explanations, labels, full-width selectors and action buttons follow one consistent hierarchy. The cards stack on smaller screens and sit side by side at wider viewports.
+
+Existing IDs, weighting choices, callbacks, API calls and permission rules are retained. In particular, baseline comparison remains visible independently of the admin-only capture action. This is a presentation-only change with regression coverage; CI and browser/device acceptance are pending. No calculation, schema or live workbook behavior was changed.
