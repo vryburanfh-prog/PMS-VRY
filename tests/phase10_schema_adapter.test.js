@@ -677,10 +677,14 @@ function runPhase10CrudRoundTrip(kind) {
     assert.equal(rows[0].Ordered_Quantity, 12);
     assert.equal(rows[0].Outstanding_Quantity, 8);
     assert.equal(rows[0].Total_Cost, 24);
+    assert.equal(created.item.Outstanding_Quantity, 7);
+    assert.equal(created.item.Total_Cost, 20);
   } else {
     assert.equal(rows[0].Budget_Amount, 120);
     assert.equal(rows[0].Remaining_Budget, 75);
     assert.equal(rows[0].Cost_Variance, 10);
+    assert.equal(created.item.Remaining_Budget, 60);
+    assert.equal(created.item.Cost_Variance, -20);
   }
   assert.equal(audits.length, 2);
   assert.equal(lockHeld, false, 'mutation lock must be released after update');
@@ -797,8 +801,9 @@ test('sample workbook legacy schemas reject Phase 10 create and update attempts 
 
 test('Phase 10 create and update restore prior state when audit logging fails', () => {
   const contract = financialContract([
-    'Financial_ID', 'Project_ID', 'Cost_Category', 'Budget_Amount',
-    'Committed_Amount', 'Actual_Spend', 'Financial_Status'
+    'Financial_ID','Project_ID','Main_WBS_ID','Cost_Category','Line_Item_Description','Budget_Amount',
+    'Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance','Financial_Status',
+    'Payment_Milestone','Payment_Status','Transaction_Date','Remarks'
   ]);
   const rows = [];
   const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
