@@ -151,6 +151,48 @@ test('exact schema-v2 source maps additively to schema-v8 destination without in
   }
 });
 
+test('exact schema-v7 Procurement and Financial rows map additively to schema-v8 without inventing accounting semantics', () => {
+  const source = workbook('SOURCE-V7-PHASE10-123456789012345678901234', { populated: false });
+  const target = workbook('TARGET-V8-PHASE10-123456789012345678901234');
+  const procurement = source.sheets.find(x => x.state.name === 'Procurement_Logistics');
+  procurement.state.headers = ['Procurement_ID','Project_ID','Related_Main_WBS_ID','Related_Sub_WBS_ID','Item_Description','Item_Category','Supplier_Or_Vendor','Purchase_Order_Number','Required_Quantity','Ordered_Quantity','Delivered_Quantity','Outstanding_Quantity','Manufacturing_Status','Expected_Delivery_Date','Actual_Delivery_Date','Logistics_Status','Remarks'];
+  const p = Array(procurement.state.headers.length).fill('');
+  const pv = { Procurement_ID:'PRC-V7', Project_ID:'PRJ-1', Related_Main_WBS_ID:'MOD-1', Item_Description:'Cable', Required_Quantity:100, Ordered_Quantity:80, Delivered_Quantity:20, Outstanding_Quantity:60, Expected_Delivery_Date:'2027-01-10', Logistics_Status:'On Schedule' };
+  Object.keys(pv).forEach(k => { p[procurement.state.headers.indexOf(k)] = pv[k]; });
+  procurement.state.rows = [p];
+  const financial = source.sheets.find(x => x.state.name === 'Financial_Monitoring');
+  financial.state.headers = ['Financial_Record_ID','Project_ID','Budget_Category','Approved_Budget','Actual_Expenditure','Committed_Cost','Remaining_Budget','Forecast_Cost','Cost_Variance','Payment_Milestone','Payment_Status','Remarks'];
+  const v = Array(financial.state.headers.length).fill('');
+  const fv = { Financial_Record_ID:'FIN-V7', Project_ID:'PRJ-1', Budget_Category:'Capex', Approved_Budget:1000, Actual_Expenditure:200, Committed_Cost:300, Forecast_Cost:1100, Payment_Milestone:'Delivery', Payment_Status:'Pending', Remarks:'Legacy' };
+  Object.keys(fv).forEach(k => { v[financial.state.headers.indexOf(k)] = fv[k]; });
+  financial.state.rows = [v];
+
+  const result = getPreflight(source, target);
+  assert.equal(result.report.canImport, true, JSON.stringify(result.report.issues));
+  assert.equal(result.report.sourceSchemaVersion, 7);
+  assert.equal(result.report.destinationSchemaVersion, 8);
+  assert.ok(result.report.warnings.some(x => x.code === 'SCHEMA_V7_FINANCIAL_PROCUREMENT_MAPPED_TO_V8'));
+  const pPlan = result.plan.find(x => x.tab === 'Procurement_Logistics');
+  const pHeaders = schema.tabs.find(x => x.name === 'Procurement_Logistics').headers;
+  const pRow = pPlan.rows[0];
+  assert.equal(pRow[pHeaders.indexOf('Main_WBS_ID')], 'MOD-1');
+  assert.equal(pRow[pHeaders.indexOf('PO_Or_Reference')], '');
+  assert.equal(pRow[pHeaders.indexOf('Unit_Of_Measure')], '');
+  assert.equal(pRow[pHeaders.indexOf('Delivery_Status')], '');
+  const fPlan = result.plan.find(x => x.tab === 'Financial_Monitoring');
+  const fHeaders = schema.tabs.find(x => x.name === 'Financial_Monitoring').headers;
+  const fRow = fPlan.rows[0];
+  assert.equal(fRow[fHeaders.indexOf('Financial_ID')], 'FIN-V7');
+  assert.equal(fRow[fHeaders.indexOf('Budget_Amount')], 1000);
+  assert.equal(fRow[fHeaders.indexOf('Actual_Spend')], 200);
+  assert.equal(fRow[fHeaders.indexOf('Forecast_Cost')], 1100);
+  assert.equal(fRow[fHeaders.indexOf('Committed_Amount')], '');
+  assert.equal(fRow[fHeaders.indexOf('Remaining_Budget')], '');
+  assert.equal(fRow[fHeaders.indexOf('Cost_Variance')], '');
+  assert.equal(fRow[fHeaders.indexOf('Payment_Status')], 'Pending');
+});
+
+
 test('schema-v6 restore maps escalation scope and snapshot keys, and treats the new link table as empty', () => {
   const source = workbook('SOURCE-V6-123456789012345678901234', { schemaVersion: 6 });
   const target = workbook('TARGET-V7-123456789012345678901234');
