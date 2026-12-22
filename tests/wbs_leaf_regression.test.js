@@ -567,7 +567,7 @@ test('Gantt quick-update failure is audited after Task persistence and preserves
   const handler = sourceFunction(code, 'apiQuickUpdateGanttActivityLocked_', {
     DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
     findRecordRowById_: (tab, key, id) => tab === 'Activities' ? task :
-      (tab === 'SUB_WBS' ? { Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } :
+      (tab === 'Sub_WBS' ? { Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } :
       (tab === 'Main_WBS' ? { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE' } : null)),
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     assertPermission_: () => ({ email: 'pm@example.test' }),
