@@ -2253,6 +2253,7 @@ test('operational project forms use consistent sections, labels and responsive m
 
 
 test('project-control narrative fields render as multiline controls without changing field contracts', () => {
+  const standardizer = extractFunction(html, 'standardizeOperationalProjectForm_');
   const schemas = html.slice(html.indexOf('const REGISTRY_SCHEMAS ='), html.indexOf('function isConfirmedProjectControlRegistryResponse_'));
   const multilineFields = [
     'Description', 'Remarks', 'Deliverable_Description', 'Required_Documents', 'Pending_Requirements',
