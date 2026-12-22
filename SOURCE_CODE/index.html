@@ -2832,7 +2832,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             alert('The Module save response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project form was preserved. Reopen the original Project and inspect the record before retrying.');
             return;
           }
-          alert((res && res.error) || 'The server did not confirm the saved Module. The WBS view is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'mainWbs', 'Main_WBS_ID', payload.Main_WBS_ID, requestedProjectId, 'Module'));
           loadProjectWbsSchedule(); return;
         }
         if (!isCurrentProject) {
@@ -2899,7 +2899,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             alert('The Activity save response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project form was preserved. Reopen the original Project and inspect the record before retrying.');
             return;
           }
-          alert((res && res.error) || 'The server did not confirm the saved Activity. The WBS view is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'subWbs', 'Sub_WBS_ID', payload.Sub_WBS_ID, requestedProjectId, 'Activity'));
           loadProjectWbsSchedule(); return;
         }
         if (!isCurrentProject) {
@@ -2985,7 +2985,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             alert('The Task save response for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. The current Project form was preserved. Reopen the original Project and inspect the record before retrying.');
             return;
           }
-          alert((res && res.error) || 'The server did not confirm the saved Task. The WBS view is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'activity', 'Activity_ID', payload.Activity_ID, requestedProjectId, 'Task'));
           loadProjectWbsSchedule(); return;
         }
         if (!isCurrentProject) {
@@ -4044,6 +4044,53 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       return true;
     }
 
+    function mutationConfirmationFailureMessage_(res, recordKey, identityField, expectedId, projectId, entityLabel) {
+      const entity = String(entityLabel || 'Record').trim() || 'Record';
+      const scope = projectId ? ' for Project ' + projectId : '';
+      if (!res || typeof res !== 'object') {
+        return entity + ' save returned no structured server response' + scope +
+          '. The write outcome is unknown; inspect the original register and Audit_Logs before retrying.';
+      }
+      const detail = String(res.error || res.message || '').trim();
+      if (res.partialFailure === true || res.outcome === 'uncertain') {
+        const recordId = String(res.recordId || '').trim();
+        return entity + ' save outcome is uncertain' + (res.failedStage ? ' at ' + res.failedStage : '') +
+          (recordId ? ' (Record ID: ' + recordId + ')' : '') +
+          (detail ? '. ' + detail : '. A write may already have occurred.') +
+          ' Inspect the original register and Audit_Logs before retrying.';
+      }
+      if (res.success !== true) {
+        if (res.outcome === 'rejected' || res.partialFailure === false) {
+          return entity + ' save was rejected before a confirmed write' + scope +
+            (detail ? ': ' + detail : '. Review the validation or permission response; no retry is needed until the issue is corrected.');
+        }
+        return entity + ' save was not confirmed' + scope +
+          (detail ? ': ' + detail : '. The server returned neither a confirmed success nor a clear rejection.') +
+          ' Inspect the original register and Audit_Logs before retrying.';
+      }
+      const record = res[recordKey];
+      if (!record || typeof record !== 'object') {
+        return entity + ' save returned success, but the confirmation did not include the expected "' + recordKey +
+          '" record object' + scope + '. The write may have succeeded; inspect the original register and Audit_Logs before retrying.';
+      }
+      const actualId = String(record[identityField] || '').trim();
+      if (!actualId) {
+        return entity + ' save returned success, but the returned record omitted ' + identityField +
+          '. The write may have succeeded; inspect the original register and Audit_Logs before retrying.';
+      }
+      if (expectedId && actualId !== String(expectedId).trim()) {
+        return entity + ' save returned success, but the returned ' + identityField + ' (' + actualId +
+          ') did not match the requested record (' + expectedId + '). Inspect the original register before retrying.';
+      }
+      if (projectId && String(record.Project_ID || '').trim() !== String(projectId).trim()) {
+        return entity + ' save returned success for ' + identityField + ' ' + actualId +
+          ', but the returned Project_ID did not match Project ' + projectId +
+          '. Inspect the original register and Audit_Logs before retrying.';
+      }
+      return entity + ' save could not be confirmed for an unspecified response-contract reason' +
+        scope + '. Inspect the original register and Audit_Logs before retrying.';
+    }
+
     function isConfirmedWeightedProgressRecalculationResponse_(res, requestedProjectId, activeProjectId) {
       const requestedId = String(requestedProjectId || '').trim();
       const activeId = String(activeProjectId || '').trim();
@@ -4106,7 +4153,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           return;
         }
         if (!confirmed) {
-          alert((res && res.error) || 'The server did not confirm the saved Project identity. The Project Register is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'project', 'Project_ID', editingId, '', 'Project'));
           refreshAll();
           return;
         }
@@ -5029,7 +5076,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
         }
         if (!confirmed) {
-          alert((res && res.error) || 'The server did not confirm the saved registry record. The registry is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'record', schema.idCol, editingId, requestedProjectId, schema.singular));
           openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
         }
         openControlsRegistryModule(requestedRegistryKey); refreshAll();
@@ -5378,7 +5425,7 @@ function getProjectProgressTargets_() {
           alert(confirmed?'The progress update was confirmed in Project '+pid+', but the Project selection changed before the response returned. The current view was not refreshed. Reopen the original Project to verify.':'The progress update for Project '+pid+' could not be confirmed after the Project selection changed. Inspect the original record and Audit_Logs before retrying.');
           return;
         }
-        if(!confirmed){alert((res&&res.error)||'The server did not confirm the expected record, Project and roll-up. Refresh and inspect the record before retrying.');openProgressAndWeeklyReportsModule('logs');return;}
+        if(!confirmed){alert(mutationConfirmationFailureMessage_(res, 'log', 'Log_ID', payload.Log_ID, requestedProjectId, 'Progress Log'));openProgressAndWeeklyReportsModule('logs');return;}
         openProgressAndWeeklyReportsModule('logs');refreshAll();
       };
       const request=PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
@@ -5771,7 +5818,7 @@ function getProjectProgressTargets_() {
           return;
         }
         if (!confirmed) {
-          alert((res && res.error) || 'The server did not confirm the saved Progress Log. The log list is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'log', 'Log_ID', payload.Log_ID, requestedProjectId, 'Progress Log'));
           openProgressAndWeeklyReportsModule('logs'); refreshAll(); return;
         }
         openProgressAndWeeklyReportsModule('logs'); refreshAll();
@@ -6114,7 +6161,7 @@ function getProjectProgressTargets_() {
           return;
         }
         if (!confirmed) {
-          alert((res && res.error) || 'The server did not confirm the saved Weekly Report. The report list is refreshing; inspect the record before retrying.');
+          alert(mutationConfirmationFailureMessage_(res, 'report', 'Report_ID', payload.Report_ID, requestedProjectId, 'Weekly Report'));
           openProgressAndWeeklyReportsModule('weekly'); return;
         }
         openProgressAndWeeklyReportsModule('weekly');
@@ -7615,7 +7662,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             return;
           }
           if (!confirmed) {
-            alert((res && res.error) || 'The server did not confirm the saved Procurement Item. The list is refreshing; inspect the record before retrying.');
+            alert(mutationConfirmationFailureMessage_(res, 'item', 'Procurement_ID', payload.Procurement_ID, requestedProjectId, 'Procurement Item'));
             openProcurementAndFinancialsModule('procurement');
             refreshAll();
             return;
@@ -7745,7 +7792,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             return;
           }
           if (!confirmed) {
-            alert((res && res.error) || 'The server did not confirm the saved Financial Item. The list is refreshing; inspect the record before retrying.');
+            alert(mutationConfirmationFailureMessage_(res, 'item', 'Financial_ID', payload.Financial_ID, requestedProjectId, 'Financial Item'));
             openProcurementAndFinancialsModule('financials');
             refreshAll();
             return;
