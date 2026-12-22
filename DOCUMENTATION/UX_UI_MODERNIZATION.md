@@ -1075,3 +1075,11 @@ The shared registry field renderer now handles an explicit textarea type. Existi
 - Daily Progress Logs remain the evidence-and-approval workflow; submission is evidence only, and approved logs apply their progress snapshot through the governed approval process.
 - Gantt Chart is monitoring/visualization only for progress. Task-bar quick edit is restricted to schedule fields; no progress-edit action remains in Gantt.
 - Parent roll-ups remain derived from active child work. Unsupported methods, invalid hierarchy records and parent items remain read-only.
+
+
+### Exact-head source verification — 2026-12-22
+
+- Tested source/test head: `064f847ca67217b80b367f6c7a91c8d1bcf1c77f`.
+- 19 associated push/PR workflow runs passed. Focused results: WBS Leaf 115/115; WBS Consumer Parity 151/151; WP-SI01 Consolidated 318/318; API Dispatcher Contract 209/209; Project Progress Security 38/38; Progress Log Lifecycle 22/22. Zero failures/skips.
+- Project Progress contains the direct cumulative WBS progress editor; daily logs remain evidence-and-approval records. Gantt is progress-monitoring only; Task quick edit is schedule-only.
+- Live Apps Script, browser, keyboard/mobile and Google Sheets acceptance remain deferred. No merge, deployment, schema change or live data operation.
