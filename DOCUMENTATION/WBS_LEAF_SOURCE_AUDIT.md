@@ -1,3 +1,18 @@
+# Superseding hierarchy decision — 2026-12-22
+
+**Current authority:** The owner has superseded the 2026-12-18 compatibility decision described in this historical source audit. The canonical hierarchy is now strictly **Project → Module → Activity → Task**. A Project contains Modules only; a Module contains Activities only; an Activity contains Tasks only; every Task requires an active Activity parent under its Module.
+
+A blank `Sub_WBS_ID` is now an orphaned Task parent chain, not a valid direct Module Task. Childless Modules and childless Activities remain progress-bearing leaves. Existing invalid Task records are preserved and must be explicitly reconciled; no automatic reparenting, deletion, schema migration, or live Sheet mutation is authorized.
+
+The implementation and current acceptance status are tracked in:
+- `WBS_LEAF_EXECUTION_CONTRACT.md`
+- `WP-SI01_SI-D11_ORPHAN_TASK_PARENT_CHAIN.md`
+- `DEVELOPMENT_STATUS.md`
+
+**Historical-record note:** The findings below describe the source and decisions at the time of the original audit. References to a supported direct Module→Task path are historical and are not the current application contract.
+
+---
+
 # WBS Leaf Activity Progress — Source & Contract Audit
 
 **Work package:** WBS-LEAF-01 — Complete Source & Contract Audit  
