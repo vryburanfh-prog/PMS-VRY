@@ -10338,6 +10338,38 @@ function apiStartFreshDatabase(confirmationText) {
 }
 
 
+function verifyDatabaseBackupCopy_(sourceSpreadsheet, backupSpreadsheetId) {
+  // Structural verification avoids loading the full workbook's cell values into memory.
+  var backupSpreadsheet = SpreadsheetApp.openById(backupSpreadsheetId);
+  var sourceSheets = sourceSpreadsheet.getSheets();
+  var backupSheets = backupSpreadsheet.getSheets();
+  if (sourceSheets.length !== backupSheets.length) throw new Error('Backup verification failed: sheet count differs from source.');
+  var manifestTabs = [], totalRows = 0;
+  sourceSheets.forEach(function(sourceSheet, index) {
+    var backupSheet = backupSheets[index];
+    var sourceName = sourceSheet.getName(), backupName = backupSheet.getName();
+    if (sourceName !== backupName) throw new Error('Backup verification failed: sheet order/name mismatch at index ' + (index + 1) + '.');
+    var sourceRows = sourceSheet.getLastRow(), sourceCols = sourceSheet.getLastColumn();
+    if (sourceRows !== backupSheet.getLastRow() || sourceCols !== backupSheet.getLastColumn()) {
+      throw new Error('Backup verification failed: row/column dimensions differ for ' + sourceName + '.');
+    }
+    if (sourceRows > 0 && sourceCols > 0) {
+      var sourceHeaders = sourceSheet.getRange(1, 1, 1, sourceCols).getDisplayValues()[0];
+      var backupHeaders = backupSheet.getRange(1, 1, 1, sourceCols).getDisplayValues()[0];
+      if (JSON.stringify(sourceHeaders) !== JSON.stringify(backupHeaders)) {
+        throw new Error('Backup verification failed: header row differs for ' + sourceName + '.');
+      }
+    }
+    totalRows += Math.max(0, sourceRows - 1);
+    manifestTabs.push({ name: sourceName, lastRow: sourceRows, lastColumn: sourceCols });
+  });
+  return {
+    verified: true, verification: 'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
+    schemaVersion: getPMSDatabaseSchema_().version,
+    tabCount: manifestTabs.length, dataRowCount: totalRows, tabs: manifestTabs
+  };
+}
+
 function apiCreateDatabaseBackupCopy() {
   var ctx = assertDatabaseTransferAdmin_();
   var source = DriveApp.getFileById(getMasterSpreadsheetId_());
