@@ -1,6 +1,6 @@
 # WP-SI09 — Database Transfer Integrity & Export Hardening
 
-**Status:** Source implementation committed; focused regression and exact-head CI verification pending.  
+**Status:** Source implementation and exact-head regression verification completed; live acceptance deferred.  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Workstream:** Structural Integrity & Project Controls Standardization  
 **Implementation mode:** Strict hardening only — no feature additions, no schema/header changes.
@@ -65,12 +65,12 @@ Harden the existing Database Backup, Full Restore and scoped CSV Export workflow
 
 ## 4. Acceptance criteria
 
-- [ ] Focused database preflight, CSV contract and database transfer hardening tests pass.
-- [ ] Relevant consolidated source/API regression workflows pass on the exact resulting branch head.
-- [ ] Any failures are investigated and classified; unrelated failures are not masked.
-- [ ] Source review confirms the full Code.gs file and all existing API implementations remain present.
-- [ ] UI copy and backend response contract are consistent.
-- [ ] Exit audit records residual limitations and explicitly separates source/mock evidence from live acceptance.
+- [x] Focused database preflight, CSV contract and database transfer hardening tests pass.
+- [x] Relevant consolidated source/API regression workflows pass on the exact resulting branch head.
+- [x] Initial failures were traced to missing test mocks and journal event-size growth; the source/test corrections were applied. The final exact-head run passed.
+- [x] Source review confirms the complete Code.gs file, backup verifier, restore API, restore journal and downstream API sections remain present.
+- [x] UI copy and backend response contract are consistent.
+- [x] Exit audit records residual limitations and separates source/mock evidence from live acceptance.
 
 ## 5. Known limitations and operational cautions
 
@@ -82,4 +82,4 @@ Harden the existing Database Backup, Full Restore and scoped CSV Export workflow
 
 ## 6. Exit audit
 
-**Current disposition:** Implementation pass committed; exit audit is pending exact-head regression results and source review. No live operation has been performed. PR #109 remains Draft/Open/Unmerged; no deployment or merge is authorized by this work package.
+**Current disposition:** Source-level WP-SI09 exit criteria are met. All 15 triggered workflows passed on exact head 4b4330e87ecc57078fa2c04b47880f2e5bb50dfc; key suites: Database Import 27/27, WP-SI02 197/197 and WP-SI01 340/340. See DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. No live operation has been performed. PR #109 remains Draft/Open/Unmerged; no deployment or merge is authorized by this work package.
