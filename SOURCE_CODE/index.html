@@ -430,6 +430,19 @@ html[data-theme="dark"] #kpi-grid .text-rose-700 { color: #fda4af !important; }
 html[data-theme="dark"] #kpi-grid .text-blue-700 { color: #93c5fd !important; }
 html[data-theme="dark"] #chart-status-summary,
 html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
+
+/* WBS & Schedule forms — consistent field labels, section hierarchy and dialog sizing. */
+.wbs-standard-form { grid-template-columns: minmax(0,1fr); align-items: start; }
+@media (min-width: 640px) { .wbs-standard-form { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.wbs-standard-form .wbs-field { min-width: 0; }
+.wbs-standard-form .wbs-field > label { display:block; margin-bottom: .35rem; color:#475569; font-size:11px; font-weight:600; line-height:1.35; }
+.wbs-standard-form .wbs-field > input,
+.wbs-standard-form .wbs-field > select,
+.wbs-standard-form .wbs-field > textarea { display:block; width:100%; min-width:0; }
+.wbs-standard-form .wbs-section-heading { grid-column:1/-1; margin-top:.25rem; padding-bottom:.4rem; border-bottom:1px solid #e2e8f0; color:#334155; font-size:11px; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
+.wbs-standard-form .wbs-form-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; padding-top:.35rem; }
+html[data-theme="dark"] .wbs-standard-form .wbs-field > label { color:#cbd5e1; }
+html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0; border-color:#475569; }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
@@ -1775,9 +1788,9 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       // Use intentional form variants rather than making width depend only on
       // field count. This keeps related Add/Edit dialogs visually consistent.
       const PROJECT_FORM_MODAL_SIZES_ = {
-        'main-wbs-form': 'compact',
+        'main-wbs-form': 'standard',
         'sub-wbs-form': 'standard',
-        'activity-form': 'wide',
+        'activity-form': 'standard',
         'controls-registry-form': 'standard',
         'p8-log-form': 'standard',
         'p8-wk-form': 'wide',
@@ -1922,6 +1935,81 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       }
     });
 
+    function standardizeWbsProjectForm_(formId, sections, labels) {
+      const form = document.getElementById(formId);
+      if (!form || form.dataset.wbsStandardized === 'true') return;
+      form.dataset.wbsStandardized = 'true';
+      form.classList.remove('sm:grid-cols-2', 'lg:grid-cols-3', 'gap-2.5', 'gap-3');
+      form.classList.add('wbs-standard-form', 'grid', 'grid-cols-1', 'sm:grid-cols-2', 'gap-x-4', 'gap-y-3', 'text-xs');
+      const sectionByField = sections || {};
+      const labelByField = labels || {};
+      Array.from(form.children).forEach(node => {
+        if (!/^(INPUT|SELECT|TEXTAREA)$/.test(node.tagName) || node.type === 'hidden') return;
+        const fieldId = node.id;
+        const fieldLabel = labelByField[fieldId];
+        if (!fieldLabel) return;
+        const sectionTitle = sectionByField[fieldId];
+        if (sectionTitle) {
+          const heading = document.createElement('div');
+          heading.className = 'wbs-section-heading';
+          heading.textContent = sectionTitle;
+          form.insertBefore(heading, node);
+        }
+        const wrapper = document.createElement('div');
+        wrapper.className = 'wbs-field min-w-0';
+        if (node.classList.contains('sm:col-span-2') || node.classList.contains('lg:col-span-3')) wrapper.classList.add('sm:col-span-2');
+        node.classList.remove('sm:col-span-2', 'lg:col-span-3');
+        const label = document.createElement('label');
+        label.htmlFor = fieldId;
+        label.textContent = fieldLabel + (node.required ? ' *' : '');
+        if (node.type === 'checkbox') {
+          wrapper.classList.add('flex', 'items-center', 'gap-2', 'rounded-lg', 'border', 'border-slate-200', 'px-3', 'py-2');
+          label.className = 'mb-0';
+          wrapper.appendChild(node);
+          wrapper.appendChild(label);
+        } else {
+          wrapper.appendChild(label);
+          wrapper.appendChild(node);
+        }
+        form.replaceChild(wrapper, node);
+      });
+      const actions = form.querySelector(':scope > div:last-child');
+      if (actions && actions.querySelector('button[type="submit"]')) actions.classList.add('wbs-form-actions');
+    }
+
+    function standardizeWbsScheduleForms_() {
+      standardizeWbsProjectForm_('main-wbs-form', {
+        'mwbs-name':'Module information', 'mwbs-b-start':'Baseline schedule', 'mwbs-status':'Status & notes'
+      }, {
+        'mwbs-name':'Module name', 'mwbs-lead':'Responsible team lead', 'mwbs-weight':'Approved module weight',
+        'mwbs-b-start':'Baseline start date', 'mwbs-b-end':'Baseline finish date', 'mwbs-status':'Module status', 'mwbs-remarks':'Remarks'
+      });
+      standardizeWbsProjectForm_('sub-wbs-form', {
+        'swbs-parent':'Activity information', 'swbs-measurement-method':'Progress measurement',
+        'swbs-b-start':'Baseline schedule & dependencies', 'swbs-planned':'Progress & actual execution'
+      }, {
+        'swbs-parent':'Parent module', 'swbs-name':'Activity name', 'swbs-owner':'Responsible person',
+        'swbs-weight':'Approved activity weight', 'swbs-measurement-method':'Progress measurement method',
+        'swbs-target-qty':'Target quantity', 'swbs-actual-qty':'Approved actual quantity (read-only)',
+        'swbs-uom':'Unit of measure', 'swbs-b-start':'Baseline start date', 'swbs-b-end':'Baseline finish date',
+        'swbs-dep-type':'Dependency relationship', 'swbs-lag':'Lag / lead (days)'
+      });
+      standardizeWbsProjectForm_('activity-form', {
+        'act-main-wbs':'Task assignment', 'act-measurement-method':'Progress measurement',
+        'act-actual-qty':'Quantity & units', 'act-b-start':'Baseline & forecast schedule',
+        'act-pred':'Dependencies', 'act-status':'Status & controls'
+      }, {
+        'act-main-wbs':'Parent module', 'act-sub-wbs':'Parent activity (optional)', 'act-name':'Task name',
+        'act-owner':'Responsible person', 'act-weight':'Approved task weight',
+        'act-measurement-method':'Progress measurement method', 'act-actual-qty':'Approved actual quantity (read-only)',
+        'act-target-qty':'Target quantity', 'act-uom':'Unit of measure',
+        'act-b-start':'Baseline start date', 'act-b-end':'Baseline finish date',
+        'act-f-start':'Forecast start date', 'act-f-end':'Forecast finish date',
+        'act-pred':'Predecessor task ID', 'act-dep-type':'Dependency relationship',
+        'act-lag':'Lag / lead (days)', 'act-status':'Task status'
+      });
+    }
+
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
@@ -1929,7 +2017,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           <div id="wbs-structure-panels" class="hidden space-y-4">
           <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1)</h3>
+            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">Module details</h3>
             <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <input type="hidden" id="mwbs-id">
               <input type="text" id="mwbs-name" aria-label="Module name (required)" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
@@ -1954,7 +2042,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
           <!-- Activity Form -->
           <div id="wbs-sub-panel" class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Activity (Level 2)</h3>
+            <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">Activity details</h3>
             <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="swbs-id">
               <select id="swbs-parent" aria-label="Parent module (required)" required class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
@@ -2020,7 +2108,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           </div>
           <!-- Task Form -->
           <div id="schedule-activity-panel" class="hidden mt-4 p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">3. Add Task & Dependency</h3>
+            <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">Task details & schedule</h3>
             <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" aria-label="Parent module (required)" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
@@ -2114,9 +2202,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           </div>
         </div>
       `;
-      enableProjectFormModal_('main-wbs-form', '+ Add Module', 'Module');
-      enableProjectFormModal_('sub-wbs-form', '+ Add Activity', 'Activity');
-      enableProjectFormModal_('activity-form', '+ Add Task', 'Task');
+      standardizeWbsScheduleForms_();
+      enableProjectFormModal_('main-wbs-form', '+ Add Module', 'Module details');
+      enableProjectFormModal_('sub-wbs-form', '+ Add Activity', 'Activity details');
+      enableProjectFormModal_('activity-form', '+ Add Task', 'Task details & schedule');
     }
 
     function loadProjectWbsSchedule() {
