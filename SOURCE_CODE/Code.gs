@@ -11036,7 +11036,7 @@ function buildDatabaseImportPreflight_(source, target) {
       var amountFields = ['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Forecast_Cost'];
       var amounts = {};
       amountFields.forEach(function(field) {
-        if (blank(row[field])) { amounts[field] = null; return; }
+        if (blank(row[field])) { amounts[field] = (field === 'Budget_Amount' || field === 'Actual_Spend') ? 0 : null; return; }
         amounts[field] = Number(row[field]);
         if (!Number.isFinite(amounts[field]) || amounts[field] < 0) {
           addIssue('INVALID_FINANCIAL_NON_NEGATIVE_AMOUNT', tabName, row._importRow, field,
