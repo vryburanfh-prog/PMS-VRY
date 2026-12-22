@@ -3860,6 +3860,7 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   }
   if (input.Is_Critical !== undefined) patch.Is_Critical = input.Is_Critical ? 'TRUE' : 'FALSE';
   if (input.Remarks !== undefined) patch.Remarks = String(input.Remarks || '').trim();
+  // Keep the audit description aligned with the caller: Project Progress updates execution values; Gantt edits schedule fields.
   const isProgressUpdate = Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') ||
     Object.prototype.hasOwnProperty.call(input, 'Planned_Progress');
   const failureFlags = { taskSaveAttempted: false, rollupCompleted: false };
