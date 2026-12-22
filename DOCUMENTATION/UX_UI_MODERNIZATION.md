@@ -1195,3 +1195,12 @@ Existing IDs, weighting choices, callbacks, API calls and permission rules are r
 - Exact test-head CI: **4/4 associated push workflows passed**, zero failures/skips — WBS Leaf 117/117; WP-SI01 Consolidated 320/320; WBS Consumer Parity 153/153; Progress Log Lifecycle 22/22.
 - The first test attempt's overly broad visibility assertion was narrowed to the Baseline Comparison card itself; corrected exact-head results are green.
 - Browser rendering, keyboard/focus, responsive-device acceptance, Apps Script runtime and live Google Sheets validation remain deferred. No merge, deployment or schema/data changes.
+
+
+## Project Overview Approval KPI and Gantt frozen-column opacity — 2026-12-22
+
+Added a compact **Open Approvals** KPI to Project Overview, matching the existing Open Risks / Open Issues card styling and dimensions. The large value reports approvals awaiting a final decision; the supporting line reports closed approvals. Closed outcomes are Approved, Approved with Comments, Approved with Conditions and Rejected. The summary is Project-scoped and only supplied to users with Approvals.view; otherwise the card displays an unavailable state without blocking access to the rest of Project Overview.
+
+The KPI grid now supports eight cards at the wide desktop breakpoint. Gantt frozen cells from WBS No. through Progress now use fully opaque row backgrounds, preserving Module, orphan, Activity and Task distinctions while preventing timeline bars from showing through during horizontal scrolling.
+
+No approval workflow, status taxonomy, calculations, schema, or database records were changed. Source-level regression coverage was added; exact-head CI and browser/live operational acceptance remain pending.
