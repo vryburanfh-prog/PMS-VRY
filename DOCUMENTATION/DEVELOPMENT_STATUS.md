@@ -5508,3 +5508,12 @@ Regression coverage verifies the Administrator bypass path, the explicit permiss
 Additional associated Weekly Report Contract, Weekly Report Mutation Recovery, Project Controls Registry Mutation Recovery and Progress Log Lifecycle workflows passed on the tested branch head. The final API Dispatcher assertion-only test correction is commit `5a6fdcc6b3450025344e28ba97a1d338a137d085`; it changes no production source. Latest source/schema head before that test-only correction: `a2b7f83850d030bce8f8bb48c69aa7216a5d3abb`.
 
 PR #109 remains Draft / Open / Unmerged on `pms-modernization/workspace-actions-and-compact-forms`. No deployment, live sheet write, Apps Script execution or production operation was performed. Browser visual/keyboard/mobile acceptance and live Apps Script/Google Sheets verification remain part of the final user-led acceptance stage.
+
+
+## Procurement & Financial form layout refinement — 2026-12-23
+
+- Reused the existing operational form standardizer for Tabs 14 and 15, matching the grouped two-column form treatment already used by the other operational forms. Existing form IDs, field IDs, submission handlers, modal trigger behavior, validation and API contracts are preserved.
+- Procurement sections: Item & Supplier Details; Quantities & Order Value; Delivery & Fulfillment; Remarks & Supporting Information.
+- Financial sections: Cost Item Details; Budget & Cost Position; Payment & Transaction Details; Remarks & Supporting Information.
+- Converted only long-form Item / Line Item Description and Remarks fields to compact, two-row, vertically resizable textareas. Numeric values, dates, selectors, statuses and reference fields remain single-line controls. Textareas span the form width for comfortable entry.
+- Presentation-only change. No backend, calculations, permissions, schema, database headers, records, imports, or live Google Sheets behavior changed. No merge or deployment.
