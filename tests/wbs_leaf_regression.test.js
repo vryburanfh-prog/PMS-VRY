@@ -2457,7 +2457,7 @@ test('childless Module stored progress is preserved in manual and technical Proj
       getProjectRollupWeight_: item => Number(item.WBS_Weight),
       validateTaskParentChain_: () => ({
         activeMainRows: [module], activeSubRows: [], activeMainById: { 'MOD-1': module },
-        activeSubById: {}, validTasks: [], tasksBySubId: {}, , orphanTaskIds: []
+        activeSubById: {}, validTasks: [], tasksBySubId: {}, orphanTasks: [], orphanTaskIds: []
       }),
       batchUpdateRecordsById_: (tab, key, updates) => (tables[tab] || []).forEach(row => {
         const patch = updates.find(item => String(item.id) === String(row[key]));
