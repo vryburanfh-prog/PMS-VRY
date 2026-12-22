@@ -2316,3 +2316,17 @@ test('childless Module contributes its own effective progress to both persisted 
   assert.match(summary, /actualEarned \+= mainWeight \* childlessModuleProgress\.progress/);
   assert.match(summary, /moduleActual = isChildlessModule \? childlessModuleProgress\.progress/);
 });
+
+
+test('Gantt progress editing is centralized in the toolbar panel, not Activity rows', () => {
+  assert.match(html, /id="btn-gantt-update-progress"/);
+  assert.match(html, /id="gantt-progress-panel"/);
+  assert.match(html, /function getGanttProgressPanelTargets_\(/);
+  assert.match(html, /apiUpdateChildlessModuleProgress\(pid, id, payload\)/);
+  assert.match(html, /apiUpdateLeafActivityProgress\(pid, id, payload\)/);
+  assert.match(html, /apiQuickUpdateGanttActivity\(id, payload\)/);
+  assert.doesNotMatch(html, /Edit progress<\/button>/);
+  assert.doesNotMatch(html, /onclick="openGanttLeafActivityQuickEdit\(\$\{safeJsArg_\(r\.id\)\}\)"/);
+  assert.match(html, /Progress is derived from active child Activities or direct Tasks/);
+  assert.match(html, /Progress is derived from active Tasks/);
+});

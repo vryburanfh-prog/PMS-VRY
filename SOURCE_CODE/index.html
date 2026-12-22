@@ -2924,6 +2924,10 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
+              <button onclick="openGanttProgressPanel_()" id="btn-gantt-update-progress"
+                class="hidden px-3 py-1.5 rounded-md border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-semibold shadow-sm">
+                Update Progress
+              </button>
               <button onclick="runWeightedProgressRollup()" id="btn-recalc-progress"
                 class="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                 ⟳ Recalculate Weighted Progress
@@ -2972,6 +2976,48 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           <!-- Interactive Gantt Chart Viewport -->
           <div id="gantt-container" class="border border-slate-200 rounded-lg overflow-auto bg-white" style="max-height:68vh; overscroll-behavior:contain;">
             <div class="p-8 text-center text-slate-400">Loading Gantt schedule & baselines...</div>
+          </div>
+
+
+          <!-- Centralized progress management drawer -->
+          <div id="gantt-progress-panel" class="hidden fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="gp-title">
+            <button type="button" class="absolute inset-0 bg-slate-950/40 cursor-default" aria-label="Close progress panel backdrop" onclick="closeGanttProgressPanel_()"></button>
+            <aside class="absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto bg-white shadow-2xl border-l border-slate-200">
+              <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
+                <div>
+                  <h3 id="gp-title" class="text-base font-bold text-slate-900">Update Progress</h3>
+                  <p class="mt-1 text-xs text-slate-500">Select an executable Module, Activity or Task. Parent progress is calculated from active child work.</p>
+                </div>
+                <button type="button" onclick="closeGanttProgressPanel_()" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
+              </div>
+              <div class="space-y-4 p-5">
+                <div id="gp-target-list" class="space-y-2" aria-live="polite"></div>
+                <form id="gp-editor" class="hidden rounded-lg border border-indigo-200 bg-indigo-50/50 p-4 space-y-3" onsubmit="submitGanttProgressPanel_(event)">
+                  <input type="hidden" id="gp-target-type">
+                  <input type="hidden" id="gp-target-id">
+                  <div>
+                    <div id="gp-record-title" class="font-semibold text-sm text-slate-900"></div>
+                    <div id="gp-record-method" class="mt-0.5 text-[11px] text-slate-500"></div>
+                    <div class="mt-1 text-[11px] text-slate-600">Current actual progress: <strong id="gp-current-progress">—</strong></div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block text-xs font-semibold text-slate-700">Actual Progress (%)
+                      <input id="gp-actual" type="number" min="0" max="100" step="0.01" required class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700">Planned Progress (%)
+                      <input id="gp-planned" type="number" min="0" max="100" step="0.01" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal">
+                    </label>
+                  </div>
+                  <label class="block text-xs font-semibold text-slate-700">Remarks / Evidence Note
+                    <textarea id="gp-remarks" rows="3" class="mt-1 w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="Record the progress basis, evidence or reason for correction."></textarea>
+                  </label>
+                  <div class="flex items-center justify-end gap-2 border-t border-indigo-100 pt-3">
+                    <button type="button" onclick="clearGanttProgressEditor_()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button id="gp-submit" type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Save Progress</button>
+                  </div>
+                </form>
+              </div>
+            </aside>
           </div>
 
           <!-- Quick Task Date / Progress Drawer (Appears when clicking a bar) -->
@@ -3067,6 +3113,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const canManageControls = Boolean(res.canManageControls);
           const rollupControls = document.getElementById('gantt-rollup-controls');
           const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
+          const updateProgressButton = document.getElementById('btn-gantt-update-progress');
+          if (updateProgressButton) updateProgressButton.classList.toggle('hidden', !(res.canEditLeafActivity && res.canEdit));
           if (rollupControls) rollupControls.classList.toggle('hidden', !canManageControls);
           if (captureBaselineButton) captureBaselineButton.classList.toggle('hidden', !canManageControls);
 
@@ -3224,6 +3272,146 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       if (!str) return null;
       const d = new Date(String(str).slice(0, 10) + 'T00:00:00');
       return isNaN(d.getTime()) ? null : d;
+    }
+
+
+    function getGanttProgressPanelTargets_() {
+      const data = APP_STATE.ganttData || {};
+      const project = data.project || {};
+      const modules = data.mainWbs || [];
+      const activities = data.subWbs || [];
+      const tasks = (data.activities || []).filter(task => !task.Is_Orphan && !isArchivedFlag_(task.Is_Archived));
+      const globalMethod = String(project.Progress_Method || '').trim();
+      const methodOf = record => String(record && record.Progress_Measurement_Method || '').trim().toUpperCase() || 'LEGACY_COMPATIBILITY';
+      const manuallyEditable = (record, type) => {
+        const method = methodOf(record);
+        if (method !== 'LEGACY_COMPATIBILITY' && method !== 'MANUAL_PERCENT') return false;
+        if (type === 'TASK' && !String(record.Progress_Measurement_Method || '').trim() && globalMethod === 'Quantity-Based Accomplishment') return false;
+        return true;
+      };
+      const targets = [];
+      modules.forEach(module => {
+        const id = String(module.Main_WBS_ID || '').trim();
+        const childActivities = activities.filter(item => String(item.Parent_Main_WBS_ID || '').trim() === id);
+        const directTasks = tasks.filter(task => String(task.Main_WBS_ID || '').trim() === id && !String(task.Sub_WBS_ID || '').trim());
+        const hasChildren = childActivities.length > 0 || directTasks.length > 0;
+        const editable = !hasChildren && manuallyEditable(module, 'MODULE');
+        const reason = hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' :
+          (editable ? '' : 'The Module measurement method does not permit direct manual progress.');
+        targets.push({ type: 'MODULE', id, name: module.Module_Name || module.WBS_Name || id,
+          current: module.Effective_Actual_Progress ?? module.Actual_Progress, planned: module.Effective_Planned_Progress ?? module.Planned_Progress,
+          method: methodOf(module), editable, reason });
+      });
+      activities.forEach(activity => {
+        const id = String(activity.Sub_WBS_ID || '').trim();
+        const childTasks = tasks.filter(task => String(task.Sub_WBS_ID || '').trim() === id);
+        const hasChildren = childTasks.length > 0;
+        const editable = !hasChildren && manuallyEditable(activity, 'ACTIVITY');
+        const reason = hasChildren ? 'Progress is derived from active Tasks.' :
+          (editable ? '' : 'The Activity measurement method does not permit direct manual progress.');
+        targets.push({ type: 'ACTIVITY', id, name: activity.Task_Name || activity.Activity_Name || id,
+          current: activity.Effective_Actual_Progress ?? activity.Actual_Progress, planned: activity.Effective_Planned_Progress ?? activity.Planned_Progress,
+          method: methodOf(activity), editable, reason });
+      });
+      tasks.forEach(task => {
+        const id = String(task.Activity_ID || '').trim();
+        const editable = manuallyEditable(task, 'TASK');
+        const reason = editable ? '' : 'Progress is controlled by its measurement method or approved evidence.';
+        targets.push({ type: 'TASK', id, name: task.Activity_Name || id,
+          current: task.Effective_Actual_Progress ?? task.Actual_Progress, planned: task.Planned_Progress,
+          method: methodOf(task), editable, reason });
+      });
+      return targets;
+    }
+
+    function openGanttProgressPanel_() {
+      const panel = document.getElementById('gantt-progress-panel');
+      const list = document.getElementById('gp-target-list');
+      if (!panel || !list) return;
+      const targets = getGanttProgressPanelTargets_();
+      list.innerHTML = targets.map(item => {
+        const label = item.type === 'MODULE' ? 'Module' : item.type === 'ACTIVITY' ? 'Activity' : 'Task';
+        const status = item.editable
+          ? '<span class="text-emerald-700 font-semibold">Editable</span>'
+          : '<span class="text-slate-500 font-semibold">Read-only</span>';
+        const action = item.editable
+          ? `<button type="button" onclick="selectGanttProgressTarget_('${item.type}', ${safeJsArg_(item.id)})" class="shrink-0 rounded-md border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">Update</button>`
+          : '';
+        return `<div class="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+          <div class="min-w-0"><div class="text-xs font-semibold text-slate-900">${escapeHtmlSafe_(label)} · ${escapeHtmlSafe_(item.name)}</div>
+            <div class="mt-0.5 text-[10px] text-slate-500">${escapeHtmlSafe_(item.id)} · ${escapeHtmlSafe_(item.method)} · Actual ${formatGanttNullablePercent_(item.current, 1)}</div>
+            <div class="mt-1 text-[10px] ${item.editable ? 'text-emerald-700' : 'text-slate-500'}">${status}${item.reason ? ' — ' + escapeHtmlSafe_(item.reason) : ''}</div></div>${action}
+        </div>`;
+      }).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No active Modules, Activities or Tasks are available.</div>';
+      clearGanttProgressEditor_();
+      panel.classList.remove('hidden');
+      document.getElementById('gp-title')?.focus();
+    }
+
+    function closeGanttProgressPanel_() {
+      document.getElementById('gantt-progress-panel')?.classList.add('hidden');
+      clearGanttProgressEditor_();
+    }
+
+    function clearGanttProgressEditor_() {
+      const form = document.getElementById('gp-editor');
+      if (form) form.classList.add('hidden');
+      const id = document.getElementById('gp-target-id'); if (id) id.value = '';
+      const type = document.getElementById('gp-target-type'); if (type) type.value = '';
+    }
+
+    function selectGanttProgressTarget_(type, id) {
+      const target = getGanttProgressPanelTargets_().find(item => item.type === type && String(item.id) === String(id));
+      if (!target || !target.editable) return;
+      document.getElementById('gp-target-type').value = type;
+      document.getElementById('gp-target-id').value = id;
+      document.getElementById('gp-record-title').textContent = type + ' · ' + target.name;
+      document.getElementById('gp-record-method').textContent = 'Measurement method: ' + target.method;
+      document.getElementById('gp-current-progress').textContent = formatGanttNullablePercent_(target.current, 1);
+      document.getElementById('gp-actual').value = Number(target.current) || 0;
+      document.getElementById('gp-planned').value = Number(target.planned) || 0;
+      document.getElementById('gp-remarks').value = '';
+      const form = document.getElementById('gp-editor');
+      form.classList.remove('hidden');
+      form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('gp-actual').focus();
+    }
+
+    function submitGanttProgressPanel_(event) {
+      event.preventDefault();
+      const pid = String(APP_STATE.selectedProjectId || '').trim();
+      const type = String(document.getElementById('gp-target-type').value || '');
+      const id = String(document.getElementById('gp-target-id').value || '').trim();
+      const actual = document.getElementById('gp-actual').value;
+      const planned = document.getElementById('gp-planned').value;
+      const remarks = document.getElementById('gp-remarks').value.trim();
+      const button = document.getElementById('gp-submit');
+      if (!pid || !id || !['MODULE', 'ACTIVITY', 'TASK'].includes(type) || button.disabled) return;
+      button.disabled = true; button.textContent = 'Saving...';
+      const payload = { Actual_Progress: actual, Remarks: remarks };
+      if (planned !== '') payload.Planned_Progress = planned;
+      const finish = () => { button.disabled = false; button.textContent = 'Save Progress'; };
+      const failure = err => {
+        finish();
+        alert('Progress update could not be confirmed. Inspect the record and Audit_Logs before retrying. ' + String(err && err.message || err || ''));
+      };
+      const success = res => {
+        finish();
+        const record = type === 'MODULE' ? res && res.module : type === 'ACTIVITY' ? res && res.activity : res && res.activity;
+        const recordId = record && (type === 'MODULE' ? record.Main_WBS_ID : type === 'ACTIVITY' ? record.Sub_WBS_ID : record.Activity_ID);
+        const rollup = res && (res.rollupSummary || res.rollSummary);
+        if (!res || res.success !== true || String(recordId || '') !== id || String(record.Project_ID || '') !== pid || !rollup) {
+          alert((res && res.error) || 'The server did not confirm the expected record, Project and roll-up. Refresh before retrying.');
+          loadGanttAndBaselines(); return;
+        }
+        closeGanttProgressPanel_();
+        loadGanttAndBaselines();
+        refreshAll();
+      };
+      const request = PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
+      if (type === 'MODULE') request.apiUpdateChildlessModuleProgress(pid, id, payload);
+      else if (type === 'ACTIVITY') request.apiUpdateLeafActivityProgress(pid, id, payload);
+      else request.apiQuickUpdateGanttActivity(id, payload);
     }
 
     function renderInteractiveGantt() {
@@ -3438,9 +3626,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
         const clickAttr = !r.isOrphan && APP_STATE.ganttData.canEdit && r.type === 'TSK'
           ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
-          : (APP_STATE.ganttData.canEditLeafActivity && r.type === 'SUB' && r.canQuickEdit
-            ? `onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
-            : '');
+          : '';
 
         return `
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
@@ -3449,9 +3635,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               ${r.isOrphan ? `<span class="ml-1 text-[10px] font-semibold text-amber-800">[ORPHAN — EXCLUDED]</span>` : ''}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
               ${r.isOrphan ? `<span class="ml-1 text-[10px] text-amber-800">(${escapeHtmlSafe_(r.orphanReason)})</span>` : ''}
-              ${r.type === 'SUB' && APP_STATE.ganttData.canEditLeafActivity ? (r.canQuickEdit
-                ? `<button type="button" onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="ml-2 text-[10px] font-semibold text-indigo-700 underline">Edit progress</button>`
-                : '<span class="ml-2 text-[10px] text-slate-500">Progress from Tasks</span>') : ''}
+              ${r.type === 'SUB' && !r.canQuickEdit
+                ? '<span class="ml-2 text-[10px] text-slate-500">Progress from Tasks</span>' : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight.toFixed(2)}%</div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-emerald-700">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
