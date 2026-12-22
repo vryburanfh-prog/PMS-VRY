@@ -1,6 +1,6 @@
 # WP-SI09 — Database Transfer Integrity & Export Hardening (2026-12-23)
 
-**Status:** Source implementation committed; focused and exact-head regression verification pending.  
+**Status:** Source implementation and exact-head regression verification completed; final live acceptance remains deferred.  
 **Work package:** WP-SI09 — Database Transfer Integrity & Export Hardening  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Scope:** Strict structural hardening; no feature additions or schema/header changes.
@@ -15,7 +15,7 @@
 - Work-package scope, boundaries, known limitations and exit criteria are documented in DOCUMENTATION/WP-SI09_DATABASE_TRANSFER_INTEGRITY_HARDENING.md.
 - Source/mock verification has not yet completed. No live Sheets/Drive backup, restore, CSV export, Start Fresh, Apps Script runtime, browser acceptance, deployment or merge has been performed. PR #109 remains Draft/Open/Unmerged.
 
-**Next:** Run focused and consolidated GitHub Actions on the exact branch head; diagnose all failures; then perform a source review and issue the WP-SI09 exit audit.
+**Exit result:** Exact branch-head source review and all 15 triggered GitHub Actions workflows passed on commit 4b4330e87ecc57078fa2c04b47880f2e5bb50dfc. Database Import Preflight and Recovery: 27/27 (run 51123421962); WP-SI02 Source Integrity: 197/197 (run 51123421993); WP-SI01 Consolidated: 340/340 (run 51123422094). Formal source-level exit audit: DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. Live Apps Script/Drive/Sheets, browser, keyboard/mobile and production acceptance remain deferred.
 
 ---
 
