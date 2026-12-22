@@ -1067,3 +1067,11 @@ The shared registry field renderer now handles an explicit textarea type. Existi
 - Retain existing permission checks, mutation lock, evidence/remarks rules, audit trail and roll-up behavior. No new schema fields or paid UI dependencies.
 - Browser rendering, keyboard/focus behavior, mobile layout and live Apps Script/Google Sheets acceptance remain deferred to the user's final validation.
 
+
+
+## Project Progress as the sole WBS progress-editing workspace — 2026-12-22
+
+- Direct cumulative progress updates for eligible childless Modules, leaf Activities and Tasks are managed in Project Progress.
+- Daily Progress Logs remain the evidence-and-approval workflow; submission is evidence only, and approved logs apply their progress snapshot through the governed approval process.
+- Gantt Chart is monitoring/visualization only for progress. Task-bar quick edit is restricted to schedule fields; no progress-edit action remains in Gantt.
+- Parent roll-ups remain derived from active child work. Unsupported methods, invalid hierarchy records and parent items remain read-only.
