@@ -1,3 +1,17 @@
+# Project Overview KPI card dimension consistency — 2026-12-22
+
+**Status:** Implemented at source level; focused regression added. Exact-head CI verification is pending.
+
+- Preserved the existing single-row seven-column desktop KPI layout and responsive one-/two-column behavior at smaller breakpoints.
+- Standardized all seven cards to the same 120px height, padding, flex structure, label area and supporting-text area. KPI values share a consistent vertically aligned position.
+- Supporting text is limited to two lines so unusually long status breakdowns do not increase an individual card's height. Earned Project Weight retains its existing value element and calculation; its empty supporting area is only a layout spacer.
+- Preserved KPI order, labels, colors, values, calculations, data sources, and all downstream charts. No API, permission, database, schema, or backend changes.
+- Added a focused Project Overview KPI markup regression to `tests/wbs_consumer_parity.test.js`.
+- Source commit: `a32d39be415aaf806257c620197e0fefd7d88260`; regression commit: `d96f0af2998fa205937d464181aa7f76e656c859`.
+- Browser rendering, actual responsive viewport, keyboard, Apps Script runtime and live Google Sheets acceptance remain deferred to the user's final validation. PR #109 remains Draft/Open/Unmerged; no merge or deployment.
+
+---
+
 # Strict WBS parent-chain correction — 2026-12-22
 
 **Status:** Backend and frontend source changes implemented. The 624 passing assertions are a combined checkpoint across four related workflow runs at the component heads listed below, not a single exact-head CI run. The current branch-tip PR CI is separately recorded in the authoritative handoff. Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
