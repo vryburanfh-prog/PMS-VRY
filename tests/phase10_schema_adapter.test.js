@@ -133,7 +133,7 @@ test('unmapped procurement quantity, cost and status fields fail closed', () => 
   const contract = {
     kind: 'procurement', tab: 'Procurement_Logistics',
     headers: ['Procurement_ID', 'Project_ID', 'Item_Description', 'Purchase_Order_Number', 'Supplier_Or_Vendor', 'Required_Quantity', 'Ordered_Quantity', 'Delivered_Quantity', 'Outstanding_Quantity', 'Logistics_Status', 'Remarks'],
-    aliases: { PO_Or_Reference: ['Purchase_Order_Number'], Vendor_Or_Carrier: ['Supplier_Or_Vendor'] }
+    aliases: { Main_WBS_ID: ['Related_Main_WBS_ID'], PO_Or_Reference: ['Purchase_Order_Number'], Vendor_Or_Carrier: ['Supplier_Or_Vendor'] }
   };
   const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
   assert.throws(() => build('procurement', {
@@ -170,13 +170,13 @@ test('legacy schema write compatibility reports unsupported fields before enabli
   const checkProc = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => legacyProcurement });
   const checkFin = loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: () => legacyFinancial });
   assert.equal(checkProc('procurement').canWrite, false);
-  assert.ok(checkProc('procurement').unsupportedFields.includes('Quantity'));
+  assert.ok(checkProc('procurement').unsupportedFields.includes('Unit_Of_Measure'));
   assert.ok(checkProc('procurement').unsupportedFields.includes('Delivery_Status'));
   assert.equal(checkFin('financials').canWrite, false);
   assert.ok(checkFin('financials').unsupportedFields.includes('Financial_Status'));
-  assert.ok(checkFin('financials').unsupportedFields.includes('Financial_Status'));
-  assert.equal(checkFin('financials').unsupportedFields.includes('Line_Item_Description'), false,
-    'Optional line-item description must not disable otherwise safe writes.');
+  assert.ok(checkFin('financials').unsupportedFields.includes('Transaction_Date'));
+  assert.ok(checkFin('financials').unsupportedFields.includes('Line_Item_Description'),
+    'The canonical line-item description column is part of the approved storage contract.');
 });
 
 test('canonical Phase 10 schema enables both forms and UI consumes compatibility flags', () => {
