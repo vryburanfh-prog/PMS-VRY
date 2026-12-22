@@ -5089,10 +5089,12 @@ function getProjectProgressTargets_() {
       const modules = st.mainWbs || [], activities = st.subWbs || [], tasks = st.allActivities || [];
       const canEditWbs = Boolean(st.permissions && st.permissions.wbsStructureEdit);
       const canEditTasks = Boolean(st.permissions && st.permissions.wbsScheduleEdit);
+      const canCorrectMeasuredTasks = Boolean(st.permissions && st.permissions.wbsPrivileged);
       const methodOf = r => String(r && r.measurementMethod || '').trim().toUpperCase() || 'LEGACY_COMPATIBILITY';
       const manuallyEditable = (r, type) => {
         const method = methodOf(r);
         if (method !== 'LEGACY_COMPATIBILITY' && method !== 'MANUAL_PERCENT') return false;
+        if (type === 'TASK' && String(r.measurementMethod || '').trim() && !canCorrectMeasuredTasks) return false;
         if (type === 'TASK' && !String(r.measurementMethod || '').trim() && String(project.Progress_Method || '') === 'Quantity-Based Accomplishment') return false;
         return true;
       };
@@ -5104,18 +5106,18 @@ function getProjectProgressTargets_() {
         const hasChildren = childActivities.length > 0 || directTasks.length > 0;
         const editable = canEditWbs && !hasChildren && manuallyEditable(m, 'MODULE') && project.Progress_Data_Quality !== 'UNAVAILABLE';
         const reason = project.Progress_Data_Quality === 'UNAVAILABLE' ? 'Project progress calculation is unavailable.' : hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' : (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
-        out.push({type:'MODULE',id,name:m.name||id,current:m.actualPct,planned:m.plannedPct,method:methodOf(m),editable,reason});
+        out.push({type:'MODULE',id,name:m.name||id,current:m.actualPct,planned:m.plannedPct,method:methodOf(m),editable,requiresRemarks:methodOf(m)==='MANUAL_PERCENT',reason});
       });
       activities.forEach(a => {
         const id=String(a.id||'').trim(), children=tasks.filter(t=>String(t.subWbsId||'').trim()===id), hasOrphan=children.some(t=>t.isOrphan);
         const editable=canEditWbs && children.length===0 && manuallyEditable(a,'ACTIVITY') && project.Progress_Data_Quality!=='UNAVAILABLE';
         const reason=project.Progress_Data_Quality==='UNAVAILABLE'?'Project progress calculation is unavailable.':children.length?(hasOrphan?'An active Task has an invalid hierarchy reference. Resolve the WBS integrity issue first.':'Progress is derived from active Tasks.') :(!canEditWbs?'Your role does not have WBS Structure edit access.':(editable?'':'The Activity measurement method does not permit direct manual progress.'));
-        out.push({type:'ACTIVITY',id,name:a.name||id,current:a.actualPct,planned:a.plannedPct,method:methodOf(a),editable,reason});
+        out.push({type:'ACTIVITY',id,name:a.name||id,current:a.actualPct,planned:a.plannedPct,method:methodOf(a),editable,requiresRemarks:methodOf(a)==='MANUAL_PERCENT',reason});
       });
       tasks.forEach(t => {
         const id=String(t.id||'').trim(), editable=canEditTasks && !t.isOrphan && manuallyEditable(t,'TASK') && project.Progress_Data_Quality!=='UNAVAILABLE';
-        const reason=t.isOrphan?'Invalid parent hierarchy; reconcile the Task before updating progress.':project.Progress_Data_Quality==='UNAVAILABLE'?'Project progress calculation is unavailable.':(!canEditTasks?'Your role does not have WBS Schedule edit access.':(editable?'':'Progress is controlled by its measurement method or approved evidence.'));
-        out.push({type:'TASK',id,name:t.name||id,current:t.actualPct,planned:t.plannedPct,method:methodOf(t),editable,reason});
+        const reason=t.isOrphan?'Invalid parent hierarchy; reconcile the Task before updating progress.':project.Progress_Data_Quality==='UNAVAILABLE'?'Project progress calculation is unavailable.':(!canEditTasks?'Your role does not have WBS Schedule edit access.':(String(t.measurementMethod||'').trim()&&!canCorrectMeasuredTasks?'Measured Task corrections require a privileged role and documented remarks.':(editable?'':'Progress is controlled by its measurement method or approved evidence.')));
+        out.push({type:'TASK',id,name:t.name||id,current:t.actualPct,planned:t.plannedPct,method:methodOf(t),editable,requiresRemarks:Boolean(String(t.measurementMethod||'').trim()),reason});
       });
       return out;
     }
@@ -5135,7 +5137,7 @@ function getProjectProgressTargets_() {
       document.getElementById('p8-progress-record-method').textContent='Measurement method: '+t.method;
       document.getElementById('p8-progress-current').textContent=formatGanttNullablePercent_(t.current,1);
       document.getElementById('p8-progress-actual').value=Number(t.current)||0; document.getElementById('p8-progress-planned').value=Number(t.planned)||0;
-      document.getElementById('p8-progress-remarks').value=''; document.getElementById('p8-progress-editor').classList.remove('hidden');
+      document.getElementById('p8-progress-remarks').value=''; document.getElementById('p8-progress-remarks').required=Boolean(t.requiresRemarks); document.getElementById('p8-progress-editor').classList.remove('hidden');
       document.getElementById('p8-progress-editor').scrollIntoView({behavior:'smooth',block:'nearest'}); document.getElementById('p8-progress-actual').focus();
     }
     function submitProjectProgressUpdate_(event) {
