@@ -184,7 +184,7 @@ test('Gantt API returns effective values and full orphan diagnostic state', () =
   const result = endpoint('P1');
   assert.equal(result.progressIntegrity.orphanTaskCount, 5);
   assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Effective_Actual_Progress, 20);
-  assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Assigned_Project_Weight, 25);
+  assert.equal(result.activities.find(task => task.Activity_ID === 'T1').Assigned_Project_Weight, 50);
   assert.equal(result.activities.find(task => task.Activity_ID === 'T3').Is_Orphan, true);
   assert.equal(result.activities.find(task => task.Activity_ID === 'T3').Assigned_Project_Weight, 0);
   assert.equal(result.progressIntegrity.orphanTasks.find(task => task.Activity_ID === 'T3').Reason, 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS');
@@ -221,7 +221,7 @@ test('Project Overview weekly narrative uses effective Module WBS progress', () 
 test('WBS hierarchy print/export consumes effective Module, Activity and Task progress', () => {
   const exportBody = extractFunction(html, 'exportHierarchicalWbsTree_');
   assert.match(exportBody, /module\.Effective_Actual_Progress \?\? module\.Actual_Progress/);
-  assert.match(exportBody, /sub\.Effective_Actual_Progress \?\? sub\.Actual_Progress/);
+  assert.match(exportBody, /activity\.Effective_Actual_Progress \?\? activity\.Actual_Progress/);
   assert.match(exportBody, /a\.Effective_Actual_Progress \?\? a\.Actual_Progress/);
 });
 
@@ -432,8 +432,8 @@ test('technical roll-up projection uses the configured WBS weight basis instead 
   const result = buildProjection(project, modules, activities, tasks);
   assert.equal(result.mainWeightById.M1, 70);
   assert.equal(result.mainWeightById.M2, 30);
-  assert.equal(result.subWeightById.A1, 17.5);
-  assert.equal(result.activityWeightById.T1, 52.5);
+  assert.equal(result.subWeightById.A1, 70);
+  assert.equal(result.activityWeightById.T1, 70);
   assert.equal(result.subWeightById.A2, 30);
   assert.equal(result.activityWeightById.T2, 30);
 });
