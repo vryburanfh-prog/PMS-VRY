@@ -1369,7 +1369,7 @@ test('Gantt is progress-monitoring only and Task quick edit is schedule-only', (
   assert.doesNotMatch(html, /openGanttLeafActivityQuickEdit/);
   assert.doesNotMatch(html, /id="btn-gantt-update-progress"/);
   assert.doesNotMatch(html, /id="gantt-progress-panel"/);
-  const submit = functionSegment(html, 'submitGanttQuickEdit');
+  const submit = extractFunction(html, 'submitGanttQuickEdit');
   assert.doesNotMatch(submit, /Actual_Progress|Planned_Progress/);
   assert.match(submit, /apiQuickUpdateGanttActivity\(actId, updates\)/);
   assert.match(submit, /Baseline_Start_Date/);
@@ -1384,7 +1384,7 @@ test('Project Progress is the sole WBS progress editor for eligible childless Mo
   assert.match(read, /isOrphan/);
   const targets = extractFunction(html, 'getProjectProgressTargets_');
   assert.match(targets, /childActivities\.length > 0 \|\| directTasks\.length > 0/);
-  assert.match(targets, /children\.length === 0/);
+  assert.match(targets, /childTasks\.length === 0/);
   assert.match(targets, /isOrphan/);
   assert.match(targets, /MANUAL_PERCENT/);
   const submit = extractFunction(html, 'submitProjectProgressUpdate_');
@@ -2315,17 +2315,17 @@ test('childless Module contributes its own effective progress to both persisted 
 });
 
 
-test('Gantt progress editing is centralized in the toolbar panel, not Activity rows', () => {
-  assert.match(html, /id="btn-gantt-update-progress"/);
-  assert.match(html, /id="gantt-progress-panel"/);
-  assert.match(html, /function getGanttProgressPanelTargets_\(/);
-  assert.match(html, /apiUpdateChildlessModuleProgress\(pid, id, payload\)/);
-  assert.match(html, /apiUpdateLeafActivityProgress\(pid, id, payload\)/);
-  assert.match(html, /apiQuickUpdateGanttActivity\(id, payload\)/);
-  assert.doesNotMatch(html, /Edit progress<\/button>/);
-  assert.doesNotMatch(html, /onclick="openGanttLeafActivityQuickEdit\(\$\{safeJsArg_\(r\.id\)\}\)"/);
+test('Gantt is monitoring-only for progress; Project Progress owns the WBS editor', () => {
+  assert.doesNotMatch(html, /id="btn-gantt-update-progress"/);
+  assert.doesNotMatch(html, /id="gantt-progress-panel"/);
+  assert.match(html, /function getProjectProgressTargets_\(/);
+  assert.match(html, /id="p8-progress-target-list"/);
+  assert.match(html, /apiUpdateChildlessModuleProgress\(pid,id,payload\)/);
+  assert.match(html, /apiUpdateLeafActivityProgress\(pid,id,payload\)/);
+  assert.match(html, /apiQuickUpdateGanttActivity\(id,payload\)/);
   assert.match(html, /Progress is derived from active child Activities or direct Tasks/);
   assert.match(html, /Progress is derived from active Tasks/);
+  assert.doesNotMatch(html, /openGanttLeafActivityQuickEdit/);
 });
 
 
