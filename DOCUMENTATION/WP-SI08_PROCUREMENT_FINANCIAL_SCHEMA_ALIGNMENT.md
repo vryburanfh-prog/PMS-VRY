@@ -25,7 +25,7 @@ Rules:
 - Total Cost = Ordered Quantity × Unit Cost, rounded to two decimal places; it is not a user-overridable amount.
 - Expected and Actual Delivery Dates are separate.
 - Manufacturing, Delivery and Logistics statuses remain separate.
-- Module association is optional.
+- Module association is optional; if supplied, the Module must be active and belong to the same Project.
 
 ### Financial_Monitoring — 16 ordered headers
 
@@ -47,6 +47,7 @@ Included:
 2. Phase 10 read/write adapter, explicit legacy aliases and fail-closed schema compatibility.
 3. Procurement and Financial Monitoring save APIs, field validation and derived calculations.
 4. Procurement and Financial Monitoring create/edit forms and record tables.
+5. Server-side validation that an optional Module reference is active and belongs to the same Project.
 5. Project-level Phase 10 summary calculations while preserving existing Budget − Actual and Burn % outputs.
 6. Safe additive import mapping for exact schema-v7 Procurement/Financial layouts into schema-v8, withholding fields whose semantics are ambiguous.
 7. Regression tests for calculations, invalid input, create/update/delete, rollback, permissions, schema compatibility and import/restore.
