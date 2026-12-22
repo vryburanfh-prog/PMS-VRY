@@ -1630,10 +1630,11 @@ test('Project roll-up reconciles multiple Modules and excludes cross-Module orph
   const main1 = { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE', WBS_Weight: 50, Status: 'In Progress' };
   const main2 = { Main_WBS_ID: 'MAIN-2', Project_ID: 'PRJ-1', Is_Archived: 'FALSE', WBS_Weight: 50, Status: 'In Progress' };
   const sub1 = { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-1', Is_Archived: 'FALSE', WBS_Weight: 100, Status: 'In Progress' };
+  const sub2 = { Sub_WBS_ID: 'SUB-2', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-2', Is_Archived: 'FALSE', WBS_Weight: 100, Status: 'In Progress' };
   const task1 = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 60, Actual_Progress: 40, Status: 'In Progress' };
-  const directTask = { Activity_ID: 'TSK-2', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 30, Actual_Progress: 20, Status: 'In Progress' };
+  const task2 = { Activity_ID: 'TSK-2', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-2', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 30, Actual_Progress: 20, Status: 'In Progress' };
   const crossModuleOrphan = { Activity_ID: 'TSK-3', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 100, Actual_Progress: 100, Status: 'Completed' };
-  const tables = { Projects: [project], Main_WBS: [main1, main2], Sub_WBS: [sub1], Activities: [task1, directTask, crossModuleOrphan], Dependencies: [] };
+  const tables = { Projects: [project], Main_WBS: [main1, main2], Sub_WBS: [sub1, sub2], Activities: [task1, task2, crossModuleOrphan], Dependencies: [] };
   const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
     findRecordRowById_: (tab, idCol, id) => tab === 'Projects' ? project : null,
@@ -1875,11 +1876,12 @@ test('shared progress projection matches quantity roll-up, zero-basis fallback a
     { Main_WBS_ID: 'MAIN-2', Project_ID: 'PRJ-PROJECTION', WBS_Weight: 50, Is_Archived: 'FALSE' }
   ];
   const subs = [
-    { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-PROJECTION', Parent_Main_WBS_ID: 'MAIN-1', WBS_Weight: 100, Is_Archived: 'FALSE' }
+    { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-PROJECTION', Parent_Main_WBS_ID: 'MAIN-1', WBS_Weight: 100, Is_Archived: 'FALSE' },
+    { Sub_WBS_ID: 'SUB-2', Project_ID: 'PRJ-PROJECTION', Parent_Main_WBS_ID: 'MAIN-2', WBS_Weight: 100, Is_Archived: 'FALSE' }
   ];
   const tasks = [
     { Activity_ID: 'TASK-1', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Target_Quantity: 100, Actual_Quantity: 50, Activity_Weight: 0, Actual_Progress: 12, Status: 'In Progress', Is_Archived: 'FALSE' },
-    { Activity_ID: 'TASK-2', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: '', Target_Quantity: 0, Actual_Quantity: 999, Activity_Weight: 0, Actual_Progress: 25, Status: 'In Progress', Is_Archived: 'FALSE' },
+    { Activity_ID: 'TASK-2', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-2', Target_Quantity: 0, Actual_Quantity: 999, Activity_Weight: 0, Actual_Progress: 25, Status: 'In Progress', Is_Archived: 'FALSE' },
     { Activity_ID: 'TASK-ORPHAN', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-1', Target_Quantity: 100, Actual_Quantity: 100, Activity_Weight: 100, Actual_Progress: 100, Status: 'Completed', Is_Archived: 'FALSE' },
     { Activity_ID: 'TASK-ARCHIVED-PARENT', Project_ID: 'PRJ-PROJECTION', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-ARCH', Actual_Progress: 90, Is_Archived: 'FALSE' }
   ];
