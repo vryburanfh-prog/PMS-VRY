@@ -702,6 +702,35 @@ test('Procurement API create-update-delete round trip works against isolated can
   runPhase10CrudRoundTrip('procurement');
 });
 
+test('Financial API preserves unknown committed amount and withholds dependent Remaining Budget', () => {
+  const headers = ['Financial_ID','Project_ID','Main_WBS_ID','Cost_Category','Line_Item_Description','Budget_Amount',
+    'Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance','Financial_Status',
+    'Payment_Milestone','Payment_Status','Transaction_Date','Remarks'];
+  const contract = financialContract(headers);
+  const build = loadFunction('buildPhase10PhysicalRecord_', { getPhase10StorageContract_: () => contract });
+  let saved = null;
+  const save = loadFunction('apiSaveFinancialItem', {
+    withPhase10MutationLock_: callback => callback(),
+    getPhase10StorageContract_: () => contract,
+    getPhase10WriteCompatibility_: () => ({ canWrite: true, unsupportedFields: [] }),
+    buildPhase10PhysicalRecord_: build,
+    assertPermission_: () => ({}),
+    generateNextId_: () => 'FIN-UNKNOWN',
+    insertRecord_: (tab, record) => { saved = Object.assign({}, record); },
+    writeAuditLog_: () => {}
+  });
+  const result = save('PRJ-1', {
+    Cost_Category: 'Capex', Budget_Amount: 100, Committed_Amount: '',
+    Actual_Spend: 20, Forecast_Cost: 110
+  });
+  assert.equal(result.item.Committed_Amount, '');
+  assert.equal(result.item.Remaining_Budget, '');
+  assert.equal(result.item.Cost_Variance, -10);
+  assert.equal(saved.Committed_Amount, '');
+  assert.equal(saved.Remaining_Budget, '');
+});
+
+
 test('Financial API create-update-delete round trip works against isolated canonical-schema mocks', () => {
   runPhase10CrudRoundTrip('financials');
 });
