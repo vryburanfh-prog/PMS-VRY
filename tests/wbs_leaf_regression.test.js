@@ -1384,7 +1384,7 @@ test('Project Progress is the sole WBS progress editor for eligible childless Mo
   assert.match(read, /isOrphan/);
   const targets = extractFunction(html, 'getProjectProgressTargets_');
   assert.match(targets, /childActivities\.length > 0 \|\| directTasks\.length > 0/);
-  assert.match(targets, /childTasks\.length === 0/);
+  assert.match(targets, /children\.length===0/);
   assert.match(targets, /isOrphan/);
   assert.match(targets, /MANUAL_PERCENT/);
   const submit = extractFunction(html, 'submitProjectProgressUpdate_');
