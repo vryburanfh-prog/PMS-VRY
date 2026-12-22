@@ -6229,11 +6229,15 @@ function apiGetProcurementFinancialData(projectId) {
 
   const enrichedFinancials = financialItems.map(f => {
     const budget = Number(f.Budget_Amount) || 0;
-    const committed = committedSummary.available ? (Number(f.Committed_Amount) || 0) : null;
+    const committedConflict = (f._phase10AliasConflicts || []).some(conflict => conflict.canonical === 'Committed_Amount');
+    const committedRaw = f.Committed_Amount;
+    const committedKnown = !committedConflict && committedRaw !== undefined && committedRaw !== null &&
+      String(committedRaw).trim() !== '' && Number.isFinite(Number(committedRaw)) && Number(committedRaw) >= 0;
+    const committed = committedKnown ? Number(committedRaw) : null;
     const actual = Number(f.Actual_Spend) || 0;
     const forecast = f.Forecast_Cost === '' || f.Forecast_Cost == null ? null : Number(f.Forecast_Cost);
     const variance = Number((budget - actual).toFixed(2));
-    const remaining = committedSummary.available ? Number((budget - actual - committed).toFixed(2)) : null;
+    const remaining = committedKnown ? Number((budget - actual - committed).toFixed(2)) : null;
     const forecastVariance = forecast !== null && Number.isFinite(forecast) ? Number((budget - forecast).toFixed(2)) : null;
     const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
     totalBudget += budget;
@@ -6241,7 +6245,7 @@ function apiGetProcurementFinancialData(projectId) {
     return Object.assign({}, f, {
       Budget_Amount: budget, Committed_Amount: committed, Actual_Spend: actual,
       Forecast_Cost: forecast, Remaining_Budget: remaining, Cost_Variance: forecastVariance,
-      Committed_Available: committedSummary.available, Variance_Amount: variance, Burn_Pct: burnPct
+      Committed_Available: committedKnown, Variance_Amount: variance, Burn_Pct: burnPct
     });
   });
 
