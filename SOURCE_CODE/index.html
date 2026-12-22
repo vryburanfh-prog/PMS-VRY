@@ -4648,8 +4648,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
       const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Activity --</option>' +
-        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
+      const subOpts = '<option value="">-- Select Module first --</option>';
 
       const formFieldsHtml = schema.fields.map(f => {
         const spanClass = f.span === 2 ? 'md:col-span-2' : '';
@@ -4657,9 +4656,9 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         let control = '';
 
         if (f.type === 'main_wbs') {
-          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>`;
+          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" onchange="onRegistryModuleChange_(${safeJsArg_(f.name)})" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>`;
         } else if (f.type === 'sub_wbs') {
-          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>`;
+          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" disabled class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>`;
         } else if (f.type === 'select') {
           const opts = f.options.map(o => `<option value="${o}">${o}</option>`).join('');
           const placeholder = f.required ? '<option value="">-- Select an option --</option>' : '';
@@ -4936,10 +4935,25 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       document.getElementById('reg-editing-id').value = recordId;
       document.getElementById('reg-form-title').textContent = `Edit ${schema.singular} — ${recordId}`;
 
+      const moduleField = schema.fields.find(f => f.type === 'main_wbs');
+      const activityField = schema.fields.find(f => f.type === 'sub_wbs');
       schema.fields.forEach(f => {
+        if (f.type === 'main_wbs' || f.type === 'sub_wbs') return;
         const el = document.getElementById('reg-f-' + f.name);
         if (el) el.value = rec[f.name] !== undefined ? rec[f.name] : '';
       });
+      if (moduleField) {
+        const moduleEl = document.getElementById('reg-f-' + moduleField.name);
+        if (moduleEl) moduleEl.value = rec[moduleField.name] || '';
+        onRegistryModuleChange_(moduleField.name);
+      }
+      if (activityField) {
+        const activityEl = document.getElementById('reg-f-' + activityField.name);
+        const validActivity = st.subWbs.some(item =>
+          String(item.id) === String(rec[activityField.name] || '') &&
+          String(item.parentId || '') === String(moduleField ? rec[moduleField.name] || '' : ''));
+        if (activityEl) activityEl.value = validActivity ? rec[activityField.name] : '';
+      }
 
       document.getElementById('controls-registry-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openProjectFormModal_('controls-registry-form');
@@ -4954,6 +4968,29 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       if (idEl) idEl.value = '';
       const titleEl = document.getElementById('reg-form-title');
       if (titleEl && schema) titleEl.textContent = `+ Add New ${schema.singular}`;
+      const moduleField = schema && schema.fields.find(f => f.type === 'main_wbs');
+      if (moduleField) onRegistryModuleChange_(moduleField.name);
+    }
+
+    function onRegistryModuleChange_(moduleFieldName) {
+      const st = APP_STATE.registryState;
+      const schema = st && REGISTRY_SCHEMAS[st.key];
+      if (!schema) return;
+      const moduleField = schema.fields.find(f => f.type === 'main_wbs' && f.name === moduleFieldName);
+      const activityField = schema.fields.find(f => f.type === 'sub_wbs');
+      if (!moduleField || !activityField) return;
+      const moduleEl = document.getElementById('reg-f-' + moduleField.name);
+      const activityEl = document.getElementById('reg-f-' + activityField.name);
+      if (!moduleEl || !activityEl) return;
+      const moduleId = String(moduleEl.value || '');
+      const children = (st.subWbs || []).filter(item => String(item.parentId || '') === moduleId && !!moduleId);
+      activityEl.value = '';
+      activityEl.innerHTML = moduleId
+        ? (children.length
+          ? '<option value="">-- Optional Activity --</option>' + children.map(item => `<option value="${escapeHtmlSafe_(item.id)}">${escapeHtmlSafe_(item.id)}: ${escapeHtmlSafe_(item.name)}</option>`).join('')
+          : '<option value="">-- No Activities under this Module --</option>')
+        : '<option value="">-- Select Module first --</option>';
+      activityEl.disabled = !moduleId || children.length === 0;
     }
 
     function submitControlsRegistryForm(e) {
@@ -6396,8 +6433,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Activity --</option>' +
-        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
+      const subOpts = '<option value="">-- Select Module first --</option>';
 
       container.innerHTML = `
         <div class="space-y-6 text-xs">
@@ -6449,11 +6485,11 @@ button, input, select, textarea { min-height: 2.25rem; }
 
                 <div>
                   <label for="wl-main-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
-                  <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
+                  <select id="wl-main-wbs" onchange="onWorkloadModuleChange_()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
                   <label for="wl-sub-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
-                  <select id="wl-sub-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
+                  <select id="wl-sub-wbs" disabled class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
                 </div>
                 <div>
                   <label for="wl-alloc" class="block text-[11px] font-semibold text-slate-600 mb-1">Workload Allocation (%) *</label>
@@ -6658,7 +6694,11 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('wl-pos').value = w.Position || '';
       document.getElementById('wl-dept').value = w.Department_Or_Team || '';
       document.getElementById('wl-main-wbs').value = w.Main_WBS_ID || '';
-      document.getElementById('wl-sub-wbs').value = w.Sub_WBS_ID || '';
+      onWorkloadModuleChange_();
+      const validActivity = (APP_STATE.workloadState.subWbs || []).some(item =>
+        String(item.id) === String(w.Sub_WBS_ID || '') &&
+        String(item.parentId || '') === String(w.Main_WBS_ID || ''));
+      document.getElementById('wl-sub-wbs').value = validActivity ? w.Sub_WBS_ID : '';
       document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct || 0;
       document.getElementById('wl-status').value = w.Assignment_Status || 'Active';
       document.getElementById('wl-start').value = w.Assignment_Start_Date || '';
@@ -6677,6 +6717,23 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (idEl) idEl.value = '';
       const titleEl = document.getElementById('wl-form-title');
       if (titleEl) titleEl.textContent = '+ Assign Team Member to Project';
+      onWorkloadModuleChange_();
+    }
+
+    function onWorkloadModuleChange_() {
+      const st = APP_STATE.workloadState;
+      const moduleId = String(document.getElementById('wl-main-wbs')?.value || '');
+      const activityEl = document.getElementById('wl-sub-wbs');
+      if (!activityEl) return;
+      const children = (st.subWbs || []).filter(item =>
+        String(item.parentId || '') === moduleId && !!moduleId);
+      activityEl.value = '';
+      activityEl.innerHTML = moduleId
+        ? (children.length
+          ? '<option value="">-- Optional Activity --</option>' + children.map(item => `<option value="${escapeHtmlSafe_(item.id)}">${escapeHtmlSafe_(item.id)}: ${escapeHtmlSafe_(item.name)}</option>`).join('')
+          : '<option value="">-- No Activities under this Module --</option>')
+        : '<option value="">-- Select Module first --</option>';
+      activityEl.disabled = !moduleId || children.length === 0;
     }
 
     function submitWorkloadForm(e) {
