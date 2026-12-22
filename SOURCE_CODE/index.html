@@ -2300,7 +2300,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-100 text-slate-600 border-b">
-                    <th class="py-2 px-3">ID & Hierarchy</th>
+                    <th class="py-2 px-3">WBS No.</th><th class="py-2 px-3">Record ID</th>
                     <th class="py-2 px-3">Name</th>
                     <th class="py-2 px-3">Owner</th>
                     <th class="py-2 px-3">Weight</th>
@@ -2435,13 +2435,35 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       return true;
     }
 
+    function buildWbsNumberingMaps_(mainWbs, subWbs, activities) {
+      const moduleNumbers = new Map(), activityNumbers = new Map(), taskNumbers = new Map();
+      const subByMain = new Map(), directTasksByMain = new Map(), tasksBySub = new Map();
+      (subWbs || []).forEach(item => { const key = String(item.Parent_Main_WBS_ID || ''); if (!subByMain.has(key)) subByMain.set(key, []); subByMain.get(key).push(item); });
+      (activities || []).forEach(item => {
+        const subId = String(item.Sub_WBS_ID || '').trim(), mainId = String(item.Main_WBS_ID || '').trim();
+        if (subId) { if (!tasksBySub.has(subId)) tasksBySub.set(subId, []); tasksBySub.get(subId).push(item); }
+        else { if (!directTasksByMain.has(mainId)) directTasksByMain.set(mainId, []); directTasksByMain.get(mainId).push(item); }
+      });
+      (mainWbs || []).forEach((module, moduleIndex) => {
+        const moduleNo = moduleIndex + 1;
+        moduleNumbers.set(String(module.Main_WBS_ID), moduleNo + '.0');
+        (directTasksByMain.get(String(module.Main_WBS_ID)) || []).forEach((task, taskIndex) => taskNumbers.set(String(task.Activity_ID), moduleNo + '.0.' + (taskIndex + 1)));
+        (subByMain.get(String(module.Main_WBS_ID)) || []).forEach((activity, activityIndex) => {
+          const activityNo = moduleNo + '.' + (activityIndex + 1);
+          activityNumbers.set(String(activity.Sub_WBS_ID), activityNo);
+          (tasksBySub.get(String(activity.Sub_WBS_ID)) || []).forEach((task, taskIndex) => taskNumbers.set(String(task.Activity_ID), activityNo + '.' + (taskIndex + 1)));
+        });
+      });
+      return { moduleNumbers, activityNumbers, taskNumbers };
+    }
     function renderWbsTree() {
       const tbody = document.getElementById('wbs-tree-tbody');
       if (!tbody) return;
 
       const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
+      const numbering = buildWbsNumberingMaps_(mainWbs, subWbs, activities);
       if (!mainWbs.length && !subWbs.length && !activities.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No Modules, Activities or Tasks added yet for this project.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="py-4 text-center text-slate-400">No Modules, Activities or Tasks added yet for this project.</td></tr>';
         return;
       }
 
@@ -2469,9 +2491,9 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         const collapsed = Boolean(APP_STATE.collapsedMainIds[m.Main_WBS_ID]);
         html += `
           <tr class="bg-indigo-50/40 font-semibold text-slate-900">
-            <td class="py-2 px-3 font-mono">
+            <td class="py-2 px-3 font-mono text-indigo-700">${numbering.moduleNumbers.get(String(m.Main_WBS_ID)) || '—'}</td>
+            <td class="py-2 px-3 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(m.Main_WBS_ID)}">
               <button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Module ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Module" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>
-              ${m.Main_WBS_ID}
             </td>
             <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Responsible_Team_Lead || '-')}</td>
@@ -2489,14 +2511,15 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const directMainActs = directTasksByMain.get(String(m.Main_WBS_ID)) || [];
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
-            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${a.Activity_Weight || 0}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${a.Baseline_Duration || 0}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days === null || a.Schedule_Variance_Days === undefined || a.Schedule_Variance_Days === '' ? '—' : a.Schedule_Variance_Days + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
+            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-indigo-700">${numbering.taskNumbers.get(String(a.Activity_ID)) || '—'}</td><td class="py-1.5 px-3 pl-8 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(a.Activity_ID)}">•</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${a.Activity_Weight || 0}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${a.Baseline_Duration || 0}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days === null || a.Schedule_Variance_Days === undefined || a.Schedule_Variance_Days === '' ? '—' : a.Schedule_Variance_Days + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
           });
           const childSubs = subWbsByMain.get(String(m.Main_WBS_ID)) || [];
           childSubs.forEach(s => {
             const subCollapsed = Boolean(APP_STATE.collapsedSubIds[s.Sub_WBS_ID]);
             html += `
               <tr class="bg-white text-slate-800">
-                <td class="py-1.5 px-3 pl-8 font-mono text-slate-600"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Activity ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Activity" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button>↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
+                <td class="py-1.5 px-3 font-mono text-indigo-700">${numbering.activityNumbers.get(String(s.Sub_WBS_ID)) || '—'}</td>
+                <td class="py-1.5 px-3 pl-8 font-mono text-slate-600" title="Record ID: ${escapeHtmlSafe_(s.Sub_WBS_ID)}"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Activity ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Activity" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button></td>
                 <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
                 <td class="py-1.5 px-3">${s.WBS_Weight || 0}</td>
@@ -2514,7 +2537,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                 : '';
               html += `
                 <tr class="bg-slate-50/50 text-slate-700">
-                  <td class="py-1.5 px-3 pl-14 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td>
+                  <td class="py-1.5 px-3 pl-14 font-mono text-indigo-700">${numbering.taskNumbers.get(String(a.Activity_ID)) || '—'}</td>
+                  <td class="py-1.5 px-3 pl-14 font-mono text-slate-500" title="Record ID: ${escapeHtmlSafe_(a.Activity_ID)}">•</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td>
                   <td class="py-1.5 px-3">${a.Activity_Weight || 0}</td>
@@ -3500,6 +3524,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       const totalDays = Math.max(14, Math.round((maxDate - minDate) / (1000 * 60 * 60 * 24)) + 1);
 
       const nameColumnWidth = Math.max(220, Math.min(560, Number(APP_STATE.ganttNameColumnWidth) || 288));
+      const ganttNumbering = buildWbsNumberingMaps_(mainWbs, subWbs, validActivities);
+      rows.forEach(row => { row.wbsNumber = row.type === 'MAIN' ? ganttNumbering.moduleNumbers.get(String(row.id)) : row.type === 'SUB' ? ganttNumbering.activityNumbers.get(String(row.id)) : row.type === 'TSK' ? ganttNumbering.taskNumbers.get(String(row.id)) : '—'; });
 
       const pxPerDayMap = { day: 28, week: 12, month: 4.5, quarter: 2 };
       const pxPerDay = pxPerDayMap[APP_STATE.ganttZoom] || 12;
@@ -3547,6 +3573,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
         return `
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
+            <div class="w-[76px] flex-shrink-0 px-2 py-1.5 border-r border-slate-200 font-mono text-indigo-700" title="WBS reference">${escapeHtmlSafe_(r.wbsNumber || '—')}</div>
             <div class="gantt-name-column flex-shrink-0 px-3 py-1.5 border-r border-slate-200 truncate ${indent}" style="flex:0 0 ${nameColumnWidth}px;width:${nameColumnWidth}px;min-width:${nameColumnWidth}px;" title="${escapeHtmlSafe_(r.label)} (ID: ${escapeHtmlSafe_(r.id)})">
               ${escapeHtmlSafe_(r.label)}
               ${r.isOrphan ? `<span class="ml-1 text-[10px] font-semibold text-amber-800">[ORPHAN — EXCLUDED]</span>` : ''}
@@ -3575,6 +3602,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         ${quantityProgressNoteHtml}
         <div class="min-w-max">
           <div class="flex bg-slate-100 border-b border-slate-200 font-bold text-slate-600 h-8 items-center sticky top-0 z-20">
+            <div class="w-[76px] flex-shrink-0 h-8 flex items-center px-2 border-r border-slate-200">WBS No.</div>
             <div class="gantt-name-column relative flex-shrink-0 h-8 flex items-center px-3 border-r border-slate-200" style="flex:0 0 ${nameColumnWidth}px;width:${nameColumnWidth}px;min-width:${nameColumnWidth}px;">
               <span>WBS / Task</span>
               <div id="gantt-name-column-resizer" role="separator" aria-orientation="vertical" aria-label="Resize WBS / Task column" aria-valuemin="220" aria-valuemax="560" aria-valuenow="${nameColumnWidth}" aria-valuetext="${nameColumnWidth} pixels" tabindex="0" title="Drag to resize; use arrow keys for fine adjustment" onpointerdown="startGanttNameColumnResize_(event)" onkeydown="adjustGanttNameColumnWidth_(event)" class="absolute top-0 right-0 h-full w-2 cursor-col-resize touch-none hover:bg-indigo-200 focus:bg-indigo-200 focus:outline-none"></div>
