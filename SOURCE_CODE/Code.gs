@@ -10358,6 +10358,43 @@ function mapSchemaV4WeeklyRowsToV5_(tabName, headers, rows, expectedHeaders) {
 }
 
 
+function mapSchemaV7ProcurementFinancialRowsToV8_(tabName, headers, rows, expectedHeaders) {
+  const oldHeaders = {
+    Procurement_Logistics: ['Procurement_ID','Project_ID','Related_Main_WBS_ID','Related_Sub_WBS_ID','Item_Description','Item_Category','Supplier_Or_Vendor','Purchase_Order_Number','Required_Quantity','Ordered_Quantity','Delivered_Quantity','Outstanding_Quantity','Manufacturing_Status','Expected_Delivery_Date','Actual_Delivery_Date','Logistics_Status','Remarks'],
+    Financial_Monitoring: ['Financial_Record_ID','Project_ID','Budget_Category','Approved_Budget','Actual_Expenditure','Committed_Cost','Remaining_Budget','Forecast_Cost','Cost_Variance','Payment_Milestone','Payment_Status','Remarks']
+  };
+  const sourceHeaders = oldHeaders[tabName];
+  if (!sourceHeaders || !Array.isArray(headers) || !Array.isArray(expectedHeaders) ||
+      JSON.stringify(headers) !== JSON.stringify(sourceHeaders)) return { valid: false, rows: [], addedFields: [] };
+  const sourceIndex = Object.create(null);
+  headers.forEach((header, index) => { sourceIndex[header] = index; });
+  const map = tabName === 'Procurement_Logistics' ? {
+    Procurement_ID:'Procurement_ID', Project_ID:'Project_ID', Main_WBS_ID:'Related_Main_WBS_ID',
+    PO_Or_Reference:'Purchase_Order_Number', Item_Description:'Item_Description', Item_Category:'Item_Category',
+    Vendor_Or_Carrier:'Supplier_Or_Vendor', Required_Quantity:'Required_Quantity', Ordered_Quantity:'Ordered_Quantity',
+    Delivered_Quantity:'Delivered_Quantity', Outstanding_Quantity:'Outstanding_Quantity',
+    Manufacturing_Status:'Manufacturing_Status', Expected_Delivery_Date:'Expected_Delivery_Date',
+    Actual_Delivery_Date:'Actual_Delivery_Date', Logistics_Status:'Logistics_Status', Remarks:'Remarks'
+  } : {
+    Financial_ID:'Financial_Record_ID', Project_ID:'Project_ID', Cost_Category:'Budget_Category',
+    Budget_Amount:'Approved_Budget', Actual_Spend:'Actual_Expenditure', Forecast_Cost:'Forecast_Cost',
+    Payment_Milestone:'Payment_Milestone', Payment_Status:'Payment_Status', Remarks:'Remarks'
+  };
+  const rowsOut = (rows || []).map(row => expectedHeaders.map(header => {
+    const sourceField = map[header];
+    return sourceField && sourceIndex[sourceField] !== undefined ? row[sourceIndex[sourceField]] : '';
+  }));
+  return {
+    valid: true,
+    rows: rowsOut,
+    addedFields: expectedHeaders.filter(header => !map[header]),
+    withheldFields: tabName === 'Financial_Monitoring'
+      ? ['Committed_Amount','Remaining_Budget','Cost_Variance','Financial_Status','Main_WBS_ID','Line_Item_Description','Transaction_Date']
+      : ['Unit_Of_Measure','Unit_Cost','Total_Cost','Delivery_Status','Main_WBS_ID']
+  };
+}
+
+
 function buildDatabaseImportPreflight_(source, target) {
   var schema = getPMSDatabaseSchema_();
   var schemaByName = {};
@@ -10446,7 +10483,7 @@ function buildDatabaseImportPreflight_(source, target) {
   });
   if (report.destinationExtraTabs.length) addWarning('DESTINATION_EXTRA_TABS_PRESERVED', '', 'Destination tabs outside the configured import scope will be left untouched.', report.destinationExtraTabs.length);
   addWarning('WORKBOOK_ONLY_TABS_PRESERVED', '', 'Workbook-only Roles and Import_Export_History are outside the 30-tab application schema and will be preserved unchanged.', workbookOnlyTabs.length);
-  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 30 schema-v7 application-owned tabs are included. Exact schema-v2/v3/v4/v6 sources are mapped additively; the new optional link table may be empty in a v6 source.', requiredTabs.length);
+  addWarning('FULL_APPLICATION_SCHEMA_RESTORE', '', 'All 30 schema-v8 application-owned tabs are included. Exact schema-v2/v3/v4/v6/v7 sources are mapped only through approved additive mappings; the new optional link table may be empty in a v6 source.', requiredTabs.length);
   addWarning('SECURITY_AND_AUDIT_TABLES_INCLUDED', '', 'Import includes Users, credentials, sessions, Role_Permissions, assignments, System_Settings and Audit_Logs. These rows will be replaced from the source.', report.sensitiveTables.length);
 
   requiredTabs.forEach(function(tabName) {
@@ -10476,7 +10513,7 @@ function buildDatabaseImportPreflight_(source, target) {
       destinationLegacy = (tabName === 'Escalations' || tabName === 'PMO_Snapshots') &&
         JSON.stringify(dstHeaders) === JSON.stringify(expectedLegacy);
       if (!destinationLegacy && !(isNewV7LinkTab && !dst)) {
-        addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match schema-v7 or an approved schema-v6 ancillary layout.');
+        addIssue('DESTINATION_SCHEMA_HEADER_MISMATCH', tabName, 1, '', 'Destination headers must match schema-v8 or an approved schema-v6 ancillary layout.');
       }
     }
     var srcLast = src ? src.getLastRow() : 1, dstLast = dst ? dst.getLastRow() : 1;
@@ -10489,7 +10526,7 @@ function buildDatabaseImportPreflight_(source, target) {
     if (srcFormulaCount) addIssue('SOURCE_FORMULAS_NOT_SUPPORTED', tabName, 0, '', 'Source contains formulas; the current import contract transfers values only and will not silently convert formulas.', srcFormulaCount);
     if (dstFormulaCount) addIssue('DESTINATION_FORMULAS_WOULD_BE_CLEARED', tabName, 0, '', 'Destination contains formulas in the data area; import would clear them.', dstFormulaCount);
 
-    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 7;
+    var rows = rawRows, effectiveHeaders = srcHeaders, effectiveCols = srcCols, sourceVersion = 8;
     var sourceLegacyHeaders = expected.slice(0, Math.max(0, expected.length - 1));
     var sourceLegacyV6 = src && (tabName === 'Escalations' || tabName === 'PMO_Snapshots') &&
       JSON.stringify(srcHeaders) === JSON.stringify(sourceLegacyHeaders);
