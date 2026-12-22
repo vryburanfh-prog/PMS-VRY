@@ -1,3 +1,17 @@
+# Project Overview KPI responsive breakpoint refinement — 2026-12-22
+
+**Status:** Implemented; exact-commit regression verification pending.
+
+- Corrected the earlier zoom-related issue by making the KPI grid change column count sooner: one column by default, two from `sm`, four from `lg`, and seven only from `2xl`.
+- At normal wide desktop widths the preferred seven-card single row remains. When browser zoom reduces the effective CSS viewport below the wide-screen breakpoint, the grid becomes four columns instead of forcing seven cramped cards. Smaller widths use two or one columns.
+- The existing equal 120px card height, padding, label/value/support alignment, two-line supporting text, card order, content, colors, calculations, and chart area remain unchanged.
+- Presentation-only source change; no backend, API, permission, database, schema, or Google Sheets changes.
+- Updated the focused regression to assert the new responsive breakpoint classes.
+- Source commit: `a6957909eee7895c46e0fe4a14f5f8849c0d405a`; test commit: `641b2395d1696f7edf55da6084a5e8d4a8a2275a`.
+- Browser zoom and viewport acceptance remain pending. No merge or deployment.
+
+---
+
 # Project Overview KPI card dimension consistency — 2026-12-22
 
 **Status:** Implemented at source level; focused regression and its exact test-commit CI passed.
