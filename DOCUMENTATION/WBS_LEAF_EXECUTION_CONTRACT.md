@@ -73,6 +73,13 @@ A blank `Sub_WBS_ID`, missing/archived Activity, cross-Project Activity, or mism
 
 ## 3. Progress fields and status ownership
 
+### Leaf Module
+
+- A Module with no active Activities and no unresolved Task parent exceptions is a valid progress-bearing leaf.
+- Its stored `Planned_Progress` and `Actual_Progress` are authoritative and may be updated through the existing Project Progress **Update WBS Progress** workflow by an authorized WBS editor.
+- A Module with active Activities derives its planned/actual progress and status from those Activities; it is read-only for direct progress updates.
+- A Module with an unresolved orphan Task reference is not eligible for direct leaf progress editing until the Task parent chain is reconciled.
+
 ### Leaf Activity
 
 - `Planned_Progress` remains separate from actual progress. It may be maintained by an authorized schedule editor using the existing 0–100% range and the approved schedule/planned-progress process.
