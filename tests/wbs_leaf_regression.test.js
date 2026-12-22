@@ -2193,4 +2193,10 @@ test('WBS Module, Activity and Task forms use consistent labels, sections and mo
   assert.doesNotMatch(standardizer, /form\.replaceChild\(wrapper, node\)/);
   assert.match(html, /Progress & actual execution/);
   assert.match(html, /Baseline & forecast schedule/);
+  assert.match(html, /Progress, status & actual dates/);
+  assert.match(html, /progressPanel\.classList\.add\('wbs-progress-panel'\)/);
+  assert.match(html, /progressPanel\.insertBefore\(heading, progressPanel\.firstChild\)/);
+  assert.match(html, /\.wbs-progress-panel > label input/);
+  assert.match(html, /\.wbs-progress-panel > label select/);
+  assert.match(html, /\.wbs-progress-panel > label textarea/);
 });
