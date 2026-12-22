@@ -779,11 +779,11 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             </div>
             <div class="col-span-full">
               <label for="p-desc" class="block font-semibold text-slate-600 mb-1">Project Description</label>
-              <textarea id="p-desc" rows="2" placeholder="Briefly describe the project scope and intended outcomes" class="w-full border border-slate-300 rounded-md px-3 py-2 resize-y"></textarea>
+              <textarea id="p-desc" rows="3" placeholder="Briefly describe the project scope and intended outcomes" style="--pmo-multiline-rows:3" class="pmo-multiline-control w-full border border-slate-300 rounded-md px-3 py-2 resize-y"></textarea>
             </div>
             <div class="col-span-full">
               <label for="p-remarks" class="block font-semibold text-slate-600 mb-1">Remarks</label>
-              <textarea id="p-remarks" rows="2" placeholder="Additional notes or assumptions" class="w-full border border-slate-300 rounded-md px-3 py-2 resize-y"></textarea>
+              <textarea id="p-remarks" rows="2" placeholder="Additional notes or assumptions" style="--pmo-multiline-rows:2" class="pmo-multiline-control w-full border border-slate-300 rounded-md px-3 py-2 resize-y"></textarea>
             </div>
 
             <div class="col-span-full flex justify-end pt-2">
@@ -2043,6 +2043,13 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       const form = document.getElementById(formId);
       if (!form || form.dataset.wbsStandardized === 'true') return;
       form.dataset.wbsStandardized = 'true';
+      // Apply the shared multiline-control sizing to every WBS textarea, including
+      // nested progress/remarks controls that are not direct form children.
+      form.querySelectorAll('textarea').forEach(field => {
+        const rows = Math.max(2, Math.min(8, Number(field.rows) || 3));
+        field.style.setProperty('--pmo-multiline-rows', String(rows));
+        field.classList.add('pmo-multiline-control');
+      });
       form.classList.remove('sm:grid-cols-2', 'lg:grid-cols-3', 'gap-2.5', 'gap-3');
       form.classList.add('wbs-standard-form', 'grid', 'grid-cols-1', 'sm:grid-cols-2', 'gap-x-4', 'gap-y-3', 'text-xs');
       const sectionByField = sections || {};
