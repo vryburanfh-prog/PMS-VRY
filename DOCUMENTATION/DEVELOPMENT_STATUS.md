@@ -1,12 +1,30 @@
+# Strict WBS parent-chain correction — 2026-12-22
+
+**Status:** Backend and frontend source changes implemented; regression suite updated. Exact-head automated CI verification pending. Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
+
+**Owner-approved canonical hierarchy:** **Project → Module → Activity → Task**.
+
+- Project may contain Modules only. Module may contain Activities only. Activity may contain Tasks only. Task has no children.
+- Every Task must have an active Activity parent under its active Module. Direct Project→Activity, Project→Task and Module→Task relationships are prohibited.
+- A Module with no Activities and an Activity with no Tasks remain valid progress-bearing leaves. Module progress derives from Activities when they exist; Activity progress derives from Tasks when they exist.
+- Backend: the shared Task parent validator now classifies blank/missing/archived/cross-Project/mismatched Activity references as orphan exceptions. Persisted roll-up, read-side projection, manual sibling-weight validation, leaf-progress eligibility, Task save, Gantt quick update, restore, Daily Progress Log and import preflight enforce the strict chain.
+- Frontend: Task form requires Parent Activity; WBS hierarchy, Gantt, Project Overview, numbering and report exports no longer present orphan Tasks as valid Module children. Orphans are surfaced separately as integrity exceptions.
+- Existing legacy direct Module Task rows are preserved unchanged and excluded from valid hierarchy/progress. No automatic reparenting, deletion, archive, schema migration or live data mutation is performed. Authorized reconciliation must explicitly assign each affected Task to an Activity.
+- No Google Sheets schema/header changes, new branch, merge, deployment, paid service or production/runtime operation.
+
+This supersedes earlier WBS-LEAF-02 / SI-D11 documentation that allowed direct Module→Task compatibility. Those statements are historical and are no longer the current application contract.
+
+---
+
 # Project Overview — remove redundant earned-weight note (2026-12-22)\n\n**Status:** Implemented; focused regression added. Exact-head CI verification pending.\n\n- Removed only the visible explanatory note “Weighted WBS accomplishment (not monetary EV)” from the Earned Project Weight KPI card.\n- Kept the Earned Project Weight label, displayed value, calculation, data source, and all monetary Earned Value / EVM reporting behavior unchanged.\n- No API, permission, database, or schema changes.\n\n---\n\n# Hierarchical WBS numbering — 2026-12-22
 
 **Status:** Implemented at source level on the existing modernization branch; focused regression coverage added. Exact-head CI passed 4/4 workflows.\n\n- Exact source/test head: `444e3629839f6771ee3ecd740f9ce714dd769d0f`. WBS Leaf Regression **119/119**, WBS Consumer Parity **155/155**, WP-SI01 Consolidated Source Regression **322/322**, and Progress Log Lifecycle Governance **22/22**; **618/618** total assertions, zero failures or skips. The first run exposed a test-harness extraction mistake in the new ordering assertion; the assertion was corrected and all four workflows passed on the corrected exact head.
 
-- Gantt rows use the same hierarchy order as the WBS table: direct Module-level Tasks first, followed by Activities and their child Tasks.
+- Gantt rows now follow the strict hierarchy: Modules, their Activities, and each Activity's Tasks. Invalid Task parent chains appear only as diagnostic rows.
 
 - Added a dedicated **WBS No.** column to the WBS / Schedule hierarchy and Gantt Chart. Module numbers use `1.0`, `2.0`; Activities use `1.1`, `1.2` … `1.10`; Tasks use `1.1.1`, `1.1.2`, etc.
 - Numbering is generated at render time from the ordered hierarchy data. It is read-only, is not persisted, and does not replace or alter Module / Activity / Task record IDs or API/database contracts.
-- Tasks assigned directly to a Module use `1.0.1`, `1.0.2`, etc. to distinguish them from Activities and Tasks nested beneath an Activity.
+- Only valid Tasks under an Activity receive hierarchical Task numbers. Orphan Tasks without a valid Activity parent are not numbered as hierarchy children.
 - Original record IDs remain available in row tooltips. No schema or server changes.
 
 ---
@@ -30,7 +48,7 @@
 **Status:** Implemented on the existing development branch; focused regression coverage added. Exact-head push CI passed 4/4 workflows.
 
 - Added a compact **Show hierarchy** selector above the Module / Activity / Task hierarchy table in WBS and Schedule.
-- Level 1 shows Modules only; Level 2 shows Modules and their immediate child items (Activities and Tasks assigned directly to Modules); Level 3 expands the complete hierarchy; Custom preserves per-Module and per-Activity expand/collapse arrows.
+- Level 1 shows Modules only; Level 2 shows Modules and their immediate Activities; Level 3 expands the complete valid hierarchy; Custom preserves per-Module and per-Activity expand/collapse arrows.
 - Individual arrow interaction automatically switches the selector to Custom, preserving the user's ability to make mixed per-branch choices.
 - The control only changes row visibility. It does not mutate WBS records, schedule data, progress, calculations, APIs or database schema.
 - The selected level is retained in the current application session and reapplied when the hierarchy is refreshed.
@@ -56,10 +74,10 @@
 **Status:** Implemented at source level on the existing development branch; exact source/test-head CI passed 16/16 workflow runs. Operational/browser acceptance remains deferred.
 
 - Replaced the individual Gantt Activity-row **Edit progress** action with a centralized **Update Progress** toolbar action and right-side progress drawer. The progress action is in its own permission-controlled group so Task editors are not hidden by the admin-only weighting/recalculation group.
-- The drawer lists active Modules, Activities and validated Tasks, current actual progress, measurement method, and an explicit read-only reason. Parent Modules with active child Activities/direct validated Tasks and Activities with active Tasks remain derived. Orphan Task references prevent unsafe Activity quick-edit; orphan Tasks are not offered as editable records.
+- The drawer lists active Modules, Activities and validated Tasks, current actual progress, measurement method, and an explicit read-only reason. Parent Modules with active child Activities and Activities with active Tasks remain derived. Orphan Task references block direct leaf progress editing for the affected parent until reconciled. Orphan Task references prevent unsafe Activity quick-edit; orphan Tasks are not offered as editable records.
 - Editable targets are limited to legacy-compatible or manual-percentage progress. Quantity, milestone/binary, Level of Effort and other unsupported/approval-controlled methods remain read-only. Task schedule quick editing remains available from the Gantt bars.
 - Added `apiUpdateChildlessModuleProgress`: shared WBS lock, privileged WBS Structure edit authorization, active Project/Module ownership checks, active hierarchy revalidation, no-active-child eligibility, 0–100 progress validation, manual evidence/remarks enforcement, audit logging and Project roll-up.
-- Corrected both persisted roll-up modes and the Gantt progress summary so a childless Module contributes its own effective progress to Module and Project results. Modules with active children continue deriving progress from child Activities/direct Tasks. No schema/header changes.
+- Corrected both persisted roll-up modes and the Gantt progress summary so a childless Module contributes its own effective progress to Module and Project results. Modules with active Activities derive progress from those Activities only; Tasks contribute only through their Activity. No schema/header changes.
 - API inventory now contains 72 distinct dashboard API methods (76 direct invocation expressions); the new endpoint is registered in the private allowlist and the WP-SI07 API contract matrix.
 - Source commits: `4ae85f37e125f1981dd92b41e7e08ccf4301da59` (Module API and roll-up), `87c31445109dbc28fb71df4aa083677f1c9152db` (central Gantt drawer), `28bb003c617d796299706ff1060e690a48b5f7eb` (allowlist/API matrix), and `4306a8921c03ee824b4dfdd03ec65b0c7ab4c565` (toolbar permissions/action grouping). Focused regression and contract-test refinements follow through the current head.
 - **Exact source/test-head CI:** `34743b518cf54c51556302285333c64e102a4796` completed **16/16 associated workflow runs successfully**, with zero failures or skips. Focused totals: WBS Leaf Regression **114/114**; WBS Consumer Parity **150/150**; WP-SI01 Consolidated Source Regression **317/317**; API Dispatcher Contract **209/209**; WP-SI02 Source Integrity **182/182**. The other associated source, security, archive/dependency, progress-log, weekly-report and registry-recovery workflows also passed. Current branch tip `cd999486d676e66ee8b0fb54f1a0f04b61d6000a` is a documentation-only commit; application source and tests are unchanged from the tested head.
