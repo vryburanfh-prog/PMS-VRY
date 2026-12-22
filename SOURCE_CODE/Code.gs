@@ -10372,23 +10372,33 @@ function verifyDatabaseBackupCopy_(sourceSpreadsheet, backupSpreadsheetId) {
 
 function apiCreateDatabaseBackupCopy() {
   var ctx = assertDatabaseTransferAdmin_();
-  var source = DriveApp.getFileById(getMasterSpreadsheetId_());
-  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-  var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
-  var auditWarning = '';
-  if (typeof writeAuditLog_ === 'function') {
-    try {
-      writeAuditLog_(ctx, 'DATABASE_EXPORT', 'Database', getMasterSpreadsheetId_(), null, { backupId: copy.getId() }, 'Created full Google Sheets database backup');
-    } catch (auditError) {
-      auditWarning = 'The backup file was created and its Drive reference is confirmed, but the audit write failed: ' +
-        String(auditError && auditError.message || auditError) + '. Inspect Audit_Logs before retrying.';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sourceSpreadsheet = getMasterSpreadsheet_();
+    var source = DriveApp.getFileById(getMasterSpreadsheetId_());
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
+    var copyId = copy && copy.getId ? copy.getId() : '';
+    if (!copyId) throw new Error('Drive did not return a database backup file ID.');
+    var manifest = verifyDatabaseBackupCopy_(sourceSpreadsheet, copyId);
+    var auditWarning = '';
+    if (typeof writeAuditLog_ === 'function') {
+      try {
+        writeAuditLog_(ctx, 'DATABASE_EXPORT', 'Database', getMasterSpreadsheetId_(), null,
+          { backupId: copyId, manifest: manifest }, 'Created and structurally verified full Google Sheets database backup');
+      } catch (auditError) {
+        auditWarning = 'The backup was created and structurally verified, but the audit write failed: ' +
+          String(auditError && auditError.message || auditError) + '. Inspect Audit_Logs before retrying.';
+      }
+    } else {
+      auditWarning = 'The backup was created and structurally verified, but the audit logger was unavailable. Inspect Audit_Logs.';
     }
-  } else {
-    auditWarning = 'The backup file was created, but the audit logger was unavailable. Inspect Audit_Logs before retrying.';
+    return { success: true, id: copyId, name: copy.getName(), url: copy.getUrl(), manifest: manifest, auditWarning: auditWarning };
+  } finally {
+    lock.releaseLock();
   }
-  return { success: true, id: copy.getId(), name: copy.getName(), url: copy.getUrl(), auditWarning: auditWarning };
 }
-
 
 function apiCreateDatabaseTemplateCopy() {
   assertDatabaseTransferAdmin_();
