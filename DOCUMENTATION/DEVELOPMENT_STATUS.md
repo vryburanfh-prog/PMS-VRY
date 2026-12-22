@@ -1,6 +1,6 @@
 # Strict WBS parent-chain correction — 2026-12-22
 
-**Status:** Backend and frontend source changes implemented; all four relevant automated regression workflows passed (624 assertions/tests, zero failures). Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
+**Status:** Backend and frontend source changes implemented. The 624 passing assertions are a combined checkpoint across four related workflow runs at the component heads listed below, not a single exact-head CI run. The current branch-tip PR CI is separately recorded in the authoritative handoff. Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
 
 **Owner-approved canonical hierarchy:** **Project → Module → Activity → Task**.
 
