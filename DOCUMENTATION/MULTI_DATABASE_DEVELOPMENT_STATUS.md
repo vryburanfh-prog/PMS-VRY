@@ -1,0 +1,89 @@
+# PMS-VRY Multi-Database Modernization — Development Status
+
+**Last updated:** 2026-12-22  
+**Branch:** `pms-multidb/project-isolated-databases`  
+**Programme:** One portfolio / independent project databases  
+**Current overall status:** <b>PREPARED — AUDIT NOT STARTED</b>
+
+## 1. Current checkpoint
+
+| Control | Current value |
+|---|---|
+| Repository | `vryburanfh-prog/PMS-VRY` |
+| Dedicated branch | `pms-multidb/project-isolated-databases` |
+| Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
+| Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
+| Latest recorded branch commit | `ba2405f535f6d5f7d1a88395488154effb6487d1` |
+| Confirmed portfolio model | One portfolio |
+| Intended storage model | Central registry + one database per project |
+| Application source modified | No |
+| Tests run for this workstream | None |
+| Live Google Sheets changed | No |
+| Migration/deployment/merge | Not authorized |
+
+## 2. Work-package status
+
+| WP | Status | Progress evidence | Exit audit | Next action |
+|---|---|---|---|---|
+| MDB01 — Current-State Audit | Not Started | None | Not started | Inventory source/test database access |
+| MDB02 — Target Architecture | Not Started | Depends on MDB01 | Not started | Await MDB01 acceptance |
+| MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
+| MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
+| MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
+| MDB06 — Aggregation & Security | Not Started | Depends on MDB01/MDB02 | Not started | Await architecture approval |
+| MDB07 — Implementation & Regression | Not Started | Depends on approved designs | Not started | No source implementation authorized |
+| MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
+
+## 3. Evidence-based progress rule
+
+Progress is measured by accepted deliverables and passed exit criteria. Do not assign a percentage based only on elapsed time, commits, files created, lines changed or tests rerun.
+
+Use these states:
+- **Not Started:** no work evidence.
+- **In Progress:** work underway; not yet audited.
+- **Evidence Review:** deliverables assembled.
+- **Exit Audit:** criteria being checked.
+- **Closed / Accepted:** exit audit passed and conclusion accepted.
+- **Blocked / On Hold / Rework Required:** record the cause and next resolution action.
+
+## 4. Decision / change log
+
+| Date | Decision or change | Evidence / reference | Approval / status |
+|---|---|---|---|
+| 2026-12-22 | One portfolio with independent per-project Google Sheets databases selected as target direction. | User conversation; architecture charter. | Direction confirmed; detailed architecture not yet approved. |
+| 2026-12-22 | Dedicated branch created. | Branch ref and commit history. | Complete. |
+| 2026-12-22 | No application code, live database, migration, merge or deployment authorized. | Architecture charter. | Binding restriction. |
+
+## 5. Risks, assumptions and dependencies
+
+| ID | Type | Description | Status / treatment |
+|---|---|---|---|
+| R-01 | Risk | Existing code may assume one active spreadsheet across many modules. | Audit all source access paths before design. |
+| R-02 | Risk | User/project authorization may not automatically scope all database reads and writes. | Trace all server endpoints and background processes. |
+| R-03 | Risk | Portfolio aggregation across many spreadsheets may encounter execution/quota/latency constraints. | Evaluate with actual source patterns and documented platform limits. |
+| R-04 | Risk | Spreadsheet ownership and sharing may prevent intended users or Apps Script execution identity from accessing project DBs. | Resolve Drive ownership and access model before provisioning design. |
+| R-05 | Risk | Migration may break IDs, history, references, imports/exports or reports. | Preserve source, map records and require reconciliation/rollback proof. |
+| A-01 | Assumption | One central portfolio remains the only portfolio-level authority. | Confirmed direction; detailed data allocation remains open. |
+| D-01 | Dependency | Complete current-state inventory before target data allocation. | MDB01 → MDB02. |
+
+## 6. Test and validation register
+
+No tests have been run for this workstream yet.
+
+| Date | Commit tested | Suite / command | Result | Classification |
+|---|---|---|---|---|
+| — | — | — | Not run | — |
+
+For each future run record exact head SHA, suite/command, passed/failed/skipped counts, workflow/run ID, and whether it is static, unit/mock, integration, runtime or live operational evidence.
+
+## 7. Current blockers
+
+- MDB01 has not started.
+- No table ownership allocation has been approved.
+- No central registry contract has been approved.
+- No access-layer or provisioning design has been approved.
+- No live test environment or migration authorization is implied.
+
+## 8. Next action
+
+Begin WP-MDB01 by inventorying all spreadsheet access APIs, sheet/range access, database helpers, schema initialization, imports/exports, triggers/background paths, endpoint call sites and tests. Keep the audit read-only: no application source or live Google Sheets changes.
