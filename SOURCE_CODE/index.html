@@ -1803,7 +1803,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         }
         if (formId === 'controls-registry-form') {
           const name = fieldId.replace(/^reg-f-/, '').toLowerCase();
-          if (/related_|_name$|_title$|description|subject|summary/.test(name)) return 'Record details';
+          if (/related_|_wbs_id|_name$|_title$|description|subject|summary|cause/.test(name)) return 'Record details';
           if (/start_date|end_date|due_date|_date$|deadline|submission/.test(name)) return 'Dates & schedule';
           if (/status|priority|probability|impact|rating|severity|classification|approval|category|_type$/.test(name)) return 'Assessment & status';
           if (/responsible|owner|person|requestor|requesting|custodian|assigned/.test(name)) return 'Ownership';
