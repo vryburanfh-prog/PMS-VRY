@@ -7720,6 +7720,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('proc-delivered-qty').value = p.Delivered_Quantity ?? 0;
       document.getElementById('proc-unit-cost').value = p.Unit_Cost ?? 0;
       document.getElementById('proc-total-cost').value = p.Total_Cost ?? '';
+      calculateProcurementTotalCost_();
       document.getElementById('proc-eta').value = p.Expected_Delivery_Date || '';
       document.getElementById('proc-actual-date').value = p.Actual_Delivery_Date || '';
       document.getElementById('proc-mfg-status').value = p.Manufacturing_Status || 'Pending';
@@ -7745,6 +7746,7 @@ function resetProcurementForm() {
       if (form) form.reset();
       const idEl = document.getElementById('proc-id');
       if (idEl) idEl.value = '';
+      calculateProcurementTotalCost_();
       const titleEl = document.getElementById('proc-form-title');
       if (titleEl) titleEl.textContent = '+ Add Procurement / Logistics Record';
     }
