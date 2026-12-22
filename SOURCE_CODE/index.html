@@ -1493,13 +1493,16 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       if (requestState.inFlightProjectId === requestedProjectId) return;
       const requestSequence = ++requestState.sequence;
       requestState.inFlightProjectId = requestedProjectId;
+      const isLatestRequest = () => requestState.sequence === requestSequence;
       const isCurrentRequest = () =>
-        requestState.sequence === requestSequence &&
-        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
+        isLatestRequest() &&
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        APP_STATE.selectedProjectTab === 'Project Overview';
       if (!silent) body.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Loading project dashboard...</div>';
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        if (!isCurrentRequest()) return;
+        if (!isLatestRequest()) return;
         requestState.inFlightProjectId = '';
+        if (!isCurrentRequest()) return;
         if (!isConfirmedProjectOverviewResponse_(res, requestedProjectId, APP_STATE.selectedProjectId)) {
           if (!silent) body.textContent = 'Project overview response is incomplete or does not match the selected Project. Refresh the overview before relying on these figures.';
           return;
@@ -1510,8 +1513,9 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         APP_STATE.projectOverviewFingerprint = fingerprint;
         renderProjectOverview_(res);
       }).withFailureHandler(err => {
-        if (!isCurrentRequest()) return;
+        if (!isLatestRequest()) return;
         requestState.inFlightProjectId = '';
+        if (!isCurrentRequest()) return;
         // A background refresh failure must not replace a usable dashboard with an error panel.
         if (!silent) body.innerHTML = `<div class="p-4 text-rose-700 bg-rose-50 rounded">${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
       }).apiGetProjectOverviewData(requestedProjectId);
