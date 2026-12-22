@@ -83,7 +83,7 @@ test('Import preflight validates workload, weekly report, Project Controls and a
 
 test('Database transfer UI clearly identifies the full 30-tab application restore', () => {
   assert.match(html, /Full 30-Tab Application Restore from Google Sheets/);
-  assert.match(html, /Restore covers all 30 schema-v7 application-owned tabs and 462 ordered headers/i);
+  assert.match(html, /Restore covers all 30 schema-v8 application-owned tabs and 469 ordered headers/i);
   assert.match(html, /Escalation_Project_Links may be absent in a schema-v6 source or destination/i);
   assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
 });
