@@ -1962,6 +1962,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
         const label = document.createElement('label');
         label.htmlFor = fieldId;
         label.textContent = fieldLabel + (node.required ? ' *' : '');
+        form.insertBefore(wrapper, node);
         if (node.type === 'checkbox') {
           wrapper.classList.add('flex', 'items-center', 'gap-2', 'rounded-lg', 'border', 'border-slate-200', 'px-3', 'py-2');
           label.className = 'mb-0';
@@ -1971,7 +1972,6 @@ html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0;
           wrapper.appendChild(label);
           wrapper.appendChild(node);
         }
-        form.replaceChild(wrapper, node);
       });
       const actions = form.querySelector(':scope > div:last-child');
       if (actions && actions.querySelector('button[type="submit"]')) actions.classList.add('wbs-form-actions');
