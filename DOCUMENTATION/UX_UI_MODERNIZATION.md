@@ -1,3 +1,13 @@
+## Project Overview — responsive KPI breakpoints (2026-12-22)
+
+- Keep seven KPI cards in one row only at wide desktop viewport widths (`2xl`).
+- Use four columns at `lg`, two at `sm`, and one below `sm`. This lets browser zoom naturally move the cards into a less crowded arrangement before text wrapping makes the seven-column layout uneven.
+- Preserve equal 120px card height, consistent padding and internal alignment at every breakpoint; retain all existing card content and behavior.
+- Presentation-only; no changes to calculations, APIs, permissions, backend, database, schema, or charts.
+- Validate actual browser zoom and responsive widths during final user acceptance.
+
+---
+
 ## Project Overview — KPI card dimension consistency (2026-12-22)
 
 - Preserve the one-row, seven-column desktop arrangement; do not redesign it into multiple desktop rows.
