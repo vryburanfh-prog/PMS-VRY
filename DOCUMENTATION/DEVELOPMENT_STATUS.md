@@ -5165,3 +5165,18 @@ A source-level regression verifies the same-workspace reconciliation warning/ref
 Exact tested source/test head: `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. Exact-head CI: **6/6 associated push/PR workflows succeeded**, zero failures/skips — API Dispatcher **208/208**; Progress Log Lifecycle **22/22** (push and PR); Weekly Report Contract **21/21**; Weekly Report Mutation Recovery **11/11**; Project Controls Registry Recovery **9/9**.
 
 F111 is CLOSED at source/mock level only. Actual Project create/update persistence and Audit_Logs behavior remain for the user's final live Google Sheets validation. Continue the remaining bounded mutation/failure review; do not reopen F107–F111 without new evidence.
+
+
+## Operational project form standardization — source implementation (2026-12-22)
+
+Applied a shared, responsive form presentation pass to the ten requested create/edit forms:
+- Daily Progress Log (p8-log-form)
+- Milestone, Deliverable, Permit, Risk, Issue, Repository Link and Approval (shared Project Controls Registry form, with registry-specific field grouping)
+- Weekly Report (p8-wk-form)
+- Team Workload assignment (wl-form)
+
+The shared form standardizer adds consistent two-column responsive field layout, aligned labels and controls, section headings, full-width treatment for existing wide fields, and consistent action rows. Registry modal titles now identify the active record type. Existing form IDs, controls, validation, event handlers, submit payload construction, API contracts, permission behavior, data fields, and database schema remain unchanged. Existing modal sizing is retained by form complexity (standard for registry and daily log; wide for weekly report and workload).
+
+Regression coverage was added to tests/wbs_leaf_regression.test.js for all ten form entry points, section definitions, responsive field styling, modal sizing, and preservation of the existing submit handlers. Source commit: 41340507f85e7a66b384c01d0e7c6804a6a4e3f9; test commit: be9dbc34d32c169e5919d20fc02a7caee39c65aa.
+
+**Verification boundary:** GitHub Actions for the latest test commit have not yet been checked. Browser rendering, keyboard/mobile acceptance, Apps Script runtime, and live Google Sheets validation have not been performed. This is source-level UI work only; no feature, API, calculation, permission, or schema changes were made.
