@@ -709,3 +709,61 @@ test('restore preflight enforces Financial Monitoring required, non-negative and
   const staleVariance = prepared({ Forecast_Cost: '', Cost_Variance: 100 });
   assert.ok(staleVariance.report.issues.some(x => x.code === 'FINANCIAL_COST_VARIANCE_UNEXPECTED'));
 });
+
+
+test('backup verifier reopens the copy and checks tab order, dimensions and headers', () => {
+  const source = workbook('SOURCE-BACKUP-123456789012345678901234', { populated: true });
+  const copy = workbook('COPY-BACKUP-123456789012345678901234', { populated: true });
+  const verify = loadFunction(code, 'verifyDatabaseBackupCopy_', {
+    SpreadsheetApp: { openById: id => { assert.equal(id, 'BACKUP-ID'); return copy; } },
+    getPMSDatabaseSchema_: () => schema
+  });
+  const manifest = verify(source, 'BACKUP-ID');
+  assert.equal(manifest.verified, true);
+  assert.equal(manifest.verification, 'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS');
+  assert.equal(manifest.schemaVersion, 8);
+  assert.equal(manifest.tabCount, 30);
+  assert.equal(manifest.dataRowCount, 30);
+
+  copy.sheets[0].state.headers[0] = 'WRONG_HEADER';
+  assert.throws(() => verify(source, 'BACKUP-ID'), /header row differs/);
+});
+
+test('independent restore journal holds the complete 30-tab lifecycle within the safe property limit', () => {
+  const store = new Map();
+  const writeJournal = loadFunction(code, 'persistDatabaseRestoreJournal_', {
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: key => store.get(key) || null,
+      setProperty: (key, value) => store.set(key, value)
+    }) }
+  });
+  const tabs = schema.tabs.map(tab => tab.name);
+  const start = writeJournal('RST-30-TABS', 'STARTED', { stage: 'RESTORE_JOURNAL_START', backupId: 'BACKUP-1', tableCount: tabs.length });
+  tabs.forEach((tab, index) => {
+    writeJournal('RST-30-TABS', 'TABLE_STARTED', { stage: 'TABLE_JOURNAL_START', tab, tableIndex: index + 1, tableCount: tabs.length, completedTabCount: index });
+    writeJournal('RST-30-TABS', 'TABLE_COMPLETED', { stage: 'TABLE_JOURNAL_COMPLETE', tab, tableIndex: index + 1, tableCount: tabs.length, completedTabCount: index + 1 });
+  });
+  const complete = writeJournal('RST-30-TABS', 'COMPLETED', { stage: 'FINAL_AUDIT', tableCount: tabs.length, completedTabCount: tabs.length, backupId: 'BACKUP-1' });
+  const serialized = store.get(start.key);
+  const journal = JSON.parse(serialized);
+  assert.equal(complete.eventCount, 62);
+  assert.equal(journal.events.length, 62);
+  assert.equal(journal.events.at(-1)[0], 'COMPLETED');
+  assert.ok(serialized.length < 8500);
+});
+
+test('backup endpoint locks before copying and verifies the copy before audit success', () => {
+  const body = extractFunction(code, 'apiCreateDatabaseBackupCopy');
+  assert.ok(body.indexOf('lock.waitLock(30000)') < body.indexOf('makeCopy('));
+  assert.ok(body.indexOf('makeCopy(') < body.indexOf('verifyDatabaseBackupCopy_('));
+  assert.ok(body.indexOf('verifyDatabaseBackupCopy_(') < body.indexOf('writeAuditLog_('));
+  assert.ok(body.includes('lock.releaseLock()'));
+});
+
+test('restore marks schema mutations before creating tabs or adding legacy columns', () => {
+  const body = extractFunction(code, 'apiRestoreDatabaseFromGoogleSheet');
+  assert.ok(body.indexOf('mutationStarted = true; schemaMutationStarted = true;') < body.indexOf('target.insertSheet(item.tab)'));
+  assert.ok(body.indexOf('mutationStarted = true; schemaMutationStarted = true;') < body.indexOf('item.dst.insertColumnAfter(item.cols - 1)'));
+  assert.ok(body.includes('schemaMutationStarted: schemaMutationStarted'));
+  assert.ok(body.includes('dataMutationStarted: dataMutationStarted'));
+});
