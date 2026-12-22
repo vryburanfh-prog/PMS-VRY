@@ -203,6 +203,8 @@ test('Project Overview preserves snapshot provenance but hides absent or incompl
   assert.match(html, /Report_Snapshot_Source \?/);
   assert.match(html, /Report_Snapshot_As_Of \?/);
   assert.match(html, /Report_Snapshot_Submission_Date \?/);
+  assert.match(html, /Reported_Snapshot_Actual_Progress != null \? formatProjectProgress_/);
+  assert.match(html, /Reported_Snapshot_Planned_Progress != null \? formatProjectProgress_/);
   const narrativeUi = html.slice(html.indexOf('Weekly Narrative Updates'), html.indexOf('Weekly Narrative Updates') + 5000);
   assert.doesNotMatch(narrativeUi, /Unknown \(legacy\)|Not recorded \(legacy\)/);
   assert.match(html, /grid w-full grid-cols-1 gap-2 sm:grid-cols-2 xl:w-auto xl:grid-cols-3/);
