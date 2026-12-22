@@ -6,7 +6,7 @@
 - Added explicit visible labels and consistent field wrappers, spacing, two-column responsive layout, and section hierarchy for Module information, Activity information / progress measurement / baseline and dependencies / progress execution, and Task assignment / measurement / quantities / schedule / dependencies / status.
 - Updated form headings and reset-state headings to use consistent terminology. Existing edit-mode titles remain dynamic.
 - Preserved existing form IDs, input IDs, save handlers, field values, validations, edit/reset/cancel handlers, measurement controls, hierarchy selection behavior, and API payload construction. No server code, schema, Sheets data, calculations, or workflow behavior was changed.
-- Source commits: `34d726492f0ce6d7cdc75e57aa94fe80d28e9c97` (form layout/labels/common size) and `375b31284b35d8cece04f767aabbd41fec97816b` (reset headings and Activity progress section heading).
+- Source commits: `34d726492f0ce6d7cdc75e57aa94fe80d28e9c97` (form layout/labels/common size) and `375b31284b35d8cece04f767aabbd41fec97816b` (reset headings and Activity progress section heading) and `bb9fd765fe3df774176899fbeb66067b27b63437` (correct DOM wrapper insertion order).
 - Static checks: all three forms and their existing submit handlers/field IDs remain present; all three use the same standard modal tier; expected labels and reset headings are present. This is source inspection, not DOM/browser execution.
 - No deployment, merge, live Apps Script/Google Sheets operation, or production data change.
 
