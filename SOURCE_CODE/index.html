@@ -1510,7 +1510,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       ].join('');
       body.innerHTML = `
         <div class="space-y-5 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-3 items-stretch">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8 gap-3 items-stretch">
             <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
               <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Actual Progress</div>
               <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-indigo-700">${formatProjectProgress_(p.Overall_Actual_Progress)}</div>
@@ -1535,6 +1535,11 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Issues</div>
               <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(Number(data.issues.open || 0))}</div>
               <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${escapeHtmlSafe_(Object.entries(data.issues.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open issues')}</div>
+            </div>
+            <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Approvals</div>
+              <div class="flex-1 min-h-0 flex items-center text-2xl leading-none font-bold tabular-nums text-slate-800">${data.approvals ? escapeHtmlSafe_(Number(data.approvals.open || 0)) : '—'}</div>
+              <div class="min-h-[28px] line-clamp-2 text-[10px] leading-[14px] text-slate-500">${data.approvals ? escapeHtmlSafe_(Number(data.approvals.closed || 0)) + ' closed' : 'Approval view unavailable'}</div>
             </div>
             <div class="min-w-0 h-[120px] flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm">
               <div class="min-h-[32px] text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Milestones Achieved</div>
@@ -3578,7 +3583,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         const baseSpan = calcSpan(r.bStart, r.bEnd);
         const foreSpan = calcSpan(r.fStart || r.bStart, r.fEnd || r.bEnd);
         const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-2 font-medium text-slate-800' : r.type === 'ORPHAN' ? 'pl-8 text-amber-900' : r.type === 'SUBSUB' ? 'pl-4 font-medium text-slate-700' : 'pl-4 text-slate-700';
-        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'ORPHAN' ? 'bg-amber-50/70' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
+        const rowBg = r.type === 'MAIN' ? 'bg-slate-50' : r.type === 'ORPHAN' ? 'bg-amber-50' : r.type === 'SUBSUB' ? 'bg-indigo-50' : 'bg-white';
 
         let barColor = r.isOrphan ? 'bg-amber-500' : 'bg-indigo-500';
         if (!r.isOrphan && (String(r.status) === 'Completed' || r.actualPct >= 100)) barColor = 'bg-emerald-500';
@@ -3601,7 +3606,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             </div>
             <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 ${rowBg} text-right font-semibold text-slate-700" style="position:sticky;left:${76 + nameColumnWidth}px;">${r.assignedWeight.toFixed(2)}%</div>
             <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 ${rowBg} text-right font-semibold text-emerald-700" style="position:sticky;left:${140 + nameColumnWidth}px;">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
-            <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 bg-white text-right font-semibold text-slate-700" style="position:sticky;left:${204 + nameColumnWidth}px;box-shadow:4px 0 6px -4px rgba(15,23,42,.35);">${formatGanttNullablePercent_(r.equivalentProgress, 1)}</div>
+            <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 ${rowBg} text-right font-semibold text-slate-700" style="position:sticky;left:${204 + nameColumnWidth}px;box-shadow:4px 0 6px -4px rgba(15,23,42,.35);">${formatGanttNullablePercent_(r.equivalentProgress, 1)}</div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${r.bStart} → ${r.bEnd}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
