@@ -1,3 +1,13 @@
+## WBS and Gantt hierarchy visual simplification (2026-12-22)
+
+- WBS No. values are flush-aligned at every hierarchy level; the third-level Task number has no extra left indent.
+- The redundant Record ID column is removed. Expand/collapse controls sit beside Module and Activity names; Task rows do not show a placeholder dot.
+- The WBS table now has nine columns, with empty-state and integrity-warning spans updated accordingly.
+- Gantt Activity rows use a subtle 8px indent and Task rows a restrained 16px indent. Orphan rows remain visually distinct.
+- These are presentation-only changes; hierarchy behavior, numbering and record identity remain unchanged.
+
+---
+
 ## Project Overview — responsive KPI breakpoints (2026-12-22)
 
 - Keep seven KPI cards in one row only at wide desktop viewport widths (`2xl`).
