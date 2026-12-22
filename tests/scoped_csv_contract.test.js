@@ -65,7 +65,8 @@ function fixture(options = {}) {
       if (options.readError) throw new Error('source unavailable');
       return options.empty ? [] : (records[name] || []);
     },
-    convertRecordsToCsv_: rows => { events.push('serialize'); return 'csv:' + rows.length; },
+    getScopedCsvHeaders_: key => [key + '_header'],
+    convertRecordsToCsv_: (rows, headers) => { events.push('serialize'); events.push('headers:' + headers.join(',')); return 'csv:' + rows.length; },
     writeAuditLog_: () => {
       events.push('audit');
       if (options.auditError) throw new Error('audit unavailable');
@@ -140,4 +141,41 @@ test('permission denial is surfaced and never converted to an empty CSV or audit
   assert.throws(() => denied('workload', 'PRJ-1'), /Permission denied/);
   assert.equal(f.events.includes('read'), false);
   assert.equal(f.events.includes('audit'), false);
+});
+
+
+function loadCsvSerializer() {
+  const sandbox = {};
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, 'convertRecordsToCsv_') + '\\nglobalThis.result = convertRecordsToCsv_;').runInContext(sandbox);
+  return sandbox.result;
+}
+
+test('CSV serialization preserves typed negative numbers but neutralizes formula-like text', () => {
+  const serialize = loadCsvSerializer();
+  const csv = serialize([{
+    Negative_Amount: -2500.75,
+    Negative_Text: '-2500+SUM(A1:A2)',
+    Formula_Text: '=IMPORTXML("https://example.invalid","//x")',
+    Plus_Text: '+cmd',
+    At_Text: '@SUM(A1:A2)'
+  }]);
+  const lines = csv.split('\\r\\n');
+  assert.equal(lines[1].split(',')[0], '-2500.75');
+  assert.equal(lines[1].split(',')[1], "'-2500+SUM(A1:A2)");
+  assert.ok(csv.includes("'=IMPORTXML"));
+  assert.ok(csv.includes("'+cmd"));
+  assert.ok(csv.includes("'@SUM"));
+});
+
+test('zero-row CSV exports retain the expected dataset header contract', () => {
+  const serialize = loadCsvSerializer();
+  assert.equal(serialize([], ['Project_ID', 'Cost_Category', 'Cost_Variance']), 'Project_ID,Cost_Category,Cost_Variance');
+});
+
+test('zero-row export passes its schema header set to the serializer', () => {
+  const f = fixture({ empty: true });
+  const result = f.run('financials', 'PRJ-1');
+  assert.equal(result.success, true);
+  assert.ok(f.events.includes('headers:financials_header'));
 });
