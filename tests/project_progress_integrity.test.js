@@ -228,6 +228,14 @@ test('Project Register UI hides legacy progress-method controls and preserves se
   assert.match(html, /payload\.Rollup_Weight_Basis = document\.getElementById\('p-rollup-basis'\)\.value/);
   assert.match(html, /Progress_Method is intentionally omitted/);
   assert.match(html, /Determines how approved child weights combine into parent progress/);
+  assert.match(html, /Project identity/);
+  assert.match(html, /Ownership & location/);
+  assert.match(html, /Commercial & schedule dates/);
+  assert.match(html, /Progress & governance/);
+  assert.match(html, /Description & notes/);
+  assert.match(html, /<textarea id="p-desc"/);
+  assert.match(html, /<textarea id="p-remarks"/);
+  assert.match(html, /grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3/);
 });
 
 
