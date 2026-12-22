@@ -5180,3 +5180,12 @@ The shared form standardizer adds consistent two-column responsive field layout,
 Regression coverage was added to tests/wbs_leaf_regression.test.js for all ten form entry points, section definitions, responsive field styling, modal sizing, and preservation of the existing submit handlers. Source commit: 41340507f85e7a66b384c01d0e7c6804a6a4e3f9; test commit: be9dbc34d32c169e5919d20fc02a7caee39c65aa.
 
 **Verification boundary:** GitHub Actions for the latest test commit have not yet been checked. Browser rendering, keyboard/mobile acceptance, Apps Script runtime, and live Google Sheets validation have not been performed. This is source-level UI work only; no feature, API, calculation, permission, or schema changes were made.
+
+
+## Daily Progress Log form refinement — 2026-12-22
+
+Following user visual review, refined only the Daily Progress Log form (p8-log-form): reorganized fields into Log details, Work scope, Progress measurement, Work accomplished, Evidence reference, and Correction reference; moved the authenticated submitter beside the progress date; made Work accomplished / Field Notes a multiline textarea; styled the dynamic scope/method guidance as a distinct full-width information panel; removed the empty grid cell; and retained the standard modal width. Existing element IDs, Module/Activity/Task cascade handlers, progress-method guidance, validation, submit handler, payload fields, server API, and persistence remain unchanged (textarea `.value` is still submitted as `Notes`).
+
+Source commit: `c0dd72f9e9bb36abd99df23af9c83a47cb77ea2f`; regression test commit: `6275a5882380a8869f7cd8f16551c75b5e55cde8`.
+
+Exact test-head CI: **8/8 workflows succeeded** — WBS Leaf 107/107; WBS Consumer Parity 143/143; WP-SI01 Consolidated Regression 310/310; Progress Log Lifecycle 22/22 (two matching workflow triggers); Weekly Report Contract 21/21; Weekly Report Mutation Recovery 11/11; Project Controls Registry Recovery 9/9. No failures. Browser visual acceptance remains with the user; no Apps Script runtime or live Google Sheets validation was performed.
