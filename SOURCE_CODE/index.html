@@ -630,90 +630,96 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <button type="button" onclick="resetProjectForm()" class="text-xs text-slate-500 hover:text-slate-800">Clear Form</button>
           </div>
 
-          <form id="project-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+          <form id="project-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-3 text-xs">
             <input type="hidden" id="editing-project-id">
+
+            <div class="col-span-full border-b border-slate-200 pb-1 pt-1">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Project identity</h3>
+            </div>
             <div>
               <label for="p-id" class="block font-semibold text-slate-600 mb-1">Project ID (Optional)</label>
-              <input type="text" id="p-id" placeholder="Auto (e.g. PRJ-001)" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-id" placeholder="Auto (e.g. PRJ-001)" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-name" class="block font-semibold text-slate-600 mb-1">Project Name *</label>
-              <input type="text" id="p-name" required placeholder="e.g. Subsea Cable System" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-name" required placeholder="e.g. Subsea Cable System" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-client" class="block font-semibold text-slate-600 mb-1">Client *</label>
-              <input type="text" id="p-client" required placeholder="Client organization" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-client" required placeholder="Client organization" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-category" class="block font-semibold text-slate-600 mb-1">Project Category</label>
-              <input type="text" id="p-category" placeholder="Infrastructure / Telecom / IT" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-category" placeholder="Infrastructure / Telecom / IT" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
 
+            <div class="col-span-full border-b border-slate-200 pb-1 pt-3">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Ownership & location</h3>
+            </div>
             <div>
               <label for="p-pm" class="block font-semibold text-slate-600 mb-1">Project Manager</label>
-              <input type="text" id="p-pm" placeholder="Manager name or email" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-pm" placeholder="Manager name or email" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-team" class="block font-semibold text-slate-600 mb-1">Project Team</label>
-              <input type="text" id="p-team" placeholder="Key team leads / members" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-team" placeholder="Key team leads / members" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-location" class="block font-semibold text-slate-600 mb-1">Project Location</label>
-              <input type="text" id="p-location" placeholder="Site / Region / Country" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-location" placeholder="Site / Region / Country" class="w-full border border-slate-300 rounded-md px-3 py-2">
+            </div>
+
+            <div class="col-span-full border-b border-slate-200 pb-1 pt-3">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Commercial & schedule dates</h3>
             </div>
             <div>
               <label for="p-currency" class="block font-semibold text-slate-600 mb-1">Currency</label>
-              <input type="text" id="p-currency" value="USD" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="text" id="p-currency" value="USD" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
-
             <div>
               <label for="p-contract-val" class="block font-semibold text-slate-600 mb-1">Contract Value</label>
-              <input type="number" step="0.01" min="0" id="p-contract-val" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="number" step="0.01" min="0" id="p-contract-val" placeholder="0.00" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-budget" class="block font-semibold text-slate-600 mb-1">Approved Budget</label>
-              <input type="number" step="0.01" min="0" id="p-budget" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="number" step="0.01" min="0" id="p-budget" placeholder="0.00" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-c-start" class="block font-semibold text-slate-600 mb-1">Contract Start Date</label>
-              <input type="date" id="p-c-start" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="date" id="p-c-start" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-c-end" class="block font-semibold text-slate-600 mb-1">Contract Completion Date</label>
-              <input type="date" id="p-c-end" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="date" id="p-c-end" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
-
             <div>
               <label for="p-a-start" class="block font-semibold text-slate-600 mb-1">Actual Start Date</label>
-              <input type="date" id="p-a-start" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="date" id="p-a-start" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-f-end" class="block font-semibold text-slate-600 mb-1">Forecast Completion Date</label>
-              <input type="date" id="p-f-end" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="date" id="p-f-end" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
             <div>
               <label for="p-a-end" class="block font-semibold text-slate-600 mb-1">Actual Completion Date</label>
-              <input type="date" id="p-a-end" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <input type="date" id="p-a-end" class="w-full border border-slate-300 rounded-md px-3 py-2">
             </div>
-            <div>
 
+            <div class="col-span-full border-b border-slate-200 pb-1 pt-3">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Progress & governance</h3>
             </div>
-            <div>
+            <div class="sm:col-span-2 xl:col-span-1">
               <label for="p-rollup-basis" class="block font-semibold text-slate-600 mb-1">WBS Roll-up Weight Basis</label>
-              <select id="p-rollup-basis" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+              <select id="p-rollup-basis" class="w-full border border-slate-300 rounded-md px-3 py-2 bg-white">
                 <option value="TECHNICAL_WBS_WEIGHT">Approved Technical WBS Weights</option>
                 <option value="MANUAL_WBS_WEIGHT">Manually Approved WBS Percentages</option>
                 <option value="LEGACY_COMPATIBILITY">Legacy Compatibility (preserve historical calculation)</option>
               </select>
-              <p class="mt-1 text-[11px] text-slate-500">This controls how child work is weighted. Technical weights are normalized among siblings; each active group needs at least one positive weight. Manual percentages must total 100% per parent. This is separate from how each Activity or Task earns physical progress.</p>
-            </div>
-
-            <div class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-              Overall planned and actual progress are calculated from the approved WBS. Update schedule activities or approved progress records; these project-level values are read-only.
+              <p class="mt-1 text-[11px] text-slate-500">Determines how approved child weights combine into parent progress.</p>
             </div>
             <div>
               <label for="p-status" class="block font-semibold text-slate-600 mb-1">Project Status</label>
-              <select id="p-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+              <select id="p-status" class="w-full border border-slate-300 rounded-md px-3 py-2 bg-white">
                 <option value="Planning">Planning</option>
                 <option value="Active">Active</option>
                 <option value="On Hold">On Hold</option>
@@ -723,13 +729,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             </div>
             <div>
               <label id="p-health-priority-label" class="block font-semibold text-slate-600 mb-1">Project Health & Priority</label>
-              <div role="group" aria-labelledby="p-health-priority-label" class="grid grid-cols-2 gap-1.5">
-                <select id="p-health" class="border border-slate-300 rounded px-2 py-1.5 bg-white">
+              <div role="group" aria-labelledby="p-health-priority-label" class="grid grid-cols-2 gap-2">
+                <select id="p-health" class="min-w-0 w-full border border-slate-300 rounded-md px-2 py-2 bg-white">
                   <option value="On Track">On Track</option>
                   <option value="At Risk">At Risk</option>
                   <option value="Critical">Critical</option>
                 </select>
-                <select id="p-priority" class="border border-slate-300 rounded px-2 py-1.5 bg-white">
+                <select id="p-priority" class="min-w-0 w-full border border-slate-300 rounded-md px-2 py-2 bg-white">
                   <option value="Low">Low</option>
                   <option value="Medium" selected>Medium</option>
                   <option value="High">High</option>
@@ -738,17 +744,20 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               </div>
             </div>
 
-            <div class="sm:col-span-2">
-              <label for="p-desc" class="block font-semibold text-slate-600 mb-1">Project Description</label>
-              <input type="text" id="p-desc" placeholder="Scope summary" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+            <div class="col-span-full border-b border-slate-200 pb-1 pt-3">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Description & notes</h3>
             </div>
-            <div class="sm:col-span-2">
+            <div class="col-span-full">
+              <label for="p-desc" class="block font-semibold text-slate-600 mb-1">Project Description</label>
+              <textarea id="p-desc" rows="2" placeholder="Briefly describe the project scope and intended outcomes" class="w-full border border-slate-300 rounded-md px-3 py-2 resize-y"></textarea>
+            </div>
+            <div class="col-span-full">
               <label for="p-remarks" class="block font-semibold text-slate-600 mb-1">Remarks</label>
-              <input type="text" id="p-remarks" placeholder="Notes or assumptions" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+              <textarea id="p-remarks" rows="2" placeholder="Additional notes or assumptions" class="w-full border border-slate-300 rounded-md px-3 py-2 resize-y"></textarea>
             </div>
 
-            <div class="sm:col-span-2 xl:col-span-4 flex justify-end pt-1">
-              <button type="submit" id="btn-save-project" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded">
+            <div class="col-span-full flex justify-end pt-2">
+              <button type="submit" id="btn-save-project" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded-md">
                 Save Project
               </button>
             </div>
