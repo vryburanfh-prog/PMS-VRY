@@ -1,3 +1,16 @@
+# WBS hierarchy display-level control — 2026-12-22
+
+**Status:** Implemented on the existing development branch; focused regression coverage added. Exact-head CI is pending.
+
+- Added a compact **Show hierarchy** selector above the Module / Activity / Task hierarchy table in WBS and Schedule.
+- Level 1 shows Modules only; Level 2 shows Modules, Activities and Tasks assigned directly to Modules; Level 3 expands the complete hierarchy; Custom preserves per-Module and per-Activity expand/collapse arrows.
+- Individual arrow interaction automatically switches the selector to Custom, preserving the user's ability to make mixed per-branch choices.
+- The control only changes row visibility. It does not mutate WBS records, schedule data, progress, calculations, APIs or database schema.
+- The selected level is retained in the current application session and reapplied when the hierarchy is refreshed.
+- No branch creation, merge, deployment, paid service, Apps Script runtime execution or live Google Sheets operation. PR #109 remains Draft/Open/Unmerged; browser, keyboard and mobile acceptance remain deferred.
+
+---
+
 # Project Progress compact WBS progress editor — 2026-12-22
 
 **Status:** Implemented on the existing branch; focused regression assertions updated. Exact-head CI result is pending.
