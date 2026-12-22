@@ -2530,3 +2530,20 @@ test('Gantt weighting and baseline controls use balanced responsive cards and re
   assert.ok(baselineCard.length > 0, 'Baseline comparison card must be present');
   assert.doesNotMatch(baselineCard, /class="[^"]*hidden/);
 });
+
+test('Gantt uses name-first labels and an accessible adjustable WBS column', () => {
+  const skeleton = extractFunction(html, 'renderInteractiveGantt');
+  assert.match(html, /ganttNameColumnWidth: 288/);
+  assert.match(html, /function applyGanttNameColumnWidth_\(/);
+  assert.match(html, /Math\.max\(220, Math\.min\(560/);
+  assert.match(html, /function startGanttNameColumnResize_\(/);
+  assert.match(html, /pointermove/);
+  assert.match(html, /function adjustGanttNameColumnWidth_\(/);
+  assert.match(skeleton, /gantt-name-column[\s\S]*?WBS \/ Task/);
+  assert.match(skeleton, /role="separator"/);
+  assert.match(skeleton, /onpointerdown="startGanttNameColumnResize_\(event\)"/);
+  assert.match(skeleton, /onkeydown="adjustGanttNameColumnWidth_\(event\)"/);
+  assert.match(skeleton, /title="\$\{escapeHtmlSafe_\(r\.label\)\} \(ID: \$\{escapeHtmlSafe_\(r\.id\)\}\)"/);
+  assert.doesNotMatch(skeleton, /font-mono text-\[10px\][\s\S]*?escapeHtmlSafe_\(r\.id\)/);
+  assert.doesNotMatch(skeleton, /Progress from Tasks|Update progress in Project Progress|Progress updates are managed in Project Progress|Progress calculated from Tasks/);
+});
