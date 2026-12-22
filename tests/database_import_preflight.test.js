@@ -36,6 +36,8 @@ function loadFunction(source, name, globals) {
   new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
   new vm.Script(extractFunction(code, 'mapSchemaV4WeeklyRowsToV5_')).runInContext(sandbox);
   new vm.Script(extractFunction(code, 'mapSchemaV7ProcurementFinancialRowsToV8_')).runInContext(sandbox);
+  new vm.Script(extractFunction(code, 'verifyDatabaseBackupCopy_')).runInContext(sandbox);
+  new vm.Script(extractFunction(code, 'persistDatabaseRestoreJournal_')).runInContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\nglobalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
@@ -300,7 +302,12 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
   const run = loadFunction(code, 'apiRestoreDatabaseFromGoogleSheet', {
     DB_CONFIG,
     assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
-    SpreadsheetApp: { openById: () => source },
+    SpreadsheetApp: { openById: id => id === source.getId() ? source : target },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: key => journalStore.get(key) || null,
+      setProperty: (key, value) => journalStore.set(key, value)
+    }) },
+    getPMSDatabaseSchema_: () => schema,
     getMasterSpreadsheet_: () => target,
     getMasterSpreadsheetId_: () => target.getId(),
     LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
@@ -376,6 +383,7 @@ test('preflight rejects ordered schema drift, formula cells and unclassified sou
 
 function runImportFixture(options = {}) {
   const events = [];
+  const journalStore = new Map();
   const source = workbook('SOURCE-1234567890123456789012345');
   const target = workbook('TARGET-1234567890123456789012345', {
     populated: true, failTab: options.failTab,
@@ -385,7 +393,12 @@ function runImportFixture(options = {}) {
   const run = loadFunction(code, 'apiRestoreDatabaseFromGoogleSheet', {
     DB_CONFIG,
     assertDatabaseTransferAdmin_: () => ({ isAdmin: true }),
-    SpreadsheetApp: { openById: () => source },
+    SpreadsheetApp: { openById: id => id === source.getId() ? source : target },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: key => journalStore.get(key) || null,
+      setProperty: (key, value) => journalStore.set(key, value)
+    }) },
+    getPMSDatabaseSchema_: () => schema,
     getMasterSpreadsheet_: () => target,
     getMasterSpreadsheetId_: () => target.getId(),
     LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
