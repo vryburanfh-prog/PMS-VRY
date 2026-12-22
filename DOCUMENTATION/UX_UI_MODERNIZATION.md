@@ -1,3 +1,12 @@
+## Project Progress WBS editor compact action — 2026-12-22
+
+- Replaced the full-height WBS progress target list with an **Update WBS Progress** toolbar action beside **Submit Daily Progress Log** (when the corresponding actions are available).
+- The modal uses one dropdown containing only eligible editable Modules, Activities and Tasks. Progress fields appear only after a target is selected; clearing the selection hides them. No eligible targets means no WBS update action is shown.
+- Preserved the existing progress API calls, authorization, measurement rules, remarks/evidence requirements, audit and roll-up behavior. No schema or runtime behavior change.
+- Focused regression updated; exact-head CI pending. Final browser, keyboard and mobile acceptance remains with the user.
+
+---
+
 # PMS-VRY UX/UI Modernization Plan
 
 ## Objective
