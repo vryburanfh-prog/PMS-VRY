@@ -15,7 +15,7 @@
 - Work-package scope, boundaries, known limitations and exit criteria are documented in DOCUMENTATION/WP-SI09_DATABASE_TRANSFER_INTEGRITY_HARDENING.md.
 - Source/mock verification has not yet completed. No live Sheets/Drive backup, restore, CSV export, Start Fresh, Apps Script runtime, browser acceptance, deployment or merge has been performed. PR #109 remains Draft/Open/Unmerged.
 
-**Exit result:** Exact branch-head source review and all 15 triggered GitHub Actions workflows passed on commit 4b4330e87ecc57078fa2c04b47880f2e5bb50dfc. Database Import Preflight and Recovery: 27/27 (run 51123421962); WP-SI02 Source Integrity: 197/197 (run 51123421993); WP-SI01 Consolidated: 340/340 (run 51123422094). Formal source-level exit audit: DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. Live Apps Script/Drive/Sheets, browser, keyboard/mobile and production acceptance remain deferred.
+**Exit result:** All 15 triggered GitHub Actions workflows passed across the final source commit 335a980a0315617bcdc558a52792689d7331cf0f and the follow-up backup-contract test commit fd1286b449d25ea0d3231276c85ee14b2756087d. Database Import Preflight and Recovery: 31/31 (run 51124326183); WP-SI02 Source Integrity: 197/197 (run 51124326369); WP-SI01 Consolidated: 344/344 (run 51124326240). API Dispatcher and Progress Log Lifecycle contract workflows passed on the follow-up test commit (runs 51124725260 and 51124725090). Formal source-level exit audit: DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. Live Apps Script/Drive/Sheets, browser, keyboard/mobile and production acceptance remain deferred.
 
 ---
 
