@@ -1,6 +1,6 @@
 # SI-D11 — Strict Task Parent-Chain Integrity
 
-**Status:** Source implementation revised; exact-head automated verification pending. Browser, Apps Script runtime, and live Google Sheets acceptance remain pending.  
+**Status:** Source implementation complete; automated regression verification passed. Browser, Apps Script runtime, and live Google Sheets acceptance remain pending.  
 **Work package:** WP-SI01 — Structural Integrity & Project Controls  
 **Revision:** 2026-12-22  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
@@ -51,4 +51,4 @@ Regression coverage is being aligned for:
 - WBS hierarchy, Gantt, Overview, numbering, and export rendering.
 - Manual weighting: Module sibling weights apply to Activities; Activity sibling weights apply to Tasks.
 
-Exact-head CI results will be recorded after the updated regression suite completes. No browser acceptance, Apps Script runtime verification, live Google Sheets mutation, deployment, merge, or paid service is authorized in this work package.
+Automated verification passed: WBS Leaf Regression 121/121; WBS Consumer Parity 157/157; Progress Log Lifecycle 22/22; WP-SI01 Consolidated Regression 324/324 — 624 passed, zero failures. Latest PR #109 head: `9159f7a31f9f5014ef0a63d4e3f9ed5f46f8bc2c`. The WBS Leaf workflow ran on `7d8a6c85`, with no subsequent changes to its source or test file. No browser acceptance, Apps Script runtime verification, live Google Sheets mutation, deployment, merge, or paid service is authorized in this work package.
