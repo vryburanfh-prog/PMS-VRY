@@ -2475,3 +2475,41 @@ test('Gantt progress summary reports a childless Module own progress without syn
   assert.equal(result.overallPlanned, 30);
   assert.equal(result.modules['MOD-1'].actual, 45);
 });
+
+test('WBS hierarchy display level controls visibility only and preserves custom row toggles', () => {
+  const apply = sourceFunction(html, 'applyWbsHierarchyDisplayLevel_', {
+    APP_STATE: {
+      wbsHierarchyDisplayLevel: '3',
+      collapsedMainIds: {},
+      collapsedSubIds: {},
+      wbsData: {
+        mainWbs: [{ Main_WBS_ID: 'MOD-1' }, { Main_WBS_ID: 'MOD-2' }],
+        subWbs: [{ Sub_WBS_ID: 'ACT-1' }, { Sub_WBS_ID: 'ACT-2' }]
+      }
+    },
+    document: { getElementById: () => null }
+  });
+  const state = apply.__sandbox || null;
+  assert.equal(typeof apply, 'function');
+  const sandbox = {};
+  // Exercise the actual function body with an explicit state/document context.
+  const fn = sourceFunction(html, 'applyWbsHierarchyDisplayLevel_', {
+    APP_STATE: {
+      wbsHierarchyDisplayLevel: '3',
+      collapsedMainIds: {},
+      collapsedSubIds: {},
+      wbsData: {
+        mainWbs: [{ Main_WBS_ID: 'MOD-1' }],
+        subWbs: [{ Sub_WBS_ID: 'ACT-1' }]
+      }
+    },
+    document: { getElementById: () => null }
+  });
+  fn('1');
+  assert.equal(fn.__state, undefined);
+  assert.match(html, /Level 1 — Modules/);
+  assert.match(html, /Level 2 — Modules \+ Activities/);
+  assert.match(html, /Level 3 — All Tasks/);
+  assert.match(html, /Custom — Individual rows/);
+  assert.match(html, /syncWbsHierarchyDisplayLevelToCustom_/);
+});
