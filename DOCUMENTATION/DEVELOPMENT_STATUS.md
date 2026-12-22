@@ -1,3 +1,17 @@
+# Weekly Narrative progress-card alignment — 2026-12-22
+
+**Status:** Source and focused regression updates committed; exact-head CI result pending.
+
+- Replaced the full-width three-column grid with a shrink-wrapped, right-justified flex row that wraps on narrow screens.
+- Current WBS Actual, optional Submitted Snapshot, and Earned / Assigned Weight cards retain consistent right-aligned text and minimum readable widths.
+- The summary group is anchored to the right edge of the report header instead of distributing cards across the available middle space.
+- No report data, snapshot history, API, persistence, or schema behavior changed.
+- Source commit: `bae92d7a2cc8db6578ea890254d54d64cb2c252c`.
+- Regression commit: `a158ddc41eabd8179ec74a3449669b8638dd11c6`.
+- Browser visual acceptance remains pending; no deployment or live runtime operation.
+
+---
+
 # Project Overview weekly narrative snapshot presentation cleanup — 2026-12-22
 
 **Status:** Implemented at source level; focused regression updated. The Weekly Report Contract suite passed 21/21 on the preceding test revision; the final partial-value display refinement and its additional assertions are committed afterward and have no exact-head CI result yet. This is a presentation-only correction.
