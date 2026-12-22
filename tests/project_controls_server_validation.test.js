@@ -274,7 +274,7 @@ test('WebApp mutation confirmation diagnostics distinguish rejection, uncertain 
 
 test('shared mutation confirmation diagnostics are used by the WebApp record-save flows', () => {
   const ui = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
-  assert.equal((ui.match(/mutationConfirmationFailureMessage_\\(/g) || []).length - 1, 10);
+  assert.equal(ui.split('mutationConfirmationFailureMessage_(').length - 2, 11);
   for (const label of ['Module', 'Activity', 'Task', 'Project', 'schema.singular',
     'Progress Log', 'Weekly Report', 'Procurement Item', 'Financial Item']) {
     assert.ok(ui.includes(label), 'Expected mutation diagnostic coverage for ' + label);
