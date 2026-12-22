@@ -1,3 +1,16 @@
+# Project Overview weekly narrative snapshot presentation cleanup — 2026-12-22
+
+**Status:** Implemented at source level; focused regression updated. GitHub Actions verification is pending/not yet reported for the latest test commit. This is a presentation-only correction.
+
+- **UI behavior:** The Submitted Snapshot card is now rendered only for a submitted weekly report that has at least one verified snapshot value or provenance/date field. Missing source, snapshot date, or submission date are omitted individually; no “Unknown (legacy)” or “Not recorded (legacy)” placeholders are rendered in this Project Overview narrative section.
+- **Layout:** The weekly narrative progress summary uses a responsive one/two/three-column grid. Current WBS Actual and Earned / Assigned Weight remain visible; a valid Submitted Snapshot appears only when available. Existing narrative content, submission state, and report actions are retained.
+- **Data boundary:** No snapshot history, report lifecycle, API response contract, Google Sheets tab/header, schema, or persisted record was changed.
+- **Source commit:** `07315077d447427c5e781745bb9a6c6c2c314920`.
+- **Regression commits:** `5da5fe80270f35af118adb3f86064899b5de9f88`, `37a8ff941fb75605782e0ebd057cfda2f9eae5fe`, and `210b8d1feec0ae07067ef349869853ea10f435fc`.
+- **Validation boundary:** Source/test blobs are committed. Await exact-head Weekly Report Contract and related CI results; browser rendering and live Apps Script/Sheets acceptance remain part of the user's final validation. No merge, deployment, or live-data operation.
+
+---
+
 # WP-SI07 source-level completion checkpoint — 2026-12-22 (F112–F113)
 
 **Status:** <b>WP-SI07 COMPLETE AT SOURCE LEVEL</b>. Handoff to programme owner for live operational testing and validation. This is not production acceptance.
