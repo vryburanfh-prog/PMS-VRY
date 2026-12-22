@@ -2135,7 +2135,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                 <option value="Completed">Completed</option>
                 <option value="Delayed">Delayed</option>
               </select>
-              <input type="text" id="mwbs-remarks" aria-label="Module remarks" placeholder="Remarks" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2 lg:col-span-3">
+              <textarea id="mwbs-remarks" aria-label="Module remarks" rows="2" placeholder="Remarks" class="border rounded px-2.5 py-2 bg-white resize-y sm:col-span-2 lg:col-span-3"></textarea>
               <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:justify-end gap-2">
                 <button type="button" onclick="resetMainWbsForm()" class="w-full sm:w-auto px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden w-full sm:w-auto px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
@@ -4268,8 +4268,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Baseline_Date', label: 'Baseline Date', type: 'date' },
           { name: 'Forecast_Date', label: 'Forecast Date', type: 'date' },
           { name: 'Actual_Date', label: 'Actual Date', type: 'date' },
-          { name: 'Description', label: 'Description', type: 'text', span: 2 },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Description', label: 'Description', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Milestone_ID', label: 'ID', mono: true },
@@ -4289,7 +4289,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         fields: [
           { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
           { name: 'Sub_WBS_ID', label: 'Activity', type: 'sub_wbs' },
-          { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'text', required: true, span: 2 },
+          { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'textarea', rows: 4, required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Revision_Number', label: 'Revision No.', type: 'text', placeholder: 'Rev 0' },
           { name: 'Internal_Submission_Date', label: 'Internal Sub. Date', type: 'date' },
@@ -4298,7 +4298,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Approval_Status', label: 'Approval Status', type: 'select', options: ['Not Submitted', 'Under Internal Review', 'Submitted to Client', 'Approved', 'Approved with Comments', 'Rejected'] },
           { name: 'General_Status', label: 'General Status', type: 'select', options: ['Not Started', 'In Progress', 'Submitted', 'Approved', 'Delayed', 'Closed'] },
           { name: 'Priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High', 'Critical'] },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Deliverable_ID', label: 'ID', mono: true },
@@ -4328,9 +4328,9 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Actual_Approval_Date', label: 'Actual Approval', type: 'date' },
           { name: 'Validity_Start_Date', label: 'Validity Start', type: 'date' },
           { name: 'Expiration_Date', label: 'Expiration Date', type: 'date' },
-          { name: 'Required_Documents', label: 'Required Documents', type: 'text', span: 2 },
-          { name: 'Pending_Requirements', label: 'Pending Requirements', type: 'text', span: 2 },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Required_Documents', label: 'Required Documents', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Pending_Requirements', label: 'Pending Requirements', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Permit_ID', label: 'ID', mono: true },
@@ -4349,17 +4349,17 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
-          { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
-          { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
-          { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
+          { name: 'Risk_Description', label: 'Risk Description *', type: 'textarea', rows: 4, required: true, span: 2 },
+          { name: 'Risk_Cause', label: 'Risk Cause', type: 'textarea', rows: 3, span: 2 },
+          { name: 'Potential_Impact', label: 'Potential Impact', type: 'textarea', rows: 3, span: 2 },
           { name: 'Probability', label: 'Probability (1–5) *', type: 'select', required: true, options: ['1 - Rare', '2 - Unlikely', '3 - Possible', '4 - Likely', '5 - Almost Certain'] },
           { name: 'Impact_Level', label: 'Impact Level (1–5) *', type: 'select', required: true, options: ['1 - Negligible', '2 - Minor', '3 - Moderate', '4 - Major', '5 - Catastrophic'] },
           { name: 'Risk_Owner', label: 'Risk Owner', type: 'text' },
           { name: 'Target_Resolution_Date', label: 'Target Resolution Date', type: 'date' },
           { name: 'Current_Status', label: 'Current Status', type: 'select', options: ['Open', 'Mitigating', 'Monitoring', 'Escalated', 'Closed'] },
-          { name: 'Mitigation_Plan', label: 'Mitigation Plan', type: 'text', span: 2 },
-          { name: 'Contingency_Plan', label: 'Contingency Plan', type: 'text', span: 2 },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Mitigation_Plan', label: 'Mitigation Plan', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Contingency_Plan', label: 'Contingency Plan', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Risk_ID', label: 'ID', mono: true },
@@ -4380,16 +4380,16 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
           { name: 'Issue_Subject', label: 'Issue Subject *', type: 'text', required: true, span: 2 },
-          { name: 'Issue_Description', label: 'Issue Description', type: 'text', span: 2 },
-          { name: 'Impact', label: 'Impact', type: 'text', span: 2 },
+          { name: 'Issue_Description', label: 'Issue Description', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Impact', label: 'Impact', type: 'textarea', rows: 3, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High', 'Critical'] },
           { name: 'Due_Date', label: 'Due Date', type: 'date' },
           { name: 'Resolution_Date', label: 'Resolution Date', type: 'date' },
           { name: 'Issue_Status', label: 'Issue Status', type: 'select', options: ['Open', 'In Progress', 'Escalated', 'Resolved', 'Closed'] },
-          { name: 'Course_Of_Action', label: 'Course of Action', type: 'text', span: 2 },
-          { name: 'Corrective_Action', label: 'Corrective Action', type: 'text', span: 2 },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Course_Of_Action', label: 'Course of Action', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Corrective_Action', label: 'Corrective Action', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Issue_ID', label: 'ID', mono: true },
@@ -4412,8 +4412,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Access_Classification', label: 'Access Classification', type: 'select', options: ['Internal Team', 'Client Shared', 'Confidential / Restricted', 'Public / Reference'] },
           { name: 'Repository_URL', label: 'Repository URL *', type: 'url', required: true, span: 2, placeholder: 'https://drive.google.com/...' },
           { name: 'Responsible_Person', label: 'Custodian / Owner', type: 'text' },
-          { name: 'Description', label: 'Description', type: 'text' },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Description', label: 'Description', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Repository_ID', label: 'ID', mono: true },
@@ -4433,7 +4433,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
           { name: 'Approval_Category', label: 'Category', type: 'select', options: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'] },
-          { name: 'Approval_Description', label: 'Approval Description *', type: 'text', required: true, span: 2 },
+          { name: 'Approval_Description', label: 'Approval Description *', type: 'textarea', rows: 4, required: true, span: 2 },
           { name: 'Requesting_Person', label: 'Requester', type: 'text' },
           { name: 'Approving_Person_Or_Authority', label: 'Approving Authority', type: 'text' },
           { name: 'Submission_Date', label: 'Submission Date', type: 'date' },
@@ -4441,8 +4441,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           { name: 'Actual_Approval_Date', label: 'Actual Approval Date', type: 'date' },
           { name: 'Approval_Status', label: 'Approval Status', type: 'select', options: ['Pending Submission', 'Submitted', 'Under Review', 'Approved', 'Approved with Conditions', 'Rejected'] },
           { name: 'Priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High', 'Critical'] },
-          { name: 'Pending_Requirements', label: 'Pending Items', type: 'text', span: 2 },
-          { name: 'Remarks', label: 'Remarks', type: 'text', span: 2 }
+          { name: 'Pending_Requirements', label: 'Pending Items', type: 'textarea', rows: 4, span: 2 },
+          { name: 'Remarks', label: 'Remarks', type: 'textarea', rows: 3, span: 2 }
         ],
         columns: [
           { key: 'Approval_ID', label: 'ID', mono: true },
@@ -4547,6 +4547,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const opts = f.options.map(o => `<option value="${o}">${o}</option>`).join('');
           const placeholder = f.required ? '<option value="">-- Select an option --</option>' : '';
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${placeholder}${opts}</select>`;
+        } else if (f.type === 'textarea') {
+          control = `<textarea id="reg-f-${escapeHtmlSafe_(f.name)}" rows="${Number(f.rows) || 3}" ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>`;
         } else {
           const employeeField = /^(Requesting_Person|Requestor)$/i.test(f.name);
           control = `<input type="${f.type || 'text'}" id="reg-f-${escapeHtmlSafe_(f.name)}" ${employeeField ? 'list="registered-employee-options"' : ''} ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">`;
@@ -5616,39 +5618,39 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                 <div class="sm:col-span-2 text-[10px] text-slate-500">Snapshot timestamp is generated by the server at save time; historical records without provenance remain unclassified.</div>
                 <div class="sm:col-span-2">
                   <label for="p8-wk-acc" class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
-                  <input type="text" id="p8-wk-acc" placeholder="Key milestones, approvals, or completed work packages" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-acc" rows="4" placeholder="Summarize key milestones, approvals, completed work and outcomes. Use a new line for each major accomplishment." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2">
                   <label for="p8-wk-ongoing" class="block text-[11px] font-semibold text-slate-600 mb-1">Ongoing Tasks</label>
-                  <input type="text" id="p8-wk-ongoing" placeholder="Work currently in progress" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-ongoing" rows="4" placeholder="List ongoing work, current status and expected completion. Use a new line for each major item." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
                 <div class="sm:col-span-2">
                   <label for="p8-wk-pending" class="block text-[11px] font-semibold text-slate-600 mb-1">Pending Tasks</label>
-                  <input type="text" id="p8-wk-pending" placeholder="Delayed or awaiting-input items" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-pending" rows="4" placeholder="List pending items, dependencies, responsible parties or required inputs." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2">
                   <label for="p8-wk-issues" class="block text-[11px] font-semibold text-slate-600 mb-1">Issues Encountered</label>
-                  <input type="text" id="p8-wk-issues" placeholder="Schedule, permitting, vendor, or technical blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-issues" rows="4" placeholder="Describe each issue, its impact, affected scope and current status." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
                 <div class="sm:col-span-2">
                   <label for="p8-wk-mit" class="block text-[11px] font-semibold text-slate-600 mb-1">Mitigation Measures</label>
-                  <input type="text" id="p8-wk-mit" placeholder="Action plan to resolve or contain issues" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-mit" rows="4" placeholder="Record mitigation actions, owners, target dates and expected outcomes." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2">
                   <label for="p8-wk-next" class="block text-[11px] font-semibold text-slate-600 mb-1">Next Steps (Upcoming Week)</label>
-                  <input type="text" id="p8-wk-next" placeholder="Planned actions for next reporting period" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-next" rows="4" placeholder="List planned actions, deliverables, owners and target dates for the next period." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
                 <div class="sm:col-span-2">
                   <label for="p8-wk-support" class="block text-[11px] font-semibold text-slate-600 mb-1">Management Attention Required / Support Needed</label>
-                  <input type="text" id="p8-wk-support" placeholder="Escalations, approvals, or resource decisions required" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-support" rows="4" placeholder="Explain the decision, approval, escalation or resource support needed and by when." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-4">
                   <label for="p8-wk-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
-                  <input type="text" id="p8-wk-remarks" placeholder="Additional commentary" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="p8-wk-remarks" rows="3" placeholder="Additional context or reporting notes." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
@@ -6234,16 +6236,16 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div class="sm:col-span-2">
                   <label for="wl-main-scope" class="block text-[11px] font-semibold text-slate-600 mb-1">Main Scope of Responsibility</label>
-                  <input type="text" id="wl-main-scope" placeholder="Primary deliverables or tasks owned" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="wl-main-scope" rows="3" placeholder="Describe primary deliverables, responsibilities and ownership boundaries." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2">
                   <label for="wl-sub-scope" class="block text-[11px] font-semibold text-slate-600 mb-1">Supporting Scope</label>
-                  <input type="text" id="wl-sub-scope" placeholder="Secondary/supporting responsibilities" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="wl-sub-scope" rows="3" placeholder="Describe supporting duties, interfaces or backup responsibilities." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
                 <div class="sm:col-span-2">
                   <label for="wl-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Project Manager Remarks</label>
-                  <input type="text" id="wl-remarks" placeholder="Notes on availability or constraints" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="wl-remarks" rows="3" placeholder="Record availability, capacity constraints or assignment notes." class="w-full border border-slate-300 rounded px-2.5 py-2 bg-white resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
