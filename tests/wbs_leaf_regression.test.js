@@ -2250,3 +2250,34 @@ test('operational project forms use consistent sections, labels and responsive m
   assert.match(sizes, /'p8-wk-form': 'wide'/);
   assert.match(sizes, /'wl-form': 'wide'/);
 });
+
+
+test('project-control narrative fields render as multiline controls without changing field contracts', () => {
+  const schemas = html.slice(html.indexOf('const REGISTRY_SCHEMAS ='), html.indexOf('function isConfirmedProjectControlRegistryResponse_'));
+  const multilineFields = [
+    'Description', 'Remarks', 'Deliverable_Description', 'Required_Documents', 'Pending_Requirements',
+    'Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Mitigation_Plan', 'Contingency_Plan',
+    'Issue_Description', 'Impact', 'Course_Of_Action', 'Corrective_Action',
+    'Approval_Description'
+  ];
+  multilineFields.forEach(name => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(schemas, new RegExp("name: '" + escaped + "'[^\\n]*type: 'textarea'"), name + ' must be configured as a textarea');
+  });
+  assert.match(schemas, /name: 'Description', label: 'Description', type: 'textarea', rows: 4/);
+  const renderer = extractFunction(html, 'renderControlsRegistryShell');
+  assert.match(renderer, /f\.type === 'textarea'/);
+  assert.match(renderer, /<textarea id="reg-f-/);
+  const submit = extractFunction(html, 'submitControlsRegistryForm');
+  assert.match(submit, /payload\[f\.name\] = el\.value/);
+  assert.match(html, /<textarea id="p8-wk-(acc|ongoing|pending|issues|mit|next|support|remarks)"/);
+  assert.match(html, /<textarea id="wl-(main-scope|sub-scope|remarks)"/);
+  assert.match(html, /<textarea id="mwbs-remarks"/);
+  assert.match(html, /<textarea id="p8-log-notes"/);
+  const weeklySubmit = extractFunction(html, 'submitWeeklyReportForm');
+  const workloadSubmit = extractFunction(html, 'submitWorkloadForm');
+  ['p8-wk-acc', 'p8-wk-ongoing', 'p8-wk-pending', 'p8-wk-issues', 'p8-wk-mit', 'p8-wk-next', 'p8-wk-support', 'p8-wk-remarks']
+    .forEach(id => assert.ok(weeklySubmit.includes("getElementById('" + id + "').value"), id + ' must retain its payload mapping'));
+  ['wl-main-scope', 'wl-sub-scope', 'wl-remarks']
+    .forEach(id => assert.ok(workloadSubmit.includes("getElementById('" + id + "').value"), id + ' must retain its payload mapping'));
+});
