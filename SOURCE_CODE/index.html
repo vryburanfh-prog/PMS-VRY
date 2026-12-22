@@ -7254,7 +7254,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div>
                   <label for="proc-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Ordered Quantity</label>
-                  <input type="number" step="any" min="0" id="proc-qty" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="any" min="0" id="proc-qty" value="0" oninput="calculateProcurementTotalCost_()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label for="proc-uom" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit of Measure</label>
@@ -7266,7 +7266,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div>
                   <label for="proc-unit-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit Cost</label>
-                  <input type="number" step="0.01" min="0" id="proc-unit-cost" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" id="proc-unit-cost" value="0" oninput="calculateProcurementTotalCost_()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label for="proc-total-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Total Order Cost (calculated)</label>
@@ -7730,7 +7730,17 @@ button, input, select, textarea { min-height: 2.25rem; }
       openProjectFormModal_('proc-form');
     }
 
-    function resetProcurementForm() {
+    function calculateProcurementTotalCost_() {
+      const quantity = Number(document.getElementById('proc-qty')?.value);
+      const unitCost = Number(document.getElementById('proc-unit-cost')?.value);
+      const total = document.getElementById('proc-total-cost');
+      if (!total) return;
+      total.value = Number.isFinite(quantity) && quantity >= 0 && Number.isFinite(unitCost) && unitCost >= 0
+        ? (quantity * unitCost).toFixed(2)
+        : '';
+    }
+
+function resetProcurementForm() {
       const form = document.getElementById('proc-form');
       if (form) form.reset();
       const idEl = document.getElementById('proc-id');
