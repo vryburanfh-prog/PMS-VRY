@@ -1881,7 +1881,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
     function standardizeOperationalProjectForm_(formId) {
       const form = document.getElementById(formId);
       if (!form || form.dataset.operationalStandardized === 'true') return;
-      const supported = ['controls-registry-form', 'p8-log-form', 'p8-wk-form', 'wl-form'];
+      const supported = ['controls-registry-form', 'p8-log-form', 'p8-wk-form', 'wl-form', 'proc-form', 'fin-form'];
       if (!supported.includes(formId)) return;
 
       const registryKey = formId === 'controls-registry-form'
@@ -1907,6 +1907,18 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           if (/wl-(main-wbs|sub-wbs|alloc|status)$/.test(fieldId)) return 'Project assignment';
           if (/wl-(start|end)$/.test(fieldId)) return 'Assignment period';
           if (/wl-(main-scope|sub-scope|remarks)$/.test(fieldId)) return 'Responsibilities & notes';
+        }
+        if (formId === 'proc-form') {
+          if (/proc-(po|desc|category|wbs|vendor)$/.test(fieldId)) return 'Item & supplier details';
+          if (/proc-(required-qty|qty|uom|delivered-qty|unit-cost|total-cost)$/.test(fieldId)) return 'Quantities & order value';
+          if (/proc-(eta|actual-date|mfg-status|status|logistics-status)$/.test(fieldId)) return 'Delivery & fulfillment';
+          if (fieldId === 'proc-remarks') return 'Remarks & supporting information';
+        }
+        if (formId === 'fin-form') {
+          if (/fin-(cat|desc|wbs)$/.test(fieldId)) return 'Cost item details';
+          if (/fin-(budget|committed|actual|forecast|status)$/.test(fieldId)) return 'Budget & cost position';
+          if (/fin-(milestone|payment-status|transaction-date)$/.test(fieldId)) return 'Payment & transaction details';
+          if (fieldId === 'fin-remarks') return 'Remarks & supporting information';
         }
         if (formId === 'controls-registry-form') {
           const name = fieldId.replace(/^reg-f-/, '').toLowerCase();
@@ -1944,6 +1956,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           lastSection = section;
         }
         node.classList.add('wbs-field', 'min-w-0');
+        if (control.tagName === 'TEXTAREA') node.classList.add('sm:col-span-2');
         if (node.classList.contains('sm:col-span-2') || node.classList.contains('lg:col-span-3') || node.classList.contains('lg:col-span-4')) {
           node.classList.add('sm:col-span-2');
         }
@@ -7233,7 +7246,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div class="sm:col-span-2">
                   <label for="proc-desc" class="block text-[11px] font-semibold text-slate-600 mb-1">Item / Equipment / Logistics Description *</label>
-                  <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="proc-desc" required rows="2" placeholder="Describe the item, equipment, service, or logistics requirement" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></textarea>
                 </div>
                 <div>
                   <label for="proc-category" class="block text-[11px] font-semibold text-slate-600 mb-1">Item Category</label>
@@ -7301,7 +7314,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div class="sm:col-span-2">
                   <label for="proc-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
-                  <input type="text" id="proc-remarks" placeholder="Port notes, incoterms, or shipment updates" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="proc-remarks" rows="2" placeholder="Port notes, incoterms, delivery constraints, or shipment updates" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></textarea>
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
@@ -7411,7 +7424,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div class="sm:col-span-2">
                   <label for="fin-desc" class="block text-[11px] font-semibold text-slate-600 mb-1">Line Item Description</label>
-                  <input type="text" id="fin-desc" placeholder="Budget or invoice detail" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="fin-desc" rows="2" placeholder="Describe the cost item, invoice, or budget coverage" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></textarea>
                 </div>
                 <div>
                   <label for="fin-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
@@ -7458,7 +7471,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
                 <div class="sm:col-span-2 lg:col-span-4">
                   <label for="fin-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
-                  <input type="text" id="fin-remarks" placeholder="Variance notes or billing milestones" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <textarea id="fin-remarks" rows="2" placeholder="Explain variances, billing context, or supporting notes" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></textarea>
                 </div>
                 <div class="col-span-1 sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:items-end sm:justify-end gap-2">
                   <button type="button" onclick="resetFinancialForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white w-full sm:w-auto">Reset</button>
