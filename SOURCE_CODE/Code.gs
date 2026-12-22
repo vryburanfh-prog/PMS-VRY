@@ -6041,13 +6041,14 @@ function summarizePhase10CommittedAmounts_(records, physicalHeaders) {
   );
   if (hasAliasConflict) return { available: false, total: null, reason: 'ALIAS_CONFLICT' };
 
-  const hasInvalidValue = rows.some(record => {
-    const value = record.Committed_Amount;
-    return value !== undefined && value !== null && value !== '' && !Number.isFinite(Number(value));
-  });
+  const hasMissingValue = rows.some(record => record.Committed_Amount === undefined || record.Committed_Amount === null || String(record.Committed_Amount).trim() === '');
+  if (hasMissingValue) return { available: false, total: null, reason: 'MISSING_VALUE' };
+  const hasInvalidValue = rows.some(record => !Number.isFinite(Number(record.Committed_Amount)));
   if (hasInvalidValue) return { available: false, total: null, reason: 'NON_NUMERIC_VALUE' };
+  const hasNegativeValue = rows.some(record => Number(record.Committed_Amount) < 0);
+  if (hasNegativeValue) return { available: false, total: null, reason: 'NEGATIVE_VALUE' };
 
-  const total = rows.reduce((sum, record) => sum + (Number(record.Committed_Amount) || 0), 0);
+  const total = rows.reduce((sum, record) => sum + Number(record.Committed_Amount), 0);
   return { available: true, total: Number(total.toFixed(2)), reason: '' };
 }
 
@@ -6569,16 +6570,16 @@ function apiSaveFinancialItem(projectId, payload) {
     if(existing)assertRecordProjectOwnership_(existing,pid,'Financial item');
     const category=String(payload.Cost_Category||'').trim(); if(!category)throw new Error('Cost Category is required.');
     const amount=(field,label,optional)=>{const raw=payload[field];if(raw==null||String(raw).trim()===''){return optional?null:0;}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw new Error(label+' must be a valid non-negative amount.');return Number(n.toFixed(2));};
-    const budget=amount('Budget_Amount','Budget Amount',false), committed=amount('Committed_Amount','Committed Amount',false);
+    const budget=amount('Budget_Amount','Budget Amount',false), committed=amount('Committed_Amount','Committed Amount',true);
     const actual=amount('Actual_Spend','Actual Spend',false), forecast=amount('Forecast_Cost','Forecast Cost',true);
-    const remaining=Number((budget-actual-committed).toFixed(2));
+    const remaining=committed===null?'':Number((budget-actual-committed).toFixed(2));
     const costVariance=forecast===null?'':Number((budget-forecast).toFixed(2));
     const transactionDate=String(payload.Transaction_Date||'').trim();
     if(transactionDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)||isNaN(new Date(transactionDate+'T00:00:00Z').getTime())||new Date(transactionDate+'T00:00:00Z').toISOString().slice(0,10)!==transactionDate))throw new Error('Transaction Date must be a valid calendar date in YYYY-MM-DD format.');
     const id=isUpdate?rawId:generateNextId_(tab,contract.preferredIdentityHeader,'FIN',4);
     const record={Financial_ID:id,Project_ID:pid,Main_WBS_ID:String(payload.Main_WBS_ID||'').trim(),
       Cost_Category:category,Line_Item_Description:String(payload.Line_Item_Description||'').trim(),
-      Budget_Amount:budget,Committed_Amount:committed,Actual_Spend:actual,
+      Budget_Amount:budget,Committed_Amount:committed===null?'':committed,Actual_Spend:actual,
       Forecast_Cost:forecast===null?'':forecast,Remaining_Budget:remaining,Cost_Variance:costVariance,
       Financial_Status:String(payload.Financial_Status||'On Track').trim(),
       Payment_Milestone:String(payload.Payment_Milestone||'').trim(),Payment_Status:String(payload.Payment_Status||'').trim(),
