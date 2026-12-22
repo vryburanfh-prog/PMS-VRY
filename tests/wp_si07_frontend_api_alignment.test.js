@@ -373,7 +373,7 @@ test('F44: Frontend WBS, Gantt and Project Register share TRUE/YES/1 archive sem
   const helper = extractFunction(html, 'isArchivedFlag_');
   assert.match(helper, /value === true/);
   assert.match(helper, /normalized === 'TRUE' \|\| normalized === 'YES' \|\| normalized === '1'/);
-  assert.equal((html.match(/!isArchivedFlag_\((?:x|task)\.Is_Archived\)/g) || []).length, 4);
+  assert.equal((html.match(/!isArchivedFlag_\((?:x|task)\.Is_Archived\)/g) || []).length, 2);
   assert.match(html, /const archived = isArchivedFlag_\(p\.Is_Archived\)/);
   assert.match(html, /const archived = project && isArchivedFlag_\(project\.Is_Archived\)/);
 });
@@ -412,7 +412,7 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
     /responseProject = stripInternalSheetRowIndex_/, /mainWbs: responseMainWbs/, /subWbs: responseSubWbs/,
     /activities: responseActivities/, /progressIntegrity:/, /orphanTaskCount:/,
     /dependencies: responseDependencies/, /dependencyIntegrity:/, /baselines: responseBaselines/,
-    /canEdit:/, /canEditLeafActivity:/, /canManageControls:/, /canApprove:/
+    /canEdit:/, /canManageControls:/, /canApprove:/
   ].forEach(pattern => assert.match(api, pattern));
   assert.match(loader, /APP_STATE\.ganttData = res/);
   assert.match(loader, /res\.canManageControls/);
@@ -422,7 +422,7 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
   assert.match(renderer, /APP_STATE\.ganttData\.orphanTasks/);
   assert.match(renderer, /APP_STATE\.ganttData\.dependencyIntegrity/);
   assert.match(renderer, /const \{ mainWbs, subWbs, activities, dependencies, baselines \} = APP_STATE\.ganttData/);
-  assert.match(renderer, /APP_STATE\.ganttData\.canEditLeafActivity/);
+  assert.doesNotMatch(renderer, /canEditLeafActivity/);
 });
 
 test('F107: Gantt loader ignores responses after a Project switch', () => {
@@ -3287,36 +3287,31 @@ test('F98: Controls Registry and Team Workload saves reject missing Project befo
 });
 
 
-test('F99: Gantt quick edits validate response against the initiating Project and preserve switched views', () => {
-  for (const recordType of ['LEAF_ACTIVITY', 'ACTIVITY']) {
-    const state = { selectedProjectId: 'P1' };
-    const elements = Object.fromEntries(['ge-id','ge-planned','ge-b-start','ge-b-end','ge-f-start','ge-f-end','ge-critical','ge-actual'].map(id => [id, { value: id === 'ge-id' ? 'GANTT-99' : '', checked: false }]));
-    elements['ge-submit'] = { disabled: false, textContent: '' };
-    let successHandler = null, leafArgs = null, activityArgs = null, closed = 0, loaded = 0, refreshed = 0;
-    const alerts = [];
-    const rpc = {
-      withSuccessHandler(fn) { successHandler = fn; return this; },
-      withFailureHandler() { return this; },
-      apiUpdateLeafActivityProgress(...args) { leafArgs = args; },
-      apiQuickUpdateGanttActivity(...args) { activityArgs = args; }
-    };
-    const handler = loadFunction(html, 'submitGanttQuickEdit', {
-      APP_STATE: state, GANTT_QUICK_EDIT_RECORD_TYPE_: recordType, GANTT_QUICK_EDIT_MEASURED_: false,
-      document: { getElementById: id => elements[id] || (elements[id] = { value: '', checked: false }) },
-      PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)),
-      closeGanttQuickEdit_: () => { closed++; }, loadGanttAndBaselines: () => { loaded++; }, refreshAll: () => { refreshed++; }
-    });
-    handler({ preventDefault() {} });
-    if (recordType === 'LEAF_ACTIVITY') {
-      assert.equal(leafArgs[0], 'P1'); assert.equal(leafArgs[1], 'GANTT-99');
-    } else {
-      assert.equal(activityArgs[0], 'GANTT-99');
-    }
-    state.selectedProjectId = 'P2';
-    successHandler({ success: true, activity: { Sub_WBS_ID: 'GANTT-99', Activity_ID: 'GANTT-99', Project_ID: 'P1' }, rollupSummary: {}, rollSummary: {} });
-    assert.equal(closed, 0); assert.equal(loaded, 0); assert.equal(refreshed, 0);
-    assert.match(alerts[0], /confirmed in Project P1/i);
-  }
+test('F99: Gantt Task schedule quick edit validates the initiating Project and preserves switched views', () => {
+  const state = { selectedProjectId: 'P1' };
+  const elements = Object.fromEntries(['ge-id','ge-b-start','ge-b-end','ge-f-start','ge-f-end','ge-critical'].map(id => [id, { value: id === 'ge-id' ? 'GANTT-99' : '', checked: false }]));
+  elements['ge-submit'] = { disabled: false, textContent: '' };
+  let successHandler = null, activityArgs = null, closed = 0, loaded = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiQuickUpdateGanttActivity(...args) { activityArgs = args; }
+  };
+  const handler = loadFunction(html, 'submitGanttQuickEdit', {
+    APP_STATE: state,
+    document: { getElementById: id => elements[id] || (elements[id] = { value: '', checked: false }) },
+    PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)),
+    closeGanttQuickEdit_: () => { closed++; }, loadGanttAndBaselines: () => { loaded++; }, refreshAll: () => { refreshed++; }
+  });
+  handler({ preventDefault() {} });
+  assert.equal(activityArgs[0], 'GANTT-99');
+  assert.equal(Object.prototype.hasOwnProperty.call(activityArgs[1], 'Actual_Progress'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(activityArgs[1], 'Planned_Progress'), false);
+  state.selectedProjectId = 'P2';
+  successHandler({ success: true, activity: { Activity_ID: 'GANTT-99', Project_ID: 'P1' }, rollSummary: {} });
+  assert.equal(closed, 0); assert.equal(loaded, 0); assert.equal(refreshed, 0);
+  assert.match(alerts[0], /confirmed in Project P1/i);
 });
 
 test('F99: uncertain Gantt quick-edit failure does not refresh a switched Project', () => {
