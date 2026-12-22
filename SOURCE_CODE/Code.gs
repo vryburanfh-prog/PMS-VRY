@@ -6458,6 +6458,18 @@ function recoverPhase10DeleteWriteFailure_(tabName, rowIndex, idColumn, recordId
  * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 
+function assertPhase10ModuleScope_(projectId, moduleId) {
+  const pid = String(projectId || '').trim();
+  const mid = String(moduleId || '').trim();
+  if (!mid) return true;
+  const module = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mid);
+  if (!module || String(module.Project_ID || '').trim() !== pid || isTruthySheetFlag_(module.Is_Archived)) {
+    throw new Error('The selected Module must be active and belong to the same Project.');
+  }
+  return true;
+}
+
+
 function apiSaveProcurementItem(projectId, payload) {
   return withPhase10MutationLock_(function () {
     if (!projectId) throw new Error('Project_ID is required.');
@@ -6472,6 +6484,7 @@ function apiSaveProcurementItem(projectId, payload) {
     if (existing) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
     const description = String(payload.Item_Description || '').trim();
     if (!description) throw new Error('Item Description is required.');
+    assertPhase10ModuleScope_(pid, payload.Main_WBS_ID);
     const qty = field => { const raw=payload[field]; if(raw==null||String(raw).trim()==='')return 0; const n=Number(raw); if(!Number.isFinite(n)||n<0)throw new Error(field.replace(/_/g,' ')+' must be a valid non-negative number.'); return n; };
     const required=qty('Required_Quantity'), ordered=qty('Ordered_Quantity'), delivered=qty('Delivered_Quantity'), unitCost=qty('Unit_Cost');
     if(delivered>ordered) throw new Error('Delivered Quantity cannot exceed Ordered Quantity.');
@@ -6573,6 +6586,7 @@ function apiSaveFinancialItem(projectId, payload) {
     if(rawId&&!existing)throw new Error('Financial item not found: '+rawId);
     if(existing)assertRecordProjectOwnership_(existing,pid,'Financial item');
     const category=String(payload.Cost_Category||'').trim(); if(!category)throw new Error('Cost Category is required.');
+    assertPhase10ModuleScope_(pid, payload.Main_WBS_ID);
     const amount=(field,label,optional)=>{const raw=payload[field];if(raw==null||String(raw).trim()===''){return optional?null:0;}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw new Error(label+' must be a valid non-negative amount.');return Number(n.toFixed(2));};
     const budget=amount('Budget_Amount','Budget Amount',false), committed=amount('Committed_Amount','Committed Amount',true);
     const actual=amount('Actual_Spend','Actual Spend',false), forecast=amount('Forecast_Cost','Forecast Cost',true);
