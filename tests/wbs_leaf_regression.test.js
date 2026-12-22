@@ -1456,7 +1456,9 @@ test('Project Progress exposes the execution-progress permissions while Gantt re
   const read = extractFunction(code, 'apiGetProgressAndWeeklyReports');
   assert.match(read, /wbsStructureEdit/);
   assert.match(read, /wbsScheduleEdit/);
-  assert.match(html, /id="p8-progress-target-list"/);
+  assert.match(html, /id="p8-progress-target-select"/);
+  assert.match(html, /id="p8-progress-form"/);
+  assert.match(html, /enableProjectFormModal_\('p8-progress-form', 'Update WBS Progress'/);
   assert.doesNotMatch(html, /gantt-progress-controls|btn-gantt-update-progress/);
   assert.match(html, /id="gantt-rollup-controls"/);
 });
@@ -2363,7 +2365,10 @@ test('Gantt is monitoring-only for progress; Project Progress owns the WBS edito
   assert.doesNotMatch(html, /id="btn-gantt-update-progress"/);
   assert.doesNotMatch(html, /id="gantt-progress-panel"/);
   assert.match(html, /function getProjectProgressTargets_\(/);
-  assert.match(html, /id="p8-progress-target-list"/);
+  assert.match(html, /id="p8-progress-target-select"/);
+  assert.match(html, /getProjectProgressTargets_\(\)\.filter\(item=>item\.editable\)/);
+  assert.match(html, /id="p8-progress-fields"/);
+  assert.match(html, /enableProjectFormModal_\('p8-progress-form', 'Update WBS Progress'/);
   assert.match(html, /apiUpdateChildlessModuleProgress\(pid,id,payload\)/);
   assert.match(html, /apiUpdateLeafActivityProgress\(pid,id,payload\)/);
   assert.match(html, /apiQuickUpdateGanttActivity\(id,payload\)/);
