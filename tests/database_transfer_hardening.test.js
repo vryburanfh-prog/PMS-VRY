@@ -90,7 +90,7 @@ test('independent restore journal stores the full 30-tab lifecycle within the sa
   };
   vm.createContext(sandbox);
   new vm.Script(extractFunction(code, 'persistDatabaseRestoreJournal_') +
-    '\\nglobalThis.writeJournal = persistDatabaseRestoreJournal_;').runInContext(sandbox);
+    '\nglobalThis.writeJournal = persistDatabaseRestoreJournal_;').runInContext(sandbox);
   const tabs = ['Projects','Module','Activity','Task','Progress_Updates','Weekly_Reports','Procurement_Logistics',
     'Financial_Monitoring','Escalations','Escalation_Project_Links','PMO_Snapshots','Client_Presentations',
     'Audit_Logs','Users','Auth_Credentials','Auth_Sessions','Role_Permissions','System_Settings','Project_Assignments',
