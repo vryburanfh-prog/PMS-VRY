@@ -1040,3 +1040,9 @@ The Daily Progress Log, Weekly Report, Team Workload assignment and shared Proje
 ## Daily Progress Log form refinement — 2026-12-22
 
 The Daily Progress Log form was separately refined after user review. Fields are grouped into log details, work scope, progress measurement, work accomplished, evidence reference and correction reference. The submitter sits with the date; work notes use a multiline input; dynamic scope/progress-method guidance has a distinct information treatment; and an empty layout cell was removed. Existing control IDs, handlers, validation, payload, API and persistence behavior are preserved. Exact-head CI passed all eight associated workflows; browser/device acceptance remains pending.
+
+## Operational form multiline narrative refinement — 2026-12-22
+
+Substantive descriptions, causes, impacts, plans, actions, requirements and remarks now use multiline textareas in the Project Controls Registry forms. Weekly Report narrative sections and Team Workload responsibility/remarks fields are multiline; Module remarks is also multiline. Daily Progress Log notes and Activity remarks were already multiline. No Task narrative field was added because none exists in the current Task form.
+
+The shared registry field renderer now handles an explicit textarea type. Existing field IDs, required validation, value-based edit/save behavior, API payload mappings and database schema are retained. Controls use compact 3–4 row defaults and remain vertically resizable. No rich-text editor or schema/API/business-rule changes were introduced. Exact-head CI is running; browser/device and live runtime acceptance remain deferred.
