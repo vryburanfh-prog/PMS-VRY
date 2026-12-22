@@ -1,3 +1,18 @@
+# WBS and Gantt hierarchy visual simplification — 2026-12-22
+
+**Status:** Implemented at source level; focused regression CI pending.
+
+- Removed the redundant WBS **Record ID** table column. It previously displayed only Module/Activity expand-collapse controls and a placeholder dot for Tasks, not the underlying record IDs.
+- Moved Module and Activity expand/collapse controls into their corresponding Name cells. Task rows no longer display the placeholder dot.
+- Removed the third-level WBS-number left padding so Module, Activity and Task numbering aligns in the WBS No. column. Added only modest name-cell hierarchy spacing for readability.
+- Reduced Gantt hierarchy indentation: Activity rows use 8px and Task rows use 16px rather than the previous 16px/48px spacing. Orphan diagnostics retain a separate visual offset.
+- Updated the WBS table empty/integrity row spans for the reduced nine-column table and added focused markup regressions.
+- Presentation-only. No hierarchy rules, numbering, record IDs, data, calculations, API, permissions, backend, database, schema, or Google Sheets contracts changed.
+- Source commit: `5bdae99c99befcec6ba43ae64e93d9136161a567`; test commit: `a9f5fca1160eecc776202c9ddbae6dc88defbbc5`.
+- Browser visual acceptance remains pending. No merge or deployment.
+
+---
+
 # Project Overview KPI responsive breakpoint refinement — 2026-12-22
 
 **Status:** Implemented; exact-commit regression verification pending.
