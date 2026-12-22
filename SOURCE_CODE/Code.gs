@@ -2665,7 +2665,7 @@ function apiSaveActivityLocked_(payload) {
       const signature = function (rows) {
         return (rows || []).map(function (d) {
           return [d.Dependency_ID, d.Predecessor_ID, d.Successor_ID, d.Dependency_Type, d.Lag_Or_Lead_Days].map(function (v) { return String(v || '').trim(); }).join('|');
-        }).sort().join('\\n');
+        }).sort().join('\n');
       };
       if (signature(dependencyRows) !== signature(currentActivityDependencies)) {
         throw new Error('Dependency relation changed during Task save preflight. The Task row may have been saved, but no dependency relation was changed; inspect the journal and reconcile before retrying.');
@@ -7181,16 +7181,16 @@ function convertRecordsToCsv_(rows, fallbackHeaders) {
     if (value === null || value === undefined) return '';
     var typedNumber = typeof value === 'number' && Number.isFinite(value);
     var text = String(value);
-    if (!typedNumber && /^[\\s\\u0000-\\u001F]*[=+\\-@]/.test(text)) text = "'" + text;
-    if (/[",\\n\\r]/.test(text)) return '"' + text.replace(/"/g, '""') + '"';
+    if (!typedNumber && /^[\s\u0000-\u001F]*[=+\-@]/.test(text)) text = "'" + text;
+    if (/[",\n\r]/.test(text)) return '"' + text.replace(/"/g, '""') + '"';
     return text;
   };
-  if (!headers.length) return 'No_Records\\n';
+  if (!headers.length) return 'No_Records\n';
   var lines = [headers.map(escapeCell).join(',')];
   (rows || []).forEach(function(row) {
     lines.push(headers.map(function(header) { return escapeCell(row[header]); }).join(','));
   });
-  return lines.join('\\r\\n');
+  return lines.join('\r\n');
 }
 // ============================================================================
 // PHASE 14: AUTOMATED ALERTS, THRESHOLD WARNINGS & DIGEST READINESS
@@ -11017,12 +11017,12 @@ function buildDatabaseImportPreflight_(source, target) {
       if (quantityFields.every(function(field) { return Number.isFinite(numeric[field]); })) {
         var expectedOutstanding = Number((numeric.Ordered_Quantity - numeric.Delivered_Quantity).toFixed(6));
         var expectedTotal = Number((numeric.Ordered_Quantity * numeric.Unit_Cost).toFixed(2));
-        if (!blank(row.Outstanding_Quantity) &&
+        if (blank(row.Outstanding_Quantity) ||
             (!Number.isFinite(Number(row.Outstanding_Quantity)) || Math.abs(Number(row.Outstanding_Quantity) - expectedOutstanding) > 0.000001)) {
           addIssue('PROCUREMENT_OUTSTANDING_QUANTITY_MISMATCH', tabName, row._importRow, 'Outstanding_Quantity',
             'Outstanding Quantity must equal Ordered Quantity minus Delivered Quantity.', row.Outstanding_Quantity);
         }
-        if (!blank(row.Total_Cost) &&
+        if (blank(row.Total_Cost) ||
             (!Number.isFinite(Number(row.Total_Cost)) || Math.abs(Number(row.Total_Cost) - expectedTotal) > 0.01)) {
           addIssue('PROCUREMENT_TOTAL_COST_MISMATCH', tabName, row._importRow, 'Total_Cost',
             'Total Cost must equal Ordered Quantity multiplied by Unit Cost, rounded to two decimals.', row.Total_Cost);
@@ -11046,15 +11046,15 @@ function buildDatabaseImportPreflight_(source, target) {
       if (Number.isFinite(amounts.Budget_Amount) && Number.isFinite(amounts.Actual_Spend)) {
         var expectedRemaining = amounts.Committed_Amount === null ? '' :
           Number((amounts.Budget_Amount - amounts.Actual_Spend - amounts.Committed_Amount).toFixed(2));
-        if (expectedRemaining !== '' && !blank(row.Remaining_Budget) &&
-            (!Number.isFinite(Number(row.Remaining_Budget)) || Math.abs(Number(row.Remaining_Budget) - expectedRemaining) > 0.01)) {
+        if (expectedRemaining !== '' && (blank(row.Remaining_Budget) ||
+            (!Number.isFinite(Number(row.Remaining_Budget)) || Math.abs(Number(row.Remaining_Budget) - expectedRemaining) > 0.01))) {
           addIssue('FINANCIAL_REMAINING_BUDGET_MISMATCH', tabName, row._importRow, 'Remaining_Budget',
             'Remaining Budget must equal Budget Amount minus Actual Spend minus Committed Amount.', row.Remaining_Budget);
         }
         var expectedVariance = amounts.Forecast_Cost === null ? '' :
           Number((amounts.Budget_Amount - amounts.Forecast_Cost).toFixed(2));
-        if (expectedVariance !== '' && !blank(row.Cost_Variance) &&
-            (!Number.isFinite(Number(row.Cost_Variance)) || Math.abs(Number(row.Cost_Variance) - expectedVariance) > 0.01)) {
+        if (expectedVariance !== '' && (blank(row.Cost_Variance) ||
+            (!Number.isFinite(Number(row.Cost_Variance)) || Math.abs(Number(row.Cost_Variance) - expectedVariance) > 0.01))) {
           addIssue('FINANCIAL_COST_VARIANCE_MISMATCH', tabName, row._importRow, 'Cost_Variance',
             'Cost Variance must equal Budget Amount minus Forecast Cost.', row.Cost_Variance);
         }
