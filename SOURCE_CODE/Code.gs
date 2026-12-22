@@ -4357,7 +4357,14 @@ function apiGetProgressAndWeeklyReports(projectId) {
     .filter(a => String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived));
   const progressProjection = buildProjectWbsProgressProjection_(proj, mainWbsRows, subWbsRows, taskRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(proj, mainWbsRows, subWbsRows, taskRows, progressProjection);
-  const mainWbs = mainWbsRows.map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
+  const mainWbs = mainWbsRows.map(m => {
+    const id = String(m.Main_WBS_ID || '').trim();
+    const summary = progressSummary.modules[id] || null;
+    return { id: m.Main_WBS_ID, name: m.Module_Name,
+      measurementMethod: m.Progress_Measurement_Method || '',
+      actualPct: progressSummary.available && summary ? summary.actual : null,
+      plannedPct: progressSummary.available && summary ? summary.planned : null };
+  });
   const subWbs = subWbsRows.map(s => {
     const effective = progressSummary.activities[String(s.Sub_WBS_ID || '').trim()];
     const leafProgress = progressProjection.subProgressById[String(s.Sub_WBS_ID || '').trim()];
@@ -4367,7 +4374,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
       actualQty: Number(s.Actual_Quantity) || 0, uom: s.Unit_Of_Measure || '',
       actualPct: progressSummary.available
         ? (effective ? effective.actual : (leafProgress === undefined ? Number(s.Actual_Progress) || 0 : Number(leafProgress)))
-        : null
+        : null,
+      plannedPct: progressSummary.available ? (effective ? effective.planned : Number(s.Planned_Progress) || 0) : null
     };
   });
 
@@ -4383,6 +4391,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
       uom: a.Unit_Of_Measure || '',
       measurementMethod: a.Progress_Measurement_Method || '',
       actualPct: progressSummary.available ? effectiveProgress : null,
+      plannedPct: progressSummary.available ? (Number(a.Planned_Progress) || 0) : null,
+      isOrphan: (progressProjection.orphanTaskIds || []).indexOf(String(a.Activity_ID || '')) !== -1,
       status: a.Status || 'Not Started'
     };
   });
@@ -4419,6 +4429,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
     permissions: {
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
+      wbsStructureEdit: Boolean(isPrivilegedProjectRole_(progCtx.role) && progCtx.permissions['WBS_Structure'] && progCtx.permissions['WBS_Structure'].edit),
+      wbsScheduleEdit: Boolean(progCtx.permissions['WBS_Schedule'] && progCtx.permissions['WBS_Schedule'].edit),
       progressApprove: Boolean(progPerms.approve),
       progressExport: Boolean(progPerms.export),
       weeklyView: canViewWeekly,
