@@ -108,14 +108,14 @@ test('effective weight basis retains the engine minimum weight of one except in 
   assert.equal(weightBasis({ Activity_Weight: 25 }, true, 'Manually Approved WBS Weights'), 25);
 });
 
-test('shared parent validator distinguishes valid direct Tasks from invalid nonblank Sub_WBS references', () => {
+test('strict parent validator treats every Task without a valid Activity parent as an orphan', () => {
   const f = fixture();
   const result = validateParents('P1', f.mainWbs, f.subWbs, f.activities);
-  assert.deepEqual(Array.from(result.validTasks, task => task.Activity_ID), ['T1', 'T2']);
-  assert.deepEqual(Array.from(result.orphanTaskIds), ['T3', 'T4', 'T5', 'T6']);
+  assert.deepEqual(Array.from(result.validTasks, task => task.Activity_ID), ['T1']);
+  assert.deepEqual(Array.from(result.orphanTaskIds), ['T2', 'T3', 'T4', 'T5', 'T6']);
   assert.equal(result.activeSubRows.length, 1);
   assert.equal(result.tasksBySubId.S1.length, 1);
-  assert.equal(result.directTasksByMainId.M1.length, 1);
+  assert.equal(result.orphanTasks.find(task => task.Activity_ID === 'T2').Orphan_Reason, 'MISSING_ACTIVITY_PARENT');
   assert.equal(result.orphanTasks.find(task => task.Activity_ID === 'T3').Orphan_Reason, 'MISSING_INACTIVE_OR_MISMATCHED_SUB_WBS');
   assert.equal(result.orphanTasks.find(task => task.Activity_ID === 'T5').Orphan_Reason, 'MISSING_OR_INACTIVE_MAIN_WBS');
 });
@@ -125,12 +125,12 @@ test('shared projection assigns minimum weights and excludes orphan Tasks from e
   const result = buildProjection(f.project, f.mainWbs, f.subWbs, f.activities);
   assert.equal(result.mainWeightById.M1, 50);
   assert.equal(result.mainWeightById.M2, 50);
-  assert.equal(result.subWeightById.S1, 25);
-  assert.equal(result.activityWeightById.T1, 25);
-  assert.equal(result.activityWeightById.T2, 25);
+  assert.equal(result.subWeightById.S1, 50);
+  assert.equal(result.activityWeightById.T1, 50);
+  assert.equal(result.activityWeightById.T2, 0);
   assert.equal(result.activityWeightById.T3, 0);
-  assert.deepEqual(Array.from(result.validActivities, task => task.Activity_ID), ['T1', 'T2']);
-  assert.deepEqual(Array.from(result.orphanTaskIds), ['T3', 'T4', 'T5', 'T6']);
+  assert.deepEqual(Array.from(result.validActivities, task => task.Activity_ID), ['T1']);
+  assert.deepEqual(Array.from(result.orphanTaskIds), ['T2', 'T3', 'T4', 'T5', 'T6']);
 });
 
 test('quantity-derived progress and effective weight are shared with the projection', () => {
