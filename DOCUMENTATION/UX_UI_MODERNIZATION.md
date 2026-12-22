@@ -1035,3 +1035,8 @@ The approved WP-SI02 remediation pass aligned visible controls with server contr
 ## Operational form consistency pass — 2026-12-22
 
 The Daily Progress Log, Weekly Report, Team Workload assignment and shared Project Controls Registry create/edit forms (Milestones, Deliverables, Permits, Risks, Issues, Repository Links and Approvals) now use a common responsive field and section treatment. Form labels, spacing, two-column layout, wide fields and action rows are standardized; registry dialogs identify the current record type. Existing form behavior and data contracts are preserved. Source-level implementation and regression coverage are committed; browser/device and live runtime acceptance remain pending.
+
+
+## Daily Progress Log form refinement — 2026-12-22
+
+The Daily Progress Log form was separately refined after user review. Fields are grouped into log details, work scope, progress measurement, work accomplished, evidence reference and correction reference. The submitter sits with the date; work notes use a multiline input; dynamic scope/progress-method guidance has a distinct information treatment; and an empty layout cell was removed. Existing control IDs, handlers, validation, payload, API and persistence behavior are preserved. Exact-head CI passed all eight associated workflows; browser/device acceptance remains pending.
