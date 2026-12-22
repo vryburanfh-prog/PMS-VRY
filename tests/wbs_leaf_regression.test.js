@@ -1376,6 +1376,13 @@ test('Gantt is progress-monitoring only and Task quick edit is schedule-only', (
   assert.match(submit, /Forecast_Finish_Date/);
 });
 
+test('Task progress endpoint rejects direct Actual_Progress for legacy Tasks under quantity-based Project progress', () => {
+  const update = extractFunction(code, 'apiQuickUpdateGanttActivityLocked_');
+  assert.match(update, /directActualRequested/);
+  assert.match(update, /normalizeProgressMethod_\(taskProject && taskProject\.Progress_Method\)/);
+  assert.match(update, /Quantity-based Task progress is derived from approved quantities/);
+});
+
 test('Project Progress is the sole WBS progress editor for eligible childless Modules, Activities and Tasks', () => {
   const read = extractFunction(code, 'apiGetProgressAndWeeklyReports');
   assert.match(read, /wbsStructureEdit/);
