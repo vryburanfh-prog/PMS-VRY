@@ -74,14 +74,15 @@ test('F17: active User Admin status refresh distinguishes confirmed mutation fro
   assert.match(reload, /status change was confirmed, but the user list could not be refreshed/i);
   assert.match(reload, /Could not load users/);
 });
-test('F18: Gantt quick update requires exact success, record identity, Project and roll-up', () => {
-  assert.match(html, /const confirmed = !!res && res\.success === true && !!returnedRecord/);
-  assert.match(html, /returnedRecord\.Sub_WBS_ID : returnedRecord\.Activity_ID/);
-  assert.match(html, /returnedRecord\.Project_ID/);
-  assert.match(html, /const returnedRollup = isLeafActivity \? \(res && res\.rollupSummary\) : \(res && res\.rollSummary\)/);
+test('F18: Gantt Task quick edit verifies exact schedule update identity and never edits progress', () => {
+  const submit = extractFunction(html, 'submitGanttQuickEdit');
+  assert.match(submit, /const confirmed = !!res && res\.success === true && !!record/);
+  assert.match(submit, /record\.Activity_ID/);
+  assert.match(submit, /record\.Project_ID/);
+  assert.match(submit, /res\.rollSummary/);
+  assert.match(submit, /apiQuickUpdateGanttActivity\(actId, updates\)/);
+  assert.doesNotMatch(submit, /Actual_Progress|Planned_Progress/);
   assert.match(extractFunction(code, 'apiQuickUpdateGanttActivityLocked_'), /rollSummary:\s*rollSummary/);
-  assert.match(extractFunction(code, 'apiUpdateLeafActivityProgress'), /rollupSummary:\s*rollupSummary/);
-  assert.match(html, /!returnedRollup/);
 });
 test('F19: WBS archive/delete responses include Project scope and all UI confirmations compare it', () => {
   assert.match(extractFunction(code, 'apiSetWbsRecordArchivedLocked_'), /projectId: pid/);
