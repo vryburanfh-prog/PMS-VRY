@@ -1,6 +1,6 @@
 # Project Overview refresh and chart-state hardening — 2026-12-22
 
-**Status:** Implemented at source level. Focused Project Overview and consolidated regression suites passed. One unrelated API Dispatcher suite remains red due to four existing source/test expectation mismatches outside this change. Browser, Apps Script runtime and live Sheets acceptance remain deferred.
+**Status:** Implemented at source level. Focused Project Overview and consolidated regression suites passed. One unrelated API Dispatcher suite remains red due to four unrelated source/test expectation mismatches outside this change. Browser, Apps Script runtime and live Sheets acceptance remain deferred.
 
 - Retained the existing two-minute refresh cadence; no increase in polling frequency.
 - Same-Project refresh requests are coalesced. A request for another Project supersedes the older request. Success/failure callbacks are ignored when their request is stale, the selected Project changes, or the user has left Project Overview.
