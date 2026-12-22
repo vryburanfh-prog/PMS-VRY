@@ -1,12 +1,15 @@
 # Parent-filtered Module / Activity form selectors — 2026-12-22
 
-**Status:** Implemented at source level; exact-head regression CI pending.
+**Status:** Implemented at source level; focused regression suites passed. Browser/live operational acceptance remains pending.
 
 - Applied cascading Module → Activity selection to Project Controls forms with both selectors: Deliverables, Permits, Risks, Issues and Approvals.
 - Activity options now include only children of the selected Module. Changing or clearing Module clears Activity; Modules without Activities show an explicit empty state and disable the Activity selector.
 - Existing registry edits restore Activity only after verifying that its parent matches the saved Module; invalid/stale pairs are not retained.
 - Applied the same behavior to Team Workload assignments, including parent-change clearing and validated edit restoration.
 - Existing Task form and Daily Progress Log cascading selectors remain unchanged. No database/schema, backend/API, permission, WBS hierarchy, progress calculation or workflow changes.
+- Added regression coverage for registry and Team Workload cascading behavior and updated output-encoding checks to verify escaped values in the filtered option renderer.
+- Verified CI: WBS Consumer Parity **164/164** (run `51008605533`); WP-SI01 Consolidated **331/331** (run `51008605525`); WP-SI02 Source Integrity **189/189** (run `51008948715`); Progress Log Lifecycle **22/22** (run `51008948702`); Project Controls Registry Mutation Recovery **9/9** (run `51008648162`). All listed runs passed with zero failures/skips. These are component workflow runs associated with the source/test commits in this change sequence, not one single combined workflow run.
+- An initial SI02 run failed on two stale escaping assertions and one stale import-preflight expectation. The escaping assertions now target the filtered option renderer, and the import-preflight assertion now checks the strict Task→Activity parent requirement. The latest SI02 run passed 189/189.
 - Browser/keyboard/mobile and live Apps Script/Google Sheets acceptance remain deferred. No merge or deployment.
 
 ---
