@@ -2292,3 +2292,27 @@ test('project-control narrative fields render as multiline controls without chan
   ['wl-main-scope', 'wl-sub-scope', 'wl-remarks']
     .forEach(id => assert.ok(workloadSubmit.includes("getElementById('" + id + "').value"), id + ' must retain its payload mapping'));
 });
+
+
+test('childless Module progress API is locked, validates active hierarchy and measurement method', () => {
+  const api = extractFunction(code, 'apiUpdateChildlessModuleProgress');
+  assert.match(api, /withWbsExecutionMutationLock_/);
+  assert.match(api, /assertPrivilegedWbsRole_\(pid, 'edit'\)/);
+  assert.match(api, /validateTaskParentChain_/);
+  assert.match(api, /activeActivities\.length \|\| directTasks\.length/);
+  assert.match(api, /PMS_PROGRESS_MEASUREMENT_METHODS_\.QUANTITY/);
+  assert.match(api, /requireEvidence: method === PMS_PROGRESS_MEASUREMENT_METHODS_\.MANUAL/);
+  assert.match(api, /writeAuditLog_/);
+  assert.match(api, /recalculateProjectProgressEngine_\(pid\)/);
+});
+
+test('childless Module contributes its own effective progress to both persisted roll-up modes', () => {
+  const engine = extractFunction(database, 'recalculateProjectProgressEngine_');
+  assert.match(engine, /getEffectiveExecutionProgress_\(main, 'MODULE', method\)/);
+  assert.match(engine, /hasChildren \? earned : childlessActual\.progress/);
+  assert.match(engine, /ownProgress\.progress\.toFixed\(2\)/);
+  const summary = extractFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_');
+  assert.match(summary, /isChildlessModule/);
+  assert.match(summary, /actualEarned \+= mainWeight \* childlessModuleProgress\.progress/);
+  assert.match(summary, /moduleActual = isChildlessModule \? childlessModuleProgress\.progress/);
+});

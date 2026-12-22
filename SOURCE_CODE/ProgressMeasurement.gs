@@ -225,6 +225,15 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       plannedEarned += taskWeight * planned / 100;
     });
 
+    const isChildlessModule = childActivities.length === 0 && directTasks.length === 0;
+    const childlessModuleProgress = isChildlessModule ? getEffectiveExecutionProgress_(main, 'MODULE', projection.method) : null;
+    if (isChildlessModule && (!childlessModuleProgress || !childlessModuleProgress.valid)) {
+      throw new Error('Module ' + mainId + ' progress is unavailable: ' + (childlessModuleProgress && childlessModuleProgress.reason || 'invalid measurement method'));
+    }
+    if (isChildlessModule) {
+      actualEarned += mainWeight * childlessModuleProgress.progress / 100;
+      plannedEarned += mainWeight * normalizePercent(main.Planned_Progress) / 100;
+    }
     // Module-local progress is independent of the Module's project allocation weight.
     // A zero-weight Module can still have valid local execution progress even though it
     // contributes zero to the Project aggregate.
@@ -270,8 +279,8 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
       localActualEarned += taskWeight * Number(activityProgressById[taskId] || 0) / 100;
       localPlannedEarned += taskWeight * normalizePercent(task.Planned_Progress) / 100;
     });
-    const moduleActual = localWeightTotal > 0 ? localActualEarned / localWeightTotal * 100 : 0;
-    const modulePlanned = localWeightTotal > 0 ? localPlannedEarned / localWeightTotal * 100 : 0;
+    const moduleActual = isChildlessModule ? childlessModuleProgress.progress : (localWeightTotal > 0 ? localActualEarned / localWeightTotal * 100 : 0);
+    const modulePlanned = isChildlessModule ? normalizePercent(main.Planned_Progress) : (localWeightTotal > 0 ? localPlannedEarned / localWeightTotal * 100 : 0);
     moduleSummary[mainId] = { actual: Number(moduleActual.toFixed(2)), planned: Number(modulePlanned.toFixed(2)), assignedWeight: mainWeight };
     projectActualEarned += actualEarned;
     projectPlannedEarned += plannedEarned;

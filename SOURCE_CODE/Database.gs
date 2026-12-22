@@ -888,15 +888,20 @@ function recalculateProjectProgressEngine_(projectId) {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
       const directActs = (directTasksByMainId[mid] || []);
-      const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method, Boolean((tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []).length)) / 100, 0)
-        + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * getEffectiveTaskActualProgress_(a, method) / 100, 0);
-      const planned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
-        + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
-      main.Actual_Progress = Number(earned.toFixed(2));
-      main.Planned_Progress = Number(planned.toFixed(2));
-      main.Status = childSubs.length + directActs.length
-        ? deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status)
-        : deriveEmptyWbsParentStatus_(main.Status);
+      const hasChildren = childSubs.length + directActs.length > 0;
+      const childlessActual = hasChildren ? null : getEffectiveExecutionProgress_(main, 'MODULE', method);
+      if (!hasChildren && (!childlessActual || !childlessActual.valid)) throw new Error('Module ' + mid + ' progress is unavailable: ' + (childlessActual && childlessActual.reason || 'invalid measurement method'));
+      const earned = hasChildren
+        ? childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * getEffectiveActivityActualProgress_(sub, method, Boolean((tasksBySubId[String(sub.Sub_WBS_ID || '').trim()] || []).length)) / 100, 0)
+          + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * getEffectiveTaskActualProgress_(a, method) / 100, 0)
+        : weight(main, 'WBS_Weight') * childlessActual.progress / 100;
+      const planned = hasChildren
+        ? childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
+          + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0)
+        : weight(main, 'WBS_Weight') * pct(main.Planned_Progress) / 100;
+      main.Actual_Progress = Number((hasChildren ? earned : childlessActual.progress).toFixed(2));
+      main.Planned_Progress = Number((hasChildren ? planned : pct(main.Planned_Progress)).toFixed(2));
+      main.Status = hasChildren ? deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status) : (main.Status || 'Not Started');
       mainUpdates.push({ id: main.Main_WBS_ID, updates: { Actual_Progress: main.Actual_Progress, Planned_Progress: main.Planned_Progress, Status: main.Status } });
     });
     batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
@@ -995,14 +1000,13 @@ const computeWeightedAvg = (items, isActivity) => {
         updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual, Status: (main.Status = deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status)) }
       });
     } else {
-      const emptyStatus = deriveEmptyWbsParentStatus_(main.Status);
-      main.Planned_Progress = 0;
-      main.Actual_Progress = 0;
-      main.Status = emptyStatus;
-      mainUpdates.push({
-        id: main.Main_WBS_ID,
-        updates: { Planned_Progress: 0, Actual_Progress: 0, Status: emptyStatus }
-      });
+      const ownProgress = getEffectiveExecutionProgress_(main, 'MODULE', method);
+      if (!ownProgress.valid) throw new Error('Module ' + mid + ' progress is unavailable: ' + ownProgress.reason);
+      main.Planned_Progress = Number(Math.min(100, Math.max(0, Number(main.Planned_Progress) || 0)).toFixed(2));
+      main.Actual_Progress = Number(ownProgress.progress.toFixed(2));
+      main.Status = main.Status || 'Not Started';
+      mainUpdates.push({ id: main.Main_WBS_ID,
+        updates: { Planned_Progress: main.Planned_Progress, Actual_Progress: main.Actual_Progress, Status: main.Status } });
     }
   });
   batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);

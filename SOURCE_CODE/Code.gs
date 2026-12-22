@@ -3708,6 +3708,76 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
  * then automatically rolls up weighted progress.
  */
 
+
+// Update progress for a childless Module. A Module with active Activities or
+// validated direct Tasks remains a derived parent and cannot be edited here.
+function apiUpdateChildlessModuleProgress(projectId, mainWbsId, updates) {
+  return withWbsExecutionMutationLock_(function () {
+    const pid = String(projectId || '').trim();
+    const mid = String(mainWbsId || '').trim();
+    if (!pid || !mid) throw new Error('Project_ID and Main_WBS_ID are required.');
+    const ctx = assertPrivilegedWbsRole_(pid, 'edit');
+    const module = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mid);
+    assertRecordProjectOwnership_(module, pid, 'Module');
+    if (isTruthySheetFlag_(module.Is_Archived)) throw new Error('Archived Modules cannot receive progress updates.');
+    const validation = validateTaskParentChain_(pid, getTableRecords_(DB_CONFIG.TABS.MAIN_WBS),
+      getTableRecords_(DB_CONFIG.TABS.SUB_WBS), getTableRecords_(DB_CONFIG.TABS.ACTIVITIES));
+    if (!validation.activeMainById || !validation.activeMainById[mid]) throw new Error('Module is not part of the active Project hierarchy.');
+    const activeActivities = (validation.activeSubRows || []).filter(row => String(row.Parent_Main_WBS_ID || '').trim() === mid);
+    const directTasks = validation.directTasksByMainId && validation.directTasksByMainId[mid] || [];
+    if (activeActivities.length || directTasks.length) throw new Error('This Module has active child Activities or validated direct Tasks. Its progress is derived from its children and is read-only.');
+    const input = updates && typeof updates === 'object' ? updates : {};
+    const method = getProgressMeasurementMethod_(module);
+    if ([PMS_PROGRESS_MEASUREMENT_METHODS_.QUANTITY, PMS_PROGRESS_MEASUREMENT_METHODS_.MILESTONE,
+      PMS_PROGRESS_MEASUREMENT_METHODS_.LOE].includes(method)) {
+      throw new Error('This Module measurement method does not permit direct manual progress updates. Update its approved measurement records instead.');
+    }
+    if (method !== PMS_PROGRESS_MEASUREMENT_METHODS_.LEGACY && method !== PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL) {
+      throw new Error('This Module has an unsupported progress measurement method.');
+    }
+    if (input.Actual_Progress === undefined) throw new Error('Actual_Progress is required.');
+    const measured = validateProgressMeasurement_(Object.assign({}, module, { Actual_Progress: input.Actual_Progress }), 'MODULE', {
+      requireEvidence: method === PMS_PROGRESS_MEASUREMENT_METHODS_.MANUAL, notes: input.Remarks
+    });
+    if (!measured.valid) throw new Error(measured.message);
+    const patch = { Actual_Progress: measured.legacy ? Number(input.Actual_Progress) : measured.progress };
+    if (!Number.isFinite(patch.Actual_Progress) || patch.Actual_Progress < 0 || patch.Actual_Progress > 100) throw new Error('Actual_Progress must be a finite number between 0 and 100.');
+    if (input.Planned_Progress !== undefined) {
+      const planned = Number(input.Planned_Progress);
+      if (!Number.isFinite(planned) || planned < 0 || planned > 100) throw new Error('Planned_Progress must be a finite number between 0 and 100.');
+      patch.Planned_Progress = planned;
+    }
+    if (input.Remarks !== undefined) patch.Remarks = String(input.Remarks || '').trim();
+    patch.Updated_By = ctx.email;
+    patch.Updated_Date = getNowTimestamp_();
+    const before = Object.assign({}, module); delete before._rowIndex;
+    let saved;
+    try { saved = updateRecordById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mid, patch); }
+    catch (writeError) {
+      let persisted = null, readSucceeded = false;
+      try { persisted = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mid); readSucceeded = Boolean(persisted); } catch (readError) {}
+      try { writeAuditLog_(ctx, 'CHILDLESS_MODULE_PROGRESS_WRITE_UNCERTAIN', 'WBS_Schedule', mid, before,
+        { attempted: patch, persisted: persisted, persistedReadSucceeded: readSucceeded },
+        'Module progress write failed; persisted outcome requires inspection: ' + String(writeError && writeError.message || writeError)); } catch (auditError) {}
+      throw writeError;
+    }
+    try { writeAuditLog_(ctx, 'UPDATE_CHILDLESS_MODULE_PROGRESS', 'WBS_Schedule', mid, saved.previous, saved.updated, 'Updated executable childless Module progress'); }
+    catch (auditError) {
+      try { writeAuditLog_(ctx, 'CHILDLESS_MODULE_PROGRESS_AUDIT_UNCERTAIN', 'WBS_Schedule', mid, saved.previous, saved.updated,
+        'Module progress was saved but its primary audit write failed: ' + String(auditError && auditError.message || auditError)); } catch (secondaryAuditError) {}
+      throw auditError;
+    }
+    let rollupSummary;
+    try { rollupSummary = recalculateProjectProgressEngine_(pid); }
+    catch (rollupError) {
+      try { writeAuditLog_(ctx, 'CHILDLESS_MODULE_PROGRESS_ROLLUP_FAILED', 'WBS_Schedule', mid, saved.previous, saved.updated,
+        'Module progress was saved but Project roll-up failed: ' + String(rollupError && rollupError.message || rollupError)); } catch (auditError) {}
+      throw rollupError;
+    }
+    return { success: true, module: saved.updated, rollupSummary: rollupSummary };
+  });
+}
+
 function apiQuickUpdateGanttActivity(activityId, updates) {
   return withWbsExecutionMutationLock_(function () {
     return apiQuickUpdateGanttActivityLocked_(activityId, updates);
