@@ -1363,40 +1363,35 @@ test('Progress Log review refreshes source records after uncertain approval/appl
 
 
 
-test('Gantt Activity rows expose quick edit only for leaf Activities', () => {
-  assert.match(html, /canQuickEdit: subActs\.length === 0/);
-  assert.match(html, /executionMode: subActs\.length === 0 \? 'LEAF_ACTIVITY' : 'TASK_BEARING'/);
-  assert.match(html, /r\.type === 'SUB' && r\.canQuickEdit[\s\S]*?openGanttLeafActivityQuickEdit/);
-  assert.match(html, /Progress calculated from Tasks/);
-});
-
-test('Gantt leaf Activity quick edit uses the leaf-only server endpoint and rechecks active Tasks', () => {
-  const open = functionSegment(html, 'openGanttLeafActivityQuickEdit');
+test('Gantt is progress-monitoring only and Task quick edit is schedule-only', () => {
+  assert.match(html, /canQuickEdit: false/);
+  assert.match(html, /Update progress in Project Progress/);
+  assert.doesNotMatch(html, /openGanttLeafActivityQuickEdit/);
+  assert.doesNotMatch(html, /id="btn-gantt-update-progress"/);
+  assert.doesNotMatch(html, /id="gantt-progress-panel"/);
   const submit = functionSegment(html, 'submitGanttQuickEdit');
-  assert.match(open, /activeTasks\.length/);
-  assert.match(open, /LEAF_ACTIVITY/);
-  assert.match(submit, /apiUpdateLeafActivityProgress\(requestedProjectId, actId, updates\)/);
+  assert.doesNotMatch(submit, /Actual_Progress|Planned_Progress/);
   assert.match(submit, /apiQuickUpdateGanttActivity\(actId, updates\)/);
-  assert.match(submit, /if \(isLeafActivity\)/);
+  assert.match(submit, /Baseline_Start_Date/);
+  assert.match(submit, /Forecast_Finish_Date/);
 });
 
-test('leaf Activity Gantt quick edit does not expose Task-only schedule or critical controls', () => {
-  assert.ok(html.includes('ge-task-date-fields'));
-  assert.ok(html.includes('ge-task-critical-field'));
-  assert.ok(html.includes("classList.toggle('hidden', recordType === 'LEAF_ACTIVITY')"));
-  assert.ok(html.includes('ge-scope-note'));
-  const criticalWrapper = html.indexOf('<div id="ge-task-critical-field">');
-  const criticalWrapperEnd = html.indexOf('</div>', criticalWrapper);
-  const submitButton = html.indexOf('<button type="submit" id="ge-submit"', criticalWrapperEnd);
-  assert.ok(criticalWrapper >= 0 && submitButton > criticalWrapperEnd, 'Submit button must remain outside the hidden Task-only critical field');
-  assert.ok(html.includes('id="btn-gantt-update-progress"'));
-  assert.ok(html.includes('Progress from Tasks'));
-  assert.ok(!html.includes('Edit progress'), 'Activity progress must be managed centrally from the Gantt toolbar');
-  const leafUpdate = extractFunction(code, 'apiUpdateLeafActivityProgress');
-  assert.match(leafUpdate, /withWbsExecutionMutationLock_/);
-  assert.match(leafUpdate, /state\.mode !== 'LEAF_ACTIVITY'/);
+test('Project Progress is the sole WBS progress editor for eligible childless Modules, Activities and Tasks', () => {
+  const read = extractFunction(code, 'apiGetProgressAndWeeklyReports');
+  assert.match(read, /wbsStructureEdit/);
+  assert.match(read, /wbsScheduleEdit/);
+  assert.match(read, /measurementMethod/);
+  assert.match(read, /isOrphan/);
+  const targets = extractFunction(html, 'getProjectProgressTargets_');
+  assert.match(targets, /childActivities\.length > 0 \|\| directTasks\.length > 0/);
+  assert.match(targets, /children\.length === 0/);
+  assert.match(targets, /isOrphan/);
+  assert.match(targets, /MANUAL_PERCENT/);
+  const submit = extractFunction(html, 'submitProjectProgressUpdate_');
+  assert.match(submit, /apiUpdateChildlessModuleProgress/);
+  assert.match(submit, /apiUpdateLeafActivityProgress/);
+  assert.match(submit, /apiQuickUpdateGanttActivity/);
 });
-
 
 test('Activity-only Progress Logs remain leaf-only at submission and application time', () => {
   const save = extractFunction(code, 'apiSaveProgressLogLocked_');
@@ -1413,15 +1408,13 @@ test('Activity-only Progress Logs remain leaf-only at submission and application
 });
 
 
-test('Gantt exposes centralized progress updates only with the relevant edit permission', () => {
-  const read = extractFunction(code, 'apiGetGanttAndBaselines');
-  assert.match(read, /canEditLeafActivity: Boolean\(isPrivilegedProjectRole_\(ctx\.role\)/);
-  assert.match(read, /ctx\.permissions\['WBS_Structure'\] && ctx\.permissions\['WBS_Structure'\]\.edit/);
-  assert.match(html, /res\.canEditLeafActivity \|\| res\.canEdit/);
-  assert.match(html, /id="gantt-progress-controls"/);
+test('Project Progress exposes the execution-progress permissions while Gantt retains schedule controls', () => {
+  const read = extractFunction(code, 'apiGetProgressAndWeeklyReports');
+  assert.match(read, /wbsStructureEdit/);
+  assert.match(read, /wbsScheduleEdit/);
+  assert.match(html, /id="p8-progress-target-list"/);
+  assert.doesNotMatch(html, /gantt-progress-controls|btn-gantt-update-progress/);
   assert.match(html, /id="gantt-rollup-controls"/);
-  assert.match(html, /function getGanttProgressPanelTargets_\(/);
-  assert.doesNotMatch(html, /canEditLeafActivity && r\.type === 'SUB' && r\.canQuickEdit/);
 });
 
 
