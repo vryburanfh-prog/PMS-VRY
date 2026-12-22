@@ -109,11 +109,17 @@ test('F21: migration and Start Fresh UIs fail closed on untyped or incomplete su
 
 test('F22: backup/template creation validates file references and preserves audit uncertainty', () => {
   const backup = extractFunction(code, 'apiCreateDatabaseBackupCopy');
+  assert.match(backup, /lock\.waitLock\(30000\)/);
+  assert.ok(backup.indexOf('lock.waitLock(30000)') < backup.indexOf('makeCopy('));
+  assert.ok(backup.indexOf('makeCopy(') < backup.indexOf('verifyDatabaseBackupCopy_('));
   assert.match(backup, /catch \(auditError\)/);
   assert.match(backup, /auditWarning/);
-  assert.match(backup, /return \{ success: true, id: copy\.getId\(\), name: copy\.getName\(\), url: copy\.getUrl\(\), auditWarning: auditWarning \}/);
+  assert.match(backup, /manifest: manifest/);
+  assert.match(backup, /lock\.releaseLock\(\)/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.success!==true/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.id/);
+  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.manifest\.verified===true/);
+  assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /r\.manifest\.tabCount/);
   assert.match(extractFunction(html, 'createDatabaseBackupCopy_'), /Do not recreate the backup until checked/);
   assert.match(extractFunction(html, 'createDatabaseTemplateCopy_'), /r\.schemaVersion/);
   assert.match(extractFunction(html, 'createDatabaseTemplateCopy_'), /r\.tabCount/);
