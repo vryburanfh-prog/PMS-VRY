@@ -1,3 +1,11 @@
+## Gantt Chart — WBS label clarity and adjustable name column (2026-12-22)
+
+- Use item names as the visible WBS / Task labels; retain record IDs in hover title text and all underlying records.
+- Do not repeat progress ownership guidance on every Activity row or Task bar tooltip. Project Progress remains the designated WBS progress editor; Gantt remains schedule monitoring and Task schedule quick-edit.
+- Keep the separate quantity-based roll-up note and data-integrity/dependency warnings where relevant.
+- Provide a keyboard-accessible draggable column separator with a 220px–560px range. Preserve the selected width in application state during the current session and apply it consistently to the WBS / Task header and all rows.
+- Preserve the existing Weighted Progress and Baseline Comparison cards, including their current permission behavior.
+
 ## WBS and Schedule hierarchy display-level control — 2026-12-22
 
 - Added a **Show hierarchy** selector with Level 1 (Modules), Level 2 (Modules + immediate child items: Activities and direct Module Tasks), Level 3 (all Tasks), and Custom.
