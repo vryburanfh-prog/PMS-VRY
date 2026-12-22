@@ -5136,9 +5136,10 @@ function getProjectProgressTargets_() {
       return editable.length;
     }
     function selectProjectProgressTarget_(index) {
+      const fields=document.getElementById('p8-progress-fields');
+      if(index===undefined||index===null||String(index)===''){if(fields)fields.classList.add('hidden');document.getElementById('p8-progress-target-type').value='';document.getElementById('p8-progress-target-id').value='';return;}
       const editable=getProjectProgressTargets_().filter(item=>item.editable);
       const t=editable[Number(index)];
-      const fields=document.getElementById('p8-progress-fields');
       if(!t){if(fields)fields.classList.add('hidden');return;}
       document.getElementById('p8-progress-target-type').value=t.type;
       document.getElementById('p8-progress-target-id').value=t.id;
