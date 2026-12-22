@@ -2270,7 +2270,7 @@ test('project-control narrative fields render as multiline controls without chan
   assert.match(renderer, /<textarea id="reg-f-/);
   assert.match(renderer, /pmo-multiline-control/);
   assert.match(renderer, /--pmo-multiline-rows/);
-  assert.match(html, /\.pmo-multiline-control[\s\S]*?height:auto !important/);
+  assert.match(html, /\.pmo-multiline-control[\s\S]*?height:\s*auto !important/);
   assert.match(standardizer, /field\.tagName === 'TEXTAREA'/);
   assert.match(standardizer, /field\.classList\.add\('pmo-multiline-control'\)/);
   const submit = extractFunction(html, 'submitControlsRegistryForm');
