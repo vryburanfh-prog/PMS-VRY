@@ -2930,13 +2930,6 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               </button>
             </div>
 
-            <div id="gantt-progress-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 px-3 py-2 shadow-sm">
-              <button onclick="openGanttProgressPanel_()" id="btn-gantt-update-progress"
-                class="hidden px-3 py-1.5 rounded-md border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-semibold shadow-sm">
-                Update Progress
-              </button>
-            </div>
-
             <div id="gantt-baseline-controls" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
               <label class="font-semibold text-slate-700">Compare Baseline:</label>
               <select id="gantt-baseline-select" onchange="onBaselineSelectChange(this.value)"
@@ -2982,48 +2975,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           </div>
 
 
-          <!-- Centralized progress management drawer -->
-          <div id="gantt-progress-panel" class="hidden fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="gp-title">
-            <button type="button" class="absolute inset-0 bg-slate-950/40 cursor-default" aria-label="Close progress panel backdrop" onclick="closeGanttProgressPanel_()"></button>
-            <aside class="absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto bg-white shadow-2xl border-l border-slate-200">
-              <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
-                <div>
-                  <h3 id="gp-title" tabindex="-1" class="text-base font-bold text-slate-900">Update Progress</h3>
-                  <p class="mt-1 text-xs text-slate-500">Select an executable Module, Activity or Task. Parent progress is calculated from active child work.</p>
-                </div>
-                <button type="button" onclick="closeGanttProgressPanel_()" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
-              </div>
-              <div class="space-y-4 p-5">
-                <div id="gp-target-list" class="space-y-2" aria-live="polite"></div>
-                <form id="gp-editor" class="hidden rounded-lg border border-indigo-200 bg-indigo-50/50 p-4 space-y-3" onsubmit="submitGanttProgressPanel_(event)">
-                  <input type="hidden" id="gp-target-type">
-                  <input type="hidden" id="gp-target-id">
-                  <div>
-                    <div id="gp-record-title" class="font-semibold text-sm text-slate-900"></div>
-                    <div id="gp-record-method" class="mt-0.5 text-[11px] text-slate-500"></div>
-                    <div class="mt-1 text-[11px] text-slate-600">Current actual progress: <strong id="gp-current-progress">—</strong></div>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="block text-xs font-semibold text-slate-700">Actual Progress (%)
-                      <input id="gp-actual" type="number" min="0" max="100" step="0.01" required class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal">
-                    </label>
-                    <label class="block text-xs font-semibold text-slate-700">Planned Progress (%)
-                      <input id="gp-planned" type="number" min="0" max="100" step="0.01" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal">
-                    </label>
-                  </div>
-                  <label class="block text-xs font-semibold text-slate-700">Remarks / Evidence Note
-                    <textarea id="gp-remarks" rows="3" class="mt-1 w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="Record the progress basis, evidence or reason for correction."></textarea>
-                  </label>
-                  <div class="flex items-center justify-end gap-2 border-t border-indigo-100 pt-3">
-                    <button type="button" onclick="clearGanttProgressEditor_()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-                    <button id="gp-submit" type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Save Progress</button>
-                  </div>
-                </form>
-              </div>
-            </aside>
-          </div>
-
-          <!-- Quick Task Date / Progress Drawer (Appears when clicking a bar) -->
+          <!-- Task Schedule Quick Edit (Appears when clicking a Task bar) -->
           <div id="gantt-edit-panel" class="hidden p-4 rounded-lg bg-amber-50/70 border border-amber-200" role="region" aria-labelledby="ge-title">
             <div class="flex items-center justify-between mb-2">
               <h4 class="font-bold text-slate-900" id="ge-title">Edit Task Schedule</h4>
@@ -3049,15 +3001,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
                   <input type="date" id="ge-f-end" class="w-full border rounded px-2 py-1 bg-white">
                 </div>
               </div>
-              <p id="ge-scope-note" class="hidden sm:col-span-2 lg:col-span-3 text-[11px] text-slate-600">Leaf Activity progress is editable here. When Tasks exist, Activity progress is calculated from those Tasks.</p>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600">Planned %</label>
-                <input type="number" step="0.01" min="0" max="100" id="ge-planned" class="w-full border rounded px-2 py-1 bg-white">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600">Actual %</label>
-                <input type="number" step="0.01" min="0" max="100" id="ge-actual" class="w-full border rounded px-2 py-1 bg-white">
-              </div>
+
               <div class="flex items-end gap-2">
                 <div id="ge-task-critical-field">
                   <label for="ge-critical" class="flex items-center gap-1 text-[11px] font-semibold mb-1.5">
@@ -3116,10 +3060,6 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           const canManageControls = Boolean(res.canManageControls);
           const rollupControls = document.getElementById('gantt-rollup-controls');
           const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
-          const updateProgressControls = document.getElementById('gantt-progress-controls');
-          if (updateProgressControls) updateProgressControls.classList.toggle('hidden', !(res.canEditLeafActivity || res.canEdit));
-          const updateProgressButton = document.getElementById('btn-gantt-update-progress');
-          if (updateProgressButton) updateProgressButton.classList.toggle('hidden', !(res.canEditLeafActivity || res.canEdit));
           if (rollupControls) rollupControls.classList.toggle('hidden', !canManageControls);
           if (captureBaselineButton) captureBaselineButton.classList.toggle('hidden', !canManageControls);
 
@@ -3280,152 +3220,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
     }
 
 
-    function getGanttProgressPanelTargets_() {
-      const data = APP_STATE.ganttData || {};
-      const project = data.project || {};
-      const modules = data.mainWbs || [];
-      const activities = data.subWbs || [];
-      const allActiveTasks = (data.activities || []).filter(task => !isArchivedFlag_(task.Is_Archived));
-      const tasks = allActiveTasks.filter(task => !task.Is_Orphan);
-      const orphanTasks = data.orphanTasks || [];
-      const canEditWbs = Boolean(data.canEditLeafActivity);
-      const canEditTasks = Boolean(data.canEdit);
-      const globalMethod = String(project.Progress_Method || '').trim();
-      const methodOf = record => String(record && record.Progress_Measurement_Method || '').trim().toUpperCase() || 'LEGACY_COMPATIBILITY';
-      const manuallyEditable = (record, type) => {
-        const method = methodOf(record);
-        if (method !== 'LEGACY_COMPATIBILITY' && method !== 'MANUAL_PERCENT') return false;
-        if (type === 'TASK' && !String(record.Progress_Measurement_Method || '').trim() && globalMethod === 'Quantity-Based Accomplishment') return false;
-        return true;
-      };
-      const targets = [];
-      modules.forEach(module => {
-        const id = String(module.Main_WBS_ID || '').trim();
-        const childActivities = activities.filter(item => String(item.Parent_Main_WBS_ID || '').trim() === id);
-        const directTasks = tasks.filter(task => String(task.Main_WBS_ID || '').trim() === id && !String(task.Sub_WBS_ID || '').trim());
-        const hasChildren = childActivities.length > 0 || directTasks.length > 0;
-        const editable = canEditWbs && !hasChildren && manuallyEditable(module, 'MODULE');
-        const reason = hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' :
-          (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
-        targets.push({ type: 'MODULE', id, name: module.Module_Name || module.WBS_Name || id,
-          current: module.Effective_Actual_Progress ?? module.Actual_Progress, planned: module.Effective_Planned_Progress ?? module.Planned_Progress,
-          method: methodOf(module), editable, reason });
-      });
-      activities.forEach(activity => {
-        const id = String(activity.Sub_WBS_ID || '').trim();
-        const childTasks = allActiveTasks.filter(task => String(task.Sub_WBS_ID || '').trim() === id);
-        const orphanChildTasks = orphanTasks.filter(task => String(task.Sub_WBS_ID || '').trim() === id);
-        const hasChildren = childTasks.length > 0 || orphanChildTasks.length > 0;
-        const editable = canEditWbs && !hasChildren && manuallyEditable(activity, 'ACTIVITY');
-        const reason = childTasks.length ? 'Progress is derived from active Tasks.' :
-          (orphanChildTasks.length ? 'An active Task has an invalid hierarchy reference. Resolve the WBS integrity warning before editing this Activity.' :
-            (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Activity measurement method does not permit direct manual progress.')));
-        targets.push({ type: 'ACTIVITY', id, name: activity.Task_Name || activity.Activity_Name || id,
-          current: activity.Effective_Actual_Progress ?? activity.Actual_Progress, planned: activity.Effective_Planned_Progress ?? activity.Planned_Progress,
-          method: methodOf(activity), editable, reason });
-      });
-      tasks.forEach(task => {
-        const id = String(task.Activity_ID || '').trim();
-        const editable = canEditTasks && manuallyEditable(task, 'TASK');
-        const reason = !canEditTasks ? 'Your role does not have WBS Schedule edit access.' : (editable ? '' : 'Progress is controlled by its measurement method or approved evidence.');
-        targets.push({ type: 'TASK', id, name: task.Activity_Name || id,
-          current: task.Effective_Actual_Progress ?? task.Actual_Progress, planned: task.Planned_Progress,
-          method: methodOf(task), editable, reason });
-      });
-      return targets;
-    }
-
-    function openGanttProgressPanel_() {
-      const panel = document.getElementById('gantt-progress-panel');
-      const list = document.getElementById('gp-target-list');
-      if (!panel || !list) return;
-      const targets = getGanttProgressPanelTargets_();
-      list.innerHTML = targets.map(item => {
-        const label = item.type === 'MODULE' ? 'Module' : item.type === 'ACTIVITY' ? 'Activity' : 'Task';
-        const status = item.editable
-          ? '<span class="text-emerald-700 font-semibold">Editable</span>'
-          : '<span class="text-slate-500 font-semibold">Read-only</span>';
-        const action = item.editable
-          ? `<button type="button" onclick="selectGanttProgressTarget_('${item.type}', ${safeJsArg_(item.id)})" class="shrink-0 rounded-md border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">Update</button>`
-          : '';
-        return `<div class="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
-          <div class="min-w-0"><div class="text-xs font-semibold text-slate-900">${escapeHtmlSafe_(label)} · ${escapeHtmlSafe_(item.name)}</div>
-            <div class="mt-0.5 text-[10px] text-slate-500">${escapeHtmlSafe_(item.id)} · ${escapeHtmlSafe_(item.method)} · Actual ${formatGanttNullablePercent_(item.current, 1)}</div>
-            <div class="mt-1 text-[10px] ${item.editable ? 'text-emerald-700' : 'text-slate-500'}">${status}${item.reason ? ' — ' + escapeHtmlSafe_(item.reason) : ''}</div></div>${action}
-        </div>`;
-      }).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No active Modules, Activities or Tasks are available.</div>';
-      clearGanttProgressEditor_();
-      panel.classList.remove('hidden');
-      document.getElementById('gp-title')?.focus();
-    }
-
-    function closeGanttProgressPanel_() {
-      document.getElementById('gantt-progress-panel')?.classList.add('hidden');
-      clearGanttProgressEditor_();
-    }
-
-    function clearGanttProgressEditor_() {
-      const form = document.getElementById('gp-editor');
-      if (form) form.classList.add('hidden');
-      const id = document.getElementById('gp-target-id'); if (id) id.value = '';
-      const type = document.getElementById('gp-target-type'); if (type) type.value = '';
-    }
-
-    function selectGanttProgressTarget_(type, id) {
-      const target = getGanttProgressPanelTargets_().find(item => item.type === type && String(item.id) === String(id));
-      if (!target || !target.editable) return;
-      document.getElementById('gp-target-type').value = type;
-      document.getElementById('gp-target-id').value = id;
-      document.getElementById('gp-record-title').textContent = type + ' · ' + target.name;
-      document.getElementById('gp-record-method').textContent = 'Measurement method: ' + target.method;
-      document.getElementById('gp-current-progress').textContent = formatGanttNullablePercent_(target.current, 1);
-      document.getElementById('gp-actual').value = Number(target.current) || 0;
-      document.getElementById('gp-planned').value = Number(target.planned) || 0;
-      document.getElementById('gp-remarks').value = '';
-      const form = document.getElementById('gp-editor');
-      form.classList.remove('hidden');
-      form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      document.getElementById('gp-actual').focus();
-    }
-
-    function submitGanttProgressPanel_(event) {
-      event.preventDefault();
-      const pid = String(APP_STATE.selectedProjectId || '').trim();
-      const type = String(document.getElementById('gp-target-type').value || '');
-      const id = String(document.getElementById('gp-target-id').value || '').trim();
-      const actual = document.getElementById('gp-actual').value;
-      const planned = document.getElementById('gp-planned').value;
-      const remarks = document.getElementById('gp-remarks').value.trim();
-      const button = document.getElementById('gp-submit');
-      if (!pid || !id || !['MODULE', 'ACTIVITY', 'TASK'].includes(type) || button.disabled) return;
-      button.disabled = true; button.textContent = 'Saving...';
-      const payload = { Actual_Progress: actual, Remarks: remarks };
-      if (planned !== '') payload.Planned_Progress = planned;
-      const finish = () => { button.disabled = false; button.textContent = 'Save Progress'; };
-      const failure = err => {
-        finish();
-        alert('Progress update could not be confirmed. Inspect the record and Audit_Logs before retrying. ' + String(err && err.message || err || ''));
-      };
-      const success = res => {
-        finish();
-        const record = type === 'MODULE' ? res && res.module : type === 'ACTIVITY' ? res && res.activity : res && res.activity;
-        const recordId = record && (type === 'MODULE' ? record.Main_WBS_ID : type === 'ACTIVITY' ? record.Sub_WBS_ID : record.Activity_ID);
-        const rollup = res && (res.rollupSummary || res.rollSummary);
-        if (!res || res.success !== true || String(recordId || '') !== id || String(record.Project_ID || '') !== pid || !rollup) {
-          alert((res && res.error) || 'The server did not confirm the expected record, Project and roll-up. Refresh before retrying.');
-          loadGanttAndBaselines(); return;
-        }
-        closeGanttProgressPanel_();
-        loadGanttAndBaselines();
-        refreshAll();
-      };
-      const request = PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
-      if (type === 'MODULE') request.apiUpdateChildlessModuleProgress(pid, id, payload);
-      else if (type === 'ACTIVITY') request.apiUpdateLeafActivityProgress(pid, id, payload);
-      else request.apiQuickUpdateGanttActivity(id, payload);
-    }
-
-    function renderInteractiveGantt() {
+                            function renderInteractiveGantt() {
       const container = document.getElementById('gantt-container');
       if (!container) return;
 
@@ -3512,8 +3307,8 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             assignedWeight: Number(s.Assigned_Project_Weight) || 0,
             status: s.Status,
             isCritical: false,
-            canQuickEdit: subActs.length === 0,
-            executionMode: subActs.length === 0 ? 'LEAF_ACTIVITY' : 'TASK_BEARING',
+            canQuickEdit: false,
+            executionMode: subActs.length === 0 ? 'LEAF_ACTIVITY_MONITORING' : 'TASK_BEARING',
             depText: s.Predecessor_Activity ? `${s.Predecessor_Activity} (${s.Dependency_Type || 'FS'})` : ''
           });
           subActs.forEach(a => {
@@ -3647,7 +3442,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
               ${r.isOrphan ? `<span class="ml-1 text-[10px] text-amber-800">(${escapeHtmlSafe_(r.orphanReason)})</span>` : ''}
               ${r.type === 'SUB' && !r.canQuickEdit
-                ? '<span class="ml-2 text-[10px] text-slate-500">Progress from Tasks</span>' : ''}
+                ? '<span class="ml-2 text-[10px] text-slate-500">${r.executionMode === 'LEAF_ACTIVITY_MONITORING' ? 'Update progress in Project Progress' : 'Progress from Tasks'}</span>' : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight.toFixed(2)}%</div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-emerald-700">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
@@ -3655,7 +3450,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${r.bStart} → ${r.bEnd}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
-                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${formatGanttNullablePercent_(r.actualPct, 1)})${r.type === 'SUB' && !r.canQuickEdit ? ' — Progress calculated from Tasks' : (r.type === 'SUB' && r.canQuickEdit && APP_STATE.ganttData.canEditLeafActivity ? ' — Click to edit leaf Activity progress' : '')}"
+                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${formatGanttNullablePercent_(r.actualPct, 1)})${r.type === 'SUB' && !r.canQuickEdit ? (r.executionMode === 'LEAF_ACTIVITY_MONITORING' ? ' — Progress updates are managed in Project Progress' : ' — Progress calculated from Tasks') : ''}"
                   class="absolute top-4 h-3.5 ${barColor} rounded-sm shadow-sm flex items-center overflow-hidden"
                   style="left:${foreSpan.left}px; width:${foreSpan.width}px;">
                   <div class="h-full bg-black/20" style="width:${r.actualPct === null || r.actualPct === undefined ? 0 : Math.max(0, Math.min(100, Number(r.actualPct)))}%;"></div>
@@ -3709,68 +3504,30 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
     }
 
     let GANTT_QUICK_EDIT_RETURN_FOCUS_ = null;
-    let GANTT_QUICK_EDIT_RECORD_TYPE_ = 'TASK';
-    let GANTT_QUICK_EDIT_MEASURED_ = false;
-    function prepareGanttQuickEditPanel_(recordType, title) {
-      GANTT_QUICK_EDIT_RECORD_TYPE_ = recordType;
-      GANTT_QUICK_EDIT_MEASURED_ = false;
-      const actualInput = document.getElementById('ge-actual');
-      if (actualInput) actualInput.disabled = false;
+    function prepareGanttQuickEditPanel_(title) {
       document.getElementById('ge-title').textContent = title;
-      document.getElementById('ge-task-date-fields').classList.toggle('hidden', recordType === 'LEAF_ACTIVITY');
-      document.getElementById('ge-task-critical-field').classList.toggle('hidden', recordType === 'LEAF_ACTIVITY');
-      document.getElementById('ge-scope-note').classList.toggle('hidden', recordType !== 'LEAF_ACTIVITY');
-      document.getElementById('ge-submit').textContent = recordType === 'LEAF_ACTIVITY' ? 'Update Progress' : 'Update';
+      document.getElementById('ge-task-date-fields').classList.remove('hidden');
+      document.getElementById('ge-task-critical-field').classList.remove('hidden');
+      document.getElementById('ge-submit').textContent = 'Update Schedule';
     }
 
     function openGanttQuickEdit(activityId) {
       const act = (APP_STATE.ganttData.activities || []).find(a => String(a.Activity_ID) === String(activityId));
-      if (!act) return;
-
+      if (!act || isArchivedFlag_(act.Is_Archived) || act.Is_Orphan) return;
       document.getElementById('ge-id').value = act.Activity_ID;
-      prepareGanttQuickEditPanel_('TASK', `Quick Edit — Task ${act.Activity_ID}: ${act.Activity_Name}`);
+      prepareGanttQuickEditPanel_(`Quick Edit — Task ${act.Activity_ID}: ${act.Activity_Name}`);
       document.getElementById('ge-b-start').value = act.Baseline_Start_Date || '';
       document.getElementById('ge-b-end').value = act.Baseline_Finish_Date || '';
       document.getElementById('ge-f-start').value = act.Forecast_Start_Date || '';
       document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || '';
-      document.getElementById('ge-planned').value = act.Planned_Progress || 0;
-      GANTT_QUICK_EDIT_MEASURED_ = Boolean(String(act.Progress_Measurement_Method || '').trim());
-      document.getElementById('ge-actual').value = act.Effective_Actual_Progress ?? act.Actual_Progress ?? 0;
-      document.getElementById('ge-actual').disabled = GANTT_QUICK_EDIT_MEASURED_;
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
-
       const panel = document.getElementById('gantt-edit-panel');
       GANTT_QUICK_EDIT_RETURN_FOCUS_ = document.activeElement;
       panel.classList.remove('hidden');
       panel.querySelector('input:not([type="hidden"]), button')?.focus();
     }
 
-    function openGanttLeafActivityQuickEdit(subWbsId) {
-      const activity = (APP_STATE.ganttData.subWbs || []).find(a => String(a.Sub_WBS_ID) === String(subWbsId));
-      if (!activity) return;
-      const activeTasks = (APP_STATE.ganttData.activities || []).filter(task =>
-        String(task.Sub_WBS_ID || '') === String(subWbsId) &&
-        !isArchivedFlag_(task.Is_Archived));
-      if (activeTasks.length) {
-        alert('This Activity has active Tasks. Its progress is calculated from Tasks and is read-only.');
-        return;
-      }
-
-      document.getElementById('ge-id').value = activity.Sub_WBS_ID;
-      prepareGanttQuickEditPanel_('LEAF_ACTIVITY', `Quick Edit — Leaf Activity ${activity.Sub_WBS_ID}: ${activity.Task_Name}`);
-      document.getElementById('ge-planned').value = activity.Planned_Progress || 0;
-      GANTT_QUICK_EDIT_MEASURED_ = Boolean(String(activity.Progress_Measurement_Method || '').trim());
-      document.getElementById('ge-actual').value = activity.Effective_Actual_Progress ?? activity.Actual_Progress ?? 0;
-      document.getElementById('ge-actual').disabled = GANTT_QUICK_EDIT_MEASURED_;
-      document.getElementById('ge-critical').checked = false;
-
-      const panel = document.getElementById('gantt-edit-panel');
-      GANTT_QUICK_EDIT_RETURN_FOCUS_ = document.activeElement;
-      panel.classList.remove('hidden');
-      panel.querySelector('input:not([type="hidden"]), button')?.focus();
-    }
-
-    function closeGanttQuickEdit_() {
+        function closeGanttQuickEdit_() {
       document.getElementById('gantt-edit-panel')?.classList.add('hidden');
       const returnFocus = GANTT_QUICK_EDIT_RETURN_FOCUS_;
       GANTT_QUICK_EDIT_RETURN_FOCUS_ = null;
@@ -3785,46 +3542,29 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       if (btn.disabled) return;
       btn.disabled = true; btn.textContent = 'Updating...';
       const actId = document.getElementById('ge-id').value;
-      const isLeafActivity = GANTT_QUICK_EDIT_RECORD_TYPE_ === 'LEAF_ACTIVITY';
-      const updates = isLeafActivity ? { Planned_Progress: document.getElementById('ge-planned').value } : {
+      const updates = {
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
         Forecast_Start_Date: document.getElementById('ge-f-start').value,
         Forecast_Finish_Date: document.getElementById('ge-f-end').value,
-        Planned_Progress: document.getElementById('ge-planned').value,
         Is_Critical: document.getElementById('ge-critical').checked
       };
-      if (!GANTT_QUICK_EDIT_MEASURED_) updates.Actual_Progress = document.getElementById('ge-actual').value;
       const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
-      const request = PMS_SERVER_RUN.withSuccessHandler(res => {
-        btn.disabled = false; btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
-        const expectedRecordId = String(actId || '').trim();
-        const returnedRecord = res && res.activity;
-        const returnedId = returnedRecord && (isLeafActivity ? returnedRecord.Sub_WBS_ID : returnedRecord.Activity_ID);
-        const returnedRollup = isLeafActivity ? (res && res.rollupSummary) : (res && res.rollSummary);
-        const confirmed = !!res && res.success === true && !!returnedRecord &&
-          String(returnedId || '').trim() === expectedRecordId &&
-          String(returnedRecord.Project_ID || '').trim() === requestedProjectId && !!returnedRollup;
-        if (!isCurrentProject()) {
-          alert(confirmed
-            ? 'The Gantt schedule update was confirmed in Project ' + requestedProjectId + ', but the Project selection changed before the response returned. The current Gantt view was not refreshed. Reopen the original Project to verify.'
-            : 'The Gantt schedule update for Project ' + requestedProjectId + ' could not be confirmed after the Project selection changed. Inspect the original schedule and Audit_Logs before retrying.');
-          return;
-        }
-        if (!confirmed) {
-          alert((res && res.error) || 'The schedule update was not confirmed with the expected record, Project and roll-up. Refresh and inspect the schedule before retrying.');
-          loadGanttAndBaselines(); return;
-        }
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = 'Update Schedule';
+        const record = res && res.activity;
+        const confirmed = !!res && res.success === true && !!record &&
+          String(record.Activity_ID || '').trim() === String(actId || '').trim() &&
+          String(record.Project_ID || '').trim() === requestedProjectId && !!res.rollSummary;
+        if (!isCurrentProject()) { alert(confirmed ? 'The Task schedule update was confirmed in Project ' + requestedProjectId + ', but the Project selection changed. Reopen the original Project to verify.' : 'The Task schedule update outcome is uncertain. Inspect the original schedule and Audit_Logs before retrying.'); return; }
+        if (!confirmed) { alert((res && res.error) || 'The Task schedule update was not confirmed. Refresh and inspect the schedule before retrying.'); loadGanttAndBaselines(); return; }
         closeGanttQuickEdit_(); loadGanttAndBaselines(); refreshAll();
       }).withFailureHandler(err => {
-        btn.disabled = false; btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
+        btn.disabled = false; btn.textContent = 'Update Schedule';
         const changed = !isCurrentProject();
-        alert('Gantt schedule update request failed for Project ' + requestedProjectId + '. The outcome may be unknown; inspect the schedule and Audit_Logs before retrying. ' +
-          (changed ? 'The Project selection changed, so the current Gantt view was not refreshed. ' : '') + (err && err.message || err || ''));
+        alert('Task schedule update request failed. The outcome may be unknown; inspect the schedule and Audit_Logs before retrying. ' + (changed ? 'The Project selection changed. ' : '') + (err && err.message || err || ''));
         if (!changed) loadGanttAndBaselines();
-      });
-      if (isLeafActivity) request.apiUpdateLeafActivityProgress(requestedProjectId, actId, updates);
-      else request.apiQuickUpdateGanttActivity(actId, updates);
+      }).apiQuickUpdateGanttActivity(actId, updates);
     }
 
     function formatPortfolioKpiValue_(value, options) {
@@ -5345,6 +5085,82 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       }
     }
 
+function getProjectProgressTargets_() {
+      const st = APP_STATE.phase8State || {}, project = st.project || {};
+      const modules = st.mainWbs || [], activities = st.subWbs || [], tasks = st.allActivities || [];
+      const canEditWbs = Boolean(st.permissions && st.permissions.wbsStructureEdit);
+      const canEditTasks = Boolean(st.permissions && st.permissions.wbsScheduleEdit);
+      const methodOf = r => String(r && r.measurementMethod || '').trim().toUpperCase() || 'LEGACY_COMPATIBILITY';
+      const manuallyEditable = (r, type) => {
+        const method = methodOf(r);
+        if (method !== 'LEGACY_COMPATIBILITY' && method !== 'MANUAL_PERCENT') return false;
+        if (type === 'TASK' && !String(r.measurementMethod || '').trim() && String(project.Progress_Method || '') === 'Quantity-Based Accomplishment') return false;
+        return true;
+      };
+      const out = [];
+      modules.forEach(m => {
+        const id = String(m.id || '').trim();
+        const childActivities = activities.filter(a => String(a.parentId || '').trim() === id);
+        const directTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && !String(t.subWbsId || '').trim());
+        const hasChildren = childActivities.length > 0 || directTasks.length > 0;
+        const editable = canEditWbs && !hasChildren && manuallyEditable(m, 'MODULE') && project.Progress_Data_Quality !== 'UNAVAILABLE';
+        const reason = project.Progress_Data_Quality === 'UNAVAILABLE' ? 'Project progress calculation is unavailable.' : hasChildren ? 'Progress is derived from active child Activities or direct Tasks.' : (!canEditWbs ? 'Your role does not have WBS Structure edit access.' : (editable ? '' : 'The Module measurement method does not permit direct manual progress.'));
+        out.push({type:'MODULE',id,name:m.name||id,current:m.actualPct,planned:m.plannedPct,method:methodOf(m),editable,reason});
+      });
+      activities.forEach(a => {
+        const id=String(a.id||'').trim(), children=tasks.filter(t=>String(t.subWbsId||'').trim()===id), hasOrphan=children.some(t=>t.isOrphan);
+        const editable=canEditWbs && children.length===0 && manuallyEditable(a,'ACTIVITY') && project.Progress_Data_Quality!=='UNAVAILABLE';
+        const reason=project.Progress_Data_Quality==='UNAVAILABLE'?'Project progress calculation is unavailable.':children.length?(hasOrphan?'An active Task has an invalid hierarchy reference. Resolve the WBS integrity issue first.':'Progress is derived from active Tasks.') :(!canEditWbs?'Your role does not have WBS Structure edit access.':(editable?'':'The Activity measurement method does not permit direct manual progress.'));
+        out.push({type:'ACTIVITY',id,name:a.name||id,current:a.actualPct,planned:a.plannedPct,method:methodOf(a),editable,reason});
+      });
+      tasks.forEach(t => {
+        const id=String(t.id||'').trim(), editable=canEditTasks && !t.isOrphan && manuallyEditable(t,'TASK') && project.Progress_Data_Quality!=='UNAVAILABLE';
+        const reason=t.isOrphan?'Invalid parent hierarchy; reconcile the Task before updating progress.':project.Progress_Data_Quality==='UNAVAILABLE'?'Project progress calculation is unavailable.':(!canEditTasks?'Your role does not have WBS Schedule edit access.':(editable?'':'Progress is controlled by its measurement method or approved evidence.'));
+        out.push({type:'TASK',id,name:t.name||id,current:t.actualPct,planned:t.plannedPct,method:methodOf(t),editable,reason});
+      });
+      return out;
+    }
+    function renderProjectProgressTargets_() {
+      const list=document.getElementById('p8-progress-target-list'); if(!list)return;
+      list.innerHTML=getProjectProgressTargets_().map(item=>{
+        const label=item.type==='MODULE'?'Module':item.type==='ACTIVITY'?'Activity':'Task';
+        const status=item.editable?'<span class="font-semibold text-emerald-700">Editable</span>':'<span class="font-semibold text-slate-500">Read-only</span>';
+        const action=item.editable?`<button type="button" onclick="selectProjectProgressTarget_('${item.type}', ${safeJsArg_(item.id)})" class="shrink-0 rounded-md border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">Update</button>`:'';
+        return `<div class="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3"><div class="min-w-0"><div class="text-xs font-semibold text-slate-900">${escapeHtmlSafe_(label)} · ${escapeHtmlSafe_(item.name)}</div><div class="mt-0.5 text-[10px] text-slate-500">${escapeHtmlSafe_(item.id)} · ${escapeHtmlSafe_(item.method)} · Actual ${formatGanttNullablePercent_(item.current,1)}</div><div class="mt-1 text-[10px] ${item.editable?'text-emerald-700':'text-slate-500'}">${status}${item.reason?' — '+escapeHtmlSafe_(item.reason):''}</div></div>${action}</div>`;
+      }).join('')||'<div class="rounded-lg border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No active Modules, Activities or Tasks are available.</div>';
+    }
+    function selectProjectProgressTarget_(type,id) {
+      const t=getProjectProgressTargets_().find(x=>x.type===type&&String(x.id)===String(id)); if(!t||!t.editable)return;
+      document.getElementById('p8-progress-target-type').value=type; document.getElementById('p8-progress-target-id').value=id;
+      document.getElementById('p8-progress-record-title').textContent=type+' · '+t.name;
+      document.getElementById('p8-progress-record-method').textContent='Measurement method: '+t.method;
+      document.getElementById('p8-progress-current').textContent=formatGanttNullablePercent_(t.current,1);
+      document.getElementById('p8-progress-actual').value=Number(t.current)||0; document.getElementById('p8-progress-planned').value=Number(t.planned)||0;
+      document.getElementById('p8-progress-remarks').value=''; document.getElementById('p8-progress-editor').classList.remove('hidden');
+      document.getElementById('p8-progress-editor').scrollIntoView({behavior:'smooth',block:'nearest'}); document.getElementById('p8-progress-actual').focus();
+    }
+    function submitProjectProgressUpdate_(event) {
+      event.preventDefault();
+      const pid=String(APP_STATE.selectedProjectId||'').trim(), type=String(document.getElementById('p8-progress-target-type').value||''), id=String(document.getElementById('p8-progress-target-id').value||'').trim();
+      const button=document.getElementById('p8-progress-submit'); if(!pid||!id||!['MODULE','ACTIVITY','TASK'].includes(type)||button.disabled)return;
+      button.disabled=true; button.textContent='Saving...';
+      const payload={Actual_Progress:document.getElementById('p8-progress-actual').value,Remarks:document.getElementById('p8-progress-remarks').value.trim()};
+      const planned=document.getElementById('p8-progress-planned').value; if(planned!=='')payload.Planned_Progress=planned;
+      const finish=()=>{button.disabled=false;button.textContent='Save Progress';};
+      const failure=err=>{finish();alert('Progress update could not be confirmed. Inspect the record and Audit_Logs before retrying. '+String(err&&err.message||err||''));};
+      const success=res=>{
+        finish(); const record=type==='MODULE'?res&&res.module:res&&res.activity;
+        const recordId=record&&(type==='MODULE'?record.Main_WBS_ID:type==='ACTIVITY'?record.Sub_WBS_ID:record.Activity_ID);
+        const rollup=res&&(res.rollupSummary||res.rollSummary);
+        if(!res||res.success!==true||String(recordId||'')!==id||String(record.Project_ID||'')!==pid||!rollup){alert((res&&res.error)||'The server did not confirm the expected record, Project and roll-up. Refresh before retrying.');openProgressAndWeeklyReportsModule('logs');return;}
+        openProgressAndWeeklyReportsModule('logs');refreshAll();
+      };
+      const request=PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
+      if(type==='MODULE')request.apiUpdateChildlessModuleProgress(pid,id,payload);
+      else if(type==='ACTIVITY')request.apiUpdateLeafActivityProgress(pid,id,payload);
+      else request.apiQuickUpdateGanttActivity(id,payload);
+    }
+
     function renderDailyLogsSection() {
       const st = APP_STATE.phase8State;
       const bodyEl = document.getElementById('phase8-body');
@@ -5358,6 +5174,20 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
       bodyEl.innerHTML = `
         <div class="space-y-5">
+          <section class="rounded-lg border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+            <div><h3 class="font-bold text-slate-900">Update WBS Progress</h3><p class="mt-1 text-[11px] text-slate-600">Record current progress for eligible childless Modules, leaf Activities and Tasks. Parent progress is calculated from active child work. Daily Progress Logs below remain the formal evidence and approval record.</p></div>
+            <div id="p8-progress-target-list" class="space-y-2" aria-live="polite"></div>
+            <form id="p8-progress-editor" class="hidden rounded-lg border border-indigo-200 bg-white p-4 space-y-3" onsubmit="submitProjectProgressUpdate_(event)">
+              <input type="hidden" id="p8-progress-target-type"><input type="hidden" id="p8-progress-target-id">
+              <div><div id="p8-progress-record-title" class="font-semibold text-sm text-slate-900"></div><div id="p8-progress-record-method" class="mt-0.5 text-[11px] text-slate-500"></div><div class="mt-1 text-[11px] text-slate-600">Current actual progress: <strong id="p8-progress-current">—</strong></div></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block text-xs font-semibold text-slate-700">Actual Progress (%)<input id="p8-progress-actual" type="number" min="0" max="100" step="0.01" required class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal"></label>
+                <label class="block text-xs font-semibold text-slate-700">Planned Progress (%)<input id="p8-progress-planned" type="number" min="0" max="100" step="0.01" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal"></label>
+              </div>
+              <label class="block text-xs font-semibold text-slate-700">Remarks / Evidence Note<textarea id="p8-progress-remarks" rows="2" class="mt-1 w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="Record the progress basis, evidence or reason for correction."></textarea></label>
+              <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-3"><button type="button" onclick="document.getElementById('p8-progress-editor').classList.add('hidden')" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600">Cancel</button><button id="p8-progress-submit" type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Save Progress</button></div>
+            </form>
+          </section>
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
@@ -5456,6 +5286,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
         </div>
       `;
 
+      renderProjectProgressTargets_();
       renderDailyLogsTable();
       enableProjectFormModal_('p8-log-form', '+ Submit Daily Progress Log', 'Daily Progress Log');
     }
