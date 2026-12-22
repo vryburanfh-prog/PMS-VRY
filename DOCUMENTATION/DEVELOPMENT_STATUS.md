@@ -1,3 +1,18 @@
+# WebApp-wide save confirmation diagnostics — 2026-12-22
+
+**Status:** Implemented at source level; focused and associated CI workflows passed. Live Apps Script/browser acceptance remains pending.
+
+- Audited the shared record-confirmation path used by Module, Activity, Task, Project, Project Controls registries (including Approvals), Progress Logs, Weekly Reports, Procurement and Financial Monitoring.
+- Added one shared client-side diagnostic helper. A failed confirmation now identifies the response class: explicit server rejection (and its validation/permission detail), uncertain/possibly persisted write (including failed stage and generated record ID where returned), or a success response with a missing record, missing identity, mismatched identity, or wrong Project.
+- Project Controls registry uncertain-save handling now includes the generated record ID and server error detail when available. The user is still instructed to inspect the original registry and Audit_Logs before retrying an uncertain write.
+- Replaced generic confirmation fallbacks across the shared save flows. Existing server validation, mutation locks, audit journals, permission checks, response contracts, refresh behavior and workspace-change protections remain unchanged.
+- Added regression tests for rejected, uncertain, missing-response, missing-record, missing-ID and wrong-Project responses, plus source coverage of the shared save flows.
+- Exact test commit: `f2318e8304fa6d53b76e47932a8eedf2aa20bf06`. Project Controls Registry Mutation Recovery **11/11** (push run `51015242087`); WP-SI02 Source Integrity (run `51015241967`); Progress Log Lifecycle Governance (run `51015242047`); Weekly Report Contract (PR run `51015252597`); Weekly Report Mutation Recovery (PR run `51015252986`) all passed. The associated PR runs for Project Controls Registry Mutation Recovery (`51015252511`) and Progress Log Lifecycle Governance (`51015252525`) also passed.
+- This is a response-diagnostics and safe-recovery improvement; it does not prove which live runtime response caused the reported Approval save warning. The next live reproduction should capture the detailed diagnostic and inspect the returned Approval_ID / Approvals row before any retry.
+- No backend/API, database/schema, permission, workflow, data, merge or deployment changes. Browser acceptance and live Apps Script/Google Sheets verification remain deferred.
+
+---
+
 # Parent-filtered Module / Activity form selectors — 2026-12-22
 
 **Status:** Implemented at source level; focused regression suites passed. Browser/live operational acceptance remains pending.
