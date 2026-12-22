@@ -1107,3 +1107,12 @@ The shared registry field renderer now handles an explicit textarea type. Existi
 The Gantt toolbar now uses two balanced responsive cards for Weighted Progress and Baseline Comparison. Headings, short explanations, labels, full-width selectors and action buttons follow one consistent hierarchy. The cards stack on smaller screens and sit side by side at wider viewports.
 
 Existing IDs, weighting choices, callbacks, API calls and permission rules are retained. In particular, baseline comparison remains visible independently of the admin-only capture action. This is a presentation-only change with regression coverage; CI and browser/device acceptance are pending. No calculation, schema or live workbook behavior was changed.
+
+
+### Gantt weighting and baseline card refinement — exact-head verification — 2026-12-22
+
+- Source commit: `a43796c1ee177898264243441c0b34401a866907`.
+- Corrected regression test commit: `0699fd5dbb37bf12d1c249acae8e4506a86ecd4d`.
+- Exact test-head CI: **4/4 associated push workflows passed**, zero failures/skips — WBS Leaf 117/117; WP-SI01 Consolidated 320/320; WBS Consumer Parity 153/153; Progress Log Lifecycle 22/22.
+- The first test attempt's overly broad visibility assertion was narrowed to the Baseline Comparison card itself; corrected exact-head results are green.
+- Browser rendering, keyboard/focus, responsive-device acceptance, Apps Script runtime and live Google Sheets validation remain deferred. No merge, deployment or schema/data changes.
