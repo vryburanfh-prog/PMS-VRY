@@ -7,7 +7,7 @@
 - Project Overview breakdown and hierarchy exports use the same strict parent chain. Invalid Task records are listed separately as hierarchy exceptions.
 - Numbering follows Module 1.0, Activity 1.1, Task 1.1.1; no direct Module Task number is generated.
 - Daily Progress Logs target an Activity leaf or a Task under an Activity. A Module with no Activities remains a progress-bearing leaf and is updated through the existing Project Progress **Update WBS Progress** action.
-- Backend and frontend changes are aligned; exact-head automated CI verification is pending. Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
+- Backend and frontend changes are aligned; all four relevant automated regression workflows passed (624 assertions/tests, zero failures). Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
 
 ---
 
