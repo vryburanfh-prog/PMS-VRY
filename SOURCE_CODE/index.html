@@ -5149,6 +5149,7 @@ function getProjectProgressTargets_() {
       button.disabled=true; button.textContent='Saving...';
       const payload={Actual_Progress:document.getElementById('p8-progress-actual').value,Remarks:document.getElementById('p8-progress-remarks').value.trim()};
       const planned=document.getElementById('p8-progress-planned').value; if(planned!=='')payload.Planned_Progress=planned;
+      // Keep the request scoped to its initiating Project; never refresh a newly selected workspace.
       const isCurrentProject=()=>String(APP_STATE.selectedProjectId||'').trim()===pid;
       const finish=()=>{button.disabled=false;button.textContent='Save Progress';};
       const failure=err=>{
