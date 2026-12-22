@@ -207,7 +207,7 @@ test('Project Overview preserves snapshot provenance but hides absent or incompl
   assert.doesNotMatch(narrativeUi, /Unknown \(legacy\)|Not recorded \(legacy\)/);
   assert.match(html, /grid w-full grid-cols-1 gap-2 sm:grid-cols-2 xl:w-auto xl:grid-cols-3/);
   assert.match(html, /Current WBS Actual/);
-  assert.match(html, /Earned \\/ Assigned Weight/);
+  assert.ok(html.includes('Earned / Assigned Weight'));
 });
 
 test('Weekly Report reads and Project Overview apply the canonical dual-read adapter', () => {
