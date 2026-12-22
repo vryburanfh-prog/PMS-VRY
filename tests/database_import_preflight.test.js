@@ -330,7 +330,7 @@ test('UI discloses exact table coverage, sensitive replacement and uncertain rec
   assert.match(html, /Exact table coverage:/);
   assert.match(html, /all 30 application-owned tabs, including Users, credentials, sessions, Role_Permissions, project assignments, settings, audit history and all five ancillary application tabs including Escalation_Project_Links and PMO_Digest_Dispatches/i);
   assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
-  assert.match(html, /Partial-failure audit:/);
+  assert.match(html, /Audit_Logs partial-failure event:/);
 });
 
 
