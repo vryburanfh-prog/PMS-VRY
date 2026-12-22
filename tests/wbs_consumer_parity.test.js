@@ -426,8 +426,8 @@ test('technical roll-up projection uses the configured WBS weight basis instead 
     { Project_ID: 'P-TECH', Sub_WBS_ID: 'A2', Parent_Main_WBS_ID: 'M2', WBS_Weight: 0, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
   ];
   const tasks = [
-    { Project_ID: 'P-TECH', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: '', Activity_Weight: 75, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 50, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' },
-    { Project_ID: 'P-TECH', Activity_ID: 'T2', Main_WBS_ID: 'M2', Sub_WBS_ID: '', Activity_Weight: 100, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
+    { Project_ID: 'P-TECH', Activity_ID: 'T1', Main_WBS_ID: 'M1', Sub_WBS_ID: 'A1', Activity_Weight: 75, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 50, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' },
+    { Project_ID: 'P-TECH', Activity_ID: 'T2', Main_WBS_ID: 'M2', Sub_WBS_ID: 'A2', Activity_Weight: 100, Progress_Measurement_Method: 'QUANTITY', Target_Quantity: 100, Actual_Quantity: 0, Unit_Of_Measure: 'm', Is_Archived: 'FALSE' }
   ];
   const result = buildProjection(project, modules, activities, tasks);
   assert.equal(result.mainWeightById.M1, 70);
@@ -465,7 +465,7 @@ test('zero-weight Modules retain their local progress while contributing zero to
     const projection = {
       mainWeightById: { 'M-ZERO': 0, 'M-WEIGHTED': 100 },
       subWeightById: { 'A-ZERO': 0 }, subProgressById: { 'A-ZERO': 75 },
-      activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, directTasksByMainId: {},
+      activityWeightById: {}, activityProgressById: {}, tasksBySubId: {},
       rollupWeightBasis: basis, method: 'Approved Activity Weights', orphanTasks: []
     };
     const result = summarize(project, modules, activities, [], projection);
