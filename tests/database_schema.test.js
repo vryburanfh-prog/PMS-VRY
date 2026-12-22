@@ -162,8 +162,8 @@ test('PMO Tools template endpoint remains gated until schema contracts are ready
 
 test('database transfer UI explains the exact template contract gaps and keeps restore details expandable', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
-  assert.match(html, /Procurement: Quantity, Unit_Cost, Total_Cost and Delivery_Status/);
-  assert.match(html, /Financial Monitoring: Financial_Status/);
+  assert.match(html, /WP-SI08 has aligned Procurement and Financial Monitoring/);
+  assert.match(html, /Blank templates remain paused pending the complete 30-tab field\/API contract audit/);
   assert.match(html, /No columns are added or changed by this restriction/);
   assert.match(html, /Technical scope and recovery safeguards/);
   assert.match(html, /Restore is sequential, not atomic/);
