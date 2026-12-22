@@ -5103,6 +5103,7 @@ function getProjectProgressTargets_() {
         const id = String(m.id || '').trim();
         const childActivities = activities.filter(a => String(a.parentId || '').trim() === id);
         const directTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && !String(t.subWbsId || '').trim());
+        // Invalid Activity links must not make a Module appear childless and editable.
         const orphanTasks = tasks.filter(t => String(t.mainWbsId || '').trim() === id && t.isOrphan);
         const hasChildren = childActivities.length > 0 || directTasks.length > 0 || orphanTasks.length > 0;
         const editable = canEditWbs && !hasChildren && manuallyEditable(m, 'MODULE') && project.Progress_Data_Quality !== 'UNAVAILABLE';
