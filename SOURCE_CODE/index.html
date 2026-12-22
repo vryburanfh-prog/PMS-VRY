@@ -1077,6 +1077,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       selectedBaselineId: 'CURRENT',
       collapsedMainIds: {},
       collapsedSubIds: {},
+      wbsHierarchyDisplayLevel: '3',
       statusChart: null,
       progressChart: null
     };
@@ -2282,7 +2283,18 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
           <!-- Module / Activity / Task Hierarchy Table -->
           <div>
-            <h3 class="font-bold text-slate-800 mb-2">Module / Activity / Task Hierarchy</h3>
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-800">Module / Activity / Task Hierarchy</h3>
+              <label for="wbs-hierarchy-display-level" class="flex items-center gap-2 text-slate-600">
+                <span class="font-semibold">Show hierarchy:</span>
+                <select id="wbs-hierarchy-display-level" aria-label="WBS hierarchy display level" onchange="setWbsHierarchyDisplayLevel(this.value)" class="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="1">Level 1 — Modules</option>
+                  <option value="2">Level 2 — Modules + Activities</option>
+                  <option value="3">Level 3 — All Tasks</option>
+                  <option value="custom">Custom — Individual rows</option>
+                </select>
+              </label>
+            </div>
             <div class="overflow-x-auto border rounded-lg border-slate-200">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -2349,6 +2361,7 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
           if (subPanel) subPanel.classList.remove('hidden');
           if (activitySubSelect) activitySubSelect.classList.remove('hidden');
           populateWbsDropdowns();
+          applyWbsHierarchyDisplayLevel_(APP_STATE.wbsHierarchyDisplayLevel || '3');
           renderWbsTree();
           renderDependenciesTable();
         })
@@ -2371,13 +2384,45 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
       actSubSel.innerHTML = '<option value="">-- Module only / optional Activity --</option>';
     }
 
+    function applyWbsHierarchyDisplayLevel_(level) {
+      const mode = String(level || '3');
+      APP_STATE.wbsHierarchyDisplayLevel = ['1', '2', '3', 'custom'].includes(mode) ? mode : '3';
+      const selector = document.getElementById('wbs-hierarchy-display-level');
+      if (selector && selector.value !== APP_STATE.wbsHierarchyDisplayLevel) {
+        selector.value = APP_STATE.wbsHierarchyDisplayLevel;
+      }
+      if (APP_STATE.wbsHierarchyDisplayLevel === 'custom') return;
+
+      const collapseModules = APP_STATE.wbsHierarchyDisplayLevel === '1';
+      const collapseActivities = APP_STATE.wbsHierarchyDisplayLevel !== '3';
+      (APP_STATE.wbsData.mainWbs || []).forEach(module => {
+        APP_STATE.collapsedMainIds[module.Main_WBS_ID] = collapseModules;
+      });
+      (APP_STATE.wbsData.subWbs || []).forEach(activity => {
+        APP_STATE.collapsedSubIds[activity.Sub_WBS_ID] = collapseActivities;
+      });
+    }
+
+    function setWbsHierarchyDisplayLevel(level) {
+      applyWbsHierarchyDisplayLevel_(level);
+      renderWbsTree();
+    }
+
+    function syncWbsHierarchyDisplayLevelToCustom_() {
+      APP_STATE.wbsHierarchyDisplayLevel = 'custom';
+      const selector = document.getElementById('wbs-hierarchy-display-level');
+      if (selector) selector.value = 'custom';
+    }
+
     function toggleMainWbsCollapse(mainId) {
       APP_STATE.collapsedMainIds[mainId] = !APP_STATE.collapsedMainIds[mainId];
+      syncWbsHierarchyDisplayLevelToCustom_();
       renderWbsTree();
     }
 
     function toggleSubWbsCollapse(subId) {
       APP_STATE.collapsedSubIds[subId] = !APP_STATE.collapsedSubIds[subId];
+      syncWbsHierarchyDisplayLevelToCustom_();
       renderWbsTree();
     }
 
