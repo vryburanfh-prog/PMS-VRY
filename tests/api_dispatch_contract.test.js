@@ -92,9 +92,9 @@ test('Database Transfer UI discloses the schema-v7 baseline and keeps template c
   const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
   assert.ok(schemaVersion);
   assert.equal(schemaVersion[1], '7');
-  assert.match(html, /30 schema-v7 application-owned tabs \/ 462 ordered headers/);
+  assert.match(html, /Restore covers all 30 schema-v7 application-owned tabs and 462 ordered headers/);
   assert.doesNotMatch(html, /29 schema-v2 application-owned tabs \/ 440 ordered fields/);
   assert.match(html, /id="database-template-unavailable"/);
   assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
-  assert.match(html, /template generation remains disabled until the Procurement and Financial Monitoring field-contract differences/);
+  assert.match(html, /Blank templates are paused because the current schema-v7 headers do not yet satisfy the full Procurement and Financial Monitoring write contracts/);
 });
