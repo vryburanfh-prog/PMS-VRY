@@ -3592,15 +3592,15 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
 
         return `
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
-            <div class="sticky left-0 z-10 w-[76px] flex-shrink-0 px-2 py-1.5 border-r border-slate-200 bg-white font-mono text-indigo-700" style="left:0;box-shadow:1px 0 0 rgba(226,232,240,1);" title="WBS reference">${escapeHtmlSafe_(r.wbsNumber || '—')}</div>
-            <div class="gantt-name-column sticky z-10 flex-shrink-0 px-3 py-1.5 border-r border-slate-200 bg-white truncate ${indent}" style="position:sticky;left:76px;flex:0 0 ${nameColumnWidth}px;width:${nameColumnWidth}px;min-width:${nameColumnWidth}px;" title="${escapeHtmlSafe_(r.label)} (ID: ${escapeHtmlSafe_(r.id)})">
+            <div class="sticky left-0 z-10 w-[76px] flex-shrink-0 px-2 py-1.5 border-r border-slate-200 ${rowBg} font-mono text-indigo-700" style="left:0;box-shadow:1px 0 0 rgba(226,232,240,1);" title="WBS reference">${escapeHtmlSafe_(r.wbsNumber || '—')}</div>
+            <div class="gantt-name-column sticky z-10 flex-shrink-0 px-3 py-1.5 border-r border-slate-200 ${rowBg} truncate ${indent}" style="position:sticky;left:76px;flex:0 0 ${nameColumnWidth}px;width:${nameColumnWidth}px;min-width:${nameColumnWidth}px;" title="${escapeHtmlSafe_(r.label)} (ID: ${escapeHtmlSafe_(r.id)})">
               ${escapeHtmlSafe_(r.label)}
               ${r.isOrphan ? `<span class="ml-1 text-[10px] font-semibold text-amber-800">[ORPHAN — EXCLUDED]</span>` : ''}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
               ${r.isOrphan ? `<span class="ml-1 text-[10px] text-amber-800">(${escapeHtmlSafe_(r.orphanReason)})</span>` : ''}
             </div>
-            <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 bg-white text-right font-semibold text-slate-700" style="position:sticky;left:${76 + nameColumnWidth}px;">${r.assignedWeight.toFixed(2)}%</div>
-            <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 bg-white text-right font-semibold text-emerald-700" style="position:sticky;left:${140 + nameColumnWidth}px;">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
+            <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 ${rowBg} text-right font-semibold text-slate-700" style="position:sticky;left:${76 + nameColumnWidth}px;">${r.assignedWeight.toFixed(2)}%</div>
+            <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 ${rowBg} text-right font-semibold text-emerald-700" style="position:sticky;left:${140 + nameColumnWidth}px;">${formatGanttNullablePercent_(r.earnedWeight, 2)}</div>
             <div class="sticky z-10 w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 bg-white text-right font-semibold text-slate-700" style="position:sticky;left:${204 + nameColumnWidth}px;box-shadow:4px 0 6px -4px rgba(15,23,42,.35);">${formatGanttNullablePercent_(r.equivalentProgress, 1)}</div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${r.bStart} → ${r.bEnd}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
