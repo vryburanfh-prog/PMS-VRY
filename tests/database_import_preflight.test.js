@@ -154,10 +154,21 @@ test('exact schema-v2 source maps additively to schema-v8 destination without in
 test('exact schema-v7 Procurement and Financial rows map additively to schema-v8 without inventing accounting semantics', () => {
   const source = workbook('SOURCE-V7-PHASE10-123456789012345678901234', { populated: false });
   const target = workbook('TARGET-V8-PHASE10-123456789012345678901234');
+  const projects = source.sheets.find(x => x.state.name === 'Projects');
+  const projectRow = Array(projects.state.headers.length).fill('');
+  projectRow[projects.state.headers.indexOf('Project_ID')] = 'PRJ-1';
+  projectRow[projects.state.headers.indexOf('Project_Name')] = 'Test Project';
+  projects.state.rows = [projectRow];
+  const modules = source.sheets.find(x => x.state.name === 'Module');
+  const moduleRow = Array(modules.state.headers.length).fill('');
+  moduleRow[modules.state.headers.indexOf('Main_WBS_ID')] = 'MOD-1';
+  moduleRow[modules.state.headers.indexOf('Project_ID')] = 'PRJ-1';
+  moduleRow[modules.state.headers.indexOf('Module_Name')] = 'Test Module';
+  modules.state.rows = [moduleRow];
   const procurement = source.sheets.find(x => x.state.name === 'Procurement_Logistics');
   procurement.state.headers = ['Procurement_ID','Project_ID','Related_Main_WBS_ID','Related_Sub_WBS_ID','Item_Description','Item_Category','Supplier_Or_Vendor','Purchase_Order_Number','Required_Quantity','Ordered_Quantity','Delivered_Quantity','Outstanding_Quantity','Manufacturing_Status','Expected_Delivery_Date','Actual_Delivery_Date','Logistics_Status','Remarks'];
   const p = Array(procurement.state.headers.length).fill('');
-  const pv = { Procurement_ID:'PRC-V7', Project_ID:'PRJ-1', Related_Main_WBS_ID:'MOD-1', Item_Description:'Cable', Required_Quantity:100, Ordered_Quantity:80, Delivered_Quantity:20, Outstanding_Quantity:60, Expected_Delivery_Date:'2027-01-10', Logistics_Status:'On Schedule' };
+  const pv = { Procurement_ID:'PRC-V7', Project_ID:'PRJ-1', Related_Main_WBS_ID:'MOD-1', Purchase_Order_Number:'PO-7', Item_Description:'Cable', Required_Quantity:100, Ordered_Quantity:80, Delivered_Quantity:20, Outstanding_Quantity:60, Expected_Delivery_Date:'2027-01-10', Logistics_Status:'On Schedule' };
   Object.keys(pv).forEach(k => { p[procurement.state.headers.indexOf(k)] = pv[k]; });
   procurement.state.rows = [p];
   const financial = source.sheets.find(x => x.state.name === 'Financial_Monitoring');
@@ -176,7 +187,7 @@ test('exact schema-v7 Procurement and Financial rows map additively to schema-v8
   const pHeaders = schema.tabs.find(x => x.name === 'Procurement_Logistics').headers;
   const pRow = pPlan.rows[0];
   assert.equal(pRow[pHeaders.indexOf('Main_WBS_ID')], 'MOD-1');
-  assert.equal(pRow[pHeaders.indexOf('PO_Or_Reference')], '');
+  assert.equal(pRow[pHeaders.indexOf('PO_Or_Reference')], 'PO-7');
   assert.equal(pRow[pHeaders.indexOf('Unit_Of_Measure')], '');
   assert.equal(pRow[pHeaders.indexOf('Delivery_Status')], '');
   const fPlan = result.plan.find(x => x.tab === 'Financial_Monitoring');
