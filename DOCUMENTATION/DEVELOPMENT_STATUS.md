@@ -5264,3 +5264,13 @@ Source commit: 36ed7196e2f70a7154bc7e71439e4f96819b3efb; regression test commit:
 - Daily Progress Logs remain a separate evidence-and-approval workflow. Submitting a log does not immediately change execution progress; authorized approval applies the accepted cumulative snapshot through the existing idempotent/stale-date guarded process. The Project Progress editor is the direct cumulative progress update/correction workflow.
 - Gantt Chart no longer offers progress update controls or leaf Activity progress editing. Task-bar quick edit is limited to schedule dates and critical-path flag; Gantt remains a monitoring/visualization surface for progress.
 - No schema/header changes, new branch, merge, deployment, paid service or live data operation.
+
+## Gantt weighting and baseline control layout refinement — 2026-12-22
+
+**Status: SOURCE-LEVEL UI REFINEMENT COMMITTED; CI VERIFICATION PENDING.**
+
+The Gantt toolbar's Weighted Progress and Baseline Comparison controls are now presented as two balanced, responsive cards. Each card has a clear heading, concise purpose statement, field label above a full-width selector, and a consistent full-width action button. The cards stack on smaller screens and align in two columns at wider viewports.
+
+All existing control IDs, weighting options, baseline selection callback, recalculation/capture handlers and permission behavior are preserved. The weighting card remains admin-gated; baseline comparison remains available under its existing visibility rules, while only the baseline capture button is admin-gated. No calculation, API, permission, data, or schema behavior was changed.
+
+Source commit: `a43796c1ee177898264243441c0b34401a866907`; regression test commit: `25518ffef611a54f873678daeeaa2dccaffb7b77`. CI runs for these exact commits have not yet appeared in the queried GitHub workflow results. Browser rendering, responsive/keyboard acceptance, Apps Script runtime and live Google Sheets validation remain pending. No merge, deployment, branch change or live data operation.
