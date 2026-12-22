@@ -194,14 +194,19 @@ test('Weekly Reports module export applies the canonical-first dual-read adapter
   assert.match(exportBody, /if \(key === 'Weekly Reports'\) rows = rows\.map\(normalizeWeeklyReportRecord_\)/);
 });
 
-test('Project Overview keeps snapshot provenance and snapshot time distinct from submission time', () => {
+test('Project Overview preserves snapshot provenance but hides absent or incomplete legacy snapshot metadata', () => {
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
-  assert.match(overview, /Report_Snapshot_Source: r \? String\(r\.Snapshot_Source \|\| ''\) : ''/);
-  assert.match(overview, /Report_Snapshot_As_Of: r \? String\(r\.Snapshot_As_Of \|\| ''\) : ''/);
+  assert.match(overview, /Report_Snapshot_Source: r/);
+  assert.match(overview, /Report_Snapshot_As_Of: r/);
   assert.match(overview, /Report_Snapshot_Submission_Date:/);
-  assert.match(html, /Report_Snapshot_Source/);
-  assert.match(html, /Report_Snapshot_As_Of/);
-  assert.match(html, /Snapshot as of:/);
+  assert.match(html, /r\\.Submitted && \\(r\\.Reported_Snapshot_Actual_Progress != null/);
+  assert.match(html, /Report_Snapshot_Source \\?/);
+  assert.match(html, /Report_Snapshot_As_Of \\?/);
+  assert.match(html, /Report_Snapshot_Submission_Date \\?/);
+  assert.doesNotMatch(html, /Unknown \\(legacy\\)|Not recorded \\(legacy\\)/);
+  assert.match(html, /grid w-full grid-cols-1 gap-2 sm:grid-cols-2 xl:w-auto xl:grid-cols-3/);
+  assert.match(html, /Current WBS Actual/);
+  assert.match(html, /Earned \\/ Assigned Weight/);
 });
 
 test('Weekly Report reads and Project Overview apply the canonical dual-read adapter', () => {
