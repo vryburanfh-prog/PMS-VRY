@@ -6025,6 +6025,11 @@ function normalizePhase10Record_(kind, physicalRecord, suppliedContract) {
 
 /** Locate a Phase 10 row using either supported identity header; reject ambiguity. */
 
+/**
+ * Committed aggregation accepts only canonical Committed_Amount.
+ * Legacy Committed_Cost is intentionally not aliased: its historical treatment
+ * of actual spend is unverified and cannot safely inherit the approved v8 meaning.
+ */
 function summarizePhase10CommittedAmounts_(records, physicalHeaders) {
   const headers = Array.isArray(physicalHeaders) ? physicalHeaders : [];
   const rows = Array.isArray(records) ? records : [];
