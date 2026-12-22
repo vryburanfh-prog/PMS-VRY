@@ -405,6 +405,14 @@ test('Financial committed aggregation uses canonical or approved legacy Financia
   assert.equal(conflict.total, null);
   assert.equal(conflict.reason, 'ALIAS_CONFLICT');
 
+  const blank = summarize([{ Committed_Amount: '' }], ['Committed_Amount']);
+  assert.equal(blank.available, false);
+  assert.equal(blank.reason, 'MISSING_VALUE');
+
+  const negative = summarize([{ Committed_Amount: -1 }], ['Committed_Amount']);
+  assert.equal(negative.available, false);
+  assert.equal(negative.reason, 'NEGATIVE_VALUE');
+
   const invalid = summarize([{ Committed_Amount: 'not-a-number' }], ['Committed_Amount']);
   assert.equal(invalid.available, false);
   assert.equal(invalid.reason, 'NON_NUMERIC_VALUE');
