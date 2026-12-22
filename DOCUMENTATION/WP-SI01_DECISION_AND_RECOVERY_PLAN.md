@@ -347,7 +347,7 @@ SI-D10 and SI-D11 are now **Source-level implementation complete** under the app
 
 - One shared read-only progress projection supplies effective Task progress and assigned project weights to Project Overview and Gantt.
 - The projection reuses the roll-up engine's effective progress/weight helpers, including quantity/duration basis and minimum-one fallback. No derived progress or weight is persisted.
-- Project Overview and Gantt use the canonical Task parent-chain validator. Valid direct Module→Task references remain supported; invalid parent-chain Tasks are visible only as diagnostics and excluded from valid weighting.
+- Project Overview and Gantt use the strict Task parent-chain validator. Every Task requires an active Activity under its Module; blank or invalid parent chains are visible only as diagnostics and excluded from valid weighting.
 - Immutable baseline JSON remains raw source data; no projection fields or integrity diagnostics are stored in baseline snapshots.
 
 Passing CI at source/test HEAD `046d98cc73e4ef2af821834fb6b838e360d4543f`: WBS Leaf #184 (95/95), WBS Consumer Parity #2 (102/102), Project Progress Integrity #27 (11/11), Database Schema #105 (48/48), Composite Permission #22 (15/15).
