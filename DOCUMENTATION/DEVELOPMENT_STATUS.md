@@ -5228,3 +5228,13 @@ Following user approval, converted substantive narrative fields to multiline tex
 Textarea row heights are content-appropriate (3–4 rows), remain vertically resizable, and retain existing field IDs, required attributes, value-based population/submission, API payload keys and database columns. The shared registry renderer now supports an explicit textarea field type. No rich-text editor, schema/API/business-rule change or new feature was introduced.
 
 Source commit: 36ed7196e2f70a7154bc7e71439e4f96819b3efb; regression test commit: b9550ff44df7111de9bbad1fa41a5ff95263e896. Exact-head CI: **8/8 associated push/PR workflows succeeded**, zero failures — WBS Leaf Regression **108/108** (including the new multiline-form contract test); WBS Consumer Parity; WP-SI01 Consolidated Source Regression; Progress Log Lifecycle Governance (push and PR); Weekly Report Contract; Weekly Report Mutation Recovery; and Project Controls Registry Mutation Recovery. Browser visual acceptance, keyboard/mobile acceptance, Apps Script runtime and live Google Sheets validation remain pending. Browser visual acceptance, keyboard/mobile acceptance, Apps Script runtime and live Google Sheets validation remain pending.
+
+# Project Progress centralized WBS progress updates — 2026-12-22
+
+**Status:** Source implementation committed on the existing development branch; exact-head CI pending. Browser, Apps Script runtime, keyboard/mobile and live Google Sheets acceptance remain deferred.
+
+- Project Progress owns the direct WBS progress editor for eligible childless Modules, leaf Activities and Tasks. It uses existing permission-checked APIs, the shared mutation lock, measurement-method restrictions, audit logging and Project roll-up behavior.
+- Parent Modules with active Activities/direct Tasks and Activities with active Tasks remain read-only and child-derived. Orphan Tasks and unsupported/approval-controlled measurement methods remain read-only.
+- Daily Progress Logs remain a separate evidence-and-approval workflow. Submitting a log does not immediately change execution progress; authorized approval applies the accepted cumulative snapshot through the existing idempotent/stale-date guarded process. The Project Progress editor is the direct cumulative progress update/correction workflow.
+- Gantt Chart no longer offers progress update controls or leaf Activity progress editing. Task-bar quick edit is limited to schedule dates and critical-path flag; Gantt remains a monitoring/visualization surface for progress.
+- No schema/header changes, new branch, merge, deployment, paid service or live data operation.
