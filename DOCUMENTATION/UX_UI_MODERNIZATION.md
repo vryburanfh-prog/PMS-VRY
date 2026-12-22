@@ -1289,3 +1289,6 @@ Source and automated regression verification passed: WP-SI01 337/337, WP-SI02 19
 - Financial sections: Cost Item Details; Budget & Cost Position; Payment & Transaction Details; Remarks & Supporting Information.
 - Converted only long-form Item / Line Item Description and Remarks fields to compact, two-row, vertically resizable textareas. Numeric values, dates, selectors, statuses and reference fields remain single-line controls. Textareas span the form width for comfortable entry.
 - Presentation-only change. No backend, calculations, permissions, schema, database headers, records, imports, or live Google Sheets behavior changed. No merge or deployment.
+
+
+**Focused verification:** Test commit `be2ea8940340e56632055f2b84a8abd81c2d2ebf` passed WP-SI01 Consolidated **338/338** (run `51116779176`), Database Schema **52/52** (run `51116778997`), and Progress Log Lifecycle **22/22** (run `51116779141`); all zero failures/skips. Associated PR workflows also passed: Progress Log Lifecycle (`51116787676`), Project Controls Registry Mutation Recovery (`51116787784`), Weekly Report Mutation Recovery (`51116787590`) and Weekly Report Contract (`51116787596`). The verification is source/test-level only; browser visual/keyboard/mobile acceptance and live Apps Script/Google Sheets checks remain deferred.
