@@ -1394,6 +1394,42 @@ test('Project Progress is the sole WBS progress editor for eligible childless Mo
   assert.match(submit, /apiQuickUpdateGanttActivity/);
 });
 
+test('Project Progress WBS updates verify target identity and preserve a switched Project view', () => {
+  const state = { selectedProjectId: 'P1' };
+  const elements = {
+    'p8-progress-target-type': { value: 'MODULE' },
+    'p8-progress-target-id': { value: 'MOD-1' },
+    'p8-progress-actual': { value: '42' },
+    'p8-progress-planned': { value: '45' },
+    'p8-progress-remarks': { value: 'Field evidence checked' },
+    'p8-progress-submit': { disabled: false, textContent: '' }
+  };
+  let successHandler = null, moduleArgs = null, opened = 0, refreshed = 0;
+  const alerts = [];
+  const rpc = {
+    withSuccessHandler(fn) { successHandler = fn; return this; },
+    withFailureHandler() { return this; },
+    apiUpdateChildlessModuleProgress(...args) { moduleArgs = args; }
+  };
+  const handler = loadFunction(html, 'submitProjectProgressUpdate_', {
+    APP_STATE: state,
+    document: { getElementById: id => elements[id] },
+    PMS_SERVER_RUN: rpc,
+    alert: message => alerts.push(String(message)),
+    openProgressAndWeeklyReportsModule: () => { opened++; },
+    refreshAll: () => { refreshed++; }
+  });
+  handler({ preventDefault() {} });
+  assert.equal(moduleArgs[0], 'P1');
+  assert.equal(moduleArgs[1], 'MOD-1');
+  assert.equal(moduleArgs[2].Actual_Progress, '42');
+  state.selectedProjectId = 'P2';
+  successHandler({ success: true, module: { Main_WBS_ID: 'MOD-1', Project_ID: 'P1' }, rollupSummary: {} });
+  assert.equal(opened, 0);
+  assert.equal(refreshed, 0);
+  assert.match(alerts[0], /confirmed in Project P1/i);
+});
+
 test('Activity-only Progress Logs remain leaf-only at submission and application time', () => {
   const save = extractFunction(code, 'apiSaveProgressLogLocked_');
   const apply = extractFunction(code, 'applyApprovedProgressLogToExecutionTarget_');
