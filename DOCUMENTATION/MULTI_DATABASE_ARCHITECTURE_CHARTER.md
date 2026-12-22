@@ -1,0 +1,152 @@
+# PMS-VRY Multi-Database Architecture Modernization
+
+**Status:** Branch prepared; planning and architecture assessment only  
+**Date opened:** 2026-12-22  
+**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
+**Dedicated branch:** `pms-multidb/project-isolated-databases`  
+**Base branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Base commit:** `a855ea918005c17b302e34f95e41572182eda83b`  
+**Portfolio model:** One portfolio, multiple independently stored project databases  
+**Implementation status:** Not started; no application source or live Google Sheets changes authorized by this charter.
+
+## 1. Purpose
+
+Evaluate and, only after explicit approval, implement a controlled architecture in which PMS-VRY continues to operate as one portfolio application while each project has its own Google Sheets database.
+
+The intent is project-level data separation without creating separate PMS-VRY applications or multiple portfolio systems. The central database remains the portfolio directory and identity/control plane. Each project database stores that project's operational records.
+
+This workstream is intentionally isolated from the active structural-integrity and UX/UI modernization work.
+
+## 2. Confirmed direction
+
+The following high-level direction is recorded from the user's decision:
+
+1. PMS-VRY will continue to represent **one portfolio**.
+2. The portfolio may contain multiple projects.
+3. Each project is intended to have its own Google Sheets database.
+4. Creating a project is intended to trigger creation and initialization of its project database.
+5. The same PMS-VRY Web App should route authorized operations to the correct project database.
+6. Portfolio-wide views and reports should consolidate information across project databases.
+7. Existing project data must be preserved during any future migration.
+8. This branch is separate; no merge, deployment, production mutation, or live migration is authorized.
+
+The detailed allocation of every table, field, setting, and permission record remains subject to source audit and an approved architecture decision. The conceptual split below is a starting hypothesis, not a final schema decision.
+
+## 3. Preliminary target model
+
+### 3.1 Central portfolio database
+
+Expected responsibilities to assess:
+
+- Portfolio identity and configuration.
+- Project Register / canonical project metadata.
+- Project-to-database registry, including Spreadsheet ID and lifecycle state.
+- User identities and authentication records.
+- Roles, permissions, and project assignments.
+- Portfolio-level configuration and system controls.
+- Database provisioning and migration status.
+- Portfolio reporting indexes or safely derived summaries, where justified.
+
+### 3.2 Individual project databases
+
+Expected responsibilities to assess:
+
+- Project-specific Module, Activity, and Task records.
+- Project schedule, dependencies, and baselines.
+- Project progress and progress evidence.
+- Project risks, issues, milestones, deliverables, permits, and approvals.
+- Project team workload and assignments where the source-of-truth audit supports project ownership.
+- Procurement, logistics, financial monitoring, and other project-owned records.
+- Project-specific audit/history records where required for traceability.
+
+Do not move a table solely because it appears in one of these lists. Confirm actual ownership, consumers, cross-project references, and current source behavior first.
+
+### 3.3 Application
+
+The same Web App should resolve the active Project, authorize the user against the central identity/assignment model, obtain the correct project database context, and execute project operations against that context. Portfolio reporting must use controlled aggregation and must not silently mix records across projects.
+
+## 4. Work-package roadmap
+
+| ID | Work package | Required outcome | Gate |
+|---|---|---|---|
+| WP-MDB01 | Current-State Database Dependency Audit | Complete inventory of spreadsheet access, tables, readers/writers, project scoping, IDs, imports/exports, triggers, reports, and tests. | Evidence review |
+| WP-MDB02 | Target Architecture & Data Ownership Design | Approved central-versus-project table allocation, registry contract, access model, lifecycle, error/recovery model, and reporting strategy. | User approval |
+| WP-MDB03 | Database Context / Access Layer Design | Design a single safe project-database resolution boundary and migration path away from implicit active-spreadsheet assumptions. | Design approval |
+| WP-MDB04 | Provisioning & Initialization Design | Idempotent project spreadsheet creation, schema initialization, validation, registry activation, and failure recovery. | Design approval |
+| WP-MDB05 | Existing Data Migration Design | Reversible project-by-project extraction, mapping, transfer, identity preservation, reconciliation, and rollback plan. | Explicit migration approval |
+| WP-MDB06 | Portfolio Aggregation & Security Design | Cross-database reporting, authorization boundaries, query strategy, quota/performance handling, and information isolation. | Design approval |
+| WP-MDB07 | Controlled Implementation & Regression | Incremental source implementation and automated regression, only after the relevant designs are approved. | Per-package approval |
+| WP-MDB08 | Runtime, Migration & Final Acceptance | Test-copy Apps Script/Sheets verification, user acceptance, migration rehearsal, and final operational authorization. | Explicit final approval |
+
+Work-package sequencing may be adjusted only when the dependency evidence supports it. No production migration should occur as part of ordinary source implementation.
+
+## 5. Required architecture controls
+
+- **Central registry is authoritative** for the mapping between Project_ID and project Spreadsheet_ID.
+- **No client-supplied Spreadsheet_ID trust.** The server resolves the database from an authorized Project_ID and central registry.
+- **Project isolation is enforced server-side** on every read, write, export, import, background job, and report path.
+- **Provisioning is idempotent.** Retries must not create duplicate project databases or duplicate registry entries.
+- **Lifecycle is explicit.** Provisioning, active, suspended, migration, archived, and failed states must be defined before implementation.
+- **No partially initialized project is marked active.**
+- **Cross-project reporting is deliberate and bounded.** It must handle unavailable databases, partial results, quota limits, and stale summaries transparently.
+- **Audit lineage is preserved.** Project and record identifiers, timestamps, actors, and historical evidence must remain traceable.
+- **Schema versions are explicit.** Initialization and future upgrades must be versioned, validated, and recoverable.
+- **Concurrency and duplicate project creation are controlled.**
+- **Drive ownership and access are designed.** The creator/execution identity, file location, sharing model, and access revocation behavior must be established.
+- **No claim of transactional guarantees** beyond what Apps Script and Google Sheets actually provide.
+- **Zero-cost constraint.** Use existing GitHub/free tooling and Google Apps Script/Sheets capabilities; do not introduce paid services, subscriptions, hosting, or billing changes.
+
+## 6. Mandatory audit questions
+
+WP-MDB01 must answer at minimum:
+
+1. Where does the code use `getActiveSpreadsheet()`, `openById()`, active sheet/range access, or spreadsheet IDs?
+2. Which operations implicitly assume that all project records share one spreadsheet?
+3. Which tables are global, project-owned, shared-reference, derived, historical, or uncertain?
+4. How are Project_ID, record IDs, foreign references, uniqueness, and audit events scoped?
+5. Which import/export, backup/restore, reset, migration, scheduled, trigger, email, and background processes access the database?
+6. How do authentication, roles, Project_Assignments, and user administration interact with project data?
+7. How are portfolio KPIs, dashboards, project lists, reports, and exports currently aggregated?
+8. What are the practical Apps Script execution, Sheets read/write, Drive, and spreadsheet-size constraints for the intended usage?
+9. How should project creation recover from failures between spreadsheet creation, initialization, validation, and registry activation?
+10. How will existing records be reconciled and rollback be proven before any cutover?
+
+## 7. Non-goals and restrictions
+
+Until separately approved, this branch must not:
+
+- Modify application source code or current production behavior.
+- Change the existing Google Sheets database or its headers/data.
+- Create, copy, move, rename, or delete live project databases.
+- Run production migrations or alter user permissions.
+- Change the current portfolio model into multiple portfolios.
+- Add new business modules or unrelated product features.
+- Introduce paid services, dependencies, infrastructure, or billing.
+- Merge this branch into the active modernization branch or `main`.
+- Deploy or publish a new Web App version.
+
+The first work is audit and design, not implementation.
+
+## 8. Branch and integration policy
+
+- Keep all multi-database work on `pms-multidb/project-isolated-databases`.
+- Keep the active structural-integrity / UX/UI work on its existing branch.
+- Do not cherry-pick multi-database changes into the active branch during the audit/design stage.
+- Do not merge or deploy without explicit user approval.
+- Re-read this charter and the latest branch history before each continuation.
+- Record every substantive session in a dedicated handoff/continuation record once implementation work begins.
+
+## 9. Initial status
+
+| Item | Status |
+|---|---|
+| Dedicated branch created | Complete |
+| Branch base identified | Complete |
+| One-portfolio / per-project-database direction recorded | Complete |
+| Current-state database dependency audit | Not started |
+| Target data ownership and registry design | Not started |
+| Source implementation | Not started |
+| Live Sheets migration | Not authorized |
+| Deployment / merge | Not authorized |
+
+**Next action:** Start WP-MDB01 by inspecting the complete current source and test set on this branch, then produce a cited database-access inventory and dependency map. Do not modify application source during that audit.
