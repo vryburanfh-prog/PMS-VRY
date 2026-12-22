@@ -318,6 +318,13 @@ test('global viewers do not bypass source permissions, while fully authorized gl
 });
 
 
+test('Project Overview approval summary honors Administrator bypass and explicit Approvals.view for other roles', () => {
+  const overview = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(overview, /const canViewApprovals = ctx\.isAdmin === true \|\| Boolean\(ctx\.permissions && ctx\.permissions\.Approvals && ctx\.permissions\.Approvals\.view === true\)/);
+  assert.match(overview, /const approvalSummary = canViewApprovals[\s\S]*?summarizeProjectApprovals_/);
+  assert.match(overview, /approvals: approvalSummary/);
+});
+
 test('Overview and Gantt retain their primary-module permission gates while sharing WBS diagnostics', () => {
   const overview = extractFunction(code, 'apiGetProjectOverviewData');
   const gantt = extractFunction(code, 'apiGetGanttAndBaselines');
