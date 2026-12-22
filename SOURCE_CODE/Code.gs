@@ -10994,6 +10994,7 @@ function buildDatabaseImportPreflight_(source, target) {
     });
 
     // Restore must enforce the same Phase 10 business rules as the normal save APIs.
+    // Blank legacy derived cells remain import-compatible; any populated derived value must reconcile exactly within rounding tolerance.
     // Historical rows are validated as supplied; derived fields are checked, never silently rewritten.
     (recordsByTab['Procurement_Logistics'] || []).forEach(function(row) {
       var tabName = 'Procurement_Logistics';
