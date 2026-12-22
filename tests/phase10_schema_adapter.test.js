@@ -625,6 +625,7 @@ function runPhase10CrudRoundTrip(kind) {
   });
   const globals = {
     getPhase10StorageContract_: getContract,
+    getPhase10WriteCompatibility_: loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: getContract }),
     resolvePhase10TabName_: () => contract.tab,
     withPhase10MutationLock_: withLock,
     deletePhase10RowByIdentity_: deleteByIdentity,
@@ -718,6 +719,7 @@ test('Phase 10 API updates reject cross-project records before any physical writ
   const save = loadFunction('apiSaveFinancialItem', {
     withPhase10MutationLock_: callback => callback(),
     getPhase10StorageContract_: () => contract,
+    getPhase10WriteCompatibility_: () => ({ canWrite: true, unsupportedFields: [] }),
     findPhase10RecordRowById_: () => existing,
     assertRecordProjectOwnership_: () => { throw new Error('Financial item does not belong to the active project.'); },
     assertPermission_: () => ({})
@@ -748,7 +750,7 @@ test('Phase 10 tables derive their read-only columns from physical headers', () 
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /const physicalHeaders = new Set\(compatibility\.availableHeaders \|\| \[\]\)/);
   assert.match(html, /procurementColumns\.push\(\{ key: key, label: key\.replace\(\/_\/g, ' '\) \}\)/);
-  assert.match(html, /financialColumns\.push\(\{[\s\S]*?key: key,[\s\S]*?label: key === 'Cost_Variance' \? 'Stored Cost Variance'/);
+  assert.match(html, /financialColumns\.push\(\{[\s\S]*?key: key,[\s\S]*?label: key === 'Cost_Variance' ? 'Forecast Variance (Budget − Forecast)'/);
   assert.match(html, /procurementCell\(p, column\.key\)/);
   assert.match(html, /financialCell\(f, column\.key\)/);
 });
@@ -777,6 +779,7 @@ test('sample workbook legacy schemas reject Phase 10 create and update attempts 
     const save = loadFunction(kind === 'procurement' ? 'apiSaveProcurementItem' : 'apiSaveFinancialItem', {
       withPhase10MutationLock_: callback => callback(),
       getPhase10StorageContract_: () => contract,
+      getPhase10WriteCompatibility_: () => ({ canWrite: false, unsupportedFields: ['Unit_Of_Measure'] }),
       findPhase10RecordRowById_: id => id ? existing : null,
       buildPhase10PhysicalRecord_: build,
       assertPermission_: () => ({}),
@@ -810,6 +813,7 @@ test('Phase 10 create and update restore prior state when audit logging fails', 
   const create = loadFunction('apiSaveFinancialItem', {
     withPhase10MutationLock_: callback => callback(),
     getPhase10StorageContract_: () => contract,
+    getPhase10WriteCompatibility_: () => ({ canWrite: true, unsupportedFields: [] }),
     findPhase10RecordRowById_: () => null,
     buildPhase10PhysicalRecord_: build,
     assertPermission_: () => ({}),
@@ -838,6 +842,7 @@ test('Phase 10 create and update restore prior state when audit logging fails', 
   const update = loadFunction('apiSaveFinancialItem', {
     withPhase10MutationLock_: callback => callback(),
     getPhase10StorageContract_: () => contract,
+    getPhase10WriteCompatibility_: () => ({ canWrite: true, unsupportedFields: [] }),
     findPhase10RecordRowById_: () => Object.assign({}, rows[0]),
     buildPhase10PhysicalRecord_: () => ({ physicalRecord: {
       Financial_ID: 'FIN-1', Project_ID: 'PRJ-1', Cost_Category: 'Capex',
