@@ -11,13 +11,21 @@
 
 ---
 
-## Project Overview — Earned Project Weight card (2026-12-22)\n\n- Removed the redundant subtitle “Weighted WBS accomplishment (not monetary EV)” beneath Earned Project Weight.\n- Preserve the KPI label, value, calculation, and all underlying data and reporting behavior; presentation-only change.\n\n---\n\n## Hierarchical WBS numbering — 2026-12-22
+## Project Overview — Earned Project Weight card (2026-12-22)
+
+- Removed the redundant subtitle “Weighted WBS accomplishment (not monetary EV)” beneath Earned Project Weight.
+- Preserve the KPI label, value, calculation, and all underlying data and reporting behavior; presentation-only change.
+
+---
+
+## Hierarchical WBS numbering — 2026-12-22
 
 - Added a dedicated WBS No. column to the WBS / Schedule hierarchy and Gantt Chart.
 - Module: `1.0`; Activity: `1.1`, `1.2`, …; Task under an Activity: `1.1.1`, `1.1.2`, … .
 - Only valid Tasks under an Activity are numbered; orphan Tasks are excluded from the valid hierarchy and shown as integrity exceptions.
 - Numbering is generated from ordered hierarchy data at render time; it is not a stored field and does not alter record IDs, APIs, progress, schedules, or database schema.
-- Original record IDs remain available in row tooltips.\n- Exact source/test head `444e3629839f6771ee3ecd740f9ce714dd769d0f` passed all four focused workflows: 618/618 assertions, zero failures or skips.
+- Original record IDs remain available in row tooltips.
+- Exact source/test head `444e3629839f6771ee3ecd740f9ce714dd769d0f` passed all four focused workflows: 618/618 assertions, zero failures or skips.
 
 ---
 
