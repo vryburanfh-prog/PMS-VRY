@@ -1,3 +1,16 @@
+# Parent-filtered Module / Activity form selectors — 2026-12-22
+
+**Status:** Implemented at source level; exact-head regression CI pending.
+
+- Applied cascading Module → Activity selection to Project Controls forms with both selectors: Deliverables, Permits, Risks, Issues and Approvals.
+- Activity options now include only children of the selected Module. Changing or clearing Module clears Activity; Modules without Activities show an explicit empty state and disable the Activity selector.
+- Existing registry edits restore Activity only after verifying that its parent matches the saved Module; invalid/stale pairs are not retained.
+- Applied the same behavior to Team Workload assignments, including parent-change clearing and validated edit restoration.
+- Existing Task form and Daily Progress Log cascading selectors remain unchanged. No database/schema, backend/API, permission, WBS hierarchy, progress calculation or workflow changes.
+- Browser/keyboard/mobile and live Apps Script/Google Sheets acceptance remain deferred. No merge or deployment.
+
+---
+
 ## Gantt Chart — freeze WBS and progress columns (2026-12-22)
 
 - Keep WBS No., WBS / Task, Assigned, Earned and Progress visible while the user scrolls horizontally through the timeline.
