@@ -1,3 +1,13 @@
+## Gantt Chart — freeze WBS and progress columns (2026-12-22)
+
+- Keep WBS No., WBS / Task, Assigned, Earned and Progress visible while the user scrolls horizontally through the timeline.
+- The timeline remains horizontally scrollable; the existing vertical scroll viewport and sticky header are retained.
+- Sticky left offsets for Assigned, Earned and Progress are calculated from the adjustable WBS / Task column width. The fixed Progress edge has a subtle shadow to distinguish it from the scrolling timeline.
+- Frozen cells retain their row/header backgrounds and hierarchy styling.
+- Presentation-only. No schedule, progress, calculation, API, backend, data or schema changes. Verify horizontal/vertical scrolling, column resizing, keyboard interaction and narrow viewport behavior during final browser acceptance.
+
+---
+
 ## WBS and Gantt hierarchy visual simplification (2026-12-22)
 
 - WBS No. values are flush-aligned at every hierarchy level; the third-level Task number has no extra left indent.
