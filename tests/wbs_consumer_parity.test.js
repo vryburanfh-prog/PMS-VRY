@@ -838,17 +838,41 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
 });
 
 
-test('Project Overview KPI cards retain seven-column layout with uniform fixed-height structure', () => {
+test('Project Overview KPI cards retain eight-column layout with uniform fixed-height structure', () => {
   const overview = extractFunction(html, 'renderProjectOverview_');
-  assert.match(overview, /grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-3 items-stretch/);
-  assert.equal((overview.match(/h-\[120px\] flex flex-col p-3 rounded-xl/g) || []).length, 7,
-    'all seven KPI cards use the same fixed height, padding and flex layout');
-  assert.equal((overview.match(/min-h-\[32px\] text-\[11px\] leading-4 font-semibold uppercase tracking-wide/g) || []).length, 7,
+  assert.match(overview, /grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8 gap-3 items-stretch/);
+  assert.equal((overview.match(/h-\[120px\] flex flex-col p-3 rounded-xl/g) || []).length, 8,
+    'all eight KPI cards use the same fixed height, padding and flex layout');
+  assert.equal((overview.match(/min-h-\[32px\] text-\[11px\] leading-4 font-semibold uppercase tracking-wide/g) || []).length, 8,
     'all KPI labels reserve the same two-line label area');
-  assert.equal((overview.match(/min-h-\[28px\]/g) || []).length, 7,
+  assert.equal((overview.match(/min-h-\[28px\]/g) || []).length, 8,
     'all KPI cards reserve the same supporting-text area');
   assert.match(overview, /id="overview-earned-weight"/);
+  assert.match(overview, /Open Approvals/);
+  assert.match(overview, /data\.approvals\.open/);
+  assert.match(overview, /data\.approvals\.closed/);
   assert.match(overview, /line-clamp-2/);
+});
+
+
+test('Project Overview Approval summary classifies final decisions as closed and scopes by Project', () => {
+  const sandbox = {};
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, 'summarizeProjectApprovals_')).runInContext(sandbox);
+  const summary = sandbox.summarizeProjectApprovals_([
+    { Project_ID: 'P1', Approval_Status: 'Not Submitted' },
+    { Project_ID: 'P1', Approval_Status: 'Under Internal Review' },
+    { Project_ID: 'P1', Approval_Status: 'Submitted to Client' },
+    { Project_ID: 'P1', Approval_Status: 'Approved' },
+    { Project_ID: 'P1', Approval_Status: 'Approved with Comments' },
+    { Project_ID: 'P1', Approval_Status: 'Approved with Conditions' },
+    { Project_ID: 'P1', Approval_Status: 'Rejected' },
+    { Project_ID: 'P2', Approval_Status: 'Approved' }
+  ], 'P1');
+  assert.deepEqual(JSON.parse(JSON.stringify(summary)), { total: 7, open: 3, closed: 4 });
+  const overviewApi = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(overviewApi, /ctx\.permissions && ctx\.permissions\.Approvals && ctx\.permissions\.Approvals\.view === true/);
+  assert.match(overviewApi, /approvals: approvalSummary/);
 });
 
 
@@ -879,4 +903,7 @@ test('Gantt WBS identity and progress columns remain frozen during horizontal sc
   assert.match(gantt, /sticky top-0 z-30/);
   assert.match(gantt, /gantt-name-column sticky z-40/);
   assert.match(gantt, /\$\{rowBg\} text-right font-semibold/);
+  assert.match(gantt, /const rowBg = r\.type === 'MAIN' \? 'bg-slate-50' : r\.type === 'ORPHAN' \? 'bg-amber-50' : r\.type === 'SUBSUB' \? 'bg-indigo-50' : 'bg-white'/);
+  assert.match(gantt, /\$\{rowBg\} text-right font-semibold text-slate-700/);
+  assert.doesNotMatch(gantt, /bg-slate-50\/80|bg-amber-50\/70|bg-indigo-50\/20/);
 });
