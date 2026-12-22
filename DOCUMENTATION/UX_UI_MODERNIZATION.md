@@ -1,9 +1,12 @@
 # WP-SI09 — Database Transfer UI alignment (2026-12-23)
 
+**Status:** Implemented and source-level regression verified; live browser/Apps Script acceptance remains deferred.
+
 - Renamed the database-copy action to **Create Full Database Backup**. Its description now explains that the copied spreadsheet is reopened and structurally checked before being reported as verified.
 - The front end now requires a successful verification manifest (including tab count) before displaying backup success and reports the verified tab/data-row counts.
 - Full Restore copy now explicitly states that application data values are replaced but spreadsheet presentation settings (formatting, column widths, validations, protections and filter views) are not restored.
 - Uncertain restore messaging distinguishes the Audit_Logs partial-failure event from the independent Script Properties restore journal.
+- Exact regression evidence is recorded in DOCUMENTATION/WP-SI09_EXIT_AUDIT.md. The final source/API suite passed; no live layout, browser, keyboard, mobile or Apps Script acceptance is claimed.
 - No layout redesign, new feature, schema change, deployment, merge or live operation.
 
 ---
