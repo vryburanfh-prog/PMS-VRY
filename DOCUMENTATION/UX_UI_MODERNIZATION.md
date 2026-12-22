@@ -1,3 +1,13 @@
+## Project Overview — KPI card dimension consistency (2026-12-22)
+
+- Preserve the one-row, seven-column desktop arrangement; do not redesign it into multiple desktop rows.
+- All seven KPI cards use a consistent 120px height, padding, internal flex layout, label reservation and supporting-text reservation. Values align consistently across cards.
+- Supporting text is clamped to two lines to prevent content-dependent card height. The Earned Project Weight card uses a non-visible spacer for the shared supporting-text slot.
+- This is presentation-only. Keep the existing KPI order, labels, colors, values, calculations, data sources, responsive breakpoints, charts, APIs and database contracts unchanged.
+- Focused source regression was added; browser/responsive/keyboard and live Apps Script/Sheets acceptance remain part of final user validation.
+
+---
+
 ## Strict WBS hierarchy — frontend correction (2026-12-22)
 
 **Current hierarchy:** Project → Module → Activity → Task. This supersedes earlier UI notes that described the Activity selector as optional or allowed direct Module Tasks. Older optimization notes later in this file that mention direct-Task indexing, display, or export describe the former compatibility model and are historical only; they do not authorize or define the current hierarchy.
