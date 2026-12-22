@@ -1,4 +1,4 @@
-## Hierarchical WBS numbering — 2026-12-22
+## Project Overview — Earned Project Weight card (2026-12-22)\n\n- Removed the redundant subtitle “Weighted WBS accomplishment (not monetary EV)” beneath Earned Project Weight.\n- Preserve the KPI label, value, calculation, and all underlying data and reporting behavior; presentation-only change.\n\n---\n\n## Hierarchical WBS numbering — 2026-12-22
 
 - Added a dedicated WBS No. column to the WBS / Schedule hierarchy and Gantt Chart.
 - Module: `1.0`; Activity: `1.1`, `1.2`, …; Task under an Activity: `1.1.1`, `1.1.2`, … .
