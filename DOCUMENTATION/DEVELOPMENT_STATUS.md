@@ -1,3 +1,16 @@
+# Project Progress compact WBS progress editor — 2026-12-22
+
+**Status:** Implemented on the existing branch; focused regression assertions updated. Exact-head CI result is pending.
+
+- Removed the long in-page WBS progress target list. The Project Progress page now presents the WBS editor through an **Update WBS Progress** toolbar button, registered immediately after **Submit Daily Progress Log** when both actions are available.
+- The modal contains one dropdown limited to currently editable Modules, Activities and Tasks. Selecting a target reveals its current progress, measurement method, Actual / Planned Progress fields and remarks; no target details or long list are rendered on the page before opening the action.
+- Empty selection clears the target and hides the editor fields. When no eligible target exists for the user's permissions and measurement rules, the WBS action button is omitted.
+- Existing server endpoints, role checks, measurement-method restrictions, manual evidence requirements, audit logging, Project roll-up, stale-Project response guard and daily-log approval workflow are unchanged. Gantt remains monitoring/schedule editing only.
+- Updated `tests/wbs_leaf_regression.test.js` to assert the dropdown, modal action and editable-target filtering.
+- No database/schema change, new branch, merge, deployment, paid service, Apps Script runtime execution or live Google Sheets operation. PR #109 remains Draft/Open/Unmerged; browser/keyboard/mobile acceptance remains deferred to the user's final validation.
+
+---
+
 # Centralized Gantt Progress Management — 2026-12-22
 
 **Status:** Implemented at source level on the existing development branch; exact source/test-head CI passed 16/16 workflow runs. Operational/browser acceptance remains deferred.
