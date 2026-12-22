@@ -704,4 +704,8 @@ test('restore preflight enforces Financial Monitoring required, non-negative and
   assert.ok(remaining.report.issues.some(x => x.code === 'FINANCIAL_REMAINING_BUDGET_MISMATCH'));
   const variance = prepared({ Cost_Variance: -100 });
   assert.ok(variance.report.issues.some(x => x.code === 'FINANCIAL_COST_VARIANCE_MISMATCH'));
+  const staleRemaining = prepared({ Committed_Amount: '', Remaining_Budget: 700 });
+  assert.ok(staleRemaining.report.issues.some(x => x.code === 'FINANCIAL_REMAINING_BUDGET_UNEXPECTED'));
+  const staleVariance = prepared({ Forecast_Cost: '', Cost_Variance: 100 });
+  assert.ok(staleVariance.report.issues.some(x => x.code === 'FINANCIAL_COST_VARIANCE_UNEXPECTED'));
 });
