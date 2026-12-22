@@ -1,0 +1,96 @@
+# WP-MDB01 — Current-State Database Dependency Audit
+
+**Status:** Not Started  
+**Branch:** `pms-multidb/project-isolated-databases`  
+**Predecessor:** None  
+**Successor:** WP-MDB02, only after owner acceptance  
+**Mode:** Read-only source/test audit
+
+## 1. Objective
+
+Establish a complete evidence-backed picture of how the current PMS-VRY application stores, retrieves, validates, scopes, aggregates, exports and maintains data in Google Sheets. Identify all architectural assumptions that must be addressed before one portfolio can route projects to independent spreadsheets.
+
+## 2. Included scope
+
+1. Inventory all spreadsheet access APIs and patterns, including active spreadsheet, open-by-ID, active sheet/range, spreadsheet ID configuration and indirect wrappers.
+2. Trace database helpers, schema/header definitions, tab initialization, migration/preflight, generic CRUD, locks, audit logging and error recovery.
+3. Trace every server endpoint and UI call path that reads/writes project-owned and global records.
+4. Inventory all physical/logical tabs and classify ownership candidates: central, project-owned, shared-reference, derived, historical, compatibility or uncertain.
+5. Trace Project_ID, record identifiers, parent/foreign references, uniqueness assumptions and audit-event relationships.
+6. Inspect authentication, users, roles, permissions, project assignments and authorization checks at the data boundary.
+7. Trace portfolio dashboards, project register, KPIs, reports, exports, imports, snapshots, presentation outputs and cross-module consumers.
+8. Inspect triggers, scheduled/background jobs, email/digest paths, reset, backup/restore and other non-interactive database access.
+9. Inventory tests and identify what they actually verify about database routing, isolation, persistence and failures.
+10. Record platform constraints that materially affect design; distinguish documented limits from assumptions requiring verification.
+
+## 3. Explicit exclusions
+
+- No application source edits or refactoring.
+- No test changes merely to align expectations.
+- No live Google Sheets inspection or mutation unless separately authorized; use repository artifacts and supplied non-production samples already available.
+- No creation/copying/deletion/renaming of project spreadsheets.
+- No schema/header/row changes.
+- No migration or test cutover.
+- No architecture implementation or user-interface changes.
+- No multi-portfolio design.
+- No paid services or dependencies.
+- No merge, deployment or changes to the active modernization branch.
+
+## 4. Required method
+
+- Verify branch and exact HEAD.
+- Enumerate the full repository tree and all relevant source/test files.
+- Search for direct and wrapped spreadsheet access patterns.
+- Trace callers and callees until each persistence path and consumer is understood.
+- Build a tab-by-tab and endpoint-by-endpoint inventory.
+- Record evidence as exact file path, symbol/function, call chain, test name and commit.
+- Mark incomplete findings **Uncertain**; do not infer ownership from names alone.
+- Cross-check that every discovered database helper has been considered across interactive and background call paths.
+
+## 5. Required deliverables
+
+1. Spreadsheet access API inventory.
+2. Physical tab/header inventory cross-referenced to source definitions.
+3. Table ownership candidate matrix with rationale and confidence.
+4. Server endpoint and UI caller-to-database dependency map.
+5. Project/user authorization and project-isolation dependency map.
+6. Identifier/reference and cross-project uniqueness assessment.
+7. Import/export, report, trigger, snapshot, reset and background access inventory.
+8. Existing automated test coverage matrix and test gaps.
+9. Findings, assumptions, risks, unresolved decisions and source evidence register.
+10. Completed exit audit and moving-forward conclusion.
+
+## 6. Acceptance / exit criteria
+
+MDB01 may be recommended for closure only when:
+
+- All direct spreadsheet API usages are inventoried and indirect wrappers are traced.
+- All database tabs and schema owners are listed, including lazy-created/ancillary tabs.
+- All material read/write endpoints and non-UI/background paths are mapped to their storage dependencies.
+- Project-scoping and authorization checks are mapped, with unverified paths explicitly identified.
+- Portfolio/report/import/export consumers are included.
+- IDs, foreign references and audit relationships are assessed.
+- Test coverage and gaps are stated without overstating runtime coverage.
+- Every table ownership proposal is evidence-backed or explicitly marked uncertain.
+- No source, test, schema, or live data change has been made.
+- All mandatory deliverables are reviewable and traceable.
+
+## 7. Exit audit and forward decision
+
+Use `MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md`. The audit must select Close / Close with accepted residual risks / Rework / Block / Hold and explain why.
+
+**Permitted forward conclusion:** MDB02 may begin only after the owner accepts the MDB01 baseline. If material access paths or ownership remain uncertain, MDB01 remains open or is closed only with explicit accepted limitations; do not hide uncertainty in the architecture design.
+
+## 8. Monitoring fields
+
+- Start date:
+- Audit HEAD:
+- Completion date:
+- Findings opened / closed:
+- Evidence deliverables completed:
+- Tests reviewed:
+- Unresolved questions:
+- Blockers:
+- Exit audit reference:
+- Owner decision:
+- Next authorized action:
