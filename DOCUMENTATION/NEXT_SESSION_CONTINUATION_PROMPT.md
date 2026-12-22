@@ -1,19 +1,23 @@
-# WP-SI07 authoritative continuation checkpoint — 2026-12-21 (F107 / B16.3)
+# Authoritative continuation checkpoint — 2026-12-22 (WBS hierarchy + UX/UI handoff)
 
-**Status:** WP-SI07 remains ACTIVE, moving through final consolidation. Do not restart broad audits or create isolated findings without a demonstrable material defect.
+**Current state:** The owner-approved strict WBS hierarchy and the December 22 UX/UI refinements are implemented at source level on this branch. This checkpoint supersedes older continuation instructions below it where they conflict.
 
-- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`; continue on this single branch.
-- **Latest tested source/test head:** `ca3b80961155422a08fae626bd01d4133c938f7d`. Source correction commit `0472505eb23fb74fd680ab88e243e3cf058110c2`; focused test commit `ca3b80961155422a08fae626bd01d4133c938f7d`.
-- **F107:** Gantt/Baselines loader now protects against stale Project responses, out-of-order overlapping requests and mismatched `res.project.Project_ID`; stale success/failure callbacks cannot alter the active workspace. CLOSED at source/mock level.
-- **F107 exact-head CI:** 6/6 associated workflows succeeded, zero failures/skips: API Dispatcher 201/201; Progress Log Lifecycle 22/22; Weekly Report Contract 21/21; Project Controls Registry Recovery 9/9; Weekly Report Mutation Recovery 11/11.
-- **B16.3 API inventory parity:** 71/71 distinct private API names invoked by `index.html` have server definitions, private allowlist entries and dedicated contract-matrix rows. The `apiDispatch` common RPC wrapper is not a 72nd business API. The three additional allowlist entries are documented import/authentication/depth compatibility routes. This closes name/definition/allowlist/matrix-row parity only; it is not a blanket certification of every nested field or runtime outcome.
-- **Contract reconciliation:** the Gantt response envelope/computed fields are now recorded; active Module/Activity/Task payloads and mutation responses are reconciled in Section 19; Progress Log and Weekly Report active payloads/responses are reconciled in Section 20. Earlier generic "exact fields remain open" statements are narrowed by the B16.3 entry.
-- **Known constraints:** schema v7 remains frozen at 30 tabs / 462 ordered headers. No schema change without evidence and owner approval. F27/F28 and financial/currency/EVM policy limitations remain explicit residuals; WP-SI08 and WP-FIN01 remain removed.
-- **Remaining exit work:** only finish the semantic schema/header crosswalk for dynamic/compatibility adapters, inspect mutation lifecycle rows not already covered by F14–F21/F65–F107, and reconcile any genuinely unverified conditional failure/uncertain-outcome paths. Do not repeat already closed API name parity, F65–F83 read contracts, or F88–F106 mutation/session corrections.
-- **Exit rule:** group related material corrections; focused tests for a demonstrated defect; relevant exact-head CI once. If a path is already reconciled, record accepted design and move on. Close WP-SI07 at source level only when remaining gates and residual risks are explicit.
-- **Operational boundary:** PR #109 remains Draft/Open/Unmerged; `main` untouched. No merge, deployment, paid service, live Apps Script/Sheets/Drive/browser/identity/email acceptance or production data operation. User-led live testing follows source-level closure.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`. Continue on this existing branch only.
+- **PR:** #109 remains Draft / Open / Unmerged. `main` remains untouched. No merge, deployment, paid service, or production operation is authorized.
+- **Branch tip at documentation review:** `bb5d98f366d49a6352700d50df898913006e86fc`. The latest PR-triggered workflows associated with this head completed successfully: Project Controls Registry Mutation Recovery, Progress Log Lifecycle Governance, Weekly Report Mutation Recovery, and Weekly Report Contract (4/4 workflows). These runs are not the same thing as the focused WBS hierarchy suite.
+- **WBS strict hierarchy:** Project → Module → Activity → Task only. Project contains Modules; Module contains Activities; Activity contains Tasks; Task has no children. No direct Project→Activity, Project→Task, or Module→Task relationship is valid.
+- **Progress leaves and roll-up:** A Module without Activities remains a progress-bearing leaf; an Activity without Tasks remains a progress-bearing leaf. Once children exist, parent progress is derived from its children. Project progress derives from Modules. Tasks always belong to an Activity.
+- **Legacy direct Module→Task rows:** preserved unchanged, excluded from valid hierarchy and normal roll-up, and surfaced as integrity exceptions. Do not auto-reparent, delete, archive, or migrate them. Reconcile only through an explicitly approved mapping of each Task to an Activity.
+- **Frontend/backend alignment:** Task create/edit requires a valid Parent Activity; WBS, Gantt, Project Overview, numbering and exports use the strict chain; invalid Task parent chains are diagnostic exceptions, not valid Module children.
+- **WBS regression evidence:** the 624 total is a combined checkpoint across four related runs: WBS Leaf 121/121 (run 50991918234, source/test head `7d8a6c85`); WBS Consumer Parity 157/157 (run 50991943850, head `9159f7a3`); Progress Log Lifecycle 22/22 (run 50991944626); WP-SI01 Consolidated Regression 324/324 (run 50991943752). Total 624 passed / 0 failed. These component runs were not all executed on one identical commit SHA; do not label the combined total as one exact-head run.
+- **Other December 22 UI changes:** hierarchy display-level selector (Levels 1–3 and Custom); hierarchical WBS numbering (Module 1.0, Activity 1.1, Task 1.1.1); Gantt name-first labels and keyboard-operable adjustable WBS column; compact Project Progress WBS editor; removal of the redundant Earned Project Weight subtitle. See `UX_UI_MODERNIZATION.md` and `DEVELOPMENT_STATUS.md`.
+- **Operational acceptance remains pending:** browser visual/responsive checks, keyboard interaction in the running app, mobile-device acceptance, Apps Script runtime, live Google Sheets integration, and controlled reconciliation of any legacy orphan Tasks. Automated source/mock tests do not constitute operational acceptance.
+- **Zero-cost / safety boundary:** no schema/header changes without evidence and owner approval; no live data mutation, production operation, merge, deployment, new branch, or paid service. The user performs final operational acceptance in an approved test environment.
+
+**Next action:** use the updated `WBS_LEAF_FINAL_ACCEPTANCE_CHECKLIST.md` for user-led acceptance. Do not restart completed source work or claim production readiness. If a new defect is observed, record reproducible evidence first and address only that demonstrated issue.
 
 ---
+
 
 ## WP-SI07 consolidated continuation checkpoint — 2026-12-21
 
