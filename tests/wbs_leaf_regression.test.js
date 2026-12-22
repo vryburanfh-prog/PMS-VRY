@@ -2512,3 +2512,19 @@ test('WBS hierarchy display levels map to the correct collapsed parent states', 
   assert.match(html, /Custom — Individual rows/);
   assert.match(html, /syncWbsHierarchyDisplayLevelToCustom_/);
 });
+
+test('Gantt weighting and baseline controls use balanced responsive cards and retain control contracts', () => {
+  const skeleton = extractFunction(html, 'renderGanttWorkspaceSkeleton');
+  assert.match(skeleton, /id="gantt-admin-controls"[^>]*grid grid-cols-1 xl:grid-cols-2/);
+  assert.match(skeleton, /id="gantt-rollup-controls"[^>]*rounded-xl border border-slate-200 bg-white p-4/);
+  assert.match(skeleton, /id="gantt-baseline-controls"[^>]*rounded-xl border border-slate-200 bg-white p-4/);
+  assert.match(skeleton, /for="gantt-weight-method"/);
+  assert.match(skeleton, /for="gantt-baseline-select"/);
+  assert.match(skeleton, /onchange="onBaselineSelectChange\(this\.value\)"/);
+  assert.match(skeleton, /onclick="runWeightedProgressRollup\(\)"/);
+  assert.match(skeleton, /onclick="promptCreateBaseline\(\)"/);
+  assert.match(skeleton, /id="gantt-capture-baseline-btn"/);
+  assert.match(html, /rollupControls\.classList\.toggle\('hidden', !canManageControls\)/);
+  assert.match(html, /captureBaselineButton\.classList\.toggle\('hidden', !canManageControls\)/);
+  assert.doesNotMatch(skeleton, /id="gantt-baseline-controls"[^]*?class="[^"]*hidden/);
+});
