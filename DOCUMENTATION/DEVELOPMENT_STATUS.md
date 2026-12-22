@@ -1,3 +1,17 @@
+# WBS Activity form layout refinement — 2026-12-22
+
+**Status:** Implemented and committed; focused regression added. CI was triggered on the exact test commit and is pending at this checkpoint. Browser and live Apps Script acceptance remain deferred.
+
+- Reworked the Activity form's nested Progress / Actual Execution area, which the prior generic form standardizer did not properly section or style.
+- Added a clearly titled **Progress, Status & Actual Dates** panel with a consistent responsive two-column layout, unified label treatment, full-width remarks, and matching input spacing.
+- Preserved the existing planned/actual progress, status, actual start/finish dates, remarks, and execution-note controls and their IDs. No changes to calculations, progress method behavior, server APIs, or persistence.
+- Corrected the section heading insertion to target the nested progress panel itself. The prior logic incorrectly checked the parent of that nested grid and therefore did not place the heading.
+- Source commit: `87f9607ea3b8f88b23c0cfe073007c0b1140e9df`; focused regression commit: `90534d9468e82f7fcfe350d2384a7a88ca45df54`.
+- Regression coverage now checks nested progress panel styling and heading placement alongside the existing three-form labels and modal sizing checks.
+- No deployment, merge, live Apps Script/Google Sheets operation, or production data change.
+
+---
+
 # WBS & Schedule Add Module / Add Activity / Add Task form refinement — 2026-12-22
 
 **Status:** Implemented and committed at source level; static source checks passed. Browser and live Apps Script acceptance remain deferred to the user's final validation.
