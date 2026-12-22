@@ -1,3 +1,13 @@
+## Hierarchical WBS numbering — 2026-12-22
+
+- Added a dedicated WBS No. column to the WBS / Schedule hierarchy and Gantt Chart.
+- Module: `1.0`; Activity: `1.1`, `1.2`, …; Task under an Activity: `1.1.1`, `1.1.2`, … .
+- Direct Module-level Tasks use `1.0.1`, `1.0.2`, … so they remain distinct from Activities.
+- Numbering is generated from ordered hierarchy data at render time; it is not a stored field and does not alter record IDs, APIs, progress, schedules, or database schema.
+- Original record IDs remain available in row tooltips.
+
+---
+
 ## Gantt Chart — WBS label clarity and adjustable name column (2026-12-22)
 
 - Use item names as the visible WBS / Task labels; retain record IDs in hover title text and all underlying records.
