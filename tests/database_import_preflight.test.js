@@ -628,3 +628,66 @@ test('restore preflight validates classified snapshot provenance and leaves blan
   assert.ok(result.report.issues.some(x => x.code === 'INVALID_WEEKLY_SNAPSHOT_TIMESTAMP' && x.row === 7));
   assert.equal(result.report.issues.some(x => x.row === 4 && /SNAPSHOT/.test(x.code)), false);
 });
+
+
+test('restore preflight enforces Procurement save rules and derived quantities/cost', () => {
+  function prepared(procurementValues) {
+    const source = workbook('SOURCE-PHASE10-RESTORE-1234567890123456789');
+    const target = workbook('TARGET-PHASE10-RESTORE-1234567890123456789');
+    function add(tabName, values) {
+      const item = source.sheets.find(x => x.state.name === tabName);
+      const row = Array(item.state.headers.length).fill('');
+      Object.keys(values).forEach(key => { row[item.state.headers.indexOf(key)] = values[key]; });
+      item.state.rows = [row];
+    }
+    add('Projects', { Project_ID: 'PRJ-PHASE10', Project_Name: 'Phase 10 Test' });
+    add('Procurement_Logistics', Object.assign({
+      Procurement_ID: 'PRC-1', Project_ID: 'PRJ-PHASE10', Item_Description: 'Optical cable',
+      Required_Quantity: 100, Ordered_Quantity: 80, Delivered_Quantity: 20,
+      Outstanding_Quantity: 60, Unit_Cost: 10, Total_Cost: 800
+    }, procurementValues || {}));
+    return getPreflight(source, target);
+  }
+  const valid = prepared({});
+  assert.equal(valid.report.canImport, true, JSON.stringify(valid.report.issues));
+  const delivered = prepared({ Delivered_Quantity: 90, Outstanding_Quantity: -10 });
+  assert.ok(delivered.report.issues.some(x => x.code === 'PROCUREMENT_DELIVERED_EXCEEDS_ORDERED'));
+  const negative = prepared({ Unit_Cost: -10, Total_Cost: -800 });
+  assert.ok(negative.report.issues.some(x => x.code === 'INVALID_PROCUREMENT_NON_NEGATIVE_VALUE'));
+  const mismatch = prepared({ Total_Cost: 799 });
+  assert.ok(mismatch.report.issues.some(x => x.code === 'PROCUREMENT_TOTAL_COST_MISMATCH'));
+  const missingDescription = prepared({ Item_Description: '' });
+  assert.ok(missingDescription.report.issues.some(x => x.code === 'MISSING_PROCUREMENT_DESCRIPTION'));
+});
+
+test('restore preflight enforces Financial Monitoring required, non-negative and derived-value rules', () => {
+  function prepared(financialValues) {
+    const source = workbook('SOURCE-FINANCIAL-RESTORE-1234567890123456789');
+    const target = workbook('TARGET-FINANCIAL-RESTORE-1234567890123456789');
+    const projectSheet = source.sheets.find(x => x.state.name === 'Projects');
+    const projectRow = Array(projectSheet.state.headers.length).fill('');
+    projectRow[projectSheet.state.headers.indexOf('Project_ID')] = 'PRJ-FIN-RESTORE';
+    projectRow[projectSheet.state.headers.indexOf('Project_Name')] = 'Financial Restore Test';
+    projectSheet.state.rows = [projectRow];
+    const item = source.sheets.find(x => x.state.name === 'Financial_Monitoring');
+    const row = Array(item.state.headers.length).fill('');
+    const values = Object.assign({
+      Financial_ID: 'FIN-1', Project_ID: 'PRJ-FIN-RESTORE', Cost_Category: 'Materials',
+      Budget_Amount: 1000, Committed_Amount: 100, Actual_Spend: 200,
+      Forecast_Cost: 900, Remaining_Budget: 700, Cost_Variance: 100
+    }, financialValues || {});
+    Object.keys(values).forEach(key => { row[item.state.headers.indexOf(key)] = values[key]; });
+    item.state.rows = [row];
+    return getPreflight(source, target);
+  }
+  const valid = prepared({});
+  assert.equal(valid.report.canImport, true, JSON.stringify(valid.report.issues));
+  const missingCategory = prepared({ Cost_Category: '' });
+  assert.ok(missingCategory.report.issues.some(x => x.code === 'MISSING_FINANCIAL_COST_CATEGORY'));
+  const negative = prepared({ Actual_Spend: -1 });
+  assert.ok(negative.report.issues.some(x => x.code === 'INVALID_FINANCIAL_NON_NEGATIVE_AMOUNT'));
+  const remaining = prepared({ Remaining_Budget: 699 });
+  assert.ok(remaining.report.issues.some(x => x.code === 'FINANCIAL_REMAINING_BUDGET_MISMATCH'));
+  const variance = prepared({ Cost_Variance: -100 });
+  assert.ok(variance.report.issues.some(x => x.code === 'FINANCIAL_COST_VARIANCE_MISMATCH'));
+});
