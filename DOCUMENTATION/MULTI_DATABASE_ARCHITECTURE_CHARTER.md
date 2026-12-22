@@ -150,3 +150,30 @@ The first work is audit and design, not implementation.
 | Deployment / merge | Not authorized |
 
 **Next action:** Start WP-MDB01 by inspecting the complete current source and test set on this branch, then produce a cited database-access inventory and dependency map. Do not modify application source during that audit.
+
+
+## 10. Programme tracking, monitoring and exit governance
+
+The following dedicated records are mandatory and are maintained on this branch:
+
+- `MULTI_DATABASE_ROADMAP.md` — approved sequence, scope register and dependencies.
+- `MULTI_DATABASE_DEVELOPMENT_STATUS.md` — authoritative live status, progress evidence, decision log, risks, blockers and test register.
+- `MULTI_DATABASE_SESSION_HANDOFF.md` — session-to-session handoff.
+- `MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md` — exact continuation steps.
+- `MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md` — required audit and forward-decision format.
+- `WP-MDB01_SCOPE_AND_EXIT_AUDIT.md` through `WP-MDB08_SCOPE_AND_EXIT_AUDIT.md` — individual work-package boundaries and acceptance controls.
+
+### Binding work-package controls
+
+1. Each WP has a fixed objective, included scope, explicit exclusions, required deliverables, measurable acceptance/exit criteria and a forward gate.
+2. Scope changes require a written change proposal identifying rationale, impact, affected WPs, risks and explicit owner approval before work proceeds.
+3. Every WP ends with an evidence-based exit audit. The audit must record exact branch/commit, criterion-level results, deliverable paths, test evidence, scope compliance, unresolved findings and residual risks.
+4. Every exit audit must conclude with one decision: Close / Close with accepted residual risks / Rework / Block / Hold.
+5. The moving-forward conclusion must state what is established, what remains uncertain, what was not changed, whether the next WP is safe to begin and what approval is required.
+6. A WP is not closed by elapsed time, number of commits, code volume or documentation creation. Progress is based on deliverables accepted and criteria passed.
+7. Source/static/mock test results must never be described as Apps Script runtime, live Google Sheets, browser or operational acceptance.
+8. Update the dedicated status, decision/risk/dependency logs, handoff and continuation prompt after each substantive session.
+9. No successor WP begins until its predecessor's required exit decision and owner gate are satisfied.
+10. No production migration, live data mutation, merge or deployment is authorized by an exit audit alone; those actions require separate explicit authorization.
+
+The first active work package is MDB01, a read-only source/test audit. No application source changes are permitted during MDB01.
