@@ -1054,3 +1054,16 @@ The shared registry field renderer now handles an explicit textarea type. Existi
 - Source commit: `a59dd13c9d82669337ef333fbb9e4be0d0705031`; regression commit: `b2389f5f062b465c30b8cb9074f137cce167c331`. Exact-head CI: 8/8 relevant workflows successful.
 - Browser and deployed-runtime acceptance remain pending; no deployment or live data operation.
 
+
+
+## Gantt Progress Management panel refinement — 2026-12-22
+
+**Status:** Implemented at source level; latest exact-head regression is pending.
+
+- Centralize progress changes behind one **Update Progress** action in the Gantt toolbar. Keep the progress action in its own responsive group, separate from the admin-only weighting/recalculation controls and baseline controls.
+- Use a right-side drawer to list active Modules, Activities and Tasks with current progress, measurement method, editability and a concise read-only reason.
+- Keep progress derived for parent Modules/Activities with active child work. Offer manual updates only for childless Modules, leaf Activities and eligible Tasks whose measurement method permits direct progress entry.
+- Preserve Task schedule quick editing from the Gantt bars; remove individual Activity-row progress buttons.
+- Retain existing permission checks, mutation lock, evidence/remarks rules, audit trail and roll-up behavior. No new schema fields or paid UI dependencies.
+- Browser rendering, keyboard/focus behavior, mobile layout and live Apps Script/Google Sheets acceptance remain deferred to the user's final validation.
+

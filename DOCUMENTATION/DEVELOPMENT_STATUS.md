@@ -1,3 +1,20 @@
+# Centralized Gantt Progress Management — 2026-12-22
+
+**Status:** Implemented at source level on the existing development branch. Exact-head CI for the latest toolbar-permission refinement is running; operational/browser acceptance remains deferred.
+
+- Replaced the individual Gantt Activity-row **Edit progress** action with a centralized **Update Progress** toolbar action and right-side progress drawer. The progress action is in its own permission-controlled group so Task editors are not hidden by the admin-only weighting/recalculation group.
+- The drawer lists active Modules, Activities and validated Tasks, current actual progress, measurement method, and an explicit read-only reason. Parent Modules with active child Activities/direct validated Tasks and Activities with active Tasks remain derived. Orphan Task references prevent unsafe Activity quick-edit; orphan Tasks are not offered as editable records.
+- Editable targets are limited to legacy-compatible or manual-percentage progress. Quantity, milestone/binary, Level of Effort and other unsupported/approval-controlled methods remain read-only. Task schedule quick editing remains available from the Gantt bars.
+- Added `apiUpdateChildlessModuleProgress`: shared WBS lock, privileged WBS Structure edit authorization, active Project/Module ownership checks, active hierarchy revalidation, no-active-child eligibility, 0–100 progress validation, manual evidence/remarks enforcement, audit logging and Project roll-up.
+- Corrected both persisted roll-up modes and the Gantt progress summary so a childless Module contributes its own effective progress to Module and Project results. Modules with active children continue deriving progress from child Activities/direct Tasks. No schema/header changes.
+- API inventory now contains 72 distinct dashboard API methods (76 direct invocation expressions); the new endpoint is registered in the private allowlist and the WP-SI07 API contract matrix.
+- Source commits: `4ae85f37e125f1981dd92b41e7e08ccf4301da59` (Module API and roll-up), `87c31445109dbc28fb71df4aa083677f1c9152db` (central Gantt drawer), `28bb003c617d796299706ff1060e690a48b5f7eb` (allowlist/API matrix), and `4306a8921c03ee824b4dfdd03ec65b0c7ab4c565` (toolbar permissions/action grouping). Focused regression and contract-test refinements follow through the current head.
+- Previous relevant CI checkpoints: WBS Leaf Regression **114/114**, WBS Consumer Parity and WP-SI01 Consolidated Source Regression passed on `1c868966f711b882bb0b42ff26f6b2877a60da30`; API Dispatcher Contract **209/209** and WP-SI02 Source Integrity **182/182** passed on `e37c3903aebcefe0f4acfd861dd80efea66c9778`. The latest source/test head is `34743b518cf54c51556302285333c64e102a4796`; its full associated workflow set is still running at this checkpoint.
+- No new branch, schema change, merge, deployment, paid service, Apps Script runtime execution, browser acceptance, or live Google Sheets operation. PR #109 remains Draft/Open/Unmerged; `main` is untouched.
+- Next gate: confirm exact-head CI on `34743b5`. After source/CI closure, the user's final browser/keyboard/mobile acceptance, Apps Script runtime and live Sheets validation remain pending.
+
+---
+
 # Project Register and WBS multiline control consistency — 2026-12-22
 
 **Status:** Implemented and committed; exact-head regression set passed. Browser and live Apps Script acceptance remain deferred.

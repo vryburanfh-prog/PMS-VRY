@@ -1,3 +1,23 @@
+# Gantt Progress Management API Addendum — 2026-12-22
+
+**Disposition:** User-approved bounded post-WP-SI07 source correction. This addendum records the additional Gantt progress control/API contract; it does not reinstate WP-SI08 or WP-FIN01, change the frozen schema-v7 contract, or authorize deployment/live operations.
+
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-modernization/workspace-actions-and-compact-forms`.
+- **Current source/test head at addendum:** `34743b518cf54c51556302285333c64e102a4796`; PR #109 remains Draft/Open/Unmerged; `main` untouched.
+- **API inventory:** 76 direct private API invocation expressions across 72 distinct dashboard methods. The new `apiUpdateChildlessModuleProgress` method has a server definition, a private dispatcher allowlist entry, and an inventory row in the matrix below. API Dispatcher Contract Regression passed 209/209 on `e37c3903aebcefe0f4acfd861dd80efea66c9778`; later commits before this addendum changed only focused test assertions, not the API implementation, allowlist or dispatcher contract.
+- **Signature:** `apiUpdateChildlessModuleProgress(projectId, mainWbsId, updates)`.
+- **Authorization and serialization:** The endpoint uses `withWbsExecutionMutationLock_` and `assertPrivilegedWbsRole_(projectId, 'edit')`, which enforces authenticated project assignment, privileged WBS role and `WBS_Structure.edit`.
+- **Eligibility:** The target Module must exist in the requested active Project, be non-archived and have no active child Activities and no validated direct Tasks. The server revalidates the active hierarchy under the mutation lock; client eligibility is not trusted.
+- **Accepted measurement:** Legacy-compatible and `MANUAL_PERCENT` only. Quantity, binary milestone, Level of Effort and unknown methods reject direct progress assignment. `Actual_Progress` is required and must be finite in [0,100]; optional `Planned_Progress` is also bounded to [0,100]. Manual non-zero progress requires supporting remarks/evidence notes.
+- **Persistence/audit/roll-up:** Updates the existing Module progress fields and update metadata, writes a dedicated audit entry, and recalculates Project progress. Write, audit and roll-up uncertainty are surfaced; the endpoint does not silently retry or claim atomicity.
+- **Response:** `{ success: true, module, rollupSummary }` on confirmed completion.
+- **UI consumers:** The Gantt progress drawer dispatches Module updates to this endpoint, leaf Activity updates to `apiUpdateLeafActivityProgress`, and Task progress updates to `apiQuickUpdateGanttActivity`. Parent records with active child work and measurement-controlled records remain read-only. Individual Activity-row progress controls are removed; Task schedule bar editing remains.
+- **Calculation alignment:** Both manual-weight and technical-weight persisted roll-ups preserve childless Module progress. The Gantt progress summary uses that same effective Module progress for Module-local and Project totals. Modules with active child Activities/direct Tasks remain child-derived.
+- **Focused evidence:** WBS Leaf Regression 114/114, WBS Consumer Parity and WP-SI01 Consolidated Source Regression passed at `1c868966f711b882bb0b42ff26f6b2877a60da30`; API Dispatcher 209/209 and WP-SI02 Source Integrity 182/182 passed at `e37c3903aebcefe0f4acfd861dd80efea66c9778`. Latest exact-head run at `34743b5` is pending at this checkpoint.
+- **Boundary:** No schema change, deployment, merge, paid service, live Apps Script/Google Sheets mutation or production acceptance. Browser, keyboard, mobile and live runtime validation remain with the user at the final validation stage.
+
+---
+
 # WP-SI07 authoritative continuation checkpoint — 2026-12-21 (F107 / B16.3)
 
 **Status:** WP-SI07 remains ACTIVE, moving through final consolidation. Do not restart broad audits or create isolated findings without a demonstrable material defect.
