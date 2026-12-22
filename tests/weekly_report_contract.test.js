@@ -208,8 +208,8 @@ test('Project Overview preserves snapshot provenance but hides absent or incompl
   const narrativeUi = html.slice(html.indexOf('Weekly Narrative Updates'), html.indexOf('Weekly Narrative Updates') + 5000);
   assert.doesNotMatch(narrativeUi, /Unknown \(legacy\)|Not recorded \(legacy\)/);
   assert.match(html, /flex w-fit max-w-full flex-wrap justify-end gap-2 self-end/);
-  assert.match(html, /min-w-\\[150px\\].*text-right/);
-  assert.match(html, /min-w-\\[170px\\].*text-right/);
+  assert.ok(html.includes('min-w-[150px] rounded-md border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-right'));
+  assert.ok(html.includes('min-w-[170px] rounded-md border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-right'));
   assert.match(html, /Current WBS Actual/);
   assert.ok(html.includes('Earned / Assigned Weight'));
 });
