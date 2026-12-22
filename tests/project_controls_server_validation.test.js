@@ -258,7 +258,7 @@ test('WebApp mutation confirmation diagnostics distinguish rejection, uncertain 
   assert.match(uncertain, /before retrying/i);
 
   const missingRecord = diagnose({ success: true }, 'record', 'Approval_ID', '', 'P1', 'Approval');
-  assert.match(missingRecord, /omitted the expected "record" record object/i);
+  assert.match(missingRecord, /did not include the expected \"record\" record object/i);
 
   const missingIdentity = diagnose({ success: true, record: { Project_ID: 'P1' } },
     'record', 'Approval_ID', '', 'P1', 'Approval');
