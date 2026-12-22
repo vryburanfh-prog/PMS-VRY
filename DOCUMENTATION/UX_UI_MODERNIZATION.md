@@ -1045,7 +1045,7 @@ Both surfaces use the strict Task parent-chain validation contract. Invalid, arc
 
 Project Overview and Gantt now consume the same server-side WBS progress projection used by the roll-up engine. Task rows display effective progress (including quantity-derived progress where the configured method and quantities permit) without rewriting raw Task.Actual_Progress. Effective weight bases and assigned project weights follow the engine's zero-basis fallback rules.
 
-The shared parent-chain validator classifies Tasks with missing, archived, cross-project or mismatched parents as orphans. Overview excludes them from valid progress and shows a diagnostic warning. Gantt shows them as diagnostic-only rows with zero assigned/earned weight and an integrity warning. A blank Sub_WBS_ID remains valid for a direct Module→Task relationship. No automatic re-parenting or data repair occurs.
+The shared parent-chain validator classifies Tasks with blank, missing, archived, cross-Project or mismatched Activity parents as orphans. Overview excludes them from valid progress and shows a diagnostic warning. Gantt shows them as diagnostic-only rows with zero assigned/earned weight and an integrity warning. Every valid Task requires an Activity parent under its Module. No automatic re-parenting or data repair occurs.
 
 ## Weekly Reports canonical field alignment — 2026-12-19
 
