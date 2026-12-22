@@ -3791,7 +3791,14 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
   const input = updates && typeof updates === 'object' ? updates : {};
   const quickMeasurementMethod = String(existing.Progress_Measurement_Method || '').trim().toUpperCase();
-  if (Object.prototype.hasOwnProperty.call(input, 'Actual_Progress') && quickMeasurementMethod) {
+  const directActualRequested = Object.prototype.hasOwnProperty.call(input, 'Actual_Progress');
+  if (directActualRequested && !quickMeasurementMethod) {
+    const taskProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (normalizeProgressMethod_(taskProject && taskProject.Progress_Method) === 'Quantity-Based Accomplishment') {
+      throw new Error('Quantity-based Task progress is derived from approved quantities and cannot be directly assigned.');
+    }
+  }
+  if (directActualRequested && quickMeasurementMethod) {
     if (quickMeasurementMethod === 'QUANTITY' || quickMeasurementMethod === 'MILESTONE_BINARY') {
       throw new Error('Quantity and binary milestone progress are derived/approval-controlled and cannot be directly assigned in Gantt.');
     }
