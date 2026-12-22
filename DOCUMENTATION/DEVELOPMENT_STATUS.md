@@ -1,12 +1,13 @@
 # Project Overview weekly narrative snapshot presentation cleanup — 2026-12-22
 
-**Status:** Implemented at source level; focused regression updated. GitHub Actions verification is pending/not yet reported for the latest test commit. This is a presentation-only correction.
+**Status:** Implemented at source level; focused regression updated. The Weekly Report Contract suite passed 21/21 on the preceding test revision; the final partial-value display refinement and its additional assertions are committed afterward and have no exact-head CI result yet. This is a presentation-only correction.
 
 - **UI behavior:** The Submitted Snapshot card is now rendered only for a submitted weekly report that has at least one verified snapshot value or provenance/date field. Missing source, snapshot date, or submission date are omitted individually; no “Unknown (legacy)” or “Not recorded (legacy)” placeholders are rendered in this Project Overview narrative section.
 - **Layout:** The weekly narrative progress summary uses a responsive one/two/three-column grid. Current WBS Actual and Earned / Assigned Weight remain visible; a valid Submitted Snapshot appears only when available. Existing narrative content, submission state, and report actions are retained.
 - **Data boundary:** No snapshot history, report lifecycle, API response contract, Google Sheets tab/header, schema, or persisted record was changed.
-- **Source commit:** `07315077d447427c5e781745bb9a6c6c2c314920`.
-- **Regression commits:** `5da5fe80270f35af118adb3f86064899b5de9f88`, `37a8ff941fb75605782e0ebd057cfda2f9eae5fe`, and `210b8d1feec0ae07067ef349869853ea10f435fc`.
+- **Source commits:** `07315077d447427c5e781745bb9a6c6c2c314920` (conditional snapshot card and responsive summary grid) and `3543214adf46083f18e2d00572fcece1771f38e0` (render only available actual/planned snapshot values).
+- **Regression commits:** `5da5fe80270f35af118adb3f86064899b5de9f88`, `37a8ff941fb75605782e0ebd057cfda2f9eae5fe`, `210b8d1feec0ae07067ef349869853ea10f435fc`, `e6d44822eaf4e4265d95cc2e4a11543eef4b7100`, and `a70a7c4022055f71927816d8a99c197a70207128`.
+- **CI evidence:** Weekly Report Contract Regression passed **21/21** on rerun commit `e6d44822eaf4e4265d95cc2e4a11543eef4b7100`. The later source commit `3543214` and test commit `a70a7c4` have no exact-head workflow result reported yet.
 - **Validation boundary:** Source/test blobs are committed. Await exact-head Weekly Report Contract and related CI results; browser rendering and live Apps Script/Sheets acceptance remain part of the user's final validation. No merge, deployment, or live-data operation.
 
 ---
