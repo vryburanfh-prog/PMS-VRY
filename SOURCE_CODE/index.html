@@ -696,14 +696,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <input type="date" id="p-a-end" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
             </div>
             <div>
-              <label for="p-method" class="block font-semibold text-slate-600 mb-1">Legacy Progress Method (backward compatibility)</label>
-              <select id="p-method" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="Approved Activity Weights">Approved Activity Weights</option>
-                <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
-                <option value="Duration-Based Weighting">Duration-Based Weighting</option>
-                <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
-              </select>
-              <p id="p-method-note" class="mt-1 text-[11px] text-amber-700" aria-live="polite"></p>
+
             </div>
             <div>
               <label for="p-rollup-basis" class="block font-semibold text-slate-600 mb-1">WBS Roll-up Weight Basis</label>
@@ -3639,13 +3632,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
-      const methodSelect = document.getElementById('p-method');
       const rollupBasisSelect = document.getElementById('p-rollup-basis');
       if (rollupBasisSelect) rollupBasisSelect.value = p.Rollup_Weight_Basis || 'LEGACY_COMPATIBILITY';
-      const storedMethod = p.Progress_Method || 'Approved Activity Weights';
-      methodSelect.value = storedMethod;
-      const methodNote = document.getElementById('p-method-note');
-      if (methodNote) methodNote.textContent = methodSelect.value ? '' : 'The stored method is not in the approved list. Leave unchanged to preserve it, or choose an approved method to replace it.';
       document.getElementById('p-status').value = p.Project_Status || 'Planning';
       document.getElementById('p-health').value = p.Project_Health || 'On Track';
       document.getElementById('p-priority').value = p.Priority || 'Medium';
@@ -3669,8 +3657,6 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function resetProjectForm() {
       document.getElementById('project-form').reset();
-      const methodNote = document.getElementById('p-method-note');
-      if (methodNote) methodNote.textContent = '';
       const rollupBasis = document.getElementById('p-rollup-basis');
       if (rollupBasis) rollupBasis.value = 'TECHNICAL_WBS_WEIGHT';
       document.getElementById('editing-project-id').value = '';
@@ -3778,8 +3764,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Project_Description: document.getElementById('p-desc').value,
         Remarks: document.getElementById('p-remarks').value
       };
-      const selectedProgressMethod = document.getElementById('p-method').value;
-      if (selectedProgressMethod) payload.Progress_Method = selectedProgressMethod;
+      // Progress_Method is intentionally omitted: preserve legacy project values on update;
+      // the server applies its established default for newly registered projects.
       payload.Rollup_Weight_Basis = document.getElementById('p-rollup-basis').value;
 
       const btn = document.getElementById('btn-save-project');
