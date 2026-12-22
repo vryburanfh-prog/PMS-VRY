@@ -10589,8 +10589,8 @@ function buildDatabaseImportPreflight_(source, target) {
       }
     }
     if (tabName === 'Weekly_Reports') weeklySourceVersion = sourceVersion;
-    if (sourceVersion === 7 && dst && !destinationLegacy && srcCols !== dstCols) {
-      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Schema-v7 source and destination headers differ in count or order.');
+    if (sourceVersion === 8 && dst && !destinationLegacy && effectiveCols !== dstCols) {
+      addIssue('SOURCE_DESTINATION_HEADER_MISMATCH', tabName, 1, '', 'Normalized schema-v8 source and destination headers differ in count or order.');
     }
     var primaryKey = expected[0] || effectiveHeaders[0] || '', seenIds = Object.create(null), nonBlankRows = 0;
     rows.forEach(function(row, index) {
@@ -10623,8 +10623,10 @@ function buildDatabaseImportPreflight_(source, target) {
   } else if (weeklySourceVersion === 2) {
     mixedSourceVersions = mappedV2ProgressCount > 0 && mappedV2ProgressCount < versionedProgressTabs.length;
     report.sourceSchemaVersion = 2;
+  } else if (weeklySourceVersion === 8) {
+    report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : 8;
   } else if (weeklySourceVersion === 7) {
-    report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : 7;
+    report.sourceSchemaVersion = 7;
   } else {
     report.sourceSchemaVersion = sourceHasV6Ancillary ? 6 : null;
   }
