@@ -1,6 +1,6 @@
 # WP-SI08 — Procurement & Financial Monitoring Contract Alignment
 
-**Status:** In progress — source implementation and automated regression  
+**Status:** Source implementation and focused automated regression passed — final operational acceptance pending  
 **Date opened:** 2026-12-23  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
@@ -68,20 +68,21 @@ Included:
 1. Manifest header order and counts exactly match the approved 20/16 physical contracts.
 2. Every canonical field is covered from physical header to adapter, API and UI.
 3. Derived quantity and financial calculations are tested, including zero, negative, blank forecast and over-delivery cases.
-4. No legacy alias is introduced without a documented semantic equivalence.
+4. No legacy alias is introduced without a documented semantic equivalence. Legacy `Committed_Cost` is intentionally not mapped to `Committed_Amount`.
 5. Old schema writes fail closed; exact schema-v7 imports are additive and do not fabricate ambiguous financial values.
 6. Dashboard and report metrics retain their existing meanings and do not double-count commitments.
-7. Focused Phase 10, schema, import/restore and consolidated source regression suites pass on the final exact commit.
+7. Focused Phase 10, schema, import/restore and consolidated source regression suites pass on the exact tested source head; a final test-only API Dispatcher correction also passed.
 8. Source lineage, residual risks, test evidence and next-session handoff are updated.
 9. PR #109 remains Draft/Open/Unmerged. No live runtime, browser, Google Sheets or deployment acceptance is claimed.
 
 ## 6. Verification record
 
 - User-supplied read-only Google Sheets audit (2026-12-22): both tabs exist, each contains only its header row, with zero data rows, zero formulas, zero validation rules and no duplicate headers/IDs.
-- Schema-v8 and source implementation are in progress.
-- Automated workflow results are being reconciled; no final pass claim is made in this document until the exact final source/test commit has completed its required workflows.
+- Schema-v8 and source implementation are complete at source level; focused automated regression is passing.
+- Exact tested source/schema head: `a2b7f83850d030bce8f8bb48c69aa7216a5d3abb`; final test-only correction: `5a6fdcc6b3450025344e28ba97a1d338a137d085`.
+- WP-SI01 337/337 (run `51114552333`), WP-SI02 196/196 (`51114552285`), WP-SI03 12/12 (`51114552311`), Database Schema 51/51 (`51114552334`), Database Import Preflight 25/25 (`51114552323`) and API Dispatcher 209/209 (`51114822105`) passed with zero failures and zero skipped tests.
 - Live Apps Script, browser/keyboard/mobile and Google Sheets acceptance remain deferred to the user's final acceptance stage.
 
 ## 7. Handoff
 
-Continue with the failing or pending exact-head automated workflows, complete the downstream-consumer audit, update this document with final commit and run IDs, then update `DOCUMENTATION/DEVELOPMENT_STATUS.md` and `DOCUMENTATION/UX_UI_MODERNIZATION.md`. Do not merge or deploy.
+Proceed to the final user-led operational acceptance stage: Apps Script runtime verification, browser/keyboard/mobile acceptance and live Google Sheets integration. Review any defects found there in the existing branch. Do not merge or deploy.
