@@ -1280,3 +1280,12 @@ WP-SI08 aligns the Procurement and Financial Monitoring UI with the approved sch
 The Database Backup / Full Restore panel now describes the schema-v8 30-tab / 469-header baseline. Blank template creation remains disabled pending the complete 30-tab field/API audit. The existing schema-v6 to v7 action is explicitly scoped to ancillary Escalations/PMO_Snapshots migration and does not claim to apply schema-v8 Procurement/Financial headers.
 
 Source and automated regression verification passed: WP-SI01 337/337, WP-SI02 196/196, WP-SI03 12/12, Database Schema 51/51, Database Import Preflight 25/25 and API Dispatcher 209/209. Browser visual, keyboard and mobile acceptance, Apps Script runtime and live Google Sheets integration remain deferred to final user-led acceptance. PR #109 remains Draft/open/unmerged; no merge or deployment.
+
+
+## Procurement & Financial form layout refinement — 2026-12-23
+
+- Reused the existing operational form standardizer for Tabs 14 and 15, matching the grouped two-column form treatment already used by the other operational forms. Existing form IDs, field IDs, submission handlers, modal trigger behavior, validation and API contracts are preserved.
+- Procurement sections: Item & Supplier Details; Quantities & Order Value; Delivery & Fulfillment; Remarks & Supporting Information.
+- Financial sections: Cost Item Details; Budget & Cost Position; Payment & Transaction Details; Remarks & Supporting Information.
+- Converted only long-form Item / Line Item Description and Remarks fields to compact, two-row, vertically resizable textareas. Numeric values, dates, selectors, statuses and reference fields remain single-line controls. Textareas span the form width for comfortable entry.
+- Presentation-only change. No backend, calculations, permissions, schema, database headers, records, imports, or live Google Sheets behavior changed. No merge or deployment.
