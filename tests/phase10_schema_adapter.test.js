@@ -628,6 +628,7 @@ function runPhase10CrudRoundTrip(kind) {
   const globals = {
     getPhase10StorageContract_: getContract,
     getPhase10WriteCompatibility_: loadFunction('getPhase10WriteCompatibility_', { getPhase10StorageContract_: getContract }),
+    assertPhase10ModuleScope_: () => true,
     resolvePhase10TabName_: () => contract.tab,
     withPhase10MutationLock_: withLock,
     deletePhase10RowByIdentity_: deleteByIdentity,
@@ -702,6 +703,26 @@ test('Procurement API create-update-delete round trip works against isolated can
   runPhase10CrudRoundTrip('procurement');
 });
 
+test('Phase 10 Module references must be active and belong to the same Project', () => {
+  let module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: false };
+  const check = loadFunction('assertPhase10ModuleScope_', {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Module' } },
+    findRecordRowById_: (tab, field, id) => {
+      assert.equal(tab, 'Module');
+      assert.equal(field, 'Main_WBS_ID');
+      assert.equal(id, 'MOD-1');
+      return module;
+    },
+    isTruthySheetFlag_: value => value === true || String(value).toUpperCase() === 'TRUE'
+  });
+  assert.equal(check('PRJ-1', 'MOD-1'), true);
+  assert.equal(check('PRJ-1', ''), true);
+  assert.throws(() => check('PRJ-2', 'MOD-1'), /active and belong to the same Project/);
+  module = { Main_WBS_ID: 'MOD-1', Project_ID: 'PRJ-1', Is_Archived: true };
+  assert.throws(() => check('PRJ-1', 'MOD-1'), /active and belong to the same Project/);
+});
+
+
 test('Financial API preserves unknown committed amount and withholds dependent Remaining Budget', () => {
   const headers = ['Financial_ID','Project_ID','Main_WBS_ID','Cost_Category','Line_Item_Description','Budget_Amount',
     'Committed_Amount','Actual_Spend','Forecast_Cost','Remaining_Budget','Cost_Variance','Financial_Status',
@@ -713,6 +734,7 @@ test('Financial API preserves unknown committed amount and withholds dependent R
     withPhase10MutationLock_: callback => callback(),
     getPhase10StorageContract_: () => contract,
     getPhase10WriteCompatibility_: () => ({ canWrite: true, unsupportedFields: [] }),
+    assertPhase10ModuleScope_: () => true,
     buildPhase10PhysicalRecord_: build,
     assertPermission_: () => ({}),
     generateNextId_: () => 'FIN-UNKNOWN',
@@ -751,6 +773,7 @@ test('Phase 10 API updates reject cross-project records before any physical writ
     withPhase10MutationLock_: callback => callback(),
     getPhase10StorageContract_: () => contract,
     getPhase10WriteCompatibility_: () => ({ canWrite: true, unsupportedFields: [] }),
+    assertPhase10ModuleScope_: () => true,
     findPhase10RecordRowById_: () => existing,
     assertRecordProjectOwnership_: () => { throw new Error('Financial item does not belong to the active project.'); },
     assertPermission_: () => ({})
@@ -811,6 +834,7 @@ test('sample workbook legacy schemas reject Phase 10 create and update attempts 
       withPhase10MutationLock_: callback => callback(),
       getPhase10StorageContract_: () => contract,
       getPhase10WriteCompatibility_: () => ({ canWrite: false, unsupportedFields: ['Unit_Of_Measure'] }),
+      assertPhase10ModuleScope_: () => true,
       findPhase10RecordRowById_: id => id ? existing : null,
       buildPhase10PhysicalRecord_: build,
       assertPermission_: () => ({}),
