@@ -1,23 +1,26 @@
 # PMS-VRY Documentation Library
 
-All project records and supporting documents are grouped here. Files are retained with their existing names to preserve traceability and make repository history easier to follow.
+All project records and supporting documents are grouped here. Retain existing names and history for traceability.
 
 ## Programme management
-- `DEVELOPMENT_STATUS.md` — authoritative current development checkpoint and continuation status.
-- `ROADMAP.md` — programme roadmap and work-package history.
-- `SESSION_HANDOFF.md` — session handoff record.
-- `NEXT_SESSION_CONTINUATION_PROMPT.md` — continuation instructions.
-- `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md` — structural integrity milestone baseline.
+- `DEVELOPMENT_STATUS.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, `NEXT_SESSION_CONTINUATION_PROMPT.md` — active structural-integrity / UX/UI workstream tracking on its own branch.
+- `STRUCTURAL_INTEGRITY_STANDARDIZATION_PROGRAMME.md` — structural-integrity milestone baseline.
 - `UX_UI_MODERNIZATION.md` — UX/UI modernization plan.
-- `MULTI_DATABASE_ARCHITECTURE_CHARTER.md` — separate one-portfolio / per-project-database architecture workstream charter and controls.
 
-## Work-package evidence
-- `WP-SI01_*` through `WP-SI07_*` — database, structure, progress, scheduling, reporting, API/frontend alignment audits, decisions and exit records.
+## Separate multi-database architecture workstream
+- `MULTI_DATABASE_ARCHITECTURE_CHARTER.md` — authority, direction and restrictions.
+- `MULTI_DATABASE_ROADMAP.md` — eight bounded work packages, dependencies and programme exit controls.
+- `MULTI_DATABASE_DEVELOPMENT_STATUS.md` — live status, decisions, risks, dependencies, blockers and test register.
+- `MULTI_DATABASE_SESSION_HANDOFF.md` — session checkpoint and operating rules.
+- `MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md` — exact continuation instructions.
+- `MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md` — mandatory per-WP exit audit and forward decision template.
+- `WP-MDB01_SCOPE_AND_EXIT_AUDIT.md` through `WP-MDB08_SCOPE_AND_EXIT_AUDIT.md` — individual WP scope, inclusions, exclusions, deliverables, acceptance criteria and forward gates.
+
+## Other work-package evidence
+- `WP-SI01_*` through `WP-SI07_*` — structural-integrity audits, decisions and exit records.
 - `WP-UX03_APPROVAL_RECORD.md` — UX/UI approval evidence.
-- `WP-FIN01_*` — retained historical financial work-package records. Their presence is archival only; WP-FIN01 remains removed from the active scope.
-
-## Supporting standards and contracts
+- `WP-FIN01_*` — retained historical records; WP-FIN01 remains removed from active scope.
 - `WBS_LEAF_*` — WBS leaf execution contract, source audit and acceptance checklist.
 
-## Current operating note
-WP-SI07 is complete at source level only. Live Apps Script runtime, browser, Google Sheets/Drive, identity/role, triggers/email and operator acceptance remain outstanding. See `DEVELOPMENT_STATUS.md` and `WP-SI07_EXIT_GATE_AUDIT.md`.
+## Separation rule
+The multi-database workstream remains isolated on `pms-multidb/project-isolated-databases`. Its tracking documents do not replace or update the active structural-integrity/UX workstream's tracking records. No merge, deployment, live Sheets mutation or migration is authorized by the existence of these documents.
