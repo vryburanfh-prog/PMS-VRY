@@ -19,7 +19,7 @@ function extractFunction(source, name) {
     const c = source[i], n = source[i + 1];
     if (lineComment) { if (c === '\n') lineComment = false; continue; }
     if (blockComment) { if (c === '*' && n === '/') { blockComment = false; i++; } continue; }
-    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
+    if (quote) { if (escaped) { escaped = false; continue; } if (c === '\\') { escaped = true; continue; } if (c === quote) quote = ''; continue; }
     if (c === '/' && n === '/') { lineComment = true; i++; continue; }
     if (c === '/' && n === '*') { blockComment = true; i++; continue; }
     if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
