@@ -836,3 +836,17 @@ test('weighted recalculation skips unchanged revisions, captures changed state a
   assert.equal(malformed.uncertain, true);
   assert.equal(captured, 2);
 });
+
+
+test('Project Overview KPI cards retain seven-column layout with uniform fixed-height structure', () => {
+  const overview = extractFunction(html, 'renderProjectOverview_');
+  assert.match(overview, /grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-stretch/);
+  assert.equal((overview.match(/h-\[120px\] flex flex-col p-3 rounded-xl/g) || []).length, 7,
+    'all seven KPI cards use the same fixed height, padding and flex layout');
+  assert.equal((overview.match(/min-h-\[32px\] text-\[11px\] leading-4 font-semibold uppercase tracking-wide/g) || []).length, 7,
+    'all KPI labels reserve the same two-line label area');
+  assert.equal((overview.match(/min-h-\[28px\]/g) || []).length, 7,
+    'all KPI cards reserve the same supporting-text area');
+  assert.match(overview, /id="overview-earned-weight"/);
+  assert.match(overview, /line-clamp-2/);
+});
