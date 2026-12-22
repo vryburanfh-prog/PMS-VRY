@@ -1,15 +1,18 @@
-# WBS Leaf Activity — Execution-Mode Contract
+# WBS Leaf Execution — Strict Hierarchy Contract
 
 **Work package:** WBS-LEAF-02 — Define Execution-Mode Contract  
-**Status:** **Complete — contract baseline documented**  
-**Date:** 2026-12-18  
+**Status:** **Superseding hierarchy correction approved; implementation in progress**  
+**Original baseline:** 2026-12-18  
+**Revision:** 2026-12-22  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Source audit:** `WBS_LEAF_SOURCE_AUDIT.md`
 
 ## 1. Purpose and authority
 
-This contract defines how PMS-VRY manages progress when an Activity has no Tasks, how progress rolls from Activity to Module to Project, and how the application changes execution mode when Tasks are added, archived, restored, or removed.
+This contract defines the strict Project → Module → Activity → Task hierarchy, how childless Modules and Activities act as progress-bearing leaves, how progress rolls up, and how the application changes execution mode when Tasks are added, archived, restored, or removed.
+
+**Superseding decision (2026-12-22):** The owner has explicitly replaced the earlier direct Module→Task compatibility rule. Every Task must belong to an Activity. Historical direct Module Task records are now invalid hierarchy records and must be reconciled; this revision does not authorize automatic reparenting, deletion, or schema migration.
 
 The approved user-facing hierarchy remains:
 
@@ -24,7 +27,7 @@ Internal source mapping:
 | Activity | `Sub_WBS` |
 | Task | `Task` (`Activity_ID`) |
 
-The existing direct Module→Task compatibility path remains supported. A Task with blank `Sub_WBS_ID` is a direct Module child; it is not an Activity and must not be silently converted, deleted, or reparented.
+Strict parent rules: a Project contains Modules only; a Module contains Activities only; an Activity contains Tasks only; a Task has no children. A Module with no Activities and an Activity with no Tasks are both valid progress-bearing leaves. Every Task must have a populated `Sub_WBS_ID` referencing an active Activity under its `Main_WBS_ID`. A blank `Sub_WBS_ID` is invalid, not a direct Module Task.
 
 This is the approved design baseline for WBS-LEAF-03 through WBS-LEAF-06. It does not itself implement application behavior. Implementation must preserve existing IDs, sheet headers/schema, records, APIs where possible, authorization ceilings, audit history, Task workflows, and configured progress-method semantics.
 
@@ -59,16 +62,14 @@ In Task-bearing mode:
 
 The UI may expose a clear read-only explanation such as “Progress calculated from Tasks”; this is a targeted WBS behavior requirement, not a new UX/UI work package.
 
-### 2.3 Task directly under a Module
+### 2.3 Strict Task parent requirement
 
-A Task with a valid active `Main_WBS_ID` and blank `Sub_WBS_ID` remains a direct Module child for backward compatibility.
+Every active Task must reference:
+- An active Module in the same Project through `Main_WBS_ID`.
+- An active Activity in the same Project through `Sub_WBS_ID`.
+- An Activity whose `Parent_Main_WBS_ID` exactly matches the Task's `Main_WBS_ID`.
 
-- It contributes to the Module roll-up using the existing configured weighting rules.
-- It does not create an Activity execution mode.
-- Its progress log must be recorded as a direct Module Task log, not as an Activity-only log.
-- Existing direct-Task records and their IDs remain unchanged.
-
-A nonblank `Sub_WBS_ID` that points to a missing, archived, or cross-Module Activity is **orphaned/invalid**, not a direct Module Task. It must be surfaced for reconciliation and excluded from normal roll-up until repaired; never reinterpret a stale parent reference as a deliberate direct-Task assignment.
+A blank `Sub_WBS_ID`, missing/archived Activity, cross-Project Activity, or mismatched Module/Activity pair is an **orphaned hierarchy record**. It is excluded from valid hierarchy rows, assigned/earned progress weight, and normal Task execution workflows. It remains stored and visible in integrity diagnostics until an authorized user explicitly reconciles it under an Activity. No automatic reparenting, deletion, archive, or schema migration is performed.
 
 ## 3. Progress fields and status ownership
 
@@ -108,11 +109,11 @@ To avoid an unapproved change to current business meaning:
    - Existing approved Activity/WBS weight basis remains the default/fallback.
 3. Planned and actual progress are rolled separately at every level.
 4. A leaf Activity's stored values are consumed as the Activity child values. A Task-bearing Activity's values are computed from its Tasks before the Module roll-up.
-5. Direct Module Tasks remain siblings of Module Activities in the Module roll-up, under existing weighting rules.
-6. No active child records at a Module or no active Modules at Project level must not leave stale prior progress or create false 100% completion. The deterministic empty-parent result is 0% planned / 0% actual. Preserve an explicit parent status such as On Hold/Cancelled/Closed; otherwise use Not Started. A leaf Activity with no Tasks is not an empty parent: it is an executable leaf and its own values are authoritative.
+5. A Module with active Activities derives its progress from those Activities only. Tasks contribute to their Activity, never directly to a Module.
+6. A Module with no active Activities is a valid progress-bearing leaf and its own planned/actual progress is authoritative. An Activity with no active Tasks is likewise a valid progress-bearing leaf. A Project with no active Modules has 0% planned / 0% actual. Invalid orphan Tasks do not become children; if an orphan Task references a Module or Activity, direct leaf editing of that referenced parent is blocked until the hierarchy exception is reconciled. Preserve explicit parent status such as On Hold/Cancelled/Closed; otherwise use Not Started.
 7. Cancelled items retain their frozen progress and weight contribution under the existing weighting basis. Removing a cancelled item's weight from the denominator requires an explicit separately approved reallocation; this workstream does not silently renormalize weights.
 8. Frontend Overview, Gantt, charts, exports and reports must use the same effective weight/fallback behavior as the backend. They must not display a different weighted result merely because a quantity/duration value is missing.
-9. Orphaned Tasks (nonblank invalid `Sub_WBS_ID`) are excluded from normal roll-up and reported as reconciliation exceptions. They must not be counted as direct Module Tasks.
+9. Every Task without a valid Activity-under-Module parent chain—including a blank `Sub_WBS_ID`—is excluded from normal roll-up and reported as a reconciliation exception.
 
 ## 5. Daily Progress Log contract
 
@@ -122,9 +123,9 @@ To avoid an unapproved change to current business meaning:
 |---|---|
 | Activity leaf | `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`; blank `Activity_ID` |
 | Task under Activity | `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID` |
-| Direct Module Task (compatibility) | `Project_ID`, `Main_WBS_ID`; blank `Sub_WBS_ID`; populated `Activity_ID` |
+| Module leaf progress (WBS Progress editor) | `Project_ID`, `Main_WBS_ID`; no active child Activities or unresolved Task parent exceptions |
 
-The server validates that all selected records belong to the same Project and that the Task belongs to the selected Activity or Module.
+The server validates that all selected records belong to the same Project and that every Task belongs to the selected Activity under the selected Module. Daily Progress Logs target an Activity leaf or a Task; Module-leaf progress is maintained through the Project Progress WBS editor.
 
 ### Submission, review and application
 
@@ -176,14 +177,14 @@ The server validates that all selected records belong to the same Project and th
 
 ## 7. Archive, restore, reparent and hierarchy integrity
 
-- A Module cannot be archived while it has active Activities or active direct Module Tasks. Archive children first; no implicit cascade.
+- A Module cannot be archived while it has active Activities or active Task records referencing it, including unresolved orphan Tasks. Archive/reconcile children first; no implicit cascade.
 - An Activity cannot be archived while it has active Tasks. Archive its Tasks first; archiving the last Task triggers the Task-bearing→Leaf transition.
 - A Task can be archived independently. If it is the last active Task under an Activity, execute the leaf transition.
-- Restoring an Activity requires an active parent Module. Restoring a Task requires an active parent Module and, when `Sub_WBS_ID` is populated, an active parent Activity.
-- Reparenting within a Project is allowed only after validating the full target parent chain. A Task moved from an Activity to another Activity or directly to a Module remains the same Task record and retains its ID/history; recalculate the source and destination parent roll-ups.
+- Restoring an Activity requires an active parent Module. Restoring a Task always requires a populated `Sub_WBS_ID` referencing an active Activity under its active parent Module.
+- Reparenting within a Project is allowed only after validating the full target parent chain. A Task may move from one Activity to another Activity in the same Project; moving a Task directly to a Module is prohibited. Retain the Task ID/history and recalculate affected parent roll-ups.
 - Reparenting an Activity to another Module in the same Project must update its active child Tasks' Module reference consistently under one guarded operation; if the complete parent/child update cannot be performed safely, reject the reparent. Do not leave a Task pointing to a different Module than its Activity.
 - Cross-Project reparenting/migration is not supported by this workstream. Reject it rather than changing Project_ID or ownership implicitly.
-- An archived/missing parent reference is never treated as a direct Module Task. Existing legacy orphan records are preserved and reported for controlled reconciliation.
+- A blank, archived, missing, cross-Project, or mismatched Activity parent is never treated as a direct Module Task. Existing legacy direct Module Task records are preserved and reported as hierarchy exceptions for controlled reconciliation.
 
 ## 8. Recalculation triggers and consistency
 
@@ -219,7 +220,7 @@ For same-Project source/destination reparenting, recalculate once after the comp
 - Daily Progress Log:
   - Permit Activity selection with Task blank only for a leaf Activity.
   - Require Task selection for Task-bearing Activities.
-  - Keep direct Module Task selection compatible.
+  - Require an Activity parent for every Task; Module-only Task selection must not be offered.
 - Gantt:
   - Leaf Activity progress quick edit may be enabled for authorized users.
   - Task-bearing Activity progress remains calculated/read-only; Task rows retain existing quick-edit behavior.
@@ -231,7 +232,7 @@ For same-Project source/destination reparenting, recalculate once after the comp
 WBS-LEAF-02 is complete when the following are documented and carried forward as binding requirements:
 
 - [x] Leaf Activity and Task-bearing Activity modes are unambiguous.
-- [x] Direct Module→Task compatibility is retained.
+- [x] Strict parent chain is defined: Project → Module → Activity → Task; direct Module→Task is prohibited.
 - [x] Progress/status ownership and planned/actual separation are defined.
 - [x] Activity-only Progress Log scope, approval, ordering and idempotency are defined.
 - [x] First-Task and last-Task transitions preserve history and avoid double counting.
