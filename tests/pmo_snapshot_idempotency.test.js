@@ -86,7 +86,7 @@ test('F11: legacy PMO_Snapshots reads require explicit backup-first schema-v7 mi
   assert.match(migration, /resolvePhase19TabName_\(\)/);
   assert.match(migration, /sheet\.insertColumnAfter\(legacyCount\)/);
   assert.match(migration, /Request_Key/);
-  assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
+  assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 8/);
   assert.ok(schema.includes('"PMO_Snapshots": ["Snapshot_ID","Project_ID","Label","Captured_By","Captured_At","Total_Budget","Total_Committed","Total_Actual","Budget_Variance","Open_Escalations","Overdue_Items","High_Alerts","Notes","Request_Key"]'));
 });
 
@@ -119,7 +119,7 @@ test('F13/F05: escalation upsert returns typed mutation identity with refreshed 
   assert.match(body, /linkedProjectIds: linkedProjectIds\.slice\(\)/);
 });
 
-test('F13: schema v7 defines explicit portfolio scope and normalized escalation project links', () => {
+test('F13: schema v8 retains explicit portfolio scope and normalized escalation project links', () => {
   assert.match(schema, /PMS_DATABASE_SCHEMA_VERSION_ = 7/);
   assert.ok(schema.includes('"Escalations": ["Escalation_ID","Project_ID","Source_Type","Severity","Title","Owner_Email","Status","Notes","Created_By","Created_At","Updated_At","Scope_Type"]'));
   assert.match(schema, /"Escalation_Project_Links": \["Link_ID","Escalation_ID","Project_ID","Link_Role","Created_By","Created_At"\]/);
