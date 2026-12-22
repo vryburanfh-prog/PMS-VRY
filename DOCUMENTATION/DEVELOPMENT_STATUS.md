@@ -9,6 +9,7 @@
 - Added a focused Project Overview KPI markup regression to `tests/wbs_consumer_parity.test.js`.
 - Source commit: `a32d39be415aaf806257c620197e0fefd7d88260`; regression commit: `d96f0af2998fa205937d464181aa7f76e656c859`.
 - Exact regression-commit CI: WBS Consumer Parity Regression run `50994663929`, Progress Log Lifecycle Governance Regression run `50994663891`, and WP-SI01 Consolidated Source Regression run `50994663925` all completed successfully. The focused WBS Consumer Parity workflow executed the new KPI layout assertions.
+- Qualification: the broader source-commit push run completed 10/12 workflows successfully; API Dispatcher Contract run `50994643594` and WP-SI02 Source Integrity run `50994643725` failed. Their failure causes have not yet been diagnosed, so this change is not represented as a fully green broad regression checkpoint. The focused regression commit's three triggered workflows all passed.
 - Browser rendering, actual responsive viewport, keyboard, Apps Script runtime and live Google Sheets acceptance remain deferred to the user's final validation. PR #109 remains Draft/Open/Unmerged; no merge or deployment.
 
 ---
