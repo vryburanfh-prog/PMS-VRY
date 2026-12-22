@@ -298,6 +298,7 @@ test('mid-import table failure returns uncertain state, backup and no-retry inst
   const source = workbook('SOURCE-1234567890123456789012345');
   const target = workbook('TARGET-1234567890123456789012345', { populated: true, failTab: 'Projects' });
   const events = [];
+  const journalStore = new Map();
   const preflight = loadFunction(code, 'buildDatabaseImportPreflight_', { DB_CONFIG, getPMSDatabaseSchema_: () => schema });
   const run = loadFunction(code, 'apiRestoreDatabaseFromGoogleSheet', {
     DB_CONFIG,
