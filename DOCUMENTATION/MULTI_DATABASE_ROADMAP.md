@@ -1,0 +1,112 @@
+# PMS-VRY Multi-Database Modernization — Controlled Roadmap
+
+**Programme:** One Portfolio / Independent Project Databases  
+**Branch:** `pms-multidb/project-isolated-databases`  
+**Baseline date:** 2026-12-22  
+**Programme state:** Prepared; WP-MDB01 not yet started  
+**Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
+**Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
+
+## 1. Programme outcome
+
+Enable one PMS-VRY portfolio and one Web App to manage multiple projects, with each project operationally stored in its own Google Sheets database, while retaining a central portfolio database for the approved global records and project-to-database registry.
+
+This roadmap controls scope and progression. It does not authorize implementation, live spreadsheet creation, migration, deployment, or merging.
+
+## 2. Programme-wide boundaries
+
+**Included:** source and test audit; data ownership and target design; database-context architecture; provisioning design; migration and rollback design; security and aggregation design; approved source implementation; test-copy runtime rehearsal; final acceptance.
+
+**Excluded unless separately approved:** multiple portfolios; new business modules; unrelated UI/UX improvements; paid services; live production data operations during design; production migration; deployment; merge; changes to the active modernization branch.
+
+**Fixed constraints:** one portfolio; one application; zero-cost tooling; preserve current IDs/history/contracts unless an evidence-backed approved change requires otherwise; no production cutover without explicit authorization.
+
+## 3. Work-package control register
+
+Each WP has a dedicated scope-control file. That file is binding for its scope, exclusions, deliverables, acceptance criteria and exit audit. No WP is considered complete merely because code or a document exists.
+
+| WP | Title | Bounded scope | Required exit evidence | Forward gate |
+|---|---|---|---|---|
+| MDB01 | Current-State Database Dependency Audit | Inventory current spreadsheet access, persistence, ownership, scoping, API consumers, tests and operational paths. No code changes. | Source-to-database inventory, table ownership candidates, dependency map, uncertainty register, audit conclusion. | User accepts baseline before MDB02. |
+| MDB02 | Target Architecture & Data Ownership Design | Define central/project data boundaries, registry, identity/access model, lifecycle, references, audit, schema versioning and failure semantics. | Architecture decision record, table allocation matrix, sequence/data-flow diagrams, risk and decision log. | Explicit user approval of target architecture. |
+| MDB03 | Database Context / Access Layer Design | Define server-side project resolution, trusted context propagation, access boundary and transition strategy from implicit active spreadsheet. | API/function contract, call-site migration map, security tests and compatibility plan. | Design approval before access-layer coding. |
+| MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, initialization contract and test cases. | Design approval before provisioning implementation. |
+| MDB05 | Existing Data Migration Design | Plan extraction, transformation, identity preservation, reconciliation, rollback and source retention for existing projects. | Per-table mapping, migration manifest, control totals, reconciliation rules, rollback/recovery rehearsal plan. | Separate explicit migration approval. |
+| MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | Design approval before aggregation implementation. |
+| MDB07 | Controlled Implementation & Regression | Implement only approved MDB02–MDB06 designs in small, traceable increments; source/mock tests only until runtime gate. | Change log, commit/test evidence, regression matrix, security/isolation evidence, updated docs. | Per-change approval where scope or contract changes; no merge/deploy. |
+| MDB08 | Runtime, Migration & Final Acceptance | Test-copy runtime integration, controlled migration rehearsal, user acceptance and cutover readiness assessment. | Runtime evidence, migration reconciliation, rollback proof, acceptance checklist, residual-risk decision. | Explicit user authorization required for any production migration or deployment. |
+
+## 4. Work-package sequence and dependency rules
+
+1. MDB01 must be completed before MDB02 can be approved.
+2. MDB02 must be approved before implementation designs in MDB03/MDB04/MDB06 are finalized.
+3. MDB05 may be designed in parallel after the data ownership baseline exists, but it cannot execute without separate migration authorization.
+4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
+5. MDB07 must not begin a feature or schema change whose architecture decision is unresolved.
+6. MDB08 test-copy validation is distinct from production migration and deployment. Those remain separate explicit decisions.
+
+A dependency-driven re-sequencing proposal must be documented with reason, affected WPs and owner approval before changing the sequence.
+
+## 5. Standard work-package lifecycle
+
+**Not Started → In Progress → Evidence Review → Exit Audit → Closed / Accepted**, or **Blocked / On Hold / Rework Required**.
+
+- *Not Started:* no execution evidence claimed.
+- *In Progress:* bounded activities are underway; findings and evidence are recorded.
+- *Evidence Review:* deliverables are assembled; no new scope is added.
+- *Exit Audit:* every acceptance criterion is checked against evidence.
+- *Closed / Accepted:* exit audit passes and the owner accepts the conclusion.
+- *Blocked / On Hold:* dependency, access, decision or risk prevents safe progress.
+- *Rework Required:* exit criteria fail or evidence is incomplete; return only the failed items to work.
+
+## 6. Mandatory exit audit for every WP
+
+Each exit audit must record:
+
+1. WP identifier, title, scope baseline, branch, commit/head and audit date.
+2. Every in-scope activity as **Pass / Fail / Partial / Not Tested / Not Applicable**, with evidence.
+3. Deliverables and exact repository paths.
+4. Tests run, exact commands/workflow IDs, results and tested commit.
+5. Scope-drift check and confirmation of excluded work not performed.
+6. Defects, unresolved questions, assumptions and residual risks.
+7. Runtime/live-data status stated honestly; source/mock tests are not runtime acceptance.
+8. Decision: **Close / Close with accepted residual risks / Rework / Block / Hold**.
+9. Explicit rationale and the next permitted WP/action.
+10. User approval reference where the gate requires approval.
+
+No unsupported "complete" claims. "Not tested" is not "passed". A failed or partial mandatory criterion prevents unconditional closure.
+
+## 7. Moving-forward conclusion standard
+
+At each WP exit, the conclusion must answer:
+- What is now established by evidence?
+- What remains uncertain or risky?
+- What is explicitly not being changed?
+- Is the next WP safe to start?
+- What approval is required before proceeding?
+- What is the single next action?
+
+## 8. Programme monitoring cadence
+
+Update the dedicated status tracker after each meaningful work session, test checkpoint, decision, blocked condition or scope change. Maintain:
+- overall programme and per-WP status;
+- progress based on accepted deliverables/exit criteria, not subjective percentage;
+- findings and decisions register;
+- risk/assumption/dependency log;
+- commit and test evidence;
+- current blockers and next action;
+- handoff and continuation prompt.
+
+Do not inflate progress with repeated scans, duplicate tests or documentation-only commits. Distinguish work performed from evidence accepted.
+
+## 9. Initial baseline
+
+- Branch created: complete.
+- Charter created: complete.
+- Dedicated roadmap/status/handoff controls: being established.
+- WP-MDB01: Not Started.
+- Source changes: none authorized or made.
+- Live Sheets changes/migration: not authorized.
+- Merge/deployment: not authorized.
+
+**Next permitted action:** begin WP-MDB01 source and test inventory only; do not modify application source.
