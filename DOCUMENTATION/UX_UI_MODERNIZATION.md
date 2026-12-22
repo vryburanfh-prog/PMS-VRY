@@ -7,7 +7,7 @@
 - Project Overview breakdown and hierarchy exports use the same strict parent chain. Invalid Task records are listed separately as hierarchy exceptions.
 - Numbering follows Module 1.0, Activity 1.1, Task 1.1.1; no direct Module Task number is generated.
 - Daily Progress Logs target an Activity leaf or a Task under an Activity. A Module with no Activities remains a progress-bearing leaf and is updated through the existing Project Progress **Update WBS Progress** action.
-- Backend and frontend changes are aligned. The 624 passing assertions are a combined checkpoint across four related runs at component heads, not one exact-head CI run; see `DEVELOPMENT_STATUS.md` for run IDs and commit-head qualifications. The current branch-tip PR CI is separately recorded in `SESSION_HANDOFF.md`. Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
+- Backend and frontend changes are aligned. The 624 passing assertions are a combined checkpoint across four related runs at component heads, not one exact-head CI run; see `DEVELOPMENT_STATUS.md` for run IDs and commit-head qualifications. The PR-triggered CI at the pre-documentation source checkpoint is recorded in `SESSION_HANDOFF.md`; subsequent commits in this documentation pass changed documentation only. Final browser, keyboard, mobile, Apps Script runtime and live Sheets acceptance remain deferred to the user.
 
 ---
 
