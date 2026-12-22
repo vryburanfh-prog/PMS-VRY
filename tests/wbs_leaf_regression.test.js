@@ -2399,7 +2399,7 @@ test('childless Module update enforces edit authorization, active-child eligibil
       assertRecordProjectOwnership_: () => true,
       isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
       validateTaskParentChain_: () => Object.assign({
-        activeMainById: { 'MOD-1': module }, activeSubRows: [], directTasksByMainId: {}
+        activeMainById: { 'MOD-1': module }, activeSubRows: [], 
       }, hierarchy || {}),
       getTableRecords_: () => [],
       getNowTimestamp_: () => '2026-12-22T00:00:00Z',
@@ -2457,7 +2457,7 @@ test('childless Module stored progress is preserved in manual and technical Proj
       getProjectRollupWeight_: item => Number(item.WBS_Weight),
       validateTaskParentChain_: () => ({
         activeMainRows: [module], activeSubRows: [], activeMainById: { 'MOD-1': module },
-        activeSubById: {}, validTasks: [], tasksBySubId: {}, directTasksByMainId: {}, orphanTaskIds: []
+        activeSubById: {}, validTasks: [], tasksBySubId: {}, , orphanTaskIds: []
       }),
       batchUpdateRecordsById_: (tab, key, updates) => (tables[tab] || []).forEach(row => {
         const patch = updates.find(item => String(item.id) === String(row[key]));
@@ -2479,7 +2479,7 @@ test('Gantt progress summary reports a childless Module own progress without syn
   const projection = {
     method: 'Approved Activity Weights', rollupWeightBasis: 'TECHNICAL_WBS_WEIGHT',
     mainWeightById: { 'MOD-1': 100 }, subWeightById: {}, subProgressById: {},
-    activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, directTasksByMainId: {},
+    activityWeightById: {}, activityProgressById: {}, tasksBySubId: {}, ,
     orphanTasks: []
   };
   const result = summarize({ Project_ID: 'PRJ-1' },
