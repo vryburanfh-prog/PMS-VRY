@@ -2612,7 +2612,7 @@ test('strict four-level hierarchy is enforced by Task UI, mutation APIs, logs, i
   assert.match(progressLog, /!payload\.Sub_WBS_ID && !payload\.Activity_ID/);
   assert.match(progressLog, /if \(!activitySubWbsId\)/);
 
-  const importPreflight = extractFunction(code, 'validateDatabaseImportPreflight_');
+  const importPreflight = extractFunction(code, 'buildDatabaseImportPreflight_');
   assert.match(importPreflight, /MISSING_TASK_ACTIVITY/);
 
   const numbering = extractFunction(html, 'buildWbsNumberingMaps_');
