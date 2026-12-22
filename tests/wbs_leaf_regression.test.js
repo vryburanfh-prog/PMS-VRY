@@ -1761,8 +1761,8 @@ test('WBS status roll-up preserves On Hold, Cancelled and Closed for empty paren
 });
 
 
-test('Manual sibling weights are validated against both Modules before an Activity reparent', () => {
-  const helper = sourceFunction(code, 'assertManualWbsWeightsAfterActivityReparent_', {
+test('Manual Activity sibling weights are validated against both Modules before an Activity reparent', () => {
+  const helper = sourceFunction(code, 'assertManualWbsHierarchyAllocations_', {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     findRecordRowById_: () => ({ Project_ID: 'PRJ-1', Progress_Method: 'Manually Approved WBS Weights' }),
     getTableRecords_: table => ({
@@ -1773,7 +1773,7 @@ test('Manual sibling weights are validated against both Modules before an Activi
       Sub_WBS: [
         { Sub_WBS_ID: 'ACT-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-1', WBS_Weight: 60, Is_Archived: 'FALSE' },
         { Sub_WBS_ID: 'ACT-2', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-1', WBS_Weight: 40, Is_Archived: 'FALSE' },
-        { Sub_WBS_ID: 'ACT-3', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-2', WBS_Weight: 40, Is_Archived: 'FALSE' }
+        { Sub_WBS_ID: 'ACT-3', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MOD-2', WBS_Weight: 100, Is_Archived: 'FALSE' }
       ],
       Activities: [
         { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MOD-1', Sub_WBS_ID: 'ACT-1', Activity_Weight: 100, Is_Archived: 'FALSE' }
@@ -1781,7 +1781,7 @@ test('Manual sibling weights are validated against both Modules before an Activi
     })[table] || [],
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE'
   });
-  assert.throws(() => helper('PRJ-1', 'ACT-1', 'MOD-2'), /Children of Module MOD-1.*40\.00%/);
+  assert.throws(() => helper('PRJ-1', { id: 'ACT-1', mainId: 'MOD-2' }, null), /Activities under Module MOD-1.*40\.00%/);
 });
 
 
