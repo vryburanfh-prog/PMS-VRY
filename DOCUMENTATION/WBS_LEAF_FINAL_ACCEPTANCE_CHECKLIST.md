@@ -2,8 +2,8 @@
 
 **Status:** Prepared; operational acceptance not yet performed  
 **Approved development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Source-level regression checkpoint:** 93 passed / 0 failed / 0 skipped  
-**Latest source-test run:** GitHub Actions #50425550417, checkout `bfc4c6351aa94694d52e59a5379e459f4dc81cbb`
+**Source-level status:** Strict hierarchy implementation and regression coverage are recorded in the authoritative checkpoint in `DEVELOPMENT_STATUS.md`. The 624 total is combined evidence across four related runs, not one exact-head run.  
+**Operational status:** Browser, keyboard/mobile, Apps Script runtime and live Google Sheets acceptance remain pending.
 
 This checklist is for the final user-led operational acceptance stage. It does not authorize production deployment, production data changes, account/role changes, destructive tests, permanent deletion, or changes to `main`.
 
@@ -48,13 +48,15 @@ Use only designated acceptance data.
 - [ ] Confirm existing Task workflows remain usable and no Task ID is regenerated.
 - [ ] Archive the final active Task only if the acceptance dataset has an approved reversible test path; confirm the Activity retains the last Task-derived snapshot and returns to leaf mode.
 - [ ] Restore the Task only if the test path is safe; confirm Task-bearing mode and roll-up return.
-- [ ] Confirm direct Module-to-Task compatibility remains functional.
+- [ ] Confirm the application prevents creating or saving a Task directly under a Module.
+- [ ] Confirm every Task shown as valid is beneath an Activity belonging to its Module.
+- [ ] Confirm any legacy Task with a blank, missing, archived, cross-Project or mismatched Activity parent is shown as an integrity exception, not as a valid Module child; do not reparent or delete it during acceptance.
 
 ## 5. Daily Progress Log behavior
 
 - [ ] Confirm Activity-only logging is offered only when the selected Activity has no active Tasks.
 - [ ] Confirm a Task-bearing Activity requires a Task selection.
-- [ ] Confirm direct Module-to-Task logs remain available without selecting an Activity.
+- [ ] Confirm Daily Progress Logs cannot target a Task without a valid Activity parent; Activity-leaf logs remain available only when that Activity has no active Tasks.
 - [ ] Submit a test log and confirm submission is evidence-only; live execution progress must not change merely because the log was submitted.
 - [ ] Review a designated test log using an account with Progress approval permission.
 - [ ] Confirm approval/application updates only the correctly linked execution target and recalculates roll-ups.
