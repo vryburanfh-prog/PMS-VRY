@@ -17,7 +17,7 @@ const SYSTEM_MODULES = [
 
 const REQUIRED_SYSTEM_ROLES = [
   'Administrator', 'Project Director', 'Project Manager',
-  'Assistant Project Manager', 'Management', 'Project Team Member'
+  'Assistant Project Manager', 'Management', 'Client', 'Project Team Member'
 ];
 
 const PERMISSION_ACTIONS_ = ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'];
@@ -35,6 +35,7 @@ function normalizeRoleName_(roleName) {
   if (value === 'project manager') return 'Project Manager';
   if (value === 'assistant project manager' || value === 'apm') return 'Assistant Project Manager';
   if (value === 'management') return 'Management';
+  if (value === 'client' || value === 'client role') return 'Client';
   if (value === 'project team member' || value === 'team member') return 'Project Team Member';
   return String(roleName || '').trim();
 }
@@ -117,6 +118,18 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     if (managementViewModules.indexOf(mod) !== -1) return view;
     return no;
   }
+  if (role === 'Client') {
+    // Client mirrors Management's read-only project workspace access, except
+    // Procurement & Logistics and Financial Monitoring (tabs 14 and 15).
+    const clientViewModules = [
+      'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
+      'Task', 'Dependencies', 'Gantt_Chart', 'Progress',
+      'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
+      'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals'
+    ];
+    if (clientViewModules.indexOf(mod) !== -1) return view;
+    return no;
+  }
   if (role === 'Project Team Member') {
     if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
     if (['Task', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
@@ -131,6 +144,7 @@ function getRolePageAccess_(roleName) {
   const role = normalizeRoleName_(roleName);
   const privileged = isPrivilegedProjectRole_(role);
   const management = role === 'Management';
+  const client = role === 'Client';
   const member = role === 'Project Team Member';
   const knownRole = REQUIRED_SYSTEM_ROLES.indexOf(role) !== -1;
   const pages = {
@@ -138,7 +152,7 @@ function getRolePageAccess_(roleName) {
     Project_Register: knownRole && privileged,
     Users_Permissions: role === 'Administrator',
     Project_Overview: knownRole,
-    WBS_Schedule: knownRole && (privileged || member || management),
+    WBS_Schedule: knownRole && (privileged || member || management || client),
     Gantt_Chart: knownRole,
     Project_Progress: knownRole,
     Milestones: knownRole,
