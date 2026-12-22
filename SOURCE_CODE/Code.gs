@@ -11344,6 +11344,7 @@ function persistDatabaseRestoreJournal_(operationId, eventName, details) {
   journal.completedTabCount = Number(detail.completedTabCount || journal.completedTabCount || 0);
   journal.error = String(detail.error || '').slice(0, 300);
   // Compact tuple entries keep a full 30-table lifecycle within the property-value quota.
+  // A successful restore records 62 events (start + two per table + completion); the 70-event cap leaves bounded failure headroom.
   journal.events.push([eventName, journal.lastTab, Number(detail.tableIndex || 0), journal.updatedAt]);
   if (journal.events.length > 70) journal.events = journal.events.slice(-70);
   var serialized = JSON.stringify(journal);
