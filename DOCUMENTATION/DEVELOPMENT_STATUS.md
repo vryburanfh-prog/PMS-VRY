@@ -5435,3 +5435,12 @@ Source commit: `a43796c1ee177898264243441c0b34401a866907`; initial regression te
 - Source commits: Code.gs 7e53c13e5022bc9d4719145d25f8d50c4f06f12d; index.html bbf8e2888aaf86090e42c0c4a187a32ac39b531c; regression tests 8cc8fc172e0014b7a943a0a746dde67f00c827d4.
 - Added source regression coverage for Project-scoped Approval classification, permission-aware aggregation, eight-card consistency, and opaque frozen Gantt cells. Exact tested test commit 8cc8fc172e0014b7a943a0a746dde67f00c827d4 passed **3/3 associated push workflows**, zero failures/skips: WBS Consumer Parity **162/162** (run 51001023937); WP-SI01 Consolidated Source Regression **329/329** (run 51001023983); Progress Log Lifecycle Governance **22/22** (run 51001023921). The new Approval classification and eight-card KPI tests both passed.
 - Browser visual/keyboard/mobile acceptance, Apps Script runtime and live Google Sheets verification remain deferred to the final user-led operational acceptance. PR #109 remains Draft/open/unmerged; no deployment or live data operation.
+
+
+## Project Overview Open Approvals Administrator visibility correction — 2026-12-22
+
+The Open Approvals KPI previously relied only on `ctx.permissions.Approvals.view`. The central authorization contract explicitly bypasses module-level permission rows for trusted Administrators, but this KPI's separate summary gate did not apply that bypass. This mismatch could return `approvals: null` and display “Approval view unavailable” to an Administrator even though the Administrator could access the Approvals module.
+
+The overview summary now includes approvals when `ctx.isAdmin === true`; all other roles still require the explicit `Approvals.view === true` permission. Approval aggregation remains scoped to the selected Project, and the existing final-status classification is unchanged. No permission grants, approval records, workflow/status rules, database schema, or data were modified.
+
+Regression coverage verifies the Administrator bypass path, the explicit permission path for other roles, and inclusion of the summary in the Overview response. Source-level correction only; Apps Script deployment/runtime and live Google Sheets verification remain pending. No merge or deployment.
