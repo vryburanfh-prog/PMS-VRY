@@ -76,6 +76,14 @@ function runReadiness(options = {}) {
       return options.triggers || [];
     }
   };
+  sandbox.PropertiesService = {
+    getScriptProperties: () => ({
+      getProperty: () => {
+        if (options.configReadError) throw new Error('Script Properties unavailable');
+        return options.digestConfigRaw || null;
+      }
+    })
+  };
 
   const result = vm.runInContext('apiGetSystemReadinessStatus("TEST-PROJECT")', sandbox);
   return { result, built };
@@ -93,6 +101,15 @@ test('readiness diagnostic checks the complete canonical schema and treats optio
   assert.equal(result.headerIssueTabs, 0);
   assert.equal(result.triggerCheckAvailable, true);
   assert.equal(result.activeProjectTriggers, 0);
+  assert.equal(result.digestScheduleStatus.configStatus, 'NOT_CONFIGURED');
+  assert.equal(result.digestScheduleStatus.enabled, false);
+  assert.equal(result.digestScheduleStatus.triggerInventoryAvailable, true);
+  assert.equal(result.digestScheduleStatus.configuredTriggerVisibleToCurrentUser, null);
+  assert.equal(result.digestScheduleStatus.staleTriggerCount, 0);
+  assert.equal(result.operationalStatus, 'NOT_CONFIGURED');
+  assert.equal(result.overallStatus, 'NOT_VERIFIED_FINAL_ACCEPTANCE');
+  assert.equal(result.manualAcceptanceStatus, 'PENDING');
+  assert.equal(result.cutoverAuthorized, false);
   assert.ok(result.tabChecks.every(tab => tab.present && tab.headersMatch));
 });
 
@@ -102,6 +119,7 @@ test('readiness diagnostic reports missing required tabs and ordered-header defe
     headerOverrides: { Users: ['User_ID', 'Email', 'Wrong_Header'] }
   });
   assert.equal(result.schemaValid, false);
+  assert.equal(result.overallStatus, 'BLOCKED_DATABASE_STRUCTURE');
   assert.equal(result.missingCriticalTabs, 1);
   assert.equal(result.headerIssueTabs, 1);
   assert.equal(result.tabChecks.find(tab => tab.key === 'Projects').present, false);
@@ -121,6 +139,7 @@ test('readiness diagnostic reports missing lazy-created optional tabs without fa
     omitTabs: ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations', 'PMO_Digest_Dispatches']
   });
   assert.equal(result.schemaValid, true);
+  assert.equal(result.overallStatus, 'NOT_VERIFIED_FINAL_ACCEPTANCE');
   assert.equal(result.missingCriticalTabs, 0);
   assert.equal(result.missingOptionalTabs, 5);
   assert.equal(result.missingOptionalTabNames.length, 5);
@@ -131,6 +150,11 @@ test('trigger inventory failure is unknown, never silently reported as zero', ()
   const { result } = runReadiness({ triggerError: true });
   assert.equal(result.triggerCheckAvailable, false);
   assert.equal(result.activeProjectTriggers, null);
+  assert.equal(result.digestScheduleStatus.triggerInventoryAvailable, false);
+  assert.equal(result.digestScheduleStatus.configuredTriggerVisibleToCurrentUser, null);
+  assert.equal(result.digestScheduleStatus.staleTriggerCount, null);
+  assert.equal(result.operationalStatus, 'TRIGGER_INVENTORY_UNAVAILABLE');
+  assert.equal(result.overallStatus, 'NOT_VERIFIED_FINAL_ACCEPTANCE');
 });
 
 test('frontend labels only structural validation and explicitly disclaims cutover approval', () => {
@@ -143,6 +167,9 @@ test('frontend labels only structural validation and explicitly disclaims cutove
   assert.doesNotMatch(htmlSource, /READY FOR CUTOVER/);
   assert.match(htmlSource, /headersMatch/);
   assert.match(htmlSource, /Header Contract Exceptions/);
+  assert.match(htmlSource, /Consolidated Cutover Evaluation/);
+  assert.match(htmlSource, /NOT VERIFIED — FINAL ACCEPTANCE REQUIRED/);
+  assert.match(htmlSource, /NOT GRANTED/);
   assert.match(htmlSource, /extraWorkbookTabNames/);
   assert.match(htmlSource, /missingHeaders.map/);
 });
@@ -192,6 +219,15 @@ test('frontend readiness contract rejects inconsistent summaries and tab/header 
     blankHeaderDetails: [],
     triggerCheckAvailable: false,
     activeProjectTriggers: null,
+    digestScheduleStatus: {
+      configStatus: 'NOT_CONFIGURED', enabled: false,
+      triggerInventoryAvailable: false, triggerInventoryScope: 'CURRENT_USER',
+      configuredTriggerVisibleToCurrentUser: null, staleTriggerCount: null
+    },
+    operationalStatus: 'TRIGGER_INVENTORY_UNAVAILABLE',
+    overallStatus: 'NOT_VERIFIED_FINAL_ACCEPTANCE',
+    manualAcceptanceStatus: 'PENDING',
+    cutoverAuthorized: false,
     tabChecks: [
       { key: 'Projects', tabName: 'Projects', label: 'Projects', critical: true, present: true, headersMatch: true },
       { key: 'PMO_Snapshots', tabName: 'PMO_Snapshots', label: 'PMO Snapshots', critical: false, present: false, headersMatch: false }
@@ -206,6 +242,7 @@ test('frontend readiness contract rejects inconsistent summaries and tab/header 
     ...valid,
     schemaValid: false,
     headerIssueTabs: 1,
+    overallStatus: 'BLOCKED_DATABASE_STRUCTURE',
     headerMismatchDetails: [{
       tab: 'Projects', expectedHeaderCount: 2, actualHeaderCount: 2,
       missingHeaders: ['Project_Manager'], extraHeaders: ['Wrong_Header'], orderMismatch: true
@@ -224,5 +261,35 @@ test('frontend readiness contract rejects inconsistent summaries and tab/header 
 
   const wrongMissingNames = { ...valid, missingOptionalTabNames: [] };
   assert.equal(sandbox.validateReadiness(wrongMissingNames), false);
+});
+
+
+test('consolidated evaluation distinguishes digest configuration and current-user trigger visibility', () => {
+  const trigger = { getHandlerFunction: () => 'runScheduledPmoDigestTrigger', getUniqueId: () => 'digest-uid' };
+  const rawConfig = JSON.stringify({
+    enabled: true, frequency: 'DAILY', hourOfDay: 8,
+    recipients: 'ops@example.invalid', projectId: 'TEST-PROJECT', triggerUid: 'digest-uid'
+  });
+  const visible = runReadiness({ digestConfigRaw: rawConfig, triggers: [trigger] }).result;
+  assert.equal(visible.digestScheduleStatus.configStatus, 'VALID');
+  assert.equal(visible.digestScheduleStatus.enabled, true);
+  assert.equal(visible.digestScheduleStatus.configuredTriggerVisibleToCurrentUser, true);
+  assert.equal(visible.digestScheduleStatus.staleTriggerCount, 0);
+  assert.equal(visible.operationalStatus, 'ENABLED_TRIGGER_VISIBLE_TO_CURRENT_USER');
+  assert.equal(visible.overallStatus, 'NOT_VERIFIED_FINAL_ACCEPTANCE');
+
+  const notVisible = runReadiness({ digestConfigRaw: rawConfig, triggers: [] }).result;
+  assert.equal(notVisible.digestScheduleStatus.configuredTriggerVisibleToCurrentUser, false);
+  assert.equal(notVisible.operationalStatus, 'ENABLED_TRIGGER_NOT_VISIBLE_TO_CURRENT_USER');
+
+  const invalid = runReadiness({ digestConfigRaw: '{broken-json', triggers: [trigger] }).result;
+  assert.equal(invalid.digestScheduleStatus.configStatus, 'INVALID');
+  assert.equal(invalid.digestScheduleStatus.enabled, null);
+  assert.equal(invalid.digestScheduleStatus.staleTriggerCount, null);
+  assert.equal(invalid.operationalStatus, 'CONFIGURATION_INVALID');
+
+  const unavailable = runReadiness({ configReadError: true }).result;
+  assert.equal(unavailable.digestScheduleStatus.configStatus, 'UNAVAILABLE');
+  assert.equal(unavailable.operationalStatus, 'CONFIGURATION_UNAVAILABLE');
 });
 
