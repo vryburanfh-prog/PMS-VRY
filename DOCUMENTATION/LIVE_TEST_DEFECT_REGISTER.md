@@ -384,3 +384,23 @@ The stale F98 fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaad
 Additional focused evidence remains: WP-SI02 Source Integrity Regression passed on source commit `783344a48589201e238b30c3dd535a6fed8cc71c`; Project Controls Registry Mutation Recovery passed 11/11 on the same source commit. The initial 1/233 API Dispatcher result on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5` was due solely to the pre-existing F98 fixture omitting `registryState.idCol`; the corrected fixture now reflects the server-provided identity contract.
 
 **Current disposition:** LIVE-F117 source correction and focused automated verification complete. Live acceptance remains blocked pending read-only reconciliation of the user's original Milestones and Deliverables attempts. No register row or `Audit_Logs` entry has been inspected; persistence for those particular attempts is unknown. Do not retry either save until reconciliation. No live data was changed, no deployment or merge occurred, and PR #109 remains draft/open/unmerged. These workflow results do not imply that the entire branch CI is green.
+
+
+### Owner-supplied Audit_Logs evidence — LIVE-F117 (2026-12-23)
+
+
+## LIVE-F117 — owner-supplied Audit_Logs evidence update (2026-12-23)
+
+The owner supplied five live Audit_Logs entries for Project PRJ-BSCS:
+- AUD-00147 (15:48:16): CREATE_MILESTONES / MLS-0002 — Offshore Completion Ceremony, Module MOD-006.
+- AUD-00148 (15:53:17): CREATE_DELIVERABLES / DEL-0004 — initial TESTING record, Module MOD-001 / Activity ACT-028.
+- AUD-00149 (15:55:43): DELETE_DELIVERABLES / DEL-0001 — Marine Survey Deliverables record, Module MOD-002.
+- AUD-00150 (15:55:58): DELETE_DELIVERABLES / DEL-0004 — deletion of the initial TESTING record.
+- AUD-00151 (15:58:14): CREATE_DELIVERABLES / DEL-0004 — replacement Marine Survey and Engineering Design Final Deliverable Package, Module MOD-002 / Activity ACT-036.
+
+This owner-supplied evidence supersedes earlier statements that no relevant Audit_Logs entries had been inspected. The initial MLS-0002 and DEL-0004 create operations are audit-confirmed. DEL-0004 was subsequently deleted and recreated under the same ID with materially different details; the replacement payload in AUD-00151, not the deleted TESTING payload in AUD-00148, is the latest supplied create evidence. DEL-0001 deletion is also logged, but whether it was intentional is not established.
+
+Audit entries confirm logged operations; they do not independently prove current register-tab contents. Required read-only reconciliation: inspect the current Milestones row MLS-0002 and Deliverables row DEL-0004; verify DEL-0001 is absent and ask the owner whether that deletion was intentional. Do not retry/recreate MLS-0002 or DEL-0004, and do not repeat the DEL-0001 deletion. After row reconciliation, controlled create/edit retesting may proceed only in an isolated Apps Script test project using the corrected branch source.
+
+LIVE-F117 source correction and focused automated verification remain complete as previously recorded. Current row reconciliation and isolated live retest remain pending. No source, test, schema, or live data was changed by this evidence update. No merge, deployment, or production mutation. Do not claim all branch CI is green; retain the existing branch and zero-budget constraints.
+
