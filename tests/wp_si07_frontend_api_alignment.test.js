@@ -4337,8 +4337,8 @@ test('LIVE-F126: Project Progress uses a view-only notice and hides the editor t
   const modal = extractFunction(html, 'enableProjectFormModal_');
   const renderer = extractFunction(html, 'renderDailyLogsSection');
   assert.ok(modal.includes('function enableProjectFormModal_(formId, buttonLabel, modalTitle, showTrigger = true)'));
-  assert.ok(modal.includes('if (showTrigger && !isClientWorkspaceRole_() && toolbar'));
-  assert.ok(modal.includes("toolbar.querySelectorAll('[data-project-form-trigger]')"));
+  assert.ok(modal.includes('PROJECT_FORM_TRIGGER_META_[formId]'));
+  assert.ok(modal.includes('syncProjectFormTriggers_()'));
   assert.ok(renderer.includes('${canWrite ? `'));
   assert.ok(renderer.includes('View-only mode: your role does not have create/edit permissions for <strong>WBS Progress</strong>.'));
   assert.ok(renderer.includes("enableProjectFormModal_('p8-progress-form', 'Update WBS Progress', 'Update WBS Progress', editableProgressTargets>0)"));
