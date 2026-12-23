@@ -5912,6 +5912,7 @@ function getProjectProgressTargets_() {
 
       bodyEl.innerHTML = `
         <div class="space-y-5">
+          ${canWrite ? `
           <div class="p-4 rounded-lg border border-indigo-200 bg-indigo-50/40">
             <form id="p8-progress-form" onsubmit="submitProjectProgressUpdate_(event)" class="space-y-3">
               <input type="hidden" id="p8-progress-target-type"><input type="hidden" id="p8-progress-target-id">
@@ -5933,6 +5934,11 @@ function getProjectProgressTargets_() {
               </div>
             </form>
           </div>
+          ` : `
+          <div class="p-3 rounded bg-slate-50 border border-slate-200 text-slate-500">
+            View-only mode: your role does not have create/edit permissions for <strong>WBS Progress</strong>.
+          </div>
+          `}
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
