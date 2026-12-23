@@ -316,3 +316,36 @@ The owner authorized reconciliation of the unrelated Gantt source/test discrepan
 The subsequent documentation-only branch head is `c93027073203599f673842f38200b2570437e26a`. The PR #109 head was verified at that SHA and remains Draft/open/unmerged, targeting `main`. The source/test head and subsequent documentation commits are on the existing development branch only.
 
 **Exit decision:** WP-PERF02 meets its source-level exit gate. Its three performance changes remain: one-pass active WBS indexing by Project in Portfolio, one-pass Activity grouping by parent Module in Project Progress summary, and reuse of one Users snapshot in user update. No runtime performance improvement is claimed; measurements remain deferred to WP-PERF06. The sequential programme may proceed to WP-PERF03. No live Apps Script push, live Sheets operation, browser/device acceptance, deployment, merge, schema/data change or production action was performed.
+
+## 14. WP-PERF03 — role-appropriate initial project loading (2026-12-23)
+
+**Status:** In Progress — first bounded Client initial-load optimization implemented; exact-head regression and broader role-flow review pending.
+
+### Baseline finding
+
+The authenticated startup path is `initApp()` → `apiGetBootstrapData()` → `refreshAll()`. The Client role is routed to the Client project-selection landing page and is explicitly denied the Portfolio UI in `switchView()`, but `refreshAll()` previously called `apiGetPortfolioData()` for every role. That Portfolio endpoint reads Projects, Milestones, Risks, Issues, Deliverables, Module, Activity and Task collections, calculates portfolio progress, and returns full Project records. The Client landing page only needs assigned project selector and workspace-heading fields; it does not render Portfolio KPIs, charts, filters or tables.
+
+### Bounded implementation
+
+- Added `apiGetClientProjectOptions()` as a Client-only, read-only selector endpoint.
+- The endpoint requires an authenticated Client role and `Projects.view`, derives scope from the server-resolved `assignedProjectIds`, verifies each selected project assignment, excludes archived projects, and reads only the Projects table.
+- Its response is limited to `Project_ID`, `Project_Name`, `Project_Category`, `Client`, `Project_Manager`, `Project_Location`, `Project_Status` and `Project_Health`. Other Project columns are not returned.
+- Added the endpoint to the private API dispatcher allowlist.
+- `refreshAll()` now routes Client accounts to `loadClientProjectOptions_()` and returns without requesting the full Portfolio feed. Non-Client Portfolio behavior remains on the existing `apiGetPortfolioData()` path.
+- The client loader preserves a still-assigned selected project, clears a selection that is no longer assigned, rejects incomplete responses, and guards callbacks against changed session token, role, assignment snapshot or superseding request.
+- No project module data is fetched until the user selects a project and opens a permitted workspace tab; the existing project-specific APIs and authorization checks remain in place.
+
+### Source commits
+
+- Server endpoint: `501b51de37356a1fb5ce63be776f7ec8944244e3`
+- Dispatcher allowlist: `dfea3220cb4020fe7439b444d10c302607aa206b`
+- Client startup routing: `b226289a8fe7e7fb465813b2a64f273c4cab91c8`
+- Focused tests: `8a60a60a859545101de5e9f63a8d99c7f5d0f804`
+
+### Regression coverage and verification boundary
+
+Added tests in `tests/client_role_access.test.js` for assignment scoping, archived-project exclusion, minimal field projection, one Projects-table read, Projects.view authorization, non-Client rejection before any sheet read, and Client startup routing away from `apiGetPortfolioData()`. The API dispatcher parity test also verifies that the new frontend API method is allowlisted and resolves to a server implementation.
+
+Exact-head Composite Permission Regression (`51376400241`) and Progress Log Lifecycle Governance Regression (`51376400221`) were triggered on test commit `8a60a60a859545101de5e9f63a8d99c7f5d0f804`; both were queued at this documentation checkpoint. Do not mark the tests or WP-PERF03 exit gate complete until their outcomes and all applicable source-level regressions are checked.
+
+**Evidence boundary:** Source inspection and automated Node/mock tests only. No Apps Script runtime timing, browser load measurement, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. No measured latency or performance percentage is claimed. WP-PERF03 remains In Progress.
