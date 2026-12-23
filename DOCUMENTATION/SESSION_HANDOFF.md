@@ -4150,3 +4150,16 @@ Together with WP-SI02 Source Integrity Regression passing on source commit `7833
 **Still open:** the user's original Milestones and Deliverables save attempts have not been reconciled against the live registry tabs and `Audit_Logs`. Do not ask the user to retry yet. Obtain read-only evidence for the original project, target record and approximate attempt time; check whether a row was inserted/updated and whether the matching audit event exists. If no authorized read-only Google Sheets route is available, ask the user to inspect/export those specific rows and matching audit entries without retrying.
 
 No full-branch-green claim, local Node execution claim, live acceptance, deployment, merge or data mutation. PR #109 remains draft/open/unmerged; retain the existing branch and zero-budget constraints.
+
+
+## LIVE-F117 — exact-head CI result and remaining live reconciliation
+
+The corrected F98 test fixture is now verified by exact-head GitHub Actions on `2009c150b63492cdee83ddf8b0dfbbaada22d871`:
+- API Dispatcher Contract Regression: passed, run `51281719825`.
+- Progress Log Lifecycle Governance Regression: passed, run `51281719886`.
+
+Together with WP-SI02 Source Integrity Regression passing on source commit `783344a48589201e238b30c3dd535a6fed8cc71c` and Project Controls Registry Mutation Recovery passing 11/11 on that source commit, the targeted LIVE-F117 source correction has focused automated evidence. The previous 1/233 API Dispatcher failure was a stale test fixture; the fixture now supplies `registryState.idCol` and the exact-head rerun passed.
+
+**Still open:** the original Milestones and Deliverables save attempts have not been reconciled against the live registry tabs and `Audit_Logs`. Do not retry yet. Obtain read-only evidence for the original project, target record and approximate attempt time; check whether a row was inserted/updated and whether the matching audit event exists. If no authorized read-only Google Sheets route is available, ask the owner to inspect/export those specific rows and matching audit entries without retrying.
+
+No full-branch-green claim, local Node execution claim, live acceptance, deployment, merge or data mutation. PR #109 remains draft/open/unmerged; retain the existing branch and zero-budget constraints.
