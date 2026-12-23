@@ -13,7 +13,8 @@ const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
 const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
-const serverSource = [code, security, database, ledger].join('\n');
+const schemaRepair = fs.readFileSync(path.join(root, 'DatabaseSchemaRepair.gs'), 'utf8');
+const serverSource = [code, security, database, ledger, schemaRepair].join('\n');
 
 function readAllowlist() {
   const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);
@@ -75,6 +76,7 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
 test('newly allowlisted endpoints retain their operation-level authorization checks', () => {
   const checks = [
     ['apiGetDatabaseLifecycleHistory', /assertDatabaseTransferAdmin_\(\)/],
+    ['apiRepairDatabaseSchemaV8', /assertDatabaseTransferAdmin_\(\)/],
     ['apiGetPmoDigestDispatchLedger', /assertAdministrator_\(\)/],
     ['apiReconcilePmoDigestDispatch', /assertAdministrator_\(\)/],
     ['apiUpdateLeafActivityProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
@@ -98,7 +100,9 @@ test('Database Management UI discloses schema-v8 restore scope and excludes lega
   assert.match(html, /all 469 ordered headers/);
   assert.doesNotMatch(html, /Download \/ create blank template/);
   assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
-  assert.match(html, /Repair Unavailable — Pending Safe Implementation/);
+  assert.match(html, /Repair — Pending Live Acceptance/);
+  assert.match(html, /approved 14 missing headers/);
+  assert.match(html, /repairDatabaseSchemaV8_\(\)/);
   assert.match(html, /Start Fresh — Pending Live Acceptance/);
   assert.match(html, /View Lifecycle History/);
   assert.match(html, /apiGetDatabaseLifecycleHistory/);
@@ -114,4 +118,16 @@ test('backup and restore lifecycle outcomes are appended to the shared history l
   assert.match(restore, /appendDatabaseLifecycleHistory_/);
   assert.match(restore, /outcome:mutationStarted \? 'UNCERTAIN' : 'FAILED'/);
   assert.match(restore, /outcome:'BLOCKED'/);
+});
+
+
+test('schema-v8 repair API requires exact confirmation, verified backup and post-write schema validation', () => {
+  const repair = extractTopLevelFunction(serverSource, 'apiRepairDatabaseSchemaV8');
+  assert.match(repair, /REPAIR DATABASE STRUCTURE/);
+  assert.match(repair, /buildPMSDatabaseSchemaRepairPlan_\(ss\)/);
+  assert.match(repair, /verifyDatabaseBackupCopy_\(ss, backupId\)/);
+  assert.ok(repair.indexOf('verifyDatabaseBackupCopy_(ss, backupId)') < repair.indexOf("status:'IN_PROGRESS'"));
+  assert.match(repair, /insertColumnBefore/);
+  assert.match(repair, /validatePMSDatabaseSchema_\(ss\)/);
+  assert.match(repair, /SCHEMA_REPAIR_PARTIAL_UNKNOWN_DO_NOT_RETRY/);
 });
