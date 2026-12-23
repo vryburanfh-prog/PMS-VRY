@@ -265,6 +265,29 @@ test('Tasks without a valid Activity parent are classified as hierarchy orphans'
 });
 
 
+test('Module hard-delete diagnostics enumerate child Activity, Task and all linked Progress Logs', () => {
+  const collect = sourceFunction(code, 'buildWbsDeleteBlockers_');
+  const blockers = collect('main', 'MOD-021', 'PRJ-BSCS', [
+    { Project_ID: ' PRJ-BSCS ', Parent_Main_WBS_ID: ' MOD-021 ', Sub_WBS_ID: ' ACT-021 ', Activity_Name: 'Site Survey' },
+    { Project_ID: 'PRJ-OTHER', Parent_Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-OTHER', Activity_Name: 'Other project' }
+  ], [
+    { Project_ID: 'PRJ-BSCS', Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-021', Activity_ID: 'TSK-045', Task_Name: 'Route Inspection' },
+    { Project_ID: 'PRJ-OTHER', Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-021', Activity_ID: 'TSK-OTHER', Task_Name: 'Other project task' }
+  ], [
+    { Project_ID: 'PRJ-BSCS', Sub_WBS_ID: 'ACT-021', Activity_ID: '', Log_ID: 'LOG-018', Log_Date: '2026-12-21', Status: 'Submitted' },
+    { Project_ID: 'PRJ-BSCS', Sub_WBS_ID: '', Activity_ID: 'TSK-045', Log_ID: 'LOG-019', Log_Date: '2026-12-22', Status: 'Approved' },
+    { Project_ID: 'PRJ-BSCS', Main_WBS_ID: 'MOD-021', Log_ID: 'LOG-0020', Status: 'Submitted' },
+    { Project_ID: 'PRJ-OTHER', Main_WBS_ID: 'MOD-021', Log_ID: 'LOG-OTHER', Status: 'Submitted' }
+  ], []);
+  assert.deepEqual(Array.from(blockers, row => row.recordId), ['ACT-021', 'TSK-045', 'LOG-018', 'LOG-019', 'LOG-0020']);
+  assert.equal(blockers.some(row => row.recordId === 'ACT-OTHER' || row.recordId === 'TSK-OTHER' || row.recordId === 'LOG-OTHER'), false);
+  const message = sourceFunction(code, 'formatWbsDeleteBlockers_')('main', 'MOD-021', blockers);
+  assert.match(message, /Child Activity — Activity ACT-021 — Site Survey/);
+  assert.match(message, /Child Task — Task TSK-045 — Route Inspection/);
+  assert.match(message, /Progress Log History — Progress Log LOG-018 — 2026-12-21 · Submitted/);
+  assert.match(message, /Progress Log History — Progress Log LOG-019 — 2026-12-22 · Approved/);
+});
+
 test('last active Task archive preserves the Activity leaf snapshot and audits the mode transition', () => {
   const archive = extractFunction(code, 'apiSetWbsRecordArchivedLocked_');
   assert.match(archive, /const beforeExecutionState = type === 'activity'/);
