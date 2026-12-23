@@ -3824,3 +3824,11 @@ The owner approved a workflow-only copy on default branch `main` so the GitHub w
 To run in GitHub web UI: Actions → **Push PMS-VRY Source to Apps Script (Test Only)** → Run workflow → choose branch `pms-modernization/workspace-actions-and-compact-forms` → Run workflow. Selecting `main` will cause the job to be skipped by its branch guard. Before running, the repository must have Actions secrets `GAS_TEST_SCRIPT_ID` and `GAS_CLASPRC_JSON` configured. Keep the Script ID pointed at the isolated test project.
 
 The workflow pushes all `SOURCE_CODE/*.gs` and `SOURCE_CODE/*.html` after pulling/preserving the target's existing manifest. It does not deploy or create a web-app version and does not migrate/mutate Google Sheets. Status is PREPARED / NOT YET RUN: do not claim secrets are configured, source was pushed, or live acceptance passed until a successful Actions run and separate runtime checks are observed.
+
+
+## Apps Script test-push workflow correction — 2026-12-23
+
+- First manual run failed at `clasp push --force` with `Conflicting files found`. Authentication, target-project pull, manifest retrieval, and source staging completed; no successful source push or deployment was reported.
+- Corrected `.github/workflows/appsscript-test-source-push.yml` on this modernization branch (commit `1ec1b958e43e0f2600e1df5a7f791a1f9d72fed6`). The workflow now removes pulled local source representations from the temporary staging directory, converts repository `.gs` files to clasp's local `.js` representation, overlays repository HTML, checks required files and source/staging file counts, then pushes the repository source as the complete application source set.
+- The target manifest is retained and hash-checked. The workflow remains restricted to the isolated TEST Apps Script Script ID secret; it does not create a version or deploy a web app and does not run database migrations.
+- Pending: rerun the workflow from `pms-modernization/workspace-actions-and-compact-forms`; inspect the complete log and confirm the push result. Until a successful run is observed, do not claim that Apps Script source has been updated. No production project or Google Sheets data was intentionally modified.
