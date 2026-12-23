@@ -1,5 +1,11 @@
 
 
+## SYSTEM NOTIFICATION UI refinement — automated verification passed, live acceptance pending
+
+Source `2a1de7c974fae0844e3f794fe9b0412bafd86ef5` replaces dashboard native `window.alert()` calls with an in-app **SYSTEM NOTIFICATION** dialog. Final regression test commit `7b2e4b833509e8fab3e853187f7f459313743cc2`; exact-head API Dispatcher workflow `51267148197` and Progress Log Lifecycle workflow `51267148184` both passed. The first test attempt had a malformed regex in the new test only; it was corrected and final rerun passed. Verify after syncing exact branch source to the isolated Apps Script test project: validation/error/success alert, multiline/long text, keyboard focus and OK dismissal, mobile layout and dark theme. `confirm()` and `prompt()` still use browser-native dialogs and may continue to show the Apps Script origin. Do not deploy to production; this is awaiting owner live acceptance.
+
+
+
 ## SYSTEM NOTIFICATION UI refinement — verify and live retest
 
 A branded in-app dialog titled **SYSTEM NOTIFICATION** now replaces native browser `alert()` dialogs centrally in `SOURCE_CODE/index.html`. It preserves existing message text and validation logic, uses safe `textContent`, accessible alert-dialog semantics, focus on OK, responsive layout and dark-theme styling. Native `confirm()` and `prompt()` remain unchanged. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; test commit `186047fcec040974d4ddf1074e4b7a282f06107d`. Check exact-head workflows `51266894778` and `51266894781`; if passed, ask owner to sync source to isolated Apps Script test project and verify ordinary alerts display SYSTEM NOTIFICATION with no Apps Script origin. Also verify multiline text, long messages, keyboard focus/OK dismissal, mobile layout, and dark theme. Confirm and prompt dialogs will still show browser-native origin wording; replacing those requires a separate asynchronous interaction redesign and is not included. No deployment has occurred.
