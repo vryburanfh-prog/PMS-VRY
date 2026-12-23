@@ -8337,7 +8337,7 @@ function resetProcurementForm() {
       databaseTransferStatus_('Creating complete database copy…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
         if(r&&r.backupCreated===true&&r.verificationStatus==='FAILED'){
-          databaseTransferStatus_('BACKUP CREATED — VERIFICATION FAILED. Do not retry. Inspect this copy: '+(r.name||r.id||'ID unavailable')+' — '+(r.url||'URL unavailable')+' | Backup ID: '+(r.id||'unavailable')+' | '+(r.message||'Verification failed.'));
+          databaseTransferStatus_('BACKUP CREATED — VERIFICATION FAILED. Do not retry. Inspect this copy: '+(r.name||r.id||'ID unavailable')+' — '+(r.url||'URL unavailable')+' | Backup ID: '+(r.id||'unavailable')+' | '+(r.message||'Verification failed.')+(r.auditWarning?' | '+r.auditWarning:''));
           return;
         }
         if(!r||r.success!==true||!String(r.id||'').trim()||!String(r.name||'').trim()||!String(r.url||'').trim()||!r.manifest||r.manifest.verified!==true||!Number.isInteger(Number(r.manifest.tabCount))){
