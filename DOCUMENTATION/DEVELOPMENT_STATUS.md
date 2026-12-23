@@ -6666,3 +6666,29 @@ The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` w
 
 
 **LIVE-F126 verification update (2026-12-23):** Corrected exact-head CI passed. API Dispatcher Contract Regression run `51352107338` (run #652) — success; Progress Log Lifecycle Governance Regression run `51352107444` (run #3926) — success. The source and regression-test commits are on the existing modernization branch. Live browser/role acceptance remains pending and is not claimed as completed.
+
+
+## PRM-134–155 — Project Team Member permission alignment (2026-12-23)
+
+**Owner-provided rule:** PRM-134 through PRM-155 are the authoritative module-level permission rows for Project Team Member. The seven flags are Can_View, Can_Create, Can_Edit, Can_Delete, Can_Approve, Can_Import, and Can_Export. Field Engineer remains included under this role; no separate role or permission set is introduced.
+
+**Findings and root causes:**
+- The server-side role ceiling in Security.gs classified Deliverables as view-only. Even when the Role_Permissions row granted create/edit/export, getEffectiveRolePermissions_() capped those grants at the role ceiling. This explains why the Deliverables create/edit actions were unavailable.
+- The WBS toolbar modal initializer could create Add buttons before the project permission response was received. Its generic role check did not distinguish Module/Activity structure creation from Task creation, so Add Module and Add Activity could appear despite WBS_Structure being denied.
+- apiGetProjectWbsAndSchedule() projected Task create/edit capabilities from WBS_Schedule, while the Task save API enforces the Task permission. This caused the frontend capability contract to disagree with the authoritative save permission.
+
+**Owner-aligned behavior:**
+- Add Module and Add Activity require WBS_Structure.create; these remain unavailable to this role.
+- Add Task requires Task.create; PRM-153 grants it, so the Task action remains available. Task editing continues to follow Task.edit and existing record ownership restrictions.
+- Deliverables create and edit are enabled by PRM-139. The create trigger follows Deliverables.create; row Edit actions follow Deliverables.edit. Backend save authorization and project/record ownership checks remain authoritative.
+- The Project Team Member role ceiling now matches the supplied matrix, including its view-only and denied modules; no Role_Permissions database rows were modified.
+
+**Source/test changes:**
+- SOURCE_CODE/Security.gs: align the Project Team Member effective permission ceiling with PRM-134–155, including Deliverables create/edit/export.
+- SOURCE_CODE/Code.gs: return WBS structure create/edit capabilities from WBS_Structure and Task create/edit capabilities from Task.
+- SOURCE_CODE/index.html: defer WBS toolbar triggers until the server permission response is available and synchronize triggers using the specific form's create permission. Deliverables Add is gated by create permission; record Edit remains gated by edit permission.
+- tests/wp_si07_frontend_api_alignment.test.js: add regression coverage for the role ceiling, WBS structure versus Task action visibility, Deliverables create/edit actions, and the updated shared modal-trigger behavior.
+
+**Commits:** Security policy a11b1096af203f2292bc6907fe08f8bdf3995b30; API capability projection e5f5d9b41fc0a65243b54d7f70da6641d859d9b2; frontend permission gating 89b9e111fc0d12c72f9cd0bd051a1566bbb50a6b; regression coverage e9dfad87f1c99069e73918079a856b4c11fbad58 and 59779dd1c041dcab8bc4897dc5afa8a25c6165d4.
+
+**Verification boundary:** Source and regression tests committed to the existing modernization branch only. Exact-head CI has not yet been confirmed. No TEST Apps Script push, deployment, merge, production operation, live Google Sheets access, permission-row mutation, or schema change was performed. Live role/browser acceptance remains deferred to final user-led validation.
