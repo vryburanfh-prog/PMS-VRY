@@ -9792,7 +9792,7 @@ ${!displayedAlertCount
           <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="digest-schedule-title" class="text-sm font-bold tracking-tight">Automated Digest Schedule &amp; Dispatch History</h2>
-              <p class="text-[11px] text-slate-300">Manage Apps Script time-driven digest triggers and inspect past dispatches</p>
+              <p class="text-[11px] text-slate-300">Manage Apps Script time-driven digest triggers and inspect past dispatches. Trigger inventory is limited to the current user's visible triggers.</p>
             </div>
             <div class="flex items-center gap-2">
               <button onclick="openDigestScheduleModal()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px]">↻ Refresh</button>
@@ -9820,7 +9820,13 @@ ${!displayedAlertCount
       if (requestedId !== activeId || !isRecord(res) || res.success !== true ||
           String(res.activeProjectId || '').trim() !== requestedId ||
           typeof res.isAdmin !== 'boolean' ||
-          !nonNegativeInteger(res.activeTriggerCount) || !nonNegativeInteger(res.staleTriggerCount) ||
+          typeof res.triggerInventoryAvailable !== 'boolean' ||
+          res.triggerInventoryScope !== 'CURRENT_USER' ||
+          !['VALID', 'NOT_CONFIGURED', 'INVALID', 'UNAVAILABLE'].includes(res.configStatus) ||
+          typeof res.configError !== 'string' ||
+          (res.triggerInventoryAvailable && ['VALID', 'NOT_CONFIGURED'].includes(res.configStatus)
+            ? (!nonNegativeInteger(res.activeTriggerCount) || !nonNegativeInteger(res.staleTriggerCount))
+            : (res.activeTriggerCount !== null || res.staleTriggerCount !== null)) ||
           typeof res.cleanupWarning !== 'string' || !isRecord(res.config) ||
           typeof res.config.enabled !== 'boolean' ||
           !['DAILY', 'WEEKLY'].includes(res.config.frequency) ||
@@ -9880,17 +9886,26 @@ ${!displayedAlertCount
       const cfg = res.config || {};
       const history = res.history || [];
       const activePid = APP_STATE.selectedProjectId || '';
+      const triggerCountsAvailable = res.triggerInventoryAvailable &&
+        ['VALID', 'NOT_CONFIGURED'].includes(res.configStatus);
+      const triggerStatusLabel = !res.triggerInventoryAvailable
+        ? 'Trigger inventory unavailable'
+        : (!triggerCountsAvailable ? 'Configuration unverified'
+          : (res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger'));
+      const staleTriggerLabel = triggerCountsAvailable && res.staleTriggerCount > 0
+        ? ' · Stale (' + res.staleTriggerCount + ')' : '';
 
       const adminFormHtml = res.isAdmin
         ? `
           <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/80 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-bold text-slate-900">Time-Driven Trigger Configuration</h3>
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${res.activeTriggerCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
-                ${res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger'}${Number(res.staleTriggerCount || 0) ? ' · Stale (' + Number(res.staleTriggerCount) + ')' : ''}
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${!triggerCountsAvailable ? 'bg-amber-100 text-amber-900' : (res.activeTriggerCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700')}">
+                ${triggerStatusLabel}${staleTriggerLabel}
               </span>
             </div>
 
+            ${['INVALID', 'UNAVAILABLE'].includes(res.configStatus) ? `<div class="rounded border border-rose-300 bg-rose-50 p-2 text-[11px] text-rose-900">${escapeHtmlSafe_(res.configError || 'Stored digest configuration is not verified. Do not assume the schedule is disabled.')}</div>` : ''}
             ${res.cleanupWarning ? `<div class="rounded border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900">${escapeHtmlSafe_(res.cleanupWarning)}</div>` : ''}
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
               <label class="inline-flex items-center gap-2 pt-5 font-semibold text-slate-800 cursor-pointer">
