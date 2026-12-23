@@ -176,7 +176,7 @@ WP-PERF01 source-level baseline is established as an initial static baseline. Ru
 | WP | Status | Completion |
 |---|---|---|
 | WP-PERF01 | Source-level exit met — runtime baseline reserved for WP-PERF06 | Source-level complete; live measurement pending |
-| WP-PERF02 | Implementation complete — exit blocked by existing Gantt test/source contract discrepancy | All identified safe optimizations implemented; focused tests pass; broad exact-head regression gate not green |
+| WP-PERF02 | **Source-level exit complete** | Three bounded optimizations implemented; Gantt stale test contract reconciled; WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated and Progress Log Lifecycle workflows passed on the exact test commit; runtime measurement remains for WP-PERF06 |
 | WP-PERF03 | Not Started | 0% |
 | WP-PERF04 | Not Started | 0% |
 | WP-PERF05 | Not Started | 0% |
@@ -299,3 +299,20 @@ The exact WP-SI01 Consolidated job logs were retrieved. The added Users single-r
 The owner authorized reconciliation of the unrelated Gantt source/test discrepancy against the previously approved view-only behavior. Re-read the active UX/UI tracking record and source: LIVE-F125 and the Gantt visibility correction establish that view-only users see Baseline Comparison only, while Weighted Progress is hidden unless `canApprove` is true. The current application source already follows this rule (hidden in the initial skeleton; revealed by the loader only for approval-capable users). The failing WBS Leaf assertion was stale because it explicitly prohibited the permission-driven hide/show toggle. Updated only the regression test to assert the hidden initial state and permission-driven reveal. The baseline comparison card remains visible and baseline capture remains independently gated by `canApprove`.
 
 **Change boundary:** No application source, role/permission, API, calculation, schema, database data, deployment or live Apps Script/Sheets behavior changed. Browser/device and live role acceptance remain deferred to WP-PERF06. Exact-head regression results are pending; WP-PERF02 must not be marked exit-complete until the applicable regression gate passes.
+
+
+## 13. WP-PERF02 — Gantt contract reconciliation and source-level exit (2026-12-23)
+
+**Owner decision:** The owner approved reconciliation against the previously accepted Gantt view-only behavior. The authoritative rule is that view-only roles see Baseline Comparison only; Weighted Progress is hidden unless `canApprove` is true. The current application source already implements this rule. The failure was a stale regression assertion that prohibited the permission-driven hide/show behavior.
+
+**Test correction:** Updated only `tests/wbs_leaf_regression.test.js` to require (1) Weighted Progress starts hidden in the Gantt skeleton, (2) the loader reveals it only when approval permission is present, (3) the selector/recalculation controls remain disabled without approval permission, (4) Baseline Comparison remains visible, and (5) baseline capture remains independently gated. No application source or permission behavior changed.
+
+**Exact automated evidence on test commit `eb3bea4118ed588c570de641538348831ee274ff`:**
+- WBS Leaf Regression — run `51375002860`: success.
+- WBS Consumer Parity Regression — run `51375002876`: success.
+- WP-SI01 Consolidated Source Regression — run `51375002855`: success.
+- Progress Log Lifecycle Governance Regression — run `51375002908`: success.
+
+The subsequent documentation-only branch head is `c93027073203599f673842f38200b2570437e26a`. The PR #109 head was verified at that SHA and remains Draft/open/unmerged, targeting `main`. The source/test head and subsequent documentation commits are on the existing development branch only.
+
+**Exit decision:** WP-PERF02 meets its source-level exit gate. Its three performance changes remain: one-pass active WBS indexing by Project in Portfolio, one-pass Activity grouping by parent Module in Project Progress summary, and reuse of one Users snapshot in user update. No runtime performance improvement is claimed; measurements remain deferred to WP-PERF06. The sequential programme may proceed to WP-PERF03. No live Apps Script push, live Sheets operation, browser/device acceptance, deployment, merge, schema/data change or production action was performed.
