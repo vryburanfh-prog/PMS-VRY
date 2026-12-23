@@ -6678,7 +6678,9 @@ function resolvePhase11TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'audit') return tabs.AUDIT_LOGS || tabs.AUDIT || 'Audit_Logs';
   if (kind === 'weekly') return tabs.WEEKLY_REPORTS || 'Weekly_Reports';
-  if (kind === 'progress') return tabs.PROGRESS_LOGS || 'Progress_Logs';
+  // Progress reporting is stored in the canonical Progress_Updates table.
+  // Keep dashboard/digest reads aligned with DB_CONFIG and DatabaseSchema.gs.
+  if (kind === 'progress') return tabs.PROGRESS_UPDATES || 'Progress_Updates';
   if (kind === 'workload') return tabs.TEAM_WORKLOAD || 'Team_Workload';
   if (kind === 'procurement') return tabs.PROCUREMENT || tabs.PROCUREMENT_LOGISTICS || 'Procurement_Logistics';
   if (kind === 'financials') return tabs.FINANCIALS || tabs.FINANCIAL_MONITORING || 'Financial_Monitoring';
@@ -7831,20 +7833,30 @@ function readPhase17Config_() {
     });
   }
 
+  var issues = [];
   var frequency = String(parsed.frequency || '').toUpperCase();
-  var valid = typeof parsed.enabled === 'boolean' &&
-    (frequency === 'DAILY' || frequency === 'WEEKLY') &&
-    Number.isInteger(parsed.hourOfDay) && parsed.hourOfDay >= 0 && parsed.hourOfDay <= 23 &&
-    typeof parsed.recipients === 'string' &&
-    typeof parsed.projectId === 'string' &&
-    typeof parsed.triggerUid === 'string';
-  if (valid && parsed.enabled) {
-    valid = Boolean(String(parsed.recipients).trim()) && Boolean(String(parsed.triggerUid).trim());
+  if (typeof parsed.enabled !== 'boolean') issues.push('enabled must be a Boolean');
+  if (frequency !== 'DAILY' && frequency !== 'WEEKLY') issues.push('frequency must be DAILY or WEEKLY');
+  if (!Number.isInteger(parsed.hourOfDay) || parsed.hourOfDay < 0 || parsed.hourOfDay > 23) {
+    issues.push('hourOfDay must be a whole number from 0 to 23');
   }
-  if (!valid) {
+  if (typeof parsed.recipients !== 'string') issues.push('recipients must be a string');
+  if (typeof parsed.projectId !== 'string') issues.push('projectId must be a string');
+  // A trigger UID is required only for an enabled schedule. Older disabled
+  // configurations may legitimately predate this field.
+  if (parsed.enabled === true && (typeof parsed.triggerUid !== 'string' || !String(parsed.triggerUid).trim())) {
+    issues.push('triggerUid is required when the schedule is enabled');
+  } else if (parsed.triggerUid !== undefined && typeof parsed.triggerUid !== 'string') {
+    issues.push('triggerUid must be a string when supplied');
+  }
+  if (parsed.enabled === true && typeof parsed.recipients === 'string' && !String(parsed.recipients).trim()) {
+    issues.push('recipients are required when the schedule is enabled');
+  }
+
+  if (issues.length) {
     return Object.assign({}, defaults, {
       configStatus: 'INVALID',
-      configError: 'Stored digest schedule configuration is incomplete or invalid.'
+      configError: 'Stored digest schedule configuration is invalid: ' + issues.join('; ') + '.'
     });
   }
 
@@ -7854,7 +7866,7 @@ function readPhase17Config_() {
     hourOfDay: parsed.hourOfDay,
     recipients: parsed.recipients,
     projectId: parsed.projectId,
-    triggerUid: parsed.triggerUid,
+    triggerUid: String(parsed.triggerUid || ''),
     configStatus: 'VALID',
     configError: ''
   };
