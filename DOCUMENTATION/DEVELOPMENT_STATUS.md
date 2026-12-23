@@ -5727,6 +5727,6 @@ Source correction on this branch:
 - Reuses the WP-CR09 preflight and exact WP-CR08 five-tab / 14-header allowlist. Revalidates each target tab before each individual header insertion and verifies the complete ordered header array after each write.
 - Journals start, insertion intent, verified insertion and completion. Stops on drift or first error. A thrown write or post-write mismatch is `UNCERTAIN`; no blind retry or automatic rollback is attempted.
 - Always reports `liveMutationAuthorized: false`. No Apps Script/Sheets/Drive service calls are present in the new runner; all I/O is injected for in-memory adapter tests only.
-- Added `tests/schema_migration_executor.test.js` and wired it into Database Schema Regression. CI exact-head result is pending.
+- Added `tests/schema_migration_executor.test.js` and wired it into Database Schema Regression. Exact-head Database Schema Regression passed **74/74** (run `51228923790`) and Progress Log Lifecycle Governance Regression passed **22/22** (run `51228923798`); zero failures/skips. Counts are separate and not additive. The first run exposed a cross-realm array comparison in the test fixture; the fixture was corrected and the final exact-head rerun passed.
 - Scope and limitations: `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION_EXECUTOR_DESIGN.md`.
 - No live Google Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge operation was performed. WP-CR11 staging and backup integrity, explicit approval and live migration remain separate gates.
