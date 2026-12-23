@@ -199,7 +199,11 @@ function apiRepairDatabaseSchemaV8(confirmationText) {
       }),
       completedOperations:[], attemptedOperation:null
     };
-    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    try {
+      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    } catch (journalStartError) {
+      throw new Error('SCHEMA_REPAIR_JOURNAL_NOT_STARTED_NO_CHANGE: Backup ' + backupId + ' is structurally verified, but the operation journal could not be started. No schema changes were made. Inspect the backup before retrying.');
+    }
 
     var createdTabs = [], initializedTabs = [], insertedHeaders = [];
     try {
