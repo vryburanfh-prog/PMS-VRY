@@ -102,8 +102,8 @@ test('F01: cancelling either Progress Log review confirmation makes no review AP
       withFailureHandler() { throw new Error('Review RPC must not be configured after cancellation'); }
     }
   });
-  await assert.doesNotReject(() => await review('LOG-1', 'Approved'));
-  await assert.doesNotReject(() => await review('LOG-1', 'Rejected'));
+  await assert.doesNotReject(() => review('LOG-1', 'Approved'));
+  await assert.doesNotReject(() => review('LOG-1', 'Rejected'));
 });
 
 test('F04: Gantt measured-progress authorization uses initialized permission context', () => {
