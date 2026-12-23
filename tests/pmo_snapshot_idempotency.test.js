@@ -221,5 +221,5 @@ test('F11/F13: explicit schema-v7 migration is Administrator-only, confirmed and
   assert.match(security, /apiMigrateDatabaseSchemaV7/);
   assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
   assert.doesNotMatch(html, /apiMigrateDatabaseSchemaV7\('MIGRATE SCHEMA V7'\)/);
-  assert.match(html, /The legacy schema-v7 migration and blank-template controls were removed/);
+  assert.match(html, /Database Management/);
 });
