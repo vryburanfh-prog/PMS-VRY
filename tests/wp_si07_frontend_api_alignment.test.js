@@ -195,10 +195,9 @@ test('F05: Project Controls registry saves use the server-provided identity fiel
   assert.match(handler, /isConfirmedMutationResponse_\(res, 'record', recordIdField, editingId, requestedProjectId\)/);
   assert.match(handler, /mutationConfirmationFailureMessage_\(res, 'record', recordIdField, editingId, requestedProjectId/);
   assert.doesNotMatch(handler, /schema\.idCol|payload\[undefined\]/);
-  const configStart = code.indexOf('const CONTROLS_REGISTRY_CONFIG = {');
-  const configEnd = code.indexOf('\n};', configStart);
-  assert.ok(configStart >= 0 && configEnd > configStart, 'Backend registry identity configuration must exist');
-  const config = code.slice(configStart, configEnd);
+  const config = extractFunction(code, 'getControlsRegistryConfig_');
+  assert.match(config, /return\s+\{/);
+  assert.doesNotMatch(code, /^const CONTROLS_REGISTRY_CONFIG\s*=/m);
   Object.entries(expected).forEach(([registry, idField]) => {
     assert.match(config, new RegExp("'" + registry + "'\\s*:\\s*\\{[\\s\\S]{0,180}idCol:\\s*'" + idField + "'"));
   });
