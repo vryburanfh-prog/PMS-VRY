@@ -1600,12 +1600,17 @@ test('F74: System Readiness response validates complete tab inventory and summar
   const valid = {
     success: true, spreadsheetName: 'PMS Database', spreadsheetId: 'SHEET-1',
     userEmail: 'admin@example.test', role: 'Administrator', isGlobalViewer: true,
-    assignedProjectsCount: 2, totalSheetsInWorkbook: 30, activeProjectTriggers: 1,
-    missingCriticalTabs: 1,
+    assignedProjectsCount: 2, totalSheetsInWorkbook: 30,
+    schemaVersion: 8, totalSchemaTabs: 3, schemaValid: false,
+    missingCriticalTabs: 1, missingRequiredTabNames: ['Activity'],
+    missingOptionalTabs: 1, missingOptionalTabNames: ['PMO_Snapshots'],
+    headerIssueTabs: 0, headerMismatchDetails: [], duplicateHeaderDetails: [], blankHeaderDetails: [],
+    extraWorkbookTabs: 0, extraWorkbookTabNames: [],
+    triggerCheckAvailable: true, activeProjectTriggers: 1,
     tabChecks: [
-      { key: 'Projects', tabName: 'Projects', label: 'Projects Register', critical: true, present: true },
-      { key: 'Activity', tabName: 'Activity', label: 'Activity', critical: true, present: false },
-      { key: 'PMO_Snapshots', tabName: 'PMO_Snapshots', label: 'Snapshot Archive', critical: false, present: false }
+      { key: 'Projects', tabName: 'Projects', label: 'Projects Register', critical: true, present: true, headersMatch: true },
+      { key: 'Activity', tabName: 'Activity', label: 'Activity', critical: true, present: false, headersMatch: false },
+      { key: 'PMO_Snapshots', tabName: 'PMO_Snapshots', label: 'Snapshot Archive', critical: false, present: false, headersMatch: false }
     ]
   };
   assert.equal(validate(valid), true);
@@ -1932,6 +1937,8 @@ test('F79: Digest Trigger Status validates scope, trigger config, history and ad
   const validate = loadFunction(html, 'isConfirmedDigestTriggerStatusResponse_');
   const valid = {
     success: true, activeProjectId: 'P1', isAdmin: true,
+    triggerInventoryAvailable: true, triggerInventoryScope: 'CURRENT_USER',
+    configStatus: 'VALID', configError: '',
     config: { enabled: true, frequency: 'WEEKLY', hourOfDay: 8,
       recipients: 'pm@example.test', projectId: 'P1' },
     activeTriggerCount: 1, staleTriggerCount: 0, cleanupWarning: '',
@@ -2132,6 +2139,8 @@ test('F82: Digest Trigger save response must match the submitted schedule and ve
     projectId: 'P2', recipients: 'pm@example.test' };
   const valid = {
     success: true, activeProjectId: 'P1', isAdmin: true,
+    triggerInventoryAvailable: true, triggerInventoryScope: 'CURRENT_USER',
+    configStatus: 'VALID', configError: '',
     config: { enabled: true, frequency: 'DAILY', hourOfDay: 9,
       recipients: 'pm@example.test', projectId: 'P2' },
     activeTriggerCount: 1, staleTriggerCount: 1, cleanupWarning: 'Old trigger cleanup pending',
