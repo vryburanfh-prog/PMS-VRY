@@ -6613,3 +6613,5 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 
 **Verification boundary:** Source and regression test committed to the existing modernization branch. Automated tests/CI are pending. No TEST Apps Script push, deployment, merge, schema change, or live Google Sheets operation was performed. Browser, keyboard/focus, responsive-device and Apps Script runtime acceptance remain deferred to final user-led validation.
 
+
+**Regression alignment update:** The first source/test CI runs exposed two pre-existing assertions that encoded the old behavior (the API alignment test expected the loader to consume `canManageControls`, and the WBS leaf regression expected the entire weighting card to be hidden for non-privileged roles). Those assertions have been updated to require `canApprove`-based mutation gating and persistent card visibility. The test updates are committed; rerun the affected workflows and record their final exact-head results before marking automated verification complete.
