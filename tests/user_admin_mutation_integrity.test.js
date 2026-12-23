@@ -177,8 +177,7 @@ test('Changing the last active trusted Administrator role is blocked before prof
     assertAdministrator_: adminContext,
     ensureHybridAuthTables_: () => {},
     DB_CONFIG: { TABS: { USERS: 'Users', AUTH_CREDENTIALS: 'Auth_Credentials', PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
-    findRecordRowById_: () => ({ User_ID: 'USR-1', Email: 'admin@example.test', Full_Name: 'Admin', Role_Name: 'Administrator', Role_ID: 'Administrator', Is_Active: 'TRUE' }),
-    getTableRecords_: table => table === 'Users' ? [{ User_ID: 'USR-1', Email: 'admin@example.test' }] : [],
+    getTableRecords_: table => table === 'Users' ? [{ User_ID: 'USR-1', Email: 'admin@example.test', Full_Name: 'Admin', Role_Name: 'Administrator', Role_ID: 'Administrator', Is_Active: 'TRUE' }] : [],
     normalizeRoleName_: value => value,
     isTruthySheetFlag_: value => value === 'TRUE',
     isTrustedAdministratorEmail_: () => true,
@@ -187,6 +186,39 @@ test('Changing the last active trusted Administrator role is blocked before prof
   });
   assert.throws(() => update('USR-1', { roleName: 'Project Manager' }), /last active trusted Administrator/);
   assert.equal(updates, 0);
+});
+
+test('User update reuses one Users snapshot for target lookup and duplicate-email validation', () => {
+  const reads = [];
+  let profileUpdate = 0;
+  const update = loadFunction('apiUpdateUserLocked_', {
+    assertAdministrator_: adminContext,
+    ensureHybridAuthTables_: () => {},
+    DB_CONFIG: { TABS: { USERS: 'Users', AUTH_CREDENTIALS: 'Auth_Credentials', PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    getTableRecords_: table => {
+      reads.push(table);
+      if (table === 'Users') return [{
+        User_ID: 'USR-1', Email: 'user@example.test', Full_Name: 'User One',
+        Role_Name: 'Project Manager', Role_ID: 'Project Manager', Is_Active: 'TRUE'
+      }];
+      return [];
+    },
+    normalizeRoleName_: value => value,
+    isTruthySheetFlag_: value => value === 'TRUE',
+    getNowTimestamp_: () => '2026-12-23T00:00:00Z',
+    updateRecordById_: (table, key, id, patch) => {
+      if (table === 'Users') profileUpdate++;
+      return { previous: { User_ID: id }, updated: Object.assign({ User_ID: id }, patch) };
+    },
+    syncUserProjectAssignments_: () => [],
+    getUserAssignedProjectIds_: () => [],
+    writeAuditLog_: () => {},
+    runUserAdminMutationStep_: (mutation, stage, callback) => callback()
+  });
+  const result = update('USR-1', { fullName: 'Updated User' });
+  assert.equal(result.success, true);
+  assert.equal(profileUpdate, 1);
+  assert.equal(reads.filter(table => table === 'Users').length, 1);
 });
 
 test('Code.gs parses after user-admin mutation serialization changes', () => {
