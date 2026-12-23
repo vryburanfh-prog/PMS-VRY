@@ -162,7 +162,7 @@ function executePMSDatabaseSchemaMigrationWithAdapter_(adapter) {
       liveMutationAuthorized: false
     };
   } finally {
-    if (lockToken != null) {
+    if (lockToken !== null && lockToken !== false) {
       try { adapter.releaseLock(lockToken); } catch (releaseError) {
         // A lock-release failure is operationally significant but cannot
         // justify replaying any write; the returned result remains fail-closed.
