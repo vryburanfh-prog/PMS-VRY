@@ -1667,9 +1667,15 @@ test('F73: Client Deck loader ignores superseded requests and stale Project resp
   const requests = [];
   let rendered = 0;
   const history = { innerHTML: '' };
-  const appState = { selectedProjectId: 'P1', clientDeckScopeRequestSequence: 0 };
+  const appState = {
+    selectedProjectId: 'P1',
+    clientDeckScopeRequestSequence: 0,
+    ctx: { role: 'Administrator', permissions: { Client_Presentation_Export: { view: true, export: true } } }
+  };
   const sandbox = {
     APP_STATE: appState,
+    isPrivilegedClientDeckRole_: () => true,
+    alert: () => {},
     DECK_SCOPE_CACHE_: { old: true },
     ensureClientDeckModal_: () => ({}),
     openAuxiliaryModal_: () => {},
