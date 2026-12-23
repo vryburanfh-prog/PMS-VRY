@@ -177,3 +177,32 @@ test('Client initial refresh uses the lightweight assigned-project feed, not the
   assert.match(projectOptions, /Project_Category/);
   assert.match(projectOptions, /assertPermission_\('Projects', 'view', null\)/);
 });
+
+test('Administrator bootstrap defers Users, assignments and credentials reads until User Management opens', () => {
+  const context = { authenticated: true, role: 'Administrator', isAdmin: true, assignedProjectIds: [], permissions: { Users_Admin: { view: true } } };
+  const cachedReads = [];
+  const directReads = [];
+  const bootstrap = loadCodeFunction('apiGetBootstrapData', {
+    getCurrentUserContext_: () => context,
+    getCachedTableRecords_: table => { cachedReads.push(table); return [{ Setting_Key: 'enable_financial_module', Setting_Value: 'TRUE' }]; },
+    getTableRecords_: table => { directReads.push(table); throw new Error('Bootstrap must not eagerly read ' + table); },
+    DB_CONFIG: { TABS: { SYSTEM_SETTINGS: 'System_Settings' } }
+  });
+  const result = bootstrap();
+  assert.deepEqual(cachedReads, ['System_Settings']);
+  assert.deepEqual(directReads, []);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.users)), []);
+  assert.equal(result.settings.enable_financial_module, 'TRUE');
+});
+
+test('Admin Users list is fetched when its page opens, not rendered from bootstrap payload', () => {
+  const init = extractFunction(html, 'initApp');
+  const visibility = extractFunction(html, 'updateAdminUserUiVisibility_');
+  const switchView = extractFunction(html, 'switchView');
+  const addUser = extractFunction(html, 'openAddUserPanel');
+  assert.match(init, /updateAdminUserUiVisibility_\(\)/);
+  assert.doesNotMatch(init, /res\.users/);
+  assert.doesNotMatch(visibility, /renderAdminUsersTable/);
+  assert.match(switchView, /viewName === 'users'\)\s*\{\s*reloadAdminUsersList_\(\);/);
+  assert.doesNotMatch(addUser, /reloadAdminUsersList_\(\)/, 'opening Add User must not duplicate the page-entry read');
+});
