@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Source-only integrity comparator and regression tests added; CI verification pending  
+**Status:** Source-only integrity comparator and regression tests implemented and CI-verified  
 **Related work:** WP-CR08, WP-CR09, WP-CR10
 
 ## 1. Objective
@@ -82,7 +82,7 @@ Before any live migration approval, a separate authorized staging work package m
 
 New files: `SOURCE_CODE/DatabaseBackupIntegrity.gs` and `tests/database_backup_integrity.test.js`. The Database Schema Regression workflow runs the new suite.
 
-Tests cover matching typed values, changed cell values, formula text and volatile formula results, tab order, dimensions, metadata comparison, incomplete snapshots, no sensitive cell-value echo, and absence of direct Apps Script/Drive service dependencies.
+Tests cover matching typed values, changed cell values, formula text and volatile formula results, tab order, dimensions, metadata comparison, incomplete snapshots, no sensitive cell-value echo, and absence of direct Apps Script/Drive service dependencies. The first CI attempt exposed malformed source formatting and two incomplete fixture expectations; these were corrected, and the final exact-head run passed.
 
 ## 7. Exit criteria
 
@@ -91,11 +91,11 @@ Tests cover matching typed values, changed cell values, formula text and volatil
 - [x] Restore impact, formula restrictions, values-only transfer and workbook-only tab treatment documented.
 - [x] Pure typed-cell/formula/metadata comparison helper added.
 - [x] In-memory regression suite added and workflow wired.
-- [ ] Exact-head CI passes with zero failures/skips.
-- [ ] Source review and test evidence recorded.
+- [x] Exact-head CI passes with zero failures/skips: Database Schema Regression **86/86** (run `51230738796`) and Progress Log Lifecycle Governance Regression **22/22** (run `51230738798`).
+- [x] Source review and test evidence recorded. Exact tested source/test head: `802d1e4170a8529fd3bbf711e6ac59df4668b14b`.
 - [ ] Real Drive backup and disposable Google Sheets staging rehearsal remain deferred to an explicitly authorized later package.
 - [ ] User approval, live migration and post-migration acceptance remain outstanding.
 
 ## 8. Current disposition
 
-**SOURCE-ONLY BACKUP INTEGRITY DESIGN IMPLEMENTED — CI VERIFICATION PENDING; NO LIVE BACKUP OR STAGING PERFORMED.** The existing backup verifier must continue to be described as structural-only until an authorized real workbook rehearsal demonstrates broader integrity.
+**SOURCE-ONLY BACKUP INTEGRITY DESIGN IMPLEMENTED AND CI-VERIFIED — NO LIVE BACKUP OR STAGING PERFORMED.** Exact tested source/test head: `802d1e4170a8529fd3bbf711e6ac59df4668b14b`. The existing backup verifier must continue to be described as structural-only until an authorized real workbook rehearsal demonstrates broader integrity.
