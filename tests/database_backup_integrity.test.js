@@ -84,3 +84,28 @@ test('metadata comparison is key-order independent', () => {
   assert.equal(s.comparePMSDatabaseBackupSnapshots_(left,right).metadataComparison, 'MATCHED');
   assert.equal(s.comparePMSDatabaseBackupMetadata_(left.workbookMetadata,right.workbookMetadata).status, 'MATCHED');
 });
+
+test('backup snapshot comparator rejects extra rows outside declared used dimensions', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  a.values.push(['UNDECLARED','EXTRA','ROW']);
+  const result = s.comparePMSDatabaseBackupSnapshots_(a,b);
+  assert.equal(result.status, 'MISMATCH');
+  assert.equal(result.mismatches[0].type, 'SNAPSHOT_SHAPE');
+});
+
+test('backup snapshot comparator rejects extra columns outside declared used dimensions', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  b.tabs[0].values.forEach(row => row.push('UNDECLARED'));
+  const result = s.comparePMSDatabaseBackupSnapshots_(a,b);
+  assert.equal(result.status, 'MISMATCH');
+  assert.equal(result.mismatches[0].type, 'SNAPSHOT_SHAPE');
+});
+
+test('backup snapshot comparator rejects non-integer dimensions', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  a.tabs[0].lastRow = 2.5;
+  b.tabs[0].lastRow = 2.5;
+  const result = s.comparePMSDatabaseBackupSnapshots_(a,b);
+  assert.equal(result.status, 'MISMATCH');
+  assert.equal(result.mismatches[0].type, 'SNAPSHOT_SHAPE');
+});
