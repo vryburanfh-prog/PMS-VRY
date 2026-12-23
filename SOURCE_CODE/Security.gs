@@ -654,19 +654,28 @@ function redactAuditValue_(value, depth) {
 /** Writes an audit record after recursively redacting secrets and bearer material. */
 function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, reason) {
   if (!DB_CONFIG || !DB_CONFIG.TABS || !DB_CONFIG.TABS.AUDIT_LOGS) return;
-  const actorEmail = (userCtx && userCtx.user && userCtx.user.email) ||
-    (userCtx && userCtx.email) || Session.getActiveUser().getEmail() || 'unknown';
-  const actorName = (userCtx && userCtx.user && userCtx.user.fullName) ||
-    (userCtx && userCtx.fullName) || actorEmail;
-  const auditId = generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5);
-  const safePrevious = prevVal !== undefined && prevVal !== null ? redactAuditValue_(prevVal, 0) : '';
-  const safeUpdated = newVal !== undefined && newVal !== null ? redactAuditValue_(newVal, 0) : '';
-  insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS, {
-    Audit_ID: auditId, Timestamp: getNowTimestamp_(), User_Email: actorEmail,
-    User_Name: actorName, Action: action, Module_Name: moduleName,
-    Record_ID: recordId || '',
-    Previous_Value: safePrevious !== '' ? JSON.stringify(safePrevious) : '',
-    Updated_Value: safeUpdated !== '' ? JSON.stringify(safeUpdated) : '',
-    Reason_For_Change: reason || ''
-  });
+  // Keep ID allocation and row insertion inside one critical section. insertRecord_
+  // detects the held script lock and does not acquire/release it a second time.
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const actorEmail = (userCtx && userCtx.user && userCtx.user.email) ||
+      (userCtx && userCtx.email) || Session.getActiveUser().getEmail() || 'unknown';
+    const actorName = (userCtx && userCtx.user && userCtx.user.fullName) ||
+      (userCtx && userCtx.fullName) || actorEmail;
+    const auditId = generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5);
+    const safePrevious = prevVal !== undefined && prevVal !== null ? redactAuditValue_(prevVal, 0) : '';
+    const safeUpdated = newVal !== undefined && newVal !== null ? redactAuditValue_(newVal, 0) : '';
+    insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS, {
+      Audit_ID: auditId, Timestamp: getNowTimestamp_(), User_Email: actorEmail,
+      User_Name: actorName, Action: action, Module_Name: moduleName,
+      Record_ID: recordId || '',
+      Previous_Value: safePrevious !== '' ? JSON.stringify(safePrevious) : '',
+      Updated_Value: safeUpdated !== '' ? JSON.stringify(safeUpdated) : '',
+      Reason_For_Change: reason || ''
+    });
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
