@@ -6708,3 +6708,23 @@ The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` w
 **Regression coverage:** Updated PRM-134–155 policy assertions to require Task create denied while edit remains available; changed the WBS trigger test to require Add Task hidden when the effective API capability is false; added assertions that toolbar triggers are tab-scoped. Automated exact-head CI is pending.
 
 **Verification boundary:** Source and regression-test changes only. No Role_Permissions row, Google Sheet, live Apps Script project, deployment, production data, merge, or PR state was changed. Deliverables create/edit visibility remains subject to a separate live role/browser retest after the tab-scoping correction; this source change does not claim that issue is resolved. PR #109 remains Draft/open/unmerged on the existing modernization branch.
+
+
+## 2026-12-23 — PPCS Performance & Architecture Optimization programme established
+
+Owner approved the bounded six-work-package programme and its strict scope-control rule. Live Apps Script runtime, live Google Sheets integration, browser/device acceptance and final role validation are reserved for WP-PERF06; no live testing is to be performed during WP-PERF01–WP-PERF05. Source-level inspection and automated regressions may proceed during implementation. Do not propose scope expansion unless genuinely unavoidable or very necessary; any exception requires evidence, justification and prior owner approval.
+
+Authoritative programme record: [PPCS_PERFORMANCE_OPTIMIZATION_CHARTER_AND_TRACKER.md](PPCS_PERFORMANCE_OPTIMIZATION_CHARTER_AND_TRACKER.md).
+
+Repository: `vryburanfh-prog/PMS-VRY`; development branch: `pms-modernization/workspace-actions-and-compact-forms`; PR #109 remains Draft/open/unmerged; `main` remains untouched. Baseline branch head at establishment: `8d8c2837302aa0b9aef01a10759aca4aae3490a3`. No new branch, merge, deployment, production action, live Sheets mutation, schema change or paid service was performed.
+
+WP-PERF01 initial static source baseline:
+- `SOURCE_CODE/Code.gs`: 664,115 bytes; 12,310 lines; 283 declared functions; 147 `getTableRecords_()` call expressions.
+- `SOURCE_CODE/index.html`: 848,567 bytes; 12,945 lines; 351 declared functions.
+- `SOURCE_CODE/Database.gs`: 61,879 bytes; 1,292 lines; 31 declared functions.
+- Selected `getTableRecords_()` call-site counts: Portfolio 8; Project Overview 9; Gantt/Baselines 5; Progress/Weekly 5; Project WBS/Schedule 4.
+- `getTableRecords_()` reads the entire used sheet range and materializes row objects. `initApp()` calls bootstrap then `refreshAll()`; `refreshAll()` calls `apiGetPortfolioData()`. The Client role follows this same initial path in the inspected source; the portfolio API makes eight table-read calls across Projects, Milestones, Risks, Issues, Deliverables, Module, Activity and Task.
+- Tailwind CDN and Chart.js CDN are synchronously included in the HTML head; Google Identity is async/defer.
+- Runtime durations, service-call timings, payload sizes and browser load measurements are intentionally pending WP-PERF06 live validation.
+
+These are source inventory/call-site observations only, not measured runtime performance. WP-PERF01 remains In Progress pending source-level exit review and finalization of the measurement protocol. WP-PERF02–WP-PERF06 remain Not Started. No application source or tests were changed in this programme-establishment checkpoint.
