@@ -4136,3 +4136,17 @@ LIVE-F117 source correction is committed. Shared registry form now reads the ser
 - API Dispatcher Contract Regression on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5`: failed 1 of 233 tests. The sole failure was existing F98 test fixture `Controls Registry save remains bound...` because the fixture omitted the now-required `registryState.idCol` and still defined `schema.idCol`. The fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871` to model the server-provided identity contract. A new Actions run for that corrective commit was not returned by the commit-specific lookup, so the rerun is still unverified. The other 232 tests in that run passed.
 - Separate workflows on source commit also showed existing failures in WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated, and API Dispatcher. These are outside this targeted correction; do not claim overall branch CI green. The previously known WBS Leaf/consumer parity assertion drift remains outside this fix.
 - The source-level correction is therefore supported by passing WP-SI02 and registry server recovery suites, but the full frontend regression suite still needs rerun against the fixture-correction commit. No live Google Sheets or browser acceptance has been performed.
+
+
+
+## LIVE-F117 — exact-head CI result and remaining live reconciliation
+
+The corrected F98 test fixture is now verified by exact-head GitHub Actions on `2009c150b63492cdee83ddf8b0dfbbaada22d871`:
+- API Dispatcher Contract Regression: passed, run `51281719825`.
+- Progress Log Lifecycle Governance Regression: passed, run `51281719886`.
+
+Together with WP-SI02 Source Integrity Regression passing on source commit `783344a48589201e238b30c3dd535a6fed8cc71c` and Project Controls Registry Mutation Recovery passing 11/11 on that source commit, the targeted LIVE-F117 source correction has the required focused automated evidence. The previous 1/233 API Dispatcher failure was a stale test fixture; the fixture now supplies `registryState.idCol` and the exact-head rerun passed.
+
+**Still open:** the user's original Milestones and Deliverables save attempts have not been reconciled against the live registry tabs and `Audit_Logs`. Do not ask the user to retry yet. Obtain read-only evidence for the original project, target record and approximate attempt time; check whether a row was inserted/updated and whether the matching audit event exists. If no authorized read-only Google Sheets route is available, ask the user to inspect/export those specific rows and matching audit entries without retrying.
+
+No full-branch-green claim, local Node execution claim, live acceptance, deployment, merge or data mutation. PR #109 remains draft/open/unmerged; retain the existing branch and zero-budget constraints.
