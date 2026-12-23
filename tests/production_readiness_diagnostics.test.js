@@ -117,3 +117,19 @@ test('frontend labels only structural validation and explicitly disclaims cutove
   assert.doesNotMatch(htmlSource, /READY FOR CUTOVER/);
   assert.match(htmlSource, /headersMatch/);
 });
+
+test('inline frontend JavaScript blocks parse after readiness UI changes', () => {
+  const scripts = Array.from(htmlSource.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi))
+    .filter(match => !/\\bsrc\\s*=/.test(match[1]) && (!/\\btype\\s*=/.test(match[1]) || /type\\s*=\\s*["']?(?:text\\/javascript|module)["']?/i.test(match[1])));
+  assert.ok(scripts.length > 0, 'Expected inline JavaScript blocks in the application');
+  scripts.forEach((match, index) => {
+    assert.doesNotThrow(
+      () => new vm.Script(match[2], { filename: 'index.inline-' + index + '.js' }),
+      'Inline JavaScript block ' + index + ' should parse'
+    );
+  });
+});
+
+test('copied cutover checklist uses real line breaks between checklist items', () => {
+  assert.match(htmlSource, /\\.join\\('\\\\n'\\)/);
+});
