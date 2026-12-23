@@ -3429,7 +3429,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             <section id="gantt-rollup-controls" aria-labelledby="gantt-weighting-heading" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col gap-3">
               <div>
                 <h3 id="gantt-weighting-heading" class="text-sm font-semibold text-slate-800">Weighted Progress</h3>
-                <p class="mt-1 text-xs leading-relaxed text-slate-500">Select the approved weighting basis, then recalculate the Project progress roll-up.</p>
+                <p data-gantt-weighting-description class="mt-1 text-xs leading-relaxed text-slate-500">Select the approved weighting basis, then recalculate the Project progress roll-up.</p>
               </div>
               <div class="flex flex-col gap-1.5">
                 <label for="gantt-weight-method" class="font-medium text-slate-700">Weighting method</label>
@@ -3579,15 +3579,33 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             return;
           }
           APP_STATE.ganttData = res;
-          const canManageControls = Boolean(res.canManageControls);
-          const rollupControls = document.getElementById('gantt-rollup-controls');
-          const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
-          if (rollupControls) rollupControls.classList.toggle('hidden', !canManageControls);
-          if (captureBaselineButton) captureBaselineButton.classList.toggle('hidden', !canManageControls);
-
+          // Gantt analysis is visible to every authorized viewer. Approval permission
+          // governs mutations only; it must not hide the read-only weighting summary.
+          const canApprove = Boolean(res.canApprove);
           const methodSel = document.getElementById('gantt-weight-method');
-          if (methodSel && res.project && res.project.Progress_Method) {
-            methodSel.value = res.project.Progress_Method;
+          const recalculateButton = document.getElementById('btn-recalc-progress');
+          const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
+          if (methodSel) {
+            if (res.project && res.project.Progress_Method) methodSel.value = res.project.Progress_Method;
+            methodSel.disabled = !canApprove;
+            methodSel.setAttribute('aria-readonly', canApprove ? 'false' : 'true');
+          }
+          if (recalculateButton) {
+            recalculateButton.disabled = !canApprove;
+            recalculateButton.title = canApprove
+              ? 'Recalculate the approved Project progress roll-up.'
+              : 'Read-only: approval permission is required to recalculate weighted progress.';
+            recalculateButton.setAttribute('aria-disabled', canApprove ? 'false' : 'true');
+          }
+          if (captureBaselineButton) {
+            captureBaselineButton.classList.toggle('hidden', !canApprove);
+            captureBaselineButton.disabled = !canApprove;
+          }
+          const weightingDescription = document.querySelector('#gantt-rollup-controls [data-gantt-weighting-description]');
+          if (weightingDescription) {
+            weightingDescription.textContent = canApprove
+              ? 'Select the approved weighting basis, then recalculate the Project progress roll-up.'
+              : 'Current approved weighting method. Read-only access; approval permission is required to change or recalculate it.';
           }
 
           document.getElementById('gantt-planned-val').textContent = formatProjectProgress_(res.project.Overall_Planned_Progress);
