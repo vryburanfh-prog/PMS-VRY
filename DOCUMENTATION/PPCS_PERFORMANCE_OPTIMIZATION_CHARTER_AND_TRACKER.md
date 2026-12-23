@@ -151,7 +151,11 @@ The current `SOURCE_CODE/` directory contains 12 `.gs` files and 2 `.html` files
 - Chart.js is referenced in multiple places in the client source. Whether it can be deferred safely must be proven against every chart consumer before changing load order.
 - The page includes substantial inline style/script content. This is not by itself proof of a browser bottleneck; final browser measurements are required.
 
-### Instrumentation finding
+### Additional path-sensitive data-access findings
+
+- `Database.gs` already provides a 45-second Script Cache for only `Role_Permissions` and `System_Settings`; the helper deliberately excludes Users, credentials, sessions and assignments. The inspected `Code.gs` has one direct `getCachedTableRecords_()` call, in bootstrap settings loading. This existing safety boundary must be preserved; do not broaden caching indiscriminately.
+- A static function-body scan identified repeated same-table read call expressions in `apiSaveActivityLocked_()` (Dependencies, Activity, Module, Activity-parent, Audit_Logs, Project_Baselines, Team_Workload and Projects) and two Activity reads in `apiSetWbsRecordArchivedLocked_()`. These are candidate call paths only: conditional branches, read-after-write sequencing and lock/compensation behavior mean they must not be collapsed without path-level proof.
+- The portfolio API currently reads each WBS collection once, then filters all three full collections separately for every visible Project. This is a safe candidate for one-pass project indexing, provided active/archive filtering, row order, project scoping and the exact progress-calculation inputs remain identical.
 
 The inspected `Code.gs` and `index.html` contain no standardized request-duration or page-performance instrumentation using `Date.now()`, `performance.now()`, or `console.time()`. This is a static scan, not proof that no timing exists in other files or external environments. Do not add always-on production telemetry. Any instrumentation proposal must be minimal, opt-in, non-sensitive, and must not log credentials, personal data, project contents, or tokens.
 
@@ -171,7 +175,7 @@ WP-PERF01 source-level baseline is established as an initial static baseline. Ru
 
 | WP | Status | Completion |
 |---|---|---|
-| WP-PERF01 | In Progress — source baseline documented; measurement protocol and exit review pending | Not claimed |
+| WP-PERF01 | Source-level exit met — runtime baseline reserved for WP-PERF06 | Source-level complete; live measurement pending |
 | WP-PERF02 | Not Started | 0% |
 | WP-PERF03 | Not Started | 0% |
 | WP-PERF04 | Not Started | 0% |
@@ -192,6 +196,12 @@ Progress percentages are task/evidence based, not subjective estimates.
 - Completed initial static source inventory and traced the portfolio bootstrap/load path.
 - No application source, tests, database schema/data, deployment, or production configuration changed in this checkpoint.
 - Next action: complete WP-PERF01 source-level call-path inventory and measurement protocol/exit review. Do not start WP-PERF02 until WP-PERF01 source-level exit is documented.
+
+### 2026-12-23 — WP-PERF01 source-level exit
+
+- Completed the static source inventory, critical-path trace, path-sensitive data-access scan, current cache-boundary review, and final measurement protocol.
+- WP-PERF01 is complete at source level. Runtime baseline values remain intentionally pending and will be captured with the before/after measurements during WP-PERF06 live validation.
+- WP-PERF02 is now authorized to begin within its existing bounded scope. First implementation target: replace repeated per-Project filtering of the three already-read WBS collections in `apiGetPortfolioData()` with a one-pass active-row project index. No spreadsheet read/write count reduction is claimed for this change; the target is CPU-side repeated scanning only.
 
 ### Continuation instructions
 
