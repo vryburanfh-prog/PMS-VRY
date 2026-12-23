@@ -5847,6 +5847,9 @@ function getProjectProgressTargets_() {
         const rejectBtn = (st.permissions.progressApprove && status === 'Submitted')
           ? `<button onclick="reviewDailyLog(${safeJsArg_(l.Log_ID)}, 'Rejected')" class="text-rose-600 hover:underline font-medium">Reject</button>`
           : '';
+        const deleteBtn = (st.permissions.progressDelete && status === 'Submitted')
+          ? `<button onclick="deleteDailyLog(${safeJsArg_(l.Log_ID)})" class="text-rose-700 hover:underline font-semibold">Delete</button>`
+          : '';
 
         rows.push(`
           <tr class="hover:bg-slate-50">
@@ -5858,7 +5861,7 @@ function getProjectProgressTargets_() {
             <td class="py-2 px-3">${escapeHtmlSafe_(l.Submitted_By || '-')}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${escapeHtmlSafe_(status)}</span></td>
             <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(l.Notes || '')}">${escapeHtmlSafe_(l.Notes || '-')}</td>
-            <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${approveBtns}${rejectBtn}</td>
+            <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${approveBtns}${rejectBtn}${deleteBtn}</td>
           </tr>
         `);
       });
@@ -5963,6 +5966,45 @@ function getProjectProgressTargets_() {
           (changed ? 'The workspace was not refreshed because it has changed. ' : '') + (err && err.message || err || ''));
         if (!changed) { openProgressAndWeeklyReportsModule('logs'); refreshAll(); }
       }).apiSaveProgressLog(requestedProjectId, payload);
+    }
+
+    function deleteDailyLog(logId) {
+      const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim();
+      if (!requestedProjectId) { alert('Select a Project before deleting a Progress Log.'); return; }
+      const log = (APP_STATE.phase8State.logs || []).find(item => String(item.Log_ID) === String(logId));
+      if (!log || String(log.Approval_Status || 'Submitted') !== 'Submitted') {
+        alert('Only an unreviewed Submitted Progress Log can be deleted.');
+        return;
+      }
+      const reason = prompt('Reason for deleting Progress Log ' + logId + ':', 'Deleted unreviewed progress entry');
+      if (reason === null) return;
+      if (!confirm('Permanently delete Submitted Progress Log ' + logId + '? Approved or Rejected logs and logs already applied to schedule progress cannot be deleted. The deletion will be recorded in Audit_Logs.')) return;
+      const isCurrentContext = () =>
+        String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
+        String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim() === requestedSubtab;
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const confirmed = !!res && res.success === true && res.status === 'DELETED' &&
+          String(res.logId || '') === String(logId) && String(res.projectId || '') === requestedProjectId;
+        if (!isCurrentContext()) {
+          alert(confirmed
+            ? 'Progress Log ' + logId + ' was deleted in Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. Reopen Progress Logs in the original Project to verify.'
+            : 'The deletion outcome for Progress Log ' + logId + ' in Project ' + requestedProjectId + ' could not be confirmed. Inspect Progress_Updates and Audit_Logs before retrying.');
+          return;
+        }
+        if (!confirmed) {
+          alert((res && res.error) || 'The server did not confirm Progress Log deletion. Refresh the list and inspect the record and Audit_Logs before retrying.');
+          openProgressAndWeeklyReportsModule('logs');
+          return;
+        }
+        openProgressAndWeeklyReportsModule('logs');
+        refreshAll();
+      }).withFailureHandler(err => {
+        const changed = !isCurrentContext();
+        alert('Progress Log deletion outcome may be unknown for Project ' + requestedProjectId + '. Inspect Progress_Updates and Audit_Logs before retrying. ' +
+          (changed ? 'The workspace changed, so the current view was not refreshed. ' : '') + (err && err.message || err || ''));
+        if (!changed) { openProgressAndWeeklyReportsModule('logs'); refreshAll(); }
+      }).apiDeleteProgressLog(requestedProjectId, logId, reason);
     }
 
     function reviewDailyLog(logId, decision) {
