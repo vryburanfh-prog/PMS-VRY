@@ -2809,7 +2809,7 @@ test('F90: uncertain Team Workload deletion failure does not refresh a changed P
 });
 
 
-test('F91: delayed Procurement and Financial deletions cannot refresh a changed Project or subtab', () => {
+test('F91: delayed Procurement and Financial deletions cannot refresh a changed Project or subtab', async () => {
   for (const item of [
     { name: 'deleteProcurementItem', api: 'apiDeleteProcurementItem', id: 'PR-1', subtab: 'procurement', entityType: 'Procurement' },
     { name: 'deleteFinancialItem', api: 'apiDeleteFinancialItem', id: 'FIN-1', subtab: 'financials', entityType: 'Financial_Monitoring' }
@@ -2837,7 +2837,7 @@ test('F91: delayed Procurement and Financial deletions cannot refresh a changed 
         openProcurementAndFinancialsModule: () => { opened++; },
         refreshAll: () => { refreshed++; }
       });
-      handler(item.id);
+      await handler(item.id);
       assert.deepEqual(Array.from(requestArgs), ['P1', item.id]);
       state.selectedProjectId = change.selectedProjectId;
       state.procFinState.subtab = change.subtab;
@@ -2854,7 +2854,7 @@ test('F91: delayed Procurement and Financial deletions cannot refresh a changed 
   }
 });
 
-test('F91: uncertain Procurement and Financial deletion failures preserve a changed workspace', () => {
+test('F91: uncertain Procurement and Financial deletion failures preserve a changed workspace', async () => {
   for (const item of [
     { name: 'deleteProcurementItem', api: 'apiDeleteProcurementItem', id: 'PR-1', subtab: 'procurement' },
     { name: 'deleteFinancialItem', api: 'apiDeleteFinancialItem', id: 'FIN-1', subtab: 'financials' }
