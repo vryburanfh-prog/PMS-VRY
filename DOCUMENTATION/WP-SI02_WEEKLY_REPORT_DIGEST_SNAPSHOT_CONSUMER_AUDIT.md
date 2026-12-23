@@ -90,3 +90,17 @@ The earlier audit findings about trigger configuration atomicity and error recov
 - Added assertions in tests/pmo_digest_dispatch_integrity.test.js for the preserved enabled intent and deduplicated diagnostics.
 - Exact tested HEAD: 9813a397ac6538058b48c0b6300a81813f0468de. WP-SI02 Source Integrity Regression: 203/203 passed; API Dispatcher Contract Regression: 215/215 passed. Related exact-head regression workflows also passed: Weekly Report Mutation Recovery 12/12; Project Controls Registry Mutation Recovery 11/11; Progress Log Lifecycle Governance 22/22; Weekly Report Contract 21/21. Counts are suite-specific and overlapping.
 - Remaining limitations: no live Script Properties/trigger inventory was inspected or repaired in this source change; trigger visibility is limited to the current user's Apps Script inventory. No live scheduled dispatch, email, browser acceptance, Apps Script runtime acceptance or production deployment was performed. The live configuration must be reconciled through the existing administrator save flow after an approved release; no arbitrary trigger UID is valid.
+
+
+## Digest schedule read-only operational diagnostic — 2026-12-23
+
+The programme owner supplied a consolidated read-only cutover evaluation reporting:
+- Operational diagnostic: `ENABLED_TRIGGER_VISIBLE_TO_CURRENT_USER`.
+- Digest schedule configuration: `VALID · Enabled`.
+- Configured trigger visibility: current user.
+- Stale digest triggers visible to this user: **0**.
+- Manual acceptance: **PENDING**; production cutover authorization: **NOT GRANTED**.
+
+This is recorded as user-provided operational evidence, not independently reproduced by repository CI. It supports that the prior missing-`triggerUid` configuration error is no longer present in the evaluated runtime and that the configured trigger is visible within the current user's Apps Script inventory. It does not establish visibility for other users, scheduled execution, successful digest construction or email delivery, end-to-end permissions, browser/mobile acceptance, backup/recovery acceptance, or production readiness. No trigger, Script Property, email, spreadsheet, Drive file, deployment, or merge action was performed by this repository update.
+
+**Disposition:** Digest configuration/trigger visibility checkpoint achieved; manual operational acceptance and cutover remain blocked. Continue source-only work and retain the existing zero-cost / no-live-mutation boundary.
