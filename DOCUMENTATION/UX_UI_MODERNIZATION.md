@@ -1,3 +1,15 @@
+# Production Cutover Readiness — consolidated evaluation (2026-12-23)
+
+**Status:** Source implementation complete; exact-head regression verification pending.
+
+- The panel now separates structural schema status from the overall cutover evaluation.
+- A schema failure blocks the evaluation; a structural pass remains NOT VERIFIED until final manual acceptance.
+- Digest configuration and current-user trigger visibility are summarized separately; no project-wide trigger inventory is implied.
+- Manual acceptance remains pending and the diagnostic never grants cutover authorization.
+- Full evaluation contract: DOCUMENTATION/WP-CR05_CONSOLIDATED_CUTOVER_READINESS_EVALUATION.md.
+
+---
+
 # Digest Schedule — operational diagnostic hardening (2026-12-23)
 
 **Status:** Source implementation and regression verification completed (API Dispatcher 213/213; run 51219611447).
