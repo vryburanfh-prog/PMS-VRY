@@ -6325,3 +6325,12 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 - Source commit: `b20091b6ee4351fb1550601a70aa34efd8ce0dd9`. Regression test commit / exact tested head: `f7cd85f00bca661941ad2140cff59ae2b6978bc0`.
 - Exact-head push workflows were found queued at the time of this update: WBS Leaf Regression, WBS Consumer Parity Regression, and Progress Log Lifecycle Governance Regression. No passing CI result is claimed yet; recheck the exact SHA before considering source-level verification complete.
 - No merge, deployment, live Google Sheets read/write, schema migration, or production operation. The user's exact live Module blocker remains unverified; final isolated-database/browser retest is still required.
+
+
+### Exact-head CI outcome — 2026-12-23
+
+- The new Module hard-delete diagnostic regression (test 14 in WBS Leaf Regression) **passed** on exact test head `f7cd85f00bca661941ad2140cff59ae2b6978bc0`, including status precedence/fallback and reviewer assertions.
+- Progress Log Lifecycle Governance Regression passed.
+- WBS Leaf Regression, WBS Consumer Parity Regression and WP-SI01 Consolidated Source Regression failed because the existing test `WBS deletion-blocked diagnostics omit the redundant notification heading` failed at `tests/wbs_leaf_regression.test.js:2672`: expected frontend pattern `alert(diagnosticText.trim())` was not found in the current `SOURCE_CODE/index.html`. This assertion is outside the new diagnostic helper/test change; no unrelated frontend edit was made. Overall exact-head CI is therefore **not green**.
+- The failure has been isolated to that existing assertion; do not claim all suites pass. A separate, explicitly scoped repair/reconciliation of the stale notification assertion is required before full WBS Leaf/Consolidated CI can pass. The diagnostic correction itself passed its focused regression case.
+- The latest branch head advanced through documentation-only commits; PR #109 remains Draft/open/unmerged. No merge, deployment, live DB operation, or unrelated source change.
