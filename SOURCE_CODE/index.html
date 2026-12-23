@@ -8355,7 +8355,7 @@ function resetProcurementForm() {
   </div>
   <div class="border border-rose-300 bg-rose-50 rounded-lg p-4 mt-3">
     <h4 class="font-bold text-rose-800">5. Start Fresh Database</h4>
-    <p class="text-xs text-rose-800 my-2">The existing reset implementation does not yet match the approved reset definition: it preserves the existing Role_Permissions rows instead of rebuilding the approved role baseline, and its broader preservation list needs reconciliation. The destructive action is therefore temporarily disabled until the security/login preservation manifest, role-permission reseed, verification and recovery behavior are implemented and tested.</p>
+    <p class="text-xs text-rose-800 my-2">The backend now defines a controlled reset: preserve Users and password credentials, retain authentication session history but revoke every active session, retain only Authentication / LOGIN audit rows, clear all other classified data rows, and rebuild Role_Permissions from the seven-role policy baseline. It requires a structurally verified pre-reset backup, schema-v8 preflight, a journal, post-reset read-back checks and lifecycle history. The destructive control remains disabled pending final Apps Script runtime and live-database acceptance; do not treat source/mock CI as authorization to execute it.</p>
     <button type="button" disabled aria-disabled="true" class="bg-slate-300 text-slate-600 rounded px-3 py-2 cursor-not-allowed" title="Reset safeguards are being aligned with the approved definition">Start Fresh — Pending Safe Implementation</button>
   </div>
   <div class="border rounded-lg p-4 mt-3">
