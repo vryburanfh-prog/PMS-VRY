@@ -310,12 +310,14 @@ test('database management UI presents the six approved lifecycle responsibilitie
   ].forEach(label => assert.ok(modal.includes(label), 'missing lifecycle responsibility: ' + label));
   assert.match(modal, /openCutoverReadinessModal\(\)/);
   assert.match(modal, /Repair Unavailable — Pending Safe Implementation/);
-  assert.match(modal, /Start Fresh — Pending Safe Implementation/);
+  assert.match(modal, /Start Fresh — Pending Live Acceptance/);
   assert.match(modal, /retain only Authentication \/ LOGIN audit rows/);
   assert.match(modal, /pending final Apps Script runtime and live-database acceptance/);
   assert.doesNotMatch(modal, /onclick="migrateDatabaseSchemaV7_\(\)"/);
   assert.doesNotMatch(modal, /Download \/ create blank template/);
   assert.match(modal, /Scoped CSV Exports/);
+  assert.match(modal, /View Lifecycle History/);
+  assert.match(modal, /loadDatabaseLifecycleHistory_\(\)/);
 });
 
 
@@ -369,4 +371,18 @@ test('Start Fresh preflights schema and verified backup, preserves login identit
   assert.match(codeSource, /function verifyDatabaseSheetHasNoDataRows_/);
   assert.match(codeSource, /function captureStartFreshSecuritySnapshot_/);
   assert.doesNotMatch(reset, /legacyHeaderMigration/);
+});
+
+
+test('lifecycle history endpoint is Administrator-only and reads bounded Script Properties history', () => {
+  const start = codeSource.indexOf('function apiGetDatabaseLifecycleHistory()');
+  const end = codeSource.indexOf('\n}', start);
+  assert.ok(start >= 0 && end > start, 'history endpoint exists');
+  const endpoint = codeSource.slice(start, end + 2);
+  assert.match(endpoint, /assertDatabaseTransferAdmin_\(\)/);
+  assert.match(endpoint, /PMS_DATABASE_LIFECYCLE_HISTORY/);
+  assert.match(endpoint, /entries\.slice\(-25\)\.reverse\(\)/);
+  assert.match(codeSource, /operation:'BACKUP'/);
+  assert.match(codeSource, /operation:'RESTORE'/);
+  assert.match(codeSource, /operation:'START_FRESH'/);
 });
