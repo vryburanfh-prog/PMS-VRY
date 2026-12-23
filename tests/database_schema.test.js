@@ -356,6 +356,7 @@ test('Start Fresh preflights schema and verified backup, preserves login identit
   const end = codeSource.indexOf('function verifyDatabaseBackupCopy_', start);
   assert.ok(start >= 0 && end > start, 'Start Fresh endpoint exists');
   const reset = codeSource.slice(start, end);
+  assert.match(reset, /PMS_DATABASE_START_FRESH_ENABLED_ !== true/);
   assert.match(reset, /schema\.version !== 8/);
   assert.match(reset, /Unclassified workbook tabs prevent a safe Start Fresh/);
   assert.match(reset, /verifyDatabaseBackupCopy_\(ss, backupId\)/);
