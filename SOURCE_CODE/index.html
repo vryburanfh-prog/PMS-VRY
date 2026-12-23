@@ -11277,8 +11277,47 @@ ${!displayedAlertCount
           return !!tab && tab.present && !tab.headersMatch;
         });
       const schemaStateValid = res.schemaValid === (res.missingCriticalTabs === 0 && res.headerIssueTabs === 0);
+      const digest = res.digestScheduleStatus;
+      const digestRecordValid = isRecord(digest) &&
+        ['VALID', 'NOT_CONFIGURED', 'INVALID', 'UNAVAILABLE'].includes(digest.configStatus) &&
+        (digest.enabled === null || typeof digest.enabled === 'boolean') &&
+        typeof digest.triggerInventoryAvailable === 'boolean' &&
+        digest.triggerInventoryAvailable === res.triggerCheckAvailable &&
+        digest.triggerInventoryScope === 'CURRENT_USER' &&
+        (digest.configuredTriggerVisibleToCurrentUser === null ||
+          typeof digest.configuredTriggerVisibleToCurrentUser === 'boolean') &&
+        (digest.staleTriggerCount === null || nonNegativeInteger(digest.staleTriggerCount));
+      const digestCountsAvailable = digestRecordValid && digest.triggerInventoryAvailable &&
+        ['VALID', 'NOT_CONFIGURED'].includes(digest.configStatus);
+      const digestStateValid = digestRecordValid &&
+        (digest.configStatus === 'VALID'
+          ? typeof digest.enabled === 'boolean'
+          : (digest.configStatus === 'NOT_CONFIGURED' ? digest.enabled === false : digest.enabled === null)) &&
+        (digestCountsAvailable
+          ? nonNegativeInteger(digest.staleTriggerCount)
+          : digest.staleTriggerCount === null) &&
+        (digestCountsAvailable && digest.configStatus === 'VALID' && digest.enabled
+          ? typeof digest.configuredTriggerVisibleToCurrentUser === 'boolean'
+          : digest.configuredTriggerVisibleToCurrentUser === null);
+      const expectedOperationalStatus = !res.triggerCheckAvailable
+        ? 'TRIGGER_INVENTORY_UNAVAILABLE'
+        : (digest.configStatus === 'UNAVAILABLE'
+          ? 'CONFIGURATION_UNAVAILABLE'
+          : (digest.configStatus === 'INVALID'
+            ? 'CONFIGURATION_INVALID'
+            : (digest.staleTriggerCount > 0
+              ? 'STALE_TRIGGERS_VISIBLE'
+              : (digest.configStatus === 'NOT_CONFIGURED'
+                ? 'NOT_CONFIGURED'
+                : (digest.enabled
+                  ? (digest.configuredTriggerVisibleToCurrentUser ? 'ENABLED_TRIGGER_VISIBLE_TO_CURRENT_USER' : 'ENABLED_TRIGGER_NOT_VISIBLE_TO_CURRENT_USER')
+                  : 'DISABLED')))));
+      const evaluationValid = res.operationalStatus === expectedOperationalStatus &&
+        res.overallStatus === (res.schemaValid ? 'NOT_VERIFIED_FINAL_ACCEPTANCE' : 'BLOCKED_DATABASE_STRUCTURE') &&
+        res.manualAcceptanceStatus === 'PENDING' && res.cutoverAuthorized === false;
       return checksValid && mismatchDetailsValid && duplicateDetailsValid && blankDetailsValid &&
         missingNamesValid && extraNamesValid && issueDetailsValid && schemaStateValid &&
+        digestStateValid && evaluationValid &&
         res.missingCriticalTabs === missingRequired &&
         res.missingCriticalTabs <= res.tabChecks.length;
     }
