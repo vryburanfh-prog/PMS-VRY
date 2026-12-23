@@ -1,13 +1,14 @@
 # WP-CR09 — Read-only Schema Migration Preflight & In-memory Rehearsal (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification complete.  
-**Branch:** \`pms-modernization/workspace-actions-and-compact-forms\`
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
-- Added pure \`buildPMSDatabaseSchemaMigrationPreflight_()\` to compare supplied in-memory header arrays against canonical schema v8 for Projects, Activity, Task, Progress_Updates and Weekly_Reports.
+- Added pure `buildPMSDatabaseSchemaMigrationPreflight_()` to compare supplied in-memory header arrays against canonical schema v8 for Projects, Activity, Task, Progress_Updates and Weekly_Reports.
 - The planner allows only the 14 WP-CR08 fields, detects duplicate/blank/unexpected/out-of-order headers and any missing fields outside the approved allowlist, and returns canonical 1-based insertion positions.
-- A ready result is \`READY_FOR_STAGING_ONLY\`; \`liveMutationAuthorized\` is always false. The helper performs no Spreadsheet, Drive or Apps Script operations and contains no mutation path.
-- Added \`tests/schema_migration_preflight.test.js\` for exact manifest positions, in-memory insertion simulation, idempotency and fail-closed conditions. Wired the suite into Database Schema Regression and WP-SI01 Consolidated.
-- Detailed scope and exit criteria: \`DOCUMENTATION/WP-CR09_READ_ONLY_SCHEMA_MIGRATION_PREFLIGHT.md\`.
+- A ready result is `READY_FOR_STAGING_ONLY`; `liveMutationAuthorized` is always false. The helper performs no Spreadsheet, Drive or Apps Script operations and contains no mutation path.
+- Added `tests/schema_migration_preflight.test.js` for exact manifest positions, in-memory insertion simulation, idempotency and fail-closed conditions. Wired the suite into Database Schema Regression and WP-SI01 Consolidated.
+- Detailed scope and exit criteria: `DOCUMENTATION/WP-CR09_READ_ONLY_SCHEMA_MIGRATION_PREFLIGHT.md`.
+- Exact tested source/test head `e7df56aadbc8474a2d0f8d187aa90386e2f6b5d0`: Database Schema Regression **67/67** (run `51228008690`), WP-SI01 Consolidated **350/350** (run `51228008743`), and Progress Log Lifecycle Governance **22/22** (run `51228008666`); zero failures/skips. Counts overlap and are not additive.
 - This is an in-memory rehearsal, not a Google Sheets staging-copy rehearsal. Live audit, backup, staging copy, explicit approval and migration remain separate future gates. No live Sheets/Drive/Apps Script, deployment or merge operation was performed.
 
 ---
