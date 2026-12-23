@@ -11825,10 +11825,24 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var schemaMutationStarted = false, dataMutationStarted = false, backupManifest = null, restoreJournal = null;
   try {
     var preflight = buildDatabaseImportPreflight_(source, target);
-    if (!preflight.report.canImport) return {
-      success: false, uncertain: false, message: 'Restore preflight blocked. No destination data was changed.',
-      preflight: preflight.report
-    };
+    if (!preflight.report.canImport) {
+      var blockedHistoryWarning = '';
+      try {
+        appendDatabaseLifecycleHistory_({
+          operationId:operationId, operation:'RESTORE', outcome:'BLOCKED',
+          completedAt:new Date().toISOString(), sourceId:sourceId[0],
+          persistenceStage:'PREFLIGHT', completedTabCount:0,
+          error:'Read-only restore preflight blocked; no destination data was changed.'
+        });
+      } catch (historyError) {
+        blockedHistoryWarning = 'Lifecycle history write failed; no destination data was changed.';
+      }
+      return {
+        success: false, uncertain: false, historyWarning:blockedHistoryWarning,
+        message: 'Restore preflight blocked. No destination data was changed.',
+        preflight: preflight.report
+      };
+    }
     persistenceStage = 'BACKUP_CREATION';
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
     var backupCopy = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_RESTORE_BACKUP_' + stamp);
