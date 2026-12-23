@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Source implementation complete; exact-head CI verification pending.
+**Status:** Complete at source and focused regression level; live schema migration remains deferred.
 
 ## 1. Objective
 
@@ -51,10 +51,10 @@ If any required field is missing or duplicated, the operation fails with `SCHEMA
 - [x] Duplicate required headers produce `SCHEMA_MIGRATION_REQUIRED`.
 - [x] No column insertion, header write or cache invalidation occurs during validation.
 - [x] Save, delete and void call the read-only validator.
-- [ ] Exact-head CI passes with zero failed/skipped tests.
+- [x] Exact-head CI passes with zero failed/skipped tests.
 - [ ] Live workbook migration remains a separate, explicitly approved activity.
 
 ## 6. Verification and disposition
 
-Automated regression was updated in `tests/weekly_report_mutation_recovery.test.js`. Exact-head workflow results will be recorded after CI completes. This is source-level governance hardening only; it does not resolve the live Weekly_Reports header mismatch and does not authorize cutover.
+Automated regression is in `tests/weekly_report_mutation_recovery.test.js`. **Exact-head regression:** Test commit `bbae5ec31d506a7558de227dcaaeca8d97953125` passed Weekly Report Contract **21/21** (run `51226326172`), Weekly Report Mutation Recovery **12/12** (run `51226326226`), and Progress Log Lifecycle Governance (run `51226326247`, successful). Zero failures or skipped tests in the two focused Weekly Report suites. The source implementation is in commit `f9bfd70548881ce3a556bdec6f9dd021a20ce24e`. This is source-level governance hardening only; it does not resolve the live Weekly_Reports header mismatch and does not authorize cutover.
 
