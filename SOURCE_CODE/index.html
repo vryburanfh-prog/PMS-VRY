@@ -1278,6 +1278,33 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       return map[tabName] || '';
     }
 
+    function getProjectTabExportPermissionModule_(tabName) {
+      const map = {
+        'Project Overview': 'Projects',
+        'WBS and Schedule': 'WBS_Schedule',
+        'Gantt Chart': 'Gantt_Chart',
+        'Project Progress': 'Progress',
+        'Milestones': 'Milestones',
+        'Deliverables': 'Deliverables',
+        'Permits': 'Permits',
+        'Risks': 'Risks',
+        'Issues': 'Issues',
+        'Repository': 'Repository',
+        'Weekly Reports': 'Weekly_Reports',
+        'Team Workload': 'Team_Workload',
+        'Approvals': 'Approvals',
+        'Procurement and Logistics': 'Procurement_Logistics',
+        'Procurement & Logistics': 'Procurement_Logistics',
+        'Financial Monitoring': 'Financial_Monitoring'
+      };
+      return map[String(tabName || '').trim()] || '';
+    }
+
+    function hasProjectExportPermission_(moduleName) {
+      const permissions = (APP_STATE.ctx && APP_STATE.ctx.permissions) || {};
+      return Boolean(moduleName && permissions[moduleName] && permissions[moduleName].export === true);
+    }
+
     function getFirstAccessibleProjectTab_() {
       const access = (APP_STATE.ctx && APP_STATE.ctx.pageAccess) || {};
       const buttons = Array.from(document.querySelectorAll('.proj-tab'));
@@ -1565,8 +1592,9 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
   refreshWbsBtn.classList.toggle('hidden', tabName !== 'WBS and Schedule');
   const moduleExportBtn = document.getElementById('btn-export-module-report');
   const overviewExportBtn = document.getElementById('btn-export-project-overview');
-  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !['WBS and Schedule','Gantt Chart','Project Progress','Milestones','Deliverables','Permits','Risks','Issues','Repository','Weekly Reports','Team Workload','Approvals','Procurement and Logistics','Procurement & Logistics','Financial Monitoring'].includes(tabName));
-  if (overviewExportBtn) overviewExportBtn.classList.toggle('hidden', tabName !== 'Project Overview');
+  const exportModule = getProjectTabExportPermissionModule_(tabName);
+  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !exportModule || !hasProjectExportPermission_(exportModule));
+  if (overviewExportBtn) overviewExportBtn.classList.toggle('hidden', tabName !== 'Project Overview' || !hasProjectExportPermission_('Projects'));
 
   if (tabName === 'Project Overview') {
     loadProjectOverview_();
@@ -8773,6 +8801,7 @@ function resetProcurementForm() {
       return `<table><thead><tr>${keys.map(k=>`<th>${escapeHtmlSafe_(k.replace(/_/g,' '))}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${keys.map(k=>`<td>${escapeHtmlSafe_(r[k] instanceof Object ? JSON.stringify(r[k]) : (r[k] ?? '—'))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     }
     function openProjectOverviewReportBuilder_() {
+      if (!hasProjectExportPermission_('Projects')) { alert('Project Overview export is not enabled for your role.'); return; }
       let modal=document.getElementById('overview-report-builder');
       if(!modal){modal=document.createElement('div');modal.id='overview-report-builder';modal.className='fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','overview-report-builder-title');document.body.appendChild(modal);}
       modal.innerHTML=`<div class="bg-white rounded-xl shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto overscroll-contain p-4 sm:p-5 text-sm"><div class="sticky top-0 z-10 -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-3 px-4 py-3 sm:px-5 border-b border-slate-200 bg-white flex justify-between items-center gap-3"><h3 id="overview-report-builder-title" class="font-bold text-base">Project Overview Report Builder</h3><button type="button" aria-label="Close report builder dialog" onclick="closeProjectOverviewReportBuilder_()" class="shrink-0 w-9 h-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">✕</button></div><p class="text-xs text-slate-500 my-2">Choose the report depth and sections to include. Graphs are captured from the current dashboard.</p><label class="block text-xs font-semibold mb-1">Report type</label><select id="ov-report-type" onchange="applyOverviewReportPreset_()" class="w-full border rounded p-2 mb-3"><option value="executive">Executive Summary</option><option value="comprehensive" selected>Comprehensive Project Report</option><option value="detailed">Detailed Technical &amp; Controls Report</option></select><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">${[['kpis','Project KPIs',true],['graphs','Progress graphs',true],['wbs','WBS progress breakdown',true],['narratives','Weekly narratives',true],['risks','Risk and issue summary',true],['deliverables','Deliverables summary',true],['description','Project description and remarks',true]].map(([k,l,c])=>`<label class="flex gap-2"><input type="checkbox" id="ov-inc-${k}" ${c?'checked':''}>${l}</label>`).join('')}</div><div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-5"><button onclick="closeProjectOverviewReportBuilder_()" class="w-full sm:w-auto border rounded px-3 py-2">Cancel</button><button onclick="generateProjectOverviewReport_()" class="w-full sm:w-auto bg-indigo-600 text-white rounded px-4 py-2">Generate Report</button></div></div>`;
@@ -8877,6 +8906,8 @@ function resetProcurementForm() {
 
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
+      const exportModule = getProjectTabExportPermissionModule_(tab);
+      if (!hasProjectExportPermission_(exportModule)) { alert('Export is not enabled for your role in this module.'); return; }
       if(tab==='WBS and Schedule'){exportHierarchicalWbsTree_();return;}
       if(tab==='Gantt Chart'){const source=document.getElementById('ws-tab-content');const clone=source?source.cloneNode(true):null;if(clone)clone.querySelectorAll('canvas').forEach(c=>{try{const img=document.createElement('img');img.src=c.toDataURL('image/png');img.style.maxWidth='100%';c.replaceWith(img);}catch(e){}});const html=clone?clone.innerHTML:'';openPrintDocument_('Gantt Chart',reportHeader_('Project Gantt Chart',APP_STATE.ganttData.project||{})+html);return;}
       const reportWindow=window.open('','_blank'); if(!reportWindow){alert('Please allow pop-ups to export reports.');return;}
