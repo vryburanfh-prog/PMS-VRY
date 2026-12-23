@@ -1,3 +1,52 @@
+## WP-CR11 — Comprehensive database audit/repair and persistent working-database reference (2026-12-23)
+
+**User-confirmed direction — supersedes the earlier selective 14-header-only repair description below.**
+
+### Purpose and operating rule
+Database Repair must first audit the **entire current database** against the complete approved schema manifest, then correct all safe, unambiguous structural discrepancies it finds. It is not a utility limited to a hardcoded subset of tabs or headers. The schema manifest is the single source of truth for expected application tabs, required/optional status, canonical header names, and header order. The 14 previously approved headers are examples of known schema fields, not an exhaustive repair allowlist.
+
+### Required end-to-end behavior
+1. Audit every schema-defined tab: existence, required/optional status, exact header names/order, blank or duplicate headers, unexpected/extra columns, and other supported structural conditions.
+2. Produce a complete pre-repair discrepancy report with tab, row/column/header, expected versus actual state, severity, and proposed action.
+3. Classify discrepancies as safe automatic corrections, optional/non-blocking observations, or blocked items requiring explicit recovery/decision.
+4. Back up and verify before any authorized mutation; apply all safe corrections derived from the manifest, including missing required tabs and missing headers in canonical positions.
+5. Preserve existing records and values. Never silently delete or rename unknown columns, discard records, or guess at ambiguous mappings.
+6. Fail closed for missing security-critical structures or any repair whose effect cannot be proven safe; do not create empty authentication/authorization/audit tables as a shortcut.
+7. Re-audit after correction and report detected, corrected, unchanged, skipped, blocked, and unresolved items. Keep an operation journal and lifecycle-history evidence.
+8. Keep destructive or live operations gated until the user's final Apps Script/runtime and live-database acceptance stage.
+
+### Implementation gap to carry forward
+The current source-level `DatabaseSchemaRepair.gs` implementation still contains the earlier 14-header allowlist and associated selective behavior. It must be reviewed and redesigned so repair candidates are derived from the complete schema manifest, with safe-correction classification and comprehensive pre/post audit reporting. Do not describe the current implementation as already satisfying the comprehensive rule. Keep the server gate and disabled UI state in place until the redesign is tested and accepted. This decision changes the intended repair scope; it does not authorize a live repair.
+
+### Persistent working-database reference — avoid repeated uploads
+The working reference workbook is committed in this same approved branch at repository root:
+
+- File: `CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx`
+- Branch: `pms-modernization/workspace-actions-and-compact-forms`
+- Repository path: `CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx`
+- Git blob at this checkpoint: `6e7513f8376233437924a7e53b32c3a32b45dec0`
+- Snapshot date in filename: 2026-12-23.
+
+**Continuation rule:** Future sessions must retrieve and inspect this committed workbook directly from the approved branch when database sample content is needed. Do not ask the user to upload it again merely to continue this work. First verify the branch, file path, and current blob/commit; treat the repository copy as the retained working snapshot and record any newer committed version when it changes.
+
+**Freshness boundary:** This workbook is a dated working snapshot, not proof of the current live Google Sheets state. Ask for a newer export only when the user indicates the live database has materially changed since this snapshot, a new audit requires a more recent state, or the repository copy is missing/unreadable. Never imply that a repository snapshot automatically refreshes from Google Sheets.
+
+### Snapshot audit observations (read-only)
+- 32 workbook tabs: 30 schema-defined application tabs plus workbook-only `Roles` and `Import_Export_History`.
+- All 30 schema-defined application tabs were present; the expected headers were present and no blank/duplicate header names were observed in the reviewed workbook.
+- All 14 headers in the former selective repair scope were already present; no header repair was needed for this snapshot.
+- Two repeated `Audit_ID` values were observed: `AUD-00008` (rows 9 and 10) and `AUD-00032` (rows 34 and 35). Investigate as record-integrity anomalies; do not auto-delete or treat as schema defects.
+- These are workbook-only/read-only observations, not live Sheets verification or a full declaration of data integrity.
+
+### Next actions
+1. Redesign schema repair from the full manifest, not the old 14-header allowlist.
+2. Continue read-only record and cross-tab integrity review using the committed workbook; investigate the two Audit_ID collisions without modifying evidence.
+3. Update tests and tracking documents to reflect the comprehensive repair contract and the exact snapshot reference.
+4. Do not request another upload unless the freshness boundary above is met.
+5. No live Sheets/Drive mutation, deployment, merge, paid service, or billing change is authorized by this documentation update.
+
+---
+
 ## WP-CR11 — Controlled schema-v8 repair implementation checkpoint (2026-12-23)
 
 **Status:** Source-level repair planning/execution, Start Fresh hardening, and lifecycle-history retrieval are implemented. Automated regression suites passed. Repair and Start Fresh remain server-gated and disabled in the UI pending final Apps Script runtime and live-database acceptance.
