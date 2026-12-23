@@ -50,7 +50,13 @@ function comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
     }
     var rows = Number(sourceTab.lastRow) || 0, cols = Number(sourceTab.lastColumn) || 0;
     if (rows < 0 || cols < 0 || !Array.isArray(sourceTab.values) || !Array.isArray(backupTab.values) ||
-        !Array.isArray(sourceTab.formulas) || !Array.isArray(backupTab.formulas)) {
+        !Array.isArray(sourceTab.formulas) || !Array.isArray(backupTab.formulas) ||
+        sourceTab.values.length < rows || backupTab.values.length < rows ||
+        sourceTab.formulas.length < rows || backupTab.formulas.length < rows ||
+        sourceTab.values.some(function(row) { return !Array.isArray(row) || row.length < cols; }) ||
+        backupTab.values.some(function(row) { return !Array.isArray(row) || row.length < cols; }) ||
+        sourceTab.formulas.some(function(row) { return !Array.isArray(row) || row.length < cols; }) ||
+        backupTab.formulas.some(function(row) { return !Array.isArray(row) || row.length < cols; })) {
       report.mismatches.push({ type: 'SNAPSHOT_SHAPE', tab: sourceTab.name });
       continue;
     }
@@ -98,7 +104,7 @@ function comparePMSDatabaseBackupMetadata_(sourceMetadata, backupMetadata) {
   if (sourceMetadata === undefined || backupMetadata === undefined) {
     return { status: 'NOT_VERIFIABLE', matched: false, reason: 'BOTH_METADATA_INVENTORIES_REQUIRED' };
   }
-  var source = JSON.stringify(sourceMetadata);
-  var backup = JSON.stringify(backupMetadata);
+  var source = stableBackupIntegritySerialize_(sourceMetadata);
+  var backup = stableBackupIntegritySerialize_(backupMetadata);
   return { status: source === backup ? 'MATCHED' : 'MISMATCH', matched: source === backup };
 }
