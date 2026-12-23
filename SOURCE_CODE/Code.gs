@@ -608,7 +608,7 @@ function apiGetProjectOverviewData(projectId) {
     ? approvalSourceRecords.filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; })
     : null;
   const approvalSummary = canViewApprovals
-    ? summarizeProjectApprovals_(approvalSourceRecords, pid)
+    ? summarizeProjectApprovals_(approvalRecords, pid)
     : null;
   return {
     success: true,
