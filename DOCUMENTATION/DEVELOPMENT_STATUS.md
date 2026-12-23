@@ -5818,3 +5818,17 @@ Follow-up review found that the pure backup comparator allowed snapshot matrices
 - All six exact-head push/PR checks succeeded, zero failures.
 
 This remains source-only. No real snapshot capture, Drive copy, live spreadsheet access, staging, restore, migration, deployment or merge occurred. Gate 2 backup integrity/recovery and Gate 3 staging rehearsal remain pending; live mutation remains not authorized.
+
+
+## Digest schedule read-only operational diagnostic — 2026-12-23
+
+The programme owner supplied a consolidated read-only cutover evaluation reporting:
+- Operational diagnostic: `ENABLED_TRIGGER_VISIBLE_TO_CURRENT_USER`.
+- Digest schedule configuration: `VALID · Enabled`.
+- Configured trigger visibility: current user.
+- Stale digest triggers visible to this user: **0**.
+- Manual acceptance: **PENDING**; production cutover authorization: **NOT GRANTED**.
+
+This is recorded as user-provided operational evidence, not independently reproduced by repository CI. It supports that the prior missing-`triggerUid` configuration error is no longer present in the evaluated runtime and that the configured trigger is visible within the current user's Apps Script inventory. It does not establish visibility for other users, scheduled execution, successful digest construction or email delivery, end-to-end permissions, browser/mobile acceptance, backup/recovery acceptance, or production readiness. No trigger, Script Property, email, spreadsheet, Drive file, deployment, or merge action was performed by this repository update.
+
+**Disposition:** Digest configuration/trigger visibility checkpoint achieved; manual operational acceptance and cutover remain blocked. Continue source-only work and retain the existing zero-cost / no-live-mutation boundary.
