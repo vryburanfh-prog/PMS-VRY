@@ -3428,7 +3428,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
         <div class="space-y-4 text-xs">
           <!-- Top Control Bar: Weighting Method, Baseline Snapshot & Zoom -->
           <div id="gantt-admin-controls" aria-label="Gantt weighting and baseline controls" class="grid grid-cols-1 xl:grid-cols-2 gap-3">
-            <section id="gantt-rollup-controls" aria-labelledby="gantt-weighting-heading" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col gap-3">
+            <section id="gantt-rollup-controls" aria-labelledby="gantt-weighting-heading" class="hidden min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col gap-3">
               <div>
                 <h3 id="gantt-weighting-heading" class="text-sm font-semibold text-slate-800">Weighted Progress</h3>
                 <p data-gantt-weighting-description class="mt-1 text-xs leading-relaxed text-slate-500">Select the approved weighting basis, then recalculate the Project progress roll-up.</p>
@@ -3581,9 +3581,12 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             return;
           }
           APP_STATE.ganttData = res;
-          // Gantt analysis is visible to every authorized viewer. Approval permission
-          // governs mutations only; it must not hide the read-only weighting summary.
+          // Weighted Progress is a management control panel, not a view-only report.
+          // Keep it hidden in the initial skeleton to prevent a permission flash, then
+          // reveal it only after the server confirms approval permission.
           const canApprove = Boolean(res.canApprove);
+          const rollupControls = document.getElementById('gantt-rollup-controls');
+          if (rollupControls) rollupControls.classList.toggle('hidden', !canApprove);
           const methodSel = document.getElementById('gantt-weight-method');
           const recalculateButton = document.getElementById('btn-recalc-progress');
           const captureBaselineButton = document.getElementById('gantt-capture-baseline-btn');
