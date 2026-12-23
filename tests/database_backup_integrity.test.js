@@ -69,3 +69,18 @@ test('metadata inventory comparator requires both inventories and detects change
 test('backup integrity comparator has no direct Apps Script or Drive dependency', () => {
   assert.doesNotMatch(source, /SpreadsheetApp|DriveApp|LockService|PropertiesService/);
 });
+test('incomplete cell arrays are reported as snapshot-shape mismatches', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  b.tabs[0].values[1] = ['P-1'];
+  const result = s.comparePMSDatabaseBackupSnapshots_(a,b);
+  assert.equal(result.status, 'MISMATCH');
+  assert.equal(result.mismatches[0].type, 'SNAPSHOT_SHAPE');
+});
+
+test('metadata comparison is key-order independent', () => {
+  const s = load();
+  const left = { workbookMetadata: { filters: { b: 2, a: 1 }, frozenRows: 1 }, tabs: snapshot().tabs };
+  const right = { workbookMetadata: { frozenRows: 1, filters: { a: 1, b: 2 } }, tabs: snapshot().tabs };
+  assert.equal(s.comparePMSDatabaseBackupSnapshots_(left,right).metadataComparison, 'MATCHED');
+  assert.equal(s.comparePMSDatabaseBackupMetadata_(left.workbookMetadata,right.workbookMetadata).status, 'MATCHED');
+});
