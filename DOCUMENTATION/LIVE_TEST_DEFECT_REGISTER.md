@@ -373,3 +373,14 @@ The stale F98 fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaad
 Additional focused evidence remains: WP-SI02 Source Integrity Regression passed on source commit `783344a48589201e238b30c3dd535a6fed8cc71c`; Project Controls Registry Mutation Recovery passed 11/11 on the same source commit. The initial 1/233 API Dispatcher result on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5` was due solely to the pre-existing F98 fixture omitting `registryState.idCol`; the corrected fixture now reflects the server-provided identity contract.
 
 **Current disposition:** LIVE-F117 source correction and focused automated verification complete. Live acceptance remains blocked pending read-only reconciliation of the user's original Milestones and Deliverables attempts. No register row or `Audit_Logs` entry has been inspected; persistence for those particular attempts is unknown. Do not retry either save until reconciliation. No live data was changed, no deployment or merge occurred, and PR #109 remains draft/open/unmerged. These workflow results do not imply that the entire branch CI is green.
+
+
+### Exact-head CI outcome — LIVE-F117 (2026-12-23)
+
+The stale F98 fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871`. Exact-head push workflows for that commit completed successfully:
+- API Dispatcher Contract Regression — run `51281719825`, run #612, `success`.
+- Progress Log Lifecycle Governance Regression — run `51281719886`, run #3791, `success`.
+
+Additional focused evidence remains: WP-SI02 Source Integrity Regression passed on source commit `783344a48589201e238b30c3dd535a6fed8cc71c`; Project Controls Registry Mutation Recovery passed 11/11 on the same source commit. The initial 1/233 API Dispatcher result on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5` was due solely to the pre-existing F98 fixture omitting `registryState.idCol`; the corrected fixture now reflects the server-provided identity contract.
+
+**Current disposition:** LIVE-F117 source correction and focused automated verification complete. Live acceptance remains blocked pending read-only reconciliation of the user's original Milestones and Deliverables attempts. No register row or `Audit_Logs` entry has been inspected; persistence for those particular attempts is unknown. Do not retry either save until reconciliation. No live data was changed, no deployment or merge occurred, and PR #109 remains draft/open/unmerged. These workflow results do not imply that the entire branch CI is green.
