@@ -2059,7 +2059,6 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
     }
 
     function updateProjectMainWbsChart_() {
-      if (!window.Chart) return;
       const selector = document.getElementById('project-main-wbs-filter');
       const selected = selector ? selector.value : 'ALL_MAIN';
       const rows = getOverviewWeightedRows_(selected);
