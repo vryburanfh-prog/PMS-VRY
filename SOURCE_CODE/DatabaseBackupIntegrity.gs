@@ -48,15 +48,14 @@ function comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
       report.mismatches.push({ type: 'DIMENSIONS', tab: sourceTab.name });
       continue;
     }
-    var rows = Number(sourceTab.lastRow) || 0, cols = Number(sourceTab.lastColumn) || 0;
-    if (rows < 0 || cols < 0 || !Array.isArray(sourceTab.values) || !Array.isArray(backupTab.values) ||
-        !Array.isArray(sourceTab.formulas) || !Array.isArray(backupTab.formulas) ||
-        sourceTab.values.length < rows || backupTab.values.length < rows ||
-        sourceTab.formulas.length < rows || backupTab.formulas.length < rows ||
-        sourceTab.values.some(function(row) { return !Array.isArray(row) || row.length < cols; }) ||
-        backupTab.values.some(function(row) { return !Array.isArray(row) || row.length < cols; }) ||
-        sourceTab.formulas.some(function(row) { return !Array.isArray(row) || row.length < cols; }) ||
-        backupTab.formulas.some(function(row) { return !Array.isArray(row) || row.length < cols; })) {
+    var rows = sourceTab.lastRow, cols = sourceTab.lastColumn;
+    function hasExactMatrixShape(matrix) {
+      return Array.isArray(matrix) && matrix.length === rows &&
+        matrix.every(function(row) { return Array.isArray(row) && row.length === cols; });
+    }
+    if (!Number.isSafeInteger(rows) || !Number.isSafeInteger(cols) || rows < 0 || cols < 0 ||
+        !hasExactMatrixShape(sourceTab.values) || !hasExactMatrixShape(backupTab.values) ||
+        !hasExactMatrixShape(sourceTab.formulas) || !hasExactMatrixShape(backupTab.formulas)) {
       report.mismatches.push({ type: 'SNAPSHOT_SHAPE', tab: sourceTab.name });
       continue;
     }
