@@ -3997,3 +3997,24 @@ test('LIVE-UI-001: edit email is optional only for active password-login non-Adm
   assert.match(extractFunction(html, 'openEditUserModal_'), /user\.Has_Password_Login === true/);
   assert.match(extractFunction(html, 'openEditUserModal_'), /updateEditUserEmailRequirement_\(\)/);
 });
+
+
+test('SYSTEM interaction dialogs replace native confirm and prompt calls throughout the application', () => {
+  assert.match(html, /function showSystemConfirmation_\(message, options\)/);
+  assert.match(html, /function showSystemInput_\(message, defaultValue, options\)/);
+  assert.match(html, /id="pmo-system-interaction"/);
+  assert.match(html, /id="pmo-system-interaction-input"/);
+  assert.match(html, /window\.alert = function \(message\)/);
+  assert.doesNotMatch(html, /\b(?:confirm|prompt)\s*\(/);
+  for (const name of ['archiveWbsRecord_', 'deleteWbsRecord_', 'deleteDailyLog', 'reviewDailyLog',
+    'manageWeeklyReportRetention', 'startFreshDatabase_', 'deleteUserAccount_']) {
+    assert.match(html, new RegExp('async function ' + name + '\\('));
+  }
+});
+
+test('SYSTEM interaction dialogs preserve cancellation and sensitive password entry', () => {
+  assert.match(html, /closeSystemInteraction_\(null\)/);
+  assert.match(html, /inputType === 'password' \? 'password' : 'text'/);
+  assert.match(html, /input\.value = config\.defaultValue/);
+  assert.match(html, /await showSystemInput_\('Enter a new temporary password[^\n]*\{ inputType: 'password' \}/);
+});
