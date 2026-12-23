@@ -1607,6 +1607,15 @@ test('F74: System Readiness response validates complete tab inventory and summar
     headerIssueTabs: 0, headerMismatchDetails: [], duplicateHeaderDetails: [], blankHeaderDetails: [],
     extraWorkbookTabs: 0, extraWorkbookTabNames: [],
     triggerCheckAvailable: true, activeProjectTriggers: 1,
+    digestScheduleStatus: {
+      configStatus: 'NOT_CONFIGURED', enabled: false,
+      triggerInventoryAvailable: true, triggerInventoryScope: 'CURRENT_USER',
+      configuredTriggerVisibleToCurrentUser: null, staleTriggerCount: 0
+    },
+    operationalStatus: 'NOT_CONFIGURED',
+    overallStatus: 'BLOCKED_DATABASE_STRUCTURE',
+    manualAcceptanceStatus: 'PENDING',
+    cutoverAuthorized: false,
     tabChecks: [
       { key: 'Projects', tabName: 'Projects', label: 'Projects Register', critical: true, present: true, headersMatch: true },
       { key: 'Activity', tabName: 'Activity', label: 'Activity', critical: true, present: false, headersMatch: false },
