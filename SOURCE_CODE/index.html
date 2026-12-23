@@ -8356,12 +8356,12 @@ function resetProcurementForm() {
   <div class="border border-rose-300 bg-rose-50 rounded-lg p-4 mt-3">
     <h4 class="font-bold text-rose-800">5. Start Fresh Database</h4>
     <p class="text-xs text-rose-800 my-2">The backend now defines a controlled reset: preserve Users and password credentials, retain authentication session history but revoke every active session, retain only Authentication / LOGIN audit rows, clear all other classified data rows, and rebuild Role_Permissions from the seven-role policy baseline. It requires a structurally verified pre-reset backup, schema-v8 preflight, a journal, post-reset read-back checks and lifecycle history. The destructive control remains disabled pending final Apps Script runtime and live-database acceptance; do not treat source/mock CI as authorization to execute it.</p>
-    <button type="button" disabled aria-disabled="true" class="bg-slate-300 text-slate-600 rounded px-3 py-2 cursor-not-allowed" title="Reset safeguards are being aligned with the approved definition">Start Fresh — Pending Safe Implementation</button>
+    <button type="button" disabled aria-disabled="true" class="bg-slate-300 text-slate-600 rounded px-3 py-2 cursor-not-allowed" title="Await final Apps Script runtime and live-database acceptance">Start Fresh — Pending Live Acceptance</button>
   </div>
   <div class="border rounded-lg p-4 mt-3">
     <h4 class="font-bold">6. Database Integrity Verification &amp; Operation History</h4>
     <p class="text-xs text-slate-500 my-2">Post-operation verification and a consolidated lifecycle history view are not yet available as one complete workflow. Existing Cutover, Audit_Logs and operation journals provide separate evidence; they must not be presented as a unified verification result.</p>
-    <button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">Review Current Cutover Evidence</button>
+    <div class="flex flex-wrap gap-2"><button type="button" onclick="loadDatabaseLifecycleHistory_()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">View Lifecycle History</button><button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-600 hover:bg-slate-700 text-white rounded px-3 py-2">Review Cutover Evidence</button></div>
   </div>
   <div class="border border-slate-200 bg-slate-50 rounded-lg p-4 mt-3">
     <h4 class="font-bold">Scoped CSV Exports</h4>
@@ -8379,6 +8379,25 @@ function resetProcurementForm() {
       closeAuxiliaryModal_(document.getElementById('overview-report-builder'), true);
     }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
+    function loadDatabaseLifecycleHistory_(){
+      databaseTransferStatus_('Loading the most recent database lifecycle events…');
+      PMS_SERVER_RUN.withSuccessHandler(r=>{
+        if(!r||r.success!==true||!Array.isArray(r.entries)){
+          databaseTransferStatus_('Lifecycle history could not be verified. '+(r&&r.error||'Check Script Properties and the operation journal.'));
+          return;
+        }
+        if(!r.entries.length){databaseTransferStatus_('No database lifecycle events have been recorded yet.');return;}
+        const lines=r.entries.map(entry=>{
+          const parts=[entry.completedAt||'time unavailable',entry.operation||'operation',entry.outcome||'outcome'];
+          if(entry.backupId)parts.push('backup '+entry.backupId);
+          if(Number.isFinite(Number(entry.restoredTabCount)))parts.push('tabs '+entry.restoredTabCount);
+          if(Number.isFinite(Number(entry.rolePermissionRows)))parts.push('role rows '+entry.rolePermissionRows);
+          if(entry.persistenceStage)parts.push('stage '+entry.persistenceStage);
+          return parts.join(' | ');
+        });
+        databaseTransferStatus_('Recent lifecycle history (newest first): '+lines.join(' || '));
+      }).withFailureHandler(error=>databaseTransferStatus_('Lifecycle history request failed: '+(error.message||error))).apiGetDatabaseLifecycleHistory();
+    }
     function createDatabaseBackupCopy_(){
       databaseTransferStatus_('Creating complete database copy…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
@@ -8390,8 +8409,8 @@ function resetProcurementForm() {
           databaseTransferStatus_('Backup result was not verified. A copy may already exist; inspect Google Drive and the audit history before retrying.');
           return;
         }
-        const auditNote=String(r.auditWarning||'').trim();
-        databaseTransferStatus_('Full database backup structurally verified: '+r.name+' — '+r.url+' | '+r.manifest.tabCount+' tabs / '+r.manifest.dataRowCount+' data rows | Schema '+r.manifest.schemaVersion+(auditNote?' | AUDIT WARNING: '+auditNote+' Do not recreate the backup until checked.':''));
+        const auditNote=[r.auditWarning,r.historyWarning].filter(Boolean).join(' | ');
+        databaseTransferStatus_('Full database backup structurally verified: '+r.name+' — '+r.url+' | '+r.manifest.tabCount+' tabs / '+r.manifest.dataRowCount+' data rows | Schema '+r.manifest.schemaVersion+(auditNote?' | WARNING: '+auditNote:''));
       }).withFailureHandler(e=>databaseTransferStatus_('Backup request failed. A copy may have been created before the response failed; inspect Google Drive and Audit_Logs before retrying: '+(e.message||e))).apiCreateDatabaseBackupCopy();
     }
     function createDatabaseTemplateCopy_(){
@@ -8436,13 +8455,13 @@ function resetProcurementForm() {
               if(!validRestoreSuccess){
                 if(result&&result.uncertain){
                   const completed=(result.completedTabs||[]).map(x=>x.tab).join(', ');
-                  databaseTransferStatus_('RESTORE STATE UNCERTAIN — DO NOT RETRY. Stage: '+(result.persistenceStage||'unknown')+'. Completed: '+completed+'. Attempted: '+(result.attemptedTab||'unknown')+'. Backup: '+(result.backupUrl||result.backupId||'not confirmed')+'. Audit_Logs partial-failure event: '+(result.journalWritten===false?'NOT WRITTEN — inspect manually.':'written/confirmed')+'. Independent restore journal: '+(result.independentJournalWritten===false?'NOT CONFIRMED — '+(result.independentJournalError||'check Script Properties'):'recorded in Script Properties')+'. '+(result.message||'Manual verification and controlled recovery are required.'));
+                  databaseTransferStatus_('RESTORE STATE UNCERTAIN — DO NOT RETRY. '+(result.historyWarning||'')+' Stage: '+(result.persistenceStage||'unknown')+'. Completed: '+completed+'. Attempted: '+(result.attemptedTab||'unknown')+'. Backup: '+(result.backupUrl||result.backupId||'not confirmed')+'. Audit_Logs partial-failure event: '+(result.journalWritten===false?'NOT WRITTEN — inspect manually.':'written/confirmed')+'. Independent restore journal: '+(result.independentJournalWritten===false?'NOT CONFIRMED — '+(result.independentJournalError||'check Script Properties'):'recorded in Script Properties')+'. '+(result.message||'Manual verification and controlled recovery are required.'));
                 }else{
                   databaseTransferStatus_((result&&result.success===true?'RESTORE RESULT UNVERIFIED — DO NOT RETRY. The operation may have completed; inspect the independent restore journal in Script Properties, Audit_Logs, destination state and backup. ':'Restore not applied. ')+(result&&result.message||'Preflight/backup/journal step failed before destination mutation.')+(result&&result.backupUrl?' Backup: '+result.backupUrl:''));
                 }
                 return;
               }
-              databaseTransferStatus_('Restore write sequence completed; destination has not been independently read-back verified. Operation '+result.operationId+'. Independent restore journal: Script Properties. Application tabs written: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Inspect the destination and backup before relying on the restored data, then reload the application.');
+              databaseTransferStatus_('Restore write sequence completed; destination has not been independently read-back verified. Operation '+result.operationId+'. '+(result.historyWarning||'Lifecycle history recorded.')+' Independent restore journal: Script Properties. Application tabs written: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Inspect the destination and backup before relying on the restored data, then reload the application.');
             })
             .withFailureHandler(error=>databaseTransferStatus_('Restore request failed. Do not retry until the restore journal and destination state are checked: '+(error.message||error)))
             .apiRestoreDatabaseFromGoogleSheet(id);
