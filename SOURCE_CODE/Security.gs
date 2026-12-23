@@ -529,6 +529,39 @@ function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) =
 // Dispatcher is the only RPC surface used by the dashboard frontend. The
 // wrappers below also protect direct google.script.run calls to API functions.
 var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiArchiveProject", "apiAuditDatabaseCompleteness", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateDatabaseTemplateCopy", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportPhase10ReconciliationReport", "apiExportScopedDatasetCsv", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetDatabaseLifecycleHistory", "apiRepairDatabaseSchemaV8", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectControlRegistry", "apiGetProjectEmployeeDirectory", "apiGetPmoDigestDispatchLedger", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiMigrateDatabaseSchemaV7", "apiPreviewDatabaseRestoreFromGoogleSheet", "apiQuickUpdateGanttActivity", "apiReconcilePmoDigestDispatch", "apiRecalculateWeightedProgress", "apiRestoreDatabaseFromGoogleSheet", "apiReviewProgressLog", "apiSaveActivity", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSetWbsRecordArchived", "apiStartFreshDatabase", "apiToggleUserStatus", "apiUpdateLeafActivityProgress", "apiVerifyDatabaseIntegrity", "apiUpdateChildlessModuleProgress", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiVoidWeeklyReport"];
+/**
+ * Convert API results to values supported by google.script.run.
+ * Spreadsheet reads are normalized by getTableRecords_(), but updateRecordById_()
+ * returns raw getValues() cells, including Date instances. Returning those raw
+ * Dates through the HTML Service RPC boundary can prevent a mutation response
+ * from reaching its success handler after the sheet write has already completed.
+ */
+function serializeApiResponseForClient_(value, seen) {
+  if (value === null || value === undefined) return value === undefined ? null : null;
+  if (value instanceof Date) {
+    if (isNaN(value.getTime())) return null;
+    return Utilities.formatDate(value, Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd');
+  }
+  if (typeof value !== 'object') return value;
+  const visited = seen || new WeakSet();
+  if (visited.has(value)) throw new Error('API response contains a circular reference and cannot be returned to the dashboard.');
+  visited.add(value);
+  let result;
+  if (Array.isArray(value)) {
+    result = value.map(function (item) {
+      return item === undefined ? null : serializeApiResponseForClient_(item, visited);
+    });
+  } else {
+    result = {};
+    Object.keys(value).forEach(function (key) {
+      if (typeof value[key] === 'undefined' || typeof value[key] === 'function') return;
+      result[key] = serializeApiResponseForClient_(value[key], visited);
+    });
+  }
+  visited.delete(value);
+  return result;
+}
+
 function apiDispatch(functionName, args, token) {
   const name = String(functionName || '');
   const allowed = PMS_API_ALLOWLIST_.indexOf(name) !== -1 || name === 'apiLoginWithPassword' || name === 'apiLoginWithGoogleCredential' || name === 'apiLogout';
@@ -542,7 +575,7 @@ function apiDispatch(functionName, args, token) {
     }
     const fn = globalThis[name];
     if (typeof fn !== 'function') throw new Error('API method not found.');
-    return fn.apply(null, Array.isArray(args) ? args : []);
+    return serializeApiResponseForClient_(fn.apply(null, Array.isArray(args) ? args : []));
   } finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
 }
 
