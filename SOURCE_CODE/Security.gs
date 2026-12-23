@@ -537,8 +537,8 @@ var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiArc
  * from reaching its success handler after the sheet write has already completed.
  */
 function serializeApiResponseForClient_(value, seen) {
-  if (value === null || value === undefined) return value === undefined ? null : null;
-  if (value instanceof Date) {
+  if (value === null || value === undefined) return null;
+  if (Object.prototype.toString.call(value) === '[object Date]') {
     if (isNaN(value.getTime())) return null;
     return Utilities.formatDate(value, Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd');
   }
