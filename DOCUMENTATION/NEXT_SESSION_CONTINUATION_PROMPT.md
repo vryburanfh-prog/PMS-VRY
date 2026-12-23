@@ -3747,3 +3747,8 @@ The new Module deletion diagnostic regression passed on `f7cd85f00bca661941ad214
 - Apply only the frontend correction in `submitControlsRegistryForm()`: derive a nonblank identity field from `APP_STATE.registryState.idCol` (the server-provided `Milestone_ID`), and use that same value for edit payload construction and mutation confirmation/failure reporting. Do not alter backend persistence, audit, schema, other registries, or Project Register.
 - Add targeted create/edit regression tests: create response with Milestone_ID confirms; edit payload uses Milestone_ID (never an `undefined` key); update response confirms existing ID; missing ID contract is rejected before dispatch.
 - Run focused and broader relevant workflows; document exact SHA and outcomes. Keep zero-budget, current-branch, no-merge/no-deploy constraints. Live workbook verification remains owner-led and read-only before retry.
+
+
+## Continuation — LIVE-F117 registry save identity contract
+
+Before further work, re-read the current tracking documents and branch head. LIVE-F117 is a confirmed frontend source defect affecting all seven Project Controls registry save/edit tabs. Use `APP_STATE.registryState.idCol` (populated from backend `res.idCol`) rather than `schema.idCol` in `submitControlsRegistryForm()`. Validate the field before dispatch; never create an `undefined` payload key. Preserve backend allowlists, persistence, audit and strict response checks. Add tests covering all seven registry identity fields, create and edit response confirmation, and missing-id abort. The investigation made no source/test/live-data changes. Do not retry user's reported saves until rows and Audit_Logs are read-only reconciled. Keep existing branch and zero-cost/no-merge/no-deploy rules.
