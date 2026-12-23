@@ -9089,72 +9089,38 @@ function apiGetSystemReadinessStatus(activeProjectId) {
   var ctx = assertPermission_('Projects', 'view', pid || null);
 
   var ss = getMasterSpreadsheet_();
-  var spreadsheetName = '';
-  var spreadsheetId = '';
-  var existingSheetSet = new Set();
+  var spreadsheetName = ss.getName ? ss.getName() : 'Connected Spreadsheet';
+  var spreadsheetId = ss.getId ? ss.getId() : '';
+  var schema = getPMSDatabaseSchema_();
+  var schemaReport = validatePMSDatabaseSchema_(ss);
 
-  if (ss) {
-    spreadsheetName = ss.getName ? ss.getName() : 'Connected Spreadsheet';
-    spreadsheetId = ss.getId ? ss.getId() : '';
-    var sheets = ss.getSheets ? ss.getSheets() : [];
-    sheets.forEach(function(sh) {
-      if (sh && sh.getName) {
-        existingSheetSet.add(String(sh.getName()).trim());
-      }
-    });
-  }
+  // Build the displayed tab inventory from the canonical application schema,
+  // not a short, separately maintained list of selected modules.
+  var headerIssueTabs = {};
+  (schemaReport.headerMismatches || []).forEach(function(item) { headerIssueTabs[item.tab] = true; });
+  (schemaReport.duplicateHeaders || []).forEach(function(item) { headerIssueTabs[item.tab] = true; });
+  (schemaReport.blankHeaders || []).forEach(function(item) { headerIssueTabs[item.tab] = true; });
 
-  var requiredOrRecommendedTabs = [
-    { key: 'Projects', label: 'Projects Register', critical: true },
-    { key: 'Activity', label: 'Activity', critical: true },
-    { key: 'Team_Workload', label: 'Team Workload', critical: true },
-    { key: 'Procurement_Logistics', label: 'Procurement & Logistics', critical: false },
-    { key: 'Financial_Monitoring', label: 'Financial Monitoring', critical: false },
-    { key: 'Audit_Logs', label: 'Audit Trail Logs', critical: true },
-    { key: 'Escalations', label: 'Exception Escalations (Phase 18)', critical: false },
-    { key: 'PMO_Snapshots', label: 'Snapshot Archive (Phase 19)', critical: false }
-  ];
-
-  var tabChecks = requiredOrRecommendedTabs.map(function(item) {
-    var resolved = item.key;
-    if (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) {
-      if (item.key === 'Projects' && DB_CONFIG.TABS.PROJECTS) resolved = DB_CONFIG.TABS.PROJECTS;
-      if (item.key === 'Activity' && DB_CONFIG.TABS.SUB_WBS) resolved = DB_CONFIG.TABS.SUB_WBS;
-      if (item.key === 'Team_Workload' && DB_CONFIG.TABS.TEAM_WORKLOAD) resolved = DB_CONFIG.TABS.TEAM_WORKLOAD;
-      if (item.key === 'Procurement_Logistics' && (DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS)) {
-        resolved = DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS;
-      }
-      if (item.key === 'Financial_Monitoring' && (DB_CONFIG.TABS.FINANCIALS || DB_CONFIG.TABS.FINANCIAL_MONITORING)) {
-        resolved = DB_CONFIG.TABS.FINANCIALS || DB_CONFIG.TABS.FINANCIAL_MONITORING;
-      }
-      if (item.key === 'Audit_Logs' && DB_CONFIG.TABS.AUDIT_LOGS) resolved = DB_CONFIG.TABS.AUDIT_LOGS;
-      if (item.key === 'Escalations' && (DB_CONFIG.TABS.ESCALATIONS || DB_CONFIG.TABS.EXCEPTION_ESCALATIONS)) {
-        resolved = DB_CONFIG.TABS.ESCALATIONS || DB_CONFIG.TABS.EXCEPTION_ESCALATIONS;
-      }
-      if (item.key === 'PMO_Snapshots' && (DB_CONFIG.TABS.PMO_SNAPSHOTS || DB_CONFIG.TABS.SNAPSHOTS)) {
-        resolved = DB_CONFIG.TABS.PMO_SNAPSHOTS || DB_CONFIG.TABS.SNAPSHOTS;
-      }
-    }
-
-    var present = existingSheetSet.has(resolved);
+  var tabChecks = schema.tabs.map(function(tab) {
+    var present = Boolean(ss.getSheetByName(tab.name));
     return {
-      key: item.key,
-      tabName: resolved,
-      label: item.label,
-      critical: item.critical,
-      present: present
+      key: tab.name,
+      tabName: tab.name,
+      label: tab.name,
+      critical: Boolean(tab.required),
+      present: present,
+      headersMatch: present && !headerIssueTabs[tab.name]
     };
   });
 
-  var missingCritical = tabChecks.filter(function(t) {
-    return t.critical && !t.present;
-  }).length;
-
-  var triggerCount = 0;
+  var triggerCount = null;
+  var triggerCheckAvailable = false;
   try {
     triggerCount = ScriptApp.getProjectTriggers().length;
+    triggerCheckAvailable = true;
   } catch (e) {
-    triggerCount = 0;
+    // Unknown is not zero. Preserve the distinction in the response/UI.
+    triggerCount = null;
   }
 
   return {
@@ -9165,13 +9131,19 @@ function apiGetSystemReadinessStatus(activeProjectId) {
     role: String((ctx && (ctx.role || ctx.userRole)) || 'Standard'),
     isGlobalViewer: Boolean(ctx && ctx.isGlobalViewer),
     assignedProjectsCount: (ctx && ctx.assignedProjectIds) ? ctx.assignedProjectIds.length : 0,
-    totalSheetsInWorkbook: existingSheetSet.size,
+    totalSheetsInWorkbook: ss.getSheets ? ss.getSheets().length : 0,
+    schemaVersion: schema.version,
+    totalSchemaTabs: schema.tabs.length,
+    schemaValid: Boolean(schemaReport.valid),
+    missingCriticalTabs: (schemaReport.missingTabs || []).length,
+    missingOptionalTabs: (schemaReport.missingOptionalTabs || []).length,
+    headerIssueTabs: Object.keys(headerIssueTabs).length,
+    extraWorkbookTabs: (schemaReport.extraTabs || []).length,
     activeProjectTriggers: triggerCount,
-    missingCriticalTabs: missingCritical,
+    triggerCheckAvailable: triggerCheckAvailable,
     tabChecks: tabChecks
   };
 }
-
 // ============================================================================
 // QA SMOKE-TEST RUNNER (BACKEND APIS + SERVER-SIDE INDEX.HTML AUDIT)
 // ============================================================================
