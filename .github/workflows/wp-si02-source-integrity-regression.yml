@@ -6,6 +6,11 @@ on:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
       - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/ProjectControlsRegistry.gs"
+      - "SOURCE_CODE/PmoDigestTriggers.gs"
+      - "SOURCE_CODE/PmoEscalations.gs"
+      - "SOURCE_CODE/PmoSnapshots.gs"
+      - "SOURCE_CODE/ClientPresentation.gs"
       - "SOURCE_CODE/Database.gs"
       - "SOURCE_CODE/DatabaseSchema.gs"
       - "SOURCE_CODE/DatabaseSchemaRepair.gs"
@@ -22,6 +27,8 @@ on:
       - "tests/project_assignment_canonical_precedence.test.js"
       - "tests/project_controls_output_encoding.test.js"
       - "tests/client_presentation_generation_integrity.test.js"
+      - "tests/client_presentation_public_sanitization.test.js"
+      - "tests/pmo_snapshot_scope.test.js"
       - "tests/scoped_csv_contract.test.js"
       - "tests/database_import_preflight.test.js"
       - "SOURCE_CODE/Security.gs"
@@ -60,6 +67,8 @@ jobs:
             tests/project_assignment_canonical_precedence.test.js \
             tests/project_controls_output_encoding.test.js \
             tests/client_presentation_generation_integrity.test.js \
+            tests/client_presentation_public_sanitization.test.js \
+            tests/pmo_snapshot_scope.test.js
             tests/composite_permissions.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/wbs_consumer_parity.test.js \

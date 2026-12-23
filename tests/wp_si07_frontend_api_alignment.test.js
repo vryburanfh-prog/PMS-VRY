@@ -8,7 +8,7 @@ const test = require('node:test');
 
 const root = path.join(__dirname, '..', 'SOURCE_CODE');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const code = [fs.readFileSync(path.join(root, 'Code.gs'), 'utf8'), fs.readFileSync(path.join(root, 'ProjectControlsRegistry.gs'), 'utf8'), fs.readFileSync(path.join(root, 'PmoDigestTriggers.gs'), 'utf8'), fs.readFileSync(path.join(root, 'PmoEscalations.gs'), 'utf8'), fs.readFileSync(path.join(root, 'PmoSnapshots.gs'), 'utf8'), fs.readFileSync(path.join(root, 'ClientPresentation.gs'), 'utf8')].join('\n');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const progressMeasurement = fs.readFileSync(path.join(root, 'ProgressMeasurement.gs'), 'utf8');
 const digestLedger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');

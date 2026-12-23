@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'ProjectControlsRegistry.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';

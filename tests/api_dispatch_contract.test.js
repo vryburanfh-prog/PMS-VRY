@@ -10,13 +10,14 @@ const root = path.join(__dirname, '..', 'SOURCE_CODE');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const domainSources = ['ProjectControlsRegistry.gs', 'PmoDigestTriggers.gs', 'PmoEscalations.gs', 'PmoSnapshots.gs', 'ClientPresentation.gs'].map(file => fs.readFileSync(path.join(root, file), 'utf8'));
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
 const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
 const schemaRepair = fs.readFileSync(path.join(root, 'DatabaseSchemaRepair.gs'), 'utf8');
 const managementAudit = fs.readFileSync(path.join(root, 'DatabaseManagementAudit.gs'), 'utf8');
 const integrityVerification = fs.readFileSync(path.join(root, 'DatabaseIntegrityVerification.gs'), 'utf8');
-const serverSource = [code, security, database, ledger, schemaRepair, managementAudit, integrityVerification].join('\n');
+const serverSource = [code, ...domainSources, security, database, ledger, schemaRepair, managementAudit, integrityVerification].join('\n');
 
 function readAllowlist() {
   const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);

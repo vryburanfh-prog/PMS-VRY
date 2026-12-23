@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..', 'SOURCE_CODE');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const code = [fs.readFileSync(path.join(root, 'Code.gs'), 'utf8'), fs.readFileSync(path.join(root, 'PmoDigestTriggers.gs'), 'utf8'), fs.readFileSync(path.join(root, 'ClientPresentation.gs'), 'utf8')].join('\n');
 const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
