@@ -1,6 +1,6 @@
 # Production Cutover Readiness — consolidated evaluation (2026-12-23)
 
-**Status:** Source implementation complete; exact-head regression verification pending.
+**Status:** Source implementation and exact-head regression verification completed (61/61 tests passed; run 51220384754).
 
 - The panel now separates structural schema status from the overall cutover evaluation.
 - A schema failure blocks the evaluation; a structural pass remains NOT VERIFIED until final manual acceptance.
