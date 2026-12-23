@@ -3739,3 +3739,11 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 ## CI follow-up — WBS diagnostic correction
 
 The new Module deletion diagnostic regression passed on `f7cd85f00bca661941ad2140cff59ae2b6978bc0`; Progress Log Lifecycle Governance also passed. WBS Leaf, WBS Consumer Parity and WP-SI01 Consolidated failed because an existing notification-heading assertion at `tests/wbs_leaf_regression.test.js:2672` expects a frontend expression not present in current `SOURCE_CODE/index.html`. Do not mark CI green. Keep this unrelated assertion unchanged unless separately authorized/scoped; reconcile it as a follow-up. The new source correction remains limited to Progress Log status/reviewer descriptions in `buildWbsDeleteBlockers_()`. No schema/live data/deletion rule/other module changed. PR #109 remains Draft/open/unmerged; no deployment or merge.
+
+
+## Next action — Milestone save confirmation defect
+
+- Before retrying, verify the original Milestones tab and Audit_Logs read-only for the attempted Project and time. Identify whether a new `Milestone_ID` exists or an existing row changed; do not infer persistence from the success alert alone.
+- Apply only the frontend correction in `submitControlsRegistryForm()`: derive a nonblank identity field from `APP_STATE.registryState.idCol` (the server-provided `Milestone_ID`), and use that same value for edit payload construction and mutation confirmation/failure reporting. Do not alter backend persistence, audit, schema, other registries, or Project Register.
+- Add targeted create/edit regression tests: create response with Milestone_ID confirms; edit payload uses Milestone_ID (never an `undefined` key); update response confirms existing ID; missing ID contract is rejected before dispatch.
+- Run focused and broader relevant workflows; document exact SHA and outcomes. Keep zero-budget, current-branch, no-merge/no-deploy constraints. Live workbook verification remains owner-led and read-only before retry.
