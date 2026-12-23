@@ -1,3 +1,15 @@
+# Production Cutover & Readiness Diagnostics — source/CI completion (2026-12-23)
+
+**Status:** Source/CI complete; final live acceptance pending.
+
+- The existing readiness feature now checks the canonical schema, exposes exact header exceptions, validates backend/frontend contracts, distinguishes unavailable operational state and shows a consolidated non-authorizing cutover evaluation.
+- The Digest Schedule diagnostic distinguishes invalid/unavailable configuration and trigger inventory from verified zero/disabled state.
+- Final source-level regression evidence: 14 workflows / 1,266 test executions, all passed. See DOCUMENTATION/WP-CR06_REGRESSION_VERIFICATION_AND_DOCUMENTATION.md.
+- Live Apps Script/Google Sheets, browser, RBAC, backup/restore, trigger execution, deployment and production-owner acceptance remain deferred. The diagnostic does not authorize cutover.
+- Final handoff: DOCUMENTATION/PRODUCTION_CUTOVER_READINESS_DIAGNOSTICS_FINAL_HANDOFF.md.
+
+---
+
 # Production Cutover Readiness — consolidated evaluation (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification completed (61/61 tests passed; run 51220384754).
