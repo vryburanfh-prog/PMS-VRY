@@ -160,7 +160,7 @@ test('trigger inventory failure is unknown, never silently reported as zero', ()
 test('frontend labels only structural validation and explicitly disclaims cutover approval', () => {
   assert.match(htmlSource, /STRUCTURE CHECK PASSED/);
   assert.match(htmlSource, /STRUCTURAL ISSUES FOUND/);
-  assert.match(htmlSource, /not a production cutover approval/i);
+  assert.match(htmlSource, /cannot approve production cutover/i);
   assert.match(htmlSource, /UNAVAILABLE \/ NOT VERIFIED/);
   assert.match(htmlSource, /Current User's Triggers/);
   assert.match(htmlSource, /Current-user project trigger inventory/);
