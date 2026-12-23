@@ -10333,6 +10333,11 @@ function appendDatabaseLifecycleHistory_(event) {
     'retainedLoginAuditRows','revokedSessions','rowsCleared','error'
   ];
   var safeEvent = {};
+  try {
+    var actorEmail = typeof getSafeActiveUserEmail_ === 'function' ? getSafeActiveUserEmail_() : '';
+    if (actorEmail) safeEvent.actorEmail = String(actorEmail).slice(0, 240);
+  } catch (actorError) {}
+  allowedKeys.push('actorEmail');
   allowedKeys.forEach(function(field) {
     if (!Object.prototype.hasOwnProperty.call(event || {}, field)) return;
     var value = event[field];
@@ -10520,7 +10525,18 @@ var PMS_DATABASE_START_FRESH_ENABLED_ = false;
 
 function apiStartFreshDatabase(confirmationText) {
   var ctx = assertDatabaseTransferAdmin_();
-  if (PMS_DATABASE_START_FRESH_ENABLED_ !== true) throw new Error('START_FRESH_DISABLED_PENDING_FINAL_LIVE_ACCEPTANCE. No data was changed.');
+  if (PMS_DATABASE_START_FRESH_ENABLED_ !== true) {
+    var blockedOperationId = 'SF-' + Utilities.getUuid();
+    var blockedHistoryWarning = '';
+    try {
+      appendDatabaseLifecycleHistory_({
+        operationId:blockedOperationId, operation:'START_FRESH', outcome:'BLOCKED',
+        completedAt:new Date().toISOString(), persistenceStage:'SAFETY_GATE',
+        error:'Start Fresh remains disabled pending final live-database acceptance; no database changes were made.'
+      });
+    } catch (historyError) { blockedHistoryWarning = ' Lifecycle history could not be updated.'; }
+    throw new Error('START_FRESH_DISABLED_PENDING_FINAL_LIVE_ACCEPTANCE. No data was changed.' + blockedHistoryWarning);
+  }
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
