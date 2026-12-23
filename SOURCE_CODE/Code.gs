@@ -10326,8 +10326,21 @@ function appendDatabaseLifecycleHistory_(event) {
   } catch (error) {
     throw new Error('Database lifecycle history is unreadable; refusing to overwrite existing history.');
   }
-  current.push(event);
-  current = current.slice(-25);
+  var allowedKeys = [
+    'operationId','operation','outcome','completedAt','backupId','sourceId',
+    'backupVerification','tabCount','dataRowCount','restoredTabCount','headerCount',
+    'persistenceStage','attemptedTab','completedTabCount','rolePermissionRows',
+    'retainedLoginAuditRows','revokedSessions','rowsCleared','error'
+  ];
+  var safeEvent = {};
+  allowedKeys.forEach(function(field) {
+    if (!Object.prototype.hasOwnProperty.call(event || {}, field)) return;
+    var value = event[field];
+    if (typeof value === 'string') safeEvent[field] = value.slice(0, 240);
+    else if (typeof value === 'number' || typeof value === 'boolean') safeEvent[field] = value;
+  });
+  current.push(safeEvent);
+  current = current.slice(-15);
   props.setProperty(key, JSON.stringify(current));
   return current.length;
 }
@@ -10345,7 +10358,7 @@ function apiGetDatabaseLifecycleHistory() {
       return { success:false, entries:[], error:'Database lifecycle history is unreadable. Inspect Script Properties; do not overwrite it.' };
     }
   }
-  return { success:true, entries:entries.slice(-25).reverse() };
+  return { success:true, entries:entries.slice(-15).reverse() };
 }
 
 /** Builds the exact approved role/module permission baseline in schema order. */
