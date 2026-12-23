@@ -2816,7 +2816,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
       const reason = await showSystemInput_(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
       if (reason === null) return;
-      if (!await showSystemConfirmation_(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`))) return;
+      if (!await showSystemConfirmation_(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
         const isConfirmed = !!res && res.success === true &&
@@ -8569,7 +8569,7 @@ function resetProcurementForm() {
     }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
     async function repairDatabaseSchemaV8_(){
-      if(!(await showSystemConfirmation_('Repair the database using only the approved schema-v8 repair scope? A full structural backup will be created and verified first. Existing records will be preserved.'))return;
+      if (!await showSystemConfirmation_('Repair the database using only the approved schema-v8 repair scope? A full structural backup will be created and verified first. Existing records will be preserved.')) return;
       databaseTransferStatus_('Running controlled schema-v8 repair preflight and verified backup…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
         if(!r||r.success!==true){
@@ -8664,7 +8664,7 @@ function resetProcurementForm() {
       if(!id.trim())return alert('Enter a Google Sheets URL or ID.');
       databaseTransferStatus_('Running read-only full-restore preflight across all 30 application tabs. No destination data will be changed during this step…');
       PMS_SERVER_RUN
-        .withSuccessHandler(preflight=>{
+        .withSuccessHandler(async preflight=>{
           if(!preflight||preflight.canImport!==true){
             const issues=(preflight&&preflight.issues||[]).slice(0,8).map(x=>[x.code,x.tab,x.row?'row '+x.row:'',x.message].filter(Boolean).join(' — '));
             databaseTransferStatus_('RESTORE BLOCKED — no destination data was changed. '+(preflight&&preflight.issueCount||0)+' issue(s). '+issues.join(' | '));
