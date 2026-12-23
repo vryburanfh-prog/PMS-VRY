@@ -11194,6 +11194,7 @@ ${!displayedAlertCount
     function isConfirmedSystemReadinessResponse_(res) {
       const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
       const nonNegativeInteger = value => Number.isInteger(value) && value >= 0;
+      const stringArray = value => Array.isArray(value) && value.every(item => typeof item === 'string');
       if (!isRecord(res) || res.success !== true ||
           typeof res.spreadsheetName !== 'string' || !res.spreadsheetName.trim() ||
           typeof res.spreadsheetId !== 'string' || !res.spreadsheetId.trim() ||
@@ -11207,6 +11208,15 @@ ${!displayedAlertCount
           (res.triggerCheckAvailable
             ? !nonNegativeInteger(res.activeProjectTriggers)
             : res.activeProjectTriggers !== null) ||
+          !Array.isArray(res.headerMismatchDetails) ||
+          !Array.isArray(res.duplicateHeaderDetails) ||
+          !Array.isArray(res.blankHeaderDetails) ||
+          !stringArray(res.missingRequiredTabNames) ||
+          !stringArray(res.missingOptionalTabNames) ||
+          !stringArray(res.extraWorkbookTabNames) ||
+          res.missingRequiredTabNames.length !== res.missingCriticalTabs ||
+          res.missingOptionalTabNames.length !== res.missingOptionalTabs ||
+          res.extraWorkbookTabNames.length !== res.extraWorkbookTabs ||
           !Array.isArray(res.tabChecks) || res.tabChecks.length !== res.totalSchemaTabs || !res.tabChecks.length) return false;
 
       const keys = new Set();
@@ -11221,10 +11231,20 @@ ${!displayedAlertCount
         if (tab.critical && !tab.present) missingRequired++;
         return true;
       });
-      return checksValid && res.missingCriticalTabs === missingRequired &&
+      const mismatchDetailsValid = res.headerMismatchDetails.every(item =>
+        isRecord(item) && typeof item.tab === 'string' &&
+        nonNegativeInteger(item.expectedHeaderCount) && nonNegativeInteger(item.actualHeaderCount) &&
+        stringArray(item.missingHeaders) && stringArray(item.extraHeaders) &&
+        typeof item.orderMismatch === 'boolean');
+      const duplicateDetailsValid = res.duplicateHeaderDetails.every(item =>
+        isRecord(item) && typeof item.tab === 'string' && stringArray(item.headers));
+      const blankDetailsValid = res.blankHeaderDetails.every(item =>
+        isRecord(item) && typeof item.tab === 'string' &&
+        Array.isArray(item.columns) && item.columns.every(nonNegativeInteger));
+      return checksValid && mismatchDetailsValid && duplicateDetailsValid && blankDetailsValid &&
+        res.missingCriticalTabs === missingRequired &&
         res.missingCriticalTabs <= res.tabChecks.length;
     }
-
     function openCutoverReadinessModal() {
       const modal = ensureCutoverReadinessModal_();
       openAuxiliaryModal_(modal);
@@ -11275,7 +11295,10 @@ ${!displayedAlertCount
         'Missing required tabs: ' + res.missingCriticalTabs,
         'Missing optional tabs: ' + res.missingOptionalTabs,
         'Tabs with header issues: ' + res.headerIssueTabs,
-        'Extra workbook tabs (informational): ' + res.extraWorkbookTabs,
+        'Header mismatch tabs: ' + (res.headerMismatchDetails.map(item => item.tab).join(', ') || 'None'),
+        'Missing required tabs: ' + (res.missingRequiredTabNames.join(', ') || 'None'),
+        'Missing optional tabs: ' + (res.missingOptionalTabNames.join(', ') || 'None'),
+        'Extra workbook tabs (informational): ' + (res.extraWorkbookTabNames.join(', ') || 'None'),
         'Current-user project trigger inventory: ' + (res.triggerCheckAvailable ? String(res.activeProjectTriggers) : 'UNAVAILABLE / NOT VERIFIED'),
         '',
         'IMPORTANT: Structural diagnostics only. This is NOT production cutover approval.',
@@ -11296,6 +11319,34 @@ ${!displayedAlertCount
       if (!body) return;
 
       const tabs = res.tabChecks || [];
+      const exceptionParts = [];
+      (res.headerMismatchDetails || []).forEach(item => {
+        const missing = item.missingHeaders.length
+          ? '<div><strong>Missing:</strong> ' + item.missingHeaders.map(escapeHtmlSafe_).join(', ') + '</div>' : '';
+        const extra = item.extraHeaders.length
+          ? '<div><strong>Unexpected:</strong> ' + item.extraHeaders.map(escapeHtmlSafe_).join(', ') + '</div>' : '';
+        const order = item.orderMismatch ? '<div><strong>Order:</strong> Header positions differ from the canonical order.</div>' : '';
+        exceptionParts.push('<div class="p-3 border border-rose-200 rounded bg-rose-50/60"><div class="font-bold">' +
+          escapeHtmlSafe_(item.tab) + ' — expected ' + item.expectedHeaderCount + ', found ' + item.actualHeaderCount + '</div>' +
+          missing + extra + order + '</div>');
+      });
+      (res.duplicateHeaderDetails || []).forEach(item => {
+        exceptionParts.push('<div class="p-3 border border-rose-200 rounded bg-rose-50/60"><div class="font-bold">' +
+          escapeHtmlSafe_(item.tab) + ' — duplicate headers</div><div>' +
+          item.headers.map(escapeHtmlSafe_).join(', ') + '</div></div>');
+      });
+      (res.blankHeaderDetails || []).forEach(item => {
+        exceptionParts.push('<div class="p-3 border border-rose-200 rounded bg-rose-50/60"><div class="font-bold">' +
+          escapeHtmlSafe_(item.tab) + ' — blank header columns</div><div>Column(s): ' +
+          item.columns.join(', ') + '</div></div>');
+      });
+      const headerExceptionHtml = exceptionParts.length
+        ? exceptionParts.join('')
+        : '<div class="p-3 rounded border border-emerald-200 bg-emerald-50 text-emerald-800">No header contract exceptions detected.</div>';
+      const extraTabsHtml = res.extraWorkbookTabNames.length
+        ? '<div class="mt-3 text-[11px] text-slate-600"><strong>Additional workbook tabs (informational):</strong> ' +
+          res.extraWorkbookTabNames.map(escapeHtmlSafe_).join(', ') + '</div>'
+        : '';
       const readyBadge = res.schemaValid
         ? '<span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">STRUCTURE CHECK PASSED</span>'
         : '<span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[11px]">STRUCTURAL ISSUES FOUND</span>';
@@ -11380,6 +11431,15 @@ ${!displayedAlertCount
               </tbody>
             </table>
           </div>
+        </div>
+
+        <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-900">Header Contract Exceptions</h3>
+            <p class="text-[11px] text-slate-500 mt-1">Exact missing, unexpected, duplicate or blank header details from the read-only schema comparison.</p>
+          </div>
+          <div class="space-y-2">${headerExceptionHtml}</div>
+          ${extraTabsHtml}
         </div>
 
         <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
