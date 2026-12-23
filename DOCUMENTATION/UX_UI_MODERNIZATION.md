@@ -1,3 +1,15 @@
+# WP-CR09 — Read-only Schema Migration Preflight & In-memory Rehearsal (2026-12-23)
+
+**Status:** Source implementation committed; exact-head CI verification pending.
+
+- Added a pure schema-v8 migration preflight planner for the five approved physical tabs and exact 14-field WP-CR08 scope.
+- The planner rejects duplicate, blank, unexpected, out-of-order or out-of-scope missing headers and emits canonical insertion positions only for eligible in-memory inputs.
+- \`READY_FOR_STAGING_ONLY\` does not authorize a live write; the returned \`liveMutationAuthorized\` flag is always false.
+- Added in-memory insertion simulation and negative/idempotency regression coverage. No production migration executor or spreadsheet write was introduced.
+- Full scope: \`DOCUMENTATION/WP-CR09_READ_ONLY_SCHEMA_MIGRATION_PREFLIGHT.md\`. Actual Google Sheets staging and live acceptance remain deferred.
+
+---
+
 # Weekly Report schema mutation governance — 2026-12-23
 
 Weekly Report record operations no longer append missing lifecycle/provenance headers as a side effect. The read-only validator requires the seven canonical retention fields and returns `SCHEMA_MIGRATION_REQUIRED` when fields are missing or duplicated. Save, delete and void are blocked until an approved schema migration is completed. No automatic repair, header write, column insertion or cache invalidation occurs.
