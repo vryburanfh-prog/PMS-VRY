@@ -7860,10 +7860,22 @@ function readPhase17Config_() {
   }
 
   if (issues.length) {
-    return Object.assign({}, defaults, {
+    // Preserve safe, validated display fields from the stored record so the
+    // administrator sees the intended schedule state while it remains INVALID.
+    // This is display-only: all dispatch paths continue to fail closed unless
+    // configStatus is VALID.
+    return {
+      enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : defaults.enabled,
+      frequency: frequency === 'DAILY' || frequency === 'WEEKLY' ? frequency : defaults.frequency,
+      hourOfDay: Number.isInteger(parsed.hourOfDay) && parsed.hourOfDay >= 0 && parsed.hourOfDay <= 23
+        ? parsed.hourOfDay : defaults.hourOfDay,
+      recipients: typeof parsed.recipients === 'string' ? parsed.recipients : defaults.recipients,
+      projectId: typeof parsed.projectId === 'string' ? parsed.projectId : defaults.projectId,
+      triggerUid: typeof parsed.triggerUid === 'string' ? parsed.triggerUid : defaults.triggerUid,
       configStatus: 'INVALID',
-      configError: 'Stored digest schedule configuration is invalid: ' + issues.join('; ') + '.'
-    });
+      configError: 'Stored digest schedule configuration is invalid: ' + issues.join('; ')
+        + '. The displayed settings are retained for review; dispatch remains blocked until repaired.'
+    };
   }
 
   return {
@@ -7952,9 +7964,8 @@ function apiGetDigestTriggerStatus(activeProjectId) {
   if (!triggerInventoryAvailable) {
     warnings.push('Trigger inventory is unavailable for the current user; trigger presence is unknown.');
   }
-  if (cfg.configStatus === 'INVALID' || cfg.configStatus === 'UNAVAILABLE') {
-    warnings.push(cfg.configError || 'Stored digest schedule configuration could not be verified.');
-  }
+  // Configuration errors are returned separately as configError and rendered
+  // in the primary validation panel. Do not duplicate them as cleanup warnings.
   if (countsAvailable && cfg.enabled && currentTriggerCount === 0) {
     warnings.push('The configured digest trigger is not visible to the current user. This does not prove it is absent for all project users.');
   }
