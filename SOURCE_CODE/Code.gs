@@ -675,6 +675,18 @@ function apiGetProjectOverviewData(projectId) {
 }
 
 
+function indexActiveWbsRowsByProjectId_(rows) {
+  const byProjectId = Object.create(null);
+  (Array.isArray(rows) ? rows : []).forEach(function(row) {
+    if (!row) return;
+    const projectId = String(row.Project_ID || '').trim();
+    if (!projectId || isTruthySheetFlag_(row.Is_Archived)) return;
+    if (!byProjectId[projectId]) byProjectId[projectId] = [];
+    byProjectId[projectId].push(row);
+  });
+  return byProjectId;
+}
+
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']);
@@ -731,16 +743,16 @@ function apiGetPortfolioData(filters) {
   }
 
   const visibleIds = new Set(visibleProjects.map(p => String(p.Project_ID).trim()));
-  const portfolioMainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
-  const portfolioActivities = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
-  const portfolioTasks = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
+  const portfolioMainWbsByProjectId = indexActiveWbsRowsByProjectId_(getTableRecords_(DB_CONFIG.TABS.MAIN_WBS));
+  const portfolioActivitiesByProjectId = indexActiveWbsRowsByProjectId_(getTableRecords_(DB_CONFIG.TABS.SUB_WBS));
+  const portfolioTasksByProjectId = indexActiveWbsRowsByProjectId_(getTableRecords_(DB_CONFIG.TABS.ACTIVITIES));
   let progressUnavailableCount = 0;
   visibleProjects = visibleProjects.map(function(project) {
     const pid = String(project.Project_ID || '').trim();
     try {
-      const mains = portfolioMainWbs.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-      const activities = portfolioActivities.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-      const tasks = portfolioTasks.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+      const mains = (portfolioMainWbsByProjectId[pid] || []).slice();
+      const activities = (portfolioActivitiesByProjectId[pid] || []).slice();
+      const tasks = (portfolioTasksByProjectId[pid] || []).slice();
       const projection = buildProjectWbsProgressProjection_(project, mains, activities, tasks);
       const summary = calculateProjectProgressSummaryFromProjection_(project, mains, activities, tasks, projection);
       if (!summary.available) throw new Error(summary.reason || 'Project WBS progress is unavailable.');
