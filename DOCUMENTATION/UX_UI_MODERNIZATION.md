@@ -4,7 +4,7 @@ Weekly Report record operations no longer append missing lifecycle/provenance he
 
 The Digest Schedule interface already displays the safe, escaped field-level configuration diagnostic for INVALID/UNAVAILABLE stored configuration. Executive Dashboard progress reads use the canonical `Progress_Updates` table; remaining `Progress_Logs_Count` labels are reporting metric names, not sheet identifiers.
 
-This source change is governed by WP-CR07. Weekly Report Contract passed 21/21 and Weekly Report Mutation Recovery passed 12/12 on test head `bbae5ec31d506a7558de227dcaaeca8d97953125`; both had zero failures/skips. Live schema repair and operational acceptance remain deferred.
+This source change is governed by WP-CR07. Exact tested source/test head: `140bb9d66bf39443b6e97a32eb952c123f80a273`. All **15/15 associated push workflows passed**, zero failed/skipped: WP-SI01 Consolidated **344/344** (run `51226529724`), WP-SI02 Source Integrity **203/203** (run `51226529843`), Weekly Report Contract **21/21** (run `51226529653`), and Weekly Report Mutation Recovery **12/12** (run `51226529723`), plus the other 11 associated regression workflows. Suite counts overlap and are not additive. Live schema repair and operational acceptance remain deferred.
 
 ---
 
