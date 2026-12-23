@@ -1,3 +1,14 @@
+# Production Cutover Readiness — database structure detail (2026-12-23)
+
+**Status:** Source implementation complete; exact-head regression verification pending.
+
+- The readiness panel now includes tab-specific header contract exceptions: expected/actual header counts, missing canonical headers, unexpected headers, same-count order mismatches, duplicate headers and blank-header positions.
+- Additional workbook tabs are listed as informational; missing optional application tabs remain distinct from missing required tabs.
+- Header names are HTML-escaped before display. No spreadsheet data, schema, records or formatting are changed.
+- Full audit: DOCUMENTATION/WP-CR02_DATABASE_STRUCTURE_AUDIT.md.
+
+---
+
 # Production Cutover Readiness — diagnostic UI alignment (2026-12-23)
 
 **Status:** Source implementation and regression verification completed (59/59 tests passed; run 51217174278).
