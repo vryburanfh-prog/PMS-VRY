@@ -12,6 +12,7 @@ const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const progressMeasurement = fs.readFileSync(path.join(root, 'ProgressMeasurement.gs'), 'utf8');
 const digestLedger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
+const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const asyncMarker = 'async function ' + name + '(';
@@ -4343,4 +4344,41 @@ test('LIVE-F126: Project Progress uses a view-only notice and hides the editor t
   assert.ok(renderer.includes("enableProjectFormModal_('p8-progress-form', 'Update WBS Progress', 'Update WBS Progress', editableProgressTargets>0)"));
   assert.ok(renderer.includes('Always move the form panel into its modal container'));
   assert.doesNotMatch(renderer, /if\s*\(editableProgressTargets\s*>\s*0\)\s*\{\s*enableProjectFormModal_/);
+});
+
+
+test('PRM-134–155: Project Team Member effective ceiling follows the approved module-level grants', () => {
+  const body = extractFunction(security, 'getRolePermissionCeiling_');
+  assert.match(body, /\['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones'\].*return view/);
+  assert.match(body, /\['Progress', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'\]/);
+  assert.match(body, /if \(mod === 'Procurement_Logistics' \|\| mod === 'Excel_Import_Export'\) return view/);
+  assert.match(body, /if \(\['Task', 'Dependencies'\].*create: true, edit: true, delete: false/);
+  assert.match(body, /if \(mod === 'Financial_Monitoring'\).*return no|return no;/);
+});
+
+test('PRM-155 / PRM-153: WBS form triggers distinguish WBS structure from Task creation', () => {
+  const triggerPermission = loadFunction(html, 'canShowProjectFormTrigger_', {
+    APP_STATE: { wbsData: { canCreateWbsStructures: false, canCreateActivities: true } }
+  });
+  assert.equal(triggerPermission('main-wbs-form'), false);
+  assert.equal(triggerPermission('sub-wbs-form'), false);
+  assert.equal(triggerPermission('activity-form'), true);
+
+  const response = extractFunction(code, 'apiGetProjectWbsAndSchedule');
+  assert.match(response, /canCreateWbsStructures:[\s\S]*WBS_Structure[\s\S]*create/);
+  assert.match(response, /canCreateActivities:[\s\S]*ctx\.permissions\.Task[\s\S]*create/);
+  assert.match(response, /canEditActivities:[\s\S]*ctx\.permissions\.Task[\s\S]*edit/);
+});
+
+test('PRM-139: Deliverables create and edit actions use their separate effective permissions', () => {
+  const triggerPermission = loadFunction(html, 'canShowProjectFormTrigger_', {
+    APP_STATE: { registryState: { permissions: { create: true, edit: true } } }
+  });
+  assert.equal(triggerPermission('controls-registry-form'), true);
+  const renderer = extractFunction(html, 'renderControlsRegistryTable');
+  assert.match(renderer, /const editBtn = st\.permissions\.edit/);
+  const shell = extractFunction(html, 'renderControlsRegistryShell');
+  assert.match(shell, /const canWrite = st\.permissions\.create \|\| st\.permissions\.edit/);
+  const policy = extractFunction(security, 'getRolePermissionCeiling_');
+  assert.match(policy, /'Progress', 'Deliverables', 'Permits'/);
 });
