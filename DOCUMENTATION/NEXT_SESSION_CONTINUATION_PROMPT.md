@@ -3815,3 +3815,12 @@ Audit entries confirm logged operations; they do not independently prove current
 LIVE-F117 source correction and focused automated verification remain complete as previously recorded. Current row reconciliation and isolated live retest remain pending. No source, test, schema, or live data was changed by this evidence update. No merge, deployment, or production mutation. Do not claim all branch CI is green; retain the existing branch and zero-budget constraints.
 
 Next session: perform only read-only row checks for MLS-0002 and DEL-0004, confirm absence/intent for DEL-0001, then update disposition. Never retry these operations before reconciliation. Do not merge or deploy.
+
+
+## Apps Script source push workflow — current instructions
+
+The owner approved a workflow-only copy on default branch `main` so the GitHub website can show the manual Actions launcher. Main commit: `655d56dd6f2e5e5cca66b296513a73f5656d610c`. The same workflow file exists on the modernization branch and was re-fetched to verify identical content. No application source was copied/merged to main.
+
+To run in GitHub web UI: Actions → **Push PMS-VRY Source to Apps Script (Test Only)** → Run workflow → choose branch `pms-modernization/workspace-actions-and-compact-forms` → Run workflow. Selecting `main` will cause the job to be skipped by its branch guard. Before running, the repository must have Actions secrets `GAS_TEST_SCRIPT_ID` and `GAS_CLASPRC_JSON` configured. Keep the Script ID pointed at the isolated test project.
+
+The workflow pushes all `SOURCE_CODE/*.gs` and `SOURCE_CODE/*.html` after pulling/preserving the target's existing manifest. It does not deploy or create a web-app version and does not migrate/mutate Google Sheets. Status is PREPARED / NOT YET RUN: do not claim secrets are configured, source was pushed, or live acceptance passed until a successful Actions run and separate runtime checks are observed.
