@@ -3804,7 +3804,10 @@ test('F106: a newer bootstrap invalidates an older pending bootstrap response', 
     apiGetBootstrapData() { successes.push(this.success); }
   };
   const handler = loadFunction(html, 'initApp', {
-    sessionStorage: { getItem: key => store[key] || null },
+    sessionStorage: {
+      getItem: key => store[key] || null,
+      removeItem: key => { delete store[key]; }
+    },
     PMS_SERVER_RUN: rpc,
     document: { getElementById: id => { domReads++; return { classList: { add() {} } }; } },
     showLoginPanel_: () => { loginPanels++; }
