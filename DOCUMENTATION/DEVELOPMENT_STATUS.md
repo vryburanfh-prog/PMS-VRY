@@ -5832,3 +5832,19 @@ The programme owner supplied a consolidated read-only cutover evaluation reporti
 This is recorded as user-provided operational evidence, not independently reproduced by repository CI. It supports that the prior missing-`triggerUid` configuration error is no longer present in the evaluated runtime and that the configured trigger is visible within the current user's Apps Script inventory. It does not establish visibility for other users, scheduled execution, successful digest construction or email delivery, end-to-end permissions, browser/mobile acceptance, backup/recovery acceptance, or production readiness. No trigger, Script Property, email, spreadsheet, Drive file, deployment, or merge action was performed by this repository update.
 
 **Disposition:** Digest configuration/trigger visibility checkpoint achieved; manual operational acceptance and cutover remain blocked. Continue source-only work and retain the existing zero-cost / no-live-mutation boundary.
+
+
+## Backup-copy verification failure reconciliation hardening — 2026-12-23
+
+Source review found that `apiCreateDatabaseBackupCopy()` could create a Drive copy and then throw if structural verification failed, leaving the UI without the created copy ID/URL. The generic failure message correctly warned against retrying, but did not provide a direct artifact reference for reconciliation.
+
+Correction:
+- The API now catches structural verification failure after copy creation and returns an explicit `success:false`, `backupCreated:true`, `verificationStatus:'FAILED'` result with the copy ID, name and URL.
+- It attempts a `DATABASE_BACKUP_VERIFICATION_FAILED` audit event containing the backup ID and failure reason; audit failure is returned as a separate warning and does not conceal the existing copy.
+- The UI displays the copy reference, backup ID, failure reason and audit warning, and explicitly instructs the Administrator not to retry until the copy is inspected.
+- Added regression coverage for the failure response, retained artifact reference, audit event, lock release and UI reconciliation message.
+
+Exact tested source/test HEAD: `3802080b0508b09fba53ba86e3ee3ccb8708e455`.
+Exact-head GitHub Actions all succeeded (zero failed): Database Schema Regression **run 51243319089**; Progress Log Lifecycle Governance **runs 51243319036 and 51243323010**; Weekly Report Mutation Recovery **run 51243323155**; Project Controls Registry Mutation Recovery **run 51243323038**; Weekly Report Contract **run 51243323003**. Suite counts are not summed because suites may overlap.
+
+This is source/mock verification only. No Drive copy, live spreadsheet access, restore, staging, deployment or merge was performed. The existing backup verifier remains structural-only; this correction improves failed-copy discoverability and auditability but does not prove full workbook integrity or restorability. WP-CR11 live backup/recovery and staging evidence remains pending.
