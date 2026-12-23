@@ -351,3 +351,35 @@ Added tests in `tests/client_role_access.test.js` for assignment scoping, archiv
 **Evidence boundary:** Source inspection and automated Node/mock tests only. No Apps Script runtime timing, browser load measurement, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. No measured latency or performance percentage is claimed. WP-PERF03 remains In Progress.
 
 **WP-PERF03 exit decision (2026-12-23):** The initial Client project selector no longer invokes the eight-table Portfolio API; the selector endpoint reads only Projects and returns only the required assigned, active project heading fields. Server-side role, Projects.view and assignment checks remain mandatory. Existing Portfolio behavior for non-Client roles and the bootstrap response contract remain unchanged. Existing project-module APIs continue to load only after a project is selected. The exact-source regression suites and focused role/API tests listed above passed. **WP-PERF03 source-level exit is accepted.** No Apps Script runtime timing, browser acceptance, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. Proceed to WP-PERF04; reserve live measurement for WP-PERF06.
+
+## 15. WP-PERF04 — frontend resource loading (2026-12-23)
+
+**Status:** Source-level Complete — Chart.js no longer blocks initial HTML parsing; chart recovery and regression gates passed.
+
+### Baseline and dependency audit
+
+- `SOURCE_CODE/index.html` loads Tailwind CDN and Chart.js as ordinary blocking scripts in the document head; Google Identity is already `async defer`.
+- Chart.js is instantiated in three existing chart surfaces: Project Overview overall-progress doughnut, Project Overview Module/Activity/Task chart, and Portfolio status/progress charts. These charts are used only after the corresponding view/data is available; they are not needed to parse or construct the initial application shell.
+- Existing Portfolio chart updates already tolerate an unavailable `window.Chart` by returning without constructing a chart. The Project Overview overall chart already checks `window.Chart`; its WBS chart creation is similarly guarded. The accessible text summaries are retained while the library is pending.
+- Tailwind remains a blocking script because it generates the utility CSS used for initial styling; changing its execution timing without a replacement critical-style strategy could cause a flash of unstyled content. No Tailwind loading change was made.
+
+### Bounded implementation
+
+- Changed the Chart.js CDN script to an external deferred script. It downloads in parallel with HTML parsing and executes after parsing instead of blocking the parser.
+- Its `onload` event dispatches `pmo-chartjs-loaded`. The listener redraws Portfolio charts if the Portfolio view is active and re-renders Project Overview charts if that view and tab are active and data is already present.
+- This covers either completion order: if Chart.js loads first, later data rendering creates the charts normally; if the data response arrives first, the initial view retains its text summaries and the load event creates the charts afterward.
+- No chart definitions, chart data, chart types, progress calculations, project APIs, page access, external library version, or business behavior changed. No chart is initialized for a hidden/inactive view solely because the library loaded.
+
+### Source and test commits
+
+- Deferred resource and recovery event: `dedbc9fd00854dcb62acfe3f8dc2df1509292d61`
+- Preserved WBS chart summary behavior during the deferred-load window: `30dbc7671076d61ae40f61028c294cb02c15229b`
+- Regression coverage and test-helper correction: `39a7d41e2b9ebc6b5b3f3a49792a9d9f2d0a4d06`
+
+### Exact source/regression verification
+
+Source head `30dbc7671076d61ae40f61028c294cb02c15229b`; final test head `39a7d41e2b9ebc6b5b3f3a49792a9d9f2d0a4d06`. API Dispatcher Contract (`51378130976`) passed 255/255; Progress Log Lifecycle (`51378130816`) passed 28/28. WP-SI01 Consolidated (`51378028389`) passed 368/368; Composite Permission (`51378028428`) passed 24/24; WBS Leaf (`51378029031`) passed 123/123; WBS Consumer Parity (`51378028594`) passed 170/170. WP-SI02 (`51378028562`), Project Progress/Client Presentation Security (`51378028353`), Progress Reporting Security (`51378028630`), Project Controls Recovery (`51378028411`), Database Import (`51378028370`), Database Schema (`51378028369`), Dependency/Archive Recovery (`51378028589`), Weekly Report Contract (`51378028457`) and Progress Log (`51378028964`) also passed on source head `30dbc7671076d61ae40f61028c294cb02c15229b`.
+
+The initial API Dispatcher failure at the earlier test head was test-only: the new assertion referenced a helper not defined in this test file. It was corrected to use the existing function extractor; the final API Dispatcher run passed 255/255. No application source change was needed for that test-fixture correction.
+
+**WP-PERF04 source-level exit accepted.** The nonessential chart library no longer blocks initial HTML parsing, and the active chart surfaces recover whether their data or the library loads first. Source and regression checks pass. No runtime/browser timing, live Apps Script/Sheets operation, deployment, merge, schema/data change or production action occurred. Live performance comparison and browser acceptance remain reserved for WP-PERF06. Proceed to WP-PERF05.
