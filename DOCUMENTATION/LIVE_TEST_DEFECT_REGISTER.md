@@ -13,6 +13,49 @@ This register is the authoritative running record for defects reported during th
 |---|---|---|---|---|
 | LIVE-F112 | User and Permission | Editing a username/password user is blocked by the Email field being required; the operator cannot save or exit normally. | Investigation — live retest needed | High |
 | LIVE-F113 | Project Register / shared mutation RPC | Project update and Audit_Logs persist, but frontend reports “no structured server response”; shared API response serialization hazard corrected. | Source fix + automated regression passed; awaiting isolated live retest | High |
+| LIVE-F114 | Project Progress / Daily Progress Logs / WBS and Schedule | No Delete action for submitted daily progress logs; linked log rows block permanent deletion of Task, Activity or Module. | Source fix + automated regression passed; awaiting isolated live retest | High |
+
+---
+
+## LIVE-F114 — Delete unreviewed Daily Progress Logs so WBS cleanup is not unnecessarily blocked
+
+**Reported:** 2026-12-23  
+**Module:** Project Progress → Daily Progress Logs; WBS and Schedule → Module / Activity / Task  
+**User observation:** A submitted Daily Progress Log has no Delete action. Because WBS deletion checks treat any linked Progress_Updates row as a retained reference, the corresponding Task, Activity or Module cannot be permanently deleted.
+
+### Confirmed source behavior
+- `renderDailyLogsTable()` exposed View/Edit/Approve/Reject actions but no Delete action.
+- `apiDeleteWbsRecordLocked_()` deliberately blocks permanent deletion whenever a Progress_Updates row references the Module, Activity or Task. This protects historical evidence from becoming orphaned.
+- Progress Logs are editable only while Submitted; Approved and Rejected logs are immutable. Applied progress is separately recorded by `APPLY_PROGRESS_LOG` audit events.
+- WBS archive/restore already exists and retains the WBS row in the database; it remains the appropriate option when reviewed progress history must be preserved.
+
+### Bounded correction
+Added a Delete action for unreviewed **Submitted** Progress Logs only:
+- Privileged project roles must hold Progress delete permission; Project Team Members may delete only their own Submitted logs using their existing Progress edit permission.
+- Server checks revalidate Project ownership, current status, permission, submitter ownership for team members, and absence of an `APPLY_PROGRESS_LOG` audit event.
+- Approved, Rejected, or already-applied logs cannot be deleted; the UI does not offer Delete for reviewed logs.
+- Deletion records the full prior log in `Audit_Logs` as `DELETE_PROGRESS_LOG`. If deletion/audit does not complete cleanly, a partial-failure audit is attempted and the caller is told to inspect both Progress_Updates and Audit_Logs before retrying.
+- No cascade deletion, schema change, or weakening of WBS dependency checks was introduced.
+
+### Automated verification
+Final tested head: `4cbbd125c3c8bd63cb18be7bdc15f684f3559c09`.
+- Progress Log Lifecycle Governance Regression passed **28/28** (push run `51268526796`; pull_request run `51268536582`).
+- Weekly Report Contract Regression passed (run `51268536685`).
+- Weekly Report Mutation Recovery Regression passed (run `51268536467`).
+- Project Controls Registry Mutation Recovery Regression passed (run `51268536491`).
+- An earlier run failed one test-only assertion because it expected the pre-owner-scoped permission expression; the assertion was corrected and the exact-head rerun passed. No product-code failure remained.
+- Source files: `SOURCE_CODE/Code.gs`, `SOURCE_CODE/Security.gs`, `SOURCE_CODE/index.html`; regression file: `tests/progress_log_lifecycle.test.js`.
+
+### Live acceptance / operator guidance
+After syncing the exact tested branch source to the isolated Apps Script test project:
+1. Submit a disposable Daily Progress Log and verify Delete is available to an authorized user.
+2. Delete that Submitted log; verify the row is removed from Progress_Updates and a `DELETE_PROGRESS_LOG` entry contains the prior values in Audit_Logs.
+3. Confirm the corresponding WBS item can then be permanently deleted only if it has no other child records, progress logs, or schedule dependencies.
+4. Confirm a Project Team Member can delete only their own Submitted log.
+5. Confirm Approved/Rejected logs have no Delete action and the server rejects a direct delete attempt. Use Archive for WBS items whose reviewed history must remain.
+6. Confirm the original WBS deletion guard still blocks hard deletion while any retained log or dependency references the item.
+
+**Disposition:** source/test correction complete; awaiting isolated live retest. No Apps Script deployment or live database operation was performed.
 
 ---
 
