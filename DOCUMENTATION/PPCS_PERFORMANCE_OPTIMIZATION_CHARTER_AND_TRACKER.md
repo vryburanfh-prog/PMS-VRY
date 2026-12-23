@@ -451,3 +451,19 @@ Source hardening committed on the existing branch:
 Commits: `a1898197680384ed5a0dd25f488dfc005aebf3cc`, `bbdf3978f8cb44c66c3a62dedf69461b5e56cb64`, `d76613701c7199f222344973e0b24513499b7dda`.
 
 CI exact-head confirmation is pending. This is source-level hardening only; no latency/performance claim is made. At WP-PERF06, retain the owner-controlled read-only inspection of the affected Project_Baselines and Audit_Logs rows, then perform Apps Script/browser acceptance and the programme's final before/after measurements. Do not retry the affected weight change until the persisted state is reconciled. No live Sheets mutation, Apps Script push, deployment, merge, or schema/data change is authorized.
+
+
+## 2026-12-24 — Baseline integrity CI reconciliation
+
+The first source-hardening commit triggered three broader regression failures because the existing `baseline capture audits an audit-write failure after the baseline row is inserted` test fixture did not simulate the new read-back lookup. The production read-back guard was retained. The fixture was updated to return the inserted baseline row by Baseline_ID, preserving the original assertion that a subsequent CREATE_BASELINE audit failure is recorded as a partial persistence outcome.
+
+**Latest verified CI evidence:**
+- API Dispatcher Contract Regression — run `51388175397`, success; this executes `tests/wp_si07_frontend_api_alignment.test.js`, including the three new baseline-integrity regressions.
+- Progress Log Lifecycle Governance Regression — run `51389780282`, success.
+- WBS Consumer Parity Regression — run `51389780196`, success.
+- WP-SI01 Consolidated Source Regression — run `51389780308`, success.
+- WBS Leaf Regression — run `51389780205`, success.
+
+The three broader suites that initially failed passed after the fixture correction. This confirms the failure was in stale test setup, not a reason to remove read-back verification. The latest fixture correction commit is `91062f5db6a6233175234454fdc85a3c6394730d`. Source hardening commits remain `a1898197680384ed5a0dd25f488dfc005aebf3cc`, `bbdf3978f8cb44c66c3a62dedf69461b5e56cb64`, and `d76613701c7199f222344973e0b24513499b7dda`.
+
+**Current disposition:** Applicable source regression workflows are green on the corrected branch state. PR #109 remains Draft/open/unmerged; `main` untouched. No Apps Script push, live Sheets read/write, deployment, merge, or production action occurred. The affected live Project_Baselines and Audit_Logs entries remain to be inspected read-only by the owner before any retry of the affected weight change. WP-PERF06 remains open for final user-controlled live/runtime/browser verification; no performance improvement claim is made.
