@@ -1,3 +1,19 @@
+# WP-CR08 — Controlled Database Schema Migration Plan (2026-12-23)
+
+**Status:** Plan prepared; execution not authorized.  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`
+
+- Prepared a bounded header-only migration plan for the 14 user-reported missing schema-v8 headers across Projects, Activity, Task, Progress_Updates and Weekly_Reports.
+- Mapped each field to its source consumer and documented strict no-backfill rules for existing rows.
+- Identified `runPMSecurityMigration_()` as a broad migration path that adds additional headers and performs RBAC/WBS/assignment data backfills. It is explicitly excluded as a targeted repair mechanism.
+- Documented the existing backup-copy verification scope and its limitation: tab order/names, dimensions and headers are checked, but full cell-by-cell equality is not proven.
+- Defined read-only revalidation, verified backup, staging rehearsal, explicit go/no-go, controlled live execution, post-migration verification and rollback/uncertain-outcome gates.
+- No live spreadsheet, Drive backup, Apps Script, trigger, email, deployment or merge operation was performed.
+
+Plan: `DOCUMENTATION/WP-CR08_CONTROLLED_DATABASE_SCHEMA_MIGRATION_PLAN.md`
+
+---
+
 # WP-CR07 — Weekly Report Schema Mutation Governance (2026-12-23)
 
 **Status:** Complete at source and exact-head regression level; live schema migration remains deferred.
