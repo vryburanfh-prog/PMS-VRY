@@ -1,3 +1,10 @@
+# WP-CR13 — Live Read-only Schema Audit & Evidence Collection (2026-12-23)
+**Status:** Read-only audit collector implemented; exact-head CI verification pending; owner-run live audit not performed.
+- Added a manual owner-run audit function that inventories all schema-v8 application tabs and workbook-only tabs and runs the 14-field migration preflight without writes.
+- The collector returns spreadsheet identity, ordered headers, dimensions, required/optional tab status, and an explicit read-only / no-authorization result. It does not read business-row values or perform backup/migration.
+- Added regression coverage and workflow wiring. First CI attempt exposed one test-fixture expectation issue (workbook-only tabs are correctly included among extra tabs); corrected, but final exact-head CI has not yet been confirmed.
+- Live Apps Script synchronization/execution remains pending. No deployment, live data mutation, backup, staging or migration performed.
+
 # WP-CR12 — Migration Approval & Go/No-Go Control Package (2026-12-23)
 
 **Status:** Approval package prepared; live execution not authorized.  
