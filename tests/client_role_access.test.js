@@ -168,10 +168,12 @@ test('Client project selector feed rejects non-Client callers before reading Pro
 test('Client initial refresh uses the lightweight assigned-project feed, not the Portfolio dataset', () => {
   const refresh = extractFunction(html, 'refreshAll');
   const clientLoader = extractFunction(html, 'loadClientProjectOptions_');
+  const projectOptions = extractFunction(code, 'apiGetClientProjectOptions');
   assert.match(refresh, /if \(isClientWorkspaceRole_\(\)\)\s*\{[\s\S]*?loadClientProjectOptions_\(\);\s*return;/);
   assert.match(refresh, /\.apiGetPortfolioData\(/, 'Non-Client Portfolio behavior remains available');
   assert.match(clientLoader, /\.apiGetClientProjectOptions\(\)/);
   assert.doesNotMatch(clientLoader, /\.apiGetPortfolioData\(/);
   assert.match(clientLoader, /requestedAssignments/);
-  assert.match(clientLoader, /Project_Category/);
+  assert.match(projectOptions, /Project_Category/);
+  assert.match(projectOptions, /assertPermission_\('Projects', 'view', null\)/);
 });
