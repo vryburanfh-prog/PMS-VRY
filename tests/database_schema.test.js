@@ -315,3 +315,52 @@ test('database management UI presents the six approved lifecycle responsibilitie
   assert.doesNotMatch(modal, /Download \/ create blank template/);
   assert.match(modal, /Scoped CSV Exports/);
 });
+
+
+test('Start Fresh rebuilds the canonical role-permission matrix from policy ceilings', () => {
+  const start = codeSource.indexOf('function buildStartFreshRolePermissionRows_');
+  const end = codeSource.indexOf('\n}\n', start);
+  assert.ok(start >= 0 && end > start, 'pure Start Fresh permission builder exists');
+  const helper = codeSource.slice(start, end + 3);
+  const rolesMatch = securitySource.match(/const REQUIRED_SYSTEM_ROLES = (\[[\s\S]*?\]);/);
+  const modulesMatch = securitySource.match(/const SYSTEM_MODULES = (\[[\s\S]*?\]);/);
+  assert.ok(rolesMatch && modulesMatch, 'canonical role and module arrays exist');
+  const roles = vm.runInNewContext(rolesMatch[1]);
+  const modules = vm.runInNewContext(modulesMatch[1]);
+  const sandbox = {
+    REQUIRED_SYSTEM_ROLES: roles,
+    SYSTEM_MODULES: modules,
+    getRolePermissionCeiling_: () => ({ view:true, create:true, edit:true, delete:true, approve:true, import:true, export:true })
+  };
+  vm.createContext(sandbox);
+  new vm.Script(helper).runInContext(sandbox);
+  const headers = ['Permission_ID','Role_Name','Module_Name','Can_View','Can_Create','Can_Edit','Can_Delete','Can_Approve','Can_Import','Can_Export'];
+  const rows = sandbox.buildStartFreshRolePermissionRows_(headers);
+  assert.equal(rows.length, roles.length * modules.length);
+  assert.equal(new Set(rows.map(row => row[1] + '|' + row[2])).size, rows.length);
+  assert.equal(rows[0][0], 'PRM-0001');
+  assert.equal(rows.at(-1)[0], 'PRM-' + String(rows.length).padStart(4, '0'));
+  rows.filter(row => row[2] === 'Client_Presentation_Export').forEach(row => {
+    assert.deepEqual(row.slice(3), [false,false,false,false,false,false,false]);
+  });
+  assert.throws(() => sandbox.buildStartFreshRolePermissionRows_(headers.slice(1)), /canonical schema-v8 contract/);
+});
+
+test('Start Fresh preflights schema and verified backup, preserves login identities, revokes sessions and retains only login audit rows', () => {
+  const start = codeSource.indexOf('function apiStartFreshDatabase(confirmationText)');
+  const end = codeSource.indexOf('function verifyDatabaseBackupCopy_', start);
+  assert.ok(start >= 0 && end > start, 'Start Fresh endpoint exists');
+  const reset = codeSource.slice(start, end);
+  assert.match(reset, /schema\.version !== 8/);
+  assert.match(reset, /Unclassified workbook tabs prevent a safe Start Fresh/);
+  assert.match(reset, /verifyDatabaseBackupCopy_\(ss, backupId\)/);
+  assert.ok(reset.indexOf('verifyDatabaseBackupCopy_(ss, backupId)') < reset.indexOf('status:\'IN_PROGRESS\''));
+  assert.match(reset, /name === 'Users' \|\| name === 'Auth_Credentials'/);
+  assert.match(reset, /PRESERVED_SESSION_HISTORY_AND_REVOKED_ACTIVE_SESSIONS/);
+  assert.match(reset, /Module_Name.*Authentication/);
+  assert.match(reset, /Action.*LOGIN/);
+  assert.match(reset, /REBUILT_APPROVED_ROLE_PERMISSION_BASELINE/);
+  assert.match(reset, /appendDatabaseLifecycleHistory_/);
+  assert.match(reset, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
+  assert.doesNotMatch(reset, /legacyHeaderMigration/);
+});
