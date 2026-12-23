@@ -1,3 +1,19 @@
+# WP-CR05 — Consolidated Cutover Readiness Evaluation (2026-12-23)
+
+**Status:** Consolidated evaluation implemented; exact-head regression verification pending.  
+**Work package:** WP-CR05 — Consolidated Cutover Readiness Evaluation  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms  
+**Scope:** Evidence aggregation only. No automated production approval, live operation or deployment.
+
+- The readiness API now returns an overall status separate from the structural badge: BLOCKED_DATABASE_STRUCTURE when schema validation fails; otherwise NOT_VERIFIED_FINAL_ACCEPTANCE.
+- It reuses the current-user trigger inventory to summarize digest configuration state, configured-trigger visibility and stale-trigger count without implying project-wide trigger visibility.
+- Manual acceptance remains PENDING and cutoverAuthorized remains false. Runtime, deployment, browser/mobile, RBAC, backup/recovery, scheduled-job execution and production-owner acceptance are not inferred.
+- The UI displays the consolidated evaluation and the copied checklist includes the same status while leaving final acceptance items unchecked.
+- Full scope and invariants: DOCUMENTATION/WP-CR05_CONSOLIDATED_CUTOVER_READINESS_EVALUATION.md.
+- Exact-head Database Schema Regression is pending; do not close WP-CR05 until it passes.
+
+---
+
 # WP-CR04 — Application Integrity & Operational Diagnostics (2026-12-23)
 
 **Status:** Source hardening and exact-head regression verification completed.  
