@@ -4182,3 +4182,59 @@ test('Client cannot directly switch to hidden PMO pages or excluded project modu
   assert.match(selectTab, /clientExcludedTab/);
   assert.match(selectTab, /\|\| clientExcludedTab/);
 });
+
+
+test('AUTH STARTUP: unauthenticated visitors see the PPCS login panel without automatic Google identity lookup', () => {
+  const calls = [];
+  const startup = loadFunction(html, 'initializePpcsStartup_', {
+    initializeTheme() { calls.push('theme'); },
+    sessionStorage: { getItem(key) { return key === 'pmo_explicit_signout' ? null : ''; }, removeItem() {} },
+    showLoginPanel_(message) { calls.push(['login', message]); },
+    restoreAuthenticatedShell_() { calls.push('restore-shell'); },
+    initApp() { calls.push('init-app'); }
+  });
+  startup();
+  assert.deepEqual(calls, ['theme', ['login', '']]);
+  assert.match(html, /<body class="pmo-auth-logged-out/);
+  assert.match(html, /function initializePpcsStartup_\(\)[\s\S]*?if \(!sessionStorage\.getItem\('pmo_auth_token'\)\)[\s\S]*?showLoginPanel_\(''\)/);
+  assert.match(html, /google\.accounts\.id\.renderButton/);
+  assert.doesNotMatch(html, /google\.accounts\.id\.prompt\s*\(/);
+});
+
+test('AUTH STARTUP: an existing PPCS token restores the shell and validates the session', () => {
+  const calls = [];
+  const startup = loadFunction(html, 'initializePpcsStartup_', {
+    initializeTheme() { calls.push('theme'); },
+    sessionStorage: { getItem(key) { return key === 'pmo_auth_token' ? 'existing-token' : null; }, removeItem() {} },
+    showLoginPanel_() { calls.push('login'); },
+    restoreAuthenticatedShell_() { calls.push('restore-shell'); },
+    initApp() { calls.push('init-app'); }
+  });
+  startup();
+  assert.deepEqual(calls, ['theme', 'restore-shell', 'init-app']);
+});
+
+test('AUTH STARTUP: explicit sign-out clears any stale token and remains on the PPCS login panel', () => {
+  const calls = [];
+  const startup = loadFunction(html, 'initializePpcsStartup_', {
+    initializeTheme() { calls.push('theme'); },
+    sessionStorage: {
+      getItem(key) { return key === 'pmo_explicit_signout' ? '1' : 'stale-token'; },
+      removeItem(key) { calls.push(['remove', key]); }
+    },
+    showLoginPanel_(message) { calls.push(['login', message]); },
+    restoreAuthenticatedShell_() { calls.push('restore-shell'); },
+    initApp() { calls.push('init-app'); }
+  });
+  startup();
+  assert.deepEqual(calls, [
+    'theme', ['remove', 'pmo_auth_token'],
+    ['login', 'You have been signed out. Sign in to continue.']
+  ]);
+});
+
+test('AUTH STARTUP: rejected or expired PPCS tokens are discarded before returning to login', () => {
+  const init = extractFunction(html, 'initApp');
+  assert.match(init, /if \(!res\.success\) \{\s*sessionStorage\.removeItem\('pmo_auth_token'\);\s*showLoginPanel_/);
+  assert.match(init, /\.withFailureHandler\(err => \{[\s\S]*?sessionStorage\.removeItem\('pmo_auth_token'\)/);
+});
