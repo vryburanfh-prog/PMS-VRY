@@ -134,6 +134,9 @@ test('database operation history captures available actor identity and gated res
   const reset = extractTopLevelFunction(serverSource, 'apiStartFreshDatabase');
   assert.match(reset, /PMS_DATABASE_START_FRESH_ENABLED_ !== true/);
   assert.match(reset, /operation:'START_FRESH', outcome:'BLOCKED'/);
+  assert.match(reset, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
+  assert.match(reset, /startFreshOutcome/);
+  assert.match(reset, /operation:'START_FRESH', outcome:startFreshOutcome/);
 });
 
 test('schema repair records blocked and already-current preflight outcomes', () => {
