@@ -6584,3 +6584,18 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 
 
 **CI verification update:** The first API Dispatcher run exposed two test-fixture/assertion issues (the existing Project Overview response fixture lacked the newly required milestone/nullable-approval fields, and the approval button is rendered conditionally in the template). Both test-only issues were corrected; no runtime source rollback was required. The exact source/test head `39ec546674439206ec60a7ce4a830a52f4b2539c` then passed API Dispatcher Contract Regression and Progress Log Lifecycle Governance Regression. The API Dispatcher log confirms **248 tests passed, 0 failed**, including all three new KPI drill-down tests. TEST Apps Script/browser verification remains pending; no TEST push or deployment was performed.
+
+
+### LIVE-F124 — Exception & Escalation Workflow malformed response
+
+**User-reported symptom:** The Escalations view displayed: “Escalation response is incomplete or malformed. Refresh the Escalations view before relying on these records.”
+
+**Root cause confirmed by source trace:** apiGetEscalationsDataLocked_() projected overdue Schedule Risk items into candidates without a scopeType property. The frontend isConfirmedEscalationsResponse_() requires every candidate to identify PROJECT or PORTFOLIO. Thus any overdue schedule candidate caused the complete response to be rejected, even when the logged escalation rows and summary counts were valid. This is a response-contract defect; it does not establish that stored escalation records are corrupt.
+
+**Source correction:** Schedule-overdue candidates now include scopeType: 'PROJECT', a normalized projectId, and a matching one-element projectIds array. Candidate title and notes are also normalized to strings so incomplete optional schedule fields cannot produce a malformed candidate. No database schema, spreadsheet records, authorization policy, or deployment configuration was changed.
+
+**Regression coverage:** Added F89 to assert the backend schedule-candidate projection supplies the required scope fields and that the frontend validator accepts the valid candidate while rejecting a candidate missing scopeType.
+
+**Commits:** source 97436f04e104e9c4d74306df0b02fff67ccfd681; regression test 6c2505737a415184c4545fface74ac659a3add25.
+
+**Verification boundary:** Source and regression test committed to the existing modernization branch. Automated CI and live TEST/browser verification are pending. No Apps Script push, live Google Sheets inspection/change, or production deployment was performed.
