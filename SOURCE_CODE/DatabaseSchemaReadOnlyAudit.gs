@@ -36,9 +36,9 @@ function runPMSDatabaseSchemaReadOnlyAudit() {
         headers: [],
         headerCount: 0
       });
-      if (tab.name === 'Projects' || tab.name === 'Activity' ||
-          tab.name === 'Task' || tab.name === 'Progress_Updates' ||
-          tab.name === 'Weekly_Reports') headersByTab[tab.name] = null;
+      if (['Projects', 'Activity', 'Task', 'Progress_Updates', 'Weekly_Reports'].indexOf(tab.name) !== -1) {
+        headersByTab[tab.name] = null;
+      }
       return;
     }
 
@@ -92,6 +92,34 @@ function runPMSDatabaseSchemaReadOnlyAudit() {
     return schema.tabs.every(function(tab) { return tab.name !== name; });
   });
 
+  var mismatchDetails = tabReports.filter(function(tab) {
+    return tab.present && !tab.headerMatch;
+  }).map(function(tab) {
+    var expected = schema.tabs.filter(function(item) { return item.name === tab.name; })[0].headers;
+    var actual = tab.headers;
+    var expectedSet = {};
+    var actualSet = {};
+    expected.forEach(function(value) { expectedSet[value] = true; });
+    actual.forEach(function(value) { actualSet[value] = true; });
+    var seen = {};
+    var duplicates = actual.filter(function(value) {
+      if (seen[value]) return true;
+      seen[value] = true;
+      return false;
+    });
+    return {
+      name: tab.name,
+      expectedHeaderCount: expected.length,
+      actualHeaderCount: actual.length,
+      missingHeaders: expected.filter(function(value) { return !actualSet[value]; }),
+      unexpectedHeaders: actual.filter(function(value) { return value && !expectedSet[value]; }),
+      blankHeaderPositions: actual.map(function(value, index) { return value ? null : index + 1; }).filter(function(value) { return value !== null; }),
+      duplicateHeaders: duplicates,
+      expectedHeaders: expected,
+      actualHeaders: actual
+    };
+  });
+
   var report = {
     auditType: 'PMS_DATABASE_SCHEMA_READ_ONLY_AUDIT',
     auditVersion: 1,
@@ -112,15 +140,30 @@ function runPMSDatabaseSchemaReadOnlyAudit() {
       missingRequiredTabs: missingRequiredTabs,
       missingOptionalTabs: missingOptionalTabs,
       extraTabs: extraTabs,
-      schemaHeaderMismatches: tabReports.filter(function(tab) {
-        return tab.present && !tab.headerMatch;
-      }).map(function(tab) { return tab.name; })
+      schemaHeaderMismatches: mismatchDetails.map(function(item) { return item.name; })
     },
     applicationTabs: tabReports,
     workbookOnlyTabs: workbookOnly,
+    headerMismatchDetails: mismatchDetails,
     migrationPreflight: migrationPreflight
   };
 
-  Logger.log(JSON.stringify(report, null, 2));
+  // Keep Apps Script execution logs readable. The returned report still
+  // contains the complete 30-tab inventory and all ordered header arrays.
+  var logReport = {
+    auditType: report.auditType,
+    auditVersion: report.auditVersion,
+    schemaVersion: report.schemaVersion,
+    auditedAt: report.auditedAt,
+    spreadsheet: report.spreadsheet,
+    executionMode: report.executionMode,
+    mutationPerformed: report.mutationPerformed,
+    liveMutationAuthorized: report.liveMutationAuthorized,
+    summary: report.summary,
+    workbookOnlyTabs: report.workbookOnlyTabs,
+    headerMismatchDetails: report.headerMismatchDetails,
+    migrationPreflight: report.migrationPreflight
+  };
+  Logger.log('PMS_DATABASE_SCHEMA_READ_ONLY_AUDIT_SUMMARY ' + JSON.stringify(logReport));
   return report;
 }
