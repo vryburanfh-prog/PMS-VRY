@@ -4181,6 +4181,8 @@ test('Client WBS and Schedule interface hides all three creation forms and trigg
   assert.match(modal, /syncProjectFormTriggers_\(\)/);
   assert.match(sync, /isClientWorkspaceRole_\(\)/);
   assert.match(sync, /canShowProjectFormTrigger_\(formId\)/);
+  assert.match(sync, /!meta\.tabKey \|\| meta\.tabKey !== APP_STATE\.selectedProjectTab/);
+  assert.match(modal, /tabKey: APP_STATE\.selectedProjectTab/);
   assert.match(loader, /syncProjectFormTriggers_\(\)/);
   assert.match(loader, /clientReadOnly \|\| !res\.canManageWbs/);
   assert.match(loader, /clientReadOnly \|\| !res\.canCreateActivities/);
@@ -4356,17 +4358,18 @@ test('PRM-134–155: Project Team Member effective ceiling follows the approved 
   assert.match(body, /\['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones'\].*return view/);
   assert.match(body, /\['Progress', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'\]/);
   assert.match(body, /if \(mod === 'Procurement_Logistics' \|\| mod === 'Excel_Import_Export'\) return view/);
-  assert.match(body, /if \(\['Task', 'Dependencies'\].*create: true, edit: true, delete: false/);
+  assert.match(body, /if \(mod === 'Task'\).*create: false, edit: true, delete: false/);
+  assert.match(body, /if \(mod === 'Dependencies'\).*create: true, edit: true, delete: false/);
   assert.match(body, /if \(mod === 'Financial_Monitoring'\).*return no|return no;/);
 });
 
 test('PRM-155 / PRM-153: WBS form triggers distinguish WBS structure from Task creation', () => {
   const triggerPermission = loadFunction(html, 'canShowProjectFormTrigger_', {
-    APP_STATE: { wbsData: { canCreateWbsStructures: false, canCreateActivities: true } }
+    APP_STATE: { wbsData: { canCreateWbsStructures: false, canCreateActivities: false } }
   });
   assert.equal(triggerPermission('main-wbs-form'), false);
   assert.equal(triggerPermission('sub-wbs-form'), false);
-  assert.equal(triggerPermission('activity-form'), true);
+  assert.equal(triggerPermission('activity-form'), false);
 
   const response = extractFunction(code, 'apiGetProjectWbsAndSchedule');
   assert.match(response, /canCreateWbsStructures:[\s\S]*WBS_Structure[\s\S]*create/);
