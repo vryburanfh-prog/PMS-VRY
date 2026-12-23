@@ -2638,3 +2638,11 @@ test('strict four-level hierarchy is enforced by Task UI, mutation APIs, logs, i
   assert.doesNotMatch(overviewReport, /Direct Task/);
   assert.match(overviewReport, /Hierarchy Integrity Exceptions/);
 });
+
+
+test('WBS deletion-blocked diagnostics are presented as a system notification', () => {
+  assert.match(html, /const diagnosticMarker = 'WBS_DELETE_BLOCKED'/);
+  assert.match(html, /diagnosticText\.replace\(\//);
+  assert.match(html, /alert\('SYSTEM NOTIFICATION\\n\\n' \+ diagnosticText\.trim\(\)\)/);
+  assert.doesNotMatch(html, /indexOf\('WBS_DELETE_BLOCKED\\\\n'\)/);
+});
