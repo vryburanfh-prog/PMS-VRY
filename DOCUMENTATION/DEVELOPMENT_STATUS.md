@@ -6368,3 +6368,15 @@ The shared Project Controls registry handler was corrected: `submitControlsRegis
 - API Dispatcher Contract Regression on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5`: failed 1 of 233 tests. The sole failure was existing F98 test fixture `Controls Registry save remains bound...` because the fixture omitted the now-required `registryState.idCol` and still defined `schema.idCol`. The fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871` to model the server-provided identity contract. A new Actions run for that corrective commit was not returned by the commit-specific lookup, so the rerun is still unverified. The other 232 tests in that run passed.
 - Separate workflows on source commit also showed existing failures in WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated, and API Dispatcher. These are outside this targeted correction; do not claim overall branch CI green. The previously known WBS Leaf/consumer parity assertion drift remains outside this fix.
 - The source-level correction is therefore supported by passing WP-SI02 and registry server recovery suites, but the full frontend regression suite still needs rerun against the fixture-correction commit. No live Google Sheets or browser acceptance has been performed.
+
+
+
+## 2026-12-23 — LIVE-F117 exact-head CI verification
+
+The registry identity-field correction and its corrected regression fixture now have exact-head automated workflow evidence. On commit `2009c150b63492cdee83ddf8b0dfbbaada22d871`, GitHub Actions completed successfully:
+- API Dispatcher Contract Regression — run `51281719825` (run #612), conclusion `success`.
+- Progress Log Lifecycle Governance Regression — run `51281719886` (run #3791), conclusion `success`.
+
+This resolves the previously pending rerun caused by the stale F98 test fixture. The earlier source-level checks also remain recorded: WP-SI02 passed on source commit `783344a48589201e238b30c3dd535a6fed8cc71c`; Project Controls Registry Mutation Recovery passed 11/11 on that source commit. The implementation uses the server-provided `APP_STATE.registryState.idCol` across Milestones, Deliverables, Permits, Risks, Issues, Repository and Approvals, with a pre-dispatch guard if the field is missing. It does not alter backend persistence, audit, schema or other forms.
+
+**Boundary:** these two successful workflows are exact-head CI evidence for the corrected fixture commit, not proof that all branch workflows are green and not live Apps Script/browser/Google Sheets acceptance. The original Milestones/Deliverables attempts remain unreconciled: no live register rows or `Audit_Logs` were read. Do not retry those writes until read-only reconciliation is completed. No deployment, merge or live mutation was performed.
