@@ -310,7 +310,7 @@ test('database management UI presents the six approved lifecycle responsibilitie
     '6. Database Integrity Verification &amp; Operation History'
   ].forEach(label => assert.ok(modal.includes(label), 'missing lifecycle responsibility: ' + label));
   assert.match(modal, /openCutoverReadinessModal\(\)/);
-  assert.match(modal, /Repair Unavailable — Pending Safe Implementation/);
+  assert.match(modal, /Repair — Pending Live Acceptance/);
   assert.match(modal, /Start Fresh — Pending Live Acceptance/);
   assert.match(modal, /retain only Authentication \/ LOGIN audit rows/);
   assert.match(modal, /pending final Apps Script runtime and live-database acceptance/);
