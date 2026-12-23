@@ -1,3 +1,9 @@
+## Next session — LIVE-F114 Daily Progress Log Delete live acceptance
+
+Read `DOCUMENTATION/LIVE_TEST_DEFECT_REGISTER.md`, `DEVELOPMENT_STATUS.md`, and `SESSION_HANDOFF.md` first. Source/test correction is complete at tested head `4cbbd125c3c8bd63cb18be7bdc15f684f3559c09`. Sync only the exact branch source to the isolated Apps Script test project (not production). Verify a disposable Submitted Progress Log can be deleted by a privileged user; Project Team Members can delete only their own Submitted logs; the deleted row disappears from Progress_Updates and the prior record is captured in Audit_Logs as `DELETE_PROGRESS_LOG`; approved/rejected/already-applied logs cannot be deleted; and WBS hard-delete remains blocked when any retained log, child record or dependency exists. Use Archive where reviewed history must be retained. Do not change schema, cascade-delete logs, weaken WBS safeguards, merge PR #109, or deploy to production. Record the owner's live retest outcome before closing LIVE-F114.
+
+---
+
 
 
 ## SYSTEM NOTIFICATION UI refinement — automated verification passed, live acceptance pending
