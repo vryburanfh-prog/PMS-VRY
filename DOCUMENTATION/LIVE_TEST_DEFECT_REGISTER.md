@@ -275,3 +275,10 @@ The follow-up direct-route hardening commit `9fa82b18981efcefd0baedab3e571189418
 **Scope and safety:** no server authentication logic, Google OAuth credential verification, user permissions, database schema/data, deployment configuration, TEST Apps Script project, or production deployment was changed. No deployment or live browser test has been performed. PR #109 remains open/draft/unmerged; zero-cost policy and branch isolation remain in force.
 
 **Next verification:** inspect exact-head GitHub Actions results for the source and test commits. Once automated checks pass, sync only to the isolated TEST Apps Script project through the established workflow and test: (1) anonymous first load shows PPCS login immediately; (2) no Google verification starts until the Google button is clicked; (3) username/password login works; (4) Google sign-in works when explicitly selected; (5) valid PPCS session restores; (6) expired/invalid session returns to login. Do not touch production.
+
+
+### LIVE-F121 verification addendum — fixture compatibility and exact-head regression results
+
+The first API Dispatcher Contract run on source/test commits `5705045107837c14365c11c2a7de4a8e042b3dc1` / `457c0a7fe6cb57239ce3096a9f9a6eff4607f0cf` exposed one regression-test fixture issue: an existing stale-bootstrap test's mocked `sessionStorage` did not implement the newly used `removeItem()` method. The production logic was retained; the test fixture was corrected to model browser `sessionStorage` accurately in test commit `ddb7acb00e519cf9d20f7c320db59e3e7520c76a`.
+
+**Corrected exact-head CI:** API Dispatcher Contract run `51319131918` — success; Progress Log Lifecycle Governance run `51319131938` — success. The other 13 source-triggered regression workflows for source commit `5705045107837c14365c11c2a7de4a8e042b3dc1` completed successfully. Thus the original API workflow failure was isolated to a test double, fixed, and rerun successfully; no production defect was identified by that failure.
