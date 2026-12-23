@@ -1,5 +1,11 @@
 
 
+## Cross-form save confirmation investigation — mandatory
+
+Owner confirmed LIVE-F113's Project changes were saved to both `Projects` and `Audit_Logs`; classify the observed alert as false-negative confirmation after successful persistence/audit. The root cause of the absent/unaccepted structured response is still unconfirmed. User explicitly requested checking all other editable/save forms. Inventory all frontend create/update/edit RPC handlers (including direct Apps Script RPC and `PMS_SERVER_RUN`), map each to its backend success/failure return shape, identify mismatches, and add focused contract tests per response family. The shared helper currently validates Project, WBS Module/Activity/Task, Controls Registry and other schema-driven records; this is an exposure surface, not proof of universal failure. Do not globally relax response validation. Keep LIVE-F112 open. Consult `LIVE_TEST_DEFECT_REGISTER.md` before work.
+
+
+
 ## Live testing defects — mandatory continuation
 
 Before continuing live bug work, read [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md), `DEVELOPMENT_STATUS.md`, and `SESSION_HANDOFF.md`. Open items: LIVE-F112 (User and Permission edit form requires Email for a username/password account; verify role and `Has_Password_Login` API value) and LIVE-F113 (Project Register update success callback returned no structured object; reconcile the Project row and `Audit_Logs` before any retry). Compare the live Apps Script source against the existing development branch. Do not claim a live fix from source/mock tests alone. Keep both defects open until the owner confirms successful live retest. Preserve the existing branch, no-cost policy, and no-merge/no-deployment constraints.
