@@ -26,7 +26,7 @@ Targets remain exactly five schema-v8 tabs and the 14 approved headers:
 - Revalidation of each target tab immediately before each individual insertion.
 - Header-only insertion requests at canonical 1-based positions.
 - Per-operation journal intent and verified-completion events.
-- Read-after-write verification before proceeding.
+- Read-after-write verification before proceeding. Lock-release failure after an otherwise completed run changes the result to `UNCERTAIN` and is surfaced to the caller.
 - Stop-on-first-error behavior; uncertain writes are never blindly retried.
 - In-memory fake-adapter tests for success, idempotency, invalid preflight, lock failure, concurrent drift, uncertain write and failed verification.
 
@@ -82,11 +82,11 @@ The Database Schema Regression workflow now includes the executor source path an
 - [x] Uncertain writes stop without retry or automatic rollback.
 - [x] Adapter regression tests added.
 - [x] Database Schema Regression workflow wired to the new source/test.
-- [x] Exact-head CI passes with zero failures/skips: Database Schema Regression **74/74** (run `51228923790`) and Progress Log Lifecycle Governance Regression **22/22** (run `51228923798`); zero failures/skips. Counts belong to separate suites and are not additive.
+- [x] Exact-head CI passes with zero failures/skips: Database Schema Regression **75/75** (run `51229193178`) and Progress Log Lifecycle Governance Regression **22/22** (run `51229193215`); zero failures/skips. Counts belong to separate suites and are not additive.
 - [x] Source review confirms the runner has no production adapter/API call path and no direct Apps Script service dependency; all I/O capabilities are injected.
 - [ ] WP-CR11 backup-integrity design and disposable Google Sheets staging rehearsal remain separate gates.
 - [ ] Fresh live audit, real backup, staging copy, explicit user approval and live migration remain deferred.
 
 ## 7. Current disposition
 
-**ADAPTER EXECUTOR IMPLEMENTED AND VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `1549a7226ed39f2f5af979a39b622cfaf06558f2`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded.
+**ADAPTER EXECUTOR IMPLEMENTED AND VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `24c02c8f28c82bee9f84527171a6870a5ae459ce`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded.
