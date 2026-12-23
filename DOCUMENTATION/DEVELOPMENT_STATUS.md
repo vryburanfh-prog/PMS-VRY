@@ -6278,3 +6278,20 @@ This is source/mock verification only. No Drive copy, live spreadsheet access, r
 - Exact-head CI for `a3a4cd8c04cf645b7e94494513532785355eae7a`: **4/4 associated workflows succeeded** — WP-SI01 Consolidated Source Regression, WBS Leaf Regression, WBS Consumer Parity Regression, and Progress Log Lifecycle Governance Regression. This confirms the source-level regression suite only; it does not establish the actual live workbook's data relationships.
 - The live mismatch is not yet conclusively diagnosed because the actual Google Sheets rows and headers have not been inspected. Whitespace normalization is a defensible hardening correction, not proof that whitespace caused the reported live omission. Recheck the isolated test workbook after CI; if Activity/Task rows remain absent, capture their exact `Project_ID`, parent IDs, record IDs, and Progress Log reference columns for a data-backed correction.
 - No live database mutation, deployment, merge, archive, or deletion was performed. PR #109 remains Draft/open/unmerged.
+
+
+## 2026-12-23 — Rejected Progress Log / WBS hard-delete governance decision
+
+**Disposition: retain the existing referential-integrity hard-delete guard; do not make Rejected Progress Logs non-blocking without a safe historical-reference design.**
+
+Source review confirms that `buildWbsDeleteBlockers_()` currently treats every project-scoped Progress Log referencing a Module, Activity or Task as a hard-delete blocker, without filtering by `Approval_Status` / `Status`. The deletion endpoint checks these blockers before deleting the WBS row. Progress Logs retain hierarchy identifiers, so simply excluding Rejected logs would leave a historical record pointing to a deleted WBS entity.
+
+**Approved operating recommendation:**
+- Keep Rejected Progress Logs as retained audit evidence; do not silently delete them or erase their WBS references.
+- Keep Rejected logs out of approved progress application and project progress roll-up. Rejection is not approval and must not change execution progress.
+- If the Module is no longer operationally required but its Progress Log history must remain, archive the Module rather than hard-delete it.
+- Do not introduce a status-based hard-delete exception until a reviewed lifecycle mechanism preserves traceability (for example, a controlled tombstone/retention reference or an explicit, audited log disposition that does not orphan the record).
+- A separate controlled Progress Log withdrawal/void/retention policy may be assessed later; it must preserve original submission, reviewer, rejection reason and timestamps.
+
+**Verification boundary:** this is a source-level policy assessment, not a live Google Sheets diagnosis. No source code, database schema, records or production data were changed. Existing source/mock tests do not establish the live record's exact references. The operator should use the WBS blocker diagnostic to identify the exact Progress Log ID and retain/archive the Module while the record remains linked. Any future implementation must add regression cases for Submitted, Approved and Rejected logs and prove that no historical references are orphaned.
+
