@@ -318,7 +318,7 @@ test('database management UI presents the six approved lifecycle responsibilitie
   assert.doesNotMatch(modal, /onclick="migrateDatabaseSchemaV7_\(\)"/);
   assert.doesNotMatch(modal, /Download \/ create blank template/);
   assert.match(modal, /Scoped CSV Exports/);
-  assert.match(modal, /View Lifecycle History/);
+  assert.match(modal, /View Operation History/);
   assert.match(modal, /loadDatabaseLifecycleHistory_\(\)/);
 });
 
