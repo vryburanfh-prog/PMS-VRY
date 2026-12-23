@@ -1711,3 +1711,6 @@ The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` w
 
 
 **LIVE-F126 clarification and regression-test correction (2026-12-23):** The view-only presentation now explicitly follows the established tab pattern: when `st.permissions.progressCreate || st.permissions.progressEdit` is false, the editor markup is not rendered; a neutral notice states, “View-only mode: your role does not have create/edit permissions for WBS Progress.” No Update WBS Progress trigger is created. For users with progress-write permission, the editor remains available and the trigger still depends on eligible direct-edit targets. The first API Dispatcher run exposed a JavaScript regular-expression syntax error in the newly added test (not an application-source failure); the assertion was rewritten using literal source checks. A corrected exact-head CI run is pending.
+
+
+**LIVE-F126 verification update (2026-12-23):** Corrected exact-head CI passed. API Dispatcher Contract Regression run `51352107338` (run #652) — success; Progress Log Lifecycle Governance Regression run `51352107444` (run #3926) — success. The source and regression-test commits are on the existing modernization branch. Live browser/role acceptance remains pending and is not claimed as completed.
