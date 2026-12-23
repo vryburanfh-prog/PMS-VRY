@@ -3663,3 +3663,14 @@ F111 is CLOSED at source/mock level only. Actual Project create/update persisten
 ## Next live-test item — LIVE-UI-001
 
 Investigate/fix the Users & Permissions edit-form validation issue reported 2026-12-23. The source correction is committed (UI `4fe0ca0da6ae4c1a57cd3c5832e93a5df04bb77b`; regression `207db35a04639e11d798d822a6157702c9875522`). Check exact-head CI first. Then, only in the isolated test Apps Script project, verify that active username/password non-Administrators can be edited with blank email, Save succeeds, Cancel/X closes, and Google-authenticated/Administrator accounts still require email. Keep the defect open until CI and live retest evidence are recorded. No deployment or production mutation.
+
+
+## 2026-12-23 — WBS deletion-blocked notification presentation and blocker-count discrepancy
+
+- Owner-provided expected UX: a concise SYSTEM NOTIFICATION stating that permanent deletion was blocked, confirming no deletion occurred, listing every dependent Activity, Task and Progress Log with identifiers/descriptions/status where available, and recommending Archive.
+- Reproduced the source-level frontend defect: the failure handler searched for a double-escaped newline marker while the backend formatter emits the marker followed by an actual newline. The structured diagnostic therefore fell through to the generic uncertain-outcome message and exposed the internal error code.
+- Corrected SOURCE_CODE/index.html to recognize the marker independently of newline encoding, normalize escaped/actual line breaks, and present the diagnostic under a user-facing SYSTEM NOTIFICATION heading. The raw marker is not shown to the user.
+- Added a regression assertion in tests/wbs_leaf_regression.test.js for marker recognition and notification presentation.
+- IMPORTANT unresolved data-integrity finding: the owner's live example reports only one Progress Log blocker (LOG-0020), whereas the expected hierarchy contains four blockers (Activity ACT-021, Task TSK-045, Progress Logs LOG-018 and LOG-019). The UI correction does not explain or resolve this backend collector/runtime data mismatch. Do not mark the diagnostic work complete until the source-level collector is checked against the canonical Module → Activity → Task parent fields and Progress Log references, regression fixtures cover all four blockers, and the isolated live retest returns the complete list.
+- No delete guard was weakened; no records were deleted, archived, or modified. No live Google Sheets inspection, deployment, merge, or production operation was performed. PR #109 remains Draft/open/unmerged on the existing development branch.
+- Exact commits: frontend e8857a4c350ff4ac5e89495cd774432545a3a4d2; regression test 4ce04d3cf5eaf5b4fa690f708b63eec64331dcb2. Exact-head CI is pending; do not claim the test passed until CI reports it.
