@@ -4176,8 +4176,12 @@ test('Client workspace is project-first, hides PMO navigation and excludes non-c
 
 test('Client WBS and Schedule interface hides all three creation forms and triggers', () => {
   const modal = extractFunction(html, 'enableProjectFormModal_');
+  const sync = extractFunction(html, 'syncProjectFormTriggers_');
   const loader = extractFunction(html, 'loadProjectWbsSchedule');
-  assert.match(modal, /!isClientWorkspaceRole_\(\) && toolbar/);
+  assert.match(modal, /syncProjectFormTriggers_\(\)/);
+  assert.match(sync, /isClientWorkspaceRole_\(\)/);
+  assert.match(sync, /canShowProjectFormTrigger_\(formId\)/);
+  assert.match(loader, /syncProjectFormTriggers_\(\)/);
   assert.match(loader, /clientReadOnly \|\| !res\.canManageWbs/);
   assert.match(loader, /clientReadOnly \|\| !res\.canCreateActivities/);
   assert.match(html, /enableProjectFormModal_\('main-wbs-form', '\+ Add Module'/);
