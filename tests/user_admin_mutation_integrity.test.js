@@ -175,6 +175,7 @@ test('Changing the last active trusted Administrator role is blocked before prof
   let updates = 0;
   const update = loadFunction('apiUpdateUserLocked_', {
     assertAdministrator_: adminContext,
+    REQUIRED_SYSTEM_ROLES: ['Project Manager'],
     ensureHybridAuthTables_: () => {},
     DB_CONFIG: { TABS: { USERS: 'Users', AUTH_CREDENTIALS: 'Auth_Credentials', PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     getTableRecords_: table => table === 'Users' ? [{ User_ID: 'USR-1', Email: 'admin@example.test', Full_Name: 'Admin', Role_Name: 'Administrator', Role_ID: 'Administrator', Is_Active: 'TRUE' }] : [],
