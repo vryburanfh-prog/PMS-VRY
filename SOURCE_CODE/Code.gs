@@ -10543,6 +10543,7 @@ function apiStartFreshDatabase(confirmationText) {
 
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
+  var operationId = '', backupId = '', journal = null;
   try {
     var ss = getMasterSpreadsheet_();
     var schema = getPMSDatabaseSchema_();
@@ -10608,7 +10609,7 @@ function apiStartFreshDatabase(confirmationText) {
     // Backup is created and structurally verified before the first destination mutation.
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
     var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
-    var backupId = backup.getId();
+    backupId = backup.getId();
     try {
       var backupCheck = verifyDatabaseBackupCopy_(ss, backupId);
       if (!backupCheck || backupCheck.verified !== true) throw new Error('Structural backup verifier did not confirm the copy.');
@@ -10618,9 +10619,9 @@ function apiStartFreshDatabase(confirmationText) {
         String(backupError && backupError.message || backupError));
     }
 
-    var operationId = 'SF-' + Utilities.getUuid();
+    operationId = 'SF-' + Utilities.getUuid();
     var journalKey = 'PMS_START_FRESH_OPERATION';
-    var journal = {
+    journal = {
       operationId:operationId, status:'IN_PROGRESS', backupId:backupId,
       backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
       startedAt:new Date().toISOString(),
@@ -10754,6 +10755,25 @@ function apiStartFreshDatabase(confirmationText) {
       preserved:['Users','Auth_Credentials','Auth_Sessions (session history retained; active sessions revoked)','Audit_Logs (Authentication/LOGIN events only)'],
       rolePermissionsRebuilt:true, postconditions:postconditions, historyEntries:historyCount
     };
+  } catch (startFreshError) {
+    var startFreshErrorMessage = String(startFreshError && startFreshError.message || startFreshError || 'Unknown Start Fresh failure');
+    var startFreshOutcome = /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/.test(startFreshErrorMessage) ? 'UNCERTAIN' :
+      (/START_FRESH_POSTCONDITION_FAILED_DO_NOT_RETRY/.test(startFreshErrorMessage) ? 'POSTCONDITION_FAILED' :
+      (/START_FRESH_COMPLETED_HISTORY_FAILED_DO_NOT_RETRY/.test(startFreshErrorMessage) ? 'COMPLETED_HISTORY_FAILED' :
+      (/START_FRESH_COMPLETED_JOURNAL_FAILED_DO_NOT_RETRY/.test(startFreshErrorMessage) ? 'COMPLETED_JOURNAL_FAILED' : 'FAILED')));
+    var startFreshHistoryWarning = '';
+    try {
+      appendDatabaseLifecycleHistory_({
+        operationId:operationId || ('SF-' + Utilities.getUuid()),
+        operation:'START_FRESH', outcome:startFreshOutcome,
+        completedAt:new Date().toISOString(), backupId:backupId || '',
+        persistenceStage:journal && journal.status || 'PREFLIGHT',
+        error:startFreshErrorMessage
+      });
+    } catch (startFreshHistoryError) {
+      startFreshHistoryWarning = ' Lifecycle history could not be updated; inspect the independent Start Fresh journal and backup before any retry.';
+    }
+    throw new Error(startFreshErrorMessage + startFreshHistoryWarning);
   } finally {
     lock.releaseLock();
   }
