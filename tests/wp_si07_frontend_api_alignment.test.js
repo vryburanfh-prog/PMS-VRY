@@ -3912,3 +3912,41 @@ test('F111: Project form transport failure refreshes same-workspace register for
   const staleBranch = errorHandler.slice(errorHandler.indexOf("if (!isCurrentWorkspace())"), errorHandler.indexOf("alert('Project save outcome may be unknown"));
   assert.doesNotMatch(staleBranch, /refreshAll\(\)/, 'stale workspace must not refresh the newly selected Project');
 });
+
+
+test('LIVE-UI-001: edit email is optional only for active password-login non-Administrators', () => {
+  const email = {
+    dataset: { passwordLogin: 'true' },
+    required: true,
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; }
+  };
+  const role = { value: 'Project Team Member' };
+  const hint = { textContent: '' };
+  const update = loadFunction(html, 'updateEditUserEmailRequirement_', {
+    document: { getElementById(id) {
+      return id === 'edit-user-email' ? email : id === 'edit-user-role' ? role : id === 'edit-user-email-hint' ? hint : null;
+    } }
+  });
+
+  update();
+  assert.equal(email.required, false);
+  assert.equal(email.attributes['aria-required'], 'false');
+  assert.match(hint.textContent, /Optional for this active username\/password account/);
+
+  role.value = 'Administrator';
+  update();
+  assert.equal(email.required, true);
+  assert.equal(email.attributes['aria-required'], 'true');
+
+  role.value = 'Project Manager';
+  email.dataset.passwordLogin = 'false';
+  update();
+  assert.equal(email.required, true);
+  assert.match(hint.textContent, /Required for Google-authenticated and Administrator accounts/);
+
+  assert.match(html, /edit-user-role" required onchange="updateEditUserEmailRequirement_\(\)"/);
+  assert.doesNotMatch(html, /id="edit-user-email" type="email" required/);
+  assert.match(extractFunction(html, 'openEditUserModal_'), /user\.Has_Password_Login === true/);
+  assert.match(extractFunction(html, 'openEditUserModal_'), /updateEditUserEmailRequirement_\(\)/);
+});
