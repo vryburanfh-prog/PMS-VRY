@@ -131,10 +131,12 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     return no;
   }
   if (role === 'Project Team Member') {
-    if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
+    if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones'].indexOf(mod) !== -1) return view;
     if (['Task', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
-    if (mod === 'Progress') return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
-    if (['Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'].indexOf(mod) !== -1) return full;
+    if (['Progress', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'].indexOf(mod) !== -1) {
+      return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
+    }
+    if (mod === 'Procurement_Logistics' || mod === 'Excel_Import_Export') return view;
     return no;
   }
   return no;
