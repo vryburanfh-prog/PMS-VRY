@@ -20,3 +20,6 @@ All project records and supporting documents are grouped here. Files are retaine
 
 ## Current operating note
 WP-SI07 is complete at source level only. Live Apps Script runtime, browser, Google Sheets/Drive, identity/role, triggers/email and operator acceptance remain outstanding. See `DEVELOPMENT_STATUS.md` and `WP-SI07_EXIT_GATE_AUDIT.md`.
+
+## Approved bounded optimization programme
+- `PPCS_PERFORMANCE_OPTIMIZATION_CHARTER_AND_TRACKER.md` — owner-approved six-work-package performance and source-architecture programme charter, scope limits, provisional targets, source baseline, work-package register, evidence and session handoff. Live validation is reserved for WP-PERF06.
