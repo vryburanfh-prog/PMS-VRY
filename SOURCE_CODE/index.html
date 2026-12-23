@@ -4718,7 +4718,76 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       if (progressSummary) progressSummary.textContent = 'Portfolio data unavailable.';
     }
 
+    function loadClientProjectOptions_() {
+      const requestSequence = Number(APP_STATE.clientProjectOptionsRequestSequence || 0) + 1;
+      APP_STATE.clientProjectOptionsRequestSequence = requestSequence;
+      const requestedAuthToken = sessionStorage.getItem('pmo_auth_token') || '';
+      const requestedAssignments = JSON.stringify((APP_STATE.ctx && APP_STATE.ctx.assignedProjectIds) || []);
+      const isCurrentRequest = () =>
+        Number(APP_STATE.clientProjectOptionsRequestSequence || 0) === requestSequence &&
+        isClientWorkspaceRole_() &&
+        (sessionStorage.getItem('pmo_auth_token') || '') === requestedAuthToken &&
+        JSON.stringify((APP_STATE.ctx && APP_STATE.ctx.assignedProjectIds) || []) === requestedAssignments;
+
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!isCurrentRequest()) return;
+        if (!res || res.success !== true || !Array.isArray(res.projects) ||
+            res.projects.some(project => !project || !String(project.Project_ID || '').trim() ||
+              !String(project.Project_Name || '').trim())) {
+          updateClientProjectSelectionMessage_('The server did not return a complete assigned-project list. Refresh the page before selecting a workspace.');
+          return;
+        }
+
+        const previousProjectId = String(APP_STATE.selectedProjectId || '').trim();
+        APP_STATE.allProjects = res.projects;
+        APP_STATE.filteredProjects = res.projects.slice();
+
+        const selector = document.getElementById('active-project-select');
+        if (selector) {
+          selector.innerHTML = '<option value="">-- Select Project Workspace --</option>' +
+            APP_STATE.allProjects.map(project =>
+              `<option value="${escapeHtmlSafe_(project.Project_ID)}">${escapeHtmlSafe_(project.Project_ID)}: ${escapeHtmlSafe_(project.Project_Name)}</option>`
+            ).join('');
+        }
+
+        const selectionStillAssigned = previousProjectId &&
+          APP_STATE.allProjects.some(project => String(project.Project_ID || '').trim() === previousProjectId);
+        if (selectionStillAssigned) {
+          APP_STATE.selectedProjectId = previousProjectId;
+          if (selector) selector.value = previousProjectId;
+          return;
+        }
+
+        if (previousProjectId) {
+          APP_STATE.selectedProjectId = '';
+          APP_STATE.selectedProjectTab = 'Project Overview';
+          const projectNav = document.getElementById('project-nav-section');
+          if (projectNav) projectNav.classList.add('hidden');
+          const projectView = document.getElementById('view-project');
+          if (projectView && !projectView.classList.contains('hidden')) switchView('client-home');
+        }
+        if (!APP_STATE.selectedProjectId) {
+          const projectNav = document.getElementById('project-nav-section');
+          if (projectNav) projectNav.classList.add('hidden');
+          updateClientProjectSelectionMessage_();
+          switchView('client-home');
+        }
+      }).withFailureHandler(err => {
+        if (!isCurrentRequest()) return;
+        updateClientProjectSelectionMessage_(
+          'Unable to load assigned projects. Refresh the page or contact your Project Manager. ' +
+          String(err && err.message || err || '')
+        );
+      }).apiGetClientProjectOptions();
+    }
+
     function refreshAll() {
+      if (isClientWorkspaceRole_()) {
+        APP_STATE.portfolioRequestSequence = Number(APP_STATE.portfolioRequestSequence || 0) + 1;
+        loadClientProjectOptions_();
+        return;
+      }
+      APP_STATE.clientProjectOptionsRequestSequence = Number(APP_STATE.clientProjectOptionsRequestSequence || 0) + 1;
       const includeArchived = canManageProject_() && document.getElementById('include-archived-chk') ? document.getElementById('include-archived-chk').checked : false;
       const requestSequence = Number(APP_STATE.portfolioRequestSequence || 0) + 1;
       APP_STATE.portfolioRequestSequence = requestSequence;
