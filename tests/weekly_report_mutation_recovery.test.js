@@ -31,7 +31,7 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(name, globals) {
-  const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }), normalizeWeeklyReportRecord_: record => Object.assign({}, record || {}, { Report_Status: String(record && record.Report_Status || 'Submitted') }) }, globals || {});
+  const sandbox = Object.assign({ assertWeeklyReportRetentionHeaders_: () => ({ added: [] }), normalizeWeeklyReportRecord_: record => Object.assign({}, record || {}, { Report_Status: String(record && record.Report_Status || 'Submitted') }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
   new vm.Script(extractFunction(code, 'normalizeWeeklyReportSnapshotSource_')).runInContext(sandbox);
@@ -241,25 +241,44 @@ test('Approved Weekly Reports may be voided with reason and remain retained', ()
   assert.equal(audit[0][1], 'VOID_WEEKLY_REPORT');
 });
 
-test('Weekly Report retention header migration appends only missing columns', () => {
-  const headers = ['Report_ID', 'Project_ID'];
-  let inserted = 0, written = null, invalidated = false;
+test('Weekly Report lifecycle schema validation fails closed without changing sheet structure', () => {
+  const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'];
+  let inserted = 0, writes = 0, invalidated = false;
+  let headers = ['Report_ID', 'Project_ID'];
   const sheet = {
     getLastColumn: () => headers.length,
-    getRange: (row, col, rows, cols) => ({
+    getRange: () => ({
       getValues: () => [headers.slice()],
-      setValues: values => { written = values[0].slice(); headers.push(...written); }
+      setValues: () => { writes++; }
     }),
-    insertColumnsAfter: (after, count) => { inserted = count; }
+    insertColumnsAfter: () => { inserted++; }
   };
-  const ensure = loadFunction('ensureWeeklyReportRetentionHeaders_', {
+  const validate = loadFunction('assertWeeklyReportRetentionHeaders_', {
     DB_CONFIG: { TABS: { WEEKLY_REPORTS: 'Weekly_Reports' } },
     getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
     invalidateTableCache_: () => { invalidated = true; }
   });
-  const result = ensure();
-  assert.deepEqual(Array.from(result.added), ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of']);
-  assert.equal(inserted, 7);
-  assert.deepEqual(Array.from(written), Array.from(result.added));
-  assert.equal(invalidated, true);
+  assert.throws(() => validate(), error => {
+    assert.match(error.message, /SCHEMA_MIGRATION_REQUIRED/);
+    for (const name of required) assert.match(error.message, new RegExp(name));
+    return true;
+  });
+  assert.equal(inserted, 0);
+  assert.equal(writes, 0);
+  assert.equal(invalidated, false);
+
+  headers = ['Report_ID', 'Project_ID', ...required];
+  const valid = validate();
+  assert.equal(valid.valid, true);
+  assert.deepEqual(Array.from(valid.headers), headers);
+  assert.equal(inserted, 0);
+  assert.equal(writes, 0);
+});
+
+test('Weekly Report save, delete and void validate schema before mutating records', () => {
+  for (const name of ['apiSaveWeeklyReportLocked_', 'apiDeleteWeeklyReportLocked_', 'apiVoidWeeklyReportLocked_']) {
+    const body = extractFunction(code, name);
+    assert.match(body, /assertWeeklyReportRetentionHeaders_\(\)/, name + ' must validate the schema');
+    assert.doesNotMatch(body, /ensureWeeklyReportRetentionHeaders_/);
+  }
 });
