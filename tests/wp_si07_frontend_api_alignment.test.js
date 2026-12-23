@@ -2877,7 +2877,7 @@ test('F91: uncertain Procurement and Financial deletion failures preserve a chan
       openProcurementAndFinancialsModule: () => { opened++; },
       refreshAll: () => {}
     });
-    handler(item.id);
+    await handler(item.id);
     assert.deepEqual(Array.from(requestArgs), ['P1', item.id]);
     state.selectedProjectId = 'P2';
     failureHandler(new Error('Audit write uncertain'));
