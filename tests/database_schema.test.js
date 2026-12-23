@@ -361,6 +361,10 @@ test('Start Fresh preflights schema and verified backup, preserves login identit
   assert.match(reset, /=== 'LOGIN'/);
   assert.match(reset, /REBUILT_APPROVED_ROLE_PERMISSION_BASELINE/);
   assert.match(reset, /appendDatabaseLifecycleHistory_/);
+  assert.match(reset, /verifyStartFreshPostconditions_\(ss, plan, securitySnapshot, permissionRows\)/);
+  assert.match(reset, /START_FRESH_POSTCONDITION_FAILED_DO_NOT_RETRY/);
   assert.match(reset, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
+  assert.match(codeSource, /function verifyDatabaseSheetHasNoDataRows_/);
+  assert.match(codeSource, /function captureStartFreshSecuritySnapshot_/);
   assert.doesNotMatch(reset, /legacyHeaderMigration/);
 });
