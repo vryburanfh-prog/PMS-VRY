@@ -1,8 +1,8 @@
 # WP-CR09 — Read-only Schema Migration Preflight & In-memory Rehearsal
 
 **Date:** 2026-12-23  
-**Repository:** \`vryburanfh-prog/PMS-VRY\`  
-**Branch:** \`pms-modernization/workspace-actions-and-compact-forms\`  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Status:** Source implementation and exact-head regression verification complete  
 **Related work:** WP-CR02, WP-CR07, WP-CR08
 
@@ -13,7 +13,7 @@ Provide a deterministic, fail-closed planner for the 14 specifically approved sc
 ## 2. Scope
 
 **Included**
-- Pure, deterministic comparison against \`getPMSDatabaseSchema_()\`.
+- Pure, deterministic comparison against `getPMSDatabaseSchema_()`.
 - Exact target tabs: Projects, Activity, Task, Progress_Updates and Weekly_Reports.
 - Exact approved missing-field allowlist: the 14 fields in WP-CR08.
 - Duplicate, blank, unexpected, out-of-order and unapproved-missing-header detection.
@@ -29,7 +29,7 @@ Provide a deterministic, fail-closed planner for the 14 specifically approved sc
 
 ## 3. Implementation
 
-Added \`buildPMSDatabaseSchemaMigrationPreflight_(actualHeadersByTab)\` to \`SOURCE_CODE/DatabaseSchema.gs\`.
+Added `buildPMSDatabaseSchemaMigrationPreflight_(actualHeadersByTab)` to `SOURCE_CODE/DatabaseSchema.gs`.
 
 The helper:
 - Reads only the code-defined schema manifest and caller-supplied in-memory header arrays.
@@ -37,8 +37,8 @@ The helper:
 - Detects duplicate, blank, unexpected and out-of-order existing headers.
 - Blocks any missing field outside the exact WP-CR08 allowlist.
 - Produces canonical 1-based insertion positions for only the missing approved headers.
-- Returns \`READY_FOR_STAGING_ONLY\` only when all five target arrays satisfy the contract.
-- Always returns \`liveMutationAuthorized: false\`; it has no write-capable code path.
+- Returns `READY_FOR_STAGING_ONLY` only when all five target arrays satisfy the contract.
+- Always returns `liveMutationAuthorized: false`; it has no write-capable code path.
 - Returns no operations when any blocker exists.
 
 The helper is a planning primitive, not a migration executor. A ready result is not approval to modify any Google Sheet.
@@ -58,13 +58,13 @@ This is a deterministic in-memory rehearsal only. It is not a rehearsal on a Goo
 
 ## 5. Regression
 
-New test file: \`tests/schema_migration_preflight.test.js\`.
+New test file: `tests/schema_migration_preflight.test.js`.
 
 The test file is included in:
-- \`.github/workflows/database-schema-regression.yml\`
-- \`.github/workflows/wp-si01-consolidated-regression.yml\`
+- `.github/workflows/database-schema-regression.yml`
+- `.github/workflows/wp-si01-consolidated-regression.yml`
 
-Exact-head GitHub Actions results must be recorded after completion; no pass is claimed solely from workflow dispatch or queue status.
+Exact tested source/test head `e7df56aadbc8474a2d0f8d187aa90386e2f6b5d0`: Database Schema Regression **67/67** (run `51228008690`), WP-SI01 Consolidated **350/350** (run `51228008743`), and associated Progress Log Lifecycle Governance **22/22** (run `51228008666`); all zero failures/skips. The first two suites include this package's six tests; counts overlap and are not additive.
 
 ## 6. Exit criteria
 
@@ -80,4 +80,4 @@ Exact-head GitHub Actions results must be recorded after completion; no pass is 
 
 ## 7. Current disposition
 
-**SOURCE PLANNER VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `e7df56aadbc8474a2d0f8d187aa90386e2f6b5d0`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad \`runPMSecurityMigration_()\` remains excluded from the targeted repair.
+**SOURCE PLANNER VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `e7df56aadbc8474a2d0f8d187aa90386e2f6b5d0`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded from the targeted repair.
