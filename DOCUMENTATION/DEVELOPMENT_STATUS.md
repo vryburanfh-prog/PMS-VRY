@@ -1,6 +1,6 @@
 # WP-CR05 — Consolidated Cutover Readiness Evaluation (2026-12-23)
 
-**Status:** Consolidated evaluation implemented; exact-head regression verification pending.  
+**Status:** Consolidated evaluation implemented; exact-head regression verification passed.  
 **Work package:** WP-CR05 — Consolidated Cutover Readiness Evaluation  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Scope:** Evidence aggregation only. No automated production approval, live operation or deployment.
@@ -10,7 +10,7 @@
 - Manual acceptance remains PENDING and cutoverAuthorized remains false. Runtime, deployment, browser/mobile, RBAC, backup/recovery, scheduled-job execution and production-owner acceptance are not inferred.
 - The UI displays the consolidated evaluation and the copied checklist includes the same status while leaving final acceptance items unchecked.
 - Full scope and invariants: DOCUMENTATION/WP-CR05_CONSOLIDATED_CUTOVER_READINESS_EVALUATION.md.
-- Exact-head Database Schema Regression is pending; do not close WP-CR05 until it passes.
+- Exact-head Database Schema Regression passed **61/61** (run 51220384754); Progress Log Lifecycle Governance Regression passed **22/22** (run 51220212383). WP-CR05 is closed at source/evaluation and regression level only. Live runtime/browser/Sheets/production acceptance remains deferred.
 
 ---
 
