@@ -8360,7 +8360,7 @@ function resetProcurementForm() {
   </div>
   <div class="border rounded-lg p-4 mt-3">
     <h4 class="font-bold">6. Database Integrity Verification &amp; Operation History</h4>
-    <p class="text-xs text-slate-500 my-2">Lifecycle history now records backup, restore and Start Fresh outcomes. Post-operation verification remains operation-specific: Cutover verifies schema structure, Start Fresh performs its own read-back checks, and Restore now performs independent destination read-back verification of headers, row counts and cell values; failed verification is an uncertain restore requiring reconciliation.</p>
+    <p class="text-xs text-slate-500 my-2">Lifecycle history records Cutover audit, schema repair, backup, restore and Start Fresh outcomes. Post-operation verification remains operation-specific: Cutover verifies schema structure, Start Fresh performs its own read-back checks, and Restore now performs independent destination read-back verification of headers, row counts and cell values; failed verification is an uncertain restore requiring reconciliation.</p>
     <div class="flex flex-wrap gap-2"><button type="button" onclick="loadDatabaseLifecycleHistory_()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">View Lifecycle History</button><button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-600 hover:bg-slate-700 text-white rounded px-3 py-2">Review Cutover Evidence</button></div>
   </div>
   <div class="border border-slate-200 bg-slate-50 rounded-lg p-4 mt-3">
@@ -8409,12 +8409,18 @@ function resetProcurementForm() {
         const lines=r.entries.map(entry=>{
           const parts=[entry.completedAt||'time unavailable',entry.operation||'operation',entry.outcome||'outcome'];
           if(entry.backupId)parts.push('backup '+entry.backupId);
-          if(Number.isFinite(Number(entry.restoredTabCount)))parts.push('tabs '+entry.restoredTabCount);
+          if(Number.isFinite(Number(entry.tabCount)))parts.push('tabs '+entry.tabCount);
+          if(Number.isFinite(Number(entry.headerCount)))parts.push('header issues/changes '+entry.headerCount);
+          if(Number.isFinite(Number(entry.dataRowCount)))parts.push('data rows '+entry.dataRowCount);
+          if(Number.isFinite(Number(entry.restoredTabCount)))parts.push('restored tabs '+entry.restoredTabCount);
+          if(Number.isFinite(Number(entry.readBackVerifiedTabCount)))parts.push('read-back tabs '+entry.readBackVerifiedTabCount);
+          if(Number.isFinite(Number(entry.readBackVerifiedRowCount)))parts.push('read-back rows '+entry.readBackVerifiedRowCount);
           if(Number.isFinite(Number(entry.rowsCleared)))parts.push('rows cleared '+entry.rowsCleared);
           if(Number.isFinite(Number(entry.rolePermissionRows)))parts.push('role rows '+entry.rolePermissionRows);
           if(Number.isFinite(Number(entry.revokedSessions)))parts.push('sessions revoked '+entry.revokedSessions);
           if(Number.isFinite(Number(entry.retainedLoginAuditRows)))parts.push('login audit rows '+entry.retainedLoginAuditRows);
           if(entry.persistenceStage)parts.push('stage '+entry.persistenceStage);
+          if(entry.error)parts.push('note '+entry.error);
           return parts.join(' | ');
         });
         databaseTransferStatus_('Recent lifecycle history (newest first): '+lines.join(' || '));
