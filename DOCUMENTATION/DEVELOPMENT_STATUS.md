@@ -5717,3 +5717,16 @@ Source correction on this branch:
 **Verification:** API Dispatcher Contract Regression run `51225495430` passed **215/215** (zero failures, zero skipped). WP-SI02 Source Integrity Regression run `51225495402` passed **203/203** (zero failures, zero skipped). Test head: `7eefdf807aad43c9d566af25aa4cb35060501332`.
 
 **Still pending:** The exact live schedule defect is not yet identified; the improved diagnostic will identify it when the user next opens the schedule panel on a version containing this source correction. No Script Properties, triggers, recipients, emails, spreadsheet tabs, headers, rows, or live application deployment were changed. The source correction is not deployed and does not clear the live cutover block. Continue to defer live acceptance until explicitly authorized.
+
+
+# WP-CR10 — Automated Schema Migration Executor Design (2026-12-23)
+
+**Status:** Adapter-only source implementation added; exact-head CI and source review pending. Live migration remains unauthorized.
+
+- Added `SOURCE_CODE/DatabaseSchemaMigration.gs` with dependency-injected `executePMSDatabaseSchemaMigrationWithAdapter_()`. It requires explicit lock, read, insert and journal adapter methods; no production adapter or API endpoint is provided.
+- Reuses the WP-CR09 preflight and exact WP-CR08 five-tab / 14-header allowlist. Revalidates each target tab before each individual header insertion and verifies the complete ordered header array after each write.
+- Journals start, insertion intent, verified insertion and completion. Stops on drift or first error. A thrown write or post-write mismatch is `UNCERTAIN`; no blind retry or automatic rollback is attempted.
+- Always reports `liveMutationAuthorized: false`. No Apps Script/Sheets/Drive service calls are present in the new runner; all I/O is injected for in-memory adapter tests only.
+- Added `tests/schema_migration_executor.test.js` and wired it into Database Schema Regression. CI exact-head result is pending.
+- Scope and limitations: `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION_EXECUTOR_DESIGN.md`.
+- No live Google Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge operation was performed. WP-CR11 staging and backup integrity, explicit approval and live migration remain separate gates.
