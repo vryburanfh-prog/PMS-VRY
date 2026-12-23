@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Live read-only audit and compact mismatch/preflight evidence reviewed; Gate 1 passed  
+**Status:** Latest live read-only audit confirms all 30 application tabs and canonical schema; Gate 1 passed  
 **Related work:** WP-CR02, WP-CR08, WP-CR09, WP-CR11, WP-CR12
 
 ## 1. Purpose and boundary
@@ -96,3 +96,22 @@ Only if the actual target state remains eligible will a separate backup/staging 
 - [ ] Production adapter review and explicit migration approval.
 
 **Disposition: WP-CR13 GATE 1 PASSED — EXACT 14-FIELD SCOPE CONFIRMED FOR STAGING PLANNING; LIVE MUTATION REMAINS NOT AUTHORIZED.**
+
+
+## 8. Latest owner-run audit confirmation — 2026-12-23 11:33 AM local
+
+A further owner-run read-only audit was supplied after the 14 headers were repositioned and the optional digest-dispatch tab became present.
+
+- Audit timestamp: `2026-12-23T03:33:58.731Z`.
+- Target workbook identity remains `CENTRAL PROJECT REPORTING DATABASE`, ID `1pjhm_CfPMlFgXdiV79gCCBVL8uBalOE1F1IbJu78SVo`.
+- Execution mode: `READ_ONLY`; `mutationPerformed: false`; `liveMutationAuthorized: false`.
+- All 30 of 30 schema-owned application tabs are present.
+- No missing required or optional tabs; `PMO_Digest_Dispatches` is now present.
+- Workbook-only `Roles` and `Import_Export_History` remain present and outside application schema scope.
+- No schema header mismatches; all 469 schema-v8 headers are represented by the 30-tab schema inventory.
+- All five previously affected tabs report exact expected/actual header counts and `existingHeadersOrdered: true`; no missing, duplicate, blank, unexpected or out-of-order headers.
+- Migration preflight: `READY_FOR_STAGING_ONLY`, `readyForStagingOnly: true`, `blockers: []`, `operations: []`.
+
+This 11:33 AM audit supersedes the earlier 29/30 inventory and missing-optional-tab observation. It confirms schema Gate 1 is complete. It does not verify business-row values, workbook metadata, backup integrity, staging, digest schedule configuration, trigger visibility beyond the current user, or production readiness.
+
+**Updated disposition: WP-CR13 GATE 1 PASSED — ALL 30 APPLICATION TABS AND CANONICAL SCHEMA CONFIRMED; LIVE MUTATION REMAINS NOT AUTHORIZED.**
