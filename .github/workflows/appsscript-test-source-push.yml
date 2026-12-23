@@ -93,21 +93,40 @@ jobs:
           sha256sum appsscript.json | awk '{print $1}' > "$RUNNER_TEMP/manifest.sha256"
           echo "Existing Apps Script manifest retrieved and retained."
 
-      - name: Overlay complete repository application source
+      - name: Replace pulled source with repository source
         shell: bash
         run: |
           set -euo pipefail
           DEPLOY_DIR="$RUNNER_TEMP/pms-vry-gas-test"
-          cp "$GITHUB_WORKSPACE"/SOURCE_CODE/*.gs "$DEPLOY_DIR"/
+
+          # clasp represents Apps Script server-side files locally as .js.
+          # Remove pulled source first to prevent duplicate/conflicting files
+          # and ensure stale application files are not included in the push.
+          find "$DEPLOY_DIR" -maxdepth 1 -type f \( -name '*.js' -o -name '*.gs' -o -name '*.html' \) -delete
+
+          # Convert repository .gs files to clasp's local .js representation.
+          for source in "$GITHUB_WORKSPACE"/SOURCE_CODE/*.gs; do
+            base="$(basename "$source" .gs)"
+            cp "$source" "$DEPLOY_DIR/$base.js"
+          done
           cp "$GITHUB_WORKSPACE"/SOURCE_CODE/*.html "$DEPLOY_DIR"/
-          for file in Code.gs Database.gs Security.gs index.html Presentation.html; do
+
+          for file in Code.js Database.js Security.js index.html Presentation.html; do
             test -s "$DEPLOY_DIR/$file" || {
               echo "::error::Staged source file $file is missing or empty."
               exit 1
             }
           done
-          echo "Staged application files:"
-          find "$DEPLOY_DIR" -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) -printf '%f\n' | sort
+
+          source_count=$(find "$GITHUB_WORKSPACE/SOURCE_CODE" -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) | wc -l)
+          staged_count=$(find "$DEPLOY_DIR" -maxdepth 1 -type f \( -name '*.js' -o -name '*.html' \) | wc -l)
+          test "$source_count" -eq "$staged_count" || {
+            echo "::error::Source/staging file-count mismatch ($source_count source, $staged_count staged)."
+            exit 1
+          }
+
+          echo "Staged complete repository application source ($staged_count files):"
+          find "$DEPLOY_DIR" -maxdepth 1 -type f \( -name '*.js' -o -name '*.html' \) -printf '%f\\n' | sort
 
       - name: Push source to isolated TEST Apps Script project
         shell: bash
