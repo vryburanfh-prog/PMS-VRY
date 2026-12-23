@@ -165,7 +165,7 @@ test('Progress Log Delete action is exposed only to delete-authorized users for 
   assert.match(render, /st\.permissions\.progressDelete && status === 'Submitted'/);
   assert.match(render, /deleteDailyLog\(/);
   assert.match(security, /"apiDeleteProgressLog"/);
-  assert.match(code, /progressDelete: Boolean\(progPerms\.delete\)/);
+  assert.match(code, /progressDelete: Boolean\(progPerms\.delete \|\| \(isTeamMember && progPerms\.edit\)\)/);
 });
 
 
