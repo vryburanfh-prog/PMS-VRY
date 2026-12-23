@@ -1,3 +1,9 @@
+## Live-test handoff — LIVE-F114 Progress Log Delete (2026-12-23)
+
+Source/test work is complete on `pms-modernization/workspace-actions-and-compact-forms`. `Project Progress` now offers Delete for Submitted logs to authorized users. Server allows privileged roles with Progress delete permission and Project Team Members to delete only their own Submitted logs under Progress edit permission. Approved/Rejected logs and logs with an `APPLY_PROGRESS_LOG` audit event remain undeletable. Every deletion is audited with the prior record; partial failures trigger reconciliation guidance. WBS hard-delete guards were deliberately preserved; use Archive when reviewed progress history remains. Final tested head `4cbbd125c3c8bd63cb18be7bdc15f684f3559c09`: Progress Log Lifecycle 28/28 passed (push `51268526796`, PR `51268536582`); Weekly Report Contract `51268536685`, Weekly Report Mutation Recovery `51268536467`, Project Controls Registry Mutation Recovery `51268536491` passed. Initial failure was a test-only stale permission-expression assertion, corrected before final green runs. Live test only after syncing exact source to isolated Apps Script test project: delete disposable Submitted log, verify row removed and prior values retained in Audit_Logs; then verify WBS deletion is available only if no other references remain. Verify own-log restriction for Team Members and no Delete for Approved/Rejected. No deployment or live data operation. Full record: `LIVE_TEST_DEFECT_REGISTER.md` → LIVE-F114.
+
+---
+
 
 
 ## UI handoff — SYSTEM NOTIFICATION dialog verified (2026-12-23)
