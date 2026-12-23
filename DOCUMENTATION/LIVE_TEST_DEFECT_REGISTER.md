@@ -337,3 +337,18 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 
 
 **CI verification update:** The first API Dispatcher run exposed two test-fixture/assertion issues (the existing Project Overview response fixture lacked the newly required milestone/nullable-approval fields, and the approval button is rendered conditionally in the template). Both test-only issues were corrected; no runtime source rollback was required. The exact source/test head `39ec546674439206ec60a7ce4a830a52f4b2539c` then passed API Dispatcher Contract Regression and Progress Log Lifecycle Governance Regression. The API Dispatcher log confirms **248 tests passed, 0 failed**, including all three new KPI drill-down tests. TEST Apps Script/browser verification remains pending; no TEST push or deployment was performed.
+
+
+### LIVE-F124 — Exception & Escalation Workflow response rejected
+
+**User symptom:** “Escalation response is incomplete or malformed. Refresh the Escalations view before relying on these records.”
+
+**Diagnosis:** Confirmed frontend/backend response-contract mismatch. The backend's schedule-overdue candidate object omitted required scopeType, causing isConfirmedEscalationsResponse_() to reject the whole response whenever at least one overdue schedule item was suggested. The warning alone did not prove stored escalation rows were corrupt.
+
+**Fix:** Added explicit scopeType: 'PROJECT', normalized projectId and projectIds, and string-safe title/notes to the schedule candidate projection in SOURCE_CODE/Code.gs.
+
+**Regression test:** F89 added in tests/wp_si07_frontend_api_alignment.test.js; validates acceptance of a complete schedule candidate and rejection when required scope is omitted.
+
+**Commits:** 97436f04e104e9c4d74306df0b02fff67ccfd681 (source); 6c2505737a415184c4545fface74ac659a3add25 (test).
+
+**Status:** Source correction committed; exact-head CI and live TEST/browser retest pending. No live spreadsheet records or schema changed; no TEST push or production deployment performed.
