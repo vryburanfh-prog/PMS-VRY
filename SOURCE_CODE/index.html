@@ -5284,9 +5284,14 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
         return;
       }
       const schema = REGISTRY_SCHEMAS[requestedRegistryKey];
+      const recordIdField = String(APP_STATE.registryState && APP_STATE.registryState.idCol || '').trim();
+      if (!recordIdField) {
+        alert('The server-provided record identity field is unavailable for ' + requestedRegistryKey + '. No save request was sent. Reopen the registry and try again.');
+        return;
+      }
       const editingId = document.getElementById('reg-editing-id').value;
       const payload = {};
-      if (editingId) payload[schema.idCol] = editingId;
+      if (editingId) payload[recordIdField] = editingId;
       schema.fields.forEach(f => {
         const el = document.getElementById('reg-f-' + f.name);
         if (el) payload[f.name] = el.value;
@@ -5299,7 +5304,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
         String(APP_STATE.registryState && APP_STATE.registryState.key || '').trim() === requestedRegistryKey;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = 'Save ' + schema.singular;
-        const confirmed = isConfirmedMutationResponse_(res, 'record', schema.idCol, editingId, requestedProjectId);
+        const confirmed = isConfirmedMutationResponse_(res, 'record', recordIdField, editingId, requestedProjectId);
         if (!isCurrentContext()) {
           alert(confirmed
             ? 'The ' + schema.singular + ' was saved in ' + requestedRegistryKey + ' for Project ' + requestedProjectId + ', but the workspace changed before confirmation returned. The current view was not refreshed. Reopen the original registry and Project to verify.'
@@ -5307,12 +5312,12 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
           return;
         }
         if (res && res.partialFailure === true && res.outcome === 'uncertain') {
-          alert(mutationConfirmationFailureMessage_(res, 'record', schema.idCol, editingId, requestedProjectId, schema.singular) +
+          alert(mutationConfirmationFailureMessage_(res, 'record', recordIdField, editingId, requestedProjectId, schema.singular) +
             ' Registry: ' + requestedRegistryKey + '.');
           openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
         }
         if (!confirmed) {
-          alert(mutationConfirmationFailureMessage_(res, 'record', schema.idCol, editingId, requestedProjectId, schema.singular));
+          alert(mutationConfirmationFailureMessage_(res, 'record', recordIdField, editingId, requestedProjectId, schema.singular));
           openControlsRegistryModule(requestedRegistryKey); refreshAll(); return;
         }
         openControlsRegistryModule(requestedRegistryKey); refreshAll();
