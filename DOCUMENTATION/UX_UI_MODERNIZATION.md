@@ -1,6 +1,6 @@
 # Digest Schedule — operational diagnostic hardening (2026-12-23)
 
-**Status:** Source implementation complete; regression verification pending.
+**Status:** Source implementation and regression verification completed (API Dispatcher 213/213; run 51219611447).
 
 - Digest configuration now reports NOT_CONFIGURED, VALID, INVALID or UNAVAILABLE rather than silently converting read/parse failures to disabled.
 - Trigger inventory failures and unclassifiable configuration states are shown as unavailable/unverified, not as zero. The count is explicitly scoped to triggers visible to the current user.
