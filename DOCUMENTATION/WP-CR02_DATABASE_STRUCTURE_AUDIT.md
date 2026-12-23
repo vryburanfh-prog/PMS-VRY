@@ -1,7 +1,7 @@
 # WP-CR02 — Database Structure Audit
 
 **Programme:** Production Cutover & Readiness Diagnostics  
-**Status:** Source/reference audit complete; exact-head regression verification pending  
+**Status:** Source/reference audit and exact-head regression verification completed  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Scope classification:** Read-only schema and reference-workbook audit; diagnostic detail improvement only. No physical schema/data mutation.
@@ -85,6 +85,12 @@ The readiness panel displays a dedicated **Header Contract Exceptions** section.
 
 No schema manifest, database record, live workbook or data value was changed.
 
+Source/test checkpoints:
+- Backend: `2e6c734b0a941fa0b33a13efd9d62884bbcc9aed`
+- Frontend: `99b110ecd0b113c8d439c1a09a5dc3e2eda8fbb5`
+- Regression tests: `efb44837b6c285da44a33c773ac9a7eff281fa33`
+- CI: Database Schema Regression run `51217828962` (59/59); associated Progress Log Lifecycle Governance Regression run `51217828935` (success).
+
 ## 6. Known diagnostic limitations
 
 The source schema is an ordered-header contract, not a complete row-level data-quality contract. This work package does not validate:
@@ -105,11 +111,11 @@ These limits are carried forward to WP-CR03/WP-CR04 and the user's final operati
 - [x] No physical schema or data mutation performed.
 - [x] Readiness API exposes actionable header mismatch detail.
 - [x] Frontend displays escaped, tab-specific header exceptions.
-- [ ] Exact-head Database Schema Regression passes.
-- [ ] Tracking records updated with final CI evidence.
+- [x] Exact-head Database Schema Regression passes (run 51217828962; 59/59 passed, 0 failed, 0 skipped).
+- [x] Tracking records updated with final CI evidence.
 
 ## 8. Provisional conclusion
 
 The reference workbook is not schema-v8-conformant: eight shared tabs differ, three optional application tabs are absent, and two workbook-only tabs remain. This is not a finding that the live database is non-conformant. The diagnostic now has the capability to report actual live header differences when the user runs it in the final operational acceptance stage.
 
-WP-CR02 remains open until exact-head CI passes and its evidence is recorded. No schema change, live repair or migration is authorized.
+WP-CR02 is closed at source/reference-audit and regression level. Database Schema Regression passed 59/59 (run 51217828962); the associated Progress Log Lifecycle Governance Regression also passed (run 51217828935). No schema change, live repair or migration is authorized.
