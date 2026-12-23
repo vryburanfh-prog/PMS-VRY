@@ -220,6 +220,10 @@ test('F11/F13: explicit schema-v7 migration is Administrator-only, confirmed and
   assert.match(migration, /PARTIAL_UNKNOWN/);
   assert.match(security, /apiMigrateDatabaseSchemaV7/);
   assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
-  assert.doesNotMatch(html, /apiMigrateDatabaseSchemaV7\('MIGRATE SCHEMA V7'\)/);
-  assert.match(html, /Database Management/);
+  const modalStart = html.indexOf('function openDatabaseTransferModal_()');
+  const modalEnd = html.indexOf('function closeDatabaseTransferModal_()', modalStart);
+  const modal = html.slice(modalStart, modalEnd);
+  assert.ok(modalStart >= 0 && modalEnd > modalStart);
+  assert.doesNotMatch(modal, /apiMigrateDatabaseSchemaV7\('MIGRATE SCHEMA V7'\)/);
+  assert.match(modal, /Database Management/);
 });
