@@ -1,3 +1,20 @@
+# WP-CR12 — Migration Approval & Go/No-Go Control Package (2026-12-23)
+
+**Status:** Approval package prepared; live execution not authorized.  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`
+
+- Added `DOCUMENTATION/WP-CR12_MIGRATION_APPROVAL_AND_GO_NO_GO_CONTROL.md`.
+- Consolidates the exact 14-header allowlist across Projects, Activity, Task, Progress_Updates and Weekly_Reports.
+- Defines evidence gates for a fresh read-only live audit, full backup integrity, disposable staging rehearsal, production-adapter review and explicit target-specific user authorization.
+- Distinguishes the historical 2026-12-22 user-reported baseline from evidence that must be freshly collected. The historical counts are not treated as current.
+- Establishes NO-GO by default, explicit stop conditions, no-backfill/no-broad-migration rules, and no blind retry or automatic column deletion.
+- Blank decision record; approval of this document or a general “continue” does not authorize a live write.
+- **No live Google Sheets/Drive/Apps Script operation, backup, staging copy, migration, trigger, email, deployment or merge was performed.**
+
+**Disposition: APPROVAL PACKAGE READY — LIVE EXECUTION NOT AUTHORIZED.**
+
+---
+
 ## WP-CR09 — Read-only schema migration preflight
 
 A pure planner was added to `SOURCE_CODE/DatabaseSchema.gs` for the exact 14 approved fields across Projects, Activity, Task, Progress_Updates and Weekly_Reports. It validates supplied header arrays against the canonical schema-v8 manifest, rejects duplicates/blanks/unexpected/out-of-order/out-of-scope missing fields, and emits canonical insertion positions only for an eligible in-memory plan. It always returns `liveMutationAuthorized: false` and performs no spreadsheet, Drive or Apps Script operations.
@@ -120,7 +137,7 @@ WP-CR10 adds a dependency-injected executor contract for the exact WP-CR08 heade
 
 New files: `SOURCE_CODE/DatabaseSchemaMigration.gs`, `tests/schema_migration_executor.test.js`, and `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION_EXECUTOR_DESIGN.md`. The Database Schema Regression workflow includes the new test. Exact-head Database Schema Regression passed **76/76** (run `51229358443`) and Progress Log Lifecycle Governance Regression passed **22/22** (run `51229358426`), with zero failures/skips. Source review confirms no production adapter/API call path and no direct Apps Script service dependency. Exact tested source/test head: `681732a779d5bfb4d16229c33d3a63b3a635ebb3`. Additional source-isolation and lock-release-failure assertions are included.
 
-**Disposition:** ADAPTER EXECUTOR IMPLEMENTED — CI AND SOURCE REVIEW PENDING; LIVE MIGRATION NOT AUTHORIZED. No live Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge was performed. WP-CR11 must separately address backup integrity and actual disposable-copy staging; final live acceptance remains reserved.
+**Disposition:** ADAPTER-ONLY EXECUTOR IMPLEMENTED AND CI-VERIFIED — NO PRODUCTION ADAPTER; LIVE MIGRATION NOT AUTHORIZED. No live Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge was performed. WP-CR11 must separately address backup integrity and actual disposable-copy staging; final live acceptance remains reserved.
 
 
 
@@ -130,4 +147,4 @@ WP-CR11 source review confirms `verifyDatabaseBackupCopy_()` proves only tab cou
 
 Added `SOURCE_CODE/DatabaseBackupIntegrity.gs` and `tests/database_backup_integrity.test.js`, a pure fixture-based comparator for typed static cell values, formula text, dimensions/tab order and optional supplied metadata. It does not capture real workbook snapshots or use Apps Script/Drive services. Exact-head Database Schema Regression passed **86/86** (run `51230738796`) and Progress Log Lifecycle Governance Regression passed **22/22** (run `51230738798`), with zero failures/skips. Exact tested source/test head: `802d1e4170a8529fd3bbf711e6ac59df4668b14b`. The detailed future evidence protocol is in `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`.
 
-**Disposition:** SOURCE-ONLY DESIGN AND COMPARATOR IMPLEMENTED — CI PENDING; NO LIVE BACKUP, RESTORE OR STAGING. Real backup and disposable-copy rehearsal remain separately authorized gates.
+**Disposition:** SOURCE-ONLY BACKUP INTEGRITY DESIGN AND COMPARATOR IMPLEMENTED AND CI-VERIFIED — NO LIVE BACKUP, RESTORE OR STAGING. Real backup and disposable-copy rehearsal remain separately authorized gates.
