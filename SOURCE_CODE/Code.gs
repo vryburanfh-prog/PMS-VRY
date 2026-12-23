@@ -3541,11 +3541,26 @@ function captureWeightedRecalculationBaselineIfChanged_(approvalCtx, projectId, 
   let latestSnapshot;
   try {
     latestSnapshot = JSON.parse(String(baselines[0].Snapshot_JSON || ''));
-    if (!latestSnapshot || typeof latestSnapshot !== 'object') throw new Error('Snapshot is not an object.');
+    if (!latestSnapshot || typeof latestSnapshot !== 'object' || Array.isArray(latestSnapshot)) {
+      throw new Error('Snapshot is not a JSON object.');
+    }
   } catch (error) {
+    const baselineId = String(baselines[0].Baseline_ID || '');
+    const revision = Number(baselines[0].Revision_Number) || null;
+    let auditUncertain = false;
+    try {
+      writeAuditLog_(approvalCtx, 'BASELINE_SNAPSHOT_UNREADABLE', 'WBS_Schedule', baselineId || pid,
+        null, {
+          Project_ID: pid, Baseline_ID: baselineId || null, Revision_Number: revision,
+          Persistence_Stage: 'LATEST_BASELINE_SNAPSHOT_READ',
+          Error: String(error && error.message || error || 'Unknown error')
+        },
+        'Latest baseline snapshot is unreadable. No fallback or replacement revision was created; inspect Project_Baselines and Audit_Logs.');
+    } catch (auditError) { auditUncertain = true; }
     return {
-      required: true, success: false, uncertain: true, baseline: null,
-      error: 'Latest approved baseline snapshot is unreadable; no automatic revision was created. Inspect Project_Baselines before retrying. ' + String(error && error.message || error)
+      required: true, success: false, uncertain: true, auditUncertain: auditUncertain,
+      baseline: baselines[0],
+      error: 'Latest approved baseline snapshot is unreadable; no automatic revision was created and no older revision was substituted. Inspect Project_Baselines and Audit_Logs before retrying. ' + String(error && error.message || error)
     };
   }
 
@@ -3660,6 +3675,9 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
     Snapshot_JSON: JSON.stringify(snapshot),
     Remarks: String(remarks || '').trim()
   };
+  if (!record.Snapshot_JSON || record.Snapshot_JSON.length > 50000) {
+    throw new Error('Baseline snapshot exceeds the Google Sheets 50,000-character cell limit. No baseline row was written; reduce the snapshot only through an approved data-retention or schema decision.');
+  }
 
   let baselineInsertCompleted = false;
   let baselineAuditCompleted = false;
@@ -3667,6 +3685,20 @@ function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
   try {
     insertRecord_(DB_CONFIG.TABS.BASELINES, record);
     baselineInsertCompleted = true;
+    persistenceStage = 'BASELINE_READ_BACK';
+    const persistedBaseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId);
+    if (!persistedBaseline || String(persistedBaseline.Snapshot_JSON || '') !== record.Snapshot_JSON) {
+      throw new Error('Baseline row was inserted but its Snapshot_JSON read-back did not match the submitted snapshot. The write outcome is uncertain; inspect Project_Baselines before retrying.');
+    }
+    let verifiedSnapshot;
+    try {
+      verifiedSnapshot = JSON.parse(String(persistedBaseline.Snapshot_JSON || ''));
+    } catch (readBackError) {
+      throw new Error('Baseline row was inserted but its Snapshot_JSON read-back is not valid JSON. The write outcome is uncertain; inspect Project_Baselines before retrying. ' + String(readBackError && readBackError.message || readBackError));
+    }
+    if (!verifiedSnapshot || typeof verifiedSnapshot !== 'object' || Array.isArray(verifiedSnapshot)) {
+      throw new Error('Baseline row was inserted but its Snapshot_JSON read-back is not a JSON object. The write outcome is uncertain; inspect Project_Baselines before retrying.');
+    }
     persistenceStage = 'BASELINE_AUDIT';
     writeAuditLog_(ctx, 'CREATE_BASELINE', 'WBS_Schedule', baselineId, null,
       { Baseline_ID: baselineId, Project_ID: pid, Revision_Number: nextRev }, record.Baseline_Name);
