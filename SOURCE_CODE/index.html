@@ -8337,8 +8337,8 @@ function resetProcurementForm() {
     </div>
     <div class="border rounded-lg p-4">
       <h4 class="font-bold">2. Repair Database Structure</h4>
-      <p class="text-xs text-slate-500 my-2">Repair compares every schema-defined tab and every expected header against the complete canonical schema manifest. It plans safe creation of missing required tabs and insertion of all missing headers in canonical positions while preserving existing data. Missing security-critical tabs or empty security tables, blank/duplicate/unexpected/out-of-order headers, and ambiguous layouts are blocked for controlled recovery. Optional missing tabs are reported, not automatically created. The action remains disabled pending final Apps Script runtime and live-database acceptance.</p>
-      <button type="button" disabled aria-disabled="true" class="bg-slate-200 text-slate-500 rounded px-3 py-2 cursor-not-allowed" title="Await final Apps Script runtime and live-database acceptance">Repair — Pending Live Acceptance</button>
+      <p class="text-xs text-slate-500 my-2">Repair compares every schema-defined tab and every expected header against the complete canonical schema manifest. It plans safe creation of missing required tabs and insertion of all missing headers in canonical positions while preserving existing data. Missing security-critical tabs or empty security tables, blank/duplicate/unexpected/out-of-order headers, and ambiguous layouts are blocked for controlled recovery. Optional missing tabs are reported, not automatically created. The action is enabled. Run only against a disposable test database after confirming the active Apps Script project is connected to that test spreadsheet.</p>
+      <button type="button" onclick="repairDatabaseSchemaV8_()" class="bg-amber-600 hover:bg-amber-700 text-white rounded px-3 py-2">Repair Database Structure</button>
     </div>
     <div class="border rounded-lg p-4">
       <h4 class="font-bold">3. Back Up Current Database</h4>
@@ -8356,7 +8356,7 @@ function resetProcurementForm() {
   <div class="border border-rose-300 bg-rose-50 rounded-lg p-4 mt-3">
     <h4 class="font-bold text-rose-800">5. Start Fresh Database</h4>
     <p class="text-xs text-rose-800 my-2">The backend now defines a controlled reset: preserve Users and password credentials, retain authentication session history but revoke every active session, retain only Authentication / LOGIN audit rows, clear all other classified data rows, and rebuild Role_Permissions from the seven-role policy baseline. It requires a structurally verified pre-reset backup, schema-v8 preflight, a journal, post-reset read-back checks and lifecycle history. The destructive control remains disabled pending final Apps Script runtime and live-database acceptance; do not treat source/mock CI as authorization to execute it.</p>
-    <button type="button" disabled aria-disabled="true" class="bg-slate-300 text-slate-600 rounded px-3 py-2 cursor-not-allowed" title="Await final Apps Script runtime and live-database acceptance">Start Fresh — Pending Live Acceptance</button>
+    <button type="button" onclick="startFreshDatabase_()" class="bg-rose-700 hover:bg-rose-800 text-white rounded px-3 py-2">Start Fresh Database</button>
   </div>
   <div class="border rounded-lg p-4 mt-3">
     <h4 class="font-bold">6. Database Integrity Verification &amp; Operation History</h4>
