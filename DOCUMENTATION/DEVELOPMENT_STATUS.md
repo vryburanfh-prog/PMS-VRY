@@ -5804,3 +5804,17 @@ Source correction on this branch:
 - Exact-head GitHub Actions: WP-SI02 Source Integrity Regression 203/203; API Dispatcher Contract Regression 215/215; Weekly Report Mutation Recovery 12/12; Project Controls Registry Mutation Recovery 11/11; Progress Log Lifecycle Governance 22/22; Weekly Report Contract 21/21. All six runs succeeded with zero failures. Suite counts are separate and may overlap; do not sum them as unique tests.
 - No live Script Properties were changed; no Apps Script trigger was created, deleted or modified; no digest email was sent; no spreadsheet/Drive mutation, deployment, merge or paid service occurred.
 - Next gate: after approved source release, an Administrator must inspect the preserved intended schedule settings and explicitly save a valid configuration through the existing trigger replacement flow. Confirm trigger inventory and saved UID before treating the schedule as operational. Live runtime/browser/trigger acceptance is still outstanding; do not manually invent or enter a trigger UID.
+
+ 
+## WP-CR11 — exact backup snapshot coverage hardening (2026-12-23)
+
+Follow-up review found that the pure backup comparator allowed snapshot matrices larger than the declared used dimensions. It now requires exact row and column counts for every values/formulas matrix and rejects non-integer or negative dimensions. Extra rows/columns and invalid dimensions fail as `SNAPSHOT_SHAPE`; they cannot be omitted from a successful comparison.
+
+- Source: `SOURCE_CODE/DatabaseBackupIntegrity.gs`
+- Tests: `tests/database_backup_integrity.test.js`
+- Exact tested source/test head: `88d7eaa917e9732207fac5b676708e5463f4c0bb`
+- Database Schema Regression: **93/93 passed** (run `51242268633`).
+- Progress Log Lifecycle Governance: **22/22 passed** (run `51242268641`).
+- All six exact-head push/PR checks succeeded, zero failures.
+
+This remains source-only. No real snapshot capture, Drive copy, live spreadsheet access, staging, restore, migration, deployment or merge occurred. Gate 2 backup integrity/recovery and Gate 3 staging rehearsal remain pending; live mutation remains not authorized.
