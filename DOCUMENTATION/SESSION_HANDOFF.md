@@ -1,3 +1,17 @@
+## WP-CR11 — Database lifecycle consolidation handoff (2026-12-23)
+
+**Current state:** User approved a six-function Database Management target. The branch is `pms-modernization/workspace-actions-and-compact-forms`; PR #109 remains Draft/open/unmerged. Current branch head at handoff preparation: `724e2c84ece008629993c344ab10049b7ae13b81`.
+
+**Six responsibilities:** (1) Audit Database Completeness through read-only Cutover; (2) Repair Database Structure from an approved schema-v8 plan; (3) Back Up Current Database; (4) Restore from Previous Database; (5) Start Fresh Database while preserving agreed security/login data and rebuilding Role_Permissions from the approved baseline; (6) Database Integrity Verification and Operation History.
+
+**Confirmed source gaps:** Start Fresh currently preserves existing Role_Permissions and does not call `seedDefaultPermissions_()`. It also preserves System_Settings, all Audit_Logs, PMO_Digest_Dispatches, Roles and Import_Export_History; it clears Project_Assignments and operational tabs. Exact preservation of Users, credentials, sessions, login audit events, settings and workbook-only rows must be resolved from dependencies before changing reset behavior. Existing `seedDefaultPermissions_()` is additive and preserves explicit permission values; if reset is intended to restore the full approved baseline, its invocation/preceding row handling must be designed and tested deliberately.
+
+**UI gaps:** database transfer modal exposes disabled blank-template creation and schema-v7 upgrade; neither belongs in the six-function target. Scoped CSV export remains in Governance / Data Exports and is not a full-workbook export. Backup is structural verification only. Restore is sequential and lacks full destination read-back verification.
+
+**Next actions:** inspect settings and authentication/audit consumers; define a precise preservation/clear/reseed manifest; implement the controlled repair and post-operation verification paths only where source contracts support them; simplify the modal and wire Cutover navigation; add tests; rerun exact-head CI; update all tracking docs. Do not run a live reset, restore, backup, migration, or staging copy. No deployment or merge.
+
+---
+
 # Broader API Dispatcher regression reconciliation — 2026-12-22
 
 **Status:** Completed at source/test level. The four failures from API Dispatcher run 51047774967 were traced and the regression assertions were aligned to the current implementation. No application source changes were required for this reconciliation.
