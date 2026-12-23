@@ -2169,7 +2169,40 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
     // Reusable modal behavior and page-level Add actions beside Export Report.
     const PROJECT_FORM_MODAL_MAP_ = {};
     const PROJECT_FORM_MODAL_STATE_ = {};
+    const PROJECT_FORM_TRIGGER_META_ = {};
     const AUXILIARY_MODAL_STATE_ = {};
+
+    function canShowProjectFormTrigger_(formId) {
+      if (formId === 'main-wbs-form' || formId === 'sub-wbs-form') {
+        return Boolean(APP_STATE.wbsData && APP_STATE.wbsData.canCreateWbsStructures);
+      }
+      if (formId === 'activity-form') {
+        return Boolean(APP_STATE.wbsData && APP_STATE.wbsData.canCreateActivities);
+      }
+      if (formId === 'controls-registry-form') {
+        return Boolean(APP_STATE.registryState && APP_STATE.registryState.permissions &&
+          APP_STATE.registryState.permissions.create);
+      }
+      return true;
+    }
+
+    function syncProjectFormTriggers_() {
+      const toolbar = document.getElementById('ws-tab-add-actions');
+      if (!toolbar) return;
+      toolbar.querySelectorAll('[data-project-form-trigger]').forEach(btn => btn.remove());
+      if (isClientWorkspaceRole_() || !PROJECT_ACTION_TABS_.has(APP_STATE.selectedProjectTab)) return;
+      Object.keys(PROJECT_FORM_TRIGGER_META_).forEach(formId => {
+        const meta = PROJECT_FORM_TRIGGER_META_[formId] || {};
+        if (!meta.showTrigger || !canShowProjectFormTrigger_(formId)) return;
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.dataset.projectFormTrigger = formId;
+        trigger.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm whitespace-nowrap';
+        trigger.textContent = meta.buttonLabel || '+ Add New';
+        trigger.setAttribute('onclick', `openProjectFormModal_('${formId}')`);
+        toolbar.appendChild(trigger);
+      });
+    }
     function openAuxiliaryModal_(modal) {
       if (!modal) return;
       const state = AUXILIARY_MODAL_STATE_[modal.id] || (AUXILIARY_MODAL_STATE_[modal.id] = {});
@@ -2306,21 +2339,11 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       if (oldModal) oldModal.remove();
       const panel = form.closest('.p-4');
       if (!panel || !panel.parentNode) return;
-      const toolbar = document.getElementById('ws-tab-add-actions');
-      if (toolbar) {
-        toolbar.querySelectorAll('[data-project-form-trigger]').forEach(btn => {
-          if (btn.dataset.projectFormTrigger === formId) btn.remove();
-        });
-      }
-      if (showTrigger && !isClientWorkspaceRole_() && toolbar && PROJECT_ACTION_TABS_.has(APP_STATE.selectedProjectTab)) {
-        const trigger = document.createElement('button');
-        trigger.type = 'button';
-        trigger.dataset.projectFormTrigger = formId;
-        trigger.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm whitespace-nowrap';
-        trigger.textContent = buttonLabel || '+ Add New';
-        trigger.setAttribute('onclick', `openProjectFormModal_('${formId}')`);
-        toolbar.appendChild(trigger);
-      }
+      PROJECT_FORM_TRIGGER_META_[formId] = {
+        buttonLabel: buttonLabel || '+ Add New',
+        showTrigger: showTrigger !== false
+      };
+      syncProjectFormTriggers_();
       const fieldCount = Array.from(form.querySelectorAll('input, select, textarea'))
         .filter(el => el.type !== 'hidden' && !el.disabled && el.offsetParent !== null).length;
       // Use intentional form variants rather than making width depend only on
@@ -2785,6 +2808,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             return;
           }
           APP_STATE.wbsData = res;
+          syncProjectFormTriggers_();
           const structurePanel = document.getElementById('wbs-structure-panels');
           const activityPanel = document.getElementById('schedule-activity-panel');
           const subPanel = document.getElementById('wbs-sub-panel');
