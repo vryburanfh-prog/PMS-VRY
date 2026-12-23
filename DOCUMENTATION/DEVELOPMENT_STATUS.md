@@ -1,5 +1,11 @@
 
 
+## UI refinement — SYSTEM NOTIFICATION automated verification (2026-12-23)
+
+The in-app **SYSTEM NOTIFICATION** dialog replaces native browser `window.alert()` prompts across the dashboard. Existing alert messages are retained and rendered safely with `textContent`; accessible alert-dialog semantics, focus on OK, responsive layout, and dark-theme support are included. Native `confirm()` and `prompt()` remain browser-native and are outside this change. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; final test commit `7b2e4b833509e8fab3e853187f7f459313743cc2`. Exact-head verification on `7b2e4b8`: API Dispatcher Contract Regression passed (run `51267148197`); Progress Log Lifecycle Governance Regression passed (run `51267148184`). The first attempt on test commit `186047f` exposed a malformed regular-expression assertion in the newly added test (72/73); this was corrected to literal source assertions and the exact-head rerun passed. The first run's failure was test syntax only, not application code. No deployment or live browser acceptance has occurred.
+
+
+
 ## UI refinement — in-app SYSTEM NOTIFICATION dialog (2026-12-23)
 
 Replaced the browser-native `window.alert()` presentation in `SOURCE_CODE/index.html` with a branded in-app dialog titled **SYSTEM NOTIFICATION**. Existing application `alert(message)` calls are routed centrally, so their messages and validation logic remain unchanged; they no longer display the Apps Script `script.googleusercontent.com` origin. The dialog uses text-only rendering (`textContent`), an accessible alert-dialog role/label/description, keyboard focus on its OK button, responsive sizing, and dark-theme styling. Native `confirm()` and `prompt()` remain unchanged because those flows require synchronous confirmation or typed input. Added frontend regression coverage for display, message rendering, focus, and dismissal. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; test commit `186047fcec040974d4ddf1074e4b7a282f06107d`. Exact-head API Dispatcher and Progress Log Lifecycle workflows are queued/in progress at time of this update; do not mark automated verification complete until results are checked. This is source-level only; no deployment or live browser change has occurred.
