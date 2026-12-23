@@ -1505,6 +1505,11 @@ function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskR
     }
     return '';
   };
+  const progressLogDescription = row => [
+    label(row, ['Log_Date', 'Date']),
+    label(row, ['Approval_Status', 'Status']),
+    label(row, ['Approved_By']) ? 'Reviewed by ' + label(row, ['Approved_By']) : ''
+  ].filter(Boolean).join(' · ');
 
   if (type === 'main') {
     modules.filter(row => same(row.Parent_Main_WBS_ID)).forEach(row => {
@@ -1520,8 +1525,7 @@ function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskR
       activityIds.has(key(row.Sub_WBS_ID)) ||
       taskIds.has(key(row.Activity_ID))).forEach(row => {
       add('Progress Log History', 'Progress Log', row.Log_ID, [
-        label(row, ['Log_Date', 'Date']),
-        label(row, ['Status']),
+        progressLogDescription(row),
         row.Activity_ID ? 'Task ' + row.Activity_ID : '',
         row.Sub_WBS_ID ? 'Activity ' + row.Sub_WBS_ID : ''
       ].filter(Boolean).join(' · '));
@@ -1534,15 +1538,13 @@ function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskR
     logs.filter(row => same(row.Sub_WBS_ID) || taskIds.has(key(row.Activity_ID)) ||
       same(row.Activity_ID)).forEach(row => {
       add('Progress Log History', 'Progress Log', row.Log_ID, [
-        label(row, ['Log_Date', 'Date']), label(row, ['Status']),
+        progressLogDescription(row),
         row.Activity_ID ? 'Task ' + row.Activity_ID : ''
       ].filter(Boolean).join(' · '));
     });
   } else if (type === 'activity') {
     logs.filter(row => same(row.Activity_ID)).forEach(row => {
-      add('Progress Log History', 'Progress Log', row.Log_ID, [
-        label(row, ['Log_Date', 'Date']), label(row, ['Status'])
-      ].filter(Boolean).join(' · '));
+      add('Progress Log History', 'Progress Log', row.Log_ID, progressLogDescription(row));
     });
     deps.filter(row => same(row.Predecessor_ID) || same(row.Successor_ID)).forEach(row => {
       const direction = same(row.Predecessor_ID) ? 'Predecessor' : 'Successor';
