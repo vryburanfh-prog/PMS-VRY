@@ -176,7 +176,7 @@ WP-PERF01 source-level baseline is established as an initial static baseline. Ru
 | WP | Status | Completion |
 |---|---|---|
 | WP-PERF01 | Source-level exit met — runtime baseline reserved for WP-PERF06 | Source-level complete; live measurement pending |
-| WP-PERF02 | In Progress — first portfolio indexing optimization implemented; composite regression has an unrelated existing Gantt assertion blocker | Source change and focused tests complete; broad exit pending |
+| WP-PERF02 | In Progress — two one-pass indexing optimizations implemented; broader WBS suite has an unrelated Gantt assertion blocker | Source changes and focused tests pass; broad exit pending |
 | WP-PERF03 | Not Started | 0% |
 | WP-PERF04 | Not Started | 0% |
 | WP-PERF05 | Not Started | 0% |
@@ -239,3 +239,30 @@ API Dispatcher Contract Regression passed (run `51369942862`); Progress Log Life
 **Broader regression blocker:** WBS Consumer Parity and WP-SI01 Consolidated workflows failed on the existing unrelated Gantt test `tests/wbs_leaf_regression.test.js:2584`, which asserts that the Gantt loader must not hide `gantt-rollup-controls`. The current Gantt source and owner-approved view-only rule are not part of this performance change. The two new performance tests passed before the separate Gantt assertion failed. No Gantt source or test was changed as part of WP-PERF02. Do not claim the complete regression gate is green until the existing Gantt test discrepancy is resolved within its own approved workstream.
 
 **Boundary:** Source and automated tests only. No Apps Script push, runtime execution, live Sheets read/write, browser acceptance, deployment, merge, schema/data change or production operation. WP-PERF02 remains In Progress pending a focused source review and the applicable regression gate; live performance comparison remains deferred to WP-PERF06.
+
+
+## 11. WP-PERF02 — second bounded indexing optimization and exact-head verification (2026-12-23)
+
+**Second change:** In `SOURCE_CODE/ProgressMeasurement.gs`, `calculateProjectProgressSummaryFromProjection_()` previously filtered the complete active Activity collection separately for each Module. It now builds `activitiesByParentModuleId` once using a null-prototype index, preserving trimmed `Parent_Main_WBS_ID` matching, active-row filtering, and original row order. Each Module now retrieves its children directly from the index. This reduces repeated in-memory scans from approximately O(Modules × Activities) to O(Activities + Modules + matched Activities) for this grouping step. Progress formulas, validated Task inputs, weights, rounding, and returned summary shape are unchanged.
+
+**Regression:** Added a focused structural regression assertion to `tests/project_progress_integrity.test.js` verifying that the one-pass index is built and the per-Module full-array filter is absent. The consolidated source suite executed 367 tests: 366 passed and one unrelated Gantt source-contract assertion failed in `tests/wbs_leaf_regression.test.js:2570` (test 342, “Gantt weighting and baseline controls use balanced responsive cards and retain control contracts”; it expected `loadGanttAndBaselines()` not to toggle `rollupControls` hidden). Both new performance-related tests passed:
+- `Project progress summary indexes active Activities by parent Module before roll-up` — passed.
+- `portfolio WBS project index preserves active row order and excludes archived or unscoped rows` — passed.
+- `portfolio API uses one-pass active WBS project indexes instead of per-project full-array filters` — passed.
+
+**Additional exact-head CI:**
+- WP-SI03 Progress Measurement Contract run `51372614388` — success.
+- Project Progress and Client Presentation Security Regression run `51372648539` — success.
+- Progress Log Lifecycle Governance Regression run `51372648615` — success.
+- WP-SI01 Consolidated Source Regression run `51372624906` — 366/367 passed; one unrelated Gantt assertion failure as described above.
+
+**CI trigger correction:** Added `SOURCE_CODE/ProgressMeasurement.gs` to the path filters in `.github/workflows/project-progress-integrity.yml`. Before this correction, changes to the progress measurement source itself did not trigger its dedicated progress-integrity workflow. This is a test-coverage wiring correction, not an application feature change.
+
+**Commits:**
+- Progress source: `877904d1c2d64a679b0947b6bad89418af38f9da`.
+- Regression test: `7e5d15e9a376e4e7f27f41d0c82d9e3880c05cb3`.
+- CI trigger: `8a288f21f948451b09db460e76b16531317a4c3f`.
+
+**WP-PERF02 scope review:** No safe redundant Spreadsheet service-call reduction has yet been proven in the read-only portfolio path: it reads each of its eight source tables once. The existing Script Cache remains restricted to Role_Permissions and System_Settings; do not expand it. Repeated read expressions in `apiSaveActivityLocked_()` and archive/restore flows occur across conditional, read-after-write, or before/after mutation stages and must not be collapsed without a separate path-specific proof. No broad request cache is introduced.
+
+**Status:** WP-PERF02 remains In Progress. The two one-pass indexing changes are implemented and their focused tests pass, but no live runtime speed claim is made. The existing Gantt regression failure is outside this WP and must not be silently edited to obtain a green suite. No live Apps Script execution, Sheets access/mutation, browser acceptance, deployment, merge, schema/data change or production action occurred.
