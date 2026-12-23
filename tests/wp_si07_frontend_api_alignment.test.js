@@ -42,6 +42,52 @@ function loadFunction(source, name, globals) {
   return sandbox.result;
 }
 
+test('SYSTEM NOTIFICATION: application alerts use the accessible in-app dialog instead of the Apps Script origin alert', () => {
+  const state = { message: '', hidden: true, ariaHidden: 'true', focused: false };
+  const nodes = {
+    'pmo-system-notification': {
+      classList: {
+        remove(name) { if (name === 'hidden') state.hidden = false; },
+        add(name) { if (name === 'hidden') state.hidden = true; }
+      },
+      setAttribute(name, value) { if (name === 'aria-hidden') state.ariaHidden = value; }
+    },
+    'pmo-system-notification-message': {
+      set textContent(value) { state.message = value; }
+    },
+    'pmo-system-notification-ok': {
+      focus() { state.focused = true; }
+    }
+  };
+  const notify = loadFunction(html, 'showSystemNotification_', {
+    document: { getElementById: id => nodes[id] },
+    console: { error() {} }
+  });
+  notify('Project save outcome requires verification.\\nInspect Audit_Logs before retrying.');
+  assert.equal(state.message, 'Project save outcome requires verification.\\nInspect Audit_Logs before retrying.');
+  assert.equal(state.hidden, false);
+  assert.equal(state.ariaHidden, 'false');
+  assert.equal(state.focused, true);
+  assert.match(html, /id="pmo-system-notification-title"[^>]*>SYSTEM NOTIFICATION</);
+  assert.match(html, /role="alertdialog" aria-modal="true"/);
+  assert.match(html, /window\\.alert = function \\(message\\)/);
+  assert.match(html, /messageElement\\.textContent = String\\(/);
+});
+
+test('SYSTEM NOTIFICATION: dismissing the dialog hides it and updates its accessible state', () => {
+  const state = { hidden: false, ariaHidden: 'false' };
+  const dialog = {
+    classList: { add(name) { if (name === 'hidden') state.hidden = true; } },
+    setAttribute(name, value) { if (name === 'aria-hidden') state.ariaHidden = value; }
+  };
+  const close = loadFunction(html, 'closeSystemNotification_', {
+    document: { getElementById: id => id === 'pmo-system-notification' ? dialog : null }
+  });
+  close();
+  assert.equal(state.hidden, true);
+  assert.equal(state.ariaHidden, 'true');
+});
+
 test('F01: cancelling either Progress Log review confirmation makes no review API call', () => {
   const review = loadFunction(html, 'reviewDailyLog', {
     APP_STATE: { phase8State: { logs: [{ Log_ID: 'LOG-1', Activity_ID: 'TASK-1' }] } },
