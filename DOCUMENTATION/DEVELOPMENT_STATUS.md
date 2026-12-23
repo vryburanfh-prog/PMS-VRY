@@ -6625,3 +6625,18 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 - Progress Log Lifecycle Governance Regression — run `51348924361` — success (same test head).
 
 The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` with F118. The WBS Leaf run includes the corrected card-visibility permission assertions. Subsequent documentation-only commits do not change source or tests. PR #109 remains Draft/open/unmerged on the existing modernization branch. No TEST push, deployment, merge, schema change, or live Sheets operation was performed. Live browser/keyboard/mobile and Apps Script acceptance remain pending.
+
+
+## LIVE-F126 — Project Progress WBS update form remains inline for view-only roles (2026-12-23)
+
+**Owner clarification:** View-only roles must not receive an “Update WBS Progress” toolbar button. The existing permission distinction is retained.
+
+**Root cause confirmed:** Project Progress initialized the p8-progress-form modal only when at least one directly editable Module, Activity or Task existed. When a view-only role had zero eligible targets, the modal initializer was skipped; because the form panel was originally rendered inline in the page, its empty selector and “no WBS items” message remained permanently visible.
+
+**Source correction:** The shared enableProjectFormModal_() helper now accepts an optional showTrigger argument (default true to preserve existing callers). It always removes any stale trigger for that form, then creates a new trigger only when showTrigger is true and the existing role/tab conditions permit it. Project Progress now always initializes and relocates the WBS progress panel into its modal container, passing editableProgressTargets > 0 as the trigger condition. Thus view-only users have no Update WBS Progress button and no stray inline panel; eligible roles retain the existing button and modal. No server-side authorization, permission grants, progress calculations, API contracts, schema, or data were changed.
+
+**Regression coverage:** Added LIVE-F126 to tests/wp_si07_frontend_api_alignment.test.js, asserting unconditional modal initialization, conditional trigger creation, and removal of stale triggers. Exact-head CI is pending.
+
+**Changed files:** SOURCE_CODE/index.html; tests/wp_si07_frontend_api_alignment.test.js; this tracking entry.
+
+**Verification boundary:** Source/test change only. No TEST Apps Script push, deployment, merge, production operation, live Google Sheets access, or data/schema change. After CI passes, live role/browser acceptance remains deferred to the established final user-led testing stage. PR #109 remains Draft/open/unmerged on the existing modernization branch.
