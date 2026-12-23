@@ -159,6 +159,14 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
   const activityWeightById = projection && projection.activityWeightById || {};
   const activityProgressById = projection && projection.activityProgressById || {};
   const activities = (activityRows || []).filter(function(row) { return !isTruthySheetFlag_(row.Is_Archived); });
+  // Index active Activities once so each Module lookup is constant-time rather than
+  // rescanning the complete Activity collection for every Module.
+  const activitiesByParentModuleId = Object.create(null);
+  activities.forEach(function(activity) {
+    const parentModuleId = String(activity.Parent_Main_WBS_ID || '').trim();
+    if (!activitiesByParentModuleId[parentModuleId]) activitiesByParentModuleId[parentModuleId] = [];
+    activitiesByParentModuleId[parentModuleId].push(activity);
+  });
   // Only validated parent-chain Tasks may own Activity progress or enter a Module roll-up.
   // Raw Task rows can include orphan/cross-parent records that reuse a valid Sub_WBS_ID.
   const validatedTasksBySubId = projection && projection.tasksBySubId || {};
@@ -176,9 +184,7 @@ function calculateProjectProgressSummaryFromProjection_(project, mainRows, activ
     let actualEarned = 0;
     let plannedEarned = 0;
 
-    const childActivities = activities.filter(function(row) {
-      return String(row.Parent_Main_WBS_ID || '').trim() === mainId;
-    });
+    const childActivities = activitiesByParentModuleId[mainId] || [];
 
     childActivities.forEach(function(activity) {
       const activityId = String(activity.Sub_WBS_ID || '').trim();
