@@ -4104,3 +4104,8 @@ The focused source correction is committed on the existing branch. `buildWbsDele
 Regression fixture covers Rejected and Approved outcomes (including conflicting legacy Status values), legacy Status-only Submitted, Approval_Status-only Submitted, reviewer rendering and cross-project exclusion. Source commit `b20091b6ee4351fb1550601a70aa34efd8ce0dd9`; test/exact head `f7cd85f00bca661941ad2140cff59ae2b6978bc0`. Exact-head workflows were queued when checked (WBS Leaf, WBS Consumer Parity, Progress Log Lifecycle Governance); recheck before claiming CI success.
 
 No schema, live records, API contract, unrelated source, deployment or merge was changed. PR #109 remains Draft/open/unmerged. Live workbook/browser retest remains pending.
+
+
+### Exact-head CI result — 2026-12-23
+
+The new focused Module deletion diagnostic test passed (WBS Leaf test 14), and Progress Log Lifecycle Governance passed. Three broader workflows failed on the existing notification-heading assertion at `tests/wbs_leaf_regression.test.js:2672`, which expects `alert(diagnosticText.trim())` but does not match the current `SOURCE_CODE/index.html`. The new status/reviewer test did not fail. Overall CI is not green. This unrelated assertion was left untouched to preserve the agreed scope; reconcile it separately before treating the broader suite as green. No unrelated frontend/source edit, merge, deployment or live DB operation was performed.
