@@ -1,3 +1,9 @@
+
+
+## Live testing defect register opened — 2026-12-23
+
+Created [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md) as the authoritative record for owner-reported live/browser/runtime defects. Initial entries: **LIVE-F112** — User and Permission edit form incorrectly requires Email for a username/password account (root cause pending verification of role and `Has_Password_Login` API value); **LIVE-F113** — Project Register edit receives no structured response in the success callback (write outcome unknown; current repository backend return contract is structured). Both remain open for runtime evidence and live acceptance. Do not retry the affected Project save until the original `Projects` row and `Audit_Logs` are reconciled. No source code or live data was changed for these reports. Existing modernization branch and zero-cost/no-deploy/no-merge constraints remain in force.
+
 ## Restore read-back verification implementation checkpoint (2026-12-23)
 
 ## Read-only record-identifier integrity verification checkpoint (2026-12-23)
