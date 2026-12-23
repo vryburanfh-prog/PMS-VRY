@@ -88,13 +88,15 @@ test('newly allowlisted endpoints retain their operation-level authorization che
   }
 });
 
-test('Database Transfer UI discloses the schema-v8 baseline and keeps template creation visibly disabled', () => {
+test('Database Management UI discloses schema-v8 restore scope and excludes legacy template/migration controls', () => {
   const schemaVersion = schema.match(/PMS_DATABASE_SCHEMA_VERSION_\s*=\s*(\d+)/);
   assert.ok(schemaVersion);
   assert.equal(schemaVersion[1], '8');
-  assert.match(html, /Restore covers all 30 schema-v8 application-owned tabs and 469 ordered headers/);
-  assert.doesNotMatch(html, /29 schema-v2 application-owned tabs \/ 440 ordered fields/);
-  assert.match(html, /id="database-template-unavailable"/);
-  assert.match(html, /disabled aria-disabled="true" aria-describedby="database-template-unavailable"/);
-  assert.ok(html.includes('Blank templates remain paused pending the complete 30-tab field/API contract audit'));
+  assert.match(html, /4\. Restore from Previous Database/);
+  assert.match(html, /Full 30-tab schema-v8 application restore/);
+  assert.match(html, /all 469 ordered headers/);
+  assert.doesNotMatch(html, /Download \/ create blank template/);
+  assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
+  assert.match(html, /Repair Unavailable — Pending Safe Implementation/);
+  assert.match(html, /Start Fresh — Pending Safe Implementation/);
 });
