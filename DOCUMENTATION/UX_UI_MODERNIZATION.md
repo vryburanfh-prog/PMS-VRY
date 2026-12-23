@@ -1410,3 +1410,11 @@ Detailed scope and exit gates: `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION
 
 
 **WP-CR10 verification update:** Exact tested source/test head `681732a779d5bfb4d16229c33d3a63b3a635ebb3`. A dedicated regression also confirms no direct Apps Script/Drive service dependencies and that lock-release failure returns UNCERTAIN. Database Schema Regression passed **76/76** (run `51229358443`); Progress Log Lifecycle Governance Regression passed **22/22** (run `51229358426`). Both had zero failures and zero skips. The first CI attempt exposed a cross-realm array comparison in the fake fixture; this was corrected and the final run passed. Counts are separate and not additive. Source review confirms no production adapter/API call path and no direct Apps Script service dependency in the new runner. Live Sheets/Drive/Apps Script, staging, deployment and merge remain untouched.
+
+## WP-CR11 — Backup Integrity & Staging Rehearsal Design (2026-12-23)
+
+Source review established that the existing backup verifier is structural-only: it compares sheet count, names/order, used dimensions and headers, not every cell, formula or workbook feature. The backup-copy endpoint does not explicitly reconcile/delete a Drive copy if verification fails after creation. Full restore replaces application-owned data rows, blocks source/destination data formulas during preflight, writes values and preserves workbook-only tabs outside the schema import scope; it is not a targeted rollback mechanism.
+
+Added pure snapshot comparison helpers in `SOURCE_CODE/DatabaseBackupIntegrity.gs` and fixture tests in `tests/database_backup_integrity.test.js`. The comparator checks typed static values, formula text, tab order/dimensions and optional supplied metadata; it has no Apps Script/Drive dependency and does not collect real snapshots. Database Schema Regression includes the new test. Exact-head CI verification pending.
+
+No live workbook read/write, Drive backup/copy, restore, staging, deployment or merge was performed. Detailed scope and limits: `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`.
