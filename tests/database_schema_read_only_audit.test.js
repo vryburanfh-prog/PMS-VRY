@@ -65,6 +65,7 @@ test('read-only audit captures workbook identity, all application tabs and exact
   assert.equal(report.migrationPreflight.status, 'READY_FOR_STAGING_ONLY');
   assert.equal(report.migrationPreflight.operations.length, 14);
   assert.deepEqual(Array.from(report.workbookOnlyTabs, item => item.present), [true, true]);
+  // Workbook-only tabs are expected extras relative to the application schema.
   assert.deepEqual(Array.from(report.summary.extraTabs).sort(), ['Roles', 'Import_Export_History', 'Manual_Notes'].sort());
   assert.equal(sandbox.logs.length, 1);
   assert.match(sandbox.logs[0], /PMS_DATABASE_SCHEMA_READ_ONLY_AUDIT/);
