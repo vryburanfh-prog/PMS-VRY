@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Source implementation added; exact-head CI verification pending  
+**Status:** Source implementation and exact-head CI verification complete  
 **Related work:** WP-CR07, WP-CR08, WP-CR09
 
 ## 1. Objective
@@ -82,11 +82,11 @@ The Database Schema Regression workflow now includes the executor source path an
 - [x] Uncertain writes stop without retry or automatic rollback.
 - [x] Adapter regression tests added.
 - [x] Database Schema Regression workflow wired to the new source/test.
-- [ ] Exact-head CI passes with zero failures/skips.
-- [ ] Separate source review confirms no production call path or accidental Apps Script service dependency.
+- [x] Exact-head CI passes with zero failures/skips: Database Schema Regression **74/74** (run `51228923790`) and Progress Log Lifecycle Governance Regression **22/22** (run `51228923798`); zero failures/skips. Counts belong to separate suites and are not additive.
+- [x] Source review confirms the runner has no production adapter/API call path and no direct Apps Script service dependency; all I/O capabilities are injected.
 - [ ] WP-CR11 backup-integrity design and disposable Google Sheets staging rehearsal remain separate gates.
 - [ ] Fresh live audit, real backup, staging copy, explicit user approval and live migration remain deferred.
 
 ## 7. Current disposition
 
-**ADAPTER EXECUTOR IMPLEMENTED — CI AND SOURCE REVIEW PENDING; LIVE MIGRATION NOT AUTHORIZED.** No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded.
+**ADAPTER EXECUTOR IMPLEMENTED AND VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `1549a7226ed39f2f5af979a39b622cfaf06558f2`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded.
