@@ -11,7 +11,7 @@
 - The UI no longer says “READY FOR CUTOVER”. It reports structural status only and explicitly disclaims production cutover approval. Runtime, deployment, browser/mobile, RBAC, scheduled-job and production-owner acceptance remain separate.
 - Added tests in tests/production_readiness_diagnostics.test.js and extended Database Schema Regression to run them.
 - Full scope, findings, exclusions and exit criteria: DOCUMENTATION/WP-CR01_EXISTING_DIAGNOSTIC_ENGINE_ASSESSMENT_AND_HARDENING.md.
-- Initial CI attempts exposed test-harness syntax issues; those were corrected. The latest exact-head run is pending final result. Do not close WP-CR01 until the latest run passes.
+- Initial CI attempts exposed test-harness syntax issues; those were corrected. Exact-head Database Schema Regression passed **59/59** (run 51216894394); the associated Progress Log Lifecycle Governance Regression also passed (run 51216893415). WP-CR01 is closed at source/test level only; live acceptance remains deferred.
 - No live Apps Script/Google Sheets, browser acceptance, deployment, merge or production operation has been performed.
 
 ---
