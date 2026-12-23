@@ -39,6 +39,7 @@ The prior diagnostic had a manually maintained list of eight selected tabs. The 
 | CR01-F04 — Unknown trigger state reported as zero | Trigger inventory errors were caught and converted to a count of zero. | An unavailable check was indistinguishable from a verified empty trigger list. |
 | CR01-F05 — Manual acceptance items | Deployment, embed, RBAC, scheduled trigger and baseline checks were presented as notes/checklist items, not automated evidence. | Users could mistake the presence of instructions for verified results. |
 | CR01-F06 — Structural versus operational scope | The tool did not clearly delimit what its automated checks establish. | Database structure could be conflated with complete application and production readiness. |
+| CR01-F07 — Trigger inventory visibility scope | Apps Script trigger inventory is limited to triggers visible to the current user, not a guaranteed project-wide inventory across all users. | A count could be mistaken for a complete project-wide trigger inventory. |
 
 ## 4. Implemented source-level corrections
 
@@ -48,6 +49,7 @@ The prior diagnostic had a manually maintained list of eight selected tabs. The 
 - Reports schema version, missing required tabs, missing optional tabs, affected header-issue tabs and extra workbook tabs.
 - Retains the existing privileged-management and Projects.view authorization checks.
 - Returns an unavailable trigger inventory as `activeProjectTriggers: null` with `triggerCheckAvailable: false`; it no longer silently reports zero.
+- Frontend labels the trigger count as current-user-visible and states that execution is not verified.
 
 ### Frontend — `SOURCE_CODE/index.html`
 - Replaces “READY FOR CUTOVER” with “STRUCTURE CHECK PASSED” or “STRUCTURAL ISSUES FOUND”.
@@ -66,10 +68,10 @@ The prior diagnostic had a manually maintained list of eight selected tabs. The 
 
 Source changes:
 - Backend: `1ca763361ab4d95c2aec5389a932f58638a16a91`
-- Frontend correction: `6f5bde6f6217862a57dc913387ae55baa9fc6fbc`
-- Regression test refinements: `c8c19830ebf5a9e37689d4b7ceae7052631a8b42`
+- Frontend correction: `6f5bde6f6217862a57dc913387ae55baa9fc6fbc`; trigger-scope clarification: `93e80eb771cc3791fc7ffc8dd6908dd211838f03`
+- Regression test refinements: `c8c19830ebf5a9e37689d4b7ceae7052631a8b42`; final trigger-scope assertion: `30b11154e9d593e5133206736d31e225993c6d86`
 
-The initial CI attempts exposed defects in the newly added test harness (not in the diagnostic implementation). Those test-harness defects were corrected. Final exact-head Database Schema Regression passed: run 51216894394, 59/59 tests passed, 0 failed, 0 skipped. The associated Progress Log Lifecycle Governance Regression also passed (run 51216893415).
+The initial CI attempts exposed defects in the newly added test harness (not in the diagnostic implementation). Those test-harness defects were corrected. Final exact-head Database Schema Regression passed: run 51217174278, 59/59 tests passed, 0 failed, 0 skipped. The associated Progress Log Lifecycle Governance Regression also passed (run 51217174369).
 
 ## 6. Exit criteria
 
