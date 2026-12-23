@@ -11376,8 +11376,15 @@ ${!displayedAlertCount
         'Missing optional tabs: ' + (res.missingOptionalTabNames.join(', ') || 'None'),
         'Extra workbook tabs (informational): ' + (res.extraWorkbookTabNames.join(', ') || 'None'),
         'Current-user project trigger inventory: ' + (res.triggerCheckAvailable ? String(res.activeProjectTriggers) : 'UNAVAILABLE / NOT VERIFIED'),
+        'Overall cutover evaluation: ' + res.overallStatus,
+        'Operational diagnostics: ' + res.operationalStatus,
+        'Digest configuration: ' + res.digestScheduleStatus.configStatus,
+        'Configured digest trigger visible to current user: ' + (res.digestScheduleStatus.configuredTriggerVisibleToCurrentUser === null ? 'NOT APPLICABLE / NOT VERIFIED' : String(res.digestScheduleStatus.configuredTriggerVisibleToCurrentUser)),
+        'Stale digest triggers visible to current user: ' + (res.digestScheduleStatus.staleTriggerCount === null ? 'UNAVAILABLE / NOT VERIFIED' : String(res.digestScheduleStatus.staleTriggerCount)),
+        'Manual acceptance status: ' + res.manualAcceptanceStatus,
+        'Cutover authorization: ' + (res.cutoverAuthorized ? 'AUTHORIZED' : 'NOT GRANTED'),
         '',
-        'IMPORTANT: Structural diagnostics only. This is NOT production cutover approval.',
+        'IMPORTANT: Structural/operational diagnostics only. This is NOT production cutover approval.',
         '',
         'Final Acceptance Items (must be verified separately):',
         '[ ] Apps Script runtime and required service access verified',
@@ -11426,6 +11433,15 @@ ${!displayedAlertCount
       const readyBadge = res.schemaValid
         ? '<span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">STRUCTURE CHECK PASSED</span>'
         : '<span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[11px]">STRUCTURAL ISSUES FOUND</span>';
+      const overallBlocked = res.overallStatus === 'BLOCKED_DATABASE_STRUCTURE';
+      const overallLabel = overallBlocked ? 'BLOCKED — DATABASE STRUCTURE ISSUES' : 'NOT VERIFIED — FINAL ACCEPTANCE REQUIRED';
+      const overallClass = overallBlocked ? 'border-rose-300 bg-rose-50 text-rose-900' : 'border-amber-300 bg-amber-50 text-amber-900';
+      const digestStatus = res.digestScheduleStatus;
+      const digestTriggerVisibleLabel = digestStatus.configuredTriggerVisibleToCurrentUser === null
+        ? 'Not applicable / not verified'
+        : (digestStatus.configuredTriggerVisibleToCurrentUser ? 'Visible to current user' : 'Not visible to current user');
+      const digestStaleLabel = digestStatus.staleTriggerCount === null
+        ? 'Unavailable / not verified' : String(digestStatus.staleTriggerCount);
 
       body.innerHTML = `
         <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
@@ -11443,7 +11459,21 @@ ${!displayedAlertCount
         </div>
 
         <div class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px]">
-          <strong>Scope limitation:</strong> This is a read-only database structure diagnostic, not a production cutover approval. It does not verify Apps Script runtime behavior, deployment state, browser/mobile acceptance, end-to-end permissions, or scheduled job execution. The trigger list is limited to triggers visible to the current user.
+          <strong>Scope limitation:</strong> This read-only evaluation cannot approve production cutover. Runtime, deployment, browser/mobile, end-to-end RBAC, backup/recovery and production-owner acceptance remain unverified. Trigger visibility is limited to the current user.
+        </div>
+
+        <div class="p-4 rounded-lg border ${overallClass} space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold">Consolidated Cutover Evaluation</h3>
+            <span class="px-2 py-1 rounded bg-white/70 text-[11px] font-bold">${overallLabel}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
+            <div><div class="font-semibold opacity-70">Operational diagnostics</div><div class="font-bold">${escapeHtmlSafe_(res.operationalStatus)}</div></div>
+            <div><div class="font-semibold opacity-70">Digest schedule configuration</div><div class="font-bold">${escapeHtmlSafe_(digestStatus.configStatus)} · ${digestStatus.enabled === null ? 'Unknown' : (digestStatus.enabled ? 'Enabled' : 'Disabled')}</div></div>
+            <div><div class="font-semibold opacity-70">Configured trigger visibility</div><div class="font-bold">${escapeHtmlSafe_(digestTriggerVisibleLabel)}</div></div>
+          </div>
+          <div class="text-[11px]">Stale digest triggers visible to this user: <strong>${escapeHtmlSafe_(digestStaleLabel)}</strong></div>
+          <div class="text-[11px] font-semibold">Manual acceptance: PENDING · Cutover authorization: NOT GRANTED</div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
