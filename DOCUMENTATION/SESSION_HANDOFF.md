@@ -4095,3 +4095,12 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 - Keep Archive as the safe operational option when rejected evidence must be retained.
 
 **Verification boundary:** this inspection changed no source code, tests, database schema, live rows, or deployment. Source-level findings are based on the current development branch. The user's exact live Module/Progress Log relationship remains unverified and must be inspected in the isolated test database / final live-acceptance stage. Regression coverage is required for Submitted, Approved, Rejected and legacy rows using only `Status` before changing the diagnostic.
+
+
+## 2026-12-23 — WBS deletion diagnostic status/reviewer correction
+
+The focused source correction is committed on the existing branch. `buildWbsDeleteBlockers_()` now describes each linked Progress Log using `Approval_Status` first and legacy `Status` as fallback, and adds `Approved_By` where present. Module, Activity and Task blocker descriptions share the same helper. The delete guard and every lifecycle rule are unchanged; Rejected logs remain retained blockers.
+
+Regression fixture covers Rejected and Approved outcomes (including conflicting legacy Status values), legacy Status-only Submitted, Approval_Status-only Submitted, reviewer rendering and cross-project exclusion. Source commit `b20091b6ee4351fb1550601a70aa34efd8ce0dd9`; test/exact head `f7cd85f00bca661941ad2140cff59ae2b6978bc0`. Exact-head workflows were queued when checked (WBS Leaf, WBS Consumer Parity, Progress Log Lifecycle Governance); recheck before claiming CI success.
+
+No schema, live records, API contract, unrelated source, deployment or merge was changed. PR #109 remains Draft/open/unmerged. Live workbook/browser retest remains pending.
