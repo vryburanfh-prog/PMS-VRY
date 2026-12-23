@@ -10523,7 +10523,23 @@ function apiCreateDatabaseBackupCopy() {
     var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
     var copyId = copy && copy.getId ? copy.getId() : '';
     if (!copyId) throw new Error('Drive did not return a database backup file ID.');
-    var manifest = verifyDatabaseBackupCopy_(sourceSpreadsheet, copyId);
+    var manifest;
+    try {
+      manifest = verifyDatabaseBackupCopy_(sourceSpreadsheet, copyId);
+    } catch (verificationError) {
+      // The Drive copy already exists. Preserve its identifier and location so
+      // an Administrator can inspect/reconcile it instead of blindly retrying.
+      var verificationMessage = String(verificationError && verificationError.message || verificationError || 'Unknown verification failure');
+      var backupUrl = '';
+      var backupName = '';
+      try { backupUrl = copy.getUrl ? String(copy.getUrl() || '') : ''; } catch (urlError) {}
+      try { backupName = copy.getName ? String(copy.getName() || '') : ''; } catch (nameError) {}
+      return {
+        success: false, backupCreated: true, verificationStatus: 'FAILED',
+        id: copyId, name: backupName, url: backupUrl,
+        message: 'A full database copy was created but its structural verification failed. Do not create another backup until this copy is inspected. ' + verificationMessage
+      };
+    }
     var auditWarning = '';
     if (typeof writeAuditLog_ === 'function') {
       try {
