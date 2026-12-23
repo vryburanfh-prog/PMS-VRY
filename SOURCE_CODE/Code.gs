@@ -692,6 +692,46 @@ function indexActiveWbsRowsByProjectId_(rows) {
   return byProjectId;
 }
 
+/**
+ * Lightweight, Client-only project selector feed.
+ * The Client landing page needs project identity/heading fields only; it must not
+ * load the full Portfolio's WBS, Milestone, Risk, Issue, or Deliverable datasets.
+ */
+function apiGetClientProjectOptions() {
+  const ctx = getCurrentUserContext_();
+  if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
+  if (String(ctx.role || '').trim() !== 'Client') {
+    throw new Error('This project selector endpoint is restricted to Client accounts.');
+  }
+  assertPermission_('Projects', 'view', null);
+
+  const assignedProjectIds = new Set(
+    (Array.isArray(ctx.assignedProjectIds) ? ctx.assignedProjectIds : [])
+      .map(function(id) { return String(id || '').trim(); })
+      .filter(Boolean)
+  );
+  if (!assignedProjectIds.size) return { success: true, projects: [] };
+
+  const projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS) || [];
+  const options = [];
+  projects.forEach(function(project) {
+    const projectId = String(project && project.Project_ID || '').trim();
+    if (!projectId || !assignedProjectIds.has(projectId) || isTruthySheetFlag_(project.Is_Archived)) return;
+    assertProjectAssignment_(ctx, projectId);
+    options.push({
+      Project_ID: project.Project_ID,
+      Project_Name: project.Project_Name || projectId,
+      Project_Category: project.Project_Category || '',
+      Client: project.Client || '',
+      Project_Manager: project.Project_Manager || '',
+      Project_Location: project.Project_Location || '',
+      Project_Status: project.Project_Status || '',
+      Project_Health: project.Project_Health || ''
+    });
+  });
+  return { success: true, projects: options };
+}
+
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']);
