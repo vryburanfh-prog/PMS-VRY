@@ -608,3 +608,12 @@ test('Project creation serializes ID generation and Project/assignment/audit wri
   assert.deepEqual(events, ['create:Nested creation test']);
   assert.equal(held, true);
 });
+
+
+test('Project progress summary indexes active Activities by parent Module before roll-up', () => {
+  const summary = extractFunction(progressMeasurement, 'calculateProjectProgressSummaryFromProjection_');
+  assert.match(summary, /const activitiesByParentModuleId = Object\.create\(null\)/);
+  assert.match(summary, /activitiesByParentModuleId\[parentModuleId\]\.push\(activity\)/);
+  assert.match(summary, /const childActivities = activitiesByParentModuleId\[mainId\] \|\| \[\]/);
+  assert.doesNotMatch(summary, /const childActivities = activities\.filter\(/);
+});
