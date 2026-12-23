@@ -154,8 +154,11 @@ function writeSchemaRepairHeaders_(sheet, headers) {
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 }
 
+var PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = false;
+
 function apiRepairDatabaseSchemaV8(confirmationText) {
   assertDatabaseTransferAdmin_();
+  if (PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ !== true) throw new Error('SCHEMA_REPAIR_DISABLED_PENDING_FINAL_LIVE_ACCEPTANCE. No database changes were made.');
   if (String(confirmationText || '').trim() !== 'REPAIR DATABASE STRUCTURE') {
     throw new Error('Confirmation text must be exactly REPAIR DATABASE STRUCTURE. No database changes were made.');
   }
