@@ -8612,12 +8612,15 @@ function apiGetEscalationsDataLocked_(activeProjectId) {
     var sRes = apiGetScheduleRiskData(pid, { lookaheadDays: 7 });
     (sRes.items || []).forEach(function(it) {
       if (it.riskLevel === 'OVERDUE') {
+        var scheduleProjectId = String(it.projectId || '').trim();
         candidates.push({
-          projectId: it.projectId,
+          projectId: scheduleProjectId,
+          projectIds: scheduleProjectId ? [scheduleProjectId] : [],
+          scopeType: 'PROJECT',
           sourceType: 'SCHEDULE',
           severity: 'HIGH',
-          title: it.title + ' (' + Math.abs(it.daysDelta) + 'd overdue)',
-          notes: 'Source: ' + it.source + ' | Target Date: ' + it.dueDate + ' | Status: ' + it.status
+          title: String(it.title || 'Overdue schedule item') + ' (' + Math.abs(Number(it.daysDelta) || 0) + 'd overdue)',
+          notes: 'Source: ' + String(it.source || 'Schedule') + ' | Target Date: ' + String(it.dueDate || '') + ' | Status: ' + String(it.status || '')
         });
       }
     });
