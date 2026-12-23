@@ -2,7 +2,7 @@
 
 **Programme ID:** PPCS-PERF  
 **Approval:** Owner-approved 2026-12-23  
-**Status:** Approved; WP-PERF01 documentation and source-baseline audit in progress  
+**Status:** Approved; WP-PERF06 final source audit and user-led live validation in progress  
 **Authoritative repository:** `vryburanfh-prog/PMS-VRY`  
 **Development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Pull request:** #109 — Draft / Open / Unmerged  
@@ -119,7 +119,7 @@ The programme stops when the approved targets and acceptance gates are met or fo
 | `SOURCE_CODE/Database.gs` | 61,879 | 1,292 lines; 31 declared functions |
 | Total principal files | 1,574,561 | The two principal files dominate source volume. |
 
-The current `SOURCE_CODE/` directory contains 12 `.gs` files and 2 `.html` files (plus README). The existing `SOURCE_CODE/README.md` says there are eight application files and lists only six `.gs` files plus two HTML files; this inventory mismatch is recorded for WP-PERF05 reconciliation, not as authorization for unrelated restructuring.
+At the WP-PERF01 baseline source head, `SOURCE_CODE/` contained 12 `.gs` files and 2 `.html` files (plus README). The README inventory mismatch recorded here was reconciled in WP-PERF05; the current inventory is 17 `.gs` files and 2 `.html` files.
 
 ### Data-access findings
 
@@ -348,9 +348,9 @@ Added tests in `tests/client_role_access.test.js` for assignment scoping, archiv
 
 **Exact source/test verification:** source head `a1fcd6b1bf62872f12d9e3da131142eb4a180d65`; latest focused test head `ecbd103c886f132861dcd2004f1109993ba5fc36` (test-only cleanup after the source head). API Dispatcher Contract (`51377268761`) — 254/254 passed; WP-SI01 Consolidated (`51377268819`) — 368/368 passed; Composite Permission (`51377290528`) — 24/24 passed; Progress Log Lifecycle (`51377290326`) — 28/28 passed. WBS Leaf (`51377268844`), WBS Consumer Parity (`51377268888`), WP-SI02 (`51377268879`), Project Progress/Client Presentation Security (`51377269037`), Progress Reporting Security (`51377269224`), Project Controls Recovery (`51377269366`), Database Schema (`51377269328`), Database Import (`51377268794`), Dependency/Archive Recovery (`51377268860`) and Weekly Report Contract (`51377268848`) also passed on source head `a1fcd6b1bf62872f12d9e3da131142eb4a180d65`. The two initial test failures were isolated to stale/over-specific test harness assertions and were corrected without changing the approved Client selector behavior. No unresolved WP-PERF03 source-level regression remains.
 
-**Evidence boundary:** Source inspection and automated Node/mock tests only. No Apps Script runtime timing, browser load measurement, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. No measured latency or performance percentage is claimed. WP-PERF03 remains In Progress.
+**Evidence boundary:** Source inspection and automated Node/mock tests only. No Apps Script runtime timing, browser load measurement, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. No measured latency or performance percentage is claimed. WP-PERF03 source-level exit is accepted below.
 
-**WP-PERF03 exit decision (2026-12-23):** The initial Client project selector no longer invokes the eight-table Portfolio API; the selector endpoint reads only Projects and returns only the required assigned, active project heading fields. Server-side role, Projects.view and assignment checks remain mandatory. Existing Portfolio behavior for non-Client roles and the bootstrap response contract remain unchanged. Existing project-module APIs continue to load only after a project is selected. The exact-source regression suites and focused role/API tests listed above passed. **WP-PERF03 source-level exit is accepted.** No Apps Script runtime timing, browser acceptance, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. Proceed to WP-PERF04; reserve live measurement for WP-PERF06.
+**WP-PERF03 exit decision (2026-12-23):** The initial Client project selector no longer invokes the eight-table Portfolio API; the selector endpoint reads only Projects and returns only the required assigned, active project heading fields. Server-side role, Projects.view and assignment checks remain mandatory. Existing Portfolio behavior for non-Client roles and the bootstrap response contract remain unchanged. Existing project-module APIs continue to load only after a project is selected. The exact-source regression suites and focused role/API tests listed above passed. **WP-PERF03 source-level exit is accepted.** No Apps Script runtime timing, browser acceptance, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. WP-PERF04 and WP-PERF05 source-level exit records follow; WP-PERF06 is next.
 
 ## 15. WP-PERF04 — frontend resource loading (2026-12-23)
 
@@ -382,4 +382,57 @@ Source head `30dbc7671076d61ae40f61028c294cb02c15229b`; final test head `39a7d41
 
 The initial API Dispatcher failure at the earlier test head was test-only: the new assertion referenced a helper not defined in this test file. It was corrected to use the existing function extractor; the final API Dispatcher run passed 255/255. No application source change was needed for that test-fixture correction.
 
-**WP-PERF04 source-level exit accepted.** The nonessential chart library no longer blocks initial HTML parsing, and the active chart surfaces recover whether their data or the library loads first. Source and regression checks pass. No runtime/browser timing, live Apps Script/Sheets operation, deployment, merge, schema/data change or production action occurred. Live performance comparison and browser acceptance remain reserved for WP-PERF06. Proceed to WP-PERF05.
+**WP-PERF04 source-level exit accepted.** The nonessential chart library no longer blocks initial HTML parsing, and the active chart surfaces recover whether their data or the library loads first. Source and regression checks pass. No runtime/browser timing, live Apps Script/Sheets operation, deployment, merge, schema/data change or production action occurred. Live performance comparison and browser acceptance remain reserved for WP-PERF06. WP-PERF05 source-level exit is recorded below; WP-PERF06 is next.
+## 16. WP-PERF05 — source modularization (2026-12-23)
+
+**Status:** Source-level Complete — five cohesive domains separated, original code preserved byte-for-byte, source inventory and regression readers aligned.
+
+### Modules separated
+
+- `ProjectControlsRegistry.gs` — Phase 7 registry APIs, validation, WBS scoping and mutation recovery (416 lines; 13 functions).
+- `PmoDigestTriggers.gs` — Phase 17 scheduled digest trigger configuration and run history (355 lines; 8 functions).
+- `PmoEscalations.gs` — Phase 18 escalation workflow rules and shared ancillary-sheet header validation (484 lines; 16 functions).
+- `PmoSnapshots.gs` — Phase 19 snapshot capture, scope, visibility and metrics (351 lines; 9 functions). It uses the shared `assertAncillarySheetHeaders_()` helper from `PmoEscalations.gs` through the Apps Script project global namespace.
+- `ClientPresentation.gs` — Phase 22 client presentation generation, sanitization, publishing and public retrieval (584 lines; 10 functions). The adjacent User Management functions remain in `Code.gs` because they are not part of the Client Presentation domain.
+
+Moved total: 2,190 lines. `Code.gs` is now 10,180 lines. The five extracted blocks were compared against the original `Code.gs` at parent commit `8a22b8d437db3068df8679e7a595aad656155797`; every module matched its original block byte-for-byte, and reconstructed `Code.gs` matched the original after removing only those five blocks.
+
+### Integrity and documentation checks
+
+- Static inventory: 17 `.gs` files and 2 `.html` files. `SOURCE_CODE/README.md` now documents all files and their responsibilities.
+- Cross-file static scan found no duplicate function declarations and no duplicate top-level `const`, `let` or `var` names across the 17 `.gs` files.
+- Existing function names, API signatures, `PMS_API_ALLOWLIST_`, role checks, data contracts and business logic were not changed by the move.
+- Test readers now load the module that owns each moved function or combine the relevant server modules. Relevant GitHub Actions path filters include the new files. WP-SI02 now explicitly runs the public presentation sanitization and snapshot-scope tests.
+- The Apps Script source-push workflow already copies all `.gs` and `.html` files in `SOURCE_CODE/`; no manual fixed-file list or Script ID change was introduced.
+
+### Regression evidence
+
+All final applicable runs passed:
+
+- Project Controls Registry Mutation Recovery (`51379931319`).
+- API Dispatcher Contract (`51379931415`).
+- WP-SI01 Consolidated Source Regression (`51380801947`).
+- WP-SI02 Source Integrity Regression (`51380940702`).
+- WP-SI03 Progress Measurement Contract (`51379931412`).
+- Composite Permission (`51380801913`) and Database Schema (`51381120100`).
+- Project Progress/Client Presentation Security (`51380802319`) and WBS Consumer Parity (`51380801944`).
+- WBS Leaf (`51379931376`), Progress Log Lifecycle (`51380940774`), Weekly Report Contract (`51379931379`), Weekly Report Mutation Recovery (`51379931404`), Dependency/Archive Recovery (`51379931383`) and Database Import Preflight (`51379931431`).
+
+Initial red runs were caused by test readers still extracting moved functions from `Code.gs`, a WP-SI02 shell line-continuation error, and the readiness test not loading the moved digest/ancillary globals. The test source readers and workflow command were corrected; the final applicable runs listed above passed. No application logic correction was needed to reconcile the module move.
+
+**WP-PERF05 source-level exit accepted.** No runtime behavior, APIs, schema, data, permissions or deployments were changed. No Apps Script push, live Sheets operation, browser/device acceptance, merge or production action occurred.
+
+## 17. WP-PERF06 — final regression and live performance verification
+
+**Status:** In Progress — source-level final audit and live-verification protocol; Apps Script runtime/browser measurements remain pending.
+
+### Final verification boundary
+
+- Reconfirm all applicable regression workflows are green on the final source head and that the PR remains Draft/open/unmerged.
+- Use only the existing WP-PERF01 instrumentation and the approved zero-cost environment. Do not add a paid service, billing change, deployment, or new performance work package.
+- At the final user-controlled live test, compare like-for-like cold and warm loads for Client project selection, Admin/Manager Portfolio landing, and a selected Project Overview. Use the same role, project/data snapshot, browser/device and network conditions as the baseline; record the existing instrumentation marks and report medians/ranges rather than a single best run.
+- Verify deferred Chart.js completion and chart rendering on Portfolio and Project Overview; verify Client selection does not request Portfolio/WBS collections before a project is selected.
+- Perform browser acceptance for role visibility, keyboard navigation, mobile layout and console/network errors. Keep live Google Sheets checks read-only; do not mutate database data or schema.
+- If the original baseline and current measurement conditions are not comparable, report the limitation rather than claiming a measured improvement.
+
+Do not push source, deploy, merge or perform production actions as part of this source-level continuation. Live runtime/browser acceptance is the final user-controlled gate and must be documented before WP-PERF06 can close. The six-work-package programme remains finite; no seventh work package is authorized.
