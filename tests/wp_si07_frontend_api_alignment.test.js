@@ -14,7 +14,8 @@ const progressMeasurement = fs.readFileSync(path.join(root, 'ProgressMeasurement
 const digestLedger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
 
 function extractFunction(source, name) {
-  const marker = 'function ' + name + '(';
+  const asyncMarker = 'async function ' + name + '(';
+  const marker = source.includes(asyncMarker) ? asyncMarker : 'function ' + name + '(';
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, 'Missing function: ' + name);
   const open = source.indexOf('{', start);
@@ -88,18 +89,18 @@ test('SYSTEM NOTIFICATION: dismissing the dialog hides it and updates its access
   assert.equal(state.ariaHidden, 'true');
 });
 
-test('F01: cancelling either Progress Log review confirmation makes no review API call', () => {
+test('F01: cancelling either Progress Log review confirmation makes no review API call', async () => {
   const review = loadFunction(html, 'reviewDailyLog', {
     APP_STATE: { phase8State: { logs: [{ Log_ID: 'LOG-1', Activity_ID: 'TASK-1' }] } },
-    confirm: () => false,
+    showSystemConfirmation_: () => Promise.resolve(false),
     alert() {},
     PMS_SERVER_RUN: {
       withSuccessHandler() { throw new Error('Review RPC must not be configured after cancellation'); },
       withFailureHandler() { throw new Error('Review RPC must not be configured after cancellation'); }
     }
   });
-  assert.doesNotThrow(() => review('LOG-1', 'Approved'));
-  assert.doesNotThrow(() => review('LOG-1', 'Rejected'));
+  await assert.doesNotReject(() => review('LOG-1', 'Approved'));
+  await assert.doesNotReject(() => review('LOG-1', 'Rejected'));
 });
 
 test('F04: Gantt measured-progress authorization uses initialized permission context', () => {
