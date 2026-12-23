@@ -62,13 +62,23 @@ test('read-only audit captures workbook identity, all application tabs and exact
   assert.equal(report.spreadsheet.id, 'fixture-spreadsheet-id');
   assert.equal(report.applicationTabs.length, schema.tabs.length);
   assert.deepEqual(Array.from(report.summary.schemaHeaderMismatches).sort(), Object.keys(approvedMissing).sort());
+  assert.equal(report.headerMismatchDetails.length, 5);
+  assert.deepEqual(
+    Array.from(report.headerMismatchDetails, item => item.name).sort(),
+    Object.keys(approvedMissing).sort()
+  );
+  assert.deepEqual(report.headerMismatchDetails.find(item => item.name === 'Projects').missingHeaders, approvedMissing.Projects);
   assert.equal(report.migrationPreflight.status, 'READY_FOR_STAGING_ONLY');
   assert.equal(report.migrationPreflight.operations.length, 14);
   assert.deepEqual(Array.from(report.workbookOnlyTabs, item => item.present), [true, true]);
-  // Workbook-only tabs are expected extras relative to the application schema.
   assert.deepEqual(Array.from(report.summary.extraTabs).sort(), ['Roles', 'Import_Export_History', 'Manual_Notes'].sort());
+
+  // The execution log is a compact review packet, not the full 30-tab dump.
   assert.equal(sandbox.logs.length, 1);
-  assert.match(sandbox.logs[0], /PMS_DATABASE_SCHEMA_READ_ONLY_AUDIT/);
+  assert.match(sandbox.logs[0], /PMS_DATABASE_SCHEMA_READ_ONLY_AUDIT_SUMMARY/);
+  assert.ok(sandbox.logs[0].length < 15000);
+  assert.doesNotMatch(sandbox.logs[0], /"applicationTabs"/);
+  assert.match(sandbox.logs[0], /"headerMismatchDetails"/);
 });
 
 test('read-only audit blocks preflight when a required application tab is missing', () => {
