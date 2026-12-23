@@ -1,0 +1,25 @@
+name: Weekly Report Mutation Recovery Regression
+
+on:
+  pull_request:
+    paths:
+      - 'SOURCE_CODE/Code.gs'
+      - 'tests/weekly_report_mutation_recovery.test.js'
+      - '.github/workflows/weekly-report-mutation-recovery.yml'
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - 'SOURCE_CODE/Code.gs'
+      - 'tests/weekly_report_mutation_recovery.test.js'
+      - '.github/workflows/weekly-report-mutation-recovery.yml'
+
+jobs:
+  weekly-report-mutation-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --test tests/weekly_report_mutation_recovery.test.js

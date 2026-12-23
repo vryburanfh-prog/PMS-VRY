@@ -1,0 +1,33 @@
+name: Database Import Preflight and Recovery Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/Database.gs"
+      - "SOURCE_CODE/DatabaseSchema.gs"
+      - "SOURCE_CODE/index.html"
+      - "tests/database_import_preflight.test.js"
+      - ".github/workflows/database-import-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-import-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run database import preflight and recovery regressions
+        run: node --test tests/database_import_preflight.test.js

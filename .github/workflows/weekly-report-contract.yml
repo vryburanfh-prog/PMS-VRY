@@ -1,0 +1,39 @@
+name: Weekly Report Contract Regression
+
+on:
+  pull_request:
+    paths:
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/index.html"
+      - "SOURCE_CODE/DatabaseSchema.gs"
+      - "tests/weekly_report_contract.test.js"
+      - ".github/workflows/weekly-report-contract.yml"
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/index.html"
+      - "SOURCE_CODE/DatabaseSchema.gs"
+      - "tests/weekly_report_contract.test.js"
+      - ".github/workflows/weekly-report-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weekly-report-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dependency-free Weekly Report contract tests
+        run: node --test tests/weekly_report_contract.test.js

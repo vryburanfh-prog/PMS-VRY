@@ -1,0 +1,42 @@
+name: API Dispatcher Contract Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/Database.gs"
+      - "SOURCE_CODE/DatabaseSchema.gs"
+      - "SOURCE_CODE/DatabaseSchemaRepair.gs"
+      - "SOURCE_CODE/Security.gs"
+      - "SOURCE_CODE/index.html"
+      - "tests/api_dispatch_contract.test.js"
+      - "tests/pmo_digest_dispatch_integrity.test.js"
+      - "tests/pmo_digest_dispatch_ledger.test.js"
+      - "SOURCE_CODE/DigestDispatchLedger.gs"
+      - "tests/wp_si07_frontend_api_alignment.test.js"
+      - "tests/wp_si07_f14_f21_regression.test.js"
+      - "tests/pmo_snapshot_idempotency.test.js"
+      - "tests/progress_reporting_security.test.js"
+      - ".github/workflows/api-dispatch-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-dispatch-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dashboard API dispatcher contract tests
+        run: node --test tests/api_dispatch_contract.test.js tests/pmo_digest_dispatch_integrity.test.js tests/pmo_digest_dispatch_ledger.test.js tests/wp_si07_frontend_api_alignment.test.js tests/wp_si07_f14_f21_regression.test.js tests/pmo_snapshot_idempotency.test.js

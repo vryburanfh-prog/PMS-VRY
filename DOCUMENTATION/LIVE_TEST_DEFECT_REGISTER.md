@@ -1,0 +1,229 @@
+# PMS-VRY Live Testing Defect Register
+
+**Programme:** PMS-VRY Comprehensive Modernization Programme  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Tracking started:** 2026-12-23  
+**Scope:** Owner-reported live/browser/runtime defects and their source-level investigation, fixes, regression evidence, live retest and closure.
+
+This register is the authoritative running record for defects reported during the user-led live testing phase. A source/mock fix is not considered live-accepted until the user retests it in the controlled test environment. Never retry an operation whose write outcome is reported as unknown until the target record and relevant audit evidence have been inspected.
+
+## Defect Register
+
+| ID | Module | Summary | Status | Severity |
+|---|---|---|---|---|
+| LIVE-F112 | User and Permission | Editing a username/password user is blocked by the Email field being required; the operator cannot save or exit normally. | Investigation — live retest needed | High |
+| LIVE-F113 | Project Register / shared mutation RPC | Project update and Audit_Logs persist, but frontend reports “no structured server response”; shared API response serialization hazard corrected. | Source fix + automated regression passed; awaiting isolated live retest | High |
+| LIVE-F114 | Project Progress / Daily Progress Logs / WBS and Schedule | No Delete action for submitted daily progress logs; linked log rows block permanent deletion of Task, Activity or Module. | Source fix + automated regression passed; awaiting isolated live retest | High |
+
+---
+
+## LIVE-F114 — Delete unreviewed Daily Progress Logs so WBS cleanup is not unnecessarily blocked
+
+**Reported:** 2026-12-23  
+**Module:** Project Progress → Daily Progress Logs; WBS and Schedule → Module / Activity / Task  
+**User observation:** A submitted Daily Progress Log has no Delete action. Because WBS deletion checks treat any linked Progress_Updates row as a retained reference, the corresponding Task, Activity or Module cannot be permanently deleted.
+
+### Confirmed source behavior
+- `renderDailyLogsTable()` exposed View/Edit/Approve/Reject actions but no Delete action.
+- `apiDeleteWbsRecordLocked_()` deliberately blocks permanent deletion whenever a Progress_Updates row references the Module, Activity or Task. This protects historical evidence from becoming orphaned.
+- Progress Logs are editable only while Submitted; Approved and Rejected logs are immutable. Applied progress is separately recorded by `APPLY_PROGRESS_LOG` audit events.
+- WBS archive/restore already exists and retains the WBS row in the database; it remains the appropriate option when reviewed progress history must be preserved.
+
+### Bounded correction
+Added a Delete action for unreviewed **Submitted** Progress Logs only:
+- Privileged project roles must hold Progress delete permission; Project Team Members may delete only their own Submitted logs using their existing Progress edit permission.
+- Server checks revalidate Project ownership, current status, permission, submitter ownership for team members, and absence of an `APPLY_PROGRESS_LOG` audit event.
+- Approved, Rejected, or already-applied logs cannot be deleted; the UI does not offer Delete for reviewed logs.
+- Deletion records the full prior log in `Audit_Logs` as `DELETE_PROGRESS_LOG`. If deletion/audit does not complete cleanly, a partial-failure audit is attempted and the caller is told to inspect both Progress_Updates and Audit_Logs before retrying.
+- No cascade deletion, schema change, or weakening of WBS dependency checks was introduced.
+
+### Automated verification
+Final tested head: `4cbbd125c3c8bd63cb18be7bdc15f684f3559c09`.
+- Progress Log Lifecycle Governance Regression passed **28/28** (push run `51268526796`; pull_request run `51268536582`).
+- Weekly Report Contract Regression passed (run `51268536685`).
+- Weekly Report Mutation Recovery Regression passed (run `51268536467`).
+- Project Controls Registry Mutation Recovery Regression passed (run `51268536491`).
+- An earlier run failed one test-only assertion because it expected the pre-owner-scoped permission expression; the assertion was corrected and the exact-head rerun passed. No product-code failure remained.
+- Source files: `SOURCE_CODE/Code.gs`, `SOURCE_CODE/Security.gs`, `SOURCE_CODE/index.html`; regression file: `tests/progress_log_lifecycle.test.js`.
+
+### Live acceptance / operator guidance
+After syncing the exact tested branch source to the isolated Apps Script test project:
+1. Submit a disposable Daily Progress Log and verify Delete is available to an authorized user.
+2. Delete that Submitted log; verify the row is removed from Progress_Updates and a `DELETE_PROGRESS_LOG` entry contains the prior values in Audit_Logs.
+3. Confirm the corresponding WBS item can then be permanently deleted only if it has no other child records, progress logs, or schedule dependencies.
+4. Confirm a Project Team Member can delete only their own Submitted log.
+5. Confirm Approved/Rejected logs have no Delete action and the server rejects a direct delete attempt. Use Archive for WBS items whose reviewed history must remain.
+6. Confirm the original WBS deletion guard still blocks hard deletion while any retained log or dependency references the item.
+
+**Disposition:** source/test correction complete; awaiting isolated live retest. No Apps Script deployment or live database operation was performed.
+
+---
+
+## LIVE-F112 — Username/password user edit incorrectly requires Email
+
+**Reported:** 2026-12-23  
+**Module:** User and Permission → Edit User  
+**User observation:** When editing a user account that authenticates with username and password, the edit form requires an Email value. The operator cannot complete Save or leave the form normally.
+
+### Expected behavior
+For an active username/password account that is not an Administrator, Email is optional in the existing UI policy. Google-authenticated accounts and Administrator accounts retain the Email requirement.
+
+### Source review
+The current `SOURCE_CODE/index.html` contains:
+- `updateEditUserEmailRequirement_()`, which makes Email optional only when `edit-user-email.dataset.passwordLogin === 'true'` and the selected role is not Administrator.
+- `openEditUserModal_()`, which sets that dataset from `user.Has_Password_Login === true` before applying the requirement.
+
+Therefore, the current client contract depends on the user-list API returning the boolean `Has_Password_Login: true` for the password-login account. If the value is absent, false, or not a boolean true, the UI treats Email as required. Administrator role also intentionally requires Email.
+
+### Root cause
+**Not yet confirmed.** Possible causes to distinguish with sanitized runtime evidence:
+1. The live Apps Script frontend/backend is not synchronized to the current branch source.
+2. `apiGetUsersList()` does not return `Has_Password_Login` as boolean true for the affected password-login account.
+3. The affected account is assigned the Administrator role, for which the current UI intentionally requires Email.
+4. A browser form constraint or another handler is overriding the dynamic requirement.
+
+### Required investigation / acceptance
+- Confirm the affected account's role category (Administrator or non-Administrator) without sharing credentials.
+- Inspect the sanitized `apiGetUsersList()` response for `Has_Password_Login` and its actual type/value.
+- Verify the deployed/live `index.html` contains the current dynamic email requirement logic.
+- Correct only the demonstrated source/API contract defect; preserve the intended distinction between password-login and Google-authenticated accounts.
+- Add a focused regression test for boolean true, missing/false/non-boolean values, and Administrator role.
+- User retest: open an existing non-Administrator username/password account, edit an unrelated field, save successfully without Email, and confirm Cancel/close remains available. Also verify Google-authenticated and Administrator requirements remain intact.
+
+**Live data:** No user record or credential was changed by this investigation. Do not ask the user to share passwords or authentication secrets.
+
+---
+
+## LIVE-F113 — Project Register update returns no structured server response
+
+**Reported:** 2026-12-23  
+**Module:** Project Register → Edit Project → Save Project  
+**User observation:** After changing a Project field and clicking Save, a browser alert reports:
+
+> An embedded page ... says: “Project save returned no structured server response. The write outcome is unknown; inspect the original register and Audit_Logs before retrying.”
+
+### Confirmed live outcome
+**Owner confirmed:** both the `Projects` tab and `Audit_Logs` recorded the attempted changes. The write therefore completed and was audited; the user-facing “unknown outcome” warning is a false-negative confirmation result for this observed attempt. Retain the safeguard against blind retries for future incidents until persistence is checked, but do not describe this specific attempt as an unknown or failed write.
+
+### Source review
+At the current branch source:
+- `SOURCE_CODE/index.html` validates the update success callback with `isConfirmedMutationResponse_(res, 'project', 'Project_ID', editingId, '')`.
+- When the callback value is missing or not an object, `mutationConfirmationFailureMessage_()` produces the exact “Project save returned no structured server response” alert.
+- The Project update call is `apiUpdateProject(editingId, payload, 'Updated via Project Register')`.
+- `SOURCE_CODE/Code.gs` wraps `apiUpdateProjectLocked_()` in `withWbsExecutionMutationLock_()`; the lock helper returns the callback result.
+- `apiUpdateProjectLocked_()` returns a structured object containing `success: true`, `project: result.updated`, `rollupSummary`, and `baselineCapture` after the Project update and required audit work complete.
+
+The current source therefore has a frontend/backend response contract that should return a structured object. The reported alert means the live success callback did not receive that expected object.
+
+### Root cause
+**Confirmed at the symptom boundary:** the backend mutation persisted and its audit record was written, but the frontend did not receive/accept the expected structured result. Source audit identified a concrete RPC-contract defect that can affect Project and other edit/save workflows: `Database.gs:updateRecordById_()` returns `previous` and `updated` objects directly from `getValues()`, so spreadsheet date cells remain JavaScript `Date` instances. In contrast, `getTableRecords_()` and `findRecordRowById_()` normalize those dates to `yyyy-MM-dd`. Several API mutation endpoints return the raw `updated` object to the browser. HTML Service RPC responses must use supported serializable values; raw `Date` objects are therefore an unsafe response payload. This is a confirmed source-level contract defect and a credible cause of mutation confirmation failures. However, because the reported live popup specifically came from the success handler receiving a non-object, stale/different live Apps Script source or another runtime mismatch is not yet excluded. Investigate in this order:
+1. Frontend/backend version mismatch in the bound Apps Script project or served deployment.
+2. Runtime serialization/transport behavior affecting the returned Project object.
+3. A different live `apiUpdateProject` implementation or stale/duplicate server source.
+4. Whether the update and primary audit completed before the response was lost or malformed.
+
+Do not infer that the write was rolled back. The server-side Project update and audit can be separate stages; an exception after the row update can leave a persisted change with an uncertain response.
+
+### Required investigation / acceptance
+- Owner has confirmed that both `Projects` and `Audit_Logs` contain the changes. Record this as successful persistence and audit for the reported incident.
+- If available, retain the relevant operation's `UPDATE_PROJECT` audit entry and verify whether a `PROJECT_UPDATE_PARTIAL_FAILURE` entry also exists; do not infer partial failure solely from the frontend alert.
+- Compare the live Apps Script source/version for `apiUpdateProject`, `apiUpdateProjectLocked_`, `withWbsExecutionMutationLock_`, `apiDispatch`, and the Project Register save handler against the current branch.
+- Capture the sanitized Apps Script execution log / error details for the same attempt if available.
+- A source-level RPC boundary correction is now committed: `apiDispatch()` serializes nested `Date` values to the same timezone-aware `yyyy-MM-dd` representation already used by the database read helpers, omits unsupported object properties, normalizes undefined array entries, and rejects circular results. This applies consistently to all dashboard RPC responses rather than changing each form independently.
+- Focused dispatcher tests now cover nested Date conversion, ordinary JSON-safe values, and circular-response rejection. Exact-head CI is running; record its final outcome before marking source/test verification complete.
+- User retest: edit a harmless field on a disposable test Project, verify the persisted Project row and exactly corresponding audit evidence, and confirm the UI reports success only after a matching structured response.
+
+**Current source finding:** The current repository's backend return path appears structured and the client guard is intentional. This is not yet evidence that the live Apps Script project is running that exact source.
+
+---
+
+## Defect lifecycle and closure rules
+
+1. **Reported** — capture the user's exact observation and affected workflow.
+2. **Investigating** — inspect live evidence and current source/API/UI contracts.
+3. **Fix implemented** — smallest evidence-backed correction committed on the existing development branch.
+4. **Automated verification** — focused regression and relevant exact-head GitHub Actions pass.
+5. **Awaiting live retest** — user confirms the same workflow in the controlled test environment.
+6. **Closed** — live retest passes and the evidence is recorded.
+
+A defect may be marked closed at source/test level while remaining open for live acceptance; the two states must never be conflated.
+
+## Operating safeguards
+
+- Keep work on the existing modernization branch; do not create another branch for these defects.
+- No merge, deployment, production mutation, paid service, or destructive database operation is implied by a defect report.
+- Never ask for passwords, tokens, session cookies, or other secrets.
+- Preserve existing records and audit history. Do not blindly retry uncertain writes.
+
+
+## Cross-form mutation response audit — initiated 2026-12-23
+
+**Owner request:** investigate whether the same false-negative/no-structured-response behavior affects other forms that support editing and saving.
+
+### Initial source inventory
+
+The current `SOURCE_CODE/index.html` uses the shared `isConfirmedMutationResponse_()` / `mutationConfirmationFailureMessage_()` confirmation contract in multiple mutation workflows, including:
+- Project Register updates;
+- Module, Activity, and Task (WBS) saves;
+- generic Controls Registry record saves across configured registries;
+- other generic record forms that submit through `apiSaveRecord` / schema-driven handlers;
+- selected progress/reporting mutation handlers.
+
+This creates a credible cross-module exposure surface, but does **not** establish that all forms are affected. Some forms use distinct response validators or custom success handlers, and their server endpoints may return different response shapes by design.
+
+### Audit scope and method
+
+- Inventory every frontend create/update/edit/save mutation call, including direct `google.script.run` calls and the `PMS_SERVER_RUN` wrapper.
+- Pair each client success validator with the exact server endpoint return contract.
+- Check that server success paths return a plain serializable object with `success: true` and the expected record key/identity fields; inspect failure and partial-write paths separately.
+- Identify handlers that incorrectly treat a successful but differently shaped response as failure, and handlers that accept incomplete responses as success.
+- Add focused frontend/backend contract regression tests for each distinct response family, rather than mechanically changing all endpoints to one response schema.
+- Keep live acceptance separate: user retests representative edit/save flows after a verified source sync. Do not create unnecessary test records in production.
+
+### Initial finding and status
+
+The shared confirmation helper is intentionally strict: it requires `success === true`, a record object, a nonblank identity field, and (when supplied) a matching Project_ID. Therefore, a successful backend write whose return value is absent, serialized unexpectedly, or shaped differently will be presented as unconfirmed. The investigation must determine which endpoint/response family causes this and whether the issue is isolated or systemic.
+
+**Status:** Cross-form source audit identified and corrected a shared response-serialization hazard at the single API dispatcher boundary. The affected response families include Project update, User update, leaf Activity progress, childless Module progress, Gantt Task progress, and generic Project Controls record updates (all can return `updateRecordById_().updated`). This is not proof that every edit/save form exhibited the live symptom. Focused API Dispatcher Regression passed **226/226** (run `51265346346`). Additional exact-head checks passed: Database Schema Regression (run `51265547823`), WP-SI01 Consolidated Source Regression (run `51265547735`), WP-SI02 Source Integrity Regression (run `51265429410`), Progress Log Lifecycle (run `51265559382`), Weekly Report Contract (run `51265559480`), Weekly Report Mutation Recovery (run `51265559349`), and Project Controls Registry Mutation Recovery (run `51265559311`). The exact API Dispatcher test head was `a2bff492985e76c11053bd0473e3b2b1e1ec38b0a`; later commits adjusted unrelated test fixtures. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and keep the live runtime/version mismatch question open until retest.
+
+
+## Cross-form response serialization correction — source/test verification in progress
+
+**Source commit:** `be1550ca03a09f8239e8af09047aebb07dfbef66`  
+**Focused test commits:** `bb6d5722b4585cea9749e9f645cda58ec4ebe541` (initial fixture) and `22a4f210149076bac9d325bb3c13eb44522522e7` (corrected test fixture).
+
+### Confirmed source-level inconsistency
+- `getTableRecords_()` and `findRecordRowById_()` convert spreadsheet `Date` cells to `yyyy-MM-dd` strings.
+- `updateRecordById_()` returns raw `getValues()` cells in both `previous` and `updated`, leaving date cells as `Date` objects.
+- API mutations returning those raw `updated` objects include Project update, User update, leaf Activity progress update, childless Module progress update, Gantt Task quick update, and generic Project Controls record update.
+- All dashboard RPC calls pass through `Security.gs:apiDispatch()`, making that boundary the smallest common correction point.
+
+### Correction
+`apiDispatch()` now applies `serializeApiResponseForClient_()` to every API result. It recursively normalizes Date values using the active Apps Script timezone and the same `yyyy-MM-dd` format used by existing database read helpers; omits undefined/function object properties; maps undefined array elements to null; and rejects circular response objects with an explicit error. It does not weaken the frontend's success/identity/Project-scope validation and does not change database writes or audit records.
+
+### Verification
+Added API dispatcher regression coverage for nested Date values in a mutation response, preservation of JSON-safe values, and circular-reference rejection. Exact-head workflow runs for commit `22a4f210149076bac9d325bb3c13eb44522522e7` were observed queued/in progress at documentation time; final outcomes must be appended before claiming CI pass.
+
+### Remaining live confirmation
+This source correction is not deployed by this work. After the owner synchronizes the exact tested branch source to the isolated Apps Script test project, retest Project Register and representative other edit/save forms. Confirm UI success, persisted record values and corresponding Audit_Logs entries. If the original “no structured server response” alert persists, collect sanitized Apps Script execution details and compare live `apiDispatch` / endpoint source against the branch; do not retry writes solely because of a warning.
+
+
+### Automated regression outcome — 2026-12-23
+
+**Source correction:** `SOURCE_CODE/Security.gs` commit `424e63bcb0969eb9fa9dc22d7daf0e593cba4294` (the shared response serializer at the `apiDispatch()` boundary).
+
+**Focused API contract:** `tests/api_dispatch_contract.test.js` passed **226/226** on test head `a2bff492985e76c11053bd0473e3b2b1e1ec38b0a` (run `51265346346`). Tests cover dispatcher return preservation, nested spreadsheet Date normalization, JSON-safe values, and circular-result rejection.
+
+**Additional exact-head regression outcomes:** latest relevant head `9c609c0d213fb4eef1a3262c725f1cb121bbc33b`:
+- Database Schema Regression — passed (run `51265547823`).
+- WP-SI01 Consolidated Source Regression — passed (run `51265547735`).
+- Progress Log Lifecycle Governance Regression — passed (run `51265559382`).
+- Weekly Report Contract Regression — passed (run `51265559480`).
+- Weekly Report Mutation Recovery Regression — passed (run `51265559349`).
+- Project Controls Registry Mutation Recovery Regression — passed (run `51265559311`).
+- WP-SI02 Source Integrity Regression — passed (run `51265429410`).
+
+The first test attempts exposed stale fixtures (cross-realm object comparison, missing User-edit helper stub, and old database-management UI labels), which were corrected in test-only commits. These failures were not production-source regressions. All listed final checks passed. No deployment or live Google Sheets operation was performed.
+
+**LIVE-F113 disposition:** source/test correction complete; awaiting isolated Apps Script live retest. If the same alert occurs after syncing this exact source, investigate whether the live deployment is stale or whether a separate API/runtime path is returning a missing result. Confirm that the UI now reports success while the record and audit remain correct.
+
