@@ -70,8 +70,8 @@ test('SYSTEM NOTIFICATION: application alerts use the accessible in-app dialog i
   assert.equal(state.focused, true);
   assert.match(html, /id="pmo-system-notification-title"[^>]*>SYSTEM NOTIFICATION</);
   assert.match(html, /role="alertdialog" aria-modal="true"/);
-  assert.match(html, /window\\.alert = function \\(message\\)/);
-  assert.match(html, /messageElement\\.textContent = String\\(/);
+  assert.ok(html.includes('window.alert = function (message)'));
+  assert.ok(html.includes('messageElement.textContent = String('));
 });
 
 test('SYSTEM NOTIFICATION: dismissing the dialog hides it and updates its accessible state', () => {
