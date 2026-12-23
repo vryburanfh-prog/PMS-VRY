@@ -353,6 +353,23 @@ test('Digest trigger status preserves unknown trigger inventory and invalid conf
   assert.equal(result.activeTriggerCount, null);
   assert.equal(result.staleTriggerCount, null);
   assert.match(result.cleanupWarning, /inventory is unavailable/i);
+
+  const invalidConfigStatus = loadFunction('apiGetDigestTriggerStatus', {
+    assertPrivilegedManagementRole_: () => ({}),
+    assertPermission_: () => ({ role: 'Administrator', isGlobalViewer: true, assignedProjectIds: [] }),
+    isPhase17Admin_: () => true,
+    safePhase11Records_: () => [],
+    resolvePhase11TabName_: () => 'Projects',
+    getPhase17History_: () => [],
+    PHASE17_TRIGGER_HANDLER_: 'runScheduledPmoDigestTrigger',
+    readPhase17Config_: () => ({ enabled: false, configStatus: 'INVALID', configError: 'Malformed config' }),
+    ScriptApp: { getProjectTriggers: () => [{ getHandlerFunction: () => 'runScheduledPmoDigestTrigger', getUniqueId: () => 'old' }] }
+  });
+  const invalid = invalidConfigStatus('P1');
+  assert.equal(invalid.triggerInventoryAvailable, true);
+  assert.equal(invalid.configStatus, 'INVALID');
+  assert.equal(invalid.activeTriggerCount, null);
+  assert.equal(invalid.staleTriggerCount, null);
 });
 
 test('Digest schedule UI rejects false-zero inventory and does not claim saved trigger verification', () => {
@@ -387,4 +404,5 @@ test('Digest schedule UI rejects false-zero inventory and does not claim saved t
   assert.match(html, /Trigger inventory unavailable/);
   assert.match(html, /Configuration unverified/);
   assert.match(html, /current user's visible triggers/);
+  assert.match(html, /Not Configured/);
 });
