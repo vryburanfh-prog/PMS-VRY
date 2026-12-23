@@ -1,0 +1,203 @@
+# PPCS Performance & Architecture Optimization Programme
+
+**Programme ID:** PPCS-PERF  
+**Approval:** Owner-approved 2026-12-23  
+**Status:** Approved; WP-PERF01 documentation and source-baseline audit in progress  
+**Authoritative repository:** `vryburanfh-prog/PMS-VRY`  
+**Development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Pull request:** #109 — Draft / Open / Unmerged  
+**Baseline branch head at programme establishment:** `8d8c2837302aa0b9aef01a10759aca4aae3490a3`
+
+## 1. Purpose
+
+Improve PPCS execution performance, initial loading efficiency, frontend resource efficiency, and source-code maintainability while preserving established business functionality, authorization, API contracts, progress calculations, database schema, and records.
+
+This is a bounded engineering workstream, not an application redesign or open-ended refactoring programme.
+
+## 2. Approved scope boundary
+
+### In scope
+
+- Source-level performance and execution-path analysis.
+- Google Sheets access efficiency: redundant reads, broad range reads, repeated row conversion, and compatible batching.
+- Request-scoped reuse where safe within one API execution.
+- Carefully justified caching only for data whose freshness and invalidation behavior can be guaranteed.
+- Role- and page-appropriate initial data loading.
+- Frontend resource loading and rendering efficiency.
+- Domain-based source modularization where it materially improves maintainability and preserves Apps Script runtime behavior.
+- Automated source/regression tests and final comparative performance verification.
+
+### Explicitly out of scope
+
+- New business features, modules, dashboards, or workflows.
+- Visual redesign or UX/UI modernization.
+- Database schema redesign, tab/header changes, or record migration.
+- Changes to established business rules, progress calculations, WBS hierarchy, permissions, authentication, or API request/response contracts except where a narrowly evidenced compatibility-preserving correction is essential to an approved optimization.
+- Complete application rewrite or speculative refactoring.
+- Paid tools, services, subscriptions, or infrastructure.
+- Production deployment, merge, or live operational changes as part of implementation.
+
+### Strict scope-control rule
+
+Do not routinely propose scope expansion. Do not add work packages or enhancements because an opportunity is discovered. Raise an exception only where an issue is genuinely unavoidable or necessary to meet an approved objective, protect security/data integrity, or prevent a critical defect. Explain why it cannot be handled within the approved scope and obtain owner approval before changing scope.
+
+Stop when the six approved work packages meet their exit criteria. Do not continue optimizing or refactoring merely because further changes are possible.
+
+## 3. Six approved work packages
+
+| WP | Bounded scope | Required deliverable | Exit criteria |
+|---|---|---|---|
+| WP-PERF01 — Performance Baseline and Instrumentation | Source inventory, request/data-flow inspection, bottleneck prioritization, and a safe measurement protocol. Live runtime measurement is deferred to final validation. | Source baseline and measurement register | Source-level baseline is documented; critical paths and measurement method are identified; live baseline fields are explicitly marked pending final validation. |
+| WP-PERF02 — Database Access Optimization | Reduce unnecessary/repeated spreadsheet reads and writes; use request-scoped data reuse and compatible batching only where correctness is preserved. | Focused data-access changes and regression evidence | Agreed redundant operations are removed; freshness, mutation, audit, permission and failure semantics are preserved; exact-head regressions pass. |
+| WP-PERF03 — Initial Loading Optimization | Separate lightweight role-appropriate project selection/bootstrap needs from full portfolio and project-module data. | Optimized initial-load path | Unneeded datasets are not loaded for project selection; access remains server-authorized; existing workspace behavior and API contracts are preserved or compatibility is proven. |
+| WP-PERF04 — Frontend Resource Optimization | Optimize external resource loading, chart initialization, DOM work, and large-table rendering only where supported by the baseline. | Focused frontend resource/rendering changes | Nonessential resources are not blocking initial rendering; charts and page behavior remain correct; source/regression checks pass. |
+| WP-PERF05 — Source Modularization | Move existing responsibilities into logical server/client files without changing runtime semantics or introducing duplicate initialization. | Updated source structure and accurate inventory documentation | Agreed modules are separated; function/global/template contracts are preserved; source inventory and repository documentation match actual files. |
+| WP-PERF06 — Final Verification and Closure | Consolidated regression, security/data-integrity review, before/after comparison, and the owner-led live validation stage. | Final verification and closure report | All source-level gates pass; final live Apps Script, Google Sheets, browser and role acceptance is recorded; targets are achieved or explicitly dispositioned; owner approves closure. |
+
+Work packages are sequential. Do not start a later WP until the preceding WP's source-level exit gate is recorded. Live validation is reserved for WP-PERF06.
+
+## 4. Targets and measurement rules
+
+The following targets were owner-approved as provisional programme targets. WP-PERF01 records the source baseline and defines the exact measurement protocol; runtime feasibility and final numerical comparison cannot be asserted until WP-PERF06 live validation.
+
+| Measure | Target / acceptance rule |
+|---|---|
+| Critical API median response time | Aim for at least 20% improvement on selected critical APIs, compared under equivalent role, dataset, environment and request conditions. If baseline evidence shows this is infeasible or not attributable to in-scope changes, document the evidence and obtain an explicit disposition; do not manipulate the test. |
+| Repeated sheet reads | Eliminate avoidable repeated reads of the same unchanged sheet within a single API execution where safe. |
+| Spreadsheet operations | Reduce unnecessary service calls and batch compatible reads/writes without weakening validation, authorization, audit, locking, or uncertain-outcome handling. |
+| Initial project selection | Do not load full portfolio/WBS/control datasets solely to populate a user's assigned-project selector. |
+| Frontend loading | Defer nonessential resources and expensive chart/render work until needed; do not remove required functionality. |
+| Source architecture | All agreed source files have clear responsibilities and the source inventory is accurate. |
+| Regression | 100% pass rate for the agreed critical regression suite at the exact tested head; report suite counts and skips. |
+| Security and integrity | Zero known regressions in authorization, project scoping, API contracts, audit/mutation safeguards, calculations, or database integrity. |
+
+### Measurement protocol
+
+- Record the exact source commit, environment, role, dataset scale, API/page, repetitions, and result.
+- Compare equivalent requests and use median latency, not a single best run.
+- Record server duration, end-to-end browser duration, response size, and relevant spreadsheet-operation counts where measurable.
+- Separate source/static evidence, automated Node/mock tests, Apps Script runtime evidence, live Sheets evidence, and browser acceptance.
+- Never label source or mock tests as live verification.
+- Capture the before-state before optimization and the after-state under equivalent conditions during final validation.
+
+## 5. Mandatory verification and governance
+
+- Existing development branch only; do not create another branch.
+- Keep PR #109 Draft/open/unmerged. Do not merge or deploy.
+- Zero-cost tools and workflows only.
+- Keep `main` untouched.
+- No live Apps Script push, live Google Sheets mutation, production action, or deployment during implementation.
+- Live Apps Script runtime, live Google Sheets integration, browser/device acceptance, and final user-role validation occur only at WP-PERF06.
+- Source-level automated tests and static inspection may run throughout development.
+- Preserve current schema, data, API contracts, permissions, WBS/progress semantics, security, audit, recovery and mutation safeguards.
+- Each WP must record objective, scope, source changes, commit, tests, exact results, findings, residuals, and exit decision.
+- A WP is not complete merely because code has been written.
+- Programme closure requires all six WP exit records, final comparative evidence, all live validation results, residual disposition, and owner acceptance.
+
+## 6. Change control and stopping rule
+
+No scope expansion is proposed by default. Any exceptional out-of-scope change requires:
+1. Evidence that the issue is unavoidable or necessary.
+2. Explanation why it cannot be resolved within the approved scope.
+3. Impact on risk, schedule, dependencies, and acceptance.
+4. Explicit owner approval before implementation.
+
+The programme stops when the approved targets and acceptance gates are met or formally dispositioned and the owner accepts the closure report. No discretionary follow-on optimization is included.
+
+## 7. WP-PERF01 source-level baseline — initial audit
+
+**Audit date:** 2026-12-23  
+**Source branch head:** `8d8c2837302aa0b9aef01a10759aca4aae3490a3`  
+**Evidence boundary:** Repository source inspection only. No runtime timing, live Apps Script execution, live Sheets access, browser test, or deployment was performed.
+
+### Source inventory
+
+| File | Bytes | Lines / functions |
+|---|---:|---|
+| `SOURCE_CODE/Code.gs` | 664,115 | 12,310 lines; 283 declared functions |
+| `SOURCE_CODE/index.html` | 848,567 | 12,945 lines; 351 declared functions |
+| `SOURCE_CODE/Database.gs` | 61,879 | 1,292 lines; 31 declared functions |
+| Total principal files | 1,574,561 | The two principal files dominate source volume. |
+
+The current `SOURCE_CODE/` directory contains 12 `.gs` files and 2 `.html` files (plus README). The existing `SOURCE_CODE/README.md` says there are eight application files and lists only six `.gs` files plus two HTML files; this inventory mismatch is recorded for WP-PERF05 reconciliation, not as authorization for unrelated restructuring.
+
+### Data-access findings
+
+- `getTableRecords_()` in `Database.gs` obtains the sheet's last row and column, reads the entire used rectangle with `getRange(1, 1, lastRow, lastCol).getValues()`, then converts each non-empty row into an object containing every header.
+- A static scan found 147 `getTableRecords_()` call expressions in `Code.gs`. This is a source call-site count, not a per-request execution count.
+- Selected API source call-site counts:
+
+| API | `getTableRecords_()` calls | `findRecordRowById_()` calls |
+|---|---:|---:|
+| `apiGetPortfolioData()` | 8 | 0 |
+| `apiGetProjectOverviewData()` | 9 | 1 |
+| `apiGetGanttAndBaselines()` | 5 | 1 |
+| `apiGetProgressAndWeeklyReports()` | 5 | 1 |
+| `apiGetProjectWbsAndSchedule()` | 4 | 1 |
+
+- `apiGetPortfolioData()` reads Projects, Milestones, Risks, Issues, Deliverables, Module, Activity and Task data, then calculates portfolio progress/KPIs. The eight reads are source-level calls in that API, not measured service-call duration.
+- The shared full-range row conversion means callers can read and materialize more columns/rows than a narrowly scoped operation may need. Any optimization must preserve all consumers, permissions, calculations, and freshness.
+
+### Initial-loading findings
+
+- `initApp()` calls `apiGetBootstrapData()`; after a successful bootstrap it unconditionally calls `refreshAll()`.
+- `refreshAll()` calls `apiGetPortfolioData()`.
+- The Client role is not exempted from that initial `refreshAll()` call in the inspected `initApp()` flow. The current portfolio API reads the eight data domains listed above even though the Client's project selector itself needs assigned project IDs and display names. This is a high-priority WP-PERF03 candidate; any replacement must independently enforce project assignment and role authorization server-side.
+- Bootstrap conditionally reads Users, Project_Assignments and Auth_Credentials when the authenticated context has Users_Admin view permission; settings are read through the cached-table helper.
+
+### Frontend resource findings
+
+- The document head loads Tailwind CDN and Chart.js CDN with ordinary script tags (not async/defer); Google Identity is async/defer.
+- Chart.js is referenced in multiple places in the client source. Whether it can be deferred safely must be proven against every chart consumer before changing load order.
+- The page includes substantial inline style/script content. This is not by itself proof of a browser bottleneck; final browser measurements are required.
+
+### Instrumentation finding
+
+The inspected `Code.gs` and `index.html` contain no standardized request-duration or page-performance instrumentation using `Date.now()`, `performance.now()`, or `console.time()`. This is a static scan, not proof that no timing exists in other files or external environments. Do not add always-on production telemetry. Any instrumentation proposal must be minimal, opt-in, non-sensitive, and must not log credentials, personal data, project contents, or tokens.
+
+### WP-PERF01 residuals and measurement fields
+
+The following are deliberately **PENDING FINAL LIVE VALIDATION**:
+- Apps Script execution duration by selected API.
+- Actual spreadsheet service-call counts/durations and rows/columns transferred.
+- End-to-end first usable render and Client project-selection time.
+- Payload/DOM/render timing and chart initialization time.
+- Representative dataset sizes and role-specific comparisons.
+- Before/after median API and browser measurements.
+
+WP-PERF01 source-level baseline is established as an initial static baseline. Runtime baseline values remain unmeasured and must be collected in WP-PERF06, before or alongside final after-state measurements, using an approved isolated test environment. Do not mark runtime performance targets achieved until then.
+
+## 8. Work-package register
+
+| WP | Status | Completion |
+|---|---|---|
+| WP-PERF01 | In Progress — source baseline documented; measurement protocol and exit review pending | Not claimed |
+| WP-PERF02 | Not Started | 0% |
+| WP-PERF03 | Not Started | 0% |
+| WP-PERF04 | Not Started | 0% |
+| WP-PERF05 | Not Started | 0% |
+| WP-PERF06 | Not Started — final live validation reserved here | 0% |
+
+Progress percentages are task/evidence based, not subjective estimates.
+
+## 9. Session log and handoff
+
+### 2026-12-23 — programme establishment
+
+- Owner approved the bounded six-WP programme, provisional targets, closure gates, and strict change control.
+- Owner confirmed that live testing and validation will occur at the end.
+- Owner instructed that scope expansion must not be proposed unless genuinely unavoidable or very necessary.
+- Confirmed authoritative repository, existing development branch, PR #109, and current branch head.
+- Read the authoritative development status and UX/UI modernization tracking documents before continuation.
+- Completed initial static source inventory and traced the portfolio bootstrap/load path.
+- No application source, tests, database schema/data, deployment, or production configuration changed in this checkpoint.
+- Next action: complete WP-PERF01 source-level call-path inventory and measurement protocol/exit review. Do not start WP-PERF02 until WP-PERF01 source-level exit is documented.
+
+### Continuation instructions
+
+Before resuming:
+1. Read `DOCUMENTATION/DEVELOPMENT_STATUS.md`, this programme record, and `DOCUMENTATION/UX_UI_MODERNIZATION.md`.
+2. Verify the current branch and PR #109 head; continue only on `pms-modernization/workspace-actions-and-compact-forms`.
+3. Keep all live Apps Script, Google Sheets, browser/device and role acceptance deferred to WP-PERF06.
+4. Do not create branches, merge, deploy, modify schema/data, add paid tools, or expand scope.
+5. Continue only the next open WP task and update this record and `DEVELOPMENT_STATUS.md` with exact evidence and commit IDs.
