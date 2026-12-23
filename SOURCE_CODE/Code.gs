@@ -10612,7 +10612,11 @@ function apiStartFreshDatabase(confirmationText) {
       clearedTabs:[], retainedLoginAuditRows:0, revokedSessions:0,
       rolePermissionRows:permissionRows.length
     };
-    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    try {
+      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    } catch (journalStartError) {
+      throw new Error('START_FRESH_JOURNAL_NOT_STARTED_NO_CHANGE: Backup ' + backupId + ' is structurally verified, but the operation journal could not be started. No database data was changed. Inspect the backup before retrying.');
+    }
 
     var cleared = [], totalRows = 0;
     try {
