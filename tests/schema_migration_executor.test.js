@@ -128,3 +128,13 @@ test('adapter runner requires a complete adapter contract and lock token', () =>
   assert.equal(result.reason, 'MIGRATION_LOCK_NOT_ACQUIRED');
   assert.equal(f.calls.writes, 0);
 });
+
+test('adapter runner reports uncertain completion when lock release fails', () => {
+  const f = setup();
+  f.adapter.releaseLock = () => { throw new Error('simulated release failure'); };
+  const result = f.sandbox.executePMSDatabaseSchemaMigrationWithAdapter_(f.adapter);
+  assert.equal(result.status, 'UNCERTAIN');
+  assert.equal(result.reason, 'MIGRATION_LOCK_RELEASE_FAILED');
+  assert.equal(result.attemptedWrites, 14);
+  assert.match(result.lockReleaseError, /simulated release failure/);
+});
