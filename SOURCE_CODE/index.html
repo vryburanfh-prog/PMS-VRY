@@ -11241,7 +11241,28 @@ ${!displayedAlertCount
       const blankDetailsValid = res.blankHeaderDetails.every(item =>
         isRecord(item) && typeof item.tab === 'string' &&
         Array.isArray(item.columns) && item.columns.every(nonNegativeInteger));
+      const tabByName = new Map(res.tabChecks.map(tab => [tab.tabName, tab]));
+      const expectedMissingRequired = res.tabChecks.filter(tab => tab.critical && !tab.present).map(tab => tab.tabName);
+      const expectedMissingOptional = res.tabChecks.filter(tab => !tab.critical && !tab.present).map(tab => tab.tabName);
+      const sameNames = (actual, expected) => actual.length === expected.length &&
+        new Set(actual).size === actual.length && expected.every(name => actual.includes(name));
+      const missingNamesValid = sameNames(res.missingRequiredTabNames, expectedMissingRequired) &&
+        sameNames(res.missingOptionalTabNames, expectedMissingOptional);
+      const extraNamesValid = new Set(res.extraWorkbookTabNames).size === res.extraWorkbookTabNames.length &&
+        res.extraWorkbookTabNames.every(name => !tabByName.has(name));
+      const issueTabNames = new Set([
+        ...res.headerMismatchDetails.map(item => item.tab),
+        ...res.duplicateHeaderDetails.map(item => item.tab),
+        ...res.blankHeaderDetails.map(item => item.tab)
+      ]);
+      const issueDetailsValid = issueTabNames.size === res.headerIssueTabs &&
+        Array.from(issueTabNames).every(name => {
+          const tab = tabByName.get(name);
+          return !!tab && tab.present && !tab.headersMatch;
+        });
+      const schemaStateValid = res.schemaValid === (res.missingCriticalTabs === 0 && res.headerIssueTabs === 0);
       return checksValid && mismatchDetailsValid && duplicateDetailsValid && blankDetailsValid &&
+        missingNamesValid && extraNamesValid && issueDetailsValid && schemaStateValid &&
         res.missingCriticalTabs === missingRequired &&
         res.missingCriticalTabs <= res.tabChecks.length;
     }
