@@ -436,3 +436,18 @@ Initial red runs were caused by test readers still extracting moved functions fr
 - If the original baseline and current measurement conditions are not comparable, report the limitation rather than claiming a measured improvement.
 
 Do not push source, deploy, merge or perform production actions as part of this source-level continuation. Live runtime/browser acceptance is the final user-controlled gate and must be documented before WP-PERF06 can close. The six-work-package programme remains finite; no seventh work package is authorized.
+
+## 2026-12-24 — WP-PERF06 source integrity follow-up: weighted-progress baseline capture
+
+A reported weighted-progress recalculation produced a successful weight save/roll-up followed by an uncertain baseline-capture result and `Unexpected end of JSON input`. Source tracing identified an empty `Snapshot_JSON` as one direct path to that exact parser error. The affected live row has not been inspected, so this is a mechanism match, not a confirmed incident root cause.
+
+Source hardening committed on the existing branch:
+- Fail closed on unreadable latest snapshot, with dedicated best-effort `BASELINE_SNAPSHOT_UNREADABLE` audit; never fall back to an older revision or auto-create a replacement.
+- Reject serialized snapshots above 50,000 characters before baseline insert.
+- Read back the inserted baseline and verify exact JSON string plus valid object parsing before writing the `CREATE_BASELINE` success audit.
+- Display a selected-baseline integrity warning in Gantt when its snapshot is empty or malformed.
+- Add focused regressions for no-fallback/audit, size rejection, and insert/read-back failure.
+
+Commits: `a1898197680384ed5a0dd25f488dfc005aebf3cc`, `bbdf3978f8cb44c66c3a62dedf69461b5e56cb64`, `d76613701c7199f222344973e0b24513499b7dda`.
+
+CI exact-head confirmation is pending. This is source-level hardening only; no latency/performance claim is made. At WP-PERF06, retain the owner-controlled read-only inspection of the affected Project_Baselines and Audit_Logs rows, then perform Apps Script/browser acceptance and the programme's final before/after measurements. Do not retry the affected weight change until the persisted state is reconciled. No live Sheets mutation, Apps Script push, deployment, merge, or schema/data change is authorized.
