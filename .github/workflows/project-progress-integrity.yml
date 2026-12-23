@@ -7,6 +7,7 @@ on:
     paths:
       - "SOURCE_CODE/Code.gs"
       - "SOURCE_CODE/Database.gs"
+      - "SOURCE_CODE/ProgressMeasurement.gs"
       - "SOURCE_CODE/index.html"
       - "SOURCE_CODE/Presentation.html"
       - "tests/project_progress_integrity.test.js"
