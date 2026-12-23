@@ -3570,6 +3570,7 @@ test('F104: delayed User edit-load response cannot replace the most recently req
     canManageUsers_: () => true,
     PMS_SERVER_RUN: rpc,
     populateUserProjectOptions_: () => {},
+    updateEditUserEmailRequirement_: () => {},
     document: { getElementById: id => elements[id] },
     openAuxiliaryModal_: () => { opened++; },
     alert: () => assert.fail('A stale response must not alert or change the active editor.')
