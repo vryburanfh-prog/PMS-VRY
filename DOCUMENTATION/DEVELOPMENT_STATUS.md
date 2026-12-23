@@ -6615,3 +6615,13 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 
 
 **Regression alignment update:** The first source/test CI runs exposed two pre-existing assertions that encoded the old behavior (the API alignment test expected the loader to consume `canManageControls`, and the WBS leaf regression expected the entire weighting card to be hidden for non-privileged roles). Those assertions have been updated to require `canApprove`-based mutation gating and persistent card visibility. The test updates are committed; rerun the affected workflows and record their final exact-head results before marking automated verification complete.
+
+
+**Automated verification update — 2026-12-23:** The corrected source/test state passed the relevant regression workflows:
+- API Dispatcher Contract Regression — run `51348908550` — success (head `9f6a60a67f3ca4a1cc5aa4cd0be4fb6dff04152f`).
+- WBS Consumer Parity Regression — run `51348924704` — success (head `ff23957d0e2478b85f97b839d74a01100ffb2eab`).
+- WBS Leaf Regression — run `51348924405` — success (same test head).
+- WP-SI01 Consolidated Source Regression — run `51348924395` — success (same test head).
+- Progress Log Lifecycle Governance Regression — run `51348924361` — success (same test head).
+
+The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` with F118. The WBS Leaf run includes the corrected card-visibility permission assertions. Subsequent documentation-only commits do not change source or tests. PR #109 remains Draft/open/unmerged on the existing modernization branch. No TEST push, deployment, merge, schema change, or live Sheets operation was performed. Live browser/keyboard/mobile and Apps Script acceptance remain pending.
