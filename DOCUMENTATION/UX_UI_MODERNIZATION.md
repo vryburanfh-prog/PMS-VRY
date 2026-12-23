@@ -1,3 +1,14 @@
+# Production Cutover Readiness — API contract validation (2026-12-23)
+
+**Status:** Source implementation complete; exact-head regression verification pending.
+
+- The readiness frontend now rejects incomplete or internally inconsistent backend responses, including mismatched required/optional tab names, header-issue counts, tab/header statuses and schema-validity state.
+- Trigger count nullability is validated against the availability flag. The display identifies the inventory as current-user-visible.
+- Stale Project/request responses remain ignored; backend failure messages are HTML-escaped.
+- Full request/response contract: DOCUMENTATION/WP-CR03_FRONTEND_BACKEND_API_CONTRACT_RECONCILIATION.md.
+
+---
+
 # Production Cutover Readiness — database structure detail (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification completed (59/59 tests passed; run 51217828962).
