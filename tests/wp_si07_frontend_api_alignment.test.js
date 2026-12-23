@@ -4399,3 +4399,76 @@ test('Chart.js is deferred and active chart surfaces recover after the library l
   assert.match(html, /window\.addEventListener\('pmo-chartjs-loaded'[\s\S]*?renderCharts\(APP_STATE\.filteredProjects\)[\s\S]*?renderProjectOverview_\(APP_STATE\.projectOverviewData\)/);
   assert.match(html, /function updatePortfolioChart_\([\s\S]*?if \(!canvas \|\| !window\.Chart\)/);
 });
+
+test('F baseline: unreadable latest approved snapshot fails closed and records a dedicated audit event', () => {
+  const body = extractFunction(code, 'captureWeightedRecalculationBaselineIfChanged_');
+  const auditEvents = [];
+  let replacementCalls = 0;
+  const sandbox = {
+    DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines' } },
+    getTableRecords_: () => [{ Project_ID: 'P1', Baseline_ID: 'BL-007', Revision_Number: 7, Snapshot_JSON: '' }],
+    writeAuditLog_: (...args) => auditEvents.push(args),
+    captureApprovedWbsWeightBaselineRevision_: () => { replacementCalls++; throw new Error('must not create a replacement'); }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(body, sandbox);
+  const result = sandbox.captureWeightedRecalculationBaselineIfChanged_({ user: {} }, 'P1', {}, {}, 'test');
+  assert.equal(result.success, false);
+  assert.equal(result.uncertain, true);
+  assert.equal(result.baseline.Baseline_ID, 'BL-007');
+  assert.match(result.error, /no older revision was substituted/i);
+  assert.equal(replacementCalls, 0);
+  assert.equal(auditEvents.length, 1);
+  assert.equal(auditEvents[0][1], 'BASELINE_SNAPSHOT_UNREADABLE');
+  assert.equal(auditEvents[0][5].Revision_Number, 7);
+});
+
+test('F baseline: oversized serialized snapshot is rejected before any baseline insert', () => {
+  const body = extractFunction(code, 'apiCreateProjectBaselineLocked_');
+  let inserts = 0;
+  const sandbox = {
+    DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines', PROJECTS: 'Projects', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', DEPENDENCIES: 'Schedule_Dependencies' } },
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'test@example.invalid' } }),
+    findRecordRowById_: () => ({ Project_ID: 'P1', Progress_Method: 'Approved Activity Weights' }),
+    getTableRecords_: tab => tab === 'Module' ? [{ Project_ID: 'P1', Oversized_Field: 'x'.repeat(51000) }] : [],
+    generateNextId_: () => 'BL-999',
+    Utilities: { formatDate: () => '2026-12-24' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getNowTimestamp_: () => '2026-12-24T00:00:00Z',
+    getProjectRollupWeightBasis_: () => 'MODULE',
+    isActiveDependencyRecord_: () => true,
+    insertRecord_: () => { inserts++; }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(body, sandbox);
+  assert.throws(() => sandbox.apiCreateProjectBaselineLocked_('P1', 'Test', 'Test'), /50,000-character cell limit/i);
+  assert.equal(inserts, 0);
+});
+
+test('F baseline: inserted snapshot is read back and validated before CREATE_BASELINE audit success', () => {
+  const body = extractFunction(code, 'apiCreateProjectBaselineLocked_');
+  let lookups = 0, inserts = 0;
+  const partialFailures = [];
+  const sandbox = {
+    DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines', PROJECTS: 'Projects', MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task', DEPENDENCIES: 'Schedule_Dependencies' } },
+    assertPermission_: () => ({ user: { fullName: 'Tester', email: 'test@example.invalid' } }),
+    findRecordRowById_: () => { lookups++; return lookups === 1 ? { Project_ID: 'P1', Progress_Method: 'Approved Activity Weights' } : null; },
+    getTableRecords_: () => [],
+    generateNextId_: () => 'BL-999',
+    Utilities: { formatDate: () => '2026-12-24' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getNowTimestamp_: () => '2026-12-24T00:00:00Z',
+    getProjectRollupWeightBasis_: () => 'MODULE',
+    isActiveDependencyRecord_: () => true,
+    insertRecord_: () => { inserts++; },
+    auditProjectBaselinePartialFailure_: (...args) => partialFailures.push(args),
+    writeAuditLog_: () => { throw new Error('CREATE_BASELINE audit must not run before verified read-back'); }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(body, sandbox);
+  assert.throws(() => sandbox.apiCreateProjectBaselineLocked_('P1', 'Test', 'Test'), /read-back did not match/i);
+  assert.equal(inserts, 1);
+  assert.equal(partialFailures.length, 1);
+  assert.equal(partialFailures[0][4].baselineInsertCompleted, true);
+  assert.equal(partialFailures[0][3], 'BASELINE_READ_BACK');
+});
