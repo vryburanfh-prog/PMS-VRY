@@ -152,6 +152,44 @@ test('database integrity verification reports blank and duplicate primary keys w
   assert.match(html, /Run Integrity Verification/);
 });
 
+test('database integrity verifier identifies duplicate Audit_ID values and writes history only', () => {
+  const sandbox = {
+    assertDatabaseTransferAdmin_: () => true,
+    Utilities: { getUuid: () => 'test-operation' },
+    appendDatabaseLifecycleHistory_: event => { sandbox.history.push(event); },
+    history: []
+  };
+  const sheets = {};
+  vm.createContext(sandbox);
+  new vm.Script(integrityVerification).runInContext(sandbox);
+  const keyMap = sandbox.PMS_DATABASE_PRIMARY_KEY_COLUMNS_;
+  const tabs = Object.keys(keyMap).map(name => ({ name, required:true, headers:[keyMap[name]] }));
+  Object.keys(keyMap).forEach((name,index) => {
+    const key = keyMap[name];
+    const rows = name === 'Audit_Logs'
+      ? [['AUD-00008'], ['AUD-00008'], ['AUD-00032'], ['AUD-00032']]
+      : [['KEY-' + String(index + 1)]];
+    sheets[name] = {
+      getLastRow: () => rows.length + 1,
+      getLastColumn: () => 1,
+      getRange: (row, column, count, width) => ({
+        getDisplayValues: () => [[key]],
+        getValues: () => rows.slice(row - 2, row - 2 + count)
+      })
+    };
+  });
+  sandbox.getMasterSpreadsheet_ = () => ({ getSheetByName: name => sheets[name] || null });
+  sandbox.getPMSDatabaseSchema_ = () => ({ version:8, tabs });
+  const result = sandbox.apiVerifyDatabaseIntegrity();
+  assert.equal(result.success, true);
+  assert.equal(result.tabCount, 30);
+  assert.equal(result.duplicateKeyCount, 2);
+  assert.ok(result.issues.some(issue => issue.type === 'DUPLICATE_PRIMARY_KEY' && issue.tab === 'Audit_Logs' && issue.value === 'AUD-00008'));
+  assert.ok(result.issues.some(issue => issue.type === 'DUPLICATE_PRIMARY_KEY' && issue.tab === 'Audit_Logs' && issue.value === 'AUD-00032'));
+  assert.equal(sandbox.history.length, 1);
+  assert.equal(sandbox.history[0].outcome, 'ISSUES_FOUND');
+});
+
 test('schema repair records blocked and already-current preflight outcomes', () => {
   const repair = extractTopLevelFunction(serverSource, 'apiRepairDatabaseSchemaV8');
   assert.match(repair, /operation:'SCHEMA_REPAIR', outcome:'BLOCKED'/);
