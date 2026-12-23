@@ -3964,3 +3964,18 @@ A source-level regression verifies the same-workspace reconciliation warning/ref
 Exact tested source/test head: `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. Exact-head CI: **6/6 associated push/PR workflows succeeded**, zero failures/skips — API Dispatcher **208/208**; Progress Log Lifecycle **22/22** (push and PR); Weekly Report Contract **21/21**; Weekly Report Mutation Recovery **11/11**; Project Controls Registry Recovery **9/9**.
 
 F111 is CLOSED at source/mock level only. Actual Project create/update persistence and Audit_Logs behavior remain for the user's final live Google Sheets validation. Continue the remaining bounded mutation/failure review; do not reopen F107–F111 without new evidence.
+
+
+## Current live-test defect — LIVE-UI-001 (2026-12-23)
+
+The owner reported that editing a username/password account in Users & Permissions forces an email address and blocks saving. Source inspection confirmed a static `required` attribute in the edit modal, while the backend already permits blank email for a non-Administrator with an active password credential.
+
+A focused UI correction is now committed:
+- Source: `4fe0ca0da6ae4c1a57cd3c5832e93a5df04bb77b`
+- Test: `207db35a04639e11d798d822a6157702c9875522`
+- The form derives email requirement from `Has_Password_Login` and selected role. Password-login non-Administrators may retain blank email; Google-authenticated and Administrator accounts still require email. Role changes recalculate the rule.
+- Regression test added to `tests/wp_si07_frontend_api_alignment.test.js`.
+
+**Next:** Check exact-head CI for commit `207db35a04639e11d798d822a6157702c9875522`. If green, have the owner synchronize that exact source to the isolated test Apps Script project and retest the password-login edit flow, including Save and both close controls. Confirm that Google-authenticated and Administrator validation remains required. If the modal still cannot close, capture the exact browser behavior separately; the existing close controls are type=button and are not subject to native required-field submission validation.
+
+No deployment, merge, live database write, credential mutation or production operation was performed. PR #109 remains draft/open/unmerged.
