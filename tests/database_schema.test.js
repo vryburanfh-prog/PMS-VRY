@@ -242,7 +242,7 @@ test('backup and restore UI states distinguish structural verification from dest
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /Full database backup structurally verified/);
   assert.match(html, /destination has not been independently read-back verified/);
-  assert.doesNotMatch(html, /Full restore complete\\. Operation/);
+  assert.equal(html.includes('Full restore complete. Operation'), false);
 });
 
 test('portfolio CSV export supports an unselected project when WBS view permission is granted', () => {
