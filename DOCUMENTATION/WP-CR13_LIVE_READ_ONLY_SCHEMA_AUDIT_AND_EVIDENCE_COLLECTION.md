@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Live read-only audit executed; detailed evidence review pending  
+**Status:** Live read-only audit and compact mismatch/preflight evidence reviewed; Gate 1 passed  
 **Related work:** WP-CR02, WP-CR08, WP-CR09, WP-CR11, WP-CR12
 
 ## 1. Purpose and boundary
@@ -30,7 +30,7 @@ It reads headers with `getDisplayValues()`; it does not read or export business-
 
 ## 3. Live audit evidence received
 
-Owner-run execution completed on **2026-12-23 at 11:02 AM local time** (report timestamp `2026-12-23T03:02:01.815Z`).
+Owner-run executions completed on **2026-12-23 at 11:02 AM and 11:13 AM local time**. The detailed compact report timestamp is `2026-12-23T03:13:50.091Z`.
 
 Confirmed from the returned execution log:
 - Spreadsheet: `CENTRAL PROJECT REPORTING DATABASE`
@@ -43,8 +43,18 @@ Confirmed from the returned execution log:
 - Missing optional tab: `PMO_Digest_Dispatches`.
 - Extra workbook tabs: `Roles`, `Import_Export_History`.
 - Header mismatch tabs: `Projects`, `Activity`, `Task`, `Progress_Updates`, `Weekly_Reports`.
+- No missing required tabs; `PMO_Digest_Dispatches` is the sole missing optional tab.
+- Workbook-only tabs `Roles` and `Import_Export_History` are present and remain outside application schema scope.
+- The second execution logged the full five-tab mismatch details. All 14 missing headers exactly match the approved WP-CR08 allowlist:
+  - `Projects`: `Rollup_Weight_Basis` (1)
+  - `Activity`: `Progress_Measurement_Method`, `Target_Quantity`, `Actual_Quantity`, `Unit_Of_Measure` (4)
+  - `Task`: `Progress_Measurement_Method` (1)
+  - `Progress_Updates`: `Evidence_Reference` (1)
+  - `Weekly_Reports`: `Report_Status`, `Voided_At`, `Voided_By`, `Void_Reason`, `Corrects_Report_ID`, `Snapshot_Source`, `Snapshot_As_Of` (7)
+- Every mismatch detail reports zero unexpected headers, blank header positions and duplicate headers.
+- Existing headers are reported in canonical order. The preflight summary is `READY_FOR_STAGING_ONLY`, `readyForStagingOnly: true`, `blockers: []`, and `liveMutationAuthorized: false`.
 
-The execution log reported completion. The long JSON log was truncated by Apps Script, so the exact live header arrays and complete migration preflight result have **not yet been reviewed**. The historical baseline is not substituted for these live values.
+The Apps Script log still reports a truncation notice because the serialized review packet is large; however, the full five mismatch details and top-level preflight status/blockers are visible in the supplied execution log. The tail of the per-tab preflight object is truncated, so retain the returned function value or rerun with a smaller logging payload if a complete per-tab preflight artifact is required. No live write was performed.
 
 ## 4. Safety properties and limitations
 
@@ -58,14 +68,11 @@ The execution log reported completion. The long JSON log was truncated by Apps S
 
 ## 5. Next evidence collection step
 
-The current Apps Script execution log truncates the complete report. Synchronize the updated audit collector from this branch and rerun `runPMSDatabaseSchemaReadOnlyAudit()`. The updated collector will log a compact review packet with:
-- spreadsheet identity and safety flags;
-- required/optional/extra tab summary;
-- expected and actual ordered headers for the five mismatched tabs;
-- missing, unexpected, blank and duplicate header indicators;
-- the complete migration preflight result.
+Gate 1 is complete. The current audit establishes exact eligibility for the fixed 14-header scope and permits planning the separate backup/staging gate. It does not provide backup evidence or authorize Drive copies, staging mutations, or production changes.
 
-No migration, backup, restore, import/export, digest dispatch, trigger operation, or schema repair is to be run during this evidence step.
+WP-CR11/WP-CR12 Gate 2 requires a full native workbook backup, consistent pre-copy and reopened-copy snapshots, typed cell/formula comparison, supported metadata comparison, and recovery-access verification. The existing backup-copy verifier is structural-only and is not sufficient by itself. A separate disposable staging copy and rehearsal are Gate 3.
+
+No backup or staging operation has been run. Do not run migration, restore, import/export, digest dispatch, trigger operations or schema repair during this audit package.
 
 ## 6. Review and decision rules
 
@@ -84,8 +91,8 @@ Only if the actual target state remains eligible will a separate backup/staging 
 - [x] Regression coverage for 14-field preflight, missing required/optional tabs, workbook-only tabs and read-only behavior.
 - [x] Exact-head CI verification for original collector.
 - [x] Owner-run live read-only audit execution.
-- [ ] Compact live mismatch/preflight evidence review.
+- [x] Compact live mismatch/preflight evidence review; exact 14-field allowlist confirmed and preflight returned `READY_FOR_STAGING_ONLY`.
 - [ ] Backup and disposable staging evidence under separate controlled authorization.
 - [ ] Production adapter review and explicit migration approval.
 
-**Disposition: LIVE READ-ONLY AUDIT EXECUTED; HEADER MISMATCHES IDENTIFIED; MIGRATION REMAINS NOT AUTHORIZED.**
+**Disposition: WP-CR13 GATE 1 PASSED — EXACT 14-FIELD SCOPE CONFIRMED FOR STAGING PLANNING; LIVE MUTATION REMAINS NOT AUTHORIZED.**
