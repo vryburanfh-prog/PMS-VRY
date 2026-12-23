@@ -1,3 +1,23 @@
+# Latest programme update — 2026-12-23
+
+## WP-CR11 — PMO Tools: Database Backup / Full Restore / Export
+
+**Status:** Source review, bounded correction, UI/backend wording alignment and exact-head source/mock regression verification complete. Live operational acceptance remains pending.
+**Branch:** pms-modernization/workspace-actions-and-compact-forms
+**Exact tested source/test head:** 168e618990fd20e43f618364aed5dcf12755cfcf
+
+- Backup: hardened snapshot comparator requires exact matrix dimensions and safe integer bounds. If the existing Drive-copy verifier fails after creating a copy, the API/UI retain and display its ID/URL, record a failure audit event when possible, and warn against blind retry. Success wording now explicitly says “structurally verified”; the production verifier still checks tab order/names, used dimensions and headers only.
+- Full Restore: reviewed Administrator gate, read-only preflight, repeated preflight under ScriptLock, pre-restore Drive copy, independent Script Properties journal, per-table audit lifecycle, sequential replacement, formula restrictions, workbook-only tab preservation and uncertain-outcome behavior. UI success wording now states that writes completed but destination data has not been independently read-back verified. No automatic rollback exists.
+- Export: reviewed the four supported scoped CSV datasets (Portfolio Summary, Team Workload, Procurement and Financials), permission/Project scoping, CSV quoting and formula-injection mitigation, audit-before-success behavior and UI download validation.
+- Corrected a Portfolio Summary CSV mismatch: the UI offers portfolio export without a selected Project, but the backend previously passed an empty Project_ID to a project-required WBS/Schedule permission helper. The backend now checks the WBS/Schedule view grant directly for unselected portfolio scope, while retaining project-specific permission checks when a Project is selected.
+- Added regression coverage for allowed/denied unselected portfolio exports and honest backup/restore verification wording.
+- Exact-head CI: Database Schema Regression **97/97** (run 51244517852); WP-SI01 Consolidated **352/352** (run 51244517825); Progress Log Lifecycle **22/22** (run 51244517907); Weekly Report Mutation Recovery **12/12** (run 51244528453); Project Controls Registry Mutation Recovery **11/11** (run 51244528305); Weekly Report Contract **21/21** (run 51244528243). All six distinct workflows passed with zero failures/skips. Counts overlap and are not additive.
+- Detailed audit: DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md.
+
+**Remaining boundary:** No real Drive backup/copy integrity test, no actual Full Restore or recovery, no browser CSV download acceptance, no Apps Script runtime test, no live Google Sheets mutation, no deployment and no merge. PR #109 remains Draft/open/unmerged. Source-level completion is not production acceptance.
+ 
+---
+
 # Latest programme update — 2026-12-23 11:33 AM local
 
 ## WP-CR13 / WP-CR12 — live schema audit update
