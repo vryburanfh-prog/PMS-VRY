@@ -1377,16 +1377,16 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       const viewAllowed = {
         'client-home': isClient && !APP_STATE.selectedProjectId,
         portfolio: !isClient && access.Portfolio === true,
-        register: access.Project_Register === true,
+        register: !isClient && access.Project_Register === true,
         project: access.Project_Overview === true &&
           Boolean(APP_STATE.selectedProjectId) &&
           (APP_STATE.allProjects || []).some(p => String(p.Project_ID) === String(APP_STATE.selectedProjectId)),
-        users: access.Users_Permissions === true
+        users: !isClient && access.Users_Permissions === true
       };
       if (!viewAllowed.project) document.getElementById('project-nav-section')?.classList.add('hidden');
 
       if (visibleView && !viewAllowed[visibleView]) {
-        const fallback = isClient ? 'client-home' : ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
+        const fallback = isClient ? (viewAllowed.project ? 'project' : 'client-home') : ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
         if (fallback) switchView(fallback);
         else {
           ['portfolio', 'register', 'project', 'users'].forEach(name => {
@@ -1402,7 +1402,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             APP_STATE.selectedProjectTab = fallbackTab;
             selectProjectTab(fallbackTab);
           } else {
-            const fallback = isClient ? 'client-home' : ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
+            const fallback = isClient ? (viewAllowed.project ? 'project' : 'client-home') : ['portfolio', 'register', 'users'].find(name => viewAllowed[name]);
             if (fallback) switchView(fallback);
             else {
               document.getElementById('view-project')?.classList.add('hidden');
@@ -1418,8 +1418,8 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       if (viewName === 'client-home' && (!isClientWorkspaceRole_() || APP_STATE.selectedProjectId)) { alert('The project-selection landing page is only available to Client accounts without an active project.'); return; }
       if (viewName === 'portfolio' && (isClientWorkspaceRole_() || access.Portfolio !== true)) { alert('You are not authorized to access the portfolio dashboard.'); return; }
       if (viewName === 'project' && access.Project_Overview !== true) { alert('You are not authorized to access project workspaces.'); return; }
-      if (viewName === 'register' && access.Project_Register !== true) { alert('You are not authorized to access the Project Register.'); return; }
-      if (viewName === 'users' && access.Users_Permissions !== true) { alert('Only Administrators can access Users and Permissions.'); return; }
+      if (viewName === 'register' && (isClientWorkspaceRole_() || access.Project_Register !== true)) { alert('You are not authorized to access the Project Register.'); return; }
+      if (viewName === 'users' && (isClientWorkspaceRole_() || access.Users_Permissions !== true)) { alert('Only Administrators can access Users and Permissions.'); return; }
       if (viewName === 'project' && (!APP_STATE.selectedProjectId || !APP_STATE.allProjects.some(p => String(p.Project_ID) === String(APP_STATE.selectedProjectId)))) { alert('Select an assigned project workspace first.'); return; }
       ['client-home', 'portfolio', 'register', 'project', 'users'].forEach(v => {
         document.getElementById('view-' + v).classList.add('hidden');
@@ -1588,7 +1588,9 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
     function selectProjectTab(tabName) {
   const pageKey = getPageKeyForProjectTab_(tabName);
   const access = (APP_STATE.ctx && APP_STATE.ctx.pageAccess) || {};
-  if (!pageKey || access[pageKey] !== true) { alert('You are not authorized to access this project module.'); return; }
+  const clientExcludedTab = isClientWorkspaceRole_() &&
+    ['Team Workload', 'Procurement and Logistics', 'Procurement & Logistics', 'Financial Monitoring'].includes(tabName);
+  if (!pageKey || access[pageKey] !== true || clientExcludedTab) { alert('You are not authorized to access this project module.'); return; }
   switchView('project');
   APP_STATE.selectedProjectTab = tabName;
   document.querySelectorAll('.proj-tab').forEach(b => {

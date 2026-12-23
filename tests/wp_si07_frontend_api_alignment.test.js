@@ -4169,3 +4169,13 @@ test('Client shell removes Client Deck action and clears stale project selector 
   assert.match(failure, /projectSelect\.innerHTML/);
   assert.match(failure, /switchView\('client-home'\)/);
 });
+
+
+test('Client cannot directly switch to hidden PMO pages or excluded project modules', () => {
+  const switchView = extractFunction(html, 'switchView');
+  const selectTab = extractFunction(html, 'selectProjectTab');
+  assert.match(switchView, /viewName === 'register' && \(isClientWorkspaceRole_\(\) \|\| access\.Project_Register !== true\)/);
+  assert.match(switchView, /viewName === 'users' && \(isClientWorkspaceRole_\(\) \|\| access\.Users_Permissions !== true\)/);
+  assert.match(selectTab, /clientExcludedTab/);
+  assert.match(selectTab, /\|\| clientExcludedTab/);
+});
