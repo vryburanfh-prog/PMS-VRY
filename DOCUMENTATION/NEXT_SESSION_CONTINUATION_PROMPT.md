@@ -3780,3 +3780,17 @@ WP-SI02 Source Integrity passed on the source commit, and Project Controls Regis
 **Next required action:** complete read-only reconciliation of the original Milestones and Deliverables attempts against their register tabs and `Audit_Logs`. Do not retry either save until that reconciliation is complete. If no connected read-only Google Sheets access is available, ask the owner for a sanitized export/screenshot of the relevant project-scoped rows and time-window audit entries. Then record persistence status for each attempt separately. Only after reconciliation may the owner sync the exact branch source to an isolated Apps Script test project and perform controlled create/edit retests.
 
 Do not claim all branch CI is green. Do not merge, deploy, mutate live data, create paid services, or create another branch. Re-read all tracking documents and current source before further changes.
+
+
+## LIVE-F117 continuation — exact-head CI passed; live reconciliation remains
+
+LIVE-F117 source correction is committed on the existing branch. Source commit: `783344a48589201e238b30c3dd535a6fed8cc71c`; focused test commit: `2c411111687ccee4371e59b4ad775a9ada9423e5`; corrected F98 fixture commit: `2009c150b63492cdee83ddf8b0dfbbaada22d871`.
+
+Exact-head GitHub Actions for the fixture correction passed:
+- API Dispatcher Contract Regression — run `51281719825`.
+- Progress Log Lifecycle Governance Regression — run `51281719886`.
+WP-SI02 Source Integrity passed on the source commit, and Project Controls Registry Mutation Recovery passed 11/11 on the source commit. The previous API Dispatcher failure was the stale F98 fixture, now corrected and verified.
+
+**Next required action:** complete read-only reconciliation of the original Milestones and Deliverables attempts against their register tabs and `Audit_Logs`. Do not retry either save until reconciliation is complete. If no connected read-only Google Sheets access is available, ask the owner for a sanitized export/screenshot of the relevant project-scoped rows and time-window audit entries. Then record persistence status for each attempt separately. Only after reconciliation may the owner sync the exact branch source to an isolated Apps Script test project and perform controlled create/edit retests.
+
+Do not claim all branch CI is green. Do not merge, deploy, mutate live data, create paid services, or create another branch. Re-read all tracking documents and current source before further changes.
