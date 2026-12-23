@@ -37,7 +37,7 @@ function executePMSDatabaseSchemaMigrationWithAdapter_(adapter) {
   try {
     lockToken = adapter.acquireLock();
     if (lockToken === false || lockToken == null) {
-      return { status: 'BLOCKED', reason: 'MIGRATION_LOCK_NOT_ACQUIRED', attemptedWrites: 0 };
+      result = { status: 'BLOCKED', reason: 'MIGRATION_LOCK_NOT_ACQUIRED', attemptedWrites: 0 };\n      return result;
     }
 
     var actualHeadersByTab = {};
