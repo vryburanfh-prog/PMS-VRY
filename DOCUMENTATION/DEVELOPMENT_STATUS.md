@@ -6178,3 +6178,17 @@ Exact tested source/test HEAD: `3802080b0508b09fba53ba86e3ee3ccb8708e455`.
 Exact-head GitHub Actions all succeeded (zero failed): Database Schema Regression **run 51243319089**; Progress Log Lifecycle Governance **runs 51243319036 and 51243323010**; Weekly Report Mutation Recovery **run 51243323155**; Project Controls Registry Mutation Recovery **run 51243323038**; Weekly Report Contract **run 51243323003**. Suite counts are not summed because suites may overlap.
 
 This is source/mock verification only. No Drive copy, live spreadsheet access, restore, staging, deployment or merge was performed. The existing backup verifier remains structural-only; this correction improves failed-copy discoverability and auditability but does not prove full workbook integrity or restorability. WP-CR11 live backup/recovery and staging evidence remains pending.
+
+
+## Live UI defect LIVE-UI-001 — Password-login user edit incorrectly requires email (2026-12-23)
+
+**Status:** Frontend correction and regression test committed; exact-head CI and owner live retest pending.
+
+- **User observation:** In Users & Permissions, editing an account that authenticates with username/password blocks Save when no email is entered; the user also reported difficulty exiting the form.
+- **Root cause confirmed:** The Edit User modal's email input had a static HTML `required` attribute. This contradicted the existing backend contract in `apiUpdateUserLocked_`, which permits an empty email only for a non-Administrator with an active password credential.
+- **Correction:** The edit form now uses the server-provided `Has_Password_Login` flag to make email optional only for active password-login non-Administrators. Email remains required for Google-authenticated users and Administrators. Changing the role recalculates the requirement immediately, and the form displays a contextual hint. Backend authentication, credentials, authorization and database schema were not changed.
+- **Files:** `SOURCE_CODE/index.html`; regression coverage in `tests/wp_si07_frontend_api_alignment.test.js`.
+- **Commits:** UI source `4fe0ca0da6ae4c1a57cd3c5832e93a5df04bb77b`; regression test `207db35a04639e11d798d822a6157702c9875522`.
+- **Verification:** Automated regression and exact-head CI are pending. No live Apps Script deployment, user record update, credential change or Google Sheets mutation was performed.
+- **Live retest:** After the tested source is synchronized to the isolated test Apps Script project, edit a non-Administrator with active username/password login and blank email; confirm the modal opens, Save works without adding email, and Cancel/X closes it. Also confirm Google-authenticated users and Administrators still require email. Do not change a real account merely to test this behavior.
+- **Disposition:** Keep open until exact-head CI passes and the owner confirms live browser retest. Track any separate modal-close issue if it persists after the validation correction.
