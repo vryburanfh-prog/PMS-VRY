@@ -1,5 +1,24 @@
 ## Restore read-back verification implementation checkpoint (2026-12-23)
 
+## PMO Tools Data Management source/UI alignment checkpoint (2026-12-23)
+
+**Scope:** Continue only the six owner-approved PMO Tools database-management responsibilities. No schema-upgrade control, blank-template control, new lifecycle feature, or live database operation is authorized by this checkpoint.
+
+**Source changes in this checkpoint:**
+- Added a history-aware database audit adapter that reuses the existing Cutover/system-readiness audit. It does not create a second schema audit engine. The PMO Tools Cutover entry point now calls this adapter, and the result is recorded as `AUDIT / COMPLETED` or `AUDIT / ISSUES_FOUND`.
+- Lifecycle history now captures the active actor email when the Apps Script identity service makes it available. The UI displays actor and operation reference, alongside audit/repair/backup/restore/reset result details.
+- Schema Repair records blocked safety-gate attempts, blocked preflight results, and `ALREADY_CURRENT` no-op outcomes, in addition to its completed/uncertain/postcondition-failure outcomes. The stale source comment describing a 14-header allowlist was corrected; repair remains manifest-wide.
+- Start Fresh records a blocked safety-gate attempt while its execution gate remains disabled.
+- Audit_ID allocation and Audit_Logs insertion now share one ScriptLock critical section. This closes the identified concurrent next-ID allocation race going forward. It does **not** establish the cause of historical duplicate values `AUD-00008` or `AUD-00032`; those records remain untouched and require separate evidence-based review.
+- The front-end history summary now surfaces audit/repair/backup/restore/Start Fresh outcomes and available operation evidence.
+
+**Relevant source/test commits:** `99b3f40786e47bb7d0e1eee644bf1416967631df`, `b235b6fcb5ef5bae1573107ccea133452a2c9080`, `d507ea236094cfaab6ba90d8de8123e6fb0810e0`, `2b4f10f4beb6e50cf45867422c6fc2ce4b9f12e7`, `5f95f0a58a770b964e017284edeb1f47f9494a51`, `0ef672834ddd3909dbd019c9f11801e2e7b2b2ef`, `ccf310156361518319c5308d5f3aaaf3a076cc42`, `a988b54d17fe03b68401165685e433decfe7f8cc`, `afccd15140e17b2987c2ec53c25dcc299df65f43`, `a37e0474247b786ffb6f9b24274c17da087d0b5e`, `1497e79818c5a11b3fc9008f8ed691da719a9b2b`.
+
+**Verification status:** Exact-head GitHub regression workflows have been triggered for the source changes; final results must be checked at the resulting branch head before source-level closure. This is still source/mock verification, not Apps Script runtime, browser, or live Google Sheets acceptance. Repair and Start Fresh remain hard-gated/disabled. No live Sheets/Drive backup, restore, repair, reset, migration, deployment, or merge was performed.
+
+**Next:** verify all relevant exact-head push and pull-request workflows; inspect any failures; complete the consolidated source/API/UI contract review; then issue a clear live-testing readiness decision. Live testing should begin only after that decision and the user's final controlled acceptance plan.
+
+
 **Source commits:** `ced11c59a60e69c9de813dd007a221fe72ed21ad`, `259c4605e170946dbd341791e918b888a7bcfb51`.
 
 - Restore now performs a destination read-back pass after the sequential writes and before reporting completion.
