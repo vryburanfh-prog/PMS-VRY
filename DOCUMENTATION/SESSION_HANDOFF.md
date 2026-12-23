@@ -1,5 +1,11 @@
 
 
+## Live testing handoff — shared mutation response serialization (2026-12-23)
+
+Cross-form source audit found `updateRecordById_()` returns raw spreadsheet `Date` cells in `previous`/`updated`, unlike database read helpers that normalize Dates. Multiple API mutation endpoints return those updated records; all dashboard RPCs use `apiDispatch()`. Added a common response serializer at the dispatcher boundary to normalize nested Date values, omit unsupported object properties, normalize undefined array entries, and reject circular results. Strict frontend identity/scope checks remain unchanged. Source commit `be1550ca03a09f8239e8af09047aebb07dfbef66`; regression test commit `22a4f210149076bac9d325bb3c13eb44522522e7`. Exact-head CI must be checked before marking verified. LIVE-F113's observed Project write and Audit_Logs entry were confirmed by the owner; alert was a false-negative confirmation. This correction is not deployed. After CI, owner must synchronize exact source to isolated Apps Script test project and retest Project plus representative WBS, Controls Registry, Progress, Weekly Report, Team Workload, Procurement/Financial and User edit/save flows as relevant. If still failing, compare live API dispatcher and inspect sanitized execution log. LIVE-F112 remains open. See `LIVE_TEST_DEFECT_REGISTER.md`.
+
+
+
 ## Live defect handoff — Project save response and cross-form audit (2026-12-23)
 
 Owner confirmed LIVE-F113's attempted Project update was recorded in both `Projects` and `Audit_Logs`. Treat this specific attempt as successfully persisted/audited despite the frontend's false-negative “no structured server response” alert. The technical cause of the missing/unaccepted response remains open. The user also requested investigation across all other edit/save forms. Initial inventory shows the shared strict confirmation helper is used in Project Register, Module/Activity/Task WBS, Controls Registry, generic record forms, and selected progress/reporting flows. Continue by mapping every frontend mutation handler to its exact backend return contract and adding focused regression coverage; do not weaken validation globally. LIVE-F112 (password-login User edit requires Email) remains open. See `LIVE_TEST_DEFECT_REGISTER.md`. No source fix or live data mutation has been made yet.
