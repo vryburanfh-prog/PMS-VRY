@@ -8347,7 +8347,7 @@ function resetProcurementForm() {
     </div>
     <div class="border rounded-lg p-4">
       <h4 class="font-bold">4. Restore from Previous Database</h4>
-      <p class="text-xs text-slate-500 my-2">Restore from a selected Google Sheets source after read-only preflight and a pre-restore backup. Restore is sequential, not atomic, and the destination is not independently read-back verified.</p>
+      <p class="text-xs text-slate-500 my-2">Full 30-tab schema-v8 application restore from a selected Google Sheets source, covering all 469 ordered headers after read-only preflight and a pre-restore backup. Restore is sequential, not atomic, and the destination is not independently read-back verified. If interrupted, the destination state is uncertain; do not retry until the journal and backup are reconciled.</p>
       <label for="database-import-source" class="block text-xs font-semibold mb-1">Previous database URL or spreadsheet ID</label>
       <input id="database-import-source" type="text" class="w-full border rounded p-2" autocomplete="url" placeholder="Paste Google Sheets URL or spreadsheet ID">
       <button type="button" onclick="importDatabaseFromGoogleSheet_()" class="w-full sm:w-auto mt-2 bg-rose-600 hover:bg-rose-700 text-white rounded px-3 py-2">Validate, Back Up &amp; Restore</button>
