@@ -4075,3 +4075,23 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 
 **Verification boundary:** this is a source-level policy assessment, not a live Google Sheets diagnosis. No source code, database schema, records or production data were changed. Existing source/mock tests do not establish the live record's exact references. The operator should use the WBS blocker diagnostic to identify the exact Progress Log ID and retain/archive the Module while the record remains linked. Any future implementation must add regression cases for Submitted, Approved and Rejected logs and prove that no historical references are orphaned.
 
+
+
+## 2026-12-23 — Progress Log rejection / Module deletion source inspection
+
+**Inspection findings (source only; no live database access):**
+
+1. `apiReviewProgressLogLocked_()` accepts only `Submitted` logs for review and writes the decision to `Approval_Status` as `Approved` or `Rejected`. It records the reviewer in `Approved_By` for either decision. It does not accept or persist a dedicated rejection reason/comment in the reviewed record.
+2. `apiSaveProgressLogLocked_()` makes Approved and Rejected logs immutable and instructs users to submit a new correction log referencing the original. Correction logs must retain the original execution scope.
+3. Approved progress is the only status accepted by `applyApprovedProgressLogToExecutionTarget_()`; the shared progress-evidence check also requires `Approval_Status === 'Approved'`. Rejected logs therefore do not qualify as approved execution evidence through these paths.
+4. `buildWbsDeleteBlockers_()` currently blocks hard deletion for every linked Progress Log regardless of `Approval_Status`. Its description builder reads `row.Status`, while the review workflow stores the review outcome in `row.Approval_Status`. Consequently the diagnostic can identify a Log_ID but omit/misreport its actual review outcome.
+5. The hard-delete guard is run before the physical WBS row deletion. Removing Rejected logs from this guard alone would leave their retained Progress Log rows referencing a deleted Module/Activity/Task. That is not an acceptable integrity fix.
+6. The reviewed source path does not establish the exact live blocker(s) for the user's Module. Only a read-only live inspection of that project's Progress_Updates and WBS references can establish the exact Log_ID and row values.
+
+**Recommended next source correction (not yet implemented):**
+- Correct the WBS diagnostic to display `Approval_Status` (with a safe fallback to legacy `Status`) and include the reviewer field where available.
+- Keep all linked logs as hard-delete blockers until a traceability-preserving disposition/tombstone mechanism is designed and tested.
+- Assess a dedicated rejection rationale only after confirming the existing Progress_Updates header contract and migration policy; do not add a column or alter the live database by assumption.
+- Keep Archive as the safe operational option when rejected evidence must be retained.
+
+**Verification boundary:** this inspection changed no source code, tests, database schema, live rows, or deployment. Source-level findings are based on the current development branch. The user's exact live Module/Progress Log relationship remains unverified and must be inspected in the isolated test database / final live-acceptance stage. Regression coverage is required for Submitted, Approved, Rejected and legacy rows using only `Status` before changing the diagnostic.
