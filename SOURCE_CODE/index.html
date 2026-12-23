@@ -1696,7 +1696,9 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
           Number.isFinite(res.milestoneSummary[key])) &&
         isOpenStatusSummary(res.risks) && isOpenStatusSummary(res.issues) &&
         isArray(res.deliverableRecords) && isArray(res.riskRecords) &&
-        isArray(res.issueRecords) && typeof res.currentReportingWeek === 'string' &&
+        isArray(res.issueRecords) && isArray(res.milestoneRecords) &&
+        (res.approvalRecords === null || isArray(res.approvalRecords)) &&
+        typeof res.currentReportingWeek === 'string' &&
         isArray(res.weeklyNarratives);
     }
 
