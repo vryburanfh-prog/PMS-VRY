@@ -87,7 +87,7 @@ test('metadata comparison is key-order independent', () => {
 
 test('backup snapshot comparator rejects extra rows outside declared used dimensions', () => {
   const s = load(), a = snapshot(), b = snapshot();
-  a.values.push(['UNDECLARED','EXTRA','ROW']);
+  a.tabs[0].values.push(['UNDECLARED','EXTRA','ROW']);
   const result = s.comparePMSDatabaseBackupSnapshots_(a,b);
   assert.equal(result.status, 'MISMATCH');
   assert.equal(result.mismatches[0].type, 'SNAPSHOT_SHAPE');
