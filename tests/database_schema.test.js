@@ -381,7 +381,7 @@ test('lifecycle history endpoint is Administrator-only and reads bounded Script 
   const endpoint = codeSource.slice(start, end + 2);
   assert.match(endpoint, /assertDatabaseTransferAdmin_\(\)/);
   assert.match(endpoint, /PMS_DATABASE_LIFECYCLE_HISTORY/);
-  assert.match(endpoint, /entries\.slice\(-25\)\.reverse\(\)/);
+  assert.match(endpoint, /entries\.slice\(-15\)\.reverse\(\)/);
   assert.match(codeSource, /operation:'BACKUP'/);
   assert.match(codeSource, /operation:'RESTORE'/);
   assert.match(codeSource, /operation:'START_FRESH'/);
