@@ -136,3 +136,42 @@ Exact tested source/test HEAD: `3802080b0508b09fba53ba86e3ee3ccb8708e455`.
 Exact-head GitHub Actions all succeeded (zero failed): Database Schema Regression **run 51243319089**; Progress Log Lifecycle Governance **runs 51243319036 and 51243323010**; Weekly Report Mutation Recovery **run 51243323155**; Project Controls Registry Mutation Recovery **run 51243323038**; Weekly Report Contract **run 51243323003**. Suite counts are not summed because suites may overlap.
 
 This is source/mock verification only. No Drive copy, live spreadsheet access, restore, staging, deployment or merge was performed. The existing backup verifier remains structural-only; this correction improves failed-copy discoverability and auditability but does not prove full workbook integrity or restorability. WP-CR11 live backup/recovery and staging evidence remains pending.
+
+
+## 10. Full Restore and CSV Export contract review — 2026-12-23
+
+### Full Restore source/UI reconciliation
+
+Reviewed apiPreviewDatabaseRestoreFromGoogleSheet(), apiRestoreDatabaseFromGoogleSheet(), the authentication dispatcher allowlist, and the PMO Tools UI caller.
+
+- Restore remains Administrator-only and uses a read-only preflight before confirmation.
+- The restore endpoint acquires the ScriptLock, repeats preflight, creates/reopens a pre-restore Drive copy, and runs the existing structural verifier before destination table writes.
+- An independent Script Properties journal is started before the first destination mutation. Per-table start/completion events and Audit_Logs entries surround the sequential replacement process.
+- The import scope is the schema-defined application tabs. Workbook-only Roles, Import_Export_History, and unrelated destination tabs are excluded/preserved.
+- Formula-bearing source data and destination data-area formulas are blocked by preflight. Restore transfers values, not formulas or workbook presentation settings.
+- A failure after any destination mutation is returned as uncertain, identifies completed/attempted tables and the backup, and instructs the operator not to retry. No automatic rollback is attempted.
+- The operation does not perform a full post-write read-back comparison. The UI previously described a successful sequence as “Full restore complete”; this was narrowed to “Restore write sequence completed” and explicitly says destination data has not been independently read-back verified.
+- The restore endpoint is present in PMS_API_ALLOWLIST_; the UI dispatcher call is therefore aligned with the authenticated API surface.
+
+### CSV Export source/UI reconciliation
+
+- apiExportScopedDatasetCsv() supports exactly four datasets: portfolio summary, Team Workload, Procurement and Financials. This is a scoped CSV export, not a full-workbook export.
+- Project-scoped exports enforce module export permissions and Project assignment. Portfolio output is filtered to globally visible or assigned Projects and checks both Projects export and WBS/Schedule view rights.
+- CSV serialization escapes delimiters/quotes/newlines and prefixes formula-like untrusted text (including leading whitespace/control characters before =, +, - or @) to reduce spreadsheet formula injection risk. The UI downloads only a successful response containing CSV text.
+- A concrete UI/backend mismatch was found: the Portfolio Summary button is available without a selected Project, but the backend passed an empty Project_ID to the WBS/Schedule permission helper, which requires a Project_ID. The backend now validates the WBS/Schedule view grant directly for the unselected portfolio case; when a Project is selected, the project-scoped permission/assignment check remains in place. Users without WBS/Schedule view permission remain denied.
+- Backup success UI wording now says “structurally verified” to avoid implying cell-by-cell or workbook-feature verification.
+
+### Exact-head source/mock regression evidence
+
+Final branch head: 168e618990fd20e43f618364aed5dcf12755cfcf.
+
+- Database Schema Regression: **97/97 passed**, 0 failed, 0 skipped (run 51244517852).
+- WP-SI01 Consolidated Source Regression: **352/352 passed**, 0 failed, 0 skipped (run 51244517825).
+- Progress Log Lifecycle Governance: **22/22 passed**, 0 failed, 0 skipped (run 51244517907).
+- Weekly Report Mutation Recovery: **12/12 passed**, 0 failed, 0 skipped (run 51244528453).
+- Project Controls Registry Mutation Recovery: **11/11 passed**, 0 failed, 0 skipped (run 51244528305).
+- Weekly Report Contract: **21/21 passed**, 0 failed, 0 skipped (run 51244528243).
+
+Counts are from separate suites and are not additive. All six distinct workflows completed successfully on the exact final head.
+
+**Disposition:** Backup, Restore and CSV Export source/UI contract review and focused regression coverage are complete at source/mock level. The full backup verifier remains structural-only; the restore remains sequential and has no post-write full-content verification. Real Drive copy integrity, actual restore/recovery, CSV download in the browser, Apps Script runtime and live Google Sheets acceptance remain pending and are not authorized by this source work. No live Drive/Sheets operation, deployment or merge was performed.
