@@ -4030,3 +4030,49 @@ test('SYSTEM interaction dialogs preserve cancellation and sensitive password en
   assert.match(html, /input\.value = config\.defaultValue/);
   assert.match(html, /await showSystemInput_\('Enter a new temporary password[^\n]*\{ inputType: 'password' \}/);
 });
+
+
+test('WBS delete diagnostics identify exact Module child records and linked Progress Logs', () => {
+  const helper = extractFunction(code, 'buildWbsDeleteBlockers_');
+  const format = extractFunction(code, 'formatWbsDeleteBlockers_');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(helper + '\\n' + format, sandbox);
+  const blockers = sandbox.buildWbsDeleteBlockers_('main', 'MOD-021', 'PRJ-BSCS',
+    [{ Project_ID: 'PRJ-BSCS', Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-021', Task_Name: 'Site Survey' }],
+    [{ Project_ID: 'PRJ-BSCS', Activity_ID: 'TSK-1', Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-1', Activity_Name: 'Measure route' }],
+    [
+      { Project_ID: 'PRJ-BSCS', Log_ID: 'LOG-1', Main_WBS_ID: 'MOD-021', Log_Date: '2026-12-20', Status: 'Submitted' },
+      { Project_ID: 'OTHER', Log_ID: 'LOG-OTHER', Main_WBS_ID: 'MOD-021' }
+    ], []);
+  assert.deepEqual(JSON.parse(JSON.stringify(blockers)).map(x => [x.category, x.recordId]), [
+    ['Child Activity', 'ACT-1'], ['Child Task', 'TSK-1'], ['Progress Log History', 'LOG-1']
+  ]);
+  const message = sandbox.formatWbsDeleteBlockers_('main', 'MOD-021', blockers);
+  assert.match(message, /WBS_DELETE_BLOCKED/);
+  assert.match(message, /ACT-1/);
+  assert.match(message, /TSK-1/);
+  assert.match(message, /LOG-1/);
+  assert.match(message, /No deletion was performed/);
+});
+
+test('WBS delete diagnostics identify Activity Task, Task Progress Log and schedule dependency blockers', () => {
+  const helper = extractFunction(code, 'buildWbsDeleteBlockers_');
+  const format = extractFunction(code, 'formatWbsDeleteBlockers_');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(helper + '\\n' + format, sandbox);
+  const taskBlockers = sandbox.buildWbsDeleteBlockers_('sub', 'ACT-9', 'P1', [],
+    [{ Project_ID: 'P1', Activity_ID: 'TSK-9', Sub_WBS_ID: 'ACT-9', Activity_Name: 'Cable pulling' }],
+    [{ Project_ID: 'P1', Log_ID: 'LOG-9', Activity_ID: 'TSK-9', Status: 'Approved' }], []);
+  assert.deepEqual(JSON.parse(JSON.stringify(taskBlockers)).map(x => [x.category, x.recordId]), [
+    ['Child Task', 'TSK-9'], ['Progress Log History', 'LOG-9']
+  ]);
+  const leafBlockers = sandbox.buildWbsDeleteBlockers_('activity', 'TSK-9', 'P1', [], [],
+    [{ Project_ID: 'P1', Log_ID: 'LOG-10', Activity_ID: 'TSK-9' }], [
+      { Project_ID: 'P1', Dependency_ID: 'DEP-1', Predecessor_ID: 'TSK-9', Successor_ID: 'TSK-10', Dependency_Type: 'FS' }
+    ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(leafBlockers)).map(x => [x.category, x.recordId]), [
+    ['Progress Log History', 'LOG-10'], ['Schedule Dependency', 'DEP-1']
+  ]);
+});
