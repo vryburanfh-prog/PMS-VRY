@@ -6695,3 +6695,16 @@ The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` w
 
 
 **Exact-head regression update — 2026-12-23:** The first API Dispatcher attempt on test commit 59779dd1c041dcab8bc4897dc5afa8a25c6165d4 failed one legacy Client WBS assertion that still expected the old inline trigger condition; all three newly added permission tests passed in that run. The assertion was updated to verify the shared permission-aware trigger synchronizer. On corrected exact head 5c0d1f455ce9af3b4d4dabb90f8a1ac456b3ae73, API Dispatcher Contract Regression run 51360545825 passed **254/254** (0 failures, 0 skips), and Progress Log Lifecycle Governance Regression run 51360546168 succeeded. The earlier failure was test expectation drift, not a newly exposed application-source failure. These are automated Node/source regressions only; live Apps Script and role/browser acceptance remain pending.
+
+
+## PRM-153 clarification — Project Team Members cannot create Tasks (2026-12-23)
+
+**Owner clarification:** Project Team Members do not need permission to create Tasks. This supersedes the earlier interpretation that PRM-153's configured `Task.Can_Create = TRUE` should expose Add Task. The role's effective Task permission ceiling now explicitly denies `create` while retaining `view` and `edit` (with the existing ownership restriction); Dependencies retain their separately configured create/edit permissions. The configured Role_Permissions row is not mutated by this source change; the server-side ceiling prevents that row from granting Task creation.
+
+**Source correction:** `SOURCE_CODE/Security.gs` now caps Project Team Member Task permissions at `create: false`, `edit: true`. Because the WBS/Schedule API projects `canCreateActivities` from the effective Task permission, its response now denies Add Task for this role; the existing frontend capability gate consequently hides the action. The existing server-side `assertScheduleActivityPermission_` and `assertPermission_('Task', 'create')` remain authoritative for direct API attempts.
+
+**Cross-tab toolbar lifecycle correction:** The shared form-trigger metadata now records the tab that registered each form. `syncProjectFormTriggers_()` only renders a trigger when its recorded tab matches the currently selected tab, preventing actions registered by a previously visited module from reappearing in another module. This addresses the reported cross-tab persistence mechanism without changing each module's own business permissions.
+
+**Regression coverage:** Updated PRM-134–155 policy assertions to require Task create denied while edit remains available; changed the WBS trigger test to require Add Task hidden when the effective API capability is false; added assertions that toolbar triggers are tab-scoped. Automated exact-head CI is pending.
+
+**Verification boundary:** Source and regression-test changes only. No Role_Permissions row, Google Sheet, live Apps Script project, deployment, production data, merge, or PR state was changed. Deliverables create/edit visibility remains subject to a separate live role/browser retest after the tab-scoping correction; this source change does not claim that issue is resolved. PR #109 remains Draft/open/unmerged on the existing modernization branch.
