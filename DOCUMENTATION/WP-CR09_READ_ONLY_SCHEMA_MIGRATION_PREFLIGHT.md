@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Repository:** \`vryburanfh-prog/PMS-VRY\`  
 **Branch:** \`pms-modernization/workspace-actions-and-compact-forms\`  
-**Status:** Source implementation committed; CI verification pending  
+**Status:** Source implementation and exact-head regression verification complete  
 **Related work:** WP-CR02, WP-CR07, WP-CR08
 
 ## 1. Objective
