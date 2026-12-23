@@ -8391,7 +8391,10 @@ function resetProcurementForm() {
           const parts=[entry.completedAt||'time unavailable',entry.operation||'operation',entry.outcome||'outcome'];
           if(entry.backupId)parts.push('backup '+entry.backupId);
           if(Number.isFinite(Number(entry.restoredTabCount)))parts.push('tabs '+entry.restoredTabCount);
+          if(Number.isFinite(Number(entry.rowsCleared)))parts.push('rows cleared '+entry.rowsCleared);
           if(Number.isFinite(Number(entry.rolePermissionRows)))parts.push('role rows '+entry.rolePermissionRows);
+          if(Number.isFinite(Number(entry.revokedSessions)))parts.push('sessions revoked '+entry.revokedSessions);
+          if(Number.isFinite(Number(entry.retainedLoginAuditRows)))parts.push('login audit rows '+entry.retainedLoginAuditRows);
           if(entry.persistenceStage)parts.push('stage '+entry.persistenceStage);
           return parts.join(' | ');
         });
