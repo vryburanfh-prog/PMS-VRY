@@ -1360,6 +1360,7 @@ test('F68: stale Portfolio refresh cannot overwrite a newer request', () => {
   const sandbox = {
     APP_STATE: appState,
     canManageProject_: () => false,
+    isClientWorkspaceRole_: () => false,
     document: { getElementById: id => id === 'include-archived-chk' ? null : null },
     PMS_SERVER_RUN: {
       withSuccessHandler(fn) { successHandler = fn; return this; },
