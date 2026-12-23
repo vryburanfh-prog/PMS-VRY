@@ -8408,6 +8408,8 @@ function resetProcurementForm() {
         if(!r.entries.length){databaseTransferStatus_('No database lifecycle events have been recorded yet.');return;}
         const lines=r.entries.map(entry=>{
           const parts=[entry.completedAt||'time unavailable',entry.operation||'operation',entry.outcome||'outcome'];
+          if(entry.actorEmail)parts.push('actor '+entry.actorEmail);
+          if(entry.operationId)parts.push('operation '+entry.operationId);
           if(entry.backupId)parts.push('backup '+entry.backupId);
           if(Number.isFinite(Number(entry.tabCount)))parts.push('tabs '+entry.tabCount);
           if(Number.isFinite(Number(entry.headerCount)))parts.push('header issues/changes '+entry.headerCount);
