@@ -1343,10 +1343,15 @@ test('WBS task editor capability checks use the API permission property names', 
   assert.doesNotMatch(editTask, /APP_STATE\.wbsData\.canEditTasks/);
 });
 
-test('System Readiness uses the canonical Activity hierarchy label', () => {
+test('System Readiness builds its inventory from the canonical schema manifest', () => {
   const readiness = extractFunction(code, 'apiGetSystemReadinessStatus');
-  assert.match(readiness, /\{ key: 'Activity', label: 'Activity', critical: true \}/);
-  assert.doesNotMatch(readiness, /\{ key: 'Activity', label: 'Sub-WBS \/ Tasks'/);
+  assert.match(readiness, /var tabChecks = schema\.tabs\.map\(function\(tab\)/);
+  assert.match(readiness, /key: tab\.name/);
+  assert.match(readiness, /tabName: tab\.name/);
+  assert.match(readiness, /label: tab\.name/);
+  assert.match(readiness, /critical: Boolean\(tab\.required\)/);
+  assert.match(readiness, /headersMatch: present && !headerIssueTabs\[tab\.name\]/);
+  assert.doesNotMatch(readiness, /Sub-WBS \/ Tasks/);
 });
 
 
