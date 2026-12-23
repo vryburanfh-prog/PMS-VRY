@@ -1,3 +1,52 @@
+## WP-CR11 — Start Fresh and lifecycle history implementation checkpoint (2026-12-23)
+
+**Status:** Start Fresh backend hardening and shared lifecycle-history retrieval are implemented at source level. Exact-head automated regression passed. Destructive Start Fresh remains disabled pending final Apps Script runtime and live-database acceptance. Controlled schema repair remains pending.
+
+### Start Fresh contract now implemented
+- Preflight uses the complete schema-v8 manifest (30 application-owned tabs), checks exact ordered headers, requires all mandatory tabs, permits absent schema-optional tabs, and blocks unclassified workbook tabs. No legacy header auto-append is performed.
+- A full Drive copy is created and reopened through the structural backup verifier before the first destination mutation. Verification proves tab order/names, used dimensions and headers; it does not prove cell-by-cell or workbook-feature equality.
+- Preserve `Users` and `Auth_Credentials` records; preserve `Auth_Sessions` history while revoking all active sessions; retain only `Audit_Logs` rows where `Module_Name = Authentication` and `Action = LOGIN`.
+- Clear all other data rows in classified schema-v8 application tabs and known workbook-only tabs `Roles` and `Import_Export_History`, retaining tab headers and formulas. Unknown extra tabs block reset pending classification.
+- Replace all `Role_Permissions` data rows with the canonical seven-role × system-module baseline generated from `REQUIRED_SYSTEM_ROLES`, `SYSTEM_MODULES`, and `getRolePermissionCeiling_()`. Existing custom/obsolete rows are intentionally not retained; Client Presentation Export remains denied as in the existing seed policy.
+- A bounded Script Properties operation journal and last-15 compact lifecycle history are written without creating a new database tab. Failure states are explicit and prohibit blind retries.
+- Post-reset read-back checks verify schema-v8 structure, preserved user and credential identifiers, session-history retention and revocation, login-audit retention, exact role/module permission policy values, and absence of operational data rows (formula cells are retained).
+- UI Start Fresh remains disabled and is labeled **Pending Live Acceptance**. Source/mock CI is not authorization to execute a live reset.
+
+### Lifecycle history
+- Added Administrator-only `apiGetDatabaseLifecycleHistory`, registered in the private API allowlist.
+- Backup records success and structural-verification failure; Restore records completed, blocked, failed and uncertain outcomes; Start Fresh records completion.
+- History is stored in Script Properties (last 15 compact events; bounded field whitelist and string lengths), not a new spreadsheet tab.
+- Database Management now provides **View Lifecycle History** and shows operation, outcome, time, backup reference, restore counts, reset row counts, permission rows and session/login-audit preservation counts when present.
+- Restore continues to disclose that it is sequential and has no independent full destination read-back verification.
+
+### Exact-head regression evidence
+Branch/source/test head: `35a9ee3dbccbb1b84eb72dd807699140be85d3dc`. All 18 triggered GitHub Actions runs on this exact head completed successfully (15 distinct workflow names; repeated runs are not additive):
+- WP-SI01 Consolidated: **356/356**
+- WP-SI02 Source Integrity: **203/203**
+- Database Schema: **101/101**
+- API Dispatcher Contract: **216/216**
+- Database Import Preflight: **31/31**
+- WBS Consumer Parity: **166/166**
+- WBS Leaf: **121/121**
+- Project Progress Integrity: **38/38**
+- Progress Reporting Output Security: **7/7**
+- Composite Permission: **21/21**
+- Dependency & Archive Reconciliation: **9/9**
+- Progress Log Lifecycle: **22/22**
+- Project Controls Registry Recovery: **11/11**
+- Weekly Report Contract: **21/21**
+- Weekly Report Mutation Recovery: **12/12**
+All reported runs: zero failures and zero skips. Suite totals overlap and must not be summed as unique tests.
+
+### Remaining WP-CR11 work and boundaries
+1. Implement controlled schema repair only from the approved schema-v8 migration scope; reject unapproved defects and preserve all existing records.
+2. Complete integrity/history coverage for repair and other lifecycle operations; current history covers backup, restore and Start Fresh.
+3. Keep Start Fresh disabled until owner-run Apps Script runtime and live database acceptance are completed.
+4. No live Google Sheets/Drive mutation, backup, restore, reset, repair, migration, staging copy, deployment, merge, new branch, paid service or billing change was performed. PR #109 remains Draft/open/unmerged against `main`.
+
+
+---
+
 ## WP-CR11 — Start Fresh backend hardening (2026-12-23)
 
 **Implementation checkpoint:** Start Fresh source logic has been revised to match the owner's definition. The operation is source-level only; it has not been executed against Google Sheets or Drive.
