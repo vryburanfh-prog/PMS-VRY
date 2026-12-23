@@ -82,11 +82,11 @@ The Database Schema Regression workflow now includes the executor source path an
 - [x] Uncertain writes stop without retry or automatic rollback.
 - [x] Adapter regression tests added.
 - [x] Database Schema Regression workflow wired to the new source/test.
-- [x] Exact-head CI passes with zero failures/skips: Database Schema Regression **75/75** (run `51229193178`) and Progress Log Lifecycle Governance Regression **22/22** (run `51229193215`); zero failures/skips. Counts belong to separate suites and are not additive.
+- [x] Exact-head CI passes with zero failures/skips: Database Schema Regression **76/76** (run `51229358443`) and Progress Log Lifecycle Governance Regression **22/22** (run `51229358426`); zero failures/skips. Counts belong to separate suites and are not additive.
 - [x] Source review confirms the runner has no production adapter/API call path and no direct Apps Script service dependency; all I/O capabilities are injected.
 - [ ] WP-CR11 backup-integrity design and disposable Google Sheets staging rehearsal remain separate gates.
 - [ ] Fresh live audit, real backup, staging copy, explicit user approval and live migration remain deferred.
 
 ## 7. Current disposition
 
-**ADAPTER EXECUTOR IMPLEMENTED AND VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `24c02c8f28c82bee9f84527171a6870a5ae459ce`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded.
+**ADAPTER EXECUTOR IMPLEMENTED AND VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `681732a779d5bfb4d16229c33d3a63b3a635ebb3`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad `runPMSecurityMigration_()` remains excluded.
