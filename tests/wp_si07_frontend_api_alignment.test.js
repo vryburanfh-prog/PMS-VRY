@@ -4250,3 +4250,25 @@ test('AUTH STARTUP: Google login control uses requested Continue with Google lab
   assert.match(html, /google\.accounts\.id\.renderButton/);
   assert.doesNotMatch(html, /google\.accounts\.id\.prompt\s*\(/);
 });
+
+
+test('PROJECT OVERVIEW KPI: record-based KPI cards open project-scoped drill-down lists', () => {
+  ['deliverables', 'risks', 'issues', 'approvals', 'milestones'].forEach(kind => {
+    assert.ok(html.includes("onclick=\"openProjectOverviewKpiDrilldown_('" + kind + "')\""), 'Missing clickable KPI: ' + kind);
+  });
+  assert.ok(html.includes('function ensureProjectOverviewKpiDrawer_()'));
+  assert.ok(html.includes('function openProjectOverviewKpiRecord_(index)'));
+  assert.ok(html.includes('openRecordDetailsModal(titles[kind] || \'Record Details\', record)'));
+  assert.ok(html.includes('projectOverviewKpiDrilldownProjectId'));
+  assert.ok(html.includes('isArray(res.milestoneRecords)'));
+  assert.ok(html.includes('res.approvalRecords === null || isArray(res.approvalRecords)'));
+});
+
+test('PROJECT OVERVIEW KPI: approval details are returned only with approval-view permission', () => {
+  const api = extractFunction(code, 'apiGetProjectOverviewData');
+  assert.match(api, /const canViewApprovals = ctx\.isAdmin === true \|\| Boolean\(ctx\.permissions && ctx\.permissions\.Approvals && ctx\.permissions\.Approvals\.view === true\)/);
+  assert.match(api, /const approvalRecords = canViewApprovals[\s\S]*?: null;/);
+  assert.match(api, /delete copy\._rowIndex/);
+  assert.match(api, /approvalRecords: approvalRecords/);
+  assert.match(api, /milestoneRecords: milestoneRecords/);
+});
