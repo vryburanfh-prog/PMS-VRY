@@ -1,0 +1,71 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseBackupIntegrity.gs'), 'utf8');
+function load() { const sandbox = {}; vm.createContext(sandbox); new vm.Script(source).runInContext(sandbox); return sandbox; }
+function snapshot() { return { tabs: [{ name: 'Projects', lastRow: 3, lastColumn: 3,
+  values: [['Project_ID','Project_Name','Budget'], ['P-1','Alpha',100], ['P-2','Beta',200]],
+  formulas: [['','',''], ['','',''], ['','','']] }] }; }
+
+test('backup snapshot comparator matches typed static values and formula text', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  const result = s.comparePMSDatabaseBackupSnapshots_(a, b);
+  assert.equal(result.status, 'MATCHED'); assert.equal(result.verified, true);
+  assert.equal(result.comparedCellCount, 9); assert.equal(result.staticCellCount, 9);
+});
+
+test('backup snapshot comparator identifies a static cell difference without exposing cell contents', () => {
+  const s = load(), a = snapshot(), b = snapshot(); b.tabs[0].values[2][2] = 201;
+  const result = s.comparePMSDatabaseBackupSnapshots_(a, b);
+  assert.equal(result.status, 'MISMATCH');
+  assert.deepEqual(Array.from(result.mismatches, x => [x.type,x.tab,x.row,x.column]), [['STATIC_VALUE','Projects',3,3]]);
+  assert.equal(JSON.stringify(result).includes('201'), false);
+});
+
+test('formula cells compare formula text rather than volatile calculated results', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  a.tabs[0].formulas[1][2] = '=NOW()'; b.tabs[0].formulas[1][2] = '=NOW()';
+  a.tabs[0].values[1][2] = new Date('2026-01-01T00:00:00Z'); b.tabs[0].values[1][2] = new Date('2026-01-02T00:00:00Z');
+  const result = s.comparePMSDatabaseBackupSnapshots_(a, b);
+  assert.equal(result.status, 'MATCHED'); assert.equal(result.formulaCellCount, 1);
+});
+
+test('formula text changes are detected', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  a.tabs[0].formulas[1][2] = '=SUM(A1:A2)'; b.tabs[0].formulas[1][2] = '=SUM(A1:A3)';
+  const result = s.comparePMSDatabaseBackupSnapshots_(a, b);
+  assert.equal(result.status, 'MISMATCH'); assert.equal(result.mismatches[0].type, 'FORMULA');
+});
+
+test('tab order, dimensions, and metadata differences fail verification', () => {
+  const s = load(), a = snapshot(), b = snapshot();
+  b.tabs[0].lastColumn = 4;
+  assert.equal(s.comparePMSDatabaseBackupSnapshots_(a,b).status, 'MISMATCH');
+  b.tabs[0].lastColumn = 3; b.workbookMetadata = { namedRanges: ['x'] };
+  assert.equal(s.comparePMSDatabaseBackupSnapshots_(a,b).metadataComparison, 'MISMATCHED');
+  const c = snapshot(); c.tabs[0].name = 'Activity';
+  assert.equal(s.comparePMSDatabaseBackupSnapshots_(a,c).status, 'MISMATCH');
+});
+
+test('missing snapshots block verification and missing metadata is not claimed as verified', () => {
+  const s = load();
+  assert.equal(s.comparePMSDatabaseBackupSnapshots_(null, null).status, 'BLOCKED');
+  const result = s.comparePMSDatabaseBackupSnapshots_(snapshot(), snapshot());
+  assert.equal(result.metadataComparison, 'NOT_SUPPLIED');
+});
+
+test('metadata inventory comparator requires both inventories and detects changes', () => {
+  const s = load();
+  assert.equal(s.comparePMSDatabaseBackupMetadata_(undefined, {}).status, 'NOT_VERIFIABLE');
+  assert.equal(s.comparePMSDatabaseBackupMetadata_({ filters: 1 }, { filters: 1 }).status, 'MATCHED');
+  assert.equal(s.comparePMSDatabaseBackupMetadata_({ filters: 1 }, { filters: 2 }).status, 'MISMATCH');
+});
+
+test('backup integrity comparator has no direct Apps Script or Drive dependency', () => {
+  assert.doesNotMatch(source, /SpreadsheetApp|DriveApp|LockService|PropertiesService/);
+});
