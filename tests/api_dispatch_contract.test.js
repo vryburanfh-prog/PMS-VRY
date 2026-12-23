@@ -123,6 +123,7 @@ test('backup and restore lifecycle outcomes are appended to the shared history l
 
 test('schema-v8 repair API requires exact confirmation, verified backup and post-write schema validation', () => {
   const repair = extractTopLevelFunction(serverSource, 'apiRepairDatabaseSchemaV8');
+  assert.match(repair, /PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ !== true/);
   assert.match(repair, /REPAIR DATABASE STRUCTURE/);
   assert.match(repair, /buildPMSDatabaseSchemaRepairPlan_\(ss\)/);
   assert.match(repair, /verifyDatabaseBackupCopy_\(ss, backupId\)/);
