@@ -1,7 +1,7 @@
 # WP-CR04 — Application Integrity & Operational Diagnostics
 
 **Programme:** Production Cutover & Readiness Diagnostics  
-**Status:** Source hardening implemented; exact-head regression verification pending  
+**Status:** Source hardening and exact-head regression verification completed  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Scope classification:** Read-only operational diagnostic hardening and scheduled-digest fail-closed protection. No live trigger operations or email dispatch.
@@ -81,10 +81,21 @@ No raw property values or exception details are exposed.
 - [x] Frontend validates trigger-count nullability and configuration status.
 - [x] Save confirmation fails closed when trigger verification is unavailable.
 - [x] Current-user trigger visibility scope is disclosed.
-- [ ] Exact-head API Dispatcher Contract Regression passes.
-- [ ] Exact-head Progress Log Lifecycle Governance Regression passes.
-- [ ] Tracking and API contract matrix updated with final evidence.
+- [x] Exact-head API Dispatcher Contract Regression passes (213/213; run 51219611447).
+- [x] Exact-head Progress Log Lifecycle Governance Regression passes (22/22; run 51219611426).
+- [x] WP-SI02 Source Integrity Regression passes (201/201; run 51219611445).
+- [x] Tracking and API contract matrix updated with final evidence.
 
 ## 7. Provisional conclusion
 
-The existing Digest Schedule operational diagnostic now distinguishes unavailable/invalid states from verified disabled/zero states, and scheduled dispatch fails closed when configuration is not trustworthy. WP-CR04 remains open until exact-head regression verification passes and the tracking/API matrix is updated. No live operational readiness is claimed.
+The existing Digest Schedule operational diagnostic now distinguishes unavailable/invalid states from verified disabled/zero states, and scheduled dispatch fails closed when configuration is not trustworthy. WP-CR04 is closed at source/operational-diagnostic and regression level. API Dispatcher passed 213/213 (run 51219611447), Progress Log Lifecycle Governance passed 22/22 (run 51219611426), and WP-SI02 Source Integrity passed 201/201 (run 51219611445). No live operational readiness is claimed.
+
+
+Source/test checkpoint details:
+- Backend operational hardening: `2807a27fa3a61c70dc2d0f6c57f687f98eb98e53`
+- Frontend status alignment: `67b747ffc56d603b8147b80b085f56ff0df454fd`
+- F14/F79/F82 fixture alignment: `d0cf7fb3037b81c1fe9ab29c79bf2f65e21652b9`
+- Focused operational diagnostic tests: `d3f1a96d505b5c9d8bc07b701e46a1e632c2c073`
+- API Dispatcher Contract Regression: run `51219611447`, 213/213.
+- Progress Log Lifecycle Governance Regression: run `51219611426`, 22/22.
+- WP-SI02 Source Integrity Regression: run `51219611445`, 201/201.
