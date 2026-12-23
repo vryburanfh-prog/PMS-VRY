@@ -60,6 +60,16 @@ The seven fields remain canonical schema requirements. This correction does not 
 
 The digest review is complete at source level: progress data resolves to `Progress_Updates`, and the schedule UI displays escaped configuration diagnostics. The live Script Properties issue remains unknown until the corrected source is deployed and the user performs the final acceptance check; no deployment is authorized here.
 
+## WP-CR08 — Controlled database schema migration plan
+
+A preparation-only plan has been added at `DOCUMENTATION/WP-CR08_CONTROLLED_DATABASE_SCHEMA_MIGRATION_PLAN.md`.
+
+The scope is the 14 user-reported missing headers across Projects (1), Activity (4), Task (1), Progress_Updates (1) and Weekly_Reports (7). It maps each field to its consumer, prohibits speculative historical backfills, and defines fresh read-only revalidation, backup, staging, explicit authorization, execution, post-verification and rollback gates.
+
+**Critical source-path warning:** `runPMSecurityMigration_()` is a broad security/RBAC/WBS/assignment migration. It adds more than the 14 fields and performs data backfills. It must not be used as the targeted repair. The existing full backup-copy verifier checks tab order/names, dimensions and headers, but does not prove cell-by-cell content equality; the plan requires supplementary pre/post integrity evidence.
+
+**Disposition:** PLAN READY — EXECUTION NOT AUTHORIZED. No live spreadsheet, Drive backup, Apps Script, trigger, email, deployment or merge was performed. The 14-field scope still requires a fresh live read-only audit and explicit approval before any physical change.
+
 ## 4. Final live acceptance — do not start until explicitly requested
 
 The user reserved these activities for the final stage. No source-level CI result substitutes for them.
