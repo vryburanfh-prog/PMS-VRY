@@ -3725,3 +3725,12 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 - Keep Archive as the safe operational option when rejected evidence must be retained.
 
 **Verification boundary:** this inspection changed no source code, tests, database schema, live rows, or deployment. Source-level findings are based on the current development branch. The user's exact live Module/Progress Log relationship remains unverified and must be inspected in the isolated test database / final live-acceptance stage. Regression coverage is required for Submitted, Approved, Rejected and legacy rows using only `Status` before changing the diagnostic.
+
+
+## Next action — verify WBS deletion diagnostic status/reviewer correction (2026-12-23)
+
+- Recheck GitHub Actions for exact tested head `f7cd85f00bca661941ad2140cff59ae2b6978bc0`; do not infer success from queued runs or earlier commits.
+- Review the focused diff for `SOURCE_CODE/Code.gs` and `tests/wbs_leaf_regression.test.js`. The only intended source change is the shared Progress Log description helper and its three callsites inside `buildWbsDeleteBlockers_()`.
+- Confirm no hard-delete guard, archive, approval/rejection workflow, API signature, schema, or live data changed. Rejected logs must continue blocking hard deletion until a traceability-preserving disposition design is approved.
+- After source-level CI passes, perform the owner-led isolated test-database/browser retest at the final live-acceptance stage. Capture the exact blocking Log_ID, Approval_Status/legacy Status, reviewer and WBS references. Do not use production data or claim live verification before that retest.
+- Keep PR #109 Draft/open/unmerged; no merge, deployment, paid service, or production mutation.
