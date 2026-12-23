@@ -122,3 +122,12 @@ New files: `SOURCE_CODE/DatabaseSchemaMigration.gs`, `tests/schema_migration_exe
 
 **Disposition:** ADAPTER EXECUTOR IMPLEMENTED — CI AND SOURCE REVIEW PENDING; LIVE MIGRATION NOT AUTHORIZED. No live Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge was performed. WP-CR11 must separately address backup integrity and actual disposable-copy staging; final live acceptance remains reserved.
 
+
+
+## 3B. WP-CR11 — Backup integrity and staging rehearsal design (2026-12-23)
+
+WP-CR11 source review confirms `verifyDatabaseBackupCopy_()` proves only tab count/order/names, used dimensions and header equality. It does not verify cell values, formulas or workbook features. The backup-copy endpoint does not explicitly reconcile a Drive copy left behind if verification fails. The full restore path replaces schema-owned application data rows, is values-only (formula-bearing source/destination data areas are blocked by preflight), and preserves workbook-only tabs outside its import scope. It is not an appropriate narrow rollback for the 14-header migration.
+
+Added `SOURCE_CODE/DatabaseBackupIntegrity.gs` and `tests/database_backup_integrity.test.js`, a pure fixture-based comparator for typed static cell values, formula text, dimensions/tab order and optional supplied metadata. It does not capture real workbook snapshots or use Apps Script/Drive services. Exact-head CI verification pending. The detailed future evidence protocol is in `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`.
+
+**Disposition:** SOURCE-ONLY DESIGN AND COMPARATOR IMPLEMENTED — CI PENDING; NO LIVE BACKUP, RESTORE OR STAGING. Real backup and disposable-copy rehearsal remain separately authorized gates.
