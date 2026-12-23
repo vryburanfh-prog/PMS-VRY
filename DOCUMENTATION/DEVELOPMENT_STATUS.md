@@ -7,7 +7,7 @@
 - Save, delete and void now fail with `SCHEMA_MIGRATION_REQUIRED` and identify missing/duplicate lifecycle/provenance headers; they do not insert columns, write header cells or invalidate schema caches.
 - A valid schema passes without mutation. Existing header order and all sheet data remain untouched.
 - Added regression coverage proving the validator is read-only and all three mutation endpoints invoke it.
-- Exact tested test head `bbae5ec31d506a7558de227dcaaeca8d97953125`: Weekly Report Contract 21/21 (run `51226326172`); Weekly Report Mutation Recovery 12/12 (run `51226326226`); Progress Log Lifecycle Governance also passed (run `51226326247`). The two focused Weekly Report suites had zero failures/skips.
+- Exact tested source/test head: `140bb9d66bf39443b6e97a32eb952c123f80a273`. All **15/15 associated push workflows passed**, zero failed/skipped: WP-SI01 Consolidated **344/344** (run `51226529724`), WP-SI02 Source Integrity **203/203** (run `51226529843`), Weekly Report Contract **21/21** (run `51226529653`), and Weekly Report Mutation Recovery **12/12** (run `51226529723`), plus the other 11 associated regression workflows. Suite counts overlap and are not additive.
 - This does not repair the live workbook or authorize a schema migration. The seven retention headers remain part of the canonical schema contract and require the separately approved migration process.
 - Digest follow-up review: the canonical `Progress_Updates` resolver is correct; no stale `Progress_Logs` table fallback remains in current `SOURCE_CODE/Code.gs`. The Digest Schedule UI renders escaped `configError` details for INVALID/UNAVAILABLE states.
 - No live Sheets/Drive/Apps Script, trigger, email, deployment or merge operation was performed.
