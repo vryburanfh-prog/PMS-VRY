@@ -1,3 +1,21 @@
+# WP-CR02 — Database Structure Audit (2026-12-23)
+
+**Status:** Read-only reference audit and diagnostic-detail implementation complete; exact-head CI verification pending.  
+**Work package:** WP-CR02 — Database Structure Audit  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms  
+**Scope:** Canonical schema-v8 review, sample-workbook comparison and actionable header diagnostics. No physical schema/data change or live operation.
+
+- Confirmed schema v8: 30 application-owned tabs / 469 ordered headers, comprising 25 required configured tables and five optional/lazy-created ancillary tabs.
+- Inspected the 556,138-byte user-provided sample workbook as a reference only: 29 visible sheets, 424 nonblank headers, 514 non-empty data rows, no formulas, no duplicate/blank headers, three Excel data-validation rules and 24 Excel table objects.
+- The sample has 27 application-owned tabs, three optional schema-v8 tabs absent, and two workbook-only tabs (Roles and Import_Export_History). Eight shared tabs differ from schema v8: 31 canonical headers absent and nine legacy/unexpected headers present. This does not establish the live Google Sheet's current structure.
+- The approved no-guessing Procurement/Financial mapping is preserved. No automatic header mapping, migration, backfill or schema mutation is authorized.
+- The readiness API now returns missing/extra header details, order mismatch, duplicate/blank header information, and names of missing/extra tabs. The UI displays a tab-specific Header Contract Exceptions section with escaped header values.
+- Full audit and exclusions: DOCUMENTATION/WP-CR02_DATABASE_STRUCTURE_AUDIT.md.
+- Focused CI is running against the latest source/test commit; do not close WP-CR02 until the exact-head result passes.
+- The user's final live Sheets/runtime/browser acceptance remains deferred.
+
+---
+
 # WP-CR01 — Existing Diagnostic Engine Assessment & Hardening (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification completed.  
