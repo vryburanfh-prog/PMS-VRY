@@ -1,4 +1,4 @@
-## 2026-12-23 — LIVE-F117 DB_CONFIG initialization-order hardening — source/CI verified
+## 2026-12-23 — LIVE-F117 DB_CONFIG initialization-order hardening — live retest passed
 
 The reported Apps Script runtime error `ReferenceError: DB_CONFIG is not defined` pointed to the top-level `CONTROLS_REGISTRY_CONFIG` initializer in `SOURCE_CODE/Code.gs`, which eagerly dereferenced `DB_CONFIG.TABS.*` from `Database.gs` during project initialization. Replaced the top-level object with `getControlsRegistryConfig_()`, resolving the same seven registry mappings only when a registry API is called. No registry names, ID fields, permissions, validation, mutation/audit behavior, schema, or data were changed.
 
@@ -6,6 +6,7 @@ The reported Apps Script runtime error `ReferenceError: DB_CONFIG is not defined
 
 **Next:** Push the corrected source to the isolated TEST Apps Script project using the existing guarded workflow, then update the TEST web-app deployment to a new version (or use its test/dev deployment endpoint) before retesting. A successful source push alone does not change the version served by an existing `/exec` deployment. Confirm the deployment belongs to the isolated TEST Script ID; do not touch production. Retest the same URL only after its TEST deployment version is updated. No deployment, merge, production action, or database mutation was performed by this source correction.
 
+**Live retest closure (2026-12-23):** User confirmed, “all good now,” following the isolated TEST deployment update and retest. The reported `DB_CONFIG is not defined` runtime error is therefore treated as resolved in the user's TEST environment. Mark LIVE-F117 **Closed — user-confirmed live retest**. This confirmation applies to the TEST environment only; it is not evidence of production deployment or production acceptance. No production deployment, merge, or database change is implied.
 
 ## 2026-12-23 — WBS deletion alert heading de-duplication
 
