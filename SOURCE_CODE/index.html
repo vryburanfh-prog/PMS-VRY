@@ -1803,6 +1803,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
     function loadProjectOverview_(silent) {
       const body = document.getElementById('ws-tab-content');
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
+      if (APP_STATE.projectOverviewKpiDrilldownProjectId && APP_STATE.projectOverviewKpiDrilldownProjectId !== requestedProjectId) closeProjectOverviewKpiDrawer_();
       if (!requestedProjectId) {
         if (body) body.textContent = 'Select a Project to load its overview.';
         return;
