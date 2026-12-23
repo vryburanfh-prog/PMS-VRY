@@ -1,3 +1,10 @@
+## Gantt Chart — owner confirmation and regression-test follow-up (2026-12-23)
+
+The owner confirmed the corrected view-only Gantt layout with **“okay now”**. This is recorded as owner acceptance of the visible layout: view-only users see Baseline Comparison without the Weighted Progress panel. The first API Dispatcher CI attempt (run `51355384006`) reported one failure in the new F118 test only: its assertion searched the extracted loader function for a static HTML element ID, although that ID belongs to the workspace skeleton markup. The other 250 tests passed (250/251); Progress Log Lifecycle Governance passed (run `51355383814`). Corrected the test assertion to inspect the full HTML source for the static ID. Exact-head reruns are queued/in progress at the time of this note (API Dispatcher `51356318741`; Progress Log Lifecycle `51356318351`). This was a test assertion scope correction; no application source change was needed after the initial Gantt fix.
+
+No TEST Apps Script push, deployment, merge, production action, or live Sheets mutation was performed. PR #109 remains Draft/open/unmerged. Automated verification must not be marked complete until both exact-head reruns pass.
+
+
 ## Gantt Chart — view-only panel visibility correction (2026-12-23)
 
 **Owner-confirmed visibility rule:** Roles with view permission must see **Baseline Comparison only**. The **Weighted Progress** panel is a management/approval control panel and must not appear for view-only roles.
