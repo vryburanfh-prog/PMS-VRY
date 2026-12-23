@@ -42,4 +42,4 @@ jobs:
       - name: Run dependency-free database schema tests
         run: node --test tests/database_schema.test.js tests/schema_migration_preflight.test.js tests/database_schema_read_only_audit.test.js tests/schema_migration_executor.test.js tests/database_backup_integrity.test.js tests/phase10_schema_adapter.test.js tests/production_readiness_diagnostics.test.js
 
-# Regression coverage for the 30-tab / 469-ordered-header schema-v8 manifest plus production-readiness diagnostic contracts and Phase 10 canonical/legacy storage adapter.
+# Regression coverage for schema-v8, the owner-run read-only audit collector, migration preflight/executor, backup integrity, production-readiness diagnostics and Phase 10 storage contracts.
