@@ -2884,7 +2884,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             .replace(/^\\+/, '')
             .replace(/\\n/g, '\n')
             .replace(/\r\n?/g, '\n');
-          alert('SYSTEM NOTIFICATION\n\n' + diagnosticText.trim());
+          alert(diagnosticText.trim());
           return;
         }
         alert('Unable to confirm deletion of ' + label + ' ' + recordId + ' in Project ' + requestedProjectId + '. The outcome may be unknown; inspect the WBS hierarchy and Audit_Logs before retrying. ' +
