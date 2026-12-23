@@ -1562,8 +1562,13 @@ function formatWbsDeleteBlockers_(recordType, recordId, blockers) {
     '- ' + row.category + ' — ' + row.recordType + ' ' + row.recordId +
     (row.description ? ' — ' + row.description : ''));
   if (rows.length > 12) lines.push('- …and ' + (rows.length - 12) + ' additional blocking record(s).');
-  return 'WBS_DELETE_BLOCKED\nCannot permanently delete ' + label + ' ' + recordId +
-    '. No deletion was performed. ' + rows.length + ' blocking record(s) found.' +
+  const legacyGuardText = String(recordType || '').toLowerCase() === 'main'
+    ? ' while child records or Progress Log history reference it'
+    : String(recordType || '').toLowerCase() === 'sub'
+      ? ' while child Tasks or Progress Log history reference it'
+      : ' while Progress Log or schedule dependency history references it';
+  return 'WBS_DELETE_BLOCKED\nCannot permanently delete this ' + label + legacyGuardText + '.' +
+    ' No deletion was performed. ' + rows.length + ' blocking record(s) found.' +
     (summary ? '\nSummary: ' + summary : '') +
     (lines.length ? '\nBlocking records:\n' + lines.join('\n') : '') +
     '\nArchive the ' + label + ' if its dependent records or history must be retained.';
