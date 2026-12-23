@@ -1,10 +1,10 @@
 /**
  * Controlled schema-v8 repair.
  *
- * The repair plan is derived only from the canonical manifest and the
- * explicitly approved 14-header migration scope. It creates missing
- * required tabs, initializes genuinely empty schema tabs, and inserts only
- * missing headers identified against the complete canonical schema manifest. Existing rows are shifted with their columns;
+ * The repair plan is derived from the complete canonical schema manifest.
+ * It creates eligible missing required tabs, initializes genuinely empty
+ * non-security schema tabs, and inserts every safe, unambiguous missing
+ * expected header in canonical position. Existing rows are shifted with their columns;
  * values are not rewritten. Unknown workbook-only tabs are left untouched.
  * The production endpoint is hard-gated until final live-database acceptance.
  */
@@ -118,7 +118,18 @@ var PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = false;
 
 function apiRepairDatabaseSchemaV8(confirmationText) {
   assertDatabaseTransferAdmin_();
-  if (PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ !== true) throw new Error('SCHEMA_REPAIR_DISABLED_PENDING_FINAL_LIVE_ACCEPTANCE. No database changes were made.');
+  if (PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ !== true) {
+    var disabledOperationId = 'SCH-' + Utilities.getUuid();
+    var disabledHistoryWarning = '';
+    try {
+      appendDatabaseLifecycleHistory_({
+        operationId:disabledOperationId, operation:'SCHEMA_REPAIR', outcome:'BLOCKED',
+        completedAt:new Date().toISOString(), persistenceStage:'SAFETY_GATE',
+        error:'Repair remains disabled pending final live-database acceptance; no database changes were made.'
+      });
+    } catch (historyError) { disabledHistoryWarning = ' Lifecycle history could not be updated.'; }
+    throw new Error('SCHEMA_REPAIR_DISABLED_PENDING_FINAL_LIVE_ACCEPTANCE. No database changes were made.' + disabledHistoryWarning);
+  }
   if (String(confirmationText || '').trim() !== 'REPAIR DATABASE STRUCTURE') {
     throw new Error('Confirmation text must be exactly REPAIR DATABASE STRUCTURE. No database changes were made.');
   }
@@ -129,10 +140,26 @@ function apiRepairDatabaseSchemaV8(confirmationText) {
     var ss = getMasterSpreadsheet_();
     var plan = buildPMSDatabaseSchemaRepairPlan_(ss);
     if (plan.status === 'BLOCKED') {
-      return { success:false, status:'BLOCKED', message:'Schema repair preflight blocked. No database changes were made.', report:plan };
+      var blockedHistoryWarning = '';
+      try {
+        appendDatabaseLifecycleHistory_({
+          operationId:'SCH-' + Utilities.getUuid(), operation:'SCHEMA_REPAIR', outcome:'BLOCKED',
+          completedAt:new Date().toISOString(), persistenceStage:'PREFLIGHT',
+          error:'Schema repair preflight blocked; no database changes were made.'
+        });
+      } catch (historyError) { blockedHistoryWarning = ' Lifecycle history could not be updated.'; }
+      return { success:false, status:'BLOCKED', historyWarning:blockedHistoryWarning, message:'Schema repair preflight blocked. No database changes were made.' + blockedHistoryWarning, report:plan };
     }
     if (plan.status === 'ALREADY_CURRENT') {
-      return { success:true, status:'ALREADY_CURRENT', noChanges:true, report:plan };
+      var currentHistoryWarning = '';
+      try {
+        appendDatabaseLifecycleHistory_({
+          operationId:'SCH-' + Utilities.getUuid(), operation:'SCHEMA_REPAIR', outcome:'ALREADY_CURRENT',
+          completedAt:new Date().toISOString(), persistenceStage:'PREFLIGHT',
+          error:'No schema repair was necessary; no database changes were made.'
+        });
+      } catch (historyError) { currentHistoryWarning = ' Lifecycle history could not be updated.'; }
+      return { success:true, status:'ALREADY_CURRENT', noChanges:true, historyWarning:currentHistoryWarning, report:plan };
     }
 
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
