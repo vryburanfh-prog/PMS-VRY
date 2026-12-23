@@ -342,3 +342,14 @@ The first test attempts exposed stale fixtures (cross-realm object comparison, m
 - Recommended narrow correction: read and validate `APP_STATE.registryState.idCol` once at the start of `submitControlsRegistryForm()`; use it consistently for edit payload identity, response confirmation, and failure diagnostics; abort before dispatch if it is blank. Add regression tests for all seven registry configurations, create confirmation, edit payload identity, matching update response, and missing identity configuration.
 - Next status: investigation confirmed; fix and focused regression tests not yet applied. No merge, deployment, or live mutation.
 
+
+
+## LIVE-F117 — implementation update (2026-12-23)
+
+**Source correction committed:** `SOURCE_CODE/index.html` now obtains the registry identity field from the server-populated `APP_STATE.registryState.idCol`, validates it before dispatch, and uses that field for edit payload identity, success confirmation, and failure diagnostics. If the field is missing, the handler displays a configuration error and returns before making the save RPC. This removes the undefined payload property and the false-negative identity confirmation while preserving the backend API, field allowlist, audit/persistence logic, and strict identity/project-scope confirmation.
+
+**Regression coverage added:** `tests/wp_si07_frontend_api_alignment.test.js` updates the existing F05 caller contract and adds a focused assertion for all seven backend registry identity mappings plus the guarded shared handler contract (create/edit identity, confirmation, and missing-field abort).
+
+Commits: source `783344a48589201e238b30c3dd535a6fed8cc71c`; test `2c411111687ccee4371e59b4ad775a9ada9423e5`.
+
+**Verification status:** Source/test edits are committed. No local Node test execution was available in this connector session. A commit-specific Actions lookup returned no workflow runs at the time checked; therefore CI is pending/unverified, not passed. The focused test must be run and exact-head workflow results checked before declaring source verification complete. No live Google Sheets row or Audit_Logs reconciliation was performed. Do not retry the user's prior Milestones/Deliverables save until read-only reconciliation is completed. No merge or deployment.
