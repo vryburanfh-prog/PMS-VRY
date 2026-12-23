@@ -4394,7 +4394,7 @@ test('PRM-139: Deliverables create and edit actions use their separate effective
 test('Chart.js is deferred and active chart surfaces recover after the library loads', () => {
   assert.match(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js" defer onload="window\.dispatchEvent\(new Event\('pmo-chartjs-loaded'\)\)"><\/script>/);
   assert.doesNotMatch(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js"><\/script>/);
-  const updateWbsChart = extractTopLevelFunction(html, 'updateProjectMainWbsChart_');
+  const updateWbsChart = extractFunction(html, 'updateProjectMainWbsChart_');
   assert.match(updateWbsChart, /if \(canvas && window\.Chart\)/, 'WBS chart creation remains guarded while its accessible summary is rendered');
   assert.match(html, /window\.addEventListener\('pmo-chartjs-loaded'[\s\S]*?renderCharts\(APP_STATE\.filteredProjects\)[\s\S]*?renderProjectOverview_\(APP_STATE\.projectOverviewData\)/);
   assert.match(html, /function updatePortfolioChart_\([\s\S]*?if \(!canvas \|\| !window\.Chart\)/);
