@@ -370,6 +370,7 @@ test('Digest trigger status preserves unknown trigger inventory and invalid conf
   assert.equal(invalid.configStatus, 'INVALID');
   assert.equal(invalid.activeTriggerCount, null);
   assert.equal(invalid.staleTriggerCount, null);
+  assert.equal(invalid.cleanupWarning, '', 'Config validation belongs in configError and must not be duplicated as cleanup warning');
 });
 
 test('Digest schedule UI rejects false-zero inventory and does not claim saved trigger verification', () => {
@@ -405,6 +406,8 @@ test('Digest schedule UI rejects false-zero inventory and does not claim saved t
   assert.match(html, /Configuration unverified/);
   assert.match(html, /current user's visible triggers/);
   assert.match(html, /Not Configured/);
+  assert.match(html, /id="sched-trig-enabled" \$\{cfg\.enabled \? 'checked' : ''\}/);
+  assert.match(html, /configError \|\| 'Stored digest configuration is not verified/);
 });
 
 test('Executive Dashboard and PMO digest resolve progress records from the canonical Progress_Updates table', () => {
@@ -432,7 +435,13 @@ test('Disabled legacy digest configuration may omit triggerUid; enabled schedule
     enabled: true, frequency: 'DAILY', hourOfDay: 8, recipients: 'ops@example.invalid', projectId: ''
   }));
   assert.equal(enabledMissingUid.configStatus, 'INVALID');
+  assert.equal(enabledMissingUid.enabled, true, 'Invalid state must preserve the stored enabled intent for display');
+  assert.equal(enabledMissingUid.frequency, 'DAILY');
+  assert.equal(enabledMissingUid.hourOfDay, 8);
+  assert.equal(enabledMissingUid.recipients, 'ops@example.invalid');
+  assert.equal(enabledMissingUid.triggerUid, '');
   assert.match(enabledMissingUid.configError, /triggerUid is required when the schedule is enabled/);
+  assert.match(enabledMissingUid.configError, /displayed settings are retained for review/);
 
   const malformedHour = readConfig(JSON.stringify({
     enabled: false, frequency: 'WEEKLY', hourOfDay: 24, recipients: '', projectId: '', triggerUid: ''
