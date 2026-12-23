@@ -36,6 +36,7 @@ test('Start Fresh uses the complete schema-v8 manifest and fails closed on unkno
   const schemaSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchema.gs'), 'utf8');
   assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 8/);
   assert.match(schemaSource, /PMS_DATABASE_SCHEMA_HEADERS_/);
+  assert.match(body, /PMS_DATABASE_START_FRESH_ENABLED_ !== true/);
   assert.match(body, /schema\.tabs\.length !== 30/);
   assert.match(body, /schema\.tabs\.forEach/);
   assert.match(body, /PMS_DATABASE_SCHEMA_OPTIONAL_TABS_/);
