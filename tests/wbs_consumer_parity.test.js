@@ -964,3 +964,29 @@ test('Team Workload Activity selector is filtered by Module and stale edit value
   assert.match(edit, /validActivity/);
   assert.match(reset, /onWorkloadModuleChange_\(\)/);
 });
+
+
+test('portfolio WBS project index preserves active row order and excludes archived or unscoped rows', () => {
+  const indexActiveRows = loadFunction(code, 'indexActiveWbsRowsByProjectId_', {});
+  const p1a = { Project_ID: ' P1 ', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' };
+  const p2a = { Project_ID: 'P2', Main_WBS_ID: 'M2', Is_Archived: false };
+  const p1Archived = { Project_ID: 'P1', Main_WBS_ID: 'M3', Is_Archived: 'TRUE' };
+  const p1b = { Project_ID: 'P1', Main_WBS_ID: 'M4', Is_Archived: '' };
+  const blankProject = { Project_ID: '  ', Main_WBS_ID: 'M5', Is_Archived: false };
+  const rows = [p1a, p2a, p1Archived, p1b, null, blankProject];
+  const indexed = indexActiveRows(rows);
+  assert.deepEqual(Array.from(indexed.P1), [p1a, p1b]);
+  assert.deepEqual(Array.from(indexed.P2), [p2a]);
+  assert.deepEqual(Object.keys(indexed), ['P1', 'P2']);
+  assert.equal(indexed.__proto__, undefined);
+  assert.deepEqual(rows, [p1a, p2a, p1Archived, p1b, null, blankProject]);
+});
+
+test('portfolio API uses one-pass active WBS project indexes instead of per-project full-array filters', () => {
+  const portfolio = extractFunction(code, 'apiGetPortfolioData');
+  assert.equal((portfolio.match(/indexActiveWbsRowsByProjectId_\s*\(/g) || []).length, 3);
+  assert.match(portfolio, /portfolioMainWbsByProjectId\[pid\]/);
+  assert.match(portfolio, /portfolioActivitiesByProjectId\[pid\]/);
+  assert.match(portfolio, /portfolioTasksByProjectId\[pid\]/);
+  assert.doesNotMatch(portfolio, /portfolio(?:MainWbs|Activities|Tasks)\.filter\s*\(/);
+});
