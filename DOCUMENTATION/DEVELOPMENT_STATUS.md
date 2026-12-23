@@ -1,6 +1,6 @@
 # WP-CR07 — Weekly Report Schema Mutation Governance (2026-12-23)
 
-**Status:** Complete at source and focused regression level; live schema migration remains deferred.
+**Status:** Complete at source and exact-head regression level; live schema migration remains deferred.
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
 - Replaced the Weekly Report retention-header auto-appender with a read-only schema contract validator.
