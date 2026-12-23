@@ -1,3 +1,9 @@
+## Live test defect — LIVE-F114 Daily Progress Log deletion (2026-12-23)
+
+The Progress Log table lacked a Delete action, while the WBS hard-delete guard correctly blocked any WBS record still referenced by Progress_Updates. Added a narrowly scoped delete lifecycle for unreviewed Submitted logs: privileged roles require Progress delete permission; Project Team Members can delete only their own Submitted logs using Progress edit permission; server rejects reviewed or already-applied logs; deletion writes prior values to Audit_Logs and attempts partial-failure reconciliation. Approved/Rejected evidence remains immutable, and WBS hard-delete guards remain intact; archive remains the route when retained history exists. Source changes: Code.gs (commits `1a8dc0e`, `481d966`, `4658ba0`), Security.gs (`811438a`), index.html (`2c07586`); regression tests in `progress_log_lifecycle.test.js`. Final tested head `4cbbd125c3c8bd63cb18be7bdc15f684f3559c09`: Progress Log Lifecycle passed 28/28 (push `51268526796`, PR `51268536582`); Weekly Report Contract (`51268536685`), Weekly Report Mutation Recovery (`51268536467`), and Project Controls Registry Mutation Recovery (`51268536491`) passed. An initial single failure was a stale test-only expectation; corrected and exact-head rerun passed. Awaiting isolated Apps Script live acceptance; no deployment or live data mutation. See `LIVE_TEST_DEFECT_REGISTER.md` → LIVE-F114.
+
+---
+
 
 
 ## UI refinement — SYSTEM NOTIFICATION automated verification (2026-12-23)
