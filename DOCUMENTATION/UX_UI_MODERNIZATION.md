@@ -1,3 +1,13 @@
+# Weekly Report schema mutation governance — 2026-12-23
+
+Weekly Report record operations no longer append missing lifecycle/provenance headers as a side effect. The read-only validator requires the seven canonical retention fields and returns `SCHEMA_MIGRATION_REQUIRED` when fields are missing or duplicated. Save, delete and void are blocked until an approved schema migration is completed. No automatic repair, header write, column insertion or cache invalidation occurs.
+
+The Digest Schedule interface already displays the safe, escaped field-level configuration diagnostic for INVALID/UNAVAILABLE stored configuration. Executive Dashboard progress reads use the canonical `Progress_Updates` table; remaining `Progress_Logs_Count` labels are reporting metric names, not sheet identifiers.
+
+This source change is governed by WP-CR07. Live schema repair and operational acceptance remain deferred.
+
+---
+
 # Production Cutover & Readiness Diagnostics — source/CI completion (2026-12-23)
 
 **Status:** Source/CI complete; final live acceptance pending.
