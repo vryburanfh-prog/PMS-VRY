@@ -1,6 +1,6 @@
 # Production Cutover & Readiness Diagnostics — WP-CR01 to WP-CR06 (2026-12-23)
 
-<Status>Source/CI complete; final live acceptance pending.</Status>
+**Status:** Source/CI complete; final live acceptance pending.
 
 **Repository:** vryburanfh-prog/PMS-VRY  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
