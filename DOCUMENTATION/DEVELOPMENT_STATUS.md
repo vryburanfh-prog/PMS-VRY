@@ -5791,3 +5791,16 @@ Source correction on this branch:
 - Added `tests/database_backup_integrity.test.js` and wired it into Database Schema Regression. Exact-head Database Schema Regression passed **86/86** (run `51230738796`) and Progress Log Lifecycle Governance Regression passed **22/22** (run `51230738798`); zero failures/skips. Exact tested source/test head: `802d1e4170a8529fd3bbf711e6ac59df4668b14b`. The first CI attempt exposed a malformed newline escape and two fixture expectations; corrected source and tests passed on the final run.
 - Future real rehearsal must compare every used cell, formulas, supported workbook metadata, Drive accessibility, and the exact 14-field staging change set. It must use a separate disposable copy, never the live workbook or sole backup.
 - Detailed scope, limitations and evidence requirements: `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`.
+
+# Digest Schedule Configuration Recovery — Source Correction (2026-12-23)
+
+**Status:** Source correction and regression coverage committed; exact-head source/mock CI passed. Live schedule repair and runtime verification remain pending and unauthorized.
+
+- Confirmed the reported stored configuration defect: an enabled PHASE17_DIGEST_SCHEDULE_CONFIG without a non-empty triggerUid is invalid. Scheduled dispatch continues to fail closed.
+- Updated readPhase17Config_() to retain safe, type/range-validated schedule display fields when a structurally valid stored object fails validation. In particular, an enabled schedule remains visibly checked when its trigger UID is missing. The configuration remains INVALID; this does not authorize dispatch or treat the schedule as operational.
+- Removed the invalid/unavailable configuration error from the separate cleanup-warning list. It remains in configError and is rendered once in the primary validation panel, avoiding duplicate red/orange messages.
+- Added regression assertions for preservation of enabled intent, frequency, hour, recipients, project and missing UID; invalid config status; and no duplicated cleanup warning.
+- Source commit: f06b53b6974ea6997466528f4701c4ad6cd4ae04. Test commit / exact tested HEAD: 9813a397ac6538058b48c0b6300a81813f0468de.
+- Exact-head GitHub Actions: WP-SI02 Source Integrity Regression 203/203; API Dispatcher Contract Regression 215/215; Weekly Report Mutation Recovery 12/12; Project Controls Registry Mutation Recovery 11/11; Progress Log Lifecycle Governance 22/22; Weekly Report Contract 21/21. All six runs succeeded with zero failures. Suite counts are separate and may overlap; do not sum them as unique tests.
+- No live Script Properties were changed; no Apps Script trigger was created, deleted or modified; no digest email was sent; no spreadsheet/Drive mutation, deployment, merge or paid service occurred.
+- Next gate: after approved source release, an Administrator must inspect the preserved intended schedule settings and explicitly save a valid configuration through the existing trigger replacement flow. Confirm trigger inventory and saved UID before treating the schedule as operational. Live runtime/browser/trigger acceptance is still outstanding; do not manually invent or enter a trigger UID.
