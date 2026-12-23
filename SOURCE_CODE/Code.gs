@@ -324,7 +324,12 @@ function apiUpdateUserLocked_(userId, payload, mutation) {
   mutation.actorContext = ctx;
   if (!userId) throw new Error('User_ID is required.');
   payload = payload || {};
-  const existing = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
+  // Reuse one Users snapshot for both target lookup and duplicate-email validation.
+  // Both operations previously read the full Users range independently.
+  const userRecords = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+  const existing = userRecords.find(function (user) {
+    return String(user.User_ID).trim() === String(userId).trim();
+  }) || null;
   if (!existing) throw new Error('User not found.');
   runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
   const email = String(payload.email !== undefined ? payload.email : existing.Email).trim().toLowerCase();
@@ -353,7 +358,7 @@ function apiUpdateUserLocked_(userId, payload, mutation) {
   if (isEditingSelf && (roleName !== 'Administrator' || email !== String(ctx.email || '').trim().toLowerCase())) {
     throw new Error('For security, an Administrator cannot change their own role or sign-in email. Ask another trusted Administrator to make that change.');
   }
-  const duplicate = email && (getTableRecords_(DB_CONFIG.TABS.USERS) || []).some(function (u) {
+  const duplicate = email && userRecords.some(function (u) {
     return String(u.User_ID) !== String(userId) && String(u.Email || '').trim().toLowerCase() === email;
   });
   if (duplicate) throw new Error('Another user already uses this email address.');
