@@ -1,6 +1,6 @@
 /**
  * Pure comparison helpers for backup-integrity rehearsal fixtures.
- * These functions perform no SpreadsheetApp/Drive I/O and create no backup.
+ * These functions make no platform service calls and create no backup.
  * Formula cells are compared by formula text; non-formula cells by typed value.
  */
 function normalizeBackupIntegrityValue_(value) {
@@ -16,7 +16,17 @@ function normalizeBackupIntegrityValue_(value) {
   return { type: typeof value, value: String(value) };
 }
 
-function stableBackupIntegritySerialize_(value) {\n  if (Array.isArray(value)) return '[' + value.map(stableBackupIntegritySerialize_).join(',') + ']';\n  if (value && typeof value === 'object') {\n    return '{' + Object.keys(value).sort().map(function(key) {\n      return JSON.stringify(key) + ':' + stableBackupIntegritySerialize_(value[key]);\n    }).join(',') + '}';\n  }\n  return JSON.stringify(normalizeBackupIntegrityValue_(value));\n}\n\nfunction comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
+function stableBackupIntegritySerialize_(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableBackupIntegritySerialize_).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(function(key) {
+      return JSON.stringify(key) + ':' + stableBackupIntegritySerialize_(value[key]);
+    }).join(',') + '}';
+  }
+  return JSON.stringify(normalizeBackupIntegrityValue_(value));
+}
+
+function comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
   var report = {
     verified: false, status: 'BLOCKED', verification: 'TYPED_STATIC_VALUES_AND_FORMULA_TEXT',
     tabCount: 0, comparedCellCount: 0, staticCellCount: 0, formulaCellCount: 0,
