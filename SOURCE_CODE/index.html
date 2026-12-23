@@ -9891,7 +9891,8 @@ ${!displayedAlertCount
       const triggerStatusLabel = !res.triggerInventoryAvailable
         ? 'Trigger inventory unavailable'
         : (!triggerCountsAvailable ? 'Configuration unverified'
-          : (res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger'));
+          : (res.configStatus === 'NOT_CONFIGURED' ? 'Not Configured'
+            : (res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger')));
       const staleTriggerLabel = triggerCountsAvailable && res.staleTriggerCount > 0
         ? ' · Stale (' + res.staleTriggerCount + ')' : '';
 
