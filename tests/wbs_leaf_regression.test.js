@@ -2666,6 +2666,6 @@ test('strict four-level hierarchy is enforced by Task UI, mutation APIs, logs, i
 test('WBS deletion-blocked diagnostics omit the redundant notification heading', () => {
   assert.match(html, /const diagnosticMarker = 'WBS_DELETE_BLOCKED'/);
   assert.match(html, /alert\\(diagnosticText\\.trim\\(\\)\\)/);
-  assert.doesNotMatch(html, /alert\\('SYSTEM NOTIFICATION/);
+  assert.ok(!html.includes("alert('SYSTEM NOTIFICATION"));
   assert.doesNotMatch(html, /indexOf\\('WBS_DELETE_BLOCKED\\\\\\\\n'\\)/);
 });
