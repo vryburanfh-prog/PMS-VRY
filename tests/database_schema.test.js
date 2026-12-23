@@ -244,7 +244,8 @@ test('WBS roll-up, Overview and Gantt share the same effective progress and pare
 test('backup and restore UI states distinguish structural verification from destination read-back', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
   assert.match(html, /Full database backup structurally verified/);
-  assert.match(html, /destination has not been independently read-back verified/);
+  assert.match(html, /independent destination read-back verification completed/);
+  assert.match(html, /destinationReadBackVerified===true/);
   assert.equal(html.includes('Full restore complete. Operation'), false);
 });
 

@@ -101,7 +101,7 @@ test('Database Management UI discloses schema-v8 restore scope and excludes lega
   assert.doesNotMatch(html, /Download \/ create blank template/);
   assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
   assert.match(html, /Repair — Pending Live Acceptance/);
-  assert.match(html, /approved 14 missing headers/);
+  assert.match(html, /all missing headers in canonical positions/);
   assert.match(html, /repairDatabaseSchemaV8_\(\)/);
   assert.match(html, /Start Fresh — Pending Live Acceptance/);
   assert.match(html, /View Lifecycle History/);
