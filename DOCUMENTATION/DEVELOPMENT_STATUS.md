@@ -6599,3 +6599,17 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 **Commits:** source 97436f04e104e9c4d74306df0b02fff67ccfd681; regression test 6c2505737a415184c4545fface74ac659a3add25.
 
 **Verification boundary:** Source and regression test committed to the existing modernization branch. Automated CI and live TEST/browser verification are pending. No Apps Script push, live Google Sheets inspection/change, or production deployment was performed.
+
+
+## LIVE-F125 — Gantt Weighted Progress visibility for view-only roles (2026-12-23)
+
+**Owner-reported defect:** Weighted Progress initially appeared in Gantt Chart, then disappeared after loading for both Client and Project Team Member accounts. The same behavior could affect other non-privileged/view-only roles.
+
+**Root cause confirmed:** `apiGetGanttAndBaselines()` returns `canManageControls` based on the privileged-role allowlist. The Gantt loader used that flag to hide the entire Weighted Progress card, conflating the ability to view progress analysis with permission to mutate the approved weighting configuration. The API separately returns `canApprove`, and the server-side baseline/recalculation mutation endpoints independently require `WBS_Schedule.approve`.
+
+**Source correction:** The Weighted Progress card now remains visible to users who can access Gantt Chart. The current approved weighting method remains populated and the selector/recalculation action are disabled for users without approval permission, with a clear read-only explanation. The Capture Baseline action is shown only when `canApprove` is true. Existing backend authorization checks remain unchanged; no role grants, schema, database records, or calculations were changed.
+
+**Regression coverage:** Added F118 to assert that the loader does not hide the Weighted Progress card based on `canManageControls`, uses `canApprove` to gate the selector/recalculation action, and gates baseline capture independently. Live role acceptance must cover Client, Project Team Member, Management/other configured view-only roles, and privileged roles.
+
+**Verification boundary:** Source and regression test committed to the existing modernization branch. Automated tests/CI are pending. No TEST Apps Script push, deployment, merge, schema change, or live Google Sheets operation was performed. Browser, keyboard/focus, responsive-device and Apps Script runtime acceptance remain deferred to final user-led validation.
+
