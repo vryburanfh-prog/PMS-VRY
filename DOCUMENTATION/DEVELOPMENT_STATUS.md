@@ -6498,3 +6498,27 @@ The follow-up direct-route hardening commit `9fa82b18981efcefd0baedab3e571189418
 - The two workflows triggered by test commit `f76d641cae3957e8abe7f17fd43a95b66e2517a5` were still running/queued at documentation time: API Dispatcher Contract `51308100402` and Progress Log Lifecycle Governance `51308100435`. Do not describe test-commit CI as complete until both are rechecked.
 
 **Live status and boundary:** this is a source/automated-regression correction only. It has not been pushed to the isolated TEST Apps Script project, deployed, merged, or verified in a live Client browser. After exact-head test CI passes, sync the latest branch source to the isolated TEST project through the established TEST-only workflow, then verify the actual Client sidebar. PR #109 remains open/draft/unmerged; do not touch production or Google Sheets data.
+
+
+## LIVE-F121 — PPCS login-first startup; suppress automatic Google-session bootstrap (2026-12-23)
+
+**Owner-reported live behavior:** opening the web app showed the loading/dashboard state ("Signing In"), attempted Google-account/session verification automatically, and then returned to the PPCS login panel when that verification failed. This did not match the intended login-first user experience.
+
+**Root cause confirmed in source:** the page-load tail called `initApp()` whenever the explicit-sign-out flag was absent, including when no PPCS session token existed. `initApp()` called `apiGetBootstrapData()`; without a PPCS token, `getCurrentUserContext_()` attempted to identify the visitor through `Session.getActiveUser().getEmail()`. The loading box was also initially visible, and the application shell was not in its logged-out state until JavaScript reached the end of the large page.
+
+**Source correction on the existing modernization branch:**
+- The document now starts in the logged-out visual state, so the PPCS login card is the first visible interface rather than the loading/dashboard shell.
+- Added `initializePpcsStartup_()`: no PPCS token means show the PPCS login panel immediately and do not call bootstrap or attempt Google identity lookup; a stored PPCS token restores the shell and is validated through the existing bootstrap path.
+- Explicit sign-out clears any stale PPCS token and leaves the login panel visible.
+- A rejected/expired token is cleared on bootstrap rejection or transport failure before returning to login.
+- Google Identity initialization still renders the Google sign-in button; no automatic `google.accounts.id.prompt()` was added. Google authentication remains user-initiated.
+
+**Changed files and commits:**
+- `SOURCE_CODE/index.html`: `5705045107837c14365c11c2a7de4a8e042b3dc1`.
+- `tests/wp_si07_frontend_api_alignment.test.js`: `457c0a7fe6cb57239ce3096a9f9a6eff4607f0cf`.
+
+**Regression coverage added:** unauthenticated first load does not invoke `initApp()`; existing PPCS token restores the shell; explicit sign-out clears stale token; invalid/expired token failure clears the token; Google Identity remains button-rendered without One Tap prompt.
+
+**Scope and safety:** no server authentication logic, Google OAuth credential verification, user permissions, database schema/data, deployment configuration, TEST Apps Script project, or production deployment was changed. No deployment or live browser test has been performed. PR #109 remains open/draft/unmerged; zero-cost policy and branch isolation remain in force.
+
+**Next verification:** inspect exact-head GitHub Actions results for the source and test commits. Once automated checks pass, sync only to the isolated TEST Apps Script project through the established workflow and test: (1) anonymous first load shows PPCS login immediately; (2) no Google verification starts until the Google button is clicked; (3) username/password login works; (4) Google sign-in works when explicitly selected; (5) valid PPCS session restores; (6) expired/invalid session returns to login. Do not touch production.
