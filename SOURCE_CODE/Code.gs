@@ -5692,7 +5692,8 @@ function apiGetTeamWorkloadData(projectId) {
   // 2. Deduplicated cross-project utilization across accessible projects
   const empMap = {};
   allWorkload
-    .filter(w => visibleProjectIds.has(String(w.Assigned_Project_ID || '').trim()))
+    .filter(w => visibleProjectIds.has(String(w.Assigned_Project_ID || '').trim()) &&
+      (normalizeRoleName_(ctx.role) !== 'Client' || String(w.Assigned_Project_ID || '').trim() === pid))
     .forEach(w => {
       const empId = String(w.Employee_ID || '').trim();
       const empName = String(w.Employee_Name || '').trim();
@@ -12243,7 +12244,9 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   };
   var spec = map[key];
   if (!spec) throw new Error('Report export is not available for this module.');
+  // Report generation is a distinct export action; view permission alone is not sufficient.
   var reportCtx = assertPermission_(spec[0], 'view', pid);
+  assertPermission_(spec[0], 'export', pid);
   if (key === 'Project Progress') assertPermission_('WBS_Schedule', 'view', pid);
   var project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project) throw new Error('Project not found.');
