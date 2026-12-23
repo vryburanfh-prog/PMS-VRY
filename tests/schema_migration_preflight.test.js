@@ -28,7 +28,7 @@ function fixture(schema, missingByTab) {
   Object.keys(approvedMissing).forEach(name => {
     const tab = schema.tabs.find(item => item.name === name);
     const missing = new Set((missingByTab || approvedMissing)[name] || []);
-    result[name] = tab.headers.filter(header => !missing.has(header));
+    result[name] = Array.from(tab.headers).filter(header => !missing.has(header));
   });
   return result;
 }
