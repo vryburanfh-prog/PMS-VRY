@@ -538,7 +538,7 @@ function apiGetProjectOverviewData(projectId) {
   const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
   const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
   const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
   const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
     .filter(function (r) { return String(r.Project_ID || '').trim() === pid; })
@@ -603,8 +603,12 @@ function apiGetProjectOverviewData(projectId) {
   // Project Overview KPI consistent with that authorization contract. Other roles
   // must still hold the explicit Approvals.view permission.
   const canViewApprovals = ctx.isAdmin === true || Boolean(ctx.permissions && ctx.permissions.Approvals && ctx.permissions.Approvals.view === true);
+  const approvalSourceRecords = canViewApprovals ? getTableRecords_(DB_CONFIG.TABS.APPROVALS) : null;
+  const approvalRecords = canViewApprovals
+    ? approvalSourceRecords.filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; })
+    : null;
   const approvalSummary = canViewApprovals
-    ? summarizeProjectApprovals_(getTableRecords_(DB_CONFIG.TABS.APPROVALS), pid)
+    ? summarizeProjectApprovals_(approvalSourceRecords, pid)
     : null;
   return {
     success: true,
@@ -635,6 +639,8 @@ function apiGetProjectOverviewData(projectId) {
     deliverableRecords: deliverables,
     riskRecords: risks,
     issueRecords: issues,
+    milestoneRecords: milestoneRecords,
+    approvalRecords: approvalRecords,
     currentReportingWeek: currentReportingWeek,
     weeklyNarratives: activeNarrativeMainWbs.map(function (w) {
       const id = String(w.Main_WBS_ID || '').trim();
