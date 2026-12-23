@@ -5653,3 +5653,20 @@ PR #109 remains Draft / Open / Unmerged on `pms-modernization/workspace-actions-
 
 
 **Focused verification:** Test commit `be2ea8940340e56632055f2b84a8abd81c2d2ebf` passed WP-SI01 Consolidated **338/338** (run `51116779176`), Database Schema **52/52** (run `51116778997`), and Progress Log Lifecycle **22/22** (run `51116779141`); all zero failures/skips. Associated PR workflows also passed: Progress Log Lifecycle (`51116787676`), Project Controls Registry Mutation Recovery (`51116787784`), Weekly Report Mutation Recovery (`51116787590`) and Weekly Report Contract (`51116787596`). The verification is source/test-level only; browser visual/keyboard/mobile acceptance and live Apps Script/Google Sheets checks remain deferred.
+
+## Digest source correction follow-up — 2026-12-23
+
+The user's live diagnostic output exposed two issues, which were investigated without accessing or modifying the live Apps Script project or Google Sheet:
+
+- Executive Dashboard progress-source resolution referenced the non-existent `DB_CONFIG.TABS.PROGRESS_LOGS` key and fell back to `Progress_Logs`. The canonical database contract is `DB_CONFIG.TABS.PROGRESS_UPDATES` / `Progress_Updates`.
+- Stored digest schedule validation returned a generic invalid-configuration message. The previous validator also required `triggerUid` as a string even when the schedule was disabled, unnecessarily rejecting older disabled configurations that predate that field.
+
+Source correction on this branch:
+
+- `SOURCE_CODE/Code.gs` now resolves progress records through `PROGRESS_UPDATES`, with the canonical `Progress_Updates` fallback.
+- Digest configuration validation now permits an omitted trigger UID only when the schedule is disabled; enabled schedules still require a non-empty trigger UID and recipients. Invalid fields are reported by field name and validation reason, without exposing stored recipient or configuration values.
+- `tests/pmo_digest_dispatch_integrity.test.js` adds regression coverage for canonical progress-table resolution, disabled legacy configuration compatibility, and precise invalid-field diagnostics.
+
+**Verification:** API Dispatcher Contract Regression run `51225495430` passed **215/215** (zero failures, zero skipped). WP-SI02 Source Integrity Regression run `51225495402` passed **203/203** (zero failures, zero skipped). Test head: `7eefdf807aad43c9d566af25aa4cb35060501332`.
+
+**Still pending:** The exact live schedule defect is not yet identified; the improved diagnostic will identify it when the user next opens the schedule panel on a version containing this source correction. No Script Properties, triggers, recipients, emails, spreadsheet tabs, headers, rows, or live application deployment were changed. The source correction is not deployed and does not clear the live cutover block. Continue to defer live acceptance until explicitly authorized.
