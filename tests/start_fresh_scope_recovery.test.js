@@ -58,6 +58,7 @@ test('Start Fresh verifies its pre-reset backup and journals before the first da
   assert.match(body, /PARTIAL_UNKNOWN/);
   assert.match(body, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
   assert.match(body, /START_FRESH_POSTCONDITION_FAILED_DO_NOT_RETRY/);
+  assert.match(body, /START_FRESH_JOURNAL_NOT_STARTED_NO_CHANGE/);
   assert.match(body, /verifyStartFreshPostconditions_/);
 });
 
