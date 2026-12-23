@@ -167,3 +167,24 @@ test('Progress Log Delete action is exposed only to delete-authorized users for 
   assert.match(security, /"apiDeleteProgressLog"/);
   assert.match(code, /progressDelete: Boolean\(progPerms\.delete\)/);
 });
+
+
+test('Project Team Members may delete their own Submitted Progress Logs using edit permission', () => {
+  let deleted = false;
+  const remove = loadFunction('apiDeleteProgressLogLocked_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+    assertPermission_: (moduleName, action) => {
+      assert.equal(moduleName, 'Progress');
+      assert.equal(action, 'edit');
+      return { role: 'Project Team Member', email: 'member@example.invalid' };
+    },
+    findRecordRowById_: () => ({ Log_ID: 'LOG-OWN', Project_ID: 'P1', Approval_Status: 'Submitted', Submitted_By_Email: 'member@example.invalid' }),
+    hasProgressLogBeenApplied_: () => false,
+    normalizeRoleName_: role => role,
+    deleteRecordById_: () => { deleted = true; return {}; },
+    writeAuditLog_: () => {}
+  });
+  const result = remove('P1', 'LOG-OWN', 'Mistaken duplicate');
+  assert.equal(deleted, true);
+  assert.equal(result.status, 'DELETED');
+});
