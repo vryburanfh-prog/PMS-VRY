@@ -1,6 +1,6 @@
 # WP-CR09 — Read-only Schema Migration Preflight & In-memory Rehearsal (2026-12-23)
 
-**Status:** Source implementation committed; exact-head CI verification pending.  
+**Status:** Source implementation and exact-head regression verification complete.  
 **Branch:** \`pms-modernization/workspace-actions-and-compact-forms\`
 
 - Added pure \`buildPMSDatabaseSchemaMigrationPreflight_()\` to compare supplied in-memory header arrays against canonical schema v8 for Projects, Activity, Task, Progress_Updates and Weekly_Reports.
