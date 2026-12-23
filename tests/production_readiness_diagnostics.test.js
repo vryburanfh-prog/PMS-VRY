@@ -9,7 +9,7 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const schemaSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'DatabaseSchema.gs'), 'utf8');
 const databaseSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'Database.gs'), 'utf8');
-const codeSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'Code.gs'), 'utf8');
+const codeSource = [fs.readFileSync(path.join(root, 'SOURCE_CODE', 'Code.gs'), 'utf8'), fs.readFileSync(path.join(root, 'SOURCE_CODE', 'PmoDigestTriggers.gs'), 'utf8'), fs.readFileSync(path.join(root, 'SOURCE_CODE', 'PmoEscalations.gs'), 'utf8'), fs.readFileSync(path.join(root, 'SOURCE_CODE', 'PmoSnapshots.gs'), 'utf8'), fs.readFileSync(path.join(root, 'SOURCE_CODE', 'ClientPresentation.gs'), 'utf8')].join('\n');
 const htmlSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'index.html'), 'utf8');
 
 function extractFunctionSource(source, name) {
