@@ -1,5 +1,11 @@
 
 
+## Live testing — shared mutation response serialization correction (2026-12-23)
+
+Cross-form audit identified a concrete API boundary inconsistency: `getTableRecords_()` and `findRecordRowById_()` normalize spreadsheet Date cells to `yyyy-MM-dd`, but `updateRecordById_()` returns raw `getValues()` Date cells in `previous`/`updated`. Several mutation endpoints return those raw updated records to the dashboard (Project, User, leaf Activity progress, childless Module progress, Gantt Task quick update, and Project Controls records). All dashboard RPCs pass through `Security.gs:apiDispatch()`. Added a common `serializeApiResponseForClient_()` at that boundary to normalize nested Dates, omit unsupported undefined/function object properties, normalize undefined array entries, and reject circular responses. Frontend identity/scope confirmation remains strict; database writes/audit behavior are unchanged. Source commit `be1550ca03a09f8239e8af09047aebb07dfbef66`; focused test commit `22a4f210149076bac9d325bb3c13eb44522522e7`; docs in `LIVE_TEST_DEFECT_REGISTER.md`. Exact-head CI was in progress when recorded; do not claim pass until results are checked. This is source-level only, not deployed/live-accepted. Owner confirmed LIVE-F113 Project and Audit_Logs persisted. Retest Project and representative edit/save forms only after exact-head CI and isolated Apps Script synchronization. If popup persists, compare live `apiDispatch` and collect sanitized runtime evidence. LIVE-F112 remains open.
+
+
+
 ## Live defect update — confirmed Project persistence and cross-form audit (2026-12-23)
 
 - Owner confirmed the reported Project Register edit was persisted in both `Projects` and `Audit_Logs`. LIVE-F113 is therefore classified as a **false-negative save confirmation after successful persistence/audit**, not a failed/unknown write for that specific attempt. The precise frontend/backend transport or response-shape cause remains under investigation.
