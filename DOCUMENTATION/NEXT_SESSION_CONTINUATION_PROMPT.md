@@ -1,3 +1,15 @@
+## WP-CR11 — Database lifecycle continuation instructions (2026-12-23)
+
+Continue from branch `pms-modernization/workspace-actions-and-compact-forms` in `vryburanfh-prog/PMS-VRY`; PR #109 remains Draft/open/unmerged. Read `DEVELOPMENT_STATUS.md`, `UX_UI_MODERNIZATION.md`, `ROADMAP.md`, `SESSION_HANDOFF.md`, and `WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md` first.
+
+The owner-approved Database Management target has exactly six responsibilities: (1) Cutover audit (read-only); (2) controlled repair of missing tabs/headers from approved schema-v8 manifest; (3) backup current database; (4) restore previous database; (5) Start Fresh while preserving security/login identity data and reseeding approved Role_Permissions; (6) integrity verification and operation history. Keep CSV export as a separate scoped Governance/Data Export capability. Do not re-enable blank template creation while `PMS_DATABASE_SCHEMA_TEMPLATE_READY_` is false. Remove/hide the obsolete schema-v7 migration control from ordinary Database Management UI.
+
+Before coding Start Fresh, trace every consumer of Users, Auth_Credentials, Auth_Sessions, Audit_Logs, System_Settings, Roles and Role_Permissions. Define exactly which login/security records survive, whether sessions remain valid or are revoked, and which non-login audit/settings/workbook records are cleared or retained for application viability. The current endpoint preserves broad tables and existing Role_Permissions without reseeding; this is not yet aligned. Reuse `getRolePermissionCeiling_()`, `REQUIRED_SYSTEM_ROLES`, `SYSTEM_MODULES` and `seedDefaultPermissions_()` only after confirming reset semantics and cache/ID behavior. Never call broad `runPMSecurityMigration_()` as a repair shortcut.
+
+No live Sheets/Drive mutation, backup, restore, reset, deployment, merge, paid service or new branch. Add focused tests and update the development status, UX/UI, roadmap, session handoff, continuation prompt and WP-CR11 design document after each material checkpoint. Clearly separate source/mock CI from live acceptance.
+
+---
+
 # Authoritative continuation checkpoint — 2026-12-22 (WBS hierarchy + UX/UI handoff)
 
 **Current state:** The owner-approved strict WBS hierarchy and the December 22 UX/UI refinements are implemented at source level on this branch. This checkpoint supersedes older continuation instructions below it where they conflict.
