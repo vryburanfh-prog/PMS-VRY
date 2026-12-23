@@ -7094,7 +7094,16 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
   } else {
     moduleName = 'Projects';
     auditContext = assertPermission_('Projects', 'view', pid || null);
-    assertPermission_('WBS_Schedule', 'view', pid || null);
+    // Portfolio export may intentionally span every project visible to the user.
+    // The central permission helper requires a Project_ID for WBS_Schedule, so
+    // validate its view grant directly when no single project is selected.
+    if (pid) {
+      assertPermission_('WBS_Schedule', 'view', pid);
+    } else if (!isPhase12AdminCtx_(auditContext) &&
+        !(auditContext.permissions && auditContext.permissions['WBS_Schedule'] &&
+          auditContext.permissions['WBS_Schedule'].view === true)) {
+      throw new Error('Permission Denied: View is not enabled for WBS/Schedule portfolio data.');
+    }
     const p = auditContext.permissions['Projects'] || {};
     if (!isPhase12AdminCtx_(auditContext) && p.export === false) {
       throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
