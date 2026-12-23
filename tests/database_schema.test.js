@@ -421,7 +421,7 @@ function makeRepairSpreadsheet(schema, options) {
   };
 }
 
-test('schema-v8 repair plan inserts only the approved 14 headers at canonical positions', () => {
+test('schema repair plan inserts all missing manifest headers at canonical positions', () => {
   const sandbox = {};
   vm.createContext(sandbox);
   new vm.Script(source, { filename:'DatabaseSchema.gs' }).runInContext(sandbox);
@@ -442,8 +442,8 @@ test('schema-v8 repair plan inserts only the approved 14 headers at canonical po
   const ss = makeRepairSpreadsheet(schema, { overrides, omitted:['Escalations'], extra:'Legacy_Notes' });
   const plan = sandbox.buildPMSDatabaseSchemaRepairPlan_(ss);
   assert.equal(plan.status, 'READY_FOR_CONTROLLED_REPAIR');
-  const headerOps = plan.operations.filter(operation => operation.type === 'INSERT_APPROVED_HEADER');
-  assert.equal(headerOps.length, 14);
+  const headerOps = plan.operations.filter(operation => operation.type === 'INSERT_SCHEMA_HEADER');
+  assert.equal(headerOps.length, 14); // Existing sample's 14 historical gaps remain a valid fixture, not a repair allowlist.
   assert.equal(new Set(headerOps.map(operation => operation.tab + '|' + operation.header)).size, 14);
   assert.deepEqual(Array.from(plan.missingOptionalTabs), ['Escalations']);
   assert.deepEqual(Array.from(plan.extraTabs), ['Legacy_Notes']);
@@ -464,7 +464,7 @@ test('schema-v8 repair creates missing required tabs and initializes only genuin
   assert.ok(!plan.operations.some(operation => operation.tab === 'Escalations'));
 });
 
-test('schema-v8 repair blocks missing security tabs and unapproved header mismatches', () => {
+test('schema repair blocks missing security tabs but safely plans an unambiguous missing header anywhere in the manifest', () => {
   const sandbox = {};
   vm.createContext(sandbox);
   new vm.Script(source).runInContext(sandbox);
@@ -475,8 +475,8 @@ test('schema-v8 repair blocks missing security tabs and unapproved header mismat
   assert.ok(missingSecurity.blockers.some(reason => reason.includes('Users:SECURITY_TAB_MISSING_REQUIRES_CONTROLLED_RECOVERY')));
   const riskHeaders = schema.tabs.find(tab => tab.name === 'Risks').headers.slice(1);
   const unapproved = sandbox.buildPMSDatabaseSchemaRepairPlan_(makeRepairSpreadsheet(schema, { overrides:{ Risks:riskHeaders } }));
-  assert.equal(unapproved.status, 'BLOCKED');
-  assert.ok(unapproved.blockers.some(reason => reason.includes('Risks:HEADER_MISMATCH_OUTSIDE_APPROVED_REPAIR_SCOPE')));
+  assert.equal(unapproved.status, 'READY_FOR_CONTROLLED_REPAIR');
+  assert.ok(unapproved.operations.some(operation => operation.type === 'INSERT_SCHEMA_HEADER' && operation.tab === 'Risks' && operation.header === 'Risk_ID'));
 });
 
 
