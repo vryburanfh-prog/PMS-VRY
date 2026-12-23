@@ -52,6 +52,14 @@ Source correction on this branch:
 
 **Still pending:** The exact live schedule defect is not yet identified; the improved diagnostic will identify it when the user next opens the schedule panel on a version containing this source correction. No Script Properties, triggers, recipients, emails, spreadsheet tabs, headers, rows, or live application deployment were changed. The source correction is not deployed and does not clear the live cutover block. Continue to defer live acceptance until explicitly authorized.
 
+## Weekly Report schema mutation governance follow-up — 2026-12-23
+
+WP-CR07 removes the implicit schema migration from Weekly Report save/delete/void operations. The former helper appended seven missing columns during ordinary record operations. It is now a read-only validator that blocks with `SCHEMA_MIGRATION_REQUIRED` and names missing/duplicate lifecycle/provenance fields. No columns or header cells are written, and no cache invalidation is performed. Regression coverage checks the validator and all three mutation call sites.
+
+The seven fields remain canonical schema requirements. This correction does not migrate or repair the live workbook. Any physical change still requires the approved audit, backup, migration plan and explicit authorization.
+
+The digest review is complete at source level: progress data resolves to `Progress_Updates`, and the schedule UI displays escaped configuration diagnostics. The live Script Properties issue remains unknown until the corrected source is deployed and the user performs the final acceptance check; no deployment is authorized here.
+
 ## 4. Final live acceptance — do not start until explicitly requested
 
 The user reserved these activities for the final stage. No source-level CI result substitutes for them.
