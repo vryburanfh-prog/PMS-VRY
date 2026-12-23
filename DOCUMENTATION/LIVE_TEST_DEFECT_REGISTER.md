@@ -14,6 +14,46 @@ This register is the authoritative running record for defects reported during th
 | LIVE-F112 | User and Permission | Editing a username/password user is blocked by the Email field being required; the operator cannot save or exit normally. | Investigation — live retest needed | High |
 | LIVE-F113 | Project Register / shared mutation RPC | Project update and Audit_Logs persist, but frontend reports “no structured server response”; shared API response serialization hazard corrected. | Source fix + automated regression passed; awaiting isolated live retest | High |
 | LIVE-F114 | Project Progress / Daily Progress Logs / WBS and Schedule | No Delete action for submitted daily progress logs; linked log rows block permanent deletion of Task, Activity or Module. | Source fix + automated regression passed; awaiting isolated live retest | High |
+| LIVE-F115 | Global application dialogs / all modules | Native browser confirm()/prompt() still displayed Apps Script embedded-page origin despite branded SYSTEM NOTIFICATION alert. | Source fix + automated regression passed; awaiting isolated live retest | Medium |
+
+---
+
+## LIVE-F115 — Replace remaining native browser confirmation and input prompts throughout PMS-VRY
+
+**Reported:** 2026-12-23  
+**Module:** Global frontend interaction layer — all modules using confirmation or text-entry dialogs  
+**User observation:** The Apps Script embedded-page origin remained visible on a prompt/confirmation after ordinary alert messages had been modernized to SYSTEM NOTIFICATION.
+
+### Investigation findings
+A complete executable-source scan of `SOURCE_CODE/index.html` found native `confirm()` and `prompt()` call sites beyond the recently added Progress Log Delete workflow. They affected WBS archive/permanent delete, baseline capture, Project archive/restore recovery, Project Controls Registry delete, Daily Progress Log delete/review, Weekly Report delete/void, Team Workload delete, Procurement delete, Financial delete, database schema repair/restore/migration/Start Fresh, PMO digest dispatch reconciliation, password reset, user-account deletion and user activation/deactivation. This was a shared frontend pattern, not a separate system dialog.
+
+### Bounded correction
+- Added a shared in-app **SYSTEM CONFIRMATION** dialog with Cancel and Continue controls.
+- Added a shared in-app **SYSTEM INPUT** dialog with a text field, Cancel and Submit controls; temporary password entry uses a password-type field.
+- Preserved cancellation semantics (`null` for cancelled input and `false` for cancelled confirmation), default input values, exact typed confirmation checks, and all existing server-side safeguards.
+- Converted every affected caller to await the in-app dialog, including asynchronous recovery callbacks. This covers all executable `confirm()` and `prompt()` occurrences in `SOURCE_CODE/index.html`; ordinary `alert()` continues to route to SYSTEM NOTIFICATION.
+- The interaction dialog uses safe text rendering, accessible dialog labels, keyboard Escape cancellation, focus placement/restoration, responsive styling and dark-theme support.
+- No API, data schema, permission, transaction or backend business rule was changed. No confirmation requirement was removed or weakened.
+
+### Automated verification
+Final source/test head: `80e2e29584688041f706da70e370af64c6aee35e`.
+- API Dispatcher Contract Regression passed **230/230** (run `51271384444`).
+- Progress Log Lifecycle Governance Regression passed (run `51271384392`).
+- Full inline JavaScript syntax validation passed for all four inline script blocks in `SOURCE_CODE/index.html`.
+- An initial test-only pass exposed legacy tests that still injected synchronous `confirm/prompt` fixtures; the test adapter was updated to await the new async dialog API while preserving the existing fixture behavior. The final exact-head run passed.
+- Source file: `SOURCE_CODE/index.html`; tests: `tests/wp_si07_frontend_api_alignment.test.js`.
+
+### Live acceptance / operator guidance
+After syncing the exact branch source to the isolated Apps Script test project:
+1. Exercise one ordinary alert and confirm it displays SYSTEM NOTIFICATION.
+2. Exercise a confirm flow (for example WBS archive or Daily Progress Log approval) and verify the branded SYSTEM CONFIRMATION with Cancel/Continue.
+3. Exercise a reason-entry flow (for example WBS archive or Project archive) and verify SYSTEM INPUT, default value, Cancel and Submit.
+4. Test cancellation on both dialogs and verify no mutation API is called.
+5. Test typed destructive confirmations and ensure exact phrase/ID validation still blocks mismatches.
+6. Reset a disposable test user's password only if authorized and verify the input is masked; do not use a real user's password.
+7. Confirm no dialog displays the long `script.googleusercontent.com` embedded-page origin.
+
+**Disposition:** source/test correction complete; awaiting isolated live retest. No Apps Script deployment, live user mutation, database operation or production action was performed.
 
 ---
 
