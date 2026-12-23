@@ -4264,6 +4264,23 @@ test('PROJECT OVERVIEW KPI: record-based KPI cards open project-scoped drill-dow
   assert.ok(html.includes('res.approvalRecords === null || isArray(res.approvalRecords)'));
 });
 
+test('PROJECT OVERVIEW KPI: drill-down lists apply the same open/closed status rules as KPI counts', () => {
+  const getRecords = loadFunction(html, 'getProjectOverviewKpiRecords_');
+  const data = {
+    deliverableRecords: [{ Deliverable_ID: 'D-OPEN', General_Status: 'Submitted' }, { Deliverable_ID: 'D-DONE', General_Status: 'Approved' }],
+    riskRecords: [{ Risk_ID: 'R-OPEN', Current_Status: 'Open' }, { Risk_ID: 'R-CLOSED', Current_Status: 'Resolved' }],
+    issueRecords: [{ Issue_ID: 'I-OPEN', Issue_Status: 'In Progress' }, { Issue_ID: 'I-CLOSED', Issue_Status: 'Closed' }],
+    approvalRecords: [{ Approval_ID: 'A-OPEN', Approval_Status: 'Under Review' }, { Approval_ID: 'A-DONE', Approval_Status: 'Approved with Comments' }],
+    milestoneRecords: [{ Milestone_ID: 'M-1' }, { Milestone_ID: 'M-2' }]
+  };
+  assert.deepEqual(Array.from(getRecords('deliverables', data), r => r.Deliverable_ID), ['D-OPEN']);
+  assert.deepEqual(Array.from(getRecords('risks', data), r => r.Risk_ID), ['R-OPEN']);
+  assert.deepEqual(Array.from(getRecords('issues', data), r => r.Issue_ID), ['I-OPEN']);
+  assert.deepEqual(Array.from(getRecords('approvals', data), r => r.Approval_ID), ['A-OPEN']);
+  assert.equal(getRecords('milestones', data).length, 2);
+  assert.equal(getRecords('approvals', Object.assign({}, data, { approvalRecords: null })).length, 0);
+});
+
 test('PROJECT OVERVIEW KPI: approval details are returned only with approval-view permission', () => {
   const api = extractFunction(code, 'apiGetProjectOverviewData');
   assert.match(api, /const canViewApprovals = ctx\.isAdmin === true \|\| Boolean\(ctx\.permissions && ctx\.permissions\.Approvals && ctx\.permissions\.Approvals\.view === true\)/);
