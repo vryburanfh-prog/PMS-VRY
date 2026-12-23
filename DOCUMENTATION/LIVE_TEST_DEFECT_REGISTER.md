@@ -12,7 +12,7 @@ This register is the authoritative running record for defects reported during th
 | ID | Module | Summary | Status | Severity |
 |---|---|---|---|---|
 | LIVE-F112 | User and Permission | Editing a username/password user is blocked by the Email field being required; the operator cannot save or exit normally. | Investigation — live retest needed | High |
-| LIVE-F113 | Project Register | Editing a Project produces “Project save returned no structured server response”; write outcome is unknown. | Investigation — reconcile live write and runtime contract | High |
+| LIVE-F113 | Project Register | Project update and Audit_Logs persist the changes, but the frontend reports “no structured server response”. | Investigation — successful write / failed confirmation | High |
 
 ---
 
@@ -59,8 +59,8 @@ Therefore, the current client contract depends on the user-list API returning th
 
 > An embedded page ... says: “Project save returned no structured server response. The write outcome is unknown; inspect the original register and Audit_Logs before retrying.”
 
-### Immediate operational safeguard
-Do not repeat the same save until the original `Projects` row and corresponding `Audit_Logs` entries have been inspected. The alert explicitly represents an unknown write outcome; it is not proof that the update failed.
+### Confirmed live outcome
+**Owner confirmed:** both the `Projects` tab and `Audit_Logs` recorded the attempted changes. The write therefore completed and was audited; the user-facing “unknown outcome” warning is a false-negative confirmation result for this observed attempt. Retain the safeguard against blind retries for future incidents until persistence is checked, but do not describe this specific attempt as an unknown or failed write.
 
 ### Source review
 At the current branch source:
@@ -73,7 +73,7 @@ At the current branch source:
 The current source therefore has a frontend/backend response contract that should return a structured object. The reported alert means the live success callback did not receive that expected object.
 
 ### Root cause
-**Not yet confirmed.** Investigate in this order:
+**Confirmed at the symptom boundary:** the backend mutation persisted and its audit record was written, but the frontend success callback did not receive/accept the expected structured result. The precise technical cause remains unconfirmed. Investigate in this order:
 1. Frontend/backend version mismatch in the bound Apps Script project or served deployment.
 2. Runtime serialization/transport behavior affecting the returned Project object.
 3. A different live `apiUpdateProject` implementation or stale/duplicate server source.
@@ -82,9 +82,8 @@ The current source therefore has a frontend/backend response contract that shoul
 Do not infer that the write was rolled back. The server-side Project update and audit can be separate stages; an exception after the row update can leave a persisted change with an uncertain response.
 
 ### Required investigation / acceptance
-- Reconcile the original `Projects` row against the values before/after the attempted edit.
-- Inspect `Audit_Logs` for `UPDATE_PROJECT` and `PROJECT_UPDATE_PARTIAL_FAILURE` entries for that Project.
-- Record whether the requested values persisted, whether the primary audit entry exists, and whether any partial-failure audit entry exists.
+- Owner has confirmed that both `Projects` and `Audit_Logs` contain the changes. Record this as successful persistence and audit for the reported incident.
+- If available, retain the relevant operation's `UPDATE_PROJECT` audit entry and verify whether a `PROJECT_UPDATE_PARTIAL_FAILURE` entry also exists; do not infer partial failure solely from the frontend alert.
 - Compare the live Apps Script source/version for `apiUpdateProject`, `apiUpdateProjectLocked_`, `withWbsExecutionMutationLock_`, and the Project Register save handler against the current branch.
 - Capture the sanitized Apps Script execution log / error details for the same attempt if available.
 - Only after the runtime cause is established, implement the smallest source/API correction and add a regression that verifies the full returned response contract.
@@ -111,3 +110,34 @@ A defect may be marked closed at source/test level while remaining open for live
 - No merge, deployment, production mutation, paid service, or destructive database operation is implied by a defect report.
 - Never ask for passwords, tokens, session cookies, or other secrets.
 - Preserve existing records and audit history. Do not blindly retry uncertain writes.
+
+
+## Cross-form mutation response audit — initiated 2026-12-23
+
+**Owner request:** investigate whether the same false-negative/no-structured-response behavior affects other forms that support editing and saving.
+
+### Initial source inventory
+
+The current `SOURCE_CODE/index.html` uses the shared `isConfirmedMutationResponse_()` / `mutationConfirmationFailureMessage_()` confirmation contract in multiple mutation workflows, including:
+- Project Register updates;
+- Module, Activity, and Task (WBS) saves;
+- generic Controls Registry record saves across configured registries;
+- other generic record forms that submit through `apiSaveRecord` / schema-driven handlers;
+- selected progress/reporting mutation handlers.
+
+This creates a credible cross-module exposure surface, but does **not** establish that all forms are affected. Some forms use distinct response validators or custom success handlers, and their server endpoints may return different response shapes by design.
+
+### Audit scope and method
+
+- Inventory every frontend create/update/edit/save mutation call, including direct `google.script.run` calls and the `PMS_SERVER_RUN` wrapper.
+- Pair each client success validator with the exact server endpoint return contract.
+- Check that server success paths return a plain serializable object with `success: true` and the expected record key/identity fields; inspect failure and partial-write paths separately.
+- Identify handlers that incorrectly treat a successful but differently shaped response as failure, and handlers that accept incomplete responses as success.
+- Add focused frontend/backend contract regression tests for each distinct response family, rather than mechanically changing all endpoints to one response schema.
+- Keep live acceptance separate: user retests representative edit/save flows after a verified source sync. Do not create unnecessary test records in production.
+
+### Initial finding and status
+
+The shared confirmation helper is intentionally strict: it requires `success === true`, a record object, a nonblank identity field, and (when supplied) a matching Project_ID. Therefore, a successful backend write whose return value is absent, serialized unexpectedly, or shaped differently will be presented as unconfirmed. The investigation must determine which endpoint/response family causes this and whether the issue is isolated or systemic.
+
+**Status:** Cross-form source audit in progress. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and fix only proven endpoint/client contract mismatches.
