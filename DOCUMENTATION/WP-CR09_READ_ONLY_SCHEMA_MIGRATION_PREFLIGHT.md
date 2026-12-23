@@ -74,7 +74,7 @@ Exact-head GitHub Actions results must be recorded after completion; no pass is 
 - [x] Planner cannot authorize live mutation.
 - [x] In-memory rehearsal and fail-closed tests added.
 - [x] Relevant regression workflow commands updated.
-- [ ] Exact-head regression workflows pass.
+- [x] Exact-head regression workflows pass: Database Schema Regression **67/67** (run `51228008690`); WP-SI01 Consolidated **350/350** (run `51228008743`); associated Progress Log Lifecycle Governance **22/22** (run `51228008666`). All zero failures/skips. The WP-SI01 and Database Schema suites include this work package's six tests; suite counts overlap and are not additive.
 - [ ] WP-CR08 Gate A fresh live audit remains a separate explicitly authorized final-acceptance activity.
 - [ ] Backup, Google Sheets staging-copy rehearsal, explicit migration approval and live execution remain separate future gates.
 
