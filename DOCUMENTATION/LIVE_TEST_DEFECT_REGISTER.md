@@ -12,7 +12,7 @@ This register is the authoritative running record for defects reported during th
 | ID | Module | Summary | Status | Severity |
 |---|---|---|---|---|
 | LIVE-F112 | User and Permission | Editing a username/password user is blocked by the Email field being required; the operator cannot save or exit normally. | Investigation — live retest needed | High |
-| LIVE-F113 | Project Register | Project update and Audit_Logs persist the changes, but the frontend reports “no structured server response”. | Investigation — successful write / failed confirmation | High |
+| LIVE-F113 | Project Register / shared mutation RPC | Project update and Audit_Logs persist, but frontend reports “no structured server response”; shared API response serialization hazard corrected. | Source fix + automated regression passed; awaiting isolated live retest | High |
 
 ---
 
@@ -141,7 +141,7 @@ This creates a credible cross-module exposure surface, but does **not** establis
 
 The shared confirmation helper is intentionally strict: it requires `success === true`, a record object, a nonblank identity field, and (when supplied) a matching Project_ID. Therefore, a successful backend write whose return value is absent, serialized unexpectedly, or shaped differently will be presented as unconfirmed. The investigation must determine which endpoint/response family causes this and whether the issue is isolated or systemic.
 
-**Status:** Cross-form source audit identified and corrected a shared response-serialization hazard at the single API dispatcher boundary. The affected response families include Project update, User update, leaf Activity progress, childless Module progress, Gantt Task progress, and generic Project Controls record updates (all can return `updateRecordById_().updated`). This is not proof that every edit/save form exhibited the live symptom. Focused regression tests and exact-head CI are pending. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and keep the live runtime/version mismatch question open until retest.
+**Status:** Cross-form source audit identified and corrected a shared response-serialization hazard at the single API dispatcher boundary. The affected response families include Project update, User update, leaf Activity progress, childless Module progress, Gantt Task progress, and generic Project Controls record updates (all can return `updateRecordById_().updated`). This is not proof that every edit/save form exhibited the live symptom. Focused API Dispatcher Regression passed **226/226** (run `51265346346`). Additional exact-head checks passed: Database Schema Regression (run `51265547823`), WP-SI01 Consolidated Source Regression (run `51265547735`), WP-SI02 Source Integrity Regression (run `51265429410`), Progress Log Lifecycle (run `51265559382`), Weekly Report Contract (run `51265559480`), Weekly Report Mutation Recovery (run `51265559349`), and Project Controls Registry Mutation Recovery (run `51265559311`). The exact API Dispatcher test head was `a2bff492985e76c11053bd0473e3b2b1e1ec38b0a`; later commits adjusted unrelated test fixtures. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and keep the live runtime/version mismatch question open until retest.
 
 
 ## Cross-form response serialization correction — source/test verification in progress
@@ -163,3 +163,24 @@ Added API dispatcher regression coverage for nested Date values in a mutation re
 
 ### Remaining live confirmation
 This source correction is not deployed by this work. After the owner synchronizes the exact tested branch source to the isolated Apps Script test project, retest Project Register and representative other edit/save forms. Confirm UI success, persisted record values and corresponding Audit_Logs entries. If the original “no structured server response” alert persists, collect sanitized Apps Script execution details and compare live `apiDispatch` / endpoint source against the branch; do not retry writes solely because of a warning.
+
+
+### Automated regression outcome — 2026-12-23
+
+**Source correction:** `SOURCE_CODE/Security.gs` commit `424e63bcb0969eb9fa9dc22d7daf0e593cba4294` (the shared response serializer at the `apiDispatch()` boundary).
+
+**Focused API contract:** `tests/api_dispatch_contract.test.js` passed **226/226** on test head `a2bff492985e76c11053bd0473e3b2b1e1ec38b0a` (run `51265346346`). Tests cover dispatcher return preservation, nested spreadsheet Date normalization, JSON-safe values, and circular-result rejection.
+
+**Additional exact-head regression outcomes:** latest relevant head `9c609c0d213fb4eef1a3262c725f1cb121bbc33b`:
+- Database Schema Regression — passed (run `51265547823`).
+- WP-SI01 Consolidated Source Regression — passed (run `51265547735`).
+- Progress Log Lifecycle Governance Regression — passed (run `51265559382`).
+- Weekly Report Contract Regression — passed (run `51265559480`).
+- Weekly Report Mutation Recovery Regression — passed (run `51265559349`).
+- Project Controls Registry Mutation Recovery Regression — passed (run `51265559311`).
+- WP-SI02 Source Integrity Regression — passed (run `51265429410`).
+
+The first test attempts exposed stale fixtures (cross-realm object comparison, missing User-edit helper stub, and old database-management UI labels), which were corrected in test-only commits. These failures were not production-source regressions. All listed final checks passed. No deployment or live Google Sheets operation was performed.
+
+**LIVE-F113 disposition:** source/test correction complete; awaiting isolated Apps Script live retest. If the same alert occurs after syncing this exact source, investigate whether the live deployment is stale or whether a separate API/runtime path is returning a missing result. Confirm that the UI now reports success while the record and audit remain correct.
+
