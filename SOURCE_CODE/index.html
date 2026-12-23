@@ -8473,6 +8473,8 @@ function resetProcurementForm() {
                 Number(result.restoredTabCount)===Number(preflight.importedTabCount)&&
                 Number(result.schemaTabCount)===Number(preflight.schemaTabCount)&&
                 Number(result.headerCount)===Number(preflight.expectedHeaderCount)&&
+                result.destinationReadBackVerified===true&&Array.isArray(result.readBackVerification)&&
+                result.readBackVerification.length===Number(preflight.importedTabCount)&&
                 result.updated.every(item=>item&&String(item.tab||'').trim()));
               if(!validRestoreSuccess){
                 if(result&&result.uncertain){

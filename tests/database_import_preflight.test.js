@@ -767,3 +767,15 @@ test('restore marks schema mutations before creating tabs or adding legacy colum
   assert.ok(body.includes('schemaMutationStarted: schemaMutationStarted'));
   assert.ok(body.includes('dataMutationStarted: dataMutationStarted'));
 });
+
+
+test('restore source performs independent destination read-back verification before reporting completion', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+  const start = source.indexOf('function apiRestoreDatabaseFromGoogleSheet(');
+  const end = source.indexOf('function apiPreviewDatabaseImportFromGoogleSheet(', start);
+  const body = source.slice(start, end);
+  assert.ok(body.includes("DESTINATION_READ_BACK_VERIFICATION"));
+  assert.ok(body.includes("JSON.stringify(actualRows) !== JSON.stringify(item.rows)"));
+  assert.ok(body.includes("destinationReadBackVerified:true"));
+  assert.ok(body.includes("readBackVerifiedRowCount"));
+});
