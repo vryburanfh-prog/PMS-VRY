@@ -102,7 +102,7 @@ test('SYSTEM NOTIFICATION: dismissing the dialog hides it and updates its access
 
 test('F01: cancelling either Progress Log review confirmation makes no review API call', async () => {
   const review = loadFunction(html, 'reviewDailyLog', {
-    APP_STATE: { phase8State: { logs: [{ Log_ID: 'LOG-1', Activity_ID: 'TASK-1' }] } },
+    APP_STATE: { selectedProjectId: 'P1', phase8State: { activeSubTab: 'logs', logs: [{ Log_ID: 'LOG-1', Activity_ID: 'TASK-1' }] } },
     showSystemConfirmation_: () => Promise.resolve(false),
     alert() {},
     PMS_SERVER_RUN: {
