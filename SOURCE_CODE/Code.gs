@@ -5079,27 +5079,32 @@ function auditWeeklyReportMutationPartialFailure_(ctx, operation, reportId, stag
   }
 }
 
-/** Add the retention metadata columns without reordering or rewriting existing Weekly_Reports data. */
-function ensureWeeklyReportRetentionHeaders_() {
+/**
+ * Validate the Weekly_Reports lifecycle/provenance contract without changing the sheet.
+ * Schema repair is an explicit, separately approved migration; record operations must
+ * never append columns or otherwise mutate database structure as a side effect.
+ */
+function assertWeeklyReportRetentionHeaders_() {
   const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'];
-  const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.WEEKLY_REPORTS);
-  if (!sheet) throw new Error('Database table not found: ' + DB_CONFIG.TABS.WEEKLY_REPORTS);
+  const sheetName = DB_CONFIG.TABS.WEEKLY_REPORTS;
+  const sheet = getMasterSpreadsheet_().getSheetByName(sheetName);
+  if (!sheet) throw new Error('Database table not found: ' + sheetName);
   const lastCol = sheet.getLastColumn();
-  if (lastCol < 1) throw new Error('Weekly_Reports has no header row.');
+  if (lastCol < 1) throw new Error('SCHEMA_MIGRATION_REQUIRED: Weekly_Reports has no header row.');
   const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || '').trim(); });
   const missing = required.filter(function (name) { return headers.indexOf(name) === -1; });
-  if (!missing.length) return { added: [], headers: headers };
-  sheet.insertColumnsAfter(lastCol, missing.length);
-  sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
-  invalidateTableCache_(DB_CONFIG.TABS.WEEKLY_REPORTS);
-  return { added: missing, headers: headers.concat(missing) };
+  const duplicates = required.filter(function (name) { return headers.filter(function (header) { return header === name; }).length > 1; });
+  if (missing.length || duplicates.length) {
+    const details = [];
+    if (missing.length) details.push('missing: ' + missing.join(', '));
+    if (duplicates.length) details.push('duplicated: ' + duplicates.join(', '));
+    throw new Error('SCHEMA_MIGRATION_REQUIRED: Weekly_Reports lifecycle/provenance schema is incomplete (' +
+      details.join('; ') + '). No columns were added. Complete the approved schema audit and migration before retrying this operation.');
+  }
+  return { valid: true, headers: headers };
 }
 
 
-/**
- * Normalize the two allowed sources for a Weekly Report progress snapshot.
- * This value is never inferred for historical records.
- */
 function normalizeWeeklyReportSnapshotSource_(value) {
   const source = String(value || 'SYSTEM_WBS').trim().toUpperCase();
   if (source !== 'SYSTEM_WBS' && source !== 'USER_ATTESTED') {
@@ -5176,7 +5181,7 @@ function apiSaveWeeklyReportLocked_(projectId, payload) {
 
   const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
   assertPermission_('WBS_Schedule', 'view', pid);
-  ensureWeeklyReportRetentionHeaders_();
+  assertWeeklyReportRetentionHeaders_();
   const correctionReportId = isUpdate
     ? String(existing.Corrects_Report_ID || '').trim()
     : String(payload.Corrects_Report_ID || '').trim();
@@ -5332,7 +5337,7 @@ function apiDeleteWeeklyReportLocked_(projectId, reportId) {
   if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
-  ensureWeeklyReportRetentionHeaders_();
+  assertWeeklyReportRetentionHeaders_();
 
   const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
   if (!existing) throw new Error('Weekly report not found: ' + reportId);
@@ -5392,7 +5397,7 @@ function apiVoidWeeklyReportLocked_(projectId, reportId, reason) {
   if (!cleanReason) throw new Error('A reason is required to void a Weekly Report.');
   if (cleanReason.length > 2000) throw new Error('Void reason must not exceed 2,000 characters.');
   const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
-  ensureWeeklyReportRetentionHeaders_();
+  assertWeeklyReportRetentionHeaders_();
   const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
   if (!existing) throw new Error('Weekly report not found: ' + reportId);
   if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
