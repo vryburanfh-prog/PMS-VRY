@@ -266,3 +266,16 @@ API Dispatcher Contract Regression passed (run `51369942862`); Progress Log Life
 **WP-PERF02 scope review:** No safe redundant Spreadsheet service-call reduction has yet been proven in the read-only portfolio path: it reads each of its eight source tables once. The existing Script Cache remains restricted to Role_Permissions and System_Settings; do not expand it. Repeated read expressions in `apiSaveActivityLocked_()` and archive/restore flows occur across conditional, read-after-write, or before/after mutation stages and must not be collapsed without a separate path-specific proof. No broad request cache is introduced.
 
 **Status:** WP-PERF02 remains In Progress. The two one-pass indexing changes are implemented and their focused tests pass, but no live runtime speed claim is made. The existing Gantt regression failure is outside this WP and must not be silently edited to obtain a green suite. No live Apps Script execution, Sheets access/mutation, browser acceptance, deployment, merge, schema/data change or production action occurred.
+
+
+## 2026-12-23 — WP-PERF02 targeted Users read reuse
+
+A further source call-path review scanned 268 declared functions in `SOURCE_CODE/Code.gs` for repeated same-table `getTableRecords_` / `findRecordRowById_` call expressions. Most repeated reads are separated by distinct pre-write validation, conditional branches, mutation, post-write read-back, rollback, or uncertain-outcome reconciliation stages; those were left unchanged.
+
+**One safe duplicate was identified in `apiUpdateUserLocked_`:** the target User was first fetched with `findRecordRowById_(Users, User_ID, ...)`, which reads the complete used range, and the duplicate-email check later fetched the complete Users range again. Both operations are read-only and use the same trimmed User_ID comparison / case-normalized email comparison. The handler now obtains one `userRecords` snapshot, resolves the target User from that snapshot using the same first-match/trimmed-ID semantics, and reuses it for duplicate-email validation. No Users write occurs until after both checks; credential, project, assignment, session, trusted-admin and audit flows are unchanged. This removes one full Users-range read per user update by source inspection; it is not a measured latency claim.
+
+**Commits:** source `86c8d7481fda0b02a5d26a814dac5e97932bca06`; focused regression `4bb89c4a5ab3f46fb1d74d62096ddbe54e71e511`.
+
+**Regression added:** `tests/user_admin_mutation_integrity.test.js` exercises a successful user update and asserts that the Users table is read exactly once. The existing last-active-trusted-Administrator role-change test now supplies the target User through the shared Users snapshot. Exact-head CI was queued at documentation time; do not mark this change verified until run `51373554198` and all required affected workflow results are complete.
+
+**Scope boundary:** No cache expansion, schema/data change, API contract change, role/permission change, deployment, Apps Script push, live Sheets access/mutation, browser acceptance or merge. The remaining repeated same-table read sites were not collapsed because their distinct validation/read-after-write/recovery semantics make reuse unsafe or unproven.
