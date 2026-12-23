@@ -8,6 +8,7 @@ on:
       - "SOURCE_CODE/Code.gs"
       - "SOURCE_CODE/Database.gs"
       - "SOURCE_CODE/DatabaseSchema.gs"
+      - "SOURCE_CODE/DatabaseSchemaRepair.gs"
       - "SOURCE_CODE/Security.gs"
       - "SOURCE_CODE/index.html"
       - "tests/api_dispatch_contract.test.js"
