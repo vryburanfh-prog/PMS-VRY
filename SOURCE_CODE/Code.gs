@@ -1479,8 +1479,12 @@ function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskR
   const type = String(recordType || '').toLowerCase();
   const id = String(recordId || '');
   const pid = String(projectId || '');
-  const sameProject = row => String(row.Project_ID || '') === pid;
-  const same = value => String(value || '') === id;
+  // Sheet values may contain imported whitespace; normalize every key before
+  // comparing project ownership or hierarchy references so valid dependents
+  // cannot be omitted from the hard-delete diagnostic.
+  const key = value => String(value == null ? '' : value).trim();
+  const sameProject = row => key(row && row.Project_ID) === key(pid);
+  const same = value => key(value) === key(id);
   const modules = (subRows || []).filter(sameProject);
   const tasks = (taskRows || []).filter(sameProject);
   const logs = (progressLogs || []).filter(sameProject);
@@ -1504,17 +1508,17 @@ function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskR
 
   if (type === 'main') {
     modules.filter(row => same(row.Parent_Main_WBS_ID)).forEach(row => {
-      const childId = row.Sub_WBS_ID || row.Activity_ID;
-      if (childId) activityIds.add(String(childId));
+      const childId = key(row.Sub_WBS_ID || row.Activity_ID);
+      if (childId) activityIds.add(childId);
       add('Child Activity', 'Activity', childId, label(row, ['Activity_Name', 'Task_Name', 'Sub_WBS_Name']));
     });
-    tasks.filter(row => same(row.Main_WBS_ID) || activityIds.has(String(row.Sub_WBS_ID || ''))).forEach(row => {
-      if (row.Activity_ID) taskIds.add(String(row.Activity_ID));
+    tasks.filter(row => same(row.Main_WBS_ID) || activityIds.has(key(row.Sub_WBS_ID))).forEach(row => {
+      if (key(row.Activity_ID)) taskIds.add(key(row.Activity_ID));
       add('Child Task', 'Task', row.Activity_ID, label(row, ['Activity_Name', 'Task_Name']));
     });
     logs.filter(row => same(row.Main_WBS_ID) ||
-      activityIds.has(String(row.Sub_WBS_ID || '')) ||
-      taskIds.has(String(row.Activity_ID || ''))).forEach(row => {
+      activityIds.has(key(row.Sub_WBS_ID)) ||
+      taskIds.has(key(row.Activity_ID))).forEach(row => {
       add('Progress Log History', 'Progress Log', row.Log_ID, [
         label(row, ['Log_Date', 'Date']),
         label(row, ['Status']),
@@ -1524,10 +1528,10 @@ function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskR
     });
   } else if (type === 'sub') {
     tasks.filter(row => same(row.Sub_WBS_ID)).forEach(row => {
-      if (row.Activity_ID) taskIds.add(String(row.Activity_ID));
+      if (key(row.Activity_ID)) taskIds.add(key(row.Activity_ID));
       add('Child Task', 'Task', row.Activity_ID, label(row, ['Activity_Name', 'Task_Name']));
     });
-    logs.filter(row => same(row.Sub_WBS_ID) || taskIds.has(String(row.Activity_ID || '')) ||
+    logs.filter(row => same(row.Sub_WBS_ID) || taskIds.has(key(row.Activity_ID)) ||
       same(row.Activity_ID)).forEach(row => {
       add('Progress Log History', 'Progress Log', row.Log_ID, [
         label(row, ['Log_Date', 'Date']), label(row, ['Status']),
