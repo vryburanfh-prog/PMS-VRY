@@ -235,9 +235,12 @@ test('WBS roll-up, Overview and Gantt share the same effective progress and pare
 });
 
 
+
 test('portfolio CSV export supports an unselected project when WBS view permission is granted', () => {
-  const match = codeSource.match(/function apiExportScopedDatasetCsv\\(datasetKey, projectId\\) \\{[\\s\\S]*?\\n\\}/);
-  assert.ok(match, 'scoped CSV export API is available');
+  const start = codeSource.indexOf('function apiExportScopedDatasetCsv(datasetKey, projectId)');
+  const end = codeSource.indexOf('\\n}', start);
+  assert.ok(start >= 0 && end > start, 'scoped CSV export API is available');
+  const functionSource = codeSource.slice(start, end + 2);
   const makeSandbox = (wbsView) => {
     const context = {
       isAdmin: false, isGlobalViewer: true, assignedProjectIds: [],
@@ -261,12 +264,12 @@ test('portfolio CSV export supports an unselected project when WBS view permissi
         available: true, overallPlanned: 10, overallActual: 5, rollupWeightBasis: 'WEIGHT'
       }),
       getProjectRollupWeightBasis_: () => 'WEIGHT',
-      convertRecordsToCsv_: () => 'Project_ID\\r\\nP-1',
+      convertRecordsToCsv_: () => 'Project_ID',
       getScopedCsvHeaders_: () => ['Project_ID'],
       writeAuditLog_: () => {}
     };
     vm.createContext(sandbox);
-    new vm.Script(match[0] + '\\nglobalThis.runExport = apiExportScopedDatasetCsv;').runInContext(sandbox);
+    new vm.Script(functionSource + '\nglobalThis.runExport = apiExportScopedDatasetCsv;').runInContext(sandbox);
     return sandbox;
   };
   const allowed = makeSandbox(true).runExport('portfolio', '');
