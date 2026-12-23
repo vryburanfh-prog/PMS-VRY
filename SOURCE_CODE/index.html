@@ -11276,7 +11276,7 @@ ${!displayedAlertCount
         'Missing optional tabs: ' + res.missingOptionalTabs,
         'Tabs with header issues: ' + res.headerIssueTabs,
         'Extra workbook tabs (informational): ' + res.extraWorkbookTabs,
-        'Trigger inventory: ' + (res.triggerCheckAvailable ? String(res.activeProjectTriggers) : 'UNAVAILABLE / NOT VERIFIED'),
+        'Current-user project trigger inventory: ' + (res.triggerCheckAvailable ? String(res.activeProjectTriggers) : 'UNAVAILABLE / NOT VERIFIED'),
         '',
         'IMPORTANT: Structural diagnostics only. This is NOT production cutover approval.',
         '',
@@ -11316,7 +11316,7 @@ ${!displayedAlertCount
         </div>
 
         <div class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px]">
-          <strong>Scope limitation:</strong> This is a read-only database structure diagnostic, not a production cutover approval. It does not verify Apps Script runtime behavior, deployment state, browser/mobile acceptance, end-to-end permissions, or scheduled job execution.
+          <strong>Scope limitation:</strong> This is a read-only database structure diagnostic, not a production cutover approval. It does not verify Apps Script runtime behavior, deployment state, browser/mobile acceptance, end-to-end permissions, or scheduled job execution. The trigger list is limited to triggers visible to the current user.
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
@@ -11342,7 +11342,7 @@ ${!displayedAlertCount
             <div class="text-lg font-bold ${res.headerIssueTabs ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${res.headerIssueTabs}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
-            <div class="text-[10px] text-slate-400 uppercase font-semibold">Trigger Inventory</div>
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Current User's Triggers</div>
             <div class="text-lg font-bold text-slate-900 mt-0.5">${res.triggerCheckAvailable ? res.activeProjectTriggers : 'Unavailable'}</div>
           </div>
         </div>
