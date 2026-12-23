@@ -3734,3 +3734,8 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 - Confirm no hard-delete guard, archive, approval/rejection workflow, API signature, schema, or live data changed. Rejected logs must continue blocking hard deletion until a traceability-preserving disposition design is approved.
 - After source-level CI passes, perform the owner-led isolated test-database/browser retest at the final live-acceptance stage. Capture the exact blocking Log_ID, Approval_Status/legacy Status, reviewer and WBS references. Do not use production data or claim live verification before that retest.
 - Keep PR #109 Draft/open/unmerged; no merge, deployment, paid service, or production mutation.
+
+
+## CI follow-up — WBS diagnostic correction
+
+The new Module deletion diagnostic regression passed on `f7cd85f00bca661941ad2140cff59ae2b6978bc0`; Progress Log Lifecycle Governance also passed. WBS Leaf, WBS Consumer Parity and WP-SI01 Consolidated failed because an existing notification-heading assertion at `tests/wbs_leaf_regression.test.js:2672` expects a frontend expression not present in current `SOURCE_CODE/index.html`. Do not mark CI green. Keep this unrelated assertion unchanged unless separately authorized/scoped; reconcile it as a follow-up. The new source correction remains limited to Progress Log status/reviewer descriptions in `buildWbsDeleteBlockers_()`. No schema/live data/deletion rule/other module changed. PR #109 remains Draft/open/unmerged; no deployment or merge.
