@@ -8337,8 +8337,8 @@ function resetProcurementForm() {
     </div>
     <div class="border rounded-lg p-4">
       <h4 class="font-bold">2. Repair Database Structure</h4>
-      <p class="text-xs text-slate-500 my-2">Creates missing tabs and applies only approved schema-v8 header repairs while preserving existing records. This action remains unavailable until a deterministic repair plan and guarded executor are implemented and verified.</p>
-      <button type="button" disabled aria-disabled="true" class="bg-slate-200 text-slate-500 rounded px-3 py-2 cursor-not-allowed" title="Controlled repair implementation is pending">Repair Unavailable — Pending Safe Implementation</button>
+      <p class="text-xs text-slate-500 my-2">Backend repair is implemented: create missing required tabs, initialize genuinely empty schema tabs, and insert only the approved 14 missing headers in canonical positions while preserving existing data. Missing security/login tabs, unapproved mismatches, blank/duplicate/unexpected/out-of-order headers, and other unsafe conditions are blocked. The action remains disabled pending final Apps Script runtime and live-database acceptance.</p>
+      <button type="button" disabled aria-disabled="true" class="bg-slate-200 text-slate-500 rounded px-3 py-2 cursor-not-allowed" title="Await final Apps Script runtime and live-database acceptance">Repair — Pending Live Acceptance</button>
     </div>
     <div class="border rounded-lg p-4">
       <h4 class="font-bold">3. Back Up Current Database</h4>
@@ -8379,6 +8379,25 @@ function resetProcurementForm() {
       closeAuxiliaryModal_(document.getElementById('overview-report-builder'), true);
     }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
+    function repairDatabaseSchemaV8_(){
+      if(!confirm('Repair the database using only the approved schema-v8 repair scope? A full structural backup will be created and verified first. Existing records will be preserved.'))return;
+      databaseTransferStatus_('Running controlled schema-v8 repair preflight and verified backup…');
+      PMS_SERVER_RUN.withSuccessHandler(r=>{
+        if(!r||r.success!==true){
+          const blockers=(r&&r.report&&r.report.blockers||[]).slice(0,10).join(' | ');
+          databaseTransferStatus_('SCHEMA REPAIR BLOCKED OR UNVERIFIED — no retry. '+(r&&r.message||'Repair did not return a verified success.')+(blockers?' | '+blockers:''));
+          return;
+        }
+        if(r.noChanges===true){databaseTransferStatus_('Database schema is already aligned with schema-v8. No changes were required.');return;}
+        if(r.status!=='COMPLETED'||!String(r.operationId||'').trim()||!String(r.backupId||'').trim()||
+           !r.schemaValidation||r.schemaValidation.valid!==true||
+           !Array.isArray(r.createdTabs)||!Array.isArray(r.initializedTabs)||!Array.isArray(r.insertedHeaders)){
+          databaseTransferStatus_('SCHEMA REPAIR RESULT UNVERIFIED — do not retry. Inspect the operation journal and backup '+(r&&r.backupId||'not confirmed')+'.');
+          return;
+        }
+        databaseTransferStatus_('Schema-v8 repair completed and read-back verified. Operation '+r.operationId+'. Created required tabs: '+r.createdTabs.join(', ')+'; initialized empty tabs: '+r.initializedTabs.join(', ')+'; inserted approved headers: '+r.insertedHeaders.map(x=>x.tab+'.'+x.header).join(', ')+'. Backup: '+(r.backupUrl||r.backupId)+'. '+(r.historyWarning||'Lifecycle history recorded.'));
+      }).withFailureHandler(error=>databaseTransferStatus_('Schema repair request failed. Inspect the schema repair journal and backup before retrying: '+(error.message||error))).apiRepairDatabaseSchemaV8('REPAIR DATABASE STRUCTURE');
+    }
     function loadDatabaseLifecycleHistory_(){
       databaseTransferStatus_('Loading the most recent database lifecycle events…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
