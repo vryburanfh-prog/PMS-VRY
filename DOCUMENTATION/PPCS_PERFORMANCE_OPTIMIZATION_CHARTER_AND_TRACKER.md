@@ -450,7 +450,7 @@ Source hardening committed on the existing branch:
 
 Commits: `a1898197680384ed5a0dd25f488dfc005aebf3cc`, `bbdf3978f8cb44c66c3a62dedf69461b5e56cb64`, `d76613701c7199f222344973e0b24513499b7dda`.
 
-CI exact-head confirmation is pending. This is source-level hardening only; no latency/performance claim is made. At WP-PERF06, retain the owner-controlled read-only inspection of the affected Project_Baselines and Audit_Logs rows, then perform Apps Script/browser acceptance and the programme's final before/after measurements. Do not retry the affected weight change until the persisted state is reconciled. No live Sheets mutation, Apps Script push, deployment, merge, or schema/data change is authorized.
+At this initial documentation checkpoint, exact-head CI was still pending; subsequent fixture correction and successful workflow evidence are recorded in the later CI reconciliation section. This is source-level hardening only; no latency/performance claim is made. At WP-PERF06, retain the owner-controlled read-only inspection of the affected Project_Baselines and Audit_Logs rows, then perform Apps Script/browser acceptance and the programme's final before/after measurements. Do not retry the affected weight change until the persisted state is reconciled. No live Sheets mutation, Apps Script push, deployment, merge, or schema/data change is authorized.
 
 
 ## 2026-12-24 — Baseline integrity CI reconciliation
