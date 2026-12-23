@@ -11445,7 +11445,7 @@ ${!displayedAlertCount
           }
           body.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700">Readiness check failed: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
         })
-        .apiGetSystemReadinessStatus(requestedProjectId);
+        .apiAuditDatabaseCompleteness(requestedProjectId);
     }
 
     function closeCutoverReadinessModal() {
