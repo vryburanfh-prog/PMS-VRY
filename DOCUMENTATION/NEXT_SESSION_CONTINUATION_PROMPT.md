@@ -3765,3 +3765,18 @@ Correction is committed on the existing branch: use validated `APP_STATE.registr
 - API Dispatcher Contract Regression on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5`: failed 1 of 233 tests. The sole failure was existing F98 test fixture `Controls Registry save remains bound...` because the fixture omitted the now-required `registryState.idCol` and still defined `schema.idCol`. The fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871` to model the server-provided identity contract. A new Actions run for that corrective commit was not returned by the commit-specific lookup, so the rerun is still unverified. The other 232 tests in that run passed.
 - Separate workflows on source commit also showed existing failures in WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated, and API Dispatcher. These are outside this targeted correction; do not claim overall branch CI green. The previously known WBS Leaf/consumer parity assertion drift remains outside this fix.
 - The source-level correction is therefore supported by passing WP-SI02 and registry server recovery suites, but the full frontend regression suite still needs rerun against the fixture-correction commit. No live Google Sheets or browser acceptance has been performed.
+
+
+
+## LIVE-F117 continuation — exact-head CI passed; live reconciliation remains
+
+Current LIVE-F117 source correction is committed on the existing branch. Source commit: `783344a48589201e238b30c3dd535a6fed8cc71c`; focused test commit: `2c411111687ccee4371e59b4ad775a9ada9423e5`; corrected F98 fixture commit: `2009c150b63492cdee83ddf8b0dfbbaada22d871`.
+
+Exact-head GitHub Actions for the fixture correction passed:
+- API Dispatcher Contract Regression — run `51281719825`.
+- Progress Log Lifecycle Governance Regression — run `51281719886`.
+WP-SI02 Source Integrity passed on the source commit, and Project Controls Registry Mutation Recovery passed 11/11 on the source commit. The previous API Dispatcher failure was the stale F98 fixture, now corrected and verified.
+
+**Next required action:** complete read-only reconciliation of the original Milestones and Deliverables attempts against their register tabs and `Audit_Logs`. Do not retry either save until that reconciliation is complete. If no connected read-only Google Sheets access is available, ask the owner for a sanitized export/screenshot of the relevant project-scoped rows and time-window audit entries. Then record persistence status for each attempt separately. Only after reconciliation may the owner sync the exact branch source to an isolated Apps Script test project and perform controlled create/edit retests.
+
+Do not claim all branch CI is green. Do not merge, deploy, mutate live data, create paid services, or create another branch. Re-read all tracking documents and current source before further changes.
