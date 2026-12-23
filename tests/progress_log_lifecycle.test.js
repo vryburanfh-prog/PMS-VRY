@@ -112,6 +112,7 @@ test('Progress Log form does not expose approval-status or submitter overrides',
 
 
 test('Only Submitted Progress Logs are deletable and deletion is permission-checked, owner-scoped, and audited', () => {
+  let auditArgs;
   const remove = loadFunction('apiDeleteProgressLogLocked_', {
     DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
     assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.invalid' }),
@@ -119,12 +120,11 @@ test('Only Submitted Progress Logs are deletable and deletion is permission-chec
     hasProgressLogBeenApplied_: () => false,
     normalizeRoleName_: role => role,
     deleteRecordById_: () => ({ Log_ID: 'LOG-DELETE' }),
-    writeAuditLog_: (...args) => { globalThis.auditArgs = args; }
+    writeAuditLog_: (...args) => { auditArgs = args; }
   });
   const result = remove('P1', 'LOG-DELETE', 'Duplicate entry');
   assert.deepEqual(JSON.parse(JSON.stringify(result)), { success: true, status: 'DELETED', logId: 'LOG-DELETE', projectId: 'P1' });
-  assert.equal(globalThis.auditArgs[1], 'DELETE_PROGRESS_LOG');
-  delete globalThis.auditArgs;
+  assert.equal(auditArgs[1], 'DELETE_PROGRESS_LOG');
 });
 
 test('Approved or Rejected Progress Logs cannot be deleted', () => {
