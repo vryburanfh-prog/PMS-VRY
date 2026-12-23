@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Complete at source and focused regression level; live schema migration remains deferred.
+**Status:** Complete at source and exact-head regression level; live schema migration remains deferred.
 
 ## 1. Objective
 
@@ -56,5 +56,5 @@ If any required field is missing or duplicated, the operation fails with `SCHEMA
 
 ## 6. Verification and disposition
 
-Automated regression is in `tests/weekly_report_mutation_recovery.test.js`. **Exact-head regression:** Test commit `bbae5ec31d506a7558de227dcaaeca8d97953125` passed Weekly Report Contract **21/21** (run `51226326172`), Weekly Report Mutation Recovery **12/12** (run `51226326226`), and Progress Log Lifecycle Governance (run `51226326247`, successful). Zero failures or skipped tests in the two focused Weekly Report suites. The source implementation is in commit `f9bfd70548881ce3a556bdec6f9dd021a20ce24e`. This is source-level governance hardening only; it does not resolve the live Weekly_Reports header mismatch and does not authorize cutover.
+Automated regression is in `tests/weekly_report_mutation_recovery.test.js`. ****Exact-head regression:** Exact tested source/test head: `140bb9d66bf39443b6e97a32eb952c123f80a273`. All **15/15 associated push workflows passed**, zero failed/skipped: WP-SI01 Consolidated **344/344** (run `51226529724`), WP-SI02 Source Integrity **203/203** (run `51226529843`), Weekly Report Contract **21/21** (run `51226529653`), and Weekly Report Mutation Recovery **12/12** (run `51226529723`), plus the other 11 associated regression workflows. Suite counts overlap and are not additive. The source implementation was introduced in commit `f9bfd70548881ce3a556bdec6f9dd021a20ce24e` and verified at the later exact head. This is source-level governance hardening only; it does not resolve the live Weekly_Reports header mismatch and does not authorize cutover.
 
