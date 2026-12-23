@@ -176,7 +176,7 @@ WP-PERF01 source-level baseline is established as an initial static baseline. Ru
 | WP | Status | Completion |
 |---|---|---|
 | WP-PERF01 | Source-level exit met — runtime baseline reserved for WP-PERF06 | Source-level complete; live measurement pending |
-| WP-PERF02 | Not Started | 0% |
+| WP-PERF02 | In Progress — first portfolio indexing optimization implemented; composite regression has an unrelated existing Gantt assertion blocker | Source change and focused tests complete; broad exit pending |
 | WP-PERF03 | Not Started | 0% |
 | WP-PERF04 | Not Started | 0% |
 | WP-PERF05 | Not Started | 0% |
@@ -211,3 +211,31 @@ Before resuming:
 3. Keep all live Apps Script, Google Sheets, browser/device and role acceptance deferred to WP-PERF06.
 4. Do not create branches, merge, deploy, modify schema/data, add paid tools, or expand scope.
 5. Continue only the next open WP task and update this record and `DEVELOPMENT_STATUS.md` with exact evidence and commit IDs.
+
+
+## 10. WP-PERF02 — first bounded data-processing optimization (2026-12-23)
+
+**Change:** Added `indexActiveWbsRowsByProjectId_()` in `SOURCE_CODE/Code.gs`. `apiGetPortfolioData()` now builds one active-row index for each already-read WBS collection (Module, Activity and Task) and retrieves each Project's arrays from those indexes. It no longer rescans all three full WBS collections once per visible Project.
+
+**Behavior preserved by design and focused tests:**
+- Project_ID values are normalized with the same string/trim behavior as the previous filters.
+- Archived rows and blank Project_ID rows are excluded using the existing `isTruthySheetFlag_()` semantics.
+- Original row order is retained within each Project.
+- Each Project receives a fresh array via `slice()`, as it did with `filter()`; source row objects are not mutated.
+- The same three spreadsheet reads remain. This change reduces repeated CPU-side collection scans only; no Spreadsheet service-call or runtime-latency reduction is claimed.
+
+**Complexity:** The prior source pattern performs three full collection filters for each visible Project (approximately O(3 × Projects × total WBS rows) scanning). The new pattern indexes each of the three collections once and then retrieves each Project's matching rows (approximately O(3 × total WBS rows + matching rows copied)).
+
+**Commits:**
+- Source: `48243ea769d53a2896301793f99c66ed77c9a39c`.
+- Focused regression tests: `1d3c0a6c211522e5c54b52626a0f625274137c5d`.
+
+**Focused regression evidence:** The two new tests in `tests/wbs_consumer_parity.test.js` passed in exact-head CI:
+- Active WBS project index preserves active row order and excludes archived/unscoped rows.
+- Portfolio API uses the one-pass indexes instead of per-Project full-array filters.
+
+API Dispatcher Contract Regression passed (run `51369942862`); Progress Log Lifecycle Governance passed (run `51369951058`). The related WP-SI02, WP-SI03, Composite Permission, Project Progress/Client Presentation Security, Weekly Report Contract, Weekly Report Mutation Recovery, Database Schema, Database Import, Dependency/Archive and Project Controls Registry Recovery workflows also passed on the source/test checkpoint.
+
+**Broader regression blocker:** WBS Consumer Parity and WP-SI01 Consolidated workflows failed on the existing unrelated Gantt test `tests/wbs_leaf_regression.test.js:2584`, which asserts that the Gantt loader must not hide `gantt-rollup-controls`. The current Gantt source and owner-approved view-only rule are not part of this performance change. The two new performance tests passed before the separate Gantt assertion failed. No Gantt source or test was changed as part of WP-PERF02. Do not claim the complete regression gate is green until the existing Gantt test discrepancy is resolved within its own approved workstream.
+
+**Boundary:** Source and automated tests only. No Apps Script push, runtime execution, live Sheets read/write, browser acceptance, deployment, merge, schema/data change or production operation. WP-PERF02 remains In Progress pending a focused source review and the applicable regression gate; live performance comparison remains deferred to WP-PERF06.
