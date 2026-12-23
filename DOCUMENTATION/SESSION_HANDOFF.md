@@ -1,3 +1,16 @@
+## 2026-12-24 — Current continuation checkpoint: weighted-progress baseline integrity
+
+- **Current branch head:** `538325c876322e2d206c1e179650c3ed28aeec55`. The latest source/test correction remains `91062f5db6a6233175234454fdc85a3c6394730d`; the intervening head is documentation-only.
+- **Baseline integrity source gate:** The applicable five regression workflows recorded below passed on the corrected source/test state: API Dispatcher Contract (`51388175397`), Progress Log Lifecycle (`51389780282`), WBS Consumer Parity (`51389780196`), WP-SI01 Consolidated (`51389780308`), and WBS Leaf (`51389780205`). The API Dispatcher run includes all three new baseline-integrity regressions.
+- **Operational gate remains blocked:** The affected `Project_Baselines` and matching `Audit_Logs` records have not been inspected. Do not retry the weighted-progress recalculation or change the weight again until the owner completes a read-only reconciliation.
+- **Required read-only evidence:** Capture the affected Project_ID; all candidate baseline rows for that project ordered by Revision_Number; Baseline_ID, Revision_Number, Created_At/By, Snapshot_JSON blank/nonblank state, character length, JSON parse result and top-level JSON type; plus matching baseline/recalculation/audit events from Audit_Logs (event/action, record/entity ID, timestamp, actor, status/details). Preserve exact raw values securely; redact credentials and unrelated personal data. Do not edit, delete, repair, or replace rows.
+- **PR / branch safety:** PR #109 is Draft/open/unmerged. The live GitHub comparison currently reports the development branch has diverged from `main` (4,594 ahead / 6 behind) and PR mergeability is false. Do not merge, rebase, retarget, or alter `main`; treat this as a separate repository reconciliation issue requiring an explicit decision.
+- **WP-PERF06 remains open.** No Apps Script push, deployment, live Sheets access/mutation, production operation, or performance-improvement claim is authorized or evidenced by this checkpoint.
+
+This entry supersedes older continuation notes that still describe the baseline-integrity CI as pending.
+
+---
+
 ## 2026-12-23 — LIVE-F117 DB_CONFIG initialization-order hardening — live retest passed
 
 The reported Apps Script runtime error `ReferenceError: DB_CONFIG is not defined` pointed to the top-level `CONTROLS_REGISTRY_CONFIG` initializer in `SOURCE_CODE/Code.gs`, which eagerly dereferenced `DB_CONFIG.TABS.*` from `Database.gs` during project initialization. Replaced the top-level object with `getControlsRegistryConfig_()`, resolving the same seven registry mappings only when a registry API is called. No registry names, ID fields, permissions, validation, mutation/audit behavior, schema, or data were changed.
