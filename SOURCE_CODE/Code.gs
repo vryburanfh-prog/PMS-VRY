@@ -10380,6 +10380,107 @@ function clearDatabaseDataRowsPreservingFormulas_(sheet) {
   return count;
 }
 
+/** Snapshot security identifiers only; never copy credential hashes into journals/history. */
+function captureStartFreshSecuritySnapshot_() {
+  var users = getTableRecords_('Users') || [];
+  var credentials = getTableRecords_('Auth_Credentials') || [];
+  var sessions = getTableRecords_('Auth_Sessions') || [];
+  var audit = getTableRecords_('Audit_Logs') || [];
+  return {
+    userIds:users.map(function(row) { return String(row.User_ID || ''); }).sort(),
+    credentialIds:credentials.map(function(row) { return String(row.Credential_ID || ''); }).sort(),
+    sessionIds:sessions.map(function(row) { return String(row.Session_ID || ''); }).sort(),
+    loginAuditCount:audit.filter(function(row) {
+      return String(row.Module_Name || '').trim() === 'Authentication' &&
+        String(row.Action || '').trim().toUpperCase() === 'LOGIN';
+    }).length
+  };
+}
+
+/** Verify cleared rows in bounded reads; formula cells are retained as structure. */
+function verifyDatabaseSheetHasNoDataRows_(sheet) {
+  var lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return true;
+  for (var startRow = 2; startRow <= lastRow; startRow += 500) {
+    var count = Math.min(500, lastRow - startRow + 1);
+    var range = sheet.getRange(startRow, 1, count, lastCol);
+    var values = range.getValues(), formulas = range.getFormulas();
+    for (var r = 0; r < values.length; r++) {
+      for (var c = 0; c < values[r].length; c++) {
+        if (!formulas[r][c] && values[r][c] !== '' && values[r][c] !== null) {
+          throw new Error('Operational data remains after reset in ' + sheet.getName() + ' at row ' + (startRow + r) + ', column ' + (c + 1) + '.');
+        }
+      }
+    }
+  }
+  return true;
+}
+
+/** Post-reset read-back verification for schema, preserved identities and policy matrix. */
+function verifyStartFreshPostconditions_(ss, plan, securitySnapshot, expectedPermissionRows) {
+  var schemaReport = validatePMSDatabaseSchema_(ss);
+  if (!schemaReport || schemaReport.valid !== true) {
+    throw new Error('Post-reset schema verification failed: ' + JSON.stringify({
+      missingTabs:schemaReport && schemaReport.missingTabs,
+      headerMismatches:schemaReport && schemaReport.headerMismatches,
+      duplicateHeaders:schemaReport && schemaReport.duplicateHeaders,
+      blankHeaders:schemaReport && schemaReport.blankHeaders
+    }));
+  }
+  var currentUsers = (getTableRecords_('Users') || []).map(function(row) { return String(row.User_ID || ''); }).sort();
+  var currentCredentials = (getTableRecords_('Auth_Credentials') || []).map(function(row) { return String(row.Credential_ID || ''); }).sort();
+  if (JSON.stringify(currentUsers) !== JSON.stringify(securitySnapshot.userIds) ||
+      JSON.stringify(currentCredentials) !== JSON.stringify(securitySnapshot.credentialIds)) {
+    throw new Error('Preserved user identities or authentication credentials failed read-back verification.');
+  }
+  var sessions = getTableRecords_('Auth_Sessions') || [];
+  var currentSessionIds = sessions.map(function(row) { return String(row.Session_ID || ''); }).sort();
+  if (JSON.stringify(currentSessionIds) !== JSON.stringify(securitySnapshot.sessionIds) ||
+      sessions.some(function(row) { return !String(row.Revoked_At || '').trim(); })) {
+    throw new Error('Authentication session preservation/revocation verification failed.');
+  }
+  var audit = getTableRecords_('Audit_Logs') || [];
+  if (audit.length !== securitySnapshot.loginAuditCount || audit.some(function(row) {
+    return String(row.Module_Name || '').trim() !== 'Authentication' ||
+      String(row.Action || '').trim().toUpperCase() !== 'LOGIN';
+  })) {
+    throw new Error('Authentication login audit preservation verification failed.');
+  }
+  invalidateTableCache_('Role_Permissions');
+  var permissions = getTableRecords_('Role_Permissions') || [];
+  if (permissions.length !== expectedPermissionRows.length) {
+    throw new Error('Role_Permissions read-back row count does not match the approved baseline.');
+  }
+  var expectedByKey = {};
+  expectedPermissionRows.forEach(function(row) { expectedByKey[row[1] + '|' + row[2]] = row; });
+  var seen = {};
+  var fields = ['Can_View','Can_Create','Can_Edit','Can_Delete','Can_Approve','Can_Import','Can_Export'];
+  permissions.forEach(function(record) {
+    var key = String(record.Role_Name || '') + '|' + String(record.Module_Name || '');
+    var expected = expectedByKey[key];
+    if (!expected || seen[key]) throw new Error('Role_Permissions contains an unexpected or duplicate role/module row: ' + key);
+    seen[key] = true;
+    fields.forEach(function(field, index) {
+      if (isTruthySheetFlag_(record[field]) !== Boolean(expected[index + 3])) {
+        throw new Error('Role_Permissions policy read-back mismatch for ' + key + ' / ' + field + '.');
+      }
+    });
+  });
+  plan.forEach(function(item) {
+    if (['Users','Auth_Credentials','Auth_Sessions','Audit_Logs','Role_Permissions'].indexOf(item.name) !== -1) return;
+    verifyDatabaseSheetHasNoDataRows_(item.sheet);
+  });
+  return {
+    schemaVersion:schemaReport.schemaVersion, schemaValid:true,
+    usersPreserved:currentUsers.length, credentialsPreserved:currentCredentials.length,
+    sessionsPreserved:sessions.length, sessionsRevoked:sessions.length,
+    loginAuditRowsPreserved:audit.length, rolePermissionRowsVerified:permissions.length,
+    operationalTabsVerifiedEmpty:plan.filter(function(item) {
+      return ['Users','Auth_Credentials','Auth_Sessions','Audit_Logs','Role_Permissions'].indexOf(item.name) === -1;
+    }).length
+  };
+}
+
 /**
  * Start Fresh preserves account identities and password credentials, retains
  * authentication login history, revokes all existing sessions, and rebuilds
@@ -10454,6 +10555,7 @@ function apiStartFreshDatabase(confirmationText) {
     var permissionSheet = ss.getSheetByName('Role_Permissions');
     var permissionHeaders = plan.find(function(item) { return item.name === 'Role_Permissions'; }).headers;
     var permissionRows = buildStartFreshRolePermissionRows_(permissionHeaders);
+    var securitySnapshot = captureStartFreshSecuritySnapshot_();
 
     // Backup is created and structurally verified before the first destination mutation.
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
@@ -10546,9 +10648,21 @@ function apiStartFreshDatabase(confirmationText) {
         '. Inspect the journal and restore/reconcile from the backup before any retry. ' + journal.error);
     }
 
-    journal.status = 'DATA_RESET_COMPLETE';
-    journal.updatedAt = new Date().toISOString();
-    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    var postconditions;
+    try {
+      postconditions = verifyStartFreshPostconditions_(ss, plan, securitySnapshot, permissionRows);
+      journal.postconditions = postconditions;
+      journal.status = 'POSTCONDITIONS_VERIFIED';
+      journal.updatedAt = new Date().toISOString();
+      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    } catch (verificationError) {
+      journal.status = 'POSTCONDITION_FAILED';
+      journal.error = String(verificationError && verificationError.message || verificationError);
+      journal.updatedAt = new Date().toISOString();
+      try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal)); } catch (journalError) {}
+      throw new Error('START_FRESH_POSTCONDITION_FAILED_DO_NOT_RETRY: Reset writes completed but independent read-back verification failed. Backup ' +
+        backupId + '. Inspect the journal and reconcile/restore before any retry. ' + journal.error);
+    }
 
     var historyCount;
     try {
@@ -10571,7 +10685,12 @@ function apiStartFreshDatabase(confirmationText) {
     journal.status = 'COMPLETED';
     journal.completedAt = new Date().toISOString();
     journal.historyEntries = historyCount;
-    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    try {
+      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+    } catch (journalError) {
+      throw new Error('START_FRESH_COMPLETED_JOURNAL_FAILED_DO_NOT_RETRY: Reset and postconditions completed; lifecycle history was saved, but the operation journal finalization failed. Backup ' +
+        backupId + '. Inspect lifecycle history; do not repeat Start Fresh.');
+    }
 
     return {
       success:true, operationId:operationId,
@@ -10581,7 +10700,7 @@ function apiStartFreshDatabase(confirmationText) {
       rowsCleared:totalRows, retainedLoginAuditRows:journal.retainedLoginAuditRows,
       revokedSessions:journal.revokedSessions, rolePermissionRows:permissionRows.length,
       preserved:['Users','Auth_Credentials','Auth_Sessions (session history retained; active sessions revoked)','Audit_Logs (Authentication/LOGIN events only)'],
-      rolePermissionsRebuilt:true, historyEntries:historyCount
+      rolePermissionsRebuilt:true, postconditions:postconditions, historyEntries:historyCount
     };
   } finally {
     lock.releaseLock();
