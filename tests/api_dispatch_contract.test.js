@@ -15,7 +15,8 @@ const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
 const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
 const schemaRepair = fs.readFileSync(path.join(root, 'DatabaseSchemaRepair.gs'), 'utf8');
 const managementAudit = fs.readFileSync(path.join(root, 'DatabaseManagementAudit.gs'), 'utf8');
-const serverSource = [code, security, database, ledger, schemaRepair, managementAudit].join('\n');
+const integrityVerification = fs.readFileSync(path.join(root, 'DatabaseIntegrityVerification.gs'), 'utf8');
+const serverSource = [code, security, database, ledger, schemaRepair, managementAudit, integrityVerification].join('\n');
 
 function readAllowlist() {
   const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);
@@ -137,6 +138,18 @@ test('database operation history captures available actor identity and gated res
   assert.match(reset, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
   assert.match(reset, /startFreshOutcome/);
   assert.match(reset, /operation:'START_FRESH', outcome:startFreshOutcome/);
+});
+
+test('database integrity verification reports blank and duplicate primary keys without mutating records', () => {
+  const integrity = extractTopLevelFunction(serverSource, 'apiVerifyDatabaseIntegrity');
+  assert.match(integrity, /assertDatabaseTransferAdmin_\(\)/);
+  assert.match(integrity, /PMS_DATABASE_PRIMARY_KEY_COLUMNS_/);
+  assert.match(integrity, /DUPLICATE_PRIMARY_KEY/);
+  assert.match(integrity, /BLANK_PRIMARY_KEY/);
+  assert.match(integrity, /appendDatabaseLifecycleHistory_/);
+  assert.doesNotMatch(integrity, /setValues\(|clearContent\(|deleteRow\(/);
+  assert.match(html, /apiVerifyDatabaseIntegrity\(\)/);
+  assert.match(html, /Run Integrity Verification/);
 });
 
 test('schema repair records blocked and already-current preflight outcomes', () => {
