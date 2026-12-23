@@ -1,6 +1,6 @@
 # WP-CR01 — Existing Diagnostic Engine Assessment & Hardening (2026-12-23)
 
-**Status:** Source implementation complete; exact-head regression verification pending.  
+**Status:** Source implementation and exact-head regression verification completed.  
 **Work package:** WP-CR01 — Existing Diagnostic Engine Assessment & Hardening  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Scope:** Read-only diagnostic hardening; no feature expansion, schema/data changes, live operations, deployment or merge.
