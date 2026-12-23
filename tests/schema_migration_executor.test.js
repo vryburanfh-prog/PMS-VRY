@@ -26,7 +26,7 @@ function setup() {
   const sheets = {};
   Object.keys(approvedMissing).forEach(tab => {
     const canonical = schema.tabs.find(item => item.name === tab).headers;
-    sheets[tab] = canonical.filter(header => !approvedMissing[tab].includes(header));
+    sheets[tab] = Array.from(canonical.filter(header => !approvedMissing[tab].includes(header)));
   });
   const journal = [];
   const calls = { writes: 0, locks: 0, releases: 0 };
