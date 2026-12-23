@@ -4102,3 +4102,29 @@ test('WBS delete diagnostics identify Activity Task, Task Progress Log and sched
     ['Progress Log History', 'LOG-10'], ['Schedule Dependency', 'DEP-1']
   ]);
 });
+
+
+test('Client role export authorization is enforced on backend report generation', () => {
+  const endpoint = extractFunction(code, 'apiGetProjectModuleReportData');
+  assert.match(endpoint, /assertPermission_\(spec\[0\], 'view', pid\)/);
+  assert.match(endpoint, /assertPermission_\(spec\[0\], 'export', pid\)/);
+  assert.match(endpoint, /if \(key === 'Project Progress'\) assertPermission_\('WBS_Schedule', 'view', pid\)/);
+});
+
+test('Client Team Workload resource rollup is restricted to the active assigned Project', () => {
+  const endpoint = extractFunction(code, 'apiGetTeamWorkloadData');
+  assert.match(endpoint, /normalizeRoleName_\(ctx\.role\) !== 'Client' \|\| String\(w\.Assigned_Project_ID \|\| ''\)\.trim\(\) === pid/);
+  assert.match(endpoint, /const projectAssignments = allWorkload\.filter\(/);
+});
+
+test('Frontend report export controls and handlers require effective module export permission', () => {
+  const moduleMap = extractFunction(html, 'getProjectTabExportPermissionModule_');
+  const permission = extractFunction(html, 'hasProjectExportPermission_');
+  const report = extractFunction(html, 'exportCurrentModuleReport_');
+  const overview = extractFunction(html, 'openProjectOverviewReportBuilder_');
+  assert.match(moduleMap, /'Project Overview': 'Projects'/);
+  assert.match(permission, /permissions\[moduleName\]\.export === true/);
+  assert.match(html, /moduleExportBtn\.classList\.toggle\('hidden', !exportModule \|\| !hasProjectExportPermission_\(exportModule\)\)/);
+  assert.match(report, /if \(!hasProjectExportPermission_\(exportModule\)\)/);
+  assert.match(overview, /if \(!hasProjectExportPermission_\('Projects'\)\)/);
+});
