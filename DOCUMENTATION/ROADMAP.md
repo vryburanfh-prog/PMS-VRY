@@ -1,3 +1,12 @@
+## WP-CR11 — Database lifecycle consolidation (2026-12-23)
+
+- **Owner-approved target:** six functions — Cutover audit (read-only), controlled schema repair, current database backup, restore from previous database, Start Fresh with security/login preservation plus approved role-permission reseeding, and post-operation integrity/history.
+- **Current gap:** Start Fresh preserves existing Role_Permissions instead of rebuilding the approved baseline; it also preserves broad settings/audit/dispatch/workbook data that needs an explicit policy decision. The UI still exposes a legacy schema-v7 migration and disabled blank-template control.
+- **Next:** define the exact Start Fresh preservation manifest from source dependencies; reconcile UI actions to existing APIs; implement only supported, fail-closed operations; add focused regression tests; update WP-CR11, development status, UX/UI, session handoff and continuation prompt.
+- **Boundary:** schema-v8 remains authoritative; Cutover stays read-only; no blind schema repair, live Google Sheets/Drive mutation, deployment, merge, new branch or paid service. Existing backup verification is structural-only; restore is sequential without full read-back.
+
+---
+
 ## WP-SI07 current continuation checkpoint — 2026-12-21
 
 - **Status:** Active; findings F65–F83 closed at source/mock level. WP-SI07 is not yet formally closed.
