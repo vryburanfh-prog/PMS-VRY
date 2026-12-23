@@ -1,3 +1,7 @@
+## 2026-12-23 — LIVE-F117 DB_CONFIG initialization-order hardening
+
+The reported Apps Script runtime error `ReferenceError: DB_CONFIG is not defined` points to the top-level `CONTROLS_REGISTRY_CONFIG` initializer in `SOURCE_CODE/Code.gs`, which eagerly dereferenced `DB_CONFIG.TABS.*` from `Database.gs` while project files were initializing. Replaced that top-level object with `getControlsRegistryConfig_()`, which resolves the same seven registry tab mappings only when a registry API is invoked. Updated the Project Controls mutation test harness to provide the real DB_CONFIG contract and added a regression test for all seven mappings. This is an initialization-order hardening change only: no tab names, identifiers, permissions, validation, mutation/audit behavior, schema, or records changed. It does not prove the currently opened `/exec` deployment is updated; Apps Script deployments are versioned separately from a source push. Automated tests and exact-head workflow results must be recorded before source-level closure. No deployment, merge, production action, or database mutation was performed. Owner retest remains required on the isolated TEST deployment after its deployment version is intentionally updated.
+
 # PMS-VRY Live Testing Defect Register
 
 **Programme:** PMS-VRY Comprehensive Modernization Programme  
