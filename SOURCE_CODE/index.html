@@ -329,6 +329,8 @@ body > div.flex {
 }
 #sidebar .nav-btn { font-size: var(--pmo-font-control); }
 #sidebar .proj-tab { font-size: var(--pmo-font-label); }
+/* Role-hidden navigation must win over the sidebar button display rules. */
+#sidebar .nav-btn.hidden, #sidebar .proj-tab.hidden { display: none !important; }
 #sidebar .nav-btn:hover, #sidebar .proj-tab:hover { background: #eef2ff !important; color: #263f8f !important; }
 main.flex-1 {
   min-width: 0; width: calc(100% - 264px);
@@ -510,7 +512,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
     <!-- Left Navigation Sidebar -->
     <aside id="sidebar" class="w-64 bg-white border-r border-slate-200 flex-shrink-0 hidden md:block">
       <div class="p-4 space-y-5 text-sm">
-        <div>
+        <div id="portfolio-nav-section">
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Portfolio Level</div>
           <nav aria-label="Portfolio navigation" class="space-y-1">
             <button onclick="switchView('portfolio')" id="nav-portfolio"
@@ -1344,6 +1346,8 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       const register = document.getElementById('nav-register');
       const users = document.getElementById('nav-users');
       const isClient = isClientWorkspaceRole_();
+      const portfolioSection = document.getElementById('portfolio-nav-section');
+      if (portfolioSection) portfolioSection.classList.toggle('hidden', isClient);
       if (portfolio) portfolio.classList.toggle('hidden', isClient || access.Portfolio !== true);
       if (register) register.classList.toggle('hidden', isClient || access.Project_Register !== true);
       if (users) users.classList.toggle('hidden', isClient || access.Users_Permissions !== true);
