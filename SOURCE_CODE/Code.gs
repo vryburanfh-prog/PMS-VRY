@@ -3967,7 +3967,8 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
 // RISKS W/ MATRIX, ISSUES, REPOSITORY LINKS & APPROVALS)
 // ============================================================================
 
-const CONTROLS_REGISTRY_CONFIG = {
+function getControlsRegistryConfig_() {
+  return {
   'Milestones': {
     tab: DB_CONFIG.TABS.MILESTONES,
     module: 'Milestones',
@@ -4031,7 +4032,8 @@ const CONTROLS_REGISTRY_CONFIG = {
     wbsMainCol: 'Related_Main_WBS_ID',
     wbsSubCol: 'Related_Sub_WBS_ID'
   }
-};
+  };
+}
 
 /**
  * Fetches all records for a given Project Controls registry tab, scoped to projectId,
@@ -4039,7 +4041,7 @@ const CONTROLS_REGISTRY_CONFIG = {
  */
 
 function apiGetProjectControlRegistry(projectId, registryKey) {
-  const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
+  const cfg = getControlsRegistryConfig_()[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
 
@@ -4263,7 +4265,8 @@ function projectControlMutationFailureResult_(mutation, error) {
 }
 
 function apiSaveProjectControlRecord(projectId, registryKey, payload) {
-  const recordId=payload && payload[CONTROLS_REGISTRY_CONFIG[registryKey] && CONTROLS_REGISTRY_CONFIG[registryKey].idCol] || '';
+  const registryConfig = getControlsRegistryConfig_();
+  const recordId=payload && payload[registryConfig[registryKey] && registryConfig[registryKey].idCol] || '';
   const mutation=createProjectControlMutationContext_(
     String(recordId || '').trim() ? 'UPDATE_PROJECT_CONTROL_REGISTRY' : 'CREATE_PROJECT_CONTROL_REGISTRY',
     projectId,registryKey,recordId);
@@ -4274,7 +4277,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
 }
 
 function apiSaveProjectControlRecordLocked_(projectId, registryKey, payload, mutation) {
-  const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
+  const cfg = getControlsRegistryConfig_()[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
   payload = payload || {};
@@ -4348,7 +4351,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
 }
 
 function apiDeleteProjectControlRecordLocked_(projectId, registryKey, recordId, mutation) {
-  const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
+  const cfg = getControlsRegistryConfig_()[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
 
