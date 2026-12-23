@@ -127,6 +127,21 @@ test('PMO database audit reuses Cutover and records its result in lifecycle hist
   assert.match(html, /apiAuditDatabaseCompleteness\(requestedProjectId\)/);
 });
 
+test('database operation history captures available actor identity and gated reset attempts', () => {
+  const history = extractTopLevelFunction(serverSource, 'appendDatabaseLifecycleHistory_');
+  assert.match(history, /getSafeActiveUserEmail_/);
+  assert.match(history, /allowedKeys\.push\('actorEmail'\)/);
+  const reset = extractTopLevelFunction(serverSource, 'apiStartFreshDatabase');
+  assert.match(reset, /PMS_DATABASE_START_FRESH_ENABLED_ !== true/);
+  assert.match(reset, /operation:'START_FRESH', outcome:'BLOCKED'/);
+});
+
+test('schema repair records blocked and already-current preflight outcomes', () => {
+  const repair = extractTopLevelFunction(serverSource, 'apiRepairDatabaseSchemaV8');
+  assert.match(repair, /operation:'SCHEMA_REPAIR', outcome:'BLOCKED'/);
+  assert.match(repair, /operation:'SCHEMA_REPAIR', outcome:'ALREADY_CURRENT'/);
+});
+
 test('backup and restore lifecycle outcomes are appended to the shared history ledger', () => {
   const backup = extractTopLevelFunction(serverSource, 'apiCreateDatabaseBackupCopy');
   const restore = extractTopLevelFunction(serverSource, 'apiRestoreDatabaseFromGoogleSheet');
