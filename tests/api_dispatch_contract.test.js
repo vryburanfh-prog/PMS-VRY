@@ -74,6 +74,7 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
 
 test('newly allowlisted endpoints retain their operation-level authorization checks', () => {
   const checks = [
+    ['apiGetDatabaseLifecycleHistory', /assertDatabaseTransferAdmin_\(\)/],
     ['apiGetPmoDigestDispatchLedger', /assertAdministrator_\(\)/],
     ['apiReconcilePmoDigestDispatch', /assertAdministrator_\(\)/],
     ['apiUpdateLeafActivityProgress', /assertPrivilegedWbsRole_\(pid,\s*'edit'\)/],
@@ -98,5 +99,18 @@ test('Database Management UI discloses schema-v8 restore scope and excludes lega
   assert.doesNotMatch(html, /Download \/ create blank template/);
   assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
   assert.match(html, /Repair Unavailable — Pending Safe Implementation/);
-  assert.match(html, /Start Fresh — Pending Safe Implementation/);
+  assert.match(html, /Start Fresh — Pending Live Acceptance/);
+  assert.match(html, /View Lifecycle History/);
+  assert.match(html, /apiGetDatabaseLifecycleHistory/);
+});
+
+
+test('backup and restore lifecycle outcomes are appended to the shared history ledger', () => {
+  const backup = extractTopLevelFunction(serverSource, 'apiCreateDatabaseBackupCopy');
+  const restore = extractTopLevelFunction(serverSource, 'apiRestoreDatabaseFromGoogleSheet');
+  assert.match(backup, /appendDatabaseLifecycleHistory_/);
+  assert.match(backup, /outcome:'COMPLETED'/);
+  assert.match(backup, /outcome:'VERIFICATION_FAILED'/);
+  assert.match(restore, /appendDatabaseLifecycleHistory_/);
+  assert.match(restore, /outcome:mutationStarted \? 'UNCERTAIN' : 'FAILED'/);
 });
