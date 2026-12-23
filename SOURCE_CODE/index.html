@@ -1456,9 +1456,6 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       if (viewName === 'register') {
         loadProjectRegister_();
       }
-      if (viewName === 'users') {
-        reloadAdminUsersList_();
-      }
       const pageTitles = {
         'client-home': 'Select Project',
         portfolio: 'Portfolio Dashboard',
@@ -4930,7 +4927,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             APP_STATE.selectedProjectTab = 'Project Overview';
           }
           applyRoleNavigation_();
-          updateAdminUserUiVisibility_();
+          updateAdminUserUiVisibility_(res.users || []);
 
           document.getElementById('user-badge').innerHTML = `
             <div class="font-semibold">${escapeHtmlSafe_(res.context.user.fullName)}</div>
@@ -12604,13 +12601,16 @@ function canManageProject_() {
       return role === 'administrator' || role === 'admin';
     }
 
-    function updateAdminUserUiVisibility_() {
+    function updateAdminUserUiVisibility_(usersList) {
       const allowed = canManageUsers_();
       const headerBtn = document.getElementById('btn-header-add-user');
       const card = document.getElementById('admin-users-card');
       if (headerBtn) headerBtn.classList.add('hidden');
       if (card) {
         card.style.display = allowed ? 'block' : 'none';
+      }
+      if (allowed && Array.isArray(usersList)) {
+        renderAdminUsersTable(usersList);
       }
     }
 
@@ -12622,6 +12622,8 @@ function canManageProject_() {
       switchView('users');
       const card = document.getElementById('admin-users-card');
       if (card) card.style.display = 'block';
+
+      reloadAdminUsersList_();
 
       setTimeout(() => {
         const emailInput = document.getElementById('new-user-email');
