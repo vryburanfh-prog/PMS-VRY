@@ -1651,7 +1651,7 @@ test('F74: System Readiness loader ignores superseded requests and Project-scope
     PMS_SERVER_RUN: {
       withSuccessHandler(fn) { handlers.push(fn); return this; },
       withFailureHandler() { return this; },
-      apiGetSystemReadinessStatus(pid) { requests.push(pid); return this; }
+      apiAuditDatabaseCompleteness(pid) { requests.push(pid); return this; }
     },
     renderCutoverReadinessContent_: res => rendered.push(res)
   };
