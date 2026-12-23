@@ -513,6 +513,18 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
   assert.doesNotMatch(renderer, /canEditLeafActivity/);
 });
 
+test('F118: Gantt weighting remains visible to viewers while mutations require approval', () => {
+  const loader = extractFunction(html, 'loadGanttAndBaselines');
+  assert.match(loader, /const canApprove = Boolean\(res\.canApprove\)/);
+  assert.doesNotMatch(loader, /gantt-rollup-controls.*classList\.toggle\('hidden'/);
+  assert.match(loader, /methodSel\.disabled = !canApprove/);
+  assert.match(loader, /recalculateButton\.disabled = !canApprove/);
+  assert.match(loader, /captureBaselineButton\.classList\.toggle\('hidden', !canApprove\)/);
+  assert.match(loader, /Read-only: approval permission is required to recalculate weighted progress/);
+  assert.match(html, /id="gantt-rollup-controls"/);
+  assert.match(html, /data-gantt-weighting-description/);
+});
+
 test('F107: Gantt loader ignores responses after a Project switch', () => {
   const state = { selectedProjectId: 'P1' };
   let successHandler = null;
