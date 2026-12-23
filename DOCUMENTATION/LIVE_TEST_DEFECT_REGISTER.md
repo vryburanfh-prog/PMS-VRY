@@ -1,4 +1,4 @@
-## 2026-12-23 — LIVE-F117 DB_CONFIG initialization-order hardening — source/CI verified
+## 2026-12-23 — LIVE-F117 DB_CONFIG initialization-order hardening — live retest passed
 
 The reported Apps Script runtime error `ReferenceError: DB_CONFIG is not defined` pointed to the top-level `CONTROLS_REGISTRY_CONFIG` initializer in `SOURCE_CODE/Code.gs`, which eagerly dereferenced `DB_CONFIG.TABS.*` from `Database.gs` during project initialization. Replaced the top-level object with `getControlsRegistryConfig_()`, resolving the same seven registry mappings only when a registry API is called. No registry names, ID fields, permissions, validation, mutation/audit behavior, schema, or data were changed.
 
@@ -36,6 +36,7 @@ The shared confirmation helper is intentionally strict: it requires `success ===
 
 **Status:** Cross-form source audit identified and corrected a shared response-serialization hazard at the single API dispatcher boundary. The affected response families include Project update, User update, leaf Activity progress, childless Module progress, Gantt Task progress, and generic Project Controls record updates (all can return `updateRecordById_().updated`). This is not proof that every edit/save form exhibited the live symptom. Focused API Dispatcher Regression passed **226/226** (run `51265346346`). Additional exact-head checks passed: Database Schema Regression (run `51265547823`), WP-SI01 Consolidated Source Regression (run `51265547735`), WP-SI02 Source Integrity Regression (run `51265429410`), Progress Log Lifecycle (run `51265559382`), Weekly Report Contract (run `51265559480`), Weekly Report Mutation Recovery (run `51265559349`), and Project Controls Registry Mutation Recovery (run `51265559311`). The exact API Dispatcher test head was `a2bff492985e76c11053bd0473e3b2b1e1ec38b0a`; later commits adjusted unrelated test fixtures. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and keep the live runtime/version mismatch question open until retest.
 
+**Live retest closure (2026-12-23):** User confirmed, “all good now,” following the isolated TEST deployment update and retest. The reported `DB_CONFIG is not defined` runtime error is therefore treated as resolved in the user's TEST environment. Mark LIVE-F117 **Closed — user-confirmed live retest**. This confirmation applies to the TEST environment only; it is not evidence of production deployment or production acceptance. No production deployment, merge, or database change is implied.
 
 ## Cross-form response serialization correction — source/test verification in progress
 
