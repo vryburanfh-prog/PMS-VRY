@@ -2663,6 +2663,7 @@ test('strict four-level hierarchy is enforced by Task UI, mutation APIs, logs, i
 });
 
 
+// The shared dialog header supplies the title; the WBS message body must not duplicate it.
 test('WBS deletion-blocked diagnostics omit the redundant notification heading', () => {
   assert.match(html, /const diagnosticMarker = 'WBS_DELETE_BLOCKED'/);
   assert.match(html, /alert\\(diagnosticText\\.trim\\(\\)\\)/);
