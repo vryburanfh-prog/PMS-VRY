@@ -8360,7 +8360,7 @@ function resetProcurementForm() {
   </div>
   <div class="border rounded-lg p-4 mt-3">
     <h4 class="font-bold">6. Database Integrity Verification &amp; Operation History</h4>
-    <p class="text-xs text-slate-500 my-2">Post-operation verification and a consolidated lifecycle history view are not yet available as one complete workflow. Existing Cutover, Audit_Logs and operation journals provide separate evidence; they must not be presented as a unified verification result.</p>
+    <p class="text-xs text-slate-500 my-2">Lifecycle history now records backup, restore and Start Fresh outcomes. Post-operation verification remains operation-specific: Cutover verifies schema structure, Start Fresh performs its own read-back checks, and Restore still requires independent destination inspection.</p>
     <div class="flex flex-wrap gap-2"><button type="button" onclick="loadDatabaseLifecycleHistory_()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">View Lifecycle History</button><button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-600 hover:bg-slate-700 text-white rounded px-3 py-2">Review Cutover Evidence</button></div>
   </div>
   <div class="border border-slate-200 bg-slate-50 rounded-lg p-4 mt-3">
@@ -8402,7 +8402,7 @@ function resetProcurementForm() {
       databaseTransferStatus_('Creating complete database copy…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
         if(r&&r.backupCreated===true&&r.verificationStatus==='FAILED'){
-          databaseTransferStatus_('BACKUP CREATED — VERIFICATION FAILED. Do not retry. Inspect this copy: '+(r.name||r.id||'ID unavailable')+' — '+(r.url||'URL unavailable')+' | Backup ID: '+(r.id||'unavailable')+' | '+(r.message||'Verification failed.')+(r.auditWarning?' | '+r.auditWarning:''));
+          databaseTransferStatus_('BACKUP CREATED — VERIFICATION FAILED. Do not retry. Inspect this copy: '+(r.name||r.id||'ID unavailable')+' — '+(r.url||'URL unavailable')+' | Backup ID: '+(r.id||'unavailable')+' | '+(r.message||'Verification failed.')+(r.auditWarning?' | '+r.auditWarning:'')+(r.historyWarning?' | '+r.historyWarning:''));
           return;
         }
         if(!r||r.success!==true||!String(r.id||'').trim()||!String(r.name||'').trim()||!String(r.url||'').trim()||!r.manifest||r.manifest.verified!==true||!Number.isInteger(Number(r.manifest.tabCount))){
