@@ -15,6 +15,55 @@ This register is the authoritative running record for defects reported during th
 | LIVE-F113 | Project Register / shared mutation RPC | Project update and Audit_Logs persist, but frontend reports “no structured server response”; shared API response serialization hazard corrected. | Source fix + automated regression passed; awaiting isolated live retest | High |
 | LIVE-F114 | Project Progress / Daily Progress Logs / WBS and Schedule | No Delete action for submitted daily progress logs; linked log rows block permanent deletion of Task, Activity or Module. | Source fix + automated regression passed; awaiting isolated live retest | High |
 | LIVE-F115 | Global application dialogs / all modules | Native browser confirm()/prompt() still displayed Apps Script embedded-page origin despite branded SYSTEM NOTIFICATION alert. | Source fix + automated regression passed; awaiting isolated live retest | Medium |
+| LIVE-F116 | WBS and Schedule / permanent deletion | Generic hard-delete guard does not identify the exact child Activities, Tasks, Progress Logs or schedule Dependencies preventing deletion. | Source fix + automated regression passed; awaiting isolated live retest | Medium |
+
+---
+
+## LIVE-F116 — Identify exact records blocking WBS permanent deletion
+
+**Reported:** 2026-12-23  
+**Module:** WBS and Schedule — Module, Activity and Task permanent deletion  
+**User example:** Attempting to delete Module `MOD-021` in Project `PRJ-BSCS` returned a generic child-record / Progress Log history message without identifying the blocker.
+
+### Investigation findings
+The server-side hard-delete guard was correctly protecting linked WBS records, Progress Log history and Task schedule dependencies, but it only returned a generic error. It checked:
+- Module: child Activities, child Tasks and Progress Log references.
+- Activity: child Tasks and Progress Log references.
+- Task: Progress Log references and predecessor/successor schedule Dependencies.
+
+The UI then presented every server failure as an uncertain deletion outcome. For this deterministic guard, the server rejects before any delete write, so the “outcome may be unknown” wording was misleading.
+
+### Source correction
+- Added project-scoped, read-only blocker diagnostics in `SOURCE_CODE/Code.gs`.
+- The diagnostic identifies the blocker category, record type, exact record ID and available descriptive context (name, log date/status, dependency direction/type).
+- Module diagnostics include linked child Activities, Tasks and Progress Logs attached directly or through the child hierarchy.
+- Activity diagnostics include child Tasks and Progress Logs attached to the Activity or its Tasks.
+- Task diagnostics identify Progress Logs and schedule Dependency IDs, including whether the Task is the predecessor or successor and the linked Task ID.
+- Displays category counts and up to 12 specific records; if more exist, it states how many additional blockers remain.
+- Every lookup is scoped to the selected Project_ID. Other projects' rows are excluded.
+- The diagnostic is read-only and never cascades, deletes, archives or modifies blockers.
+- The UI recognizes the explicit `WBS_DELETE_BLOCKED` guard marker and reports that no deletion was performed, followed by the exact blockers. It does not label this deterministic rejection as an unknown outcome.
+- Existing hard-delete safeguards, permissions, audit behavior and archive alternative remain unchanged.
+
+### Automated verification
+Final source/test head: `bcac5dcad6bbe2c4a1447357b9a46a0b8013fdc1`.
+- API Dispatcher Contract Regression passed **232/232** (run `51273557126`).
+- Progress Log Lifecycle Governance Regression passed (run `51273557150`).
+- WBS Leaf Regression passed (run `51273419956`).
+- WBS Consumer Parity Regression passed (run `51273421780`).
+- Added tests cover Module child Activity/Task/Progress Log details, Activity child Task and Progress Log details, Task Progress Log and Dependency details, and project scoping.
+- An initial test run exposed a missing injected helper in the existing isolated WBS delete test harness and a VM separator typo in the new tests; both test harness issues were corrected. The final relevant workflows passed.
+
+### Live acceptance
+After syncing the exact branch source to the isolated Apps Script test project:
+1. Retry deletion of a disposable Module with known Activity/Task/Progress Log references and verify the notification lists the actual IDs and available names/status.
+2. Verify the message says no deletion was performed and recommends Archive.
+3. Verify blockers belonging to another Project are not shown.
+4. Verify Activity deletion lists child Tasks and linked Progress Logs.
+5. Verify Task deletion lists Progress Log IDs and Dependency IDs/direction.
+6. Verify a record with no blockers can still be deleted under existing permission and audit controls.
+
+**Disposition:** source/test correction complete; awaiting isolated live retest. No live database mutation or Apps Script deployment was performed.
 
 ---
 
