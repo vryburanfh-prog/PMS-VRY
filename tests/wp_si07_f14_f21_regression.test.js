@@ -42,12 +42,12 @@ test('F14: digest trigger status counts only the configured UID and exposes stal
     isPhase17Admin_: () => true,
     safePhase11Records_: () => [],
     resolvePhase11TabName_: () => 'Projects',
-    getSafeProjectTriggers_: () => [
+    ScriptApp: { getProjectTriggers: () => [
       { getHandlerFunction: () => 'handler', getUniqueId: () => 'CURRENT' },
       { getHandlerFunction: () => 'handler', getUniqueId: () => 'STALE' }
-    ],
+    ] },
     PHASE17_TRIGGER_HANDLER_: 'handler',
-    readPhase17Config_: () => ({ enabled: true, triggerUid: 'CURRENT', hourOfDay: 8 }),
+    readPhase17Config_: () => ({ enabled: true, triggerUid: 'CURRENT', hourOfDay: 8, configStatus: 'VALID', configError: '' }),
     getPhase17History_: () => []
   });
   const result = getStatus('');
