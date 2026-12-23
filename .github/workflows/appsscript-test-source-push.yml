@@ -1,0 +1,126 @@
+name: Push PMS-VRY Source to Apps Script (Test Only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pms-vry-appsscript-test-push
+  cancel-in-progress: false
+
+jobs:
+  push-test-source:
+    name: Validate and push to isolated test Apps Script project
+    if: github.ref == 'refs/heads/pms-modernization/workspace-actions-and-compact-forms'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GAS_TEST_SCRIPT_ID: ${{ secrets.GAS_TEST_SCRIPT_ID }}
+      GAS_CLASPRC_JSON: ${{ secrets.GAS_CLASPRC_JSON }}
+
+    steps:
+      - name: Check out modernization branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+          persist-credentials: false
+
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${GAS_TEST_SCRIPT_ID}" || {
+            echo "::error::Missing repository Actions secret GAS_TEST_SCRIPT_ID."
+            exit 1
+          }
+          test -n "${GAS_CLASPRC_JSON}" || {
+            echo "::error::Missing repository Actions secret GAS_CLASPRC_JSON."
+            exit 1
+          }
+          test -d SOURCE_CODE || {
+            echo "::error::SOURCE_CODE directory is missing."
+            exit 1
+          }
+          for file in Code.gs Database.gs Security.gs index.html Presentation.html; do
+            test -s "SOURCE_CODE/$file" || {
+              echo "::error::Required source file SOURCE_CODE/$file is missing or empty."
+              exit 1
+            }
+          done
+          source_count=$(find SOURCE_CODE -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) | wc -l)
+          test "$source_count" -gt 0 || {
+            echo "::error::No Apps Script source files were found."
+            exit 1
+          }
+          echo "Validated $source_count Apps Script source files."
+          echo "Target: isolated TEST Apps Script project (Script ID is kept secret)."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install pinned clasp CLI
+        run: npm install --global @google/clasp@3.4.1
+
+      - name: Configure clasp authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME"
+          umask 077
+          printf '%s' "$GAS_CLASPRC_JSON" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+          node -e "const fs=require('fs'); const p=process.env.HOME+'/.clasprc.json'; const x=JSON.parse(fs.readFileSync(p,'utf8')); if (!x.tokens && !x.token) process.exit(2);"
+        env:
+          GAS_CLASPRC_JSON: ${{ secrets.GAS_CLASPRC_JSON }}
+
+      - name: Pull existing Apps Script project configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEPLOY_DIR="$RUNNER_TEMP/pms-vry-gas-test"
+          mkdir -p "$DEPLOY_DIR"
+          printf '{"scriptId":"%s","rootDir":"."}\n' "$GAS_TEST_SCRIPT_ID" > "$DEPLOY_DIR/.clasp.json"
+          cd "$DEPLOY_DIR"
+          clasp pull
+          test -s appsscript.json || {
+            echo "::error::The target Apps Script project did not return appsscript.json. Refusing to push without preserving its manifest."
+            exit 1
+          }
+          sha256sum appsscript.json | awk '{print $1}' > "$RUNNER_TEMP/manifest.sha256"
+          echo "Existing Apps Script manifest retrieved and retained."
+
+      - name: Overlay complete repository application source
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEPLOY_DIR="$RUNNER_TEMP/pms-vry-gas-test"
+          cp "$GITHUB_WORKSPACE"/SOURCE_CODE/*.gs "$DEPLOY_DIR"/
+          cp "$GITHUB_WORKSPACE"/SOURCE_CODE/*.html "$DEPLOY_DIR"/
+          for file in Code.gs Database.gs Security.gs index.html Presentation.html; do
+            test -s "$DEPLOY_DIR/$file" || {
+              echo "::error::Staged source file $file is missing or empty."
+              exit 1
+            }
+          done
+          echo "Staged application files:"
+          find "$DEPLOY_DIR" -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) -printf '%f\n' | sort
+
+      - name: Push source to isolated TEST Apps Script project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pms-vry-gas-test"
+          clasp push --force
+          current_manifest=$(sha256sum appsscript.json | awk '{print $1}')
+          expected_manifest=$(cat "$RUNNER_TEMP/manifest.sha256")
+          test "$current_manifest" = "$expected_manifest" || {
+            echo "::error::Local Apps Script manifest changed during the push operation."
+            exit 1
+          }
+          echo "Source push completed. Existing appsscript.json was retained."
+          echo "No web-app version was created or deployed."
+          echo "No spreadsheet/database migration or mutation was run."
