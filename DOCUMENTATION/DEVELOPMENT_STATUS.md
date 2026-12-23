@@ -1,12 +1,13 @@
 # WP-CR07 — Weekly Report Schema Mutation Governance (2026-12-23)
 
-**Status:** Implemented at source level; automated regression pending exact-head CI.
+**Status:** Complete at source and focused regression level; live schema migration remains deferred.
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`
 
 - Replaced the Weekly Report retention-header auto-appender with a read-only schema contract validator.
 - Save, delete and void now fail with `SCHEMA_MIGRATION_REQUIRED` and identify missing/duplicate lifecycle/provenance headers; they do not insert columns, write header cells or invalidate schema caches.
 - A valid schema passes without mutation. Existing header order and all sheet data remain untouched.
 - Added regression coverage proving the validator is read-only and all three mutation endpoints invoke it.
+- Exact tested test head `bbae5ec31d506a7558de227dcaaeca8d97953125`: Weekly Report Contract 21/21 (run `51226326172`); Weekly Report Mutation Recovery 12/12 (run `51226326226`); Progress Log Lifecycle Governance also passed (run `51226326247`). The two focused Weekly Report suites had zero failures/skips.
 - This does not repair the live workbook or authorize a schema migration. The seven retention headers remain part of the canonical schema contract and require the separately approved migration process.
 - Digest follow-up review: the canonical `Progress_Updates` resolver is correct; no stale `Progress_Logs` table fallback remains in current `SOURCE_CODE/Code.gs`. The Digest Schedule UI renders escaped `configError` details for INVALID/UNAVAILABLE states.
 - No live Sheets/Drive/Apps Script, trigger, email, deployment or merge operation was performed.
