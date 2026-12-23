@@ -406,3 +406,36 @@ test('Digest schedule UI rejects false-zero inventory and does not claim saved t
   assert.match(html, /current user's visible triggers/);
   assert.match(html, /Not Configured/);
 });
+
+test('Executive Dashboard and PMO digest resolve progress records from the canonical Progress_Updates table', () => {
+  const resolver = loadFunction('resolvePhase11TabName_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } }
+  });
+  assert.equal(resolver('progress'), 'Progress_Updates');
+  assert.doesNotMatch(extractFunction(code, 'resolvePhase11TabName_'), /PROGRESS_LOGS|Progress_Logs/);
+  assert.match(extractFunction(code, 'apiGetExecutiveDashboardData'), /safePhase11Records_\(resolvePhase11TabName_\('progress'\)\)/);
+  assert.match(extractFunction(code, 'apiBuildUnifiedPmoDigest'), /apiGetExecutiveDashboardData\(pid\)/);
+});
+
+test('Disabled legacy digest configuration may omit triggerUid; enabled schedules report precise missing fields', () => {
+  const readConfig = raw => loadFunction('readPhase17Config_', {
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => raw }) }
+  })();
+  const disabledLegacy = readConfig(JSON.stringify({
+    enabled: false, frequency: 'WEEKLY', hourOfDay: 8, recipients: '', projectId: ''
+  }));
+  assert.equal(disabledLegacy.configStatus, 'VALID');
+  assert.equal(disabledLegacy.triggerUid, '');
+
+  const enabledMissingUid = readConfig(JSON.stringify({
+    enabled: true, frequency: 'DAILY', hourOfDay: 8, recipients: 'ops@example.invalid', projectId: ''
+  }));
+  assert.equal(enabledMissingUid.configStatus, 'INVALID');
+  assert.match(enabledMissingUid.configError, /triggerUid is required when the schedule is enabled/);
+
+  const malformedHour = readConfig(JSON.stringify({
+    enabled: false, frequency: 'WEEKLY', hourOfDay: 24, recipients: '', projectId: '', triggerUid: ''
+  }));
+  assert.match(malformedHour.configError, /hourOfDay must be a whole number from 0 to 23/);
+});
