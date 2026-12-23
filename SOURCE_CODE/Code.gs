@@ -10330,7 +10330,7 @@ function appendDatabaseLifecycleHistory_(event) {
     'operationId','operation','outcome','completedAt','backupId','sourceId',
     'backupVerification','tabCount','dataRowCount','restoredTabCount','headerCount','readBackVerifiedTabCount','readBackVerifiedRowCount',
     'persistenceStage','attemptedTab','completedTabCount','rolePermissionRows',
-    'retainedLoginAuditRows','revokedSessions','rowsCleared','error'
+    'retainedLoginAuditRows','revokedSessions','rowsCleared','issueCount','duplicateKeyCount','blankKeyCount','error'
   ];
   var safeEvent = {};
   try {
