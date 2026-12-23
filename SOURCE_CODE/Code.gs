@@ -3113,10 +3113,12 @@ function apiGetProjectWbsAndSchedule(projectId) {
     wbsHierarchyDepth: 2,
     canManageWbs: Boolean(ctx.permissions && ctx.permissions.WBS_Structure &&
       (ctx.permissions.WBS_Structure.create || ctx.permissions.WBS_Structure.edit || ctx.permissions.WBS_Structure.delete)),
-    canCreateActivities: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.create),
-    canEditActivities: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.edit),
-    canCreate: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.create),
-    canEdit: Boolean(ctx.permissions && ctx.permissions.WBS_Schedule && ctx.permissions.WBS_Schedule.edit)
+    canCreateWbsStructures: Boolean(ctx.permissions && ctx.permissions.WBS_Structure && ctx.permissions.WBS_Structure.create),
+    canEditWbsStructures: Boolean(ctx.permissions && ctx.permissions.WBS_Structure && ctx.permissions.WBS_Structure.edit),
+    canCreateActivities: Boolean(ctx.permissions && ctx.permissions.Task && ctx.permissions.Task.create),
+    canEditActivities: Boolean(ctx.permissions && ctx.permissions.Task && ctx.permissions.Task.edit),
+    canCreate: Boolean(ctx.permissions && ctx.permissions.Task && ctx.permissions.Task.create),
+    canEdit: Boolean(ctx.permissions && ctx.permissions.Task && ctx.permissions.Task.edit)
   };
 }
 
