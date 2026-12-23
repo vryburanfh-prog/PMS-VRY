@@ -404,3 +404,10 @@ Audit entries confirm logged operations; they do not independently prove current
 
 LIVE-F117 source correction and focused automated verification remain complete as previously recorded. Current row reconciliation and isolated live retest remain pending. No source, test, schema, or live data was changed by this evidence update. No merge, deployment, or production mutation. Do not claim all branch CI is green; retain the existing branch and zero-budget constraints.
 
+
+
+### Tooling workflow — manual Apps Script test-source push (2026-12-23)
+
+A manual-only GitHub Actions workflow was added at `.github/workflows/appsscript-test-source-push.yml`. It exists on the modernization branch and, with the owner's explicit approval, an identical workflow-only copy now exists on default branch `main` to enable the GitHub web Actions launcher. Main commit: `655d56dd6f2e5e5cca66b296513a73f5656d610c`; file content/blob was verified identical to the modernization-branch file. No application source or modernization branch merge was added to `main`.
+
+The job runs only for selected ref `pms-modernization/workspace-actions-and-compact-forms`, checks out that branch, and pushes to the isolated Apps Script test project selected by secret `GAS_TEST_SCRIPT_ID`; authentication uses `GAS_CLASPRC_JSON`. It preserves the target's existing manifest and does not deploy, create a web-app version, or perform spreadsheet/database migrations. User must configure both repository Actions secrets before execution and select the modernization branch in the Actions branch dropdown. The workflow has not yet been executed; no source push or live runtime acceptance is recorded.
