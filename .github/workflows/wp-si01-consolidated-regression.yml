@@ -44,6 +44,7 @@ jobs:
         run: |
           node --test \
             tests/database_schema.test.js \
+            tests/schema_migration_preflight.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/composite_permissions.test.js \
             tests/wbs_leaf_regression.test.js \
