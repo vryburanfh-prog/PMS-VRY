@@ -1,3 +1,15 @@
+# Digest Schedule — operational diagnostic hardening (2026-12-23)
+
+**Status:** Source implementation complete; regression verification pending.
+
+- Digest configuration now reports NOT_CONFIGURED, VALID, INVALID or UNAVAILABLE rather than silently converting read/parse failures to disabled.
+- Trigger inventory failures and unclassifiable configuration states are shown as unavailable/unverified, not as zero. The count is explicitly scoped to triggers visible to the current user.
+- Scheduled digest execution fails closed when stored configuration is invalid/unavailable or an enabled schedule lacks its trigger identity.
+- Save confirmation does not report a verified schedule state when trigger inventory is unavailable.
+- Full audit: DOCUMENTATION/WP-CR04_APPLICATION_INTEGRITY_OPERATIONAL_DIAGNOSTICS.md.
+
+---
+
 # Production Cutover Readiness — API contract validation (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification completed (60/60 tests passed; run 51218254065).
