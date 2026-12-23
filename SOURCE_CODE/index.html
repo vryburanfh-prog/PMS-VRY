@@ -2297,7 +2297,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       });
     }
 
-    function enableProjectFormModal_(formId, buttonLabel, modalTitle) {
+    function enableProjectFormModal_(formId, buttonLabel, modalTitle, showTrigger = true) {
       const form = document.getElementById(formId);
       if (!form) return;
       standardizeOperationalProjectForm_(formId);
@@ -2307,10 +2307,12 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       const panel = form.closest('.p-4');
       if (!panel || !panel.parentNode) return;
       const toolbar = document.getElementById('ws-tab-add-actions');
-      if (!isClientWorkspaceRole_() && toolbar && PROJECT_ACTION_TABS_.has(APP_STATE.selectedProjectTab)) {
+      if (toolbar) {
         toolbar.querySelectorAll('[data-project-form-trigger]').forEach(btn => {
           if (btn.dataset.projectFormTrigger === formId) btn.remove();
         });
+      }
+      if (showTrigger && !isClientWorkspaceRole_() && toolbar && PROJECT_ACTION_TABS_.has(APP_STATE.selectedProjectTab)) {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.dataset.projectFormTrigger = formId;
@@ -6033,11 +6035,10 @@ function getProjectProgressTargets_() {
       renderDailyLogsTable();
       enableProjectFormModal_('p8-log-form', '+ Submit Daily Progress Log', 'Daily Progress Log');
       const actionToolbar=document.getElementById('ws-tab-add-actions');
-      if(editableProgressTargets>0){
-        enableProjectFormModal_('p8-progress-form', 'Update WBS Progress', 'Update WBS Progress');
-      }else if(actionToolbar){
-        actionToolbar.querySelectorAll('[data-project-form-trigger="p8-progress-form"]').forEach(button=>button.remove());
-      }
+      // Always move the form panel into its modal container so an empty, non-editable
+      // form never remains exposed inline. Only roles with eligible targets receive
+      // the toolbar trigger; modal setup itself does not grant edit permission.
+      enableProjectFormModal_('p8-progress-form', 'Update WBS Progress', 'Update WBS Progress', editableProgressTargets>0);
     }
 
     // Daily Progress Logs follow the strict Module → Activity → Task hierarchy.
