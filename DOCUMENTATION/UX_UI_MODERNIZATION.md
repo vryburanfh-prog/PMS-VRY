@@ -1,9 +1,9 @@
 # Production Cutover Readiness — diagnostic UI alignment (2026-12-23)
 
-**Status:** Source implementation and regression verification completed (59/59 tests passed; run 51216894394).
+**Status:** Source implementation and regression verification completed (59/59 tests passed; run 51217174278).
 
 - The existing readiness panel now reports database structural status only; it no longer presents a “READY FOR CUTOVER” badge based solely on missing critical tabs.
-- The panel displays all application-owned schema tabs and ordered-header status, differentiates required from lazy-created optional tabs, and distinguishes unavailable trigger inventory from a verified zero.
+- The panel displays all application-owned schema tabs and ordered-header status, differentiates required from lazy-created optional tabs, and distinguishes unavailable trigger inventory from a verified zero and discloses that the count is limited to triggers visible to the current user.
 - The UI explicitly states that deployment, Apps Script runtime, browser/keyboard/mobile, RBAC, scheduled-job and production acceptance are not verified by this structural check.
 - This is a bounded diagnostic correction, not a new application feature or a redesign of unrelated PMO panels.
 - Full audit and exit criteria: DOCUMENTATION/WP-CR01_EXISTING_DIAGNOSTIC_ENGINE_ASSESSMENT_AND_HARDENING.md.
