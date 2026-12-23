@@ -1,3 +1,24 @@
+## PMO Tools database-management alignment implementation checkpoint (2026-12-23)
+
+**Source commit:** `69412e0b201830b980b056088374d916818fc806`  
+**Test correction commit:** `923f82996f6641d70c8382d9c149cf38bdd6e8c5`
+
+- Replaced the schema repair planner's 14-header allowlist dependency with a manifest-wide comparison against every schema-defined tab and every canonical header.
+- Repair now plans safe insertion of any missing expected header when existing headers are nonblank, unique, known, and in canonical relative order. It reports missing optional tabs without creating them.
+- It blocks ambiguous header layouts (blank, duplicate, unexpected, or out-of-order headers), missing security-critical tabs, and empty security-critical tabs for controlled recovery.
+- Missing required non-security tabs and genuinely empty non-security tabs remain eligible for controlled creation/initialization.
+- Header operations use the generic `INSERT_SCHEMA_HEADER` type; source UI wording now describes complete-manifest repair, not the former 14-header limit.
+- Added regression coverage for missing headers outside the historical 14-field group and for unsafe header layouts.
+- The old tests that asserted the 14-header restriction were updated to assert the new comprehensive policy.
+- Database Schema Regression: **106/106 passed** on run `51254921106`.
+- WP-SI01 Consolidated Source Regression: passed on run `51254921023`.
+- Progress Log Lifecycle Governance: passed on run `51254921049`.
+- This is source/mock CI evidence only. Repair remains hard-gated and UI-disabled pending final Apps Script runtime and live-database acceptance.
+- The separate schema-upgrade/migration governance remains distinct from the six PMO Tools database-management responsibilities. Audit reuses Cutover; backup, restore, Start Fresh, and operation history retain their independent safeguards.
+- No live Sheets/Drive changes, backup, restore, reset, migration, deployment, merge, or paid service was performed.
+
+**Next:** finish full six-function interface/backend reconciliation, especially unified operation-history coverage and independent restore destination read-back verification; then run all exact-head regression workflows. Keep destructive operations gated.
+
 ## PMO Tools — Approved Database Management Scope (2026-12-23)
 
 **This six-function scope is the owner-approved boundary for the PMO Tools database-management interface.** It supersedes ad hoc collections of backup, template, migration, and reset controls. The functions are:
