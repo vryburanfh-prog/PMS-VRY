@@ -136,6 +136,114 @@ function validatePMSDatabaseSchema_(spreadsheet) {
 }
 
 /**
+ * Build a deterministic, read-only migration preflight for the narrowly
+ * approved schema-v8 header additions. This function performs no I/O and
+ * cannot mutate a Spreadsheet; callers must not treat READY as authorization.
+ */
+const PMS_DATABASE_SCHEMA_MIGRATION_SCOPE_ = {
+  Projects: ['Rollup_Weight_Basis'],
+  Activity: ['Progress_Measurement_Method', 'Target_Quantity', 'Actual_Quantity', 'Unit_Of_Measure'],
+  Task: ['Progress_Measurement_Method'],
+  Progress_Updates: ['Evidence_Reference'],
+  Weekly_Reports: ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of']
+};
+
+function buildPMSDatabaseSchemaMigrationPreflight_(actualHeadersByTab) {
+  var schema = getPMSDatabaseSchema_();
+  var report = {
+    schemaVersion: schema.version,
+    status: 'BLOCKED',
+    readyForStagingOnly: false,
+    liveMutationAuthorized: false,
+    blockers: [],
+    tabs: [],
+    operations: []
+  };
+  if (!actualHeadersByTab || typeof actualHeadersByTab !== 'object' || Array.isArray(actualHeadersByTab)) {
+    report.blockers.push('ACTUAL_HEADERS_REQUIRED');
+    return report;
+  }
+
+  Object.keys(PMS_DATABASE_SCHEMA_MIGRATION_SCOPE_).forEach(function(tabName) {
+    var expectedTab = schema.tabs.find(function(tab) { return tab.name === tabName; });
+    var raw = actualHeadersByTab[tabName];
+    if (!expectedTab || !Array.isArray(raw)) {
+      report.blockers.push('MISSING_TARGET_HEADER_ARRAY:' + tabName);
+      return;
+    }
+
+    var actual = raw.map(function(value) {
+      return String(value == null ? '' : value).trim();
+    });
+    var expected = expectedTab.headers;
+    var seen = Object.create(null);
+    var duplicates = [];
+    var blanks = [];
+    var unexpected = [];
+    actual.forEach(function(header, index) {
+      if (!header) blanks.push(index + 1);
+      else if (seen[header]) duplicates.push(header);
+      else seen[header] = true;
+      if (header && expected.indexOf(header) === -1) unexpected.push(header);
+    });
+
+    var cursor = 0;
+    var ordered = actual.every(function(header) {
+      if (!header) return true;
+      var found = expected.indexOf(header, cursor);
+      if (found < 0) return false;
+      cursor = found + 1;
+      return true;
+    });
+    var missing = expected.filter(function(header) { return !seen[header]; });
+    var approved = PMS_DATABASE_SCHEMA_MIGRATION_SCOPE_[tabName];
+    var unapprovedMissing = missing.filter(function(header) { return approved.indexOf(header) === -1; });
+    var tabBlockers = [];
+    if (duplicates.length) tabBlockers.push('DUPLICATE_HEADERS');
+    if (blanks.length) tabBlockers.push('BLANK_HEADERS');
+    if (unexpected.length) tabBlockers.push('UNEXPECTED_HEADERS');
+    if (!ordered) tabBlockers.push('EXISTING_HEADERS_NOT_CANONICALLY_ORDERED');
+    if (unapprovedMissing.length) tabBlockers.push('MISSING_HEADERS_OUTSIDE_APPROVED_SCOPE');
+
+    var tabReport = {
+      tab: tabName,
+      expectedHeaderCount: expected.length,
+      actualHeaderCount: actual.length,
+      missingHeaders: missing,
+      duplicateHeaders: duplicates,
+      blankHeaderColumns: blanks,
+      unexpectedHeaders: unexpected,
+      unapprovedMissingHeaders: unapprovedMissing,
+      existingHeadersOrdered: ordered,
+      blockers: tabBlockers
+    };
+    report.tabs.push(tabReport);
+    tabBlockers.forEach(function(reason) { report.blockers.push(tabName + ':' + reason); });
+
+    if (!tabBlockers.length) {
+      missing.forEach(function(header) {
+        var canonicalIndex = expected.indexOf(header);
+        report.operations.push({
+          tab: tabName,
+          header: header,
+          insertBeforeColumn: canonicalIndex + 1,
+          canonicalPosition: canonicalIndex + 1,
+          operation: 'INSERT_HEADER_ONLY'
+        });
+      });
+    }
+  });
+
+  if (!report.blockers.length) {
+    report.status = 'READY_FOR_STAGING_ONLY';
+    report.readyForStagingOnly = true;
+  } else {
+    report.operations = [];
+  }
+  return report;
+}
+
+/**
  * Create a new blank template from the code-defined header manifest.
  * Does not read, copy, clear, or modify the active database.
  */
