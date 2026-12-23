@@ -6565,7 +6565,11 @@ button, input, select, textarea { min-height: 2.25rem; }
       container.innerHTML = `
         <div class="space-y-6 text-xs">
           <!-- KPI Strip (Deduplicated Unique People) -->
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px]">
+          <strong>Scope limitation:</strong> This is a read-only database structure diagnostic, not a production cutover approval. It does not verify Apps Script runtime behavior, deployment state, browser/mobile acceptance, end-to-end permissions, or scheduled job execution.
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Assignments</div>
               <div class="text-lg font-bold text-slate-900 mt-0.5">${st.assignments.length}</div>
@@ -11195,29 +11199,37 @@ ${!displayedAlertCount
       const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
       const nonNegativeInteger = value => Number.isInteger(value) && value >= 0;
       if (!isRecord(res) || res.success !== true ||
-          typeof res.spreadsheetName !== 'string' || typeof res.spreadsheetId !== 'string' ||
+          typeof res.spreadsheetName !== 'string' || !res.spreadsheetName.trim() ||
+          typeof res.spreadsheetId !== 'string' || !res.spreadsheetId.trim() ||
           typeof res.userEmail !== 'string' || typeof res.role !== 'string' ||
           typeof res.isGlobalViewer !== 'boolean' ||
-          !['assignedProjectsCount', 'totalSheetsInWorkbook', 'activeProjectTriggers', 'missingCriticalTabs']
+          typeof res.schemaValid !== 'boolean' ||
+          !['schemaVersion', 'totalSchemaTabs', 'missingCriticalTabs', 'missingOptionalTabs',
+            'headerIssueTabs', 'extraWorkbookTabs', 'totalSheetsInWorkbook', 'assignedProjectsCount']
             .every(key => nonNegativeInteger(res[key])) ||
-          !Array.isArray(res.tabChecks) || !res.tabChecks.length) return false;
+          typeof res.triggerCheckAvailable !== 'boolean' ||
+          (res.triggerCheckAvailable
+            ? !nonNegativeInteger(res.activeProjectTriggers)
+            : res.activeProjectTriggers !== null) ||
+          !Array.isArray(res.tabChecks) || res.tabChecks.length !== res.totalSchemaTabs || !res.tabChecks.length) return false;
 
       const keys = new Set();
-      let missingCritical = 0;
+      let missingRequired = 0;
       const checksValid = res.tabChecks.every(tab => {
         if (!isRecord(tab) || typeof tab.key !== 'string' || !tab.key.trim() ||
             keys.has(tab.key) || typeof tab.tabName !== 'string' || !tab.tabName.trim() ||
             typeof tab.label !== 'string' || !tab.label.trim() ||
-            typeof tab.critical !== 'boolean' || typeof tab.present !== 'boolean') return false;
+            typeof tab.critical !== 'boolean' || typeof tab.present !== 'boolean' ||
+            typeof tab.headersMatch !== 'boolean') return false;
         keys.add(tab.key);
-        if (tab.critical && !tab.present) missingCritical++;
+        if (tab.critical && !tab.present) missingRequired++;
         return true;
       });
-      return checksValid && res.missingCriticalTabs === missingCritical &&
+      return checksValid && res.missingCriticalTabs === missingRequired &&
         res.missingCriticalTabs <= res.tabChecks.length;
     }
 
-    function openCutoverReadinessModal() {
+    unction openCutoverReadinessModal() {
       const modal = ensureCutoverReadinessModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('cutover-readiness-body');
@@ -11262,26 +11274,35 @@ ${!displayedAlertCount
         '==========================================',
         'Spreadsheet: ' + (res.spreadsheetName || '-') + ' (' + (res.spreadsheetId || '-') + ')',
         'User / Role: ' + (res.userEmail || '-') + ' | ' + (res.role || '-'),
-        'Missing Critical Tabs: ' + (res.missingCriticalTabs || 0),
-        'Active Project Triggers: ' + (res.activeProjectTriggers || 0),
+        'Database schema version: ' + res.schemaVersion + ' | Application-owned tabs checked: ' + res.totalSchemaTabs,
+        'Structural schema result: ' + (res.schemaValid ? 'PASS' : 'ISSUES FOUND'),
+        'Missing required tabs: ' + res.missingCriticalTabs,
+        'Missing optional tabs: ' + res.missingOptionalTabs,
+        'Tabs with header issues: ' + res.headerIssueTabs,
+        'Extra workbook tabs (informational): ' + res.extraWorkbookTabs,
+        'Trigger inventory: ' + (res.triggerCheckAvailable ? String(res.activeProjectTriggers) : 'UNAVAILABLE / NOT VERIFIED'),
         '',
-        'Cutover Verification Items:',
-        '[ ] Web app deployed with latest Code.gs and Index.html version',
-        '[ ] Google Sites embed frame verified on desktop and mobile/narrow viewports',
-        '[ ] RBAC permissions, project scoping, and CSV export audit trail verified',
-        '[ ] Scheduled digest trigger (if enabled) tested and confirmed',
-        '[ ] Baseline snapshot captured prior to live cutover'
-      ].join('\n');
+        'IMPORTANT: Structural diagnostics only. This is NOT production cutover approval.',
+        '',
+        'Final Acceptance Items (must be verified separately):',
+        '[ ] Apps Script runtime and required service access verified',
+        '[ ] Latest source version and deployment configuration verified',
+        '[ ] Browser, keyboard and mobile acceptance completed',
+        '[ ] RBAC, project assignment scope and cross-module access tested',
+        '[ ] Required triggers and scheduled jobs tested against their intended behavior',
+        '[ ] Backup/recovery readiness and baseline snapshot verified',
+        '[ ] Production owner authorizes cutover'
+      ].join('\\n');
     }
 
-    function renderCutoverReadinessContent_(res) {
+    unction renderCutoverReadinessContent_(res) {
       const body = document.getElementById('cutover-readiness-body');
       if (!body) return;
 
       const tabs = res.tabChecks || [];
-      const readyBadge = (res.missingCriticalTabs || 0) === 0
-        ? '<span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">READY FOR CUTOVER</span>'
-        : '<span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[11px]">ATTENTION NEEDED</span>';
+      const readyBadge = res.schemaValid
+        ? '<span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">STRUCTURE CHECK PASSED</span>'
+        : '<span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[11px]">STRUCTURAL ISSUES FOUND</span>';
 
       body.innerHTML = `
         <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
@@ -11313,8 +11334,16 @@ ${!displayedAlertCount
             <div class="text-lg font-bold ${(res.missingCriticalTabs || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${res.missingCriticalTabs || 0}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
-            <div class="text-[10px] text-slate-400 uppercase font-semibold">Active Triggers</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${res.activeProjectTriggers || 0}</div>
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Schema Version</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${res.schemaVersion}</div>
+          </div>
+          <div class="p-3 bg-slate-50 rounded border border-slate-200">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Tabs With Header Issues</div>
+            <div class="text-lg font-bold ${res.headerIssueTabs ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${res.headerIssueTabs}</div>
+          </div>
+          <div class="p-3 bg-slate-50 rounded border border-slate-200">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Trigger Inventory</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${res.triggerCheckAvailable ? res.activeProjectTriggers : 'Unavailable'}</div>
           </div>
         </div>
 
@@ -11326,22 +11355,24 @@ ${!displayedAlertCount
                 <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
                   <th class="py-2 px-3">Module</th>
                   <th class="py-2 px-3">Target Sheet Tab</th>
-                  <th class="py-2 px-3">Importance</th>
+                  <th class="py-2 px-3">Requirement</th>
                   <th class="py-2 px-3">Status</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${tabs.map(t => {
-                  const statusPill = t.present
-                    ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">PRESENT</span>'
-                    : (t.critical
-                      ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">MISSING (CRITICAL)</span>'
-                      : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">AUTO-CREATED ON USE</span>');
+                  const statusPill = !t.present
+                    ? (t.critical
+                      ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">MISSING (REQUIRED)</span>'
+                      : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL / LAZY-CREATED</span>')
+                    : (!t.headersMatch
+                      ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">HEADER MISMATCH</span>'
+                      : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">PRESENT / HEADERS OK</span>');
                   return `
                     <tr class="hover:bg-slate-50">
                       <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(t.label)}</td>
                       <td class="py-2 px-3 font-mono text-[11px] text-indigo-700">${escapeHtmlSafe_(t.tabName)}</td>
-                      <td class="py-2 px-3">${t.critical ? 'Critical' : 'Recommended / Optional'}</td>
+                      <td class="py-2 px-3">${t.critical ? 'Required' : 'Optional'}</td>
                       <td class="py-2 px-3">${statusPill}</td>
                     </tr>
                   `;
