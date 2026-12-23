@@ -6529,3 +6529,16 @@ The follow-up direct-route hardening commit `9fa82b18981efcefd0baedab3e571189418
 The first API Dispatcher Contract run on source/test commits `5705045107837c14365c11c2a7de4a8e042b3dc1` / `457c0a7fe6cb57239ce3096a9f9a6eff4607f0cf` exposed one regression-test fixture issue: an existing stale-bootstrap test's mocked `sessionStorage` did not implement the newly used `removeItem()` method. The production logic was retained; the test fixture was corrected to model browser `sessionStorage` accurately in test commit `ddb7acb00e519cf9d20f7c320db59e3e7520c76a`.
 
 **Corrected exact-head CI:** API Dispatcher Contract run `51319131918` — success; Progress Log Lifecycle Governance run `51319131938` — success. The other 13 source-triggered regression workflows for source commit `5705045107837c14365c11c2a7de4a8e042b3dc1` completed successfully. Thus the original API workflow failure was isolated to a test double, fixed, and rerun successfully; no production defect was identified by that failure.
+
+
+### LIVE-F122 — Google account retry button wording
+
+**User-reported UI refinement:** the login panel's secondary button label, “Retry signed-in Google account,” was unclear.
+
+**Source review:** the control invokes `retryGoogleAuthentication_()`, which retries `apiGetSessionContext` for the browser's currently signed-in Google identity. It does not initiate the Google Identity sign-in flow; the separate Google-rendered button above it remains the explicit Google sign-in action.
+
+**Correction:** changed only the secondary control's visible label to **“Retry Google account check”** so its wording matches its existing behavior. No authentication flow, API call, token handling, permission rule, or deployment setting was changed.
+
+**Regression coverage:** added an assertion that the retry control retains its existing handler and API action while displaying the corrected label.
+
+**Verification boundary:** source and test changes are committed to the existing modernization branch. Automated CI and TEST browser acceptance remain pending; no Apps Script push, deployment, or production change was performed.
