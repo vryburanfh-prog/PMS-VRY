@@ -6553,3 +6553,14 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 **Regression coverage:** replaced the prior retry-label assertion with checks that the login panel retains the Google Identity button container and renderer, contains no duplicate retry control/handler, and does not invoke One Tap automatically.
 
 **Verification boundary:** committed to the existing modernization branch only. Automated CI is pending; no TEST Apps Script push, deployment, or production change was performed.
+
+
+### LIVE-F123 correction — Restore button; change label only
+
+**Correction to the previous implementation:** the user explicitly wanted the existing Google account control retained and its label changed to **“Continue with Google”**. Removing the control and its handler was incorrect.
+
+**Final source change:** restored the secondary login control and its original `retryGoogleAuthentication_()` handler, with only the visible label changed to “Continue with Google”. The handler's existing `apiGetSessionContext` behavior is preserved. The separate Google Identity-rendered button and all other login/authentication behavior remain unchanged.
+
+**Regression coverage:** updated the frontend test to require the retained control, exact requested label, original session-context handler, and Google Identity renderer.
+
+**Verification boundary:** source and test are committed to the existing modernization branch. CI pending. No TEST Apps Script push or production deployment was performed.
