@@ -1,3 +1,9 @@
+
+
+## Live testing defects — mandatory continuation
+
+Before continuing live bug work, read [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md), `DEVELOPMENT_STATUS.md`, and `SESSION_HANDOFF.md`. Open items: LIVE-F112 (User and Permission edit form requires Email for a username/password account; verify role and `Has_Password_Login` API value) and LIVE-F113 (Project Register update success callback returned no structured object; reconcile the Project row and `Audit_Logs` before any retry). Compare the live Apps Script source against the existing development branch. Do not claim a live fix from source/mock tests alone. Keep both defects open until the owner confirms successful live retest. Preserve the existing branch, no-cost policy, and no-merge/no-deployment constraints.
+
 ## Restore read-back verification implementation checkpoint (2026-12-23)
 
 ## Read-only record-identifier integrity verification checkpoint (2026-12-23)
