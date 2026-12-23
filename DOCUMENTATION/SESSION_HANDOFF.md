@@ -4109,3 +4109,12 @@ No schema, live records, API contract, unrelated source, deployment or merge was
 ### Exact-head CI result — 2026-12-23
 
 The new focused Module deletion diagnostic test passed (WBS Leaf test 14), and Progress Log Lifecycle Governance passed. Three broader workflows failed on the existing notification-heading assertion at `tests/wbs_leaf_regression.test.js:2672`, which expects `alert(diagnosticText.trim())` but does not match the current `SOURCE_CODE/index.html`. The new status/reviewer test did not fail. Overall CI is not green. This unrelated assertion was left untouched to preserve the agreed scope; reconcile it separately before treating the broader suite as green. No unrelated frontend/source edit, merge, deployment or live DB operation was performed.
+
+
+## 2026-12-23 — Milestone save error inspection
+
+The Milestone save alert is explained by a source-level client contract mismatch. The backend registry config correctly declares `Milestone_ID`; the registry loader stores this as `APP_STATE.registryState.idCol`; but `submitControlsRegistryForm()` uses `schema.idCol`, which is absent from `REGISTRY_SCHEMAS.Milestones`. The returned record can therefore contain `Milestone_ID` while the client checks `record[undefined]`, producing the reported false-negative success confirmation. The same reference is used to construct an edit payload; when an edit ID is present, source predicts an unsupported `undefined` payload key and rejection before write. Verify actual live state before retry.
+
+This resembles the earlier Project Register issue only at the generic save-confirmation layer: Project Register passes explicit `Project_ID`; this Milestone defect is caused by reading the wrong registry identity-field property. Server create/update code writes the Milestones row and corresponding Audit_Logs event before returning success. No live register/audit read was performed, so actual create/edit persistence remains unconfirmed. Do not retry until read-only verification by Milestone_ID, Project_ID and matching Audit_Logs event.
+
+No code or data changed in this inspection. Proposed narrow fix: use the loaded `APP_STATE.registryState.idCol` consistently in the Milestone registry save handler, with a guard and create/edit regression tests. No schema or other registry behavior should change.
