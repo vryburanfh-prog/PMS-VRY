@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const code = [fs.readFileSync(path.join(path.join(__dirname, '..', 'SOURCE_CODE'), 'Code.gs'), 'utf8'), fs.readFileSync(path.join(path.join(__dirname, '..', 'SOURCE_CODE'), 'PmoSnapshots.gs'), 'utf8')].join('\n');
+const code = [fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8'), fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'PmoEscalations.gs'), 'utf8'), fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'PmoSnapshots.gs'), 'utf8')].join('\n');
 
 function loadPhase19ScopeHelpers() {
   const start = code.indexOf('function isPhase19SnapshotVisibleToContext_(');
