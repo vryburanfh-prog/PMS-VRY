@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <title>Project Portfolio & Controls System</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer onload="window.dispatchEvent(new Event('pmo-chartjs-loaded'))"></script>
   <script src="https://accounts.google.com/gsi/client" async defer onload="window.dispatchEvent(new Event('pmo-google-id-loaded'))"></script>
 <style>
 :focus-visible { outline: 3px solid #6366f1 !important; outline-offset: 2px; }
@@ -2059,6 +2059,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
     }
 
     function updateProjectMainWbsChart_() {
+      if (!window.Chart) return;
       const selector = document.getElementById('project-main-wbs-filter');
       const selected = selector ? selector.value : 'ALL_MAIN';
       const rows = getOverviewWeightedRows_(selected);
@@ -13006,6 +13007,18 @@ function canManageProject_() {
       restoreAuthenticatedShell_();
       initApp();
     }
+
+    window.addEventListener('pmo-chartjs-loaded', function () {
+      const portfolioView = document.getElementById('view-portfolio');
+      if (portfolioView && !portfolioView.classList.contains('hidden') && Array.isArray(APP_STATE.filteredProjects)) {
+        renderCharts(APP_STATE.filteredProjects);
+      }
+      const projectView = document.getElementById('view-project');
+      if (projectView && !projectView.classList.contains('hidden') &&
+          String(APP_STATE.selectedProjectTab || '') === 'Project Overview' && APP_STATE.projectOverviewData) {
+        renderProjectOverview_(APP_STATE.projectOverviewData);
+      }
+    });
 
     initializePpcsStartup_();
   </script>
