@@ -10534,9 +10534,21 @@ function apiCreateDatabaseBackupCopy() {
       var backupName = '';
       try { backupUrl = copy.getUrl ? String(copy.getUrl() || '') : ''; } catch (urlError) {}
       try { backupName = copy.getName ? String(copy.getName() || '') : ''; } catch (nameError) {}
+      var auditWarning = '';
+      if (typeof writeAuditLog_ === 'function') {
+        try {
+          writeAuditLog_(ctx, 'DATABASE_BACKUP_VERIFICATION_FAILED', 'Database', copyId, null,
+            { backupId: copyId, verificationStatus: 'FAILED', error: verificationMessage },
+            'A full database copy was created but structural verification failed; inspect the referenced copy before retrying.');
+        } catch (auditError) {
+          auditWarning = 'Failure audit could not be confirmed; inspect Audit_Logs manually.';
+        }
+      } else {
+        auditWarning = 'Failure audit logger was unavailable; inspect Audit_Logs manually.';
+      }
       return {
         success: false, backupCreated: true, verificationStatus: 'FAILED',
-        id: copyId, name: backupName, url: backupUrl,
+        id: copyId, name: backupName, url: backupUrl, auditWarning: auditWarning,
         message: 'A full database copy was created but its structural verification failed. Do not create another backup until this copy is inspected. ' + verificationMessage
       };
     }
