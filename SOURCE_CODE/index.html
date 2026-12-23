@@ -6565,11 +6565,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       container.innerHTML = `
         <div class="space-y-6 text-xs">
           <!-- KPI Strip (Deduplicated Unique People) -->
-          <div class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px]">
-          <strong>Scope limitation:</strong> This is a read-only database structure diagnostic, not a production cutover approval. It does not verify Apps Script runtime behavior, deployment state, browser/mobile acceptance, end-to-end permissions, or scheduled job execution.
-        </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Assignments</div>
               <div class="text-lg font-bold text-slate-900 mt-0.5">${st.assignments.length}</div>
@@ -11229,7 +11225,7 @@ ${!displayedAlertCount
         res.missingCriticalTabs <= res.tabChecks.length;
     }
 
-    unction openCutoverReadinessModal() {
+    function openCutoverReadinessModal() {
       const modal = ensureCutoverReadinessModal_();
       openAuxiliaryModal_(modal);
       const body = document.getElementById('cutover-readiness-body');
@@ -11295,7 +11291,7 @@ ${!displayedAlertCount
       ].join('\\n');
     }
 
-    unction renderCutoverReadinessContent_(res) {
+    function renderCutoverReadinessContent_(res) {
       const body = document.getElementById('cutover-readiness-body');
       if (!body) return;
 
@@ -11319,7 +11315,11 @@ ${!displayedAlertCount
           </div>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px]">
+          <strong>Scope limitation:</strong> This is a read-only database structure diagnostic, not a production cutover approval. It does not verify Apps Script runtime behavior, deployment state, browser/mobile acceptance, end-to-end permissions, or scheduled job execution.
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Active User</div>
             <div class="font-bold text-slate-900 mt-0.5 truncate" title="${escapeHtmlSafe_(res.userEmail || '')}">${escapeHtmlSafe_(res.userEmail || '-')}</div>
@@ -11330,7 +11330,7 @@ ${!displayedAlertCount
             <div class="text-lg font-bold text-slate-900 mt-0.5">${res.totalSheetsInWorkbook || 0}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
-            <div class="text-[10px] text-slate-400 uppercase font-semibold">Missing Critical Tabs</div>
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Missing Required Tabs</div>
             <div class="text-lg font-bold ${(res.missingCriticalTabs || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${res.missingCriticalTabs || 0}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
@@ -11348,7 +11348,7 @@ ${!displayedAlertCount
         </div>
 
         <div>
-          <h3 class="font-bold text-slate-900 mb-2">Sheet Tab &amp; Module Readiness</h3>
+          <h3 class="font-bold text-slate-900 mb-2">Application-Owned Database Tab &amp; Header Readiness</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
