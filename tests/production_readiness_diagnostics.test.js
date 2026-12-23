@@ -91,6 +91,14 @@ test('readiness diagnostic reports missing required tabs and ordered-header defe
   assert.equal(result.headerIssueTabs, 1);
   assert.equal(result.tabChecks.find(tab => tab.key === 'Projects').present, false);
   assert.equal(result.tabChecks.find(tab => tab.key === 'Users').headersMatch, false);
+  const userMismatch = result.headerMismatchDetails.find(item => item.tab === 'Users');
+  assert.deepEqual(Array.from(userMismatch.missingHeaders), [
+    'Full_Name', 'Position', 'Department', 'Role_Name', 'Is_Active',
+    'Created_At', 'Updated_At', 'Assigned_Project_IDs'
+  ]);
+  assert.deepEqual(Array.from(userMismatch.extraHeaders), ['Wrong_Header']);
+  assert.equal(userMismatch.expectedHeaderCount, 10);
+  assert.equal(userMismatch.actualHeaderCount, 3);
 });
 
 test('readiness diagnostic reports missing lazy-created optional tabs without failing schema validity', () => {
@@ -100,6 +108,7 @@ test('readiness diagnostic reports missing lazy-created optional tabs without fa
   assert.equal(result.schemaValid, true);
   assert.equal(result.missingCriticalTabs, 0);
   assert.equal(result.missingOptionalTabs, 5);
+  assert.equal(result.missingOptionalTabNames.length, 5);
   assert.ok(result.tabChecks.filter(tab => !tab.critical).every(tab => !tab.present));
 });
 
@@ -118,6 +127,9 @@ test('frontend labels only structural validation and explicitly disclaims cutove
   assert.match(htmlSource, /Current-user project trigger inventory/);
   assert.doesNotMatch(htmlSource, /READY FOR CUTOVER/);
   assert.match(htmlSource, /headersMatch/);
+  assert.match(htmlSource, /Header Contract Exceptions/);
+  assert.match(htmlSource, /extraWorkbookTabNames/);
+  assert.match(htmlSource, /missingHeaders.map/);
 });
 
 test('readiness UI inline JavaScript block parses after the contract change', () => {
