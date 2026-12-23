@@ -1,6 +1,6 @@
 # WP-CR03 — Frontend / Backend / API Contract Reconciliation (2026-12-23)
 
-**Status:** Readiness endpoint contract reconciled; exact-head regression verification pending.  
+**Status:** Readiness endpoint contract reconciled; exact-head regression verification passed.  
 **Work package:** WP-CR03 — Frontend / Backend / API Contract Reconciliation  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Scope:** Bounded System Readiness API contract update. The application-wide 71-method API inventory remains closed under WP-SI07 and is reused, not repeated.
@@ -10,7 +10,7 @@
 - The frontend validator now cross-checks schema status, counts, name arrays, header issue tab sets and per-tab status before rendering. Inconsistent responses fail closed.
 - Stale Project/request callbacks remain ignored; error details are escaped. The copied checklist uses the same structural evidence and leaves operational acceptance items unchecked.
 - Updated the existing API contract matrix and created DOCUMENTATION/WP-CR03_FRONTEND_BACKEND_API_CONTRACT_RECONCILIATION.md.
-- Focused Database Schema Regression is pending against the latest source/test commit. Do not close WP-CR03 until it passes.
+- Exact-head Database Schema Regression passed **60/60** (run 51218254065); associated Progress Log Lifecycle Governance Regression passed (run 51218254013). WP-CR03 is closed at source/contract and regression level only. Live runtime and browser acceptance remain deferred.
 - No live runtime, browser, Google Sheets, trigger execution, deployment, merge or production acceptance.
 
 ---
