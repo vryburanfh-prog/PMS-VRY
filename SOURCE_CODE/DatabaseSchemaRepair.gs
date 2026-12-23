@@ -6,6 +6,7 @@
  * required tabs, initializes genuinely empty schema tabs, and inserts only
  * approved missing headers. Existing rows are shifted with their columns;
  * values are not rewritten. Unknown workbook-only tabs are left untouched.
+ * The production endpoint is hard-gated until final live-database acceptance.
  */
 
 function buildPMSDatabaseSchemaRepairPlan_(spreadsheet) {
