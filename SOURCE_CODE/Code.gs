@@ -4412,7 +4412,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     permissions: {
       // Mirror the privileged-WBS edit gate in the Project Progress UI; mutation APIs revalidate it under lock.
       progressCreate: Boolean(progPerms.create),
-      progressDelete: Boolean(progPerms.delete),
+      progressDelete: Boolean(progPerms.delete || (isTeamMember && progPerms.edit)),
       progressEdit: Boolean(progPerms.edit),
       wbsStructureEdit: Boolean(typeof isPrivilegedProjectRole_ === 'function' && isPrivilegedProjectRole_(progCtx.role) && progCtx.permissions['WBS_Structure'] && progCtx.permissions['WBS_Structure'].edit),
       wbsScheduleEdit: Boolean(progCtx.permissions['WBS_Schedule'] && progCtx.permissions['WBS_Schedule'].edit),
@@ -4667,7 +4667,9 @@ function apiDeleteProgressLogLocked_(projectId, logId, reason) {
   if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
   const pid = String(projectId).trim();
   const id = String(logId).trim();
-  const ctx = assertPermission_('Progress', 'delete', pid);
+  const ctx = assertPermission_('Progress', 'edit', pid);
+  const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
+  if (!isTeamMember) assertPermission_('Progress', 'delete', pid);
   const existing = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', id);
   if (!existing) throw new Error('Progress Log not found: ' + id);
   if (String(existing.Project_ID || '').trim() !== pid) {
@@ -4679,7 +4681,7 @@ function apiDeleteProgressLogLocked_(projectId, logId, reason) {
   if (hasProgressLogBeenApplied_(id)) {
     throw new Error('This Progress Log has already been applied to schedule progress and cannot be deleted. Submit a correction log instead.');
   }
-  if (normalizeRoleName_(ctx.role) === 'Project Team Member') {
+  if (isTeamMember) {
     const submittedByMatch = String(existing.Submitted_By || '').match(/\(([^)]+@[^)]+)\)/);
     const ownerEmail = String(existing.Submitted_By_Email || '').trim().toLowerCase() ||
       (submittedByMatch ? submittedByMatch[1].toLowerCase() : '');
