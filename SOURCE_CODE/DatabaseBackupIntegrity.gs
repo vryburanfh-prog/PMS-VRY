@@ -16,7 +16,7 @@ function normalizeBackupIntegrityValue_(value) {
   return { type: typeof value, value: String(value) };
 }
 
-function comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
+function stableBackupIntegritySerialize_(value) {\n  if (Array.isArray(value)) return '[' + value.map(stableBackupIntegritySerialize_).join(',') + ']';\n  if (value && typeof value === 'object') {\n    return '{' + Object.keys(value).sort().map(function(key) {\n      return JSON.stringify(key) + ':' + stableBackupIntegritySerialize_(value[key]);\n    }).join(',') + '}';\n  }\n  return JSON.stringify(normalizeBackupIntegrityValue_(value));\n}\n\nfunction comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
   var report = {
     verified: false, status: 'BLOCKED', verification: 'TYPED_STATIC_VALUES_AND_FORMULA_TEXT',
     tabCount: 0, comparedCellCount: 0, staticCellCount: 0, formulaCellCount: 0,
@@ -67,7 +67,7 @@ function comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot) {
     }
   }
   if (sourceSnapshot.workbookMetadata !== undefined || backupSnapshot.workbookMetadata !== undefined) {
-    report.metadataComparison = JSON.stringify(sourceSnapshot.workbookMetadata) === JSON.stringify(backupSnapshot.workbookMetadata)
+    report.metadataComparison = stableBackupIntegritySerialize_(sourceSnapshot.workbookMetadata) === stableBackupIntegritySerialize_(backupSnapshot.workbookMetadata)
       ? 'MATCHED' : 'MISMATCHED';
     if (report.metadataComparison === 'MISMATCHED') report.mismatches.push({ type: 'WORKBOOK_METADATA' });
   }
