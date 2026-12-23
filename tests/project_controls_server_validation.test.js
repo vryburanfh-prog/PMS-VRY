@@ -33,9 +33,26 @@ function extractFunction(source, name) {
 function loadFunction(name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
-  new vm.Script(extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
+  const configFactory = name === 'getControlsRegistryConfig_' ? '' : extractFunction(code, 'getControlsRegistryConfig_') + '\n';
+  new vm.Script(configFactory + extractFunction(code, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
+
+
+test('Project Controls registry configuration resolves DB_CONFIG lazily at function call time', () => {
+  const factory = loadFunction('getControlsRegistryConfig_', {
+    DB_CONFIG: { TABS: { MILESTONES: 'Milestones', DELIVERABLES: 'Deliverables', PERMITS: 'Permits', RISKS: 'Risks', ISSUES: 'Issues', REPOSITORY: 'Repository_Links', APPROVALS: 'Approvals' } }
+  });
+  const config = factory();
+  assert.equal(Object.keys(config).length, 7);
+  assert.equal(config.Milestones.tab, 'Milestones');
+  assert.equal(config.Deliverables.tab, 'Deliverables');
+  assert.equal(config.Permits.tab, 'Permits');
+  assert.equal(config.Risks.tab, 'Risks');
+  assert.equal(config.Issues.tab, 'Issues');
+  assert.equal(config.Repository.tab, 'Repository_Links');
+  assert.equal(config.Approvals.tab, 'Approvals');
+});
 
 test('Project Controls validator enforces required fields, enumerations, dates, risk scores and safe URLs', () => {
   const validate = loadFunction('validateProjectControlRecord_', {});
@@ -73,7 +90,7 @@ test('Project Controls API rejects unallowlisted fields and never trusts caller 
   let inserted = null;
   const cfg = { Milestones: { tab: 'Milestones', module: 'Milestones', idCol: 'Milestone_ID', prefix: 'MLS', pad: 4, wbsMainCol: 'Main_WBS_ID', wbsSubCol: 'Sub_WBS_ID' } };
   const api = loadFunction('apiSaveProjectControlRecordLocked_', {
-    CONTROLS_REGISTRY_CONFIG: cfg,
+    DB_CONFIG: { TABS: { MILESTONES: 'Milestones' } },
     PMS_DATABASE_SCHEMA_HEADERS_: { Milestones: fields },
     getProjectControlFieldContract_: loadFunction('getProjectControlFieldContract_', { PMS_DATABASE_SCHEMA_HEADERS_: { Milestones: fields } }),
     validateProjectControlRecord_: loadFunction('validateProjectControlRecord_', {}),
@@ -108,6 +125,7 @@ test('Project Controls API source declares schema allowlist, server metadata and
 
 function loadProjectControlsMutationHarness(overrides) {
   const names = [
+    'getControlsRegistryConfig_',
     'createProjectControlMutationContext_',
     'runProjectControlMutationStep_',
     'projectControlMutationFailureResult_',
@@ -117,9 +135,7 @@ function loadProjectControlsMutationHarness(overrides) {
     'apiDeleteProjectControlRecordLocked_'
   ];
   const sandbox = Object.assign({
-    CONTROLS_REGISTRY_CONFIG: {
-      Milestones: { tab: 'Milestones', module: 'Milestones', idCol: 'Milestone_ID', prefix: 'MLS', pad: 4 }
-    },
+    DB_CONFIG: { TABS: { MILESTONES: 'Milestones', DELIVERABLES: 'Deliverables', PERMITS: 'Permits', RISKS: 'Risks', ISSUES: 'Issues', REPOSITORY: 'Repository_Links', APPROVALS: 'Approvals' } },
     withWbsExecutionMutationLock_: callback => callback(),
     getProjectControlFieldContract_: () => ['Milestone_ID', 'Project_ID', 'Milestone_Name'],
     findRecordRowById_: () => null,
