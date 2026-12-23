@@ -1,5 +1,15 @@
 
 
+## Live defect update — confirmed Project persistence and cross-form audit (2026-12-23)
+
+- Owner confirmed the reported Project Register edit was persisted in both `Projects` and `Audit_Logs`. LIVE-F113 is therefore classified as a **false-negative save confirmation after successful persistence/audit**, not a failed/unknown write for that specific attempt. The precise frontend/backend transport or response-shape cause remains under investigation.
+- Initiated a cross-form mutation-response audit. Initial source inventory found the shared strict confirmation helper is used by Project Register, Module/Activity/Task WBS saves, schema-driven Controls Registry saves, generic record forms, and selected progress/reporting flows. This is an exposure inventory, not proof every listed workflow is defective.
+- Audit will pair every editable/save frontend handler with its exact server endpoint return shape, including direct RPC calls and `PMS_SERVER_RUN`; distinguish success, partial failure, and uncertain outcomes; and add contract tests for each distinct response family. No blanket relaxation of response validation.
+- LIVE-F112 remains open pending sanitized role and `Has_Password_Login` runtime evidence. No application source fix or live data mutation has been made for either defect yet.
+- Detailed evidence and audit plan: [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md).
+
+
+
 ## Live testing defect register opened — 2026-12-23
 
 Created [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md) as the authoritative record for owner-reported live/browser/runtime defects. Initial entries: **LIVE-F112** — User and Permission edit form incorrectly requires Email for a username/password account (root cause pending verification of role and `Has_Password_Login` API value); **LIVE-F113** — Project Register edit receives no structured response in the success callback (write outcome unknown; current repository backend return contract is structured). Both remain open for runtime evidence and live acceptance. Do not retry the affected Project save until the original `Projects` row and `Audit_Logs` are reconciled. No source code or live data was changed for these reports. Existing modernization branch and zero-cost/no-deploy/no-merge constraints remain in force.
