@@ -37,7 +37,10 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(source, name, globals) {
-  const sandbox = Object.assign({}, globals || {});
+  const sandbox = Object.assign({
+    showSystemConfirmation_: () => Promise.resolve(true),
+    showSystemInput_: (_message, defaultValue) => Promise.resolve(defaultValue === undefined ? 'test reason' : defaultValue)
+  }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
@@ -99,8 +102,8 @@ test('F01: cancelling either Progress Log review confirmation makes no review AP
       withFailureHandler() { throw new Error('Review RPC must not be configured after cancellation'); }
     }
   });
-  await assert.doesNotReject(() => review('LOG-1', 'Approved'));
-  await assert.doesNotReject(() => review('LOG-1', 'Rejected'));
+  await assert.doesNotReject(() => await review('LOG-1', 'Approved'));
+  await assert.doesNotReject(() => await review('LOG-1', 'Rejected'));
 });
 
 test('F04: Gantt measured-progress authorization uses initialized permission context', () => {
@@ -2601,7 +2604,7 @@ test('F87: delayed Module, Activity and Task saves cannot reset or refresh a dif
 });
 
 
-test('F88: delayed WBS archive and restore callbacks cannot refresh another Project workspace', () => {
+test('F88: delayed WBS archive and restore callbacks cannot refresh another Project workspace', async () => {
   for (const archiveFlag of [true, false]) {
     const state = { selectedProjectId: 'P1' };
     let successHandler = null;
@@ -2621,7 +2624,7 @@ test('F88: delayed WBS archive and restore callbacks cannot refresh another Proj
       alert: message => alerts.push(String(message)),
       loadProjectWbsSchedule: () => { reloads++; }
     });
-    handler('main', 'MOD-1', archiveFlag);
+    await handler('main', 'MOD-1', archiveFlag);
     assert.deepEqual(Array.from(requestArgs), ['main', 'MOD-1', 'P1', archiveFlag, 'Approved maintenance reason']);
     state.selectedProjectId = 'P2';
     successHandler({
@@ -2638,7 +2641,7 @@ test('F88: delayed WBS archive and restore callbacks cannot refresh another Proj
   }
 });
 
-test('F88: WBS archive/restore refuses to dispatch without a selected Project', () => {
+test('F88: WBS archive/restore refuses to dispatch without a selected Project', async () => {
   let apiCalls = 0;
   const alerts = [];
   const handler = loadFunction(html, 'archiveWbsRecord_', {
@@ -2652,14 +2655,14 @@ test('F88: WBS archive/restore refuses to dispatch without a selected Project', 
     },
     alert: message => alerts.push(String(message))
   });
-  handler('main', 'MOD-1', true);
+  await handler('main', 'MOD-1', true);
   assert.equal(apiCalls, 0);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /Select a Project/i);
 });
 
 
-test('F89: delayed Project Controls Registry deletion cannot hijack another Project or registry module', () => {
+test('F89: delayed Project Controls Registry deletion cannot hijack another Project or registry module', async () => {
   for (const switchTarget of [
     { projectId: 'P2', registryKey: 'Risks' },
     { projectId: 'P1', registryKey: 'Issues' }
@@ -2683,7 +2686,7 @@ test('F89: delayed Project Controls Registry deletion cannot hijack another Proj
       openControlsRegistryModule: () => { opened++; },
       refreshAll: () => { refreshed++; }
     });
-    handler('DEC-1');
+    await handler('DEC-1');
     assert.deepEqual(Array.from(requestArgs), ['P1', 'Decisions', 'DEC-1']);
     state.selectedProjectId = switchTarget.projectId;
     state.registryState = { key: switchTarget.registryKey };
@@ -2699,7 +2702,7 @@ test('F89: delayed Project Controls Registry deletion cannot hijack another Proj
   }
 });
 
-test('F89: uncertain registry deletion failure does not refresh a changed workspace', () => {
+test('F89: uncertain registry deletion failure does not refresh a changed workspace', async () => {
   const state = { selectedProjectId: 'P1', registryState: { key: 'Decisions' } };
   let failureHandler = null;
   let requestArgs = null;
@@ -2719,7 +2722,7 @@ test('F89: uncertain registry deletion failure does not refresh a changed worksp
     openControlsRegistryModule: () => { opened++; },
     refreshAll: () => { refreshed++; }
   });
-  handler('DEC-1');
+  await handler('DEC-1');
   assert.deepEqual(Array.from(requestArgs), ['P1', 'Decisions', 'DEC-1']);
   state.selectedProjectId = 'P2';
   state.registryState = { key: 'Risks' };
@@ -2732,7 +2735,7 @@ test('F89: uncertain registry deletion failure does not refresh a changed worksp
 });
 
 
-test('F90: delayed Team Workload deletion cannot refresh another Project workspace', () => {
+test('F90: delayed Team Workload deletion cannot refresh another Project workspace', async () => {
   const state = { selectedProjectId: 'P1' };
   let successHandler = null;
   let requestArgs = null;
@@ -2752,7 +2755,7 @@ test('F90: delayed Team Workload deletion cannot refresh another Project workspa
     openTeamWorkloadModule: () => { opened++; },
     refreshAll: () => { refreshed++; }
   });
-  handler('WLA-1');
+  await handler('WLA-1');
   assert.deepEqual(Array.from(requestArgs), ['P1', 'WLA-1']);
   state.selectedProjectId = 'P2';
   successHandler({
@@ -2766,7 +2769,7 @@ test('F90: delayed Team Workload deletion cannot refresh another Project workspa
   assert.match(alerts[0], /Reopen Team Workload in the original Project/i);
 });
 
-test('F90: uncertain Team Workload deletion failure does not refresh a changed Project', () => {
+test('F90: uncertain Team Workload deletion failure does not refresh a changed Project', async () => {
   const state = { selectedProjectId: 'P1' };
   let failureHandler = null;
   let requestArgs = null;
@@ -2786,7 +2789,7 @@ test('F90: uncertain Team Workload deletion failure does not refresh a changed P
     openTeamWorkloadModule: () => { opened++; },
     refreshAll: () => { refreshed++; }
   });
-  handler('WLA-1');
+  await handler('WLA-1');
   assert.deepEqual(Array.from(requestArgs), ['P1', 'WLA-1']);
   state.selectedProjectId = 'P2';
   failureHandler(new Error('Audit write uncertain'));
@@ -2993,7 +2996,7 @@ test('F92: uncertain Procurement and Financial save failures preserve a changed 
 });
 
 
-test('F93: delayed WBS deletion cannot confirm against or refresh another Project', () => {
+test('F93: delayed WBS deletion cannot confirm against or refresh another Project', async () => {
   const state = { selectedProjectId: 'P1' };
   let successHandler = null;
   let requestArgs = null;
@@ -3012,7 +3015,7 @@ test('F93: delayed WBS deletion cannot confirm against or refresh another Projec
     alert: message => alerts.push(String(message)),
     loadProjectWbsSchedule: () => { loads++; }
   });
-  handler('sub', 'ACT-1');
+  await handler('sub', 'ACT-1');
   assert.deepEqual(Array.from(requestArgs), ['sub', 'ACT-1', 'P1', 'Approved structural cleanup']);
   state.selectedProjectId = 'P2';
   successHandler({ success: true, recordId: 'ACT-1', recordType: 'sub', projectId: 'P1' });
@@ -3022,7 +3025,7 @@ test('F93: delayed WBS deletion cannot confirm against or refresh another Projec
   assert.match(alerts[0], /current hierarchy was not refreshed/i);
 });
 
-test('F93: uncertain WBS deletion failure does not refresh a changed Project', () => {
+test('F93: uncertain WBS deletion failure does not refresh a changed Project', async () => {
   const state = { selectedProjectId: 'P1' };
   let failureHandler = null;
   let requestArgs = null;
@@ -3041,7 +3044,7 @@ test('F93: uncertain WBS deletion failure does not refresh a changed Project', (
     alert: message => alerts.push(String(message)),
     loadProjectWbsSchedule: () => { loads++; }
   });
-  handler('main', 'MOD-1');
+  await handler('main', 'MOD-1');
   assert.deepEqual(Array.from(requestArgs), ['main', 'MOD-1', 'P1', 'Approved structural cleanup']);
   state.selectedProjectId = 'P2';
   failureHandler(new Error('Audit write uncertain'));
@@ -3052,7 +3055,7 @@ test('F93: uncertain WBS deletion failure does not refresh a changed Project', (
   assert.match(alerts[0], /Audit_Logs/i);
 });
 
-test('F93: WBS deletion refuses to dispatch without a selected Project', () => {
+test('F93: WBS deletion refuses to dispatch without a selected Project', async () => {
   let apiCalls = 0;
   const alerts = [];
   const handler = loadFunction(html, 'deleteWbsRecord_', {
@@ -3066,7 +3069,7 @@ test('F93: WBS deletion refuses to dispatch without a selected Project', () => {
     },
     alert: message => alerts.push(String(message))
   });
-  handler('main', 'MOD-1');
+  await handler('main', 'MOD-1');
   assert.equal(apiCalls, 0);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /Select a Project/i);
@@ -3102,7 +3105,7 @@ test('F94: Progress Log save remains bound to initiating Project and Logs subtab
   assert.match(alerts[0], /saved in Project P1/i);
 });
 
-test('F94: Progress Log review does not reopen or refresh a changed Project', () => {
+test('F94: Progress Log review does not reopen or refresh a changed Project', async () => {
   const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'logs', logs: [{ Log_ID: 'LOG-95', Project_ID: 'P1', Activity_ID: 'TASK-1' }] } };
   let successHandler = null, requestArgs = null, opened = 0, refreshed = 0;
   const alerts = [];
@@ -3116,7 +3119,7 @@ test('F94: Progress Log review does not reopen or refresh a changed Project', ()
     openProgressAndWeeklyReportsModule: () => { opened++; }, refreshAll: () => { refreshed++; },
     alert: m => alerts.push(String(m))
   });
-  handler('LOG-95', 'Approved');
+  await handler('LOG-95', 'Approved');
   assert.deepEqual(Array.from(requestArgs), ['P1', 'LOG-95', 'Approved', true]);
   state.phase8State.activeSubTab = 'weekly';
   successHandler({ success: true, log: { Log_ID: 'LOG-95', Project_ID: 'P1' }, application: { applied: true, targetType: 'Activity', targetId: 'TASK-1' } });
@@ -3124,7 +3127,7 @@ test('F94: Progress Log review does not reopen or refresh a changed Project', ()
   assert.match(alerts[0], /review was confirmed in Project P1/i);
 });
 
-test('F94: uncertain Progress Log review failure preserves a switched Project', () => {
+test('F94: uncertain Progress Log review failure preserves a switched Project', async () => {
   const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'logs', logs: [{ Log_ID: 'LOG-96', Project_ID: 'P1' }] } };
   let failureHandler = null, opened = 0, refreshed = 0;
   const alerts = [];
@@ -3138,7 +3141,7 @@ test('F94: uncertain Progress Log review failure preserves a switched Project', 
     openProgressAndWeeklyReportsModule: () => { opened++; }, refreshAll: () => { refreshed++; },
     alert: m => alerts.push(String(m))
   });
-  handler('LOG-96', 'Rejected');
+  await handler('LOG-96', 'Rejected');
   state.selectedProjectId = 'P2';
   failureHandler(new Error('Uncertain server outcome'));
   assert.equal(opened, 0); assert.equal(refreshed, 0);
@@ -3168,7 +3171,7 @@ test('F95: Weekly Report save is bound to the initiating Project and Weekly subt
   assert.equal(opened, 0); assert.match(alerts[0], /saved in Project P1/i);
 });
 
-test('F95: Weekly Report delete and void callbacks do not hijack a changed workspace', () => {
+test('F95: Weekly Report delete and void callbacks do not hijack a changed workspace', async () => {
   for (const status of ['Draft', 'Submitted']) {
     const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'weekly', weeklyReports: [{ Report_ID: 'WR-95-' + status, Report_Status: status }] } };
     let successHandler = null, requestArgs = null, apiName = '', opened = 0;
@@ -3185,7 +3188,7 @@ test('F95: Weekly Report delete and void callbacks do not hijack a changed works
       alert: m => alerts.push(String(m))
     });
     const id = 'WR-95-' + status;
-    handler(id);
+    await handler(id);
     assert.equal(apiName, status === 'Draft' ? 'delete' : 'void');
     assert.equal(requestArgs[0], 'P1'); assert.equal(requestArgs[1], id);
     state.selectedProjectId = 'P2';
@@ -3196,7 +3199,7 @@ test('F95: Weekly Report delete and void callbacks do not hijack a changed works
   }
 });
 
-test('F95: uncertain Weekly Report mutation failure preserves switched workspace', () => {
+test('F95: uncertain Weekly Report mutation failure preserves switched workspace', async () => {
   const state = { selectedProjectId: 'P1', phase8State: { activeSubTab: 'weekly', weeklyReports: [{ Report_ID: 'WR-96', Report_Status: 'Draft' }] } };
   let failureHandler = null, opened = 0;
   const alerts = [];
@@ -3208,7 +3211,7 @@ test('F95: uncertain Weekly Report mutation failure preserves switched workspace
     APP_STATE: state, confirm: () => true, PMS_SERVER_RUN: rpc,
     openProgressAndWeeklyReportsModule: () => { opened++; }, alert: m => alerts.push(String(m))
   });
-  handler('WR-96');
+  await handler('WR-96');
   state.selectedProjectId = 'P2';
   failureHandler(new Error('Audit write uncertain'));
   assert.equal(opened, 0);
@@ -3272,7 +3275,7 @@ test('F96: Module, Activity and Task saves reject a missing Project before dispa
 });
 
 
-test('F97: uncertain WBS archive and restore failures preserve a switched Project', () => {
+test('F97: uncertain WBS archive and restore failures preserve a switched Project', async () => {
   for (const archiveFlag of [true, false]) {
     const state = { selectedProjectId: 'P1' };
     let failureHandler = null, requestArgs = null, loads = 0;
@@ -3286,7 +3289,7 @@ test('F97: uncertain WBS archive and restore failures preserve a switched Projec
       APP_STATE: state, prompt: () => 'Approved lifecycle correction', confirm: () => true,
       PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)), loadProjectWbsSchedule: () => { loads++; }
     });
-    handler('sub', 'ACT-97', archiveFlag);
+    await handler('sub', 'ACT-97', archiveFlag);
     assert.deepEqual(Array.from(requestArgs), ['sub', 'ACT-97', 'P1', archiveFlag, 'Approved lifecycle correction']);
     state.selectedProjectId = 'P2';
     failureHandler(new Error('Audit write uncertain'));
@@ -3410,7 +3413,7 @@ test('F99: uncertain Gantt quick-edit failure does not refresh a switched Projec
 });
 
 
-test('F100: baseline capture validates the initiating Project and preserves a switched Gantt view', () => {
+test('F100: baseline capture validates the initiating Project and preserves a switched Gantt view', async () => {
   const state = { selectedProjectId: 'P1' };
   let successHandler = null, requestArgs = null, loaded = 0;
   const alerts = []; let prompts = 0;
@@ -3419,7 +3422,7 @@ test('F100: baseline capture validates the initiating Project and preserves a sw
     APP_STATE: state, prompt: () => (++prompts === 1 ? 'Approved Baseline' : 'Approval reference'),
     PMS_SERVER_RUN: rpc, alert: m => alerts.push(String(m)), loadGanttAndBaselines: () => { loaded++; }
   });
-  handler();
+  await handler();
   assert.deepEqual(Array.from(requestArgs), ['P1', 'Approved Baseline', 'Approval reference']);
   state.selectedProjectId = 'P2';
   successHandler({ success: true, baseline: { Baseline_ID: 'BASE-100', Project_ID: 'P1' } });
@@ -3450,7 +3453,7 @@ test('F100: uncertain weighted-progress failure preserves a switched Project', (
 });
 
 
-test('F102: Project archive and restore confirmations do not refresh a switched workspace', () => {
+test('F102: Project archive and restore confirmations do not refresh a switched workspace', async () => {
   for (const archiveFlag of [true, false]) {
     const state = { selectedProjectId: 'P1' };
     let successHandler = null, failureHandler = null, requestArgs = null, refreshed = 0, prompts = 0;
@@ -3465,7 +3468,7 @@ test('F102: Project archive and restore confirmations do not refresh a switched 
       PMS_SERVER_RUN: rpc, refreshAll: () => { refreshed++; }, alert: message => alerts.push(String(message)),
       isArchivedFlag_: value => value === true || String(value).toUpperCase() === 'TRUE'
     });
-    handler('P102', archiveFlag);
+    await handler('P102', archiveFlag);
     assert.deepEqual(Array.from(requestArgs), ['P102', archiveFlag, 'Approved lifecycle reason', '']);
     state.selectedProjectId = 'P2';
     if (archiveFlag) {
@@ -3903,7 +3906,7 @@ test('F109: unknown snapshot failure never refreshes a different Project workspa
 });
 
 
-test('F110: Project archive audit/transport failure refreshes only the original active workspace', () => {
+test('F110: Project archive audit/transport failure refreshes only the original active workspace', async () => {
   const state = { selectedProjectId: 'P1' };
   let failureHandler = null, refreshed = 0;
   const alerts = [];
@@ -3918,14 +3921,14 @@ test('F110: Project archive audit/transport failure refreshes only the original 
     refreshAll: () => { refreshed++; },
     alert: message => alerts.push(String(message))
   });
-  handler('P1', true);
+  await handler('P1', true);
   failureHandler(new Error('Primary audit write failed after Project state update.'));
   assert.equal(refreshed, 1, 'same-workspace uncertain archive must reload authoritative Project state');
   assert.match(alerts[0], /outcome may be unknown/i);
   assert.match(alerts[0], /Project Register is refreshing/i);
 });
 
-test('F110: Project archive failure after workspace switch never refreshes the new workspace', () => {
+test('F110: Project archive failure after workspace switch never refreshes the new workspace', async () => {
   const state = { selectedProjectId: 'P1' };
   let failureHandler = null, refreshed = 0;
   const alerts = [];
@@ -3940,7 +3943,7 @@ test('F110: Project archive failure after workspace switch never refreshes the n
     refreshAll: () => { refreshed++; },
     alert: message => alerts.push(String(message))
   });
-  handler('P1', true);
+  await handler('P1', true);
   state.selectedProjectId = 'P2';
   failureHandler(new Error('Primary audit write failed.'));
   assert.equal(refreshed, 0);
