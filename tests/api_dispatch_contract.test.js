@@ -93,7 +93,7 @@ test('API dispatcher serializes nested spreadsheet Date values before returning 
     })
   };
   vm.createContext(sandbox);
-  new vm.Script(serializer + '\\n' + allowlistDeclaration + '\\n' + dispatcher + '\\nthis.dispatch = apiDispatch;').runInContext(sandbox);
+  new vm.Script(serializer + '\n' + allowlistDeclaration + '\n' + dispatcher + '\nthis.dispatch = apiDispatch;').runInContext(sandbox);
   const result = sandbox.dispatch('apiUpdateProject', ['P-1', {}], 'session-token');
   assert.equal(result.success, true);
   assert.equal(result.project.Project_ID, 'P-1');
@@ -108,7 +108,7 @@ test('API response serializer preserves JSON-safe values and rejects circular re
     Session: { getScriptTimeZone: () => 'Asia/Manila' }
   };
   vm.createContext(sandbox);
-  new vm.Script(serializer + '\\nthis.serialize = serializeApiResponseForClient_;').runInContext(sandbox);
+  new vm.Script(serializer + '\nthis.serialize = serializeApiResponseForClient_;').runInContext(sandbox);
   const input = { success: true, values: [1, null, 'ok'], omitted: undefined };
   const output = sandbox.serialize(input);
   assert.deepEqual(JSON.parse(JSON.stringify(output)), { success: true, values: [1, null, 'ok'] });
