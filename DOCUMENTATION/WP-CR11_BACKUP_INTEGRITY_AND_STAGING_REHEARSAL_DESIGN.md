@@ -1,0 +1,101 @@
+# WP-CR11 — Backup Integrity & Staging Rehearsal Design
+
+**Date:** 2026-12-23  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Status:** Source-only integrity comparator and regression tests added; CI verification pending  
+**Related work:** WP-CR08, WP-CR09, WP-CR10
+
+## 1. Objective
+
+Establish the actual assurance boundary of the existing Database Backup / Full Restore / Export code and add a pure, testable comparison contract for a future authorized backup/staging rehearsal. This package does not create a Drive backup, access a spreadsheet, run a restore, or authorize a production migration.
+
+## 2. Source review findings
+
+### 2.1 Full database backup
+
+`apiCreateDatabaseBackupCopy()` performs an Administrator-gated operation under a ScriptLock, copies the configured spreadsheet through Drive, reopens the copy using its ID, and invokes `verifyDatabaseBackupCopy_()`. The current verifier checks:
+
+- Total sheet count.
+- Sheet names and order.
+- Used row and column dimensions.
+- Header row equality for non-empty sheets.
+
+It returns a structural verification manifest with tab names and dimensions. It does **not** compare every cell value, formula, formatting rule, data validation, protection, named range, filter, frozen pane, hidden state, row/column sizing, chart, drawing, or other workbook-level setting. Therefore `verified: true` currently means structural verification only; it is not proof of full content or workbook-feature integrity.
+
+If structural verification throws after Drive creates the copy, the current backup endpoint has no explicit cleanup/reconciliation path for the newly created copy. A future live rehearsal must record the copy ID as soon as it is created and reconcile the outcome; do not blindly retry and create duplicates.
+
+### 2.2 Full restore
+
+`apiPreviewDatabaseRestoreFromGoogleSheet()` runs the read-only import preflight. `apiRestoreDatabaseFromGoogleSheet()` then:
+
+1. Acquires the script lock and repeats preflight.
+2. Creates a pre-restore full-spreadsheet copy and verifies it using the same structural-only backup verifier.
+3. Writes an independent restore journal and audit events.
+4. Iterates through all schema-defined application tabs, clearing existing destination data rows and writing the imported values; it may also create a missing tab or add an explicitly supported legacy column.
+5. Preserves workbook-only tabs outside the schema-defined import scope, including `Roles` and `Import_Export_History`.
+
+Restore is a high-impact full application-data replacement, not a targeted rollback for the 14-header migration. It does not constitute a workbook-level restoration rehearsal. The current import preflight explicitly blocks source formulas (`SOURCE_FORMULAS_NOT_SUPPORTED`) and destination data-area formulas (`DESTINATION_FORMULAS_WOULD_BE_CLEARED`); the restore transfers values, not formulas. No post-write full content comparison is performed before the endpoint reports completion.
+
+### 2.3 Export
+
+The source contains a scoped CSV export endpoint (`apiExportScopedDatasetCsv`) and the full-workbook backup-copy endpoint. CSV export is a scoped dataset export, not a substitute for a full workbook backup. The term Export in the UI must not be interpreted as proof that all workbook metadata, formulas, permissions or workbook-only tabs are represented in a CSV.
+
+## 3. New pure integrity comparison contract
+
+Added `SOURCE_CODE/DatabaseBackupIntegrity.gs` with no Apps Script or Drive service dependency.
+
+`comparePMSDatabaseBackupSnapshots_(sourceSnapshot, backupSnapshot)` accepts already-captured snapshots from a future adapter and compares:
+
+- Tab count, order and names.
+- Used dimensions.
+- Every cell in each used range.
+- Formula cells by exact formula text (not calculated result).
+- Non-formula cells by typed value, preserving distinctions between strings, numbers, booleans, nulls, undefined and dates.
+- Optional supplied workbook metadata inventories, using key-order-independent serialization.
+
+The report returns mismatch coordinates and categories only; it does not echo cell values. Incomplete snapshot arrays fail closed. `comparePMSDatabaseBackupMetadata_()` requires both inventories and never claims metadata verification when one is absent.
+
+**Important limitations:** This is a deterministic comparator, not a snapshot collector, cryptographic checksum, Google Sheets adapter or proof that a copy can be restored. Formula results are intentionally not compared because volatile formulas may recalculate; formulas themselves are compared. A real adapter must capture values and formulas for all used cells consistently and separately inventory supported workbook features. Metadata coverage is only as complete as the inventory adapter. Permission/accessibility and Drive ownership/sharing need separate checks.
+
+## 4. Required future staging evidence
+
+Before any live migration approval, a separate authorized staging work package must:
+
+1. Capture a read-only pre-copy inventory: file ID, tab order, all used dimensions, row counts, ordered headers, values, formulas, and supported workbook metadata.
+2. Create a full workbook copy and record its ID immediately, including uncertain/failed outcomes.
+3. Reopen the copy and capture the same inventory.
+4. Run the pure comparator and require `MATCHED`, zero mismatches and no missing inventory categories.
+5. Verify the copy can be opened by the designated recovery operator and that its Drive location/access are appropriate; do not broaden sharing automatically.
+6. Create a separate disposable staging copy of the verified backup. Never rehearse against the live workbook or the sole recovery backup.
+7. Apply only the exact 14 approved header insertions to the staging copy, then re-capture and compare all pre-existing cells, formulas, row counts, dimensions, unrelated tabs and metadata. Expected changes must be limited to the 14 new header cells and the corresponding affected-tab column dimensions.
+8. Run schema diagnostics and safe consumer tests against staging. Do not use the broad `runPMSecurityMigration_()` routine.
+9. Preserve a signed-off evidence record and reconcile/delete the disposable staging copy only under an explicitly approved retention policy.
+
+## 5. Scope boundaries
+
+**Included:** Source inspection; pure snapshot comparator; fixture tests; documentation of backup/restore assurance and staging requirements.
+
+**Excluded:** Live workbook reads/writes; Drive copy creation/deletion; real snapshot collection; production adapter; full restore; CSV export execution; schema changes; backfill; triggers, emails, deployment, merge or paid services.
+
+## 6. Regression coverage
+
+New files: `SOURCE_CODE/DatabaseBackupIntegrity.gs` and `tests/database_backup_integrity.test.js`. The Database Schema Regression workflow runs the new suite.
+
+Tests cover matching typed values, changed cell values, formula text and volatile formula results, tab order, dimensions, metadata comparison, incomplete snapshots, no sensitive cell-value echo, and absence of direct Apps Script/Drive service dependencies.
+
+## 7. Exit criteria
+
+- [x] Existing backup-copy verifier and restore/import path inspected at source level.
+- [x] Structural-only assurance boundary documented.
+- [x] Restore impact, formula restrictions, values-only transfer and workbook-only tab treatment documented.
+- [x] Pure typed-cell/formula/metadata comparison helper added.
+- [x] In-memory regression suite added and workflow wired.
+- [ ] Exact-head CI passes with zero failures/skips.
+- [ ] Source review and test evidence recorded.
+- [ ] Real Drive backup and disposable Google Sheets staging rehearsal remain deferred to an explicitly authorized later package.
+- [ ] User approval, live migration and post-migration acceptance remain outstanding.
+
+## 8. Current disposition
+
+**SOURCE-ONLY BACKUP INTEGRITY DESIGN IMPLEMENTED — CI VERIFICATION PENDING; NO LIVE BACKUP OR STAGING PERFORMED.** The existing backup verifier must continue to be described as structural-only until an authorized real workbook rehearsal demonstrates broader integrity.
