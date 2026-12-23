@@ -4289,3 +4289,28 @@ test('PROJECT OVERVIEW KPI: approval details are returned only with approval-vie
   assert.match(api, /approvalRecords: approvalRecords/);
   assert.match(api, /milestoneRecords: milestoneRecords/);
 });
+
+
+test('F89: schedule-overdue escalation candidates satisfy the frontend response contract', () => {
+  const api = extractFunction(code, 'apiGetEscalationsDataLocked_');
+  assert.match(api, /var scheduleProjectId = String\(it\.projectId \|\| ''\)\.trim\(\)/);
+  assert.match(api, /projectIds: scheduleProjectId \? \[scheduleProjectId\] : \[\]/);
+  assert.match(api, /scopeType: 'PROJECT',[\s\S]{0,100}sourceType: 'SCHEDULE'/);
+
+  const validate = loadFunction(html, 'isConfirmedEscalationsResponse_');
+  const valid = {
+    success: true,
+    activeProjectId: 'P1',
+    escalations: [],
+    candidates: [{
+      projectId: 'P1', projectIds: ['P1'], scopeType: 'PROJECT',
+      sourceType: 'SCHEDULE', severity: 'HIGH',
+      title: 'TASK-1: Overdue task (2d overdue)', notes: 'Source: Task | Target Date: 2026-12-21 | Status: In Progress'
+    }],
+    counts: { total: 0, open: 0, criticalOrHigh: 0, suggested: 1 }
+  };
+  assert.equal(validate(valid, 'P1'), true);
+  const malformed = structuredClone(valid);
+  delete malformed.candidates[0].scopeType;
+  assert.equal(validate(malformed, 'P1'), false);
+});
