@@ -8,6 +8,7 @@ const test = require('node:test');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+const security = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Security.gs'), 'utf8');
 
 function extractFunction(source, name) {
   const marker = 'function ' + name + '(';
@@ -107,4 +108,62 @@ test('Progress Log form does not expose approval-status or submitter overrides',
   const submit = extractFunction(html, 'submitDailyLogForm');
   assert.match(submit, /Approval_Status: 'Submitted'/);
   assert.doesNotMatch(submit, /Submitted_By:/);
+});
+
+
+test('Only Submitted Progress Logs are deletable and deletion is permission-checked, owner-scoped, and audited', () => {
+  const remove = loadFunction('apiDeleteProgressLogLocked_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+    assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.invalid' }),
+    findRecordRowById_: () => ({ Log_ID: 'LOG-DELETE', Project_ID: 'P1', Approval_Status: 'Submitted', Submitted_By: 'Admin (admin@example.invalid)' }),
+    hasProgressLogBeenApplied_: () => false,
+    normalizeRoleName_: role => role,
+    deleteRecordById_: () => ({ Log_ID: 'LOG-DELETE' }),
+    writeAuditLog_: (...args) => { globalThis.auditArgs = args; }
+  });
+  const result = remove('P1', 'LOG-DELETE', 'Duplicate entry');
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { success: true, status: 'DELETED', logId: 'LOG-DELETE', projectId: 'P1' });
+  assert.equal(globalThis.auditArgs[1], 'DELETE_PROGRESS_LOG');
+  delete globalThis.auditArgs;
+});
+
+test('Approved or Rejected Progress Logs cannot be deleted', () => {
+  const remove = loadFunction('apiDeleteProgressLogLocked_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+    assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.invalid' }),
+    findRecordRowById_: () => ({ Log_ID: 'LOG-REVIEWED', Project_ID: 'P1', Approval_Status: 'Approved' }),
+    hasProgressLogBeenApplied_: () => false,
+    normalizeRoleName_: role => role
+  });
+  assert.throws(() => remove('P1', 'LOG-REVIEWED', 'test'), /Only unreviewed Submitted/);
+});
+
+test('A Progress Log already applied to schedule cannot be deleted', () => {
+  const remove = loadFunction('apiDeleteProgressLogLocked_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+    assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.invalid' }),
+    findRecordRowById_: () => ({ Log_ID: 'LOG-APPLIED', Project_ID: 'P1', Approval_Status: 'Submitted' }),
+    hasProgressLogBeenApplied_: () => true,
+    normalizeRoleName_: role => role
+  });
+  assert.throws(() => remove('P1', 'LOG-APPLIED', 'test'), /already been applied/);
+});
+
+test('Project Team Members may delete only their own Submitted Progress Logs', () => {
+  const remove = loadFunction('apiDeleteProgressLogLocked_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+    assertPermission_: () => ({ role: 'Project Team Member', email: 'member@example.invalid' }),
+    findRecordRowById_: () => ({ Log_ID: 'LOG-OTHER', Project_ID: 'P1', Approval_Status: 'Submitted', Submitted_By_Email: 'other@example.invalid' }),
+    hasProgressLogBeenApplied_: () => false,
+    normalizeRoleName_: role => role
+  });
+  assert.throws(() => remove('P1', 'LOG-OTHER', 'test'), /only your own/);
+});
+
+test('Progress Log Delete action is exposed only to delete-authorized users for Submitted logs', () => {
+  const render = extractFunction(html, 'renderDailyLogsTable');
+  assert.match(render, /st\.permissions\.progressDelete && status === 'Submitted'/);
+  assert.match(render, /deleteDailyLog\(/);
+  assert.match(security, /"apiDeleteProgressLog"/);
+  assert.match(code, /progressDelete: Boolean\(progPerms\.delete\)/);
 });
