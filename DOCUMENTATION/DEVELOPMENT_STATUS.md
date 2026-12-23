@@ -1,5 +1,15 @@
 ## Restore read-back verification implementation checkpoint (2026-12-23)
 
+## Follow-on Start Fresh lifecycle-history hardening (2026-12-23)
+
+- Extended the Start Fresh endpoint's outer failure handling so pre-mutation failures, partial/uncertain reset failures, postcondition failures, and completed-but-history/journal-finalization failures are appended to the shared lifecycle history with explicit outcomes where the history store remains writable.
+- The hard safety gate remains disabled. A gated attempt is recorded as `START_FRESH / BLOCKED`; no reset was executed.
+- Added source regression assertions for the new failure/uncertain history mapping.
+- Source commit: `8ee06462a76c127a633f4758cd31ec2bf79f2901`; test commit: `98c17139585313c6e027e7c0ee14e66a52afe747`.
+- The earlier exact-head checks at `de04f8e27a592bbf5a1c660e84029e2ab08c354c` passed 2/2 push and 4/4 pull-request workflows, but they do **not** cover this later Start Fresh hardening. Exact-head workflows for `98c17139585313c6e027e7c0ee14e66a52afe747` are currently queued/in progress and must pass before source-level closure.
+- No live testing is authorized yet. No live Sheets/Drive operation, deployment, or merge was performed.
+
+
 ## PMO Tools Data Management source/UI alignment checkpoint (2026-12-23)
 
 **Scope:** Continue only the six owner-approved PMO Tools database-management responsibilities. No schema-upgrade control, blank-template control, new lifecycle feature, or live database operation is authorized by this checkpoint.
