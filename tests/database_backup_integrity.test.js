@@ -126,7 +126,8 @@ test('backup creation returns the created copy ID and URL when structural verifi
     }) }) },
     Utilities: { formatDate: () => '20261223_120000' },
     Session: { getScriptTimeZone: () => 'UTC' },
-    verifyDatabaseBackupCopy_: () => { throw new Error('header mismatch'); }
+    verifyDatabaseBackupCopy_: () => { throw new Error('header mismatch'); },
+    writeAuditLog_: (...args) => { sandbox.auditArgs = args; }
   };
   vm.createContext(sandbox);
   new vm.Script(match[0] + '\nglobalThis.runBackup = apiCreateDatabaseBackupCopy;').runInContext(sandbox);
@@ -137,5 +138,16 @@ test('backup creation returns the created copy ID and URL when structural verifi
   assert.equal(result.id, 'created-backup-id');
   assert.match(result.url, /created-backup-id/);
   assert.match(result.message, /Do not create another backup/);
+  assert.equal(sandbox.auditArgs[1], 'DATABASE_BACKUP_VERIFICATION_FAILED');
+  assert.equal(sandbox.auditArgs[3], 'created-backup-id');
   assert.equal(sandbox.released, true);
+});
+
+
+test('backup UI presents failed-verification copy references and audit warning', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+  assert.match(ui, /backupCreated===true&&r\.verificationStatus==='FAILED'/);
+  assert.match(ui, /Backup ID:/);
+  assert.match(ui, /Do not retry/);
+  assert.match(ui, /r\.auditWarning/);
 });
