@@ -10332,6 +10332,22 @@ function appendDatabaseLifecycleHistory_(event) {
   return current.length;
 }
 
+/** Administrator-only read endpoint for compact lifecycle history stored in Script Properties. */
+function apiGetDatabaseLifecycleHistory() {
+  assertDatabaseTransferAdmin_();
+  var raw = PropertiesService.getScriptProperties().getProperty('PMS_DATABASE_LIFECYCLE_HISTORY');
+  var entries = [];
+  if (raw) {
+    try {
+      entries = JSON.parse(raw);
+      if (!Array.isArray(entries)) throw new Error('History payload is not an array.');
+    } catch (error) {
+      return { success:false, entries:[], error:'Database lifecycle history is unreadable. Inspect Script Properties; do not overwrite it.' };
+    }
+  }
+  return { success:true, entries:entries.slice(-25).reverse() };
+}
+
 /** Builds the exact approved role/module permission baseline in schema order. */
 function buildStartFreshRolePermissionRows_(headers) {
   var requiredHeaders = ['Permission_ID','Role_Name','Module_Name','Can_View','Can_Create','Can_Edit','Can_Delete','Can_Approve','Can_Import','Can_Export'];
@@ -10774,9 +10790,19 @@ function apiCreateDatabaseBackupCopy() {
       } else {
         auditWarning = 'Failure audit logger was unavailable; inspect Audit_Logs manually.';
       }
+      var historyWarning = '';
+      try {
+        appendDatabaseLifecycleHistory_({
+          operationId:'BKP-' + Utilities.getUuid(), operation:'BACKUP', outcome:'VERIFICATION_FAILED',
+          completedAt:new Date().toISOString(), backupId:copyId, backupVerification:'FAILED',
+          error:verificationMessage
+        });
+      } catch (historyError) {
+        historyWarning = 'Lifecycle history write failed; inspect the referenced copy and audit log.';
+      }
       return {
         success: false, backupCreated: true, verificationStatus: 'FAILED',
-        id: copyId, name: backupName, url: backupUrl, auditWarning: auditWarning,
+        id: copyId, name: backupName, url: backupUrl, auditWarning: auditWarning, historyWarning:historyWarning,
         message: 'A full database copy was created but its structural verification failed. Do not create another backup until this copy is inspected. ' + verificationMessage
       };
     }
@@ -10792,7 +10818,18 @@ function apiCreateDatabaseBackupCopy() {
     } else {
       auditWarning = 'The backup was created and structurally verified, but the audit logger was unavailable. Inspect Audit_Logs.';
     }
-    return { success: true, id: copyId, name: copy.getName(), url: copy.getUrl(), manifest: manifest, auditWarning: auditWarning };
+    var historyWarning = '';
+    try {
+      appendDatabaseLifecycleHistory_({
+        operationId:'BKP-' + Utilities.getUuid(), operation:'BACKUP', outcome:'COMPLETED',
+        completedAt:new Date().toISOString(), backupId:copyId,
+        backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
+        tabCount:manifest.tabCount, dataRowCount:manifest.dataRowCount
+      });
+    } catch (historyError) {
+      historyWarning = 'Backup is structurally verified, but lifecycle history could not be updated. Inspect Audit_Logs and Drive.';
+    }
+    return { success: true, id: copyId, name: copy.getName(), url: copy.getUrl(), manifest: manifest, auditWarning: auditWarning, historyWarning:historyWarning };
   } finally {
     lock.releaseLock();
   }
@@ -11855,7 +11892,18 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     restoreJournal = persistDatabaseRestoreJournal_(operationId, 'COMPLETED', {
       stage: persistenceStage, tableCount: preflight.plan.length, completedTabCount: completedTabs.length, backupId: backup.getId()
     });
-    return { success: true, operationId: operationId, restoredTabCount: completedTabs.length,
+    var historyWarning = '';
+    try {
+      appendDatabaseLifecycleHistory_({
+        operationId:operationId, operation:'RESTORE', outcome:'COMPLETED',
+        completedAt:new Date().toISOString(), sourceId:sourceId[0], backupId:backup.getId(),
+        restoredTabCount:completedTabs.length, headerCount:preflight.report.expectedHeaderCount,
+        backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS'
+      });
+    } catch (historyError) {
+      historyWarning = 'Restore completed and journaled, but lifecycle history could not be updated. Inspect the independent restore journal and Audit_Logs.';
+    }
+    return { success: true, operationId: operationId, historyWarning:historyWarning, restoredTabCount: completedTabs.length,
       schemaTabCount: preflight.report.schemaTabCount, headerCount: preflight.report.expectedHeaderCount,
       updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(), backupManifest: backupManifest,
       restoreJournal: restoreJournal,
@@ -11888,7 +11936,18 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       partial.partialFailureAuditWritten = false;
       partial.journalError = String(journalError && journalError.message || journalError);
     }
-    return { success: false, uncertain: mutationStarted, operationId: operationId, backupId: partial.backupId,
+    var historyWarning = '';
+    try {
+      appendDatabaseLifecycleHistory_({
+        operationId:operationId, operation:'RESTORE', outcome:mutationStarted ? 'UNCERTAIN' : 'FAILED',
+        completedAt:new Date().toISOString(), sourceId:sourceId[0], backupId:partial.backupId,
+        persistenceStage:persistenceStage, attemptedTab:attemptedTab,
+        completedTabCount:completedTabs.length, error:partial.error
+      });
+    } catch (historyError) {
+      historyWarning = 'Lifecycle history write failed; use the independent restore journal and Audit_Logs.';
+    }
+    return { success: false, uncertain: mutationStarted, operationId: operationId, historyWarning:historyWarning, backupId: partial.backupId,
       backupUrl: partial.backupUrl, completedTabs: completedTabs, attemptedTab: attemptedTab,
       persistenceStage: persistenceStage, schemaMutationStarted: schemaMutationStarted,
       dataMutationStarted: dataMutationStarted, message: partial.recoveryInstruction + ' Details: ' + partial.error,
