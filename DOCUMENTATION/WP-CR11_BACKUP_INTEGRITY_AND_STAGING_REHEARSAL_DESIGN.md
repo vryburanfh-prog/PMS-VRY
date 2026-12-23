@@ -99,3 +99,24 @@ Tests cover matching typed values, changed cell values, formula text and volatil
 ## 8. Current disposition
 
 **SOURCE-ONLY BACKUP INTEGRITY DESIGN IMPLEMENTED AND CI-VERIFIED — NO LIVE BACKUP OR STAGING PERFORMED.** Exact tested source/test head: `802d1e4170a8529fd3bbf711e6ac59df4668b14b`. The existing backup verifier must continue to be described as structural-only until an authorized real workbook rehearsal demonstrates broader integrity.
+ 
+## 9. Exact snapshot-shape hardening follow-up — 2026-12-23
+
+A follow-up source review found that the original comparator accepted value/formula matrices larger than the declared used dimensions because it checked minimum rather than exact row/column coverage. That could leave undeclared cells outside the comparison while still allowing a match.
+
+Correction in `SOURCE_CODE/DatabaseBackupIntegrity.gs`:
+- Every values/formulas matrix must now contain exactly `lastRow` rows.
+- Every row must contain exactly `lastColumn` columns.
+- Dimensions must be non-negative safe integers.
+- Oversized, undersized or invalid matrices produce `SNAPSHOT_SHAPE` mismatch and cannot return `MATCHED`.
+
+Regression additions in `tests/database_backup_integrity.test.js` cover extra rows, extra columns and non-integer dimensions.
+
+Exact tested source/test head: `88d7eaa917e9732207fac5b676708e5463f4c0bb`.
+- Database Schema Regression: **93/93 passed**, 0 failed, 0 skipped (run `51242268633`).
+- Progress Log Lifecycle Governance Regression: **22/22 passed**, 0 failed, 0 skipped (run `51242268641`).
+- All six exact-head check runs completed successfully, including the four PR regression checks.
+
+This is still a pure comparator hardening change. No snapshot collector, Drive backup, Google Sheets read/write, staging copy, restore, migration, deployment or merge was performed. Metadata completeness and real recovery access remain unverified until a separately authorized rehearsal.
+
+**Disposition:** exact matrix coverage regression closed at source/CI level; WP-CR11 live backup/staging evidence remains pending.
