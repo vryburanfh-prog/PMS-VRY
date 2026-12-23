@@ -4241,3 +4241,9 @@ test('AUTH STARTUP: rejected or expired PPCS tokens are discarded before returni
   assert.match(init, /if \(!res\.success\) \{\s*sessionStorage\.removeItem\('pmo_auth_token'\);\s*showLoginPanel_/);
   assert.match(init, /\.withFailureHandler\(err => \{[\s\S]*?sessionStorage\.removeItem\('pmo_auth_token'\)/);
 });
+
+
+test('AUTH STARTUP: Google account retry control describes its session-check action', () => {
+  assert.match(html, /onclick="retryGoogleAuthentication_\\(\\)"[^>]*>Retry Google account check<\\/button>/);
+  assert.match(html, /function retryGoogleAuthentication_\\(\\)[\\s\\S]*?apiDispatch\\('apiGetSessionContext'/);
+});
