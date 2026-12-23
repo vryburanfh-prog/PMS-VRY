@@ -6,6 +6,7 @@ on:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
       - "SOURCE_CODE/DatabaseSchema.gs"
+      - "SOURCE_CODE/DatabaseSchemaRepair.gs"
       - "SOURCE_CODE/DatabaseSchemaReadOnlyAudit.gs"
       - "SOURCE_CODE/DatabaseSchemaMigration.gs"
       - "SOURCE_CODE/DatabaseBackupIntegrity.gs"
