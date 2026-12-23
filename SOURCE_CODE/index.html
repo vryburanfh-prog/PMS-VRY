@@ -461,20 +461,23 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel > label { color:#
 html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0; border-color:#475569; }
 html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e293b; border-color:#475569; }
 
-/* In-app replacement for browser-native alert() dialogs. */
-#pmo-system-notification { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(15,23,42,.58); backdrop-filter:blur(3px); }
-#pmo-system-notification.hidden { display:none !important; }
-#pmo-system-notification .pmo-system-notification-panel { width:min(100%, 28rem); overflow:hidden; border:1px solid #dbe3ee; border-radius:14px; background:#fff; color:#1e293b; box-shadow:0 24px 70px rgba(15,23,42,.28); }
-#pmo-system-notification .pmo-system-notification-header { display:flex; align-items:center; gap:.7rem; padding:1rem 1.15rem; border-bottom:1px solid #e2e8f0; }
-#pmo-system-notification .pmo-system-notification-icon { display:flex; width:2rem; height:2rem; flex:0 0 2rem; align-items:center; justify-content:center; border-radius:999px; background:#e0e7ff; color:#3730a3; font-weight:800; }
-#pmo-system-notification .pmo-system-notification-message { padding:1.1rem 1.2rem; color:#334155; font-size:.875rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; max-height:min(55vh, 26rem); overflow-y:auto; }
-#pmo-system-notification .pmo-system-notification-actions { display:flex; justify-content:flex-end; padding:.75rem 1.15rem 1rem; }
-#pmo-system-notification .pmo-system-notification-actions button { min-width:5.5rem; padding:.55rem 1rem; border:0; border-radius:8px; background:#263f8f; color:#fff; font-size:.8rem; font-weight:700; }
-#pmo-system-notification .pmo-system-notification-actions button:hover { background:#1e326f; }
-html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-panel { background:#1e293b; color:#f1f5f9; border-color:#475569; }
-html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-header { border-color:#475569; }
-html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-message { color:#e2e8f0; }
-@media (max-width:480px) { #pmo-system-notification { align-items:flex-end; padding:.65rem; } #pmo-system-notification .pmo-system-notification-panel { border-radius:14px; } }
+/* In-app SYSTEM NOTIFICATION, confirmation, and input dialogs. */
+#pmo-system-notification, #pmo-system-interaction { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(15,23,42,.58); backdrop-filter:blur(3px); }
+#pmo-system-notification.hidden, #pmo-system-interaction.hidden { display:none !important; }
+#pmo-system-notification .pmo-system-notification-panel, #pmo-system-interaction .pmo-system-notification-panel { width:min(100%, 28rem); overflow:hidden; border:1px solid #dbe3ee; border-radius:14px; background:#fff; color:#1e293b; box-shadow:0 24px 70px rgba(15,23,42,.28); }
+#pmo-system-notification .pmo-system-notification-header, #pmo-system-interaction .pmo-system-notification-header { display:flex; align-items:center; gap:.7rem; padding:1rem 1.15rem; border-bottom:1px solid #e2e8f0; }
+#pmo-system-notification .pmo-system-notification-icon, #pmo-system-interaction .pmo-system-notification-icon { display:flex; width:2rem; height:2rem; flex:0 0 2rem; align-items:center; justify-content:center; border-radius:999px; background:#e0e7ff; color:#3730a3; font-weight:800; }
+#pmo-system-notification .pmo-system-notification-message, #pmo-system-interaction .pmo-system-notification-message { padding:1.1rem 1.2rem; color:#334155; font-size:.875rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; max-height:min(55vh, 26rem); overflow-y:auto; }
+#pmo-system-notification .pmo-system-notification-actions, #pmo-system-interaction .pmo-system-notification-actions { display:flex; justify-content:flex-end; gap:.6rem; padding:.75rem 1.15rem 1rem; }
+#pmo-system-notification .pmo-system-notification-actions button, #pmo-system-interaction .pmo-system-notification-actions button { min-width:5.5rem; padding:.55rem 1rem; border:0; border-radius:8px; background:#263f8f; color:#fff; font-size:.8rem; font-weight:700; }
+#pmo-system-notification .pmo-system-notification-actions button:hover, #pmo-system-interaction .pmo-system-notification-actions button:hover { background:#1e326f; }
+#pmo-system-interaction .pmo-system-dialog-input { display:block; width:calc(100% - 2.4rem); margin:0 1.2rem 1.1rem; min-height:40px; padding:.6rem .7rem; border:1px solid #cbd5e1; border-radius:8px; color:#1e293b; background:#fff; }
+#pmo-system-interaction .pmo-system-dialog-secondary { background:#e2e8f0 !important; color:#1e293b !important; }
+html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-panel, html[data-theme="dark"] #pmo-system-interaction .pmo-system-notification-panel { background:#1e293b; color:#f1f5f9; border-color:#475569; }
+html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-header, html[data-theme="dark"] #pmo-system-interaction .pmo-system-notification-header { border-color:#475569; }
+html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-message, html[data-theme="dark"] #pmo-system-interaction .pmo-system-notification-message { color:#e2e8f0; }
+html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { background:#0f172a; color:#f1f5f9; border-color:#475569; }
+@media (max-width:480px) { #pmo-system-notification, #pmo-system-interaction { align-items:flex-end; padding:.65rem; } #pmo-system-notification .pmo-system-notification-panel, #pmo-system-interaction .pmo-system-notification-panel { border-radius:14px; } }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
@@ -988,6 +991,20 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
     </div>
   </div>
 
+  <div id="pmo-system-interaction" class="hidden" aria-hidden="true">
+    <div class="pmo-system-notification-panel" role="dialog" aria-modal="true" aria-labelledby="pmo-system-interaction-title" aria-describedby="pmo-system-interaction-message">
+      <div class="pmo-system-notification-header"><span class="pmo-system-notification-icon" aria-hidden="true">?</span><h2 id="pmo-system-interaction-title" class="text-sm font-bold tracking-wide">SYSTEM CONFIRMATION</h2></div>
+      <div id="pmo-system-interaction-message" class="pmo-system-notification-message"></div>
+      <form id="pmo-system-interaction-form">
+        <input id="pmo-system-interaction-input" class="pmo-system-dialog-input hidden" type="text" autocomplete="off">
+        <div class="pmo-system-notification-actions">
+          <button type="button" id="pmo-system-interaction-cancel" class="pmo-system-dialog-secondary">Cancel</button>
+          <button type="submit" id="pmo-system-interaction-accept">Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
 
     function showSystemNotification_(message) {
@@ -1011,8 +1028,84 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
       dialog.setAttribute('aria-hidden', 'true');
     }
 
-    // Route existing application alert() calls into the branded in-app dialog.
-    // Native confirm() and prompt() remain unchanged because they require a synchronous decision/input.
+    let systemInteractionResolver_ = null;
+    let systemInteractionPreviousFocus_ = null;
+
+    function closeSystemInteraction_(result) {
+      const dialog = document.getElementById('pmo-system-interaction');
+      if (!dialog || !systemInteractionResolver_) return;
+      const resolve = systemInteractionResolver_;
+      systemInteractionResolver_ = null;
+      dialog.classList.add('hidden');
+      dialog.setAttribute('aria-hidden', 'true');
+      const input = document.getElementById('pmo-system-interaction-input');
+      if (input) { input.value = ''; input.classList.add('hidden'); input.type = 'text'; }
+      if (systemInteractionPreviousFocus_ && typeof systemInteractionPreviousFocus_.focus === 'function') systemInteractionPreviousFocus_.focus();
+      systemInteractionPreviousFocus_ = null;
+      resolve(result);
+    }
+
+    function showSystemInteraction_(kind, message, options) {
+      if (systemInteractionResolver_) closeSystemInteraction_(null);
+      const dialog = document.getElementById('pmo-system-interaction');
+      const messageElement = document.getElementById('pmo-system-interaction-message');
+      const title = document.getElementById('pmo-system-interaction-title');
+      const form = document.getElementById('pmo-system-interaction-form');
+      const input = document.getElementById('pmo-system-interaction-input');
+      const accept = document.getElementById('pmo-system-interaction-accept');
+      const cancel = document.getElementById('pmo-system-interaction-cancel');
+      if (!dialog || !messageElement || !title || !form || !input || !accept || !cancel) {
+        console.error('PMS-VRY system interaction component is unavailable:', message);
+        return Promise.resolve(null);
+      }
+      const config = options || {};
+      messageElement.textContent = String(message === null || message === undefined ? '' : message);
+      const wantsInput = kind === 'input';
+      title.textContent = wantsInput ? 'SYSTEM INPUT' : 'SYSTEM CONFIRMATION';
+      input.classList.toggle('hidden', !wantsInput);
+      input.type = config.inputType === 'password' ? 'password' : 'text';
+      input.value = config.defaultValue === null || config.defaultValue === undefined ? '' : String(config.defaultValue);
+      input.placeholder = config.placeholder || '';
+      accept.textContent = config.acceptLabel || (wantsInput ? 'Submit' : 'Continue');
+      cancel.textContent = config.cancelLabel || 'Cancel';
+      cancel.classList.toggle('hidden', config.allowCancel === false);
+      systemInteractionPreviousFocus_ = document.activeElement;
+      dialog.classList.remove('hidden');
+      dialog.setAttribute('aria-hidden', 'false');
+      return new Promise(resolve => {
+        systemInteractionResolver_ = resolve;
+        if (wantsInput) input.focus(); else accept.focus();
+      });
+    }
+
+    function showSystemConfirmation_(message, options) {
+      return showSystemInteraction_('confirm', message, options).then(value => value === true);
+    }
+
+    function showSystemInput_(message, defaultValue, options) {
+      const config = Object.assign({}, options || {}, { defaultValue: defaultValue === undefined ? '' : defaultValue });
+      return showSystemInteraction_('input', message, config);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const form = document.getElementById('pmo-system-interaction-form');
+      const cancel = document.getElementById('pmo-system-interaction-cancel');
+      if (form) form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const input = document.getElementById('pmo-system-interaction-input');
+        const value = input && !input.classList.contains('hidden') ? input.value : true;
+        closeSystemInteraction_(value);
+      });
+      if (cancel) cancel.addEventListener('click', function () { closeSystemInteraction_(null); });
+      document.addEventListener('keydown', function (event) {
+        const dialog = document.getElementById('pmo-system-interaction');
+        if (event.key === 'Escape' && dialog && !dialog.classList.contains('hidden')) {
+          event.preventDefault(); closeSystemInteraction_(null);
+        }
+      });
+    });
+
+    // All application alerts, confirmations, and text prompts use branded in-app dialogs.
     window.alert = function (message) { showSystemNotification_(message); };
 
     const GOOGLE_OAUTH_CLIENT_ID = <?!= JSON.stringify(googleClientId || '') ?>;
@@ -2714,16 +2807,16 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
       tbody.innerHTML = html;
     }
 
-    function archiveWbsRecord_(recordType, recordId, archiveFlag) {
+    async function archiveWbsRecord_(recordType, recordId, archiveFlag) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       if (!requestedProjectId) {
         alert('Select a Project before archiving or restoring a WBS record.');
         return;
       }
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
-      const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
+      const reason = await showSystemInput_(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
       if (reason === null) return;
-      if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
+      if (!(await showSystemConfirmation_(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`))) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
         const isConfirmed = !!res && res.success === true &&
@@ -2754,7 +2847,7 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
       }).apiSetWbsRecordArchived(recordType, recordId, requestedProjectId, Boolean(archiveFlag), reason);
     }
 
-    function deleteWbsRecord_(recordType, recordId) {
+    async function deleteWbsRecord_(recordType, recordId) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
       if (!requestedProjectId) {
@@ -3365,12 +3458,12 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
       renderInteractiveGantt();
     }
 
-    function promptCreateBaseline() {
+    async function promptCreateBaseline() {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       if (!requestedProjectId) { alert('Select a Project before capturing a baseline.'); return; }
-      const name = prompt('Enter Baseline Name (e.g., Rev 1 Approved Contract Baseline):', 'Approved Baseline');
+      const name = await showSystemInput_('Enter Baseline Name (e.g., Rev 1 Approved Contract Baseline):', 'Approved Baseline');
       if (!name) return;
-      const remarks = prompt('Optional remarks or approval reference:', '') || '';
+      const remarks = await showSystemInput_('Optional remarks or approval reference:', '') || '';
       const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const baseline = res && res.baseline;
@@ -4115,7 +4208,7 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
       document.getElementById('project-form-title').textContent = '+ Register New Project';
     }
 
-    function archiveProject(projectId, archiveFlag) {
+    async function archiveProject(projectId, archiveFlag) {
       const requestedWorkspaceProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const isCurrentWorkspace = () =>
         String(APP_STATE.selectedProjectId || '').trim() === requestedWorkspaceProjectId;
@@ -4149,7 +4242,7 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
               return;
             }
             if (!archiveFlag && message.indexOf('RESTORE_STATUS_REQUIRED') !== -1) {
-              const chosen = prompt('No recoverable pre-archive status exists in the audit history. Enter the Project status to restore (for example Active, On Hold, Completed, or another valid status):', '');
+              const chosen = await showSystemInput_('No recoverable pre-archive status exists in the audit history. Enter the Project status to restore (for example Active, On Hold, Completed, or another valid status):', '');
               if (chosen === null) return;
               const normalized = String(chosen).trim();
               if (!normalized || normalized.toLowerCase() === 'archived') {
@@ -5223,7 +5316,7 @@ html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-messag
       }).apiSaveProjectControlRecord(requestedProjectId, requestedRegistryKey, payload);
     }
 
-    function deleteControlsRegistryRecord(recordId) {
+    async function deleteControlsRegistryRecord(recordId) {
       const st = APP_STATE.registryState;
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestedRegistryKey = String(st && st.key || '').trim();
@@ -5968,7 +6061,7 @@ function getProjectProgressTargets_() {
       }).apiSaveProgressLog(requestedProjectId, payload);
     }
 
-    function deleteDailyLog(logId) {
+    async function deleteDailyLog(logId) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim();
       if (!requestedProjectId) { alert('Select a Project before deleting a Progress Log.'); return; }
@@ -6007,7 +6100,7 @@ function getProjectProgressTargets_() {
       }).apiDeleteProgressLog(requestedProjectId, logId, reason);
     }
 
-    function reviewDailyLog(logId, decision) {
+    async function reviewDailyLog(logId, decision) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim();
       if (!requestedProjectId) { alert('Select a Project before reviewing a Progress Log.'); return; }
@@ -6017,8 +6110,8 @@ function getProjectProgressTargets_() {
       const log = (APP_STATE.phase8State.logs || []).find(item => String(item.Log_ID) === String(logId)) || {};
       const targetLabel = log.Activity_ID ? 'the selected Task' : (log.Sub_WBS_ID ? 'the leaf Activity' : 'the Module progress record');
       const applyToSchedule = decision === 'Approved'
-        ? confirm('Approve ' + logId + ' and apply its progress snapshot to ' + targetLabel + '?')
-        : confirm('Reject ' + logId + '?');
+        ? await showSystemConfirmation_('Approve ' + logId + ' and apply its progress snapshot to ' + targetLabel + '?')
+        : await showSystemConfirmation_('Reject ' + logId + '?');
       if (!applyToSchedule) return;
       const refreshAfterUncertainReview = message => {
         if (isCurrentContext()) openProgressAndWeeklyReportsModule('logs');
@@ -6349,7 +6442,7 @@ function getProjectProgressTargets_() {
       }).apiSaveWeeklyReport(requestedProjectId, payload);
     }
 
-    function manageWeeklyReportRetention(reportId) {
+    async function manageWeeklyReportRetention(reportId) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestedSubtab = String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'weekly').trim();
       if (!requestedProjectId) { alert('Select a Project before changing Weekly Report retention.'); return; }
@@ -7012,7 +7105,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       }).apiSaveTeamWorkloadAssignment(requestedProjectId, payload);
     }
 
-    function deleteWorkloadAssignment(assignmentId) {
+    async function deleteWorkloadAssignment(assignmentId) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       if (!requestedProjectId) {
         alert('Select a Project before deleting a workload assignment.');
@@ -7928,7 +8021,7 @@ function resetProcurementForm() {
         .apiSaveProcurementItem(requestedProjectId, payload);
     }
 
-    function deleteProcurementItem(procId) {
+    async function deleteProcurementItem(procId) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestedSubtab = String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'procurement').trim();
       if (!requestedProjectId) {
@@ -8066,7 +8159,7 @@ function resetProcurementForm() {
         .apiSaveFinancialItem(requestedProjectId, payload);
     }
 
-    function deleteFinancialItem(finId) {
+    async function deleteFinancialItem(finId) {
       const requestedProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const requestedSubtab = String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'financials').trim();
       if (!requestedProjectId) {
@@ -8475,8 +8568,8 @@ function resetProcurementForm() {
       closeAuxiliaryModal_(document.getElementById('overview-report-builder'), true);
     }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
-    function repairDatabaseSchemaV8_(){
-      if(!confirm('Repair the database using only the approved schema-v8 repair scope? A full structural backup will be created and verified first. Existing records will be preserved.'))return;
+    async function repairDatabaseSchemaV8_(){
+      if(!(await showSystemConfirmation_('Repair the database using only the approved schema-v8 repair scope? A full structural backup will be created and verified first. Existing records will be preserved.'))return;
       databaseTransferStatus_('Running controlled schema-v8 repair preflight and verified backup…');
       PMS_SERVER_RUN.withSuccessHandler(r=>{
         if(!r||r.success!==true){
@@ -8566,7 +8659,7 @@ function resetProcurementForm() {
         databaseTransferStatus_('Template created: '+r.name+' — '+r.url+' | Schema '+r.schemaVersion+' | '+r.tabCount+' tabs / '+r.headerCount+' headers.');
       }).withFailureHandler(e=>databaseTransferStatus_('Template request failed. A partial spreadsheet may exist; inspect Google Drive before retrying: '+(e.message||e))).apiCreateDatabaseTemplateCopy();
     }
-    function importDatabaseFromGoogleSheet_(){
+    async function importDatabaseFromGoogleSheet_(){
       const id=document.getElementById('database-import-source')?.value||'';
       if(!id.trim())return alert('Enter a Google Sheets URL or ID.');
       databaseTransferStatus_('Running read-only full-restore preflight across all 30 application tabs. No destination data will be changed during this step…');
@@ -8612,9 +8705,9 @@ function resetProcurementForm() {
         .withFailureHandler(error=>databaseTransferStatus_('Restore preflight failed. No destination data was changed: '+(error.message||error)))
         .apiPreviewDatabaseRestoreFromGoogleSheet(id);
     }
-    function migrateDatabaseSchemaV7_(){
+    async function migrateDatabaseSchemaV7_(){
       if(!confirm('Schema v7 adds Request_Key, Scope_Type and Escalation_Project_Links. A complete spreadsheet backup will be created and verified before any live header or tab change. Existing operational records are preserved. Continue?'))return;
-      const phrase=prompt('Type MIGRATE SCHEMA V7 to authorize the backup-first schema upgrade:');
+      const phrase=await showSystemInput_('Type MIGRATE SCHEMA V7 to authorize the backup-first schema upgrade:', '');
       if(phrase===null)return;
       if(phrase.trim()!=='MIGRATE SCHEMA V7')return alert('Confirmation did not match. No data was changed.');
       databaseTransferStatus_('Validating schema-v6 headers and creating a verified full backup…');
@@ -8631,7 +8724,7 @@ function resetProcurementForm() {
       }).withFailureHandler(e=>databaseTransferStatus_('Schema migration requires inspection: '+(e.message||e)+'. Do not retry until the operation journal and backup have been reviewed.')).apiMigrateDatabaseSchemaV7('MIGRATE SCHEMA V7');
     }
 
-    function startFreshDatabase_(){const phrase=prompt('This will clear operational records from 19 core operational tables and any existing Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations tabs. Existing public presentation tokens will be revoked. Preserved: users, credentials, sessions, role permissions, settings, audit history, and workbook-only tabs. A complete backup is created first.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!confirm('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{if (!r || r.success !== true || !String(r.operationId || '').trim() || !String(r.backupId || '').trim() ||
+    async function startFreshDatabase_(){const phrase=prompt('This will clear operational records from 19 core operational tables and any existing Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations tabs. Existing public presentation tokens will be revoked. Preserved: users, credentials, sessions, role permissions, settings, audit history, and workbook-only tabs. A complete backup is created first.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!confirm('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{if (!r || r.success !== true || !String(r.operationId || '').trim() || !String(r.backupId || '').trim() ||
           !Array.isArray(r.clearedTabs) || !r.clearedTabs.length || !Number.isFinite(Number(r.rowsCleared)) ||
           !Array.isArray(r.optionalTabsNotPresent) || !String(r.backupUrl || '').trim()) {
           databaseTransferStatus_('Start Fresh response was not a verified success. Inspect the operation journal and backup; do not retry blindly.'); return;
@@ -9814,11 +9907,11 @@ ${!displayedAlertCount
       }));
     }
 
-    function reconcilePmoDigestDispatch_(requestKey, resolution) {
-      if (resolution === 'RECONCILED_NOT_SENT' && !confirm('Confirm that delivery evidence proves this digest was NOT sent. The same request key will remain blocked; a new intentional send will require a new key.')) return;
+    async function reconcilePmoDigestDispatch_(requestKey, resolution) {
+      if (resolution === 'RECONCILED_NOT_SENT' && !(await showSystemConfirmation_('Confirm that delivery evidence proves this digest was NOT sent. The same request key will remain blocked; a new intentional send will require a new key.')) return;
       const reason = prompt('Enter the reconciliation reason (at least 10 characters):');
       if (!reason) return;
-      const evidence = prompt('Enter an evidence reference (at least 5 characters):');
+      const evidence = await showSystemInput_('Enter an evidence reference (at least 5 characters):');
       if (!evidence) return;
       PMS_SERVER_RUN.withSuccessHandler(result => {
         if (!result || result.success !== true || String(result.requestKey || '') !== String(requestKey || '') ||
@@ -12277,9 +12370,9 @@ function canManageProject_() {
       }).join('');
     }
 
-    function resetPasswordForUser_(userId) {
+    async function resetPasswordForUser_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
-      const password = prompt('Enter a new temporary password (minimum 12 characters). The user must receive it securely outside the dashboard.');
+      const password = await showSystemInput_('Enter a new temporary password (minimum 12 characters). The user must receive it securely outside the dashboard.', '', { inputType: 'password' });
       if (password === null) return;
       if (password.length < 12) return alert('Password must be at least 12 characters.');
       if (!confirm('Reset this user password and revoke all existing sessions?')) return;
@@ -12504,11 +12597,11 @@ function canManageProject_() {
         .apiCreateUser(payload);
     }
 
-    function deleteUserAccount_(userId) {
+    async function deleteUserAccount_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       const warning = 'Permanently delete user account ' + userId + '?\n\nThis removes the user profile, project assignments, password credentials, and active sessions. Historical audit logs and project records are retained. This action cannot be undone.';
       if (!confirm(warning)) return;
-      const typed = prompt('To confirm permanent deletion, enter this exact User ID:\n' + userId);
+      const typed = await showSystemInput_('To confirm permanent deletion, enter this exact User ID:\n' + userId, '');
       if (typed === null) return;
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
@@ -12526,7 +12619,7 @@ function canManageProject_() {
         .apiAdminDeleteUser(userId, typed.trim());
     }
 
-    function handleToggleUserStatus(userId, setActive) {
+    async function handleToggleUserStatus(userId, setActive) {
       const reason = prompt(
         setActive ? 'Reason for activating ' + userId + ':' : 'Reason for deactivating ' + userId + ':',
         setActive ? 'Reactivated account' : 'Deactivated access'
