@@ -7905,7 +7905,9 @@ function apiGetDigestTriggerStatus(activeProjectId) {
   var triggerInventoryAvailable = false;
   var triggers = [];
   try {
-    triggers = ScriptApp.getProjectTriggers() || [];
+    var triggerResult = ScriptApp.getProjectTriggers();
+    if (!Array.isArray(triggerResult)) throw new Error('Apps Script returned an invalid trigger inventory.');
+    triggers = triggerResult;
     triggerInventoryAvailable = true;
   } catch (e) {
     triggers = [];
@@ -9396,16 +9398,6 @@ function runPmoSystemQaChecks_(testProjectId) {
 }
 
 
-function getSafeProjectTriggers_() {
-  try {
-    if (typeof ScriptApp !== 'undefined' && ScriptApp.getProjectTriggers) {
-      return ScriptApp.getProjectTriggers() || [];
-    }
-  } catch (e) {
-    Logger.log('getSafeProjectTriggers_ warning: ' + (e && e.message ? e.message : e));
-  }
-  return [];
-}
 
 
 function getSafeActiveUserEmail_() {
