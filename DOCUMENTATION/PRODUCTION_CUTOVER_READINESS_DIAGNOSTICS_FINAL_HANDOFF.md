@@ -1,3 +1,11 @@
+## WP-CR09 — Read-only schema migration preflight
+
+A pure planner was added to \`SOURCE_CODE/DatabaseSchema.gs\` for the exact 14 approved fields across Projects, Activity, Task, Progress_Updates and Weekly_Reports. It validates supplied header arrays against the canonical schema-v8 manifest, rejects duplicates/blanks/unexpected/out-of-order/out-of-scope missing fields, and emits canonical insertion positions only for an eligible in-memory plan. It always returns \`liveMutationAuthorized: false\` and performs no spreadsheet, Drive or Apps Script operations.
+
+The new in-memory rehearsal suite is \`tests/schema_migration_preflight.test.js\`, included in Database Schema Regression and WP-SI01 Consolidated. This is not a Google Sheets staging-copy rehearsal. Exact-head CI results must be checked before claiming test completion.
+
+**Disposition:** Source planner only. Fresh live audit, backup, staging-copy rehearsal, explicit authorization and any live migration remain deferred. Do not use \`runPMSecurityMigration_()\` for this targeted repair.
+
 # Production Cutover & Readiness Diagnostics — Final Source/CI Handoff
 
 **Date:** 2026-12-23  
