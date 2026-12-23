@@ -923,9 +923,9 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
             </div>
             <form id="edit-user-form" onsubmit="handleEditUserSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <input type="hidden" id="edit-user-id">
-              <div><label for="edit-user-email" class="block text-xs font-semibold mb-1">Email Address</label><input id="edit-user-email" type="email" required class="w-full border rounded-lg px-3 py-2"></div>
+              <div><label for="edit-user-email" class="block text-xs font-semibold mb-1">Email Address</label><input id="edit-user-email" type="email" class="w-full border rounded-lg px-3 py-2"><p id="edit-user-email-hint" class="mt-1 text-[11px] text-slate-500" aria-live="polite"></p></div>
               <div><label for="edit-user-name" class="block text-xs font-semibold mb-1">Full Name</label><input id="edit-user-name" required class="w-full border rounded-lg px-3 py-2"></div>
-              <div><label for="edit-user-role" class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Client</option><option>Project Team Member</option></select></div>
+              <div><label for="edit-user-role" class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required onchange="updateEditUserEmailRequirement_()" class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Client</option><option>Project Team Member</option></select></div>
               <div><label for="edit-user-dept" class="block text-xs font-semibold mb-1">Department</label><input id="edit-user-dept" class="w-full border rounded-lg px-3 py-2"></div>
               <div><label for="edit-user-position" class="block text-xs font-semibold mb-1">Position</label><input id="edit-user-position" class="w-full border rounded-lg px-3 py-2"></div>
               <div class="sm:col-span-2"><label for="edit-user-projects" class="block text-xs font-semibold mb-1">Assigned Projects</label><select id="edit-user-projects" multiple size="6" class="w-full border rounded-lg px-3 py-2 bg-white"></select><p class="text-[11px] text-slate-500 mt-1">Changes apply on the user's next authorized backend request.</p></div>
@@ -12211,6 +12211,21 @@ function canManageProject_() {
       });
     }
 
+    function updateEditUserEmailRequirement_() {
+      const emailInput = document.getElementById('edit-user-email');
+      const roleInput = document.getElementById('edit-user-role');
+      const hint = document.getElementById('edit-user-email-hint');
+      if (!emailInput || !roleInput) return;
+      const hasActivePasswordLogin = emailInput.dataset.passwordLogin === 'true';
+      const isAdministrator = String(roleInput.value || '').trim().toLowerCase() === 'administrator';
+      const emailRequired = !hasActivePasswordLogin || isAdministrator;
+      emailInput.required = emailRequired;
+      emailInput.setAttribute('aria-required', emailRequired ? 'true' : 'false');
+      if (hint) hint.textContent = emailRequired
+        ? 'Required for Google-authenticated and Administrator accounts.'
+        : 'Optional for this active username/password account.';
+    }
+
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       openEditUserModal_._requestedUserId = String(userId || '').trim();
@@ -12225,9 +12240,12 @@ function canManageProject_() {
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
         document.getElementById('edit-user-id').value = user.User_ID;
-        document.getElementById('edit-user-email').value = user.Email || '';
+        const editEmailInput = document.getElementById('edit-user-email');
+        editEmailInput.value = user.Email || '';
+        editEmailInput.dataset.passwordLogin = user.Has_Password_Login === true ? 'true' : 'false';
         document.getElementById('edit-user-name').value = user.Full_Name || '';
         document.getElementById('edit-user-role').value = user.Role_Name || 'Project Team Member';
+        updateEditUserEmailRequirement_();
         document.getElementById('edit-user-dept').value = user.Department || user.Department_Or_Team || '';
         document.getElementById('edit-user-position').value = user.Position || '';
         const selected = new Set(user.Assigned_Project_IDs || []);
