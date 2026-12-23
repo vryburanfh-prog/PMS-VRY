@@ -1,3 +1,28 @@
+# Production Cutover & Readiness Diagnostics — WP-CR01 to WP-CR06 (2026-12-23)
+
+<Status>Source/CI complete; final live acceptance pending.</Status>
+
+**Repository:** vryburanfh-prog/PMS-VRY  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms  
+**Programme:** Production Cutover & Readiness Diagnostics
+
+- WP-CR01 Existing Diagnostic Engine Assessment & Hardening — complete at source/test level.
+- WP-CR02 Database Structure Audit — complete at source/reference-audit/test level.
+- WP-CR03 Frontend / Backend / API Contract Reconciliation — complete at source/contract/test level.
+- WP-CR04 Application Integrity & Operational Diagnostics — complete at source/operational-diagnostic/regression level.
+- WP-CR05 Consolidated Cutover Readiness Evaluation — complete at source/evaluation/test level.
+- WP-CR06 Regression Verification & Documentation — complete.
+
+**Final regression:** 14 relevant workflows, 1,266 test executions, 1,266 passed, zero failed/skipped. Full matrix and run IDs: DOCUMENTATION/WP-CR06_REGRESSION_VERIFICATION_AND_DOCUMENTATION.md.
+
+**Final disposition:** The source-level diagnostic programme is complete. Actual Apps Script runtime, live Google Sheets, backup/restore rehearsal, browser/keyboard/mobile, real identity/RBAC, trigger execution, deployment/Google Sites and production-owner acceptance remain deferred to the user's final acceptance stage. The diagnostic always leaves manual acceptance pending and cutover authorization false.
+
+**Final handoff:** DOCUMENTATION/PRODUCTION_CUTOVER_READINESS_DIAGNOSTICS_FINAL_HANDOFF.md.
+
+No live Sheets/Drive operation, trigger creation/deletion, email dispatch, deployment or merge was performed. No paid services or new branch.
+
+---
+
 # WP-CR05 — Consolidated Cutover Readiness Evaluation (2026-12-23)
 
 **Status:** Consolidated evaluation implemented; exact-head regression verification passed.  
