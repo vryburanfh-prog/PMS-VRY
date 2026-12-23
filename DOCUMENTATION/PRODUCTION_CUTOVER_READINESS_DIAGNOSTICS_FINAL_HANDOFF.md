@@ -112,3 +112,13 @@ The user reserved these activities for the final stage. No source-level CI resul
 ## 7. Next-session continuation prompt
 
 Continue the PMS-VRY Production Cutover & Readiness Diagnostics programme from the existing source/CI-complete state. Use only repository `vryburanfh-prog/PMS-VRY`, branch `pms-modernization/workspace-actions-and-compact-forms`. Read the required tracking and handoff documents first. Do not create a branch, merge, deploy, incur cost or perform live Google Sheets/Drive/Apps Script/browser/trigger/email operations unless I explicitly authorize the final acceptance stage. The source-level programme is complete; the remaining work is the user's final live acceptance, evidence recording, and an explicit production-owner decision. Do not call the system production-ready before that acceptance is complete.
+
+
+## 3A. WP-CR10 — Adapter-only schema migration executor (2026-12-23)
+
+WP-CR10 adds a dependency-injected executor contract for the exact WP-CR08 header-only migration. The runner reuses WP-CR09 preflight, requires explicit adapter lock/read/insert/journal methods, revalidates each target tab before every insertion, verifies the full ordered header row after each write, and stops on drift or uncertainty. It never retries an uncertain write and never attempts automatic rollback. It has no production Apps Script adapter or endpoint and always reports `liveMutationAuthorized: false`.
+
+New files: `SOURCE_CODE/DatabaseSchemaMigration.gs`, `tests/schema_migration_executor.test.js`, and `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION_EXECUTOR_DESIGN.md`. The Database Schema Regression workflow includes the new test. Exact-head CI and source review are pending; do not describe this package as verified until those checks pass.
+
+**Disposition:** ADAPTER EXECUTOR IMPLEMENTED — CI AND SOURCE REVIEW PENDING; LIVE MIGRATION NOT AUTHORIZED. No live Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge was performed. WP-CR11 must separately address backup integrity and actual disposable-copy staging; final live acceptance remains reserved.
+
