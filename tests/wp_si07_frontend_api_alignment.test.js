@@ -4141,6 +4141,9 @@ test('Client workspace is project-first, hides PMO navigation and excludes non-c
   assert.equal(isManager(), false);
 
   const navigation = extractFunction(html, 'applyRoleNavigation_');
+  assert.match(html, /id="portfolio-nav-section"/);
+  assert.match(navigation, /portfolioSection\.classList\.toggle\('hidden', isClient\)/);
+  assert.match(html, /#sidebar \.nav-btn\.hidden, #sidebar \.proj-tab\.hidden \{ display: none !important; \}/);
   assert.match(navigation, /isClient \|\| access\.Portfolio !== true/);
   assert.match(navigation, /isClient \|\| access\.Project_Register !== true/);
   assert.match(navigation, /isClient \|\| access\.Users_Permissions !== true/);
