@@ -1,5 +1,11 @@
 
 
+## UI handoff — SYSTEM NOTIFICATION dialog verified (2026-12-23)
+
+All dashboard `window.alert()` calls now display a branded in-app **SYSTEM NOTIFICATION** dialog rather than a browser-native alert naming the Apps Script embedded origin. Message rendering uses `textContent`; accessibility, focus, responsive layout, and dark theme are covered. `confirm()` and `prompt()` remain native browser dialogs. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; final test commit `7b2e4b833509e8fab3e853187f7f459313743cc2`. Exact-head workflows passed: API Dispatcher Contract `51267148197`; Progress Log Lifecycle `51267148184`. An initial test-only regex syntax failure (72/73) was corrected; final exact-head rerun passed. Next live step: sync branch source to isolated Apps Script test project and verify alerts show SYSTEM NOTIFICATION without the origin string. No deployment occurred.
+
+
+
 ## UI handoff — SYSTEM NOTIFICATION dialog (2026-12-23)
 
 The application now routes existing `window.alert()` calls to an in-app modal titled **SYSTEM NOTIFICATION**, removing the long Apps Script embedded-page origin from ordinary alerts. Message text is inserted via `textContent`; dialog includes accessible alert-dialog semantics, OK focus, responsive layout and dark-theme styling. Native `confirm()` and `prompt()` are intentionally unchanged in this scope because they collect synchronous decisions/typed input. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; regression tests commit `186047fcec040974d4ddf1074e4b7a282f06107d`. Exact-head workflows `51266894778` (API Dispatcher Contract) and `51266894781` (Progress Log Lifecycle) were queued at documentation time. Check final results, inspect failures if any, then record outcomes. No deployment/live browser acceptance has occurred.
