@@ -131,4 +131,5 @@ test('schema-v8 repair API requires exact confirmation, verified backup and post
   assert.match(repair, /insertColumnBefore/);
   assert.match(repair, /validatePMSDatabaseSchema_\(ss\)/);
   assert.match(repair, /SCHEMA_REPAIR_PARTIAL_UNKNOWN_DO_NOT_RETRY/);
+  assert.match(repair, /SCHEMA_REPAIR_JOURNAL_NOT_STARTED_NO_CHANGE/);
 });
