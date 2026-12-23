@@ -6640,3 +6640,6 @@ The API dispatcher run includes `tests/wp_si07_frontend_api_alignment.test.js` w
 **Changed files:** SOURCE_CODE/index.html; tests/wp_si07_frontend_api_alignment.test.js; this tracking entry.
 
 **Verification boundary:** Source/test change only. No TEST Apps Script push, deployment, merge, production operation, live Google Sheets access, or data/schema change. After CI passes, live role/browser acceptance remains deferred to the established final user-led testing stage. PR #109 remains Draft/open/unmerged on the existing modernization branch.
+
+
+**LIVE-F126 clarification and regression-test correction (2026-12-23):** The view-only presentation now explicitly follows the established tab pattern: when `st.permissions.progressCreate || st.permissions.progressEdit` is false, the editor markup is not rendered; a neutral notice states, “View-only mode: your role does not have create/edit permissions for WBS Progress.” No Update WBS Progress trigger is created. For users with progress-write permission, the editor remains available and the trigger still depends on eligible direct-edit targets. The first API Dispatcher run exposed a JavaScript regular-expression syntax error in the newly added test (not an application-source failure); the assertion was rewritten using literal source checks. A corrected exact-head CI run is pending.
