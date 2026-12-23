@@ -1,5 +1,11 @@
 
 
+## SYSTEM NOTIFICATION UI refinement — verify and live retest
+
+A branded in-app dialog titled **SYSTEM NOTIFICATION** now replaces native browser `alert()` dialogs centrally in `SOURCE_CODE/index.html`. It preserves existing message text and validation logic, uses safe `textContent`, accessible alert-dialog semantics, focus on OK, responsive layout and dark-theme styling. Native `confirm()` and `prompt()` remain unchanged. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; test commit `186047fcec040974d4ddf1074e4b7a282f06107d`. Check exact-head workflows `51266894778` and `51266894781`; if passed, ask owner to sync source to isolated Apps Script test project and verify ordinary alerts display SYSTEM NOTIFICATION with no Apps Script origin. Also verify multiline text, long messages, keyboard focus/OK dismissal, mobile layout, and dark theme. Confirm and prompt dialogs will still show browser-native origin wording; replacing those requires a separate asynchronous interaction redesign and is not included. No deployment has occurred.
+
+
+
 ## Live mutation response serialization — source/test verified, live retest pending
 
 Read `LIVE_TEST_DEFECT_REGISTER.md` first. `Security.gs:apiDispatch()` now serializes all API results because `updateRecordById_()` returns raw spreadsheet Date values while other read helpers normalize them; several edit/save APIs returned those raw values. Source commit `424e63bcb0969eb9fa9dc22d7daf0e593cba4294`. API Dispatcher Contract passed 226/226 (run `51265346346`). Additional final checks passed: Database Schema `51265547823`, WP-SI01 `51265547735`, Progress Log Lifecycle `51265559382`, Weekly Report Contract `51265559480`, Weekly Report Mutation Recovery `51265559349`, Project Controls Registry Mutation Recovery `51265559311`, WP-SI02 `51265429410`. The API test head was `a2bff492985e76c11053bd0473e3b2b1e1ec38b0a`; later test-only fixes brought other relevant suites to head `9c609c0d213fb4eef1a3262c725f1cb121bbc33b`. Await owner synchronization and isolated live retest of Project Register and representative other edit/save forms. If warning persists, compare live `apiDispatch` and collect sanitized runtime logs; do not relax client identity/scope checks. LIVE-F113 remains open for live acceptance; LIVE-F112 remains open.
