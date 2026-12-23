@@ -1,3 +1,26 @@
+# Latest programme update — 2026-12-23 11:33 AM local
+
+## WP-CR13 / WP-CR12 — live schema audit update
+
+The latest owner-run read-only audit of the master workbook (`CENTRAL PROJECT REPORTING DATABASE`, ID `1pjhm_CfPMlFgXdiV79gCCBVL8uBalOE1F1IbJu78SVo`) completed at `2026-12-23T03:33:58.731Z`.
+
+- All 30/30 schema-owned application tabs are present, including optional `PMO_Digest_Dispatches`.
+- No missing required/optional tabs and no schema header mismatches.
+- All 469 schema-v8 headers are represented; all five previously affected tabs have canonical ordered headers.
+- Workbook-only `Roles` and `Import_Export_History` remain present.
+- `READY_FOR_STAGING_ONLY`; zero preflight blockers; no proposed operations.
+- The audit is read-only; no live mutation was authorized or performed.
+
+**Gate 1: PASSED. Gate 2 backup integrity/recovery: PENDING. Gate 3 staging rehearsal: PENDING. Live migration: NOT AUTHORIZED.**
+
+## Digest schedule diagnostic — separate unresolved operational item
+
+Source inspection confirms the consolidated cutover card displays `INVALID · Unknown` because an INVALID stored configuration deliberately yields `enabled: null`; the UI renders null as “Unknown”. The schedule parser reads Script Properties key `PHASE17_DIGEST_SCHEDULE_CONFIG` and distinguishes malformed JSON, invalid structure/fields, and unavailable property reads. The scheduled handler fails closed on INVALID/UNAVAILABLE configuration. No trigger inventory, trigger creation/deletion, property write, email or schedule repair was performed.
+
+The supplied cutover summary does not include the backend `configError`, so the precise stored-property defect cannot yet be identified. The separate Digest Schedule status API returns a field-level `configError`; obtain that read-only diagnostic before deciding whether a controlled configuration save is needed. Trigger visibility remains scoped to the current user.
+
+---
+
 # WP-CR13 — Live Read-only Schema Audit & Evidence Collection (2026-12-23)
 **Status:** Read-only audit collector implemented; final exact-head CI verification pending; owner-run live audit not performed.
 - Added `SOURCE_CODE/DatabaseSchemaReadOnlyAudit.gs` with the manual entry point `runPMSDatabaseSchemaReadOnlyAudit()`. It reads the bound spreadsheet identity, all schema-v8 application tabs, ordered headers and used dimensions, plus workbook-only `Roles` / `Import_Export_History`, and invokes the exact WP-CR09 preflight for the five target tabs.
