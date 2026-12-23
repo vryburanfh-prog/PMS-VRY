@@ -341,7 +341,7 @@ test('Start Fresh rebuilds the canonical role-permission matrix from policy ceil
   assert.equal(rows[0][0], 'PRM-0001');
   assert.equal(rows.at(-1)[0], 'PRM-' + String(rows.length).padStart(4, '0'));
   rows.filter(row => row[2] === 'Client_Presentation_Export').forEach(row => {
-    assert.deepEqual(row.slice(3), [false,false,false,false,false,false,false]);
+    assert.equal(JSON.stringify(Array.from(row.slice(3))), JSON.stringify([false,false,false,false,false,false,false]));
   });
   assert.throws(() => sandbox.buildStartFreshRolePermissionRows_(headers.slice(1)), /canonical schema-v8 contract/);
 });
@@ -357,8 +357,8 @@ test('Start Fresh preflights schema and verified backup, preserves login identit
   assert.ok(reset.indexOf('verifyDatabaseBackupCopy_(ss, backupId)') < reset.indexOf('status:\'IN_PROGRESS\''));
   assert.match(reset, /name === 'Users' \|\| name === 'Auth_Credentials'/);
   assert.match(reset, /PRESERVED_SESSION_HISTORY_AND_REVOKED_ACTIVE_SESSIONS/);
-  assert.match(reset, /Module_Name.*Authentication/);
-  assert.match(reset, /Action.*LOGIN/);
+  assert.match(reset, /=== 'Authentication'/);
+  assert.match(reset, /=== 'LOGIN'/);
   assert.match(reset, /REBUILT_APPROVED_ROLE_PERMISSION_BASELINE/);
   assert.match(reset, /appendDatabaseLifecycleHistory_/);
   assert.match(reset, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
