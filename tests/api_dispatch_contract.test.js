@@ -113,4 +113,5 @@ test('backup and restore lifecycle outcomes are appended to the shared history l
   assert.match(backup, /outcome:'VERIFICATION_FAILED'/);
   assert.match(restore, /appendDatabaseLifecycleHistory_/);
   assert.match(restore, /outcome:mutationStarted \? 'UNCERTAIN' : 'FAILED'/);
+  assert.match(restore, /outcome:'BLOCKED'/);
 });
