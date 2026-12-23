@@ -1,3 +1,17 @@
+## WP-CR11 — user-approved database lifecycle target (2026-12-23)
+
+**Target design:** PMO Tools should expose six clear responsibilities, with Cutover remaining the read-only audit/evidence authority and Database Management handling controlled lifecycle actions.
+
+1. **Audit database completeness** — use the existing Cutover audit to identify missing application tabs, missing/incorrect ordered headers and schema-v8 deviations. Audit remains read-only.
+2. **Repair database structure** — a separate controlled repair action may create missing tabs and apply only an approved, deterministic schema-v8 repair plan. It must preserve existing rows, reject duplicate/blank/unexpected/out-of-order headers and require a verified pre-repair backup. No blind append and no automatic broad security migration.
+3. **Back up current database** — create a recoverable copy and report the exact verification level. Current production verification is structural (tab order/names, used dimensions and headers), not full cell/formula/workbook-feature equality.
+4. **Restore previous database** — restore from a selected, validated prior backup using preflight, backup, lock, journal, per-table audit and explicit uncertain-outcome handling. The current restore is sequential and does not perform a full destination read-back comparison.
+5. **Start fresh database** — clear operational/project data while preserving the agreed security/login identity records and all canonical tab/header structures; repopulate Role_Permissions from the current approved role-policy baseline. Before implementation, define the exact preserved login/security rows, treatment of active sessions, Authentication audit records, System_Settings and workbook-only tabs. Do not equate “preserve existing Role_Permissions” with “repopulate the approved baseline.” Require backup, explicit two-step confirmation, journal, audit and no-blind-retry recovery.
+6. **Database integrity verification and operation history** — verify the schema and required security baseline after each operation; make lifecycle outcomes discoverable from the existing audit/journal mechanisms. Do not add a new schema tab without separate schema approval.
+
+**Current source findings:** the transfer modal still exposes a schema-v6/v7 legacy migration control and a disabled blank-template control (neither is part of the six requested lifecycle actions); Start Fresh currently clears 19 required operational tabs and four optional tabs, but preserves existing Role_Permissions, System_Settings, all Audit_Logs, PMO_Digest_Dispatches and workbook-only Roles/Import_Export_History. It does not call the default permission seeder. This does not yet match the owner's stated reset intent. The blank-template backend is deliberately gated by `PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false`; do not enable it as part of this work.
+
+**Implementation status:** target design recorded; front-end/backend consolidation and reset-preservation policy still require source changes and focused regression coverage. No live spreadsheet, Drive, deployment or merge operation is authorized or performed by this design record.
 # WP-CR11 — Backup Integrity & Staging Rehearsal Design
 
 **Date:** 2026-12-23  
