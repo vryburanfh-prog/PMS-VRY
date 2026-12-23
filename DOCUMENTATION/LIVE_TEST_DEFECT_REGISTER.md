@@ -316,3 +316,29 @@ The first test attempts exposed stale fixtures (cross-realm object comparison, m
 
 **LIVE-F113 disposition:** source/test correction complete; awaiting isolated Apps Script live retest. If the same alert occurs after syncing this exact source, investigate whether the live deployment is stale or whether a separate API/runtime path is returning a missing result. Confirm that the UI now reports success while the record and audit remain correct.
 
+
+
+## LIVE-F117 — Project Controls registry create/edit confirmation uses an undefined identity field
+
+**Reported:** 2026-12-23 (Milestones and Deliverables)
+**Scope:** Project Controls registry entry forms: Milestones, Deliverables, Permits, Risks, Issues, Repository, and Approvals.
+
+### Confirmed source findings
+- All seven registry tabs use the shared `submitControlsRegistryForm()` handler.
+- The frontend `REGISTRY_SCHEMAS` definitions for all seven tabs omit `idCol`.
+- The backend `CONTROLS_REGISTRY_CONFIG` correctly defines each identity field: `Milestone_ID`, `Deliverable_ID`, `Permit_ID`, `Risk_ID`, `Issue_ID`, `Repository_ID`, and `Approval_ID`.
+- `apiGetProjectControlRegistry()` returns the configured field as `idCol`; `openControlsRegistryModule()` stores it as `APP_STATE.registryState.idCol`.
+- The shared save handler incorrectly uses `schema.idCol` for edit payload construction, success confirmation, and failure-message construction. Because it is undefined for every registry, create responses can be falsely reported as missing the identity field after the backend has inserted the row and written its create audit event. On edit, the handler can add an `undefined` property to the payload; backend allowlist validation should reject that unsupported field before updating the row. These are source-path conclusions; the user's specific Deliverables attempt has not been reconciled against live rows/Audit_Logs.
+- The existing backend create path returns `{ success: true, record: cleanRecord }` only after insert and audit steps complete. The update path returns its updated record after update and audit steps.
+
+### Other entry-form inventory checked
+- Project Register, Module, Activity, Task, Daily Progress Log, Weekly Report, Procurement, and Financial save confirmations use explicit identity fields in the shared validator call (Project_ID, Main_WBS_ID, Sub_WBS_ID, Activity_ID, Log_ID, Report_ID, Procurement_ID, Financial_ID respectively). No matching undefined-identity reference was found in those shared-validator call sites.
+- This is a targeted source inventory of the save forms and validator call sites; it is not a claim that every custom-handler tab or every server mutation contract has completed independent live verification.
+- The prior API dispatcher Date/response serialization correction remains a separate, shared RPC-boundary safeguard. It does not repair the registry handler's undefined identity-field reference.
+
+### Safety and status
+- No application source code, test, schema, or live Google Sheets data was changed during this investigation.
+- No live Deliverables/Milestones row or Audit_Logs entry was read. Do not retry either reported save until the original register and Audit_Logs are checked.
+- Recommended narrow correction: read and validate `APP_STATE.registryState.idCol` once at the start of `submitControlsRegistryForm()`; use it consistently for edit payload identity, response confirmation, and failure diagnostics; abort before dispatch if it is blank. Add regression tests for all seven registry configurations, create confirmation, edit payload identity, matching update response, and missing identity configuration.
+- Next status: investigation confirmed; fix and focused regression tests not yet applied. No merge, deployment, or live mutation.
+
