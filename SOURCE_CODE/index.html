@@ -460,6 +460,21 @@ html[data-theme="dark"] .wbs-standard-form .wbs-field > label,
 html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel > label { color:#cbd5e1; }
 html[data-theme="dark"] .wbs-standard-form .wbs-section-heading { color:#e2e8f0; border-color:#475569; }
 html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e293b; border-color:#475569; }
+
+/* In-app replacement for browser-native alert() dialogs. */
+#pmo-system-notification { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(15,23,42,.58); backdrop-filter:blur(3px); }
+#pmo-system-notification.hidden { display:none !important; }
+#pmo-system-notification .pmo-system-notification-panel { width:min(100%, 28rem); overflow:hidden; border:1px solid #dbe3ee; border-radius:14px; background:#fff; color:#1e293b; box-shadow:0 24px 70px rgba(15,23,42,.28); }
+#pmo-system-notification .pmo-system-notification-header { display:flex; align-items:center; gap:.7rem; padding:1rem 1.15rem; border-bottom:1px solid #e2e8f0; }
+#pmo-system-notification .pmo-system-notification-icon { display:flex; width:2rem; height:2rem; flex:0 0 2rem; align-items:center; justify-content:center; border-radius:999px; background:#e0e7ff; color:#3730a3; font-weight:800; }
+#pmo-system-notification .pmo-system-notification-message { padding:1.1rem 1.2rem; color:#334155; font-size:.875rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; max-height:min(55vh, 26rem); overflow-y:auto; }
+#pmo-system-notification .pmo-system-notification-actions { display:flex; justify-content:flex-end; padding:.75rem 1.15rem 1rem; }
+#pmo-system-notification .pmo-system-notification-actions button { min-width:5.5rem; padding:.55rem 1rem; border:0; border-radius:8px; background:#263f8f; color:#fff; font-size:.8rem; font-weight:700; }
+#pmo-system-notification .pmo-system-notification-actions button:hover { background:#1e326f; }
+html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-panel { background:#1e293b; color:#f1f5f9; border-color:#475569; }
+html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-header { border-color:#475569; }
+html[data-theme="dark"] #pmo-system-notification .pmo-system-notification-message { color:#e2e8f0; }
+@media (max-width:480px) { #pmo-system-notification { align-items:flex-end; padding:.65rem; } #pmo-system-notification .pmo-system-notification-panel { border-radius:14px; } }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
@@ -960,7 +975,45 @@ html[data-theme="dark"] .wbs-standard-form .wbs-progress-panel { background:#1e2
     </main>
   </div>
 
+  <div id="pmo-system-notification" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="pmo-system-notification-title" aria-describedby="pmo-system-notification-message" aria-hidden="true">
+    <div class="pmo-system-notification-panel">
+      <div class="pmo-system-notification-header">
+        <span class="pmo-system-notification-icon" aria-hidden="true">i</span>
+        <h2 id="pmo-system-notification-title" class="text-sm font-bold tracking-wide">SYSTEM NOTIFICATION</h2>
+      </div>
+      <div id="pmo-system-notification-message" class="pmo-system-notification-message"></div>
+      <div class="pmo-system-notification-actions">
+        <button type="button" id="pmo-system-notification-ok" onclick="closeSystemNotification_()">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+
+    function showSystemNotification_(message) {
+      const dialog = document.getElementById('pmo-system-notification');
+      const messageElement = document.getElementById('pmo-system-notification-message');
+      const closeButton = document.getElementById('pmo-system-notification-ok');
+      if (!dialog || !messageElement || !closeButton) {
+        console.error('PMS-VRY system notification component is unavailable:', message);
+        return;
+      }
+      messageElement.textContent = String(message === null || message === undefined ? '' : message);
+      dialog.classList.remove('hidden');
+      dialog.setAttribute('aria-hidden', 'false');
+      closeButton.focus();
+    }
+
+    function closeSystemNotification_() {
+      const dialog = document.getElementById('pmo-system-notification');
+      if (!dialog) return;
+      dialog.classList.add('hidden');
+      dialog.setAttribute('aria-hidden', 'true');
+    }
+
+    // Route existing application alert() calls into the branded in-app dialog.
+    // Native confirm() and prompt() remain unchanged because they require a synchronous decision/input.
+    window.alert = function (message) { showSystemNotification_(message); };
 
     const GOOGLE_OAUTH_CLIENT_ID = <?!= JSON.stringify(googleClientId || '') ?>;
     function initializeGoogleIdentityButton_() {
