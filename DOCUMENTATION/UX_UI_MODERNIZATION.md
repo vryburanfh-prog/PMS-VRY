@@ -1773,3 +1773,8 @@ The owner clarified that Project Team Members do not need Task creation. The eff
 ## Gantt Chart — stale view-only visibility assertion reconciled (2026-12-23)
 
 The earlier owner-confirmed LIVE-F125 rule is authoritative: users with Gantt view access see Baseline Comparison only; Weighted Progress is a management/approval panel and stays hidden unless the server confirms `canApprove`. The source already implements this by rendering the Weighted Progress card hidden in the initial skeleton and revealing it only when `canApprove` is true. The stale WBS Leaf regression assertion incorrectly required that card not to be hidden and contradicted the approved rule. Updated the regression to assert the hidden initial state and permission-driven visibility while retaining the independent Baseline Comparison visibility and baseline-capture permission checks. No Gantt application source, permission, calculation, API, schema or data change was made. Automated exact-head regression is required before closure; browser/live role acceptance remains deferred to WP-PERF06.
+
+
+### Gantt visibility regression reconciliation — exact-head CI (2026-12-23)
+
+The stale WBS Leaf assertion was updated to match the already owner-approved LIVE-F125 behavior: view-only roles see Baseline Comparison only; Weighted Progress is hidden unless `canApprove` is true. No Gantt application source change was required. Exact test commit `eb3bea4118ed588c570de641538348831ee274ff`: WBS Leaf `51375002860`, WBS Consumer Parity `51375002876`, and WP-SI01 Consolidated `51375002855` all passed. Progress Log Lifecycle Governance `51375002908` also passed. Browser/device role acceptance remains reserved for WP-PERF06.
