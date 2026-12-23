@@ -258,6 +258,7 @@ test('portfolio CSV export supports an unselected project when WBS view permissi
       },
       isPhase12AdminCtx_: () => false,
       safePhase12Rows_: () => [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
+      resolvePhase12TabName_: () => 'Projects',
       getTableRecords_: () => [],
       DB_CONFIG: { TABS: { MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task' } },
       buildProjectWbsProgressProjection_: () => ({}),
