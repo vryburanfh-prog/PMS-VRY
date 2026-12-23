@@ -6844,3 +6844,20 @@ Final applicable regression runs passed: Project Controls Registry Mutation Reco
 - WP-PERF01 through WP-PERF05 have source-level exit records; WP-PERF06 is the only remaining work package.
 - Zero-cost policy remains mandatory. Do not add a seventh work package or continue discretionary optimization after the approved final acceptance gates are met.
 - Before live verification, reconfirm current PR head and green applicable workflows. Do not push or deploy source as part of this continuation. The live Apps Script/browser/Sheets checks are owner-controlled and read-only.
+
+## 2026-12-24 — Weighted Progress baseline snapshot integrity hardening
+
+**Finding:** The approved weighted-progress recalculation path can complete its Project roll-up and primary recalculation audit, then return a baseline-capture warning when the latest Project_Baselines row contains an empty or malformed Snapshot_JSON. The JSON parse error is consistent with the reported `Unexpected end of JSON input`, but the affected live Project_Baselines and Audit_Logs rows have not been inspected; the precise stored corruption mechanism and cause remain unconfirmed.
+
+**Source-only correction on the existing development branch:**
+- Latest unreadable baseline remains fail-closed. No fallback to an older revision and no automatic replacement revision are permitted.
+- A dedicated `BASELINE_SNAPSHOT_UNREADABLE` audit event is attempted with Project_ID, Baseline_ID, revision, persistence stage and parse error. Audit failure is surfaced as `auditUncertain`.
+- Serialized Snapshot_JSON is checked against the Google Sheets 50,000-character cell limit before insert; oversized snapshots are rejected without creating a baseline row. No schema/data-retention change is introduced.
+- After baseline insertion, the new row is read back by Baseline_ID. The exact Snapshot_JSON must match and parse as a JSON object before the `CREATE_BASELINE` success audit is written. Read-back failure is treated as a partial/uncertain persistence outcome and routed through the existing partial-failure audit.
+- Gantt selected-baseline rendering now displays an integrity warning for empty/malformed JSON rather than silently suppressing the parse error. It does not substitute another revision.
+
+**Regression coverage added:** latest unreadable snapshot/audit/no-fallback; over-limit snapshot rejected before insert; inserted snapshot read-back checked before success audit. Exact-head CI remains pending at this documentation checkpoint.
+
+**Evidence boundary and residuals:** No live Google Sheets inspection or mutation, Apps Script runtime test, browser acceptance, push to Apps Script, deployment or merge was performed. Do not retry the affected weight change. The owner must inspect the affected Project_Baselines and Audit_Logs rows read-only during the WP-PERF06 owner-controlled live stage. Confirm whether any baseline row was partially or fully inserted before any further operational action.
+
+**Source commits:** `a1898197680384ed5a0dd25f488dfc005aebf3cc` (Code.gs), `bbdf3978f8cb44c66c3a62dedf69461b5e56cb64` (index.html), `d76613701c7199f222344973e0b24513499b7dda` (regression tests). PR #109 remains Draft/open/unmerged; `main` untouched.
