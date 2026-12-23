@@ -37,10 +37,18 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(source, name, globals) {
-  const sandbox = Object.assign({
-    showSystemConfirmation_: () => Promise.resolve(true),
-    showSystemInput_: (_message, defaultValue) => Promise.resolve(defaultValue === undefined ? 'test reason' : defaultValue)
-  }, globals || {});
+  const sandbox = Object.assign({}, globals || {});
+  if (typeof sandbox.showSystemConfirmation_ !== 'function') {
+    sandbox.showSystemConfirmation_ = message => Promise.resolve(
+      typeof sandbox.confirm === 'function' ? sandbox.confirm(message) : true
+    );
+  }
+  if (typeof sandbox.showSystemInput_ !== 'function') {
+    sandbox.showSystemInput_ = (message, defaultValue) => Promise.resolve(
+      typeof sandbox.prompt === 'function' ? sandbox.prompt(message, defaultValue) :
+        (defaultValue === undefined ? 'test reason' : defaultValue)
+    );
+  }
   vm.createContext(sandbox);
   new vm.Script(extractFunction(source, name) + '\n; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
