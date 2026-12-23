@@ -1,5 +1,17 @@
 ## Restore read-back verification implementation checkpoint (2026-12-23)
 
+## Read-only record-identifier integrity verification checkpoint (2026-12-23)
+
+- Added `apiVerifyDatabaseIntegrity` with an explicit schema-v8 identifier-column map for all 30 schema-defined application tabs. It checks nonblank/unique record identifiers and reports missing required tabs or unusable key-header contracts.
+- The verifier is Administrator-only, read-only, and records `INTEGRITY_VERIFICATION / COMPLETED` or `ISSUES_FOUND` in the shared operation history with checked-row and issue counts. It does not change or delete records.
+- PMO Tools now exposes **Run Integrity Verification**, **View Operation History**, and **Review Cutover Audit** within the approved sixth responsibility. Cutover remains the sole structural tab/header audit.
+- Added regression fixtures proving the verifier reports duplicate `AUD-00008` and `AUD-00032` in `Audit_Logs` and writes history without data mutation. The existing historical records remain untouched.
+- Integrity verification currently covers record-identifier blank/duplicate diagnostics; it must not be represented as a complete foreign-key/business-rule audit. Any further relationship checks require an explicit, evidence-backed relationship map.
+- Source commits: `de11df9024601866653932959ead801e8543e33b`, `26fb582e4973a5f9dd4352d3a5bc96d821081b75`, `a94c88d5d1e587637aae73d32c93cc23d8aa634b`, `ce9da8c48a89510828de90f7635bd56f7823e42a`; test commits: `df2698bf2d9042a7814c371f220f811ea2a74ffa`, `e9eef0b900a03048df30407603a1d6735f41ed3c`, `edccf8caa4286e0494b87f1c73fcda5dd9073d32`.
+- Exact tested source/test head: `edccf8caa4286e0494b87f1c73fcda5dd9073d32`. All associated workflows passed: push **2/2** (API Dispatcher Contract; Progress Log Lifecycle Governance) and pull request **4/4** (Progress Log Lifecycle Governance; Weekly Report Mutation Recovery; Project Controls Registry Mutation Recovery; Weekly Report Contract).
+- This closes the current source/mock scope for the six PMO Tools functions and front-end wording/entry-point alignment, subject to the stated primary-key-only boundary. It does not authorize live testing, deployment, merge, or destructive operations. Repair and Start Fresh remain disabled pending the user's final live acceptance.
+
+
 ## Follow-on Start Fresh lifecycle-history hardening (2026-12-23)
 
 - Extended the Start Fresh endpoint's outer failure handling so pre-mutation failures, partial/uncertain reset failures, postcondition failures, and completed-but-history/journal-finalization failures are appended to the shared lifecycle history with explicit outcomes where the history store remains writable.
