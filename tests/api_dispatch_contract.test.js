@@ -14,7 +14,8 @@ const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'DatabaseSchema.gs'), 'utf8');
 const ledger = fs.readFileSync(path.join(root, 'DigestDispatchLedger.gs'), 'utf8');
 const schemaRepair = fs.readFileSync(path.join(root, 'DatabaseSchemaRepair.gs'), 'utf8');
-const serverSource = [code, security, database, ledger, schemaRepair].join('\n');
+const managementAudit = fs.readFileSync(path.join(root, 'DatabaseManagementAudit.gs'), 'utf8');
+const serverSource = [code, security, database, ledger, schemaRepair, managementAudit].join('\n');
 
 function readAllowlist() {
   const match = security.match(/var PMS_API_ALLOWLIST_ = \[([^\]]*)\];/);
@@ -116,6 +117,15 @@ test('Database Management UI discloses schema-v8 restore scope and excludes lega
   assert.match(html, /apiGetDatabaseLifecycleHistory/);
 });
 
+
+test('PMO database audit reuses Cutover and records its result in lifecycle history', () => {
+  const audit = extractTopLevelFunction(serverSource, 'apiAuditDatabaseCompleteness');
+  assert.match(audit, /assertDatabaseTransferAdmin_\(\)/);
+  assert.match(audit, /apiGetSystemReadinessStatus\(activeProjectId\)/);
+  assert.match(audit, /operation:'AUDIT'/);
+  assert.match(audit, /outcome:result\.schemaValid === true \? 'COMPLETED' : 'ISSUES_FOUND'/);
+  assert.match(html, /apiAuditDatabaseCompleteness\(requestedProjectId\)/);
+});
 
 test('backup and restore lifecycle outcomes are appended to the shared history ledger', () => {
   const backup = extractTopLevelFunction(serverSource, 'apiCreateDatabaseBackupCopy');
