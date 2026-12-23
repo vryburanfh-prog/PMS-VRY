@@ -273,12 +273,25 @@ test('Weekly Report lifecycle schema validation fails closed without changing sh
   assert.deepEqual(Array.from(valid.headers), headers);
   assert.equal(inserted, 0);
   assert.equal(writes, 0);
+
+  headers = ['Report_ID', 'Project_ID', ...required, 'Report_Status'];
+  assert.throws(() => validate(), /duplicated: Report_Status/);
+  assert.equal(inserted, 0);
+  assert.equal(writes, 0);
 });
 
 test('Weekly Report save, delete and void validate schema before mutating records', () => {
-  for (const name of ['apiSaveWeeklyReportLocked_', 'apiDeleteWeeklyReportLocked_', 'apiVoidWeeklyReportLocked_']) {
+  const mutationTokens = {
+    apiSaveWeeklyReportLocked_: 'insertRecord_',
+    apiDeleteWeeklyReportLocked_: 'deleteRow',
+    apiVoidWeeklyReportLocked_: 'updateRecordById_'
+  };
+  for (const [name, mutationToken] of Object.entries(mutationTokens)) {
     const body = extractFunction(code, name);
-    assert.match(body, /assertWeeklyReportRetentionHeaders_\(\)/, name + ' must validate the schema');
+    const validationIndex = body.indexOf('assertWeeklyReportRetentionHeaders_()');
+    const mutationIndex = body.indexOf(mutationToken);
+    assert.ok(validationIndex >= 0, name + ' must validate the schema');
+    assert.ok(mutationIndex > validationIndex, name + ' must validate before record mutation');
     assert.doesNotMatch(body, /ensureWeeklyReportRetentionHeaders_/);
   }
 });
