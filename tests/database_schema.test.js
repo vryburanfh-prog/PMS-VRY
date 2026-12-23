@@ -237,6 +237,14 @@ test('WBS roll-up, Overview and Gantt share the same effective progress and pare
 
 
 
+
+test('backup and restore UI states distinguish structural verification from destination read-back', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+  assert.match(html, /Full database backup structurally verified/);
+  assert.match(html, /destination has not been independently read-back verified/);
+  assert.doesNotMatch(html, /Full restore complete\\. Operation/);
+});
+
 test('portfolio CSV export supports an unselected project when WBS view permission is granted', () => {
   const start = codeSource.indexOf('function apiExportScopedDatasetCsv(datasetKey, projectId)');
   const end = codeSource.indexOf(String.fromCharCode(10) + '}', start);
