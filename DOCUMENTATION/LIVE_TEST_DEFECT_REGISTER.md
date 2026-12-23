@@ -73,7 +73,7 @@ At the current branch source:
 The current source therefore has a frontend/backend response contract that should return a structured object. The reported alert means the live success callback did not receive that expected object.
 
 ### Root cause
-**Confirmed at the symptom boundary:** the backend mutation persisted and its audit record was written, but the frontend success callback did not receive/accept the expected structured result. The precise technical cause remains unconfirmed. Investigate in this order:
+**Confirmed at the symptom boundary:** the backend mutation persisted and its audit record was written, but the frontend did not receive/accept the expected structured result. Source audit identified a concrete RPC-contract defect that can affect Project and other edit/save workflows: `Database.gs:updateRecordById_()` returns `previous` and `updated` objects directly from `getValues()`, so spreadsheet date cells remain JavaScript `Date` instances. In contrast, `getTableRecords_()` and `findRecordRowById_()` normalize those dates to `yyyy-MM-dd`. Several API mutation endpoints return the raw `updated` object to the browser. HTML Service RPC responses must use supported serializable values; raw `Date` objects are therefore an unsafe response payload. This is a confirmed source-level contract defect and a credible cause of mutation confirmation failures. However, because the reported live popup specifically came from the success handler receiving a non-object, stale/different live Apps Script source or another runtime mismatch is not yet excluded. Investigate in this order:
 1. Frontend/backend version mismatch in the bound Apps Script project or served deployment.
 2. Runtime serialization/transport behavior affecting the returned Project object.
 3. A different live `apiUpdateProject` implementation or stale/duplicate server source.
@@ -84,9 +84,10 @@ Do not infer that the write was rolled back. The server-side Project update and 
 ### Required investigation / acceptance
 - Owner has confirmed that both `Projects` and `Audit_Logs` contain the changes. Record this as successful persistence and audit for the reported incident.
 - If available, retain the relevant operation's `UPDATE_PROJECT` audit entry and verify whether a `PROJECT_UPDATE_PARTIAL_FAILURE` entry also exists; do not infer partial failure solely from the frontend alert.
-- Compare the live Apps Script source/version for `apiUpdateProject`, `apiUpdateProjectLocked_`, `withWbsExecutionMutationLock_`, and the Project Register save handler against the current branch.
+- Compare the live Apps Script source/version for `apiUpdateProject`, `apiUpdateProjectLocked_`, `withWbsExecutionMutationLock_`, `apiDispatch`, and the Project Register save handler against the current branch.
 - Capture the sanitized Apps Script execution log / error details for the same attempt if available.
-- Only after the runtime cause is established, implement the smallest source/API correction and add a regression that verifies the full returned response contract.
+- A source-level RPC boundary correction is now committed: `apiDispatch()` serializes nested `Date` values to the same timezone-aware `yyyy-MM-dd` representation already used by the database read helpers, omits unsupported object properties, normalizes undefined array entries, and rejects circular results. This applies consistently to all dashboard RPC responses rather than changing each form independently.
+- Focused dispatcher tests now cover nested Date conversion, ordinary JSON-safe values, and circular-response rejection. Exact-head CI is running; record its final outcome before marking source/test verification complete.
 - User retest: edit a harmless field on a disposable test Project, verify the persisted Project row and exactly corresponding audit evidence, and confirm the UI reports success only after a matching structured response.
 
 **Current source finding:** The current repository's backend return path appears structured and the client guard is intentional. This is not yet evidence that the live Apps Script project is running that exact source.
@@ -140,4 +141,25 @@ This creates a credible cross-module exposure surface, but does **not** establis
 
 The shared confirmation helper is intentionally strict: it requires `success === true`, a record object, a nonblank identity field, and (when supplied) a matching Project_ID. Therefore, a successful backend write whose return value is absent, serialized unexpectedly, or shaped differently will be presented as unconfirmed. The investigation must determine which endpoint/response family causes this and whether the issue is isolated or systemic.
 
-**Status:** Cross-form source audit in progress. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and fix only proven endpoint/client contract mismatches.
+**Status:** Cross-form source audit identified and corrected a shared response-serialization hazard at the single API dispatcher boundary. The affected response families include Project update, User update, leaf Activity progress, childless Module progress, Gantt Task progress, and generic Project Controls record updates (all can return `updateRecordById_().updated`). This is not proof that every edit/save form exhibited the live symptom. Focused regression tests and exact-head CI are pending. No blanket response-validator relaxation is approved. Preserve persistence/audit safeguards and keep the live runtime/version mismatch question open until retest.
+
+
+## Cross-form response serialization correction — source/test verification in progress
+
+**Source commit:** `be1550ca03a09f8239e8af09047aebb07dfbef66`  
+**Focused test commits:** `bb6d5722b4585cea9749e9f645cda58ec4ebe541` (initial fixture) and `22a4f210149076bac9d325bb3c13eb44522522e7` (corrected test fixture).
+
+### Confirmed source-level inconsistency
+- `getTableRecords_()` and `findRecordRowById_()` convert spreadsheet `Date` cells to `yyyy-MM-dd` strings.
+- `updateRecordById_()` returns raw `getValues()` cells in both `previous` and `updated`, leaving date cells as `Date` objects.
+- API mutations returning those raw `updated` objects include Project update, User update, leaf Activity progress update, childless Module progress update, Gantt Task quick update, and generic Project Controls record update.
+- All dashboard RPC calls pass through `Security.gs:apiDispatch()`, making that boundary the smallest common correction point.
+
+### Correction
+`apiDispatch()` now applies `serializeApiResponseForClient_()` to every API result. It recursively normalizes Date values using the active Apps Script timezone and the same `yyyy-MM-dd` format used by existing database read helpers; omits undefined/function object properties; maps undefined array elements to null; and rejects circular response objects with an explicit error. It does not weaken the frontend's success/identity/Project-scope validation and does not change database writes or audit records.
+
+### Verification
+Added API dispatcher regression coverage for nested Date values in a mutation response, preservation of JSON-safe values, and circular-reference rejection. Exact-head workflow runs for commit `22a4f210149076bac9d325bb3c13eb44522522e7` were observed queued/in progress at documentation time; final outcomes must be appended before claiming CI pass.
+
+### Remaining live confirmation
+This source correction is not deployed by this work. After the owner synchronizes the exact tested branch source to the isolated Apps Script test project, retest Project Register and representative other edit/save forms. Confirm UI success, persisted record values and corresponding Audit_Logs entries. If the original “no structured server response” alert persists, collect sanitized Apps Script execution details and compare live `apiDispatch` / endpoint source against the branch; do not retry writes solely because of a warning.
