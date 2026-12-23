@@ -6840,7 +6840,7 @@ Final applicable regression runs passed: Project Controls Registry Mutation Reco
 ## Current programme handoff — WP-PERF06
 
 - Current branch: `pms-modernization/workspace-actions-and-compact-forms`.
-- PR #109 remains Draft/open/unmerged; `main` remains untouched.
+- PR #109 remains Draft/open/unmerged. No commit from this work was made to `main`; `main` has independently advanced four commits since the PR base, and the feature branch was not rebased or merged.
 - WP-PERF01 through WP-PERF05 have source-level exit records; WP-PERF06 is the only remaining work package.
 - Zero-cost policy remains mandatory. Do not add a seventh work package or continue discretionary optimization after the approved final acceptance gates are met.
 - Before live verification, reconfirm current PR head and green applicable workflows. Do not push or deploy source as part of this continuation. The live Apps Script/browser/Sheets checks are owner-controlled and read-only.
