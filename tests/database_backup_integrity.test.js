@@ -113,7 +113,7 @@ test('backup snapshot comparator rejects non-integer dimensions', () => {
 
 const applicationSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 test('backup creation returns the created copy ID and URL when structural verification fails', () => {
-  const match = applicationSource.match(/function apiCreateDatabaseBackupCopy\\(\\) \\{[\\s\\S]*?\\n\\}/);
+  const match = applicationSource.match(/function apiCreateDatabaseBackupCopy\(\) \{[\s\S]*?\n\}/);
   assert.ok(match, 'backup API source is available');
   const sandbox = {
     assertDatabaseTransferAdmin_: () => ({ role: 'Administrator' }),
@@ -129,7 +129,7 @@ test('backup creation returns the created copy ID and URL when structural verifi
     verifyDatabaseBackupCopy_: () => { throw new Error('header mismatch'); }
   };
   vm.createContext(sandbox);
-  new vm.Script(match[0] + '\\nglobalThis.runBackup = apiCreateDatabaseBackupCopy;').runInContext(sandbox);
+  new vm.Script(match[0] + '\nglobalThis.runBackup = apiCreateDatabaseBackupCopy;').runInContext(sandbox);
   const result = sandbox.runBackup();
   assert.equal(result.success, false);
   assert.equal(result.backupCreated, true);
