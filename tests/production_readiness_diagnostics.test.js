@@ -122,8 +122,10 @@ test('readiness UI inline JavaScript block parses after the contract change', ()
   const scripts = Array.from(htmlSource.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi));
   const readinessScript = scripts.find(match => match[2].includes('function isConfirmedSystemReadinessResponse_'));
   assert.ok(readinessScript, 'Expected the readiness functions inside an inline JavaScript block');
+  // Apps Script template expressions are resolved by HtmlService before the browser parses this block.
+  const browserSource = readinessScript[2].replace(/<\\?!=[\\s\\S]*?\\?>/g, "''");
   assert.doesNotThrow(
-    () => new vm.Script(readinessScript[2], { filename: 'index.readiness.js' })
+    () => new vm.Script(browserSource, { filename: 'index.readiness.js' })
   );
 });
 
