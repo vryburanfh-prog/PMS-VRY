@@ -6790,3 +6790,12 @@ The same exact-head WP-SI01 run reports 366 passing and one failing test: test 3
 ## 2026-12-23 — Gantt view-only regression contract reconciled
 
 Owner approval was confirmed against the existing LIVE-F125 record: view-only Gantt users see **Baseline Comparison only**; the **Weighted Progress** management/approval panel remains hidden. The active `SOURCE_CODE/index.html` already matches this rule: the Weighted Progress card starts hidden and `loadGanttAndBaselines()` reveals it only when `res.canApprove` is true. The WP-SI01/WBS Leaf failure came from a stale test assertion that prohibited this visibility toggle. Updated the test contract to require the initial hidden state and the permission-driven reveal, while retaining the independent baseline card and capture-button checks. No application source, role permission, API, calculation, schema or data was changed. Exact-head CI must pass before WP-PERF02 exit is recorded. Live/browser role acceptance remains deferred to WP-PERF06. PR #109 remains Draft/open/unmerged; no deployment or live Apps Script/Sheets operation was performed.
+
+
+## 2026-12-23 — WP-PERF02 exit gate passed
+
+Reconciled the Gantt regression test against the owner-approved view-only rule without changing application source. View-only roles see Baseline Comparison only; Weighted Progress remains hidden unless `canApprove` is true. The test now asserts the initial hidden state and permission-driven reveal, plus the persistent baseline comparison and independent baseline-capture permission gate.
+
+Exact test commit: `eb3bea4118ed588c570de641538348831ee274ff`. Exact workflow outcomes: WBS Leaf Regression `51375002860` — success; WBS Consumer Parity `51375002876` — success; WP-SI01 Consolidated Source Regression `51375002855` — success; Progress Log Lifecycle Governance `51375002908` — success. The later documentation-only head is `c93027073203599f673842f38200b2570437e26a`. PR #109 was verified Draft/open/unmerged, targeting `main`.
+
+**WP-PERF02 is source-level exit complete.** All three approved bounded data-access optimizations remain intact. Runtime performance measurement remains reserved for WP-PERF06; no speed/latency claim is made. WP-PERF03 is now the next authorized sequential work package. No live Apps Script/Sheets operation, browser/device acceptance, deployment, merge, schema/data change or production action occurred.
