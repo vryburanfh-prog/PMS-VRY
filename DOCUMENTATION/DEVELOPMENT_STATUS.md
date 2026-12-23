@@ -6261,3 +6261,15 @@ This is source/mock verification only. No Drive copy, live spreadsheet access, r
 - IMPORTANT unresolved data-integrity finding: the owner's live example reports only one Progress Log blocker (LOG-0020), whereas the expected hierarchy contains four blockers (Activity ACT-021, Task TSK-045, Progress Logs LOG-018 and LOG-019). The UI correction does not explain or resolve this backend collector/runtime data mismatch. Do not mark the diagnostic work complete until the source-level collector is checked against the canonical Module → Activity → Task parent fields and Progress Log references, regression fixtures cover all four blockers, and the isolated live retest returns the complete list.
 - No delete guard was weakened; no records were deleted, archived, or modified. No live Google Sheets inspection, deployment, merge, or production operation was performed. PR #109 remains Draft/open/unmerged on the existing development branch.
 - Exact commits: frontend e8857a4c350ff4ac5e89495cd774432545a3a4d2; regression test 4ce04d3cf5eaf5b4fa690f708b63eec64331dcb2. Exact-head CI is pending; do not claim the test passed until CI reports it.
+
+
+## 2026-12-23 — WBS deletion blocker relationship normalization
+
+- Continued the Module hard-delete diagnostic investigation after the frontend newline-marker correction.
+- Source review confirmed that the collector compares `Project_ID`, Module-to-Activity (`Parent_Main_WBS_ID`), Activity-to-Task (`Sub_WBS_ID`), and Progress Log references using exact string equality without trimming imported sheet values.
+- Hardened `buildWbsDeleteBlockers_` to normalize project IDs and hierarchy/reference keys before matching. The permanent-delete guard is unchanged; the collector remains diagnostic-only and does not mutate records.
+- Added a regression fixture covering a Module with Activity ACT-021, Task TSK-045, Progress Logs LOG-018/LOG-019, an additional direct Module-linked Progress Log, whitespace-padded keys, and unrelated cross-project rows. The fixture verifies that valid blockers are enumerated and cross-project rows are excluded.
+- Source commit: `bb17d91f6166d66d9e0c6091890b436827d4d5c7`; regression commit: `a3a4cd8c04cf645b7e94494513532785355eae7a`.
+- Exact-head workflows have been queued for `a3a4cd8c04cf645b7e94494513532785355eae7a`; do not mark this fix verified until they complete successfully.
+- The live mismatch is not yet conclusively diagnosed because the actual Google Sheets rows and headers have not been inspected. Whitespace normalization is a defensible hardening correction, not proof that whitespace caused the reported live omission. Recheck the isolated test workbook after CI; if Activity/Task rows remain absent, capture their exact `Project_ID`, parent IDs, record IDs, and Progress Log reference columns for a data-backed correction.
+- No live database mutation, deployment, merge, archive, or deletion was performed. PR #109 remains Draft/open/unmerged.
