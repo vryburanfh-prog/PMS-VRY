@@ -10328,7 +10328,7 @@ function appendDatabaseLifecycleHistory_(event) {
   }
   var allowedKeys = [
     'operationId','operation','outcome','completedAt','backupId','sourceId',
-    'backupVerification','tabCount','dataRowCount','restoredTabCount','headerCount',
+    'backupVerification','tabCount','dataRowCount','restoredTabCount','headerCount','readBackVerifiedTabCount','readBackVerifiedRowCount',
     'persistenceStage','attemptedTab','completedTabCount','rolePermissionRows',
     'retainedLoginAuditRows','revokedSessions','rowsCleared','error'
   ];
@@ -11919,12 +11919,27 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         tab: item.tab, tableIndex: index + 1, tableCount: preflight.plan.length, rows: item.rows.length
       }, 'Destination table replacement completed');
     });
+    persistenceStage = 'DESTINATION_READ_BACK_VERIFICATION';
+    var readBackVerification = [];
+    preflight.plan.forEach(function(item) {
+      var destinationSheet = target.getSheetByName(item.tab);
+      if (!destinationSheet) throw new Error('Restore read-back verification failed: destination tab is missing: ' + item.tab);
+      var expectedSchemaTab = getPMSDatabaseSchema_().tabs.find(function(tab) { return tab.name === item.tab; });
+      var expectedHeaders = expectedSchemaTab && expectedSchemaTab.headers || [];
+      var actualHeaders = destinationSheet.getRange(1, 1, 1, expectedHeaders.length).getDisplayValues()[0].map(function(value) { return String(value == null ? '' : value).trim(); });
+      if (JSON.stringify(actualHeaders) !== JSON.stringify(expectedHeaders)) throw new Error('Restore read-back verification failed: header mismatch in ' + item.tab);
+      var actualLastRow = destinationSheet.getLastRow();
+      var actualRows = actualLastRow > 1 ? destinationSheet.getRange(2, 1, actualLastRow - 1, item.cols).getValues() : [];
+      if (actualRows.length !== item.rows.length || JSON.stringify(actualRows) !== JSON.stringify(item.rows)) throw new Error('Restore read-back verification failed: row count or cell values differ in ' + item.tab);
+      readBackVerification.push({tab:item.tab,rowsVerified:actualRows.length,headersVerified:actualHeaders.length});
+    });
     persistenceStage = 'FINAL_AUDIT';
     writeAuditLog_(ctx, 'DATABASE_RESTORE_COMPLETED', 'Database', operationId, null, {
       sourceId: sourceId[0], destinationId: target.getId(), backupId: backup.getId(), completedTabs: completedTabs
     }, 'All schema-defined application-owned restore tables completed');
     restoreJournal = persistDatabaseRestoreJournal_(operationId, 'COMPLETED', {
-      stage: persistenceStage, tableCount: preflight.plan.length, completedTabCount: completedTabs.length, backupId: backup.getId()
+      stage: persistenceStage, tableCount: preflight.plan.length, completedTabCount: completedTabs.length, backupId: backup.getId(),
+      readBackVerifiedTabCount:readBackVerification.length, readBackVerifiedRowCount:readBackVerification.reduce(function(total,item){return total+item.rowsVerified;},0)
     });
     var historyWarning = '';
     try {
@@ -11932,6 +11947,8 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         operationId:operationId, operation:'RESTORE', outcome:'COMPLETED',
         completedAt:new Date().toISOString(), sourceId:sourceId[0], backupId:backup.getId(),
         restoredTabCount:completedTabs.length, headerCount:preflight.report.expectedHeaderCount,
+        readBackVerifiedTabCount:readBackVerification.length,
+        readBackVerifiedRowCount:readBackVerification.reduce(function(total,item){return total+item.rowsVerified;},0),
         backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS'
       });
     } catch (historyError) {
@@ -11939,7 +11956,8 @@ function apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     }
     return { success: true, operationId: operationId, historyWarning:historyWarning, restoredTabCount: completedTabs.length,
       schemaTabCount: preflight.report.schemaTabCount, headerCount: preflight.report.expectedHeaderCount,
-      updated: completedTabs, backupUrl: backup.getUrl(), backupId: backup.getId(), backupManifest: backupManifest,
+      updated: completedTabs, readBackVerification:readBackVerification, destinationReadBackVerified:true,
+      backupUrl: backup.getUrl(), backupId: backup.getId(), backupManifest: backupManifest,
       restoreJournal: restoreJournal,
       preservedWorkbookOnlyTabs: preflight.report.excludedWorkbookOnlyTabs };
   } catch (error) {

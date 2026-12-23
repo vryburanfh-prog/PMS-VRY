@@ -8347,7 +8347,7 @@ function resetProcurementForm() {
     </div>
     <div class="border rounded-lg p-4">
       <h4 class="font-bold">4. Restore from Previous Database</h4>
-      <p class="text-xs text-slate-500 my-2">Full 30-tab schema-v8 application restore from a selected Google Sheets source, covering all 469 ordered headers after read-only preflight and a pre-restore backup. Restore is sequential, not atomic, and the destination is not independently read-back verified. If interrupted, the destination state is uncertain; do not retry until the journal and backup are reconciled.</p>
+      <p class="text-xs text-slate-500 my-2">Full 30-tab schema-v8 application restore from a selected Google Sheets source, covering all 469 ordered headers after read-only preflight and a pre-restore backup. Restore is sequential, not atomic. After all writes, the backend independently reads back every restored application tab, checks canonical headers, row counts and cell values against the source snapshot, and records verification totals. If interrupted or read-back verification fails, the destination state is uncertain; do not retry until the journal and backup are reconciled.</p>
       <label for="database-import-source" class="block text-xs font-semibold mb-1">Previous database URL or spreadsheet ID</label>
       <input id="database-import-source" type="text" class="w-full border rounded p-2" autocomplete="url" placeholder="Paste Google Sheets URL or spreadsheet ID">
       <button type="button" onclick="importDatabaseFromGoogleSheet_()" class="w-full sm:w-auto mt-2 bg-rose-600 hover:bg-rose-700 text-white rounded px-3 py-2">Validate, Back Up &amp; Restore</button>
@@ -8360,7 +8360,7 @@ function resetProcurementForm() {
   </div>
   <div class="border rounded-lg p-4 mt-3">
     <h4 class="font-bold">6. Database Integrity Verification &amp; Operation History</h4>
-    <p class="text-xs text-slate-500 my-2">Lifecycle history now records backup, restore and Start Fresh outcomes. Post-operation verification remains operation-specific: Cutover verifies schema structure, Start Fresh performs its own read-back checks, and Restore still requires independent destination inspection.</p>
+    <p class="text-xs text-slate-500 my-2">Lifecycle history now records backup, restore and Start Fresh outcomes. Post-operation verification remains operation-specific: Cutover verifies schema structure, Start Fresh performs its own read-back checks, and Restore now performs independent destination read-back verification of headers, row counts and cell values; failed verification is an uncertain restore requiring reconciliation.</p>
     <div class="flex flex-wrap gap-2"><button type="button" onclick="loadDatabaseLifecycleHistory_()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">View Lifecycle History</button><button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-600 hover:bg-slate-700 text-white rounded px-3 py-2">Review Cutover Evidence</button></div>
   </div>
   <div class="border border-slate-200 bg-slate-50 rounded-lg p-4 mt-3">
@@ -8483,7 +8483,7 @@ function resetProcurementForm() {
                 }
                 return;
               }
-              databaseTransferStatus_('Restore write sequence completed; destination has not been independently read-back verified. Operation '+result.operationId+'. '+(result.historyWarning||'Lifecycle history recorded.')+' Independent restore journal: Script Properties. Application tabs written: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Inspect the destination and backup before relying on the restored data, then reload the application.');
+              databaseTransferStatus_('Restore write sequence and independent destination read-back verification completed. Operation '+result.operationId+'. '+(result.historyWarning||'Lifecycle history recorded.')+' Independent restore journal: Script Properties. Application tabs written and verified: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Verified rows: '+(result.readBackVerification||[]).reduce((n,x)=>n+Number(x.rowsVerified||0),0)+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Inspect the destination and backup before relying on the restored data, then reload the application.');
             })
             .withFailureHandler(error=>databaseTransferStatus_('Restore request failed. Do not retry until the restore journal and destination state are checked: '+(error.message||error)))
             .apiRestoreDatabaseFromGoogleSheet(id);
