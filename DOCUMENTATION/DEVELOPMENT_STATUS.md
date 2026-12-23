@@ -6315,3 +6315,13 @@ Source review confirms that `buildWbsDeleteBlockers_()` currently treats every p
 - Keep Archive as the safe operational option when rejected evidence must be retained.
 
 **Verification boundary:** this inspection changed no source code, tests, database schema, live rows, or deployment. Source-level findings are based on the current development branch. The user's exact live Module/Progress Log relationship remains unverified and must be inspected in the isolated test database / final live-acceptance stage. Regression coverage is required for Submitted, Approved, Rejected and legacy rows using only `Status` before changing the diagnostic.
+
+
+## 2026-12-23 — WBS deletion diagnostic: reviewed Progress Log status and reviewer
+
+- Applied a bounded correction inside `buildWbsDeleteBlockers_()`: Progress Log blocker descriptions now display `Approval_Status` first, fall back to legacy `Status`, and include `Approved_By` as “Reviewed by …” when populated. The helper is used consistently for Module-, Activity- and Task-level Progress Log blockers.
+- No change to blocker collection, hard-delete eligibility, archive behavior, review workflow, API signatures, database schema, persisted rows, or unrelated application modules. Rejected logs remain blockers and retained audit history; no records were deleted or detached.
+- Updated `tests/wbs_leaf_regression.test.js` with Rejected/Approved records carrying `Approval_Status` (and conflicting legacy `Status` values), a legacy Status-only Submitted record, an Approval_Status-only Submitted record, reviewer display assertions, and cross-project exclusion.
+- Source commit: `b20091b6ee4351fb1550601a70aa34efd8ce0dd9`. Regression test commit / exact tested head: `f7cd85f00bca661941ad2140cff59ae2b6978bc0`.
+- Exact-head push workflows were found queued at the time of this update: WBS Leaf Regression, WBS Consumer Parity Regression, and Progress Log Lifecycle Governance Regression. No passing CI result is claimed yet; recheck the exact SHA before considering source-level verification complete.
+- No merge, deployment, live Google Sheets read/write, schema migration, or production operation. The user's exact live Module blocker remains unverified; final isolated-database/browser retest is still required.
