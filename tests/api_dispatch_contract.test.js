@@ -69,10 +69,10 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
   new vm.Script(serializer + '\n' + allowlistDeclaration + '\n' + dispatcher + '\nthis.dispatch = apiDispatch;').runInContext(sandbox);
   const result = sandbox.dispatch('apiUpdateLeafActivityProgress', ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }], 'session-token');
   assert.equal(result.called, 'apiUpdateLeafActivityProgress');
-  assert.deepEqual(Array.from(result.args), ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(Array.from(result.args))), ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }]);
   const moduleResult = sandbox.dispatch('apiUpdateChildlessModuleProgress', ['PRJ-1', 'MOD-1', { Actual_Progress: 45 }], 'session-token');
   assert.equal(moduleResult.called, 'apiUpdateChildlessModuleProgress');
-  assert.deepEqual(Array.from(moduleResult.args), ['PRJ-1', 'MOD-1', { Actual_Progress: 45 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(Array.from(moduleResult.args))), ['PRJ-1', 'MOD-1', { Actual_Progress: 45 }]);
   assert.throws(() => sandbox.dispatch('apiMethodNotInAllowlist', [], 'session-token'), /API method is not available/);
 });
 
