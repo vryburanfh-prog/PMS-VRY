@@ -114,6 +114,8 @@ test('frontend labels only structural validation and explicitly disclaims cutove
   assert.match(htmlSource, /STRUCTURAL ISSUES FOUND/);
   assert.match(htmlSource, /not a production cutover approval/i);
   assert.match(htmlSource, /UNAVAILABLE \/ NOT VERIFIED/);
+  assert.match(htmlSource, /Current User's Triggers/);
+  assert.match(htmlSource, /Current-user project trigger inventory/);
   assert.doesNotMatch(htmlSource, /READY FOR CUTOVER/);
   assert.match(htmlSource, /headersMatch/);
 });
