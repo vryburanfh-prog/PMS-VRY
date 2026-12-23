@@ -4,7 +4,7 @@
  * The repair plan is derived only from the canonical manifest and the
  * explicitly approved 14-header migration scope. It creates missing
  * required tabs, initializes genuinely empty schema tabs, and inserts only
- * approved missing headers. Existing rows are shifted with their columns;
+ * missing headers identified against the complete canonical schema manifest. Existing rows are shifted with their columns;
  * values are not rewritten. Unknown workbook-only tabs are left untouched.
  * The production endpoint is hard-gated until final live-database acceptance.
  */
@@ -13,29 +13,20 @@ function buildPMSDatabaseSchemaRepairPlan_(spreadsheet) {
   var ss = spreadsheet || getMasterSpreadsheet_();
   var schema = getPMSDatabaseSchema_();
   var report = {
-    schemaVersion:schema && schema.version,
-    status:'BLOCKED',
-    blockers:[],
-    missingRequiredTabs:[],
-    missingOptionalTabs:[],
-    extraTabs:[],
-    operations:[],
-    migrationPreflight:null
+    schemaVersion:schema && schema.version, status:'BLOCKED', blockers:[],
+    missingRequiredTabs:[], missingOptionalTabs:[], extraTabs:[],
+    headerFindings:[], operations:[]
   };
-  if (!schema || schema.version !== 8 || !Array.isArray(schema.tabs) || schema.tabs.length !== 30) {
-    report.blockers.push('CANONICAL_SCHEMA_V8_MANIFEST_UNAVAILABLE');
+  if (!schema || !Array.isArray(schema.tabs) || !schema.tabs.length) {
+    report.blockers.push('CANONICAL_SCHEMA_MANIFEST_UNAVAILABLE');
     return report;
   }
-
   var actualSheets = ss.getSheets();
   var actualNames = actualSheets.map(function(sheet) { return sheet.getName(); });
   var sheetsByName = {};
   actualSheets.forEach(function(sheet) { sheetsByName[sheet.getName()] = sheet; });
-  var scope = PMS_DATABASE_SCHEMA_MIGRATION_SCOPE_ || {};
   var securityCriticalTabs = ['Users','Auth_Credentials','Auth_Sessions','Role_Permissions','Audit_Logs'];
-  var scopeHeaders = {};
-  var createOperations = [], initializeOperations = [];
-  var currentHeadersByTab = {};
+  var createOperations = [], initializeOperations = [], headerOperations = [];
 
   schema.tabs.forEach(function(tab) {
     var sheet = sheetsByName[tab.name];
@@ -44,98 +35,66 @@ function buildPMSDatabaseSchemaRepairPlan_(spreadsheet) {
         report.missingRequiredTabs.push(tab.name);
         if (securityCriticalTabs.indexOf(tab.name) !== -1) {
           report.blockers.push(tab.name + ':SECURITY_TAB_MISSING_REQUIRES_CONTROLLED_RECOVERY');
-          if (Object.prototype.hasOwnProperty.call(scope, tab.name)) scopeHeaders[tab.name] = tab.headers.slice();
-          return;
+        } else {
+          createOperations.push({type:'CREATE_REQUIRED_TAB',tab:tab.name,headers:tab.headers.slice(),expectedAfter:tab.headers.slice()});
         }
-        createOperations.push({
-          type:'CREATE_REQUIRED_TAB', tab:tab.name,
-          headers:tab.headers.slice(), expectedAfter:tab.headers.slice()
-        });
       } else {
         report.missingOptionalTabs.push(tab.name);
       }
-      if (Object.prototype.hasOwnProperty.call(scope, tab.name)) {
-        scopeHeaders[tab.name] = tab.headers.slice();
-      }
       return;
     }
-
-    var lastRow = sheet.getLastRow();
-    var lastColumn = sheet.getLastColumn();
+    var lastRow = sheet.getLastRow(), lastColumn = sheet.getLastColumn();
     if (lastRow < 1 && lastColumn < 1) {
-      initializeOperations.push({
-        type:'INITIALIZE_EMPTY_TAB', tab:tab.name,
-        headers:tab.headers.slice(), expectedAfter:tab.headers.slice()
-      });
-      if (Object.prototype.hasOwnProperty.call(scope, tab.name)) {
-        scopeHeaders[tab.name] = tab.headers.slice();
+      if (securityCriticalTabs.indexOf(tab.name) !== -1) {
+        report.blockers.push(tab.name + ':EMPTY_SECURITY_TAB_REQUIRES_CONTROLLED_RECOVERY');
+      } else {
+        initializeOperations.push({type:'INITIALIZE_EMPTY_TAB',tab:tab.name,headers:tab.headers.slice(),expectedAfter:tab.headers.slice()});
       }
       return;
     }
     if (lastRow < 1 || lastColumn < 1) {
       report.blockers.push(tab.name + ':HEADER_ROW_MISSING_WITH_EXISTING_CONTENT');
+      report.headerFindings.push({tab:tab.name,category:'MISSING_HEADER_ROW'});
       return;
     }
-
-    var actual = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0].map(function(value) {
-      return String(value == null ? '' : value).trim();
+    var actual = sheet.getRange(1,1,1,lastColumn).getDisplayValues()[0].map(function(v){return String(v == null ? '' : v).trim();});
+    var seen = {};
+    var duplicate = actual.filter(function(h){if(seen[h]) return true; seen[h]=true; return false;});
+    var blankPositions = actual.map(function(h,i){return h ? null : i+1;}).filter(function(v){return v !== null;});
+    var unexpected = actual.filter(function(h){return h && tab.headers.indexOf(h) === -1;});
+    var previousExpectedIndex = -1, outOfOrder = [];
+    actual.forEach(function(h){
+      if (!h || tab.headers.indexOf(h) === -1) return;
+      var idx = tab.headers.indexOf(h);
+      if (idx <= previousExpectedIndex) outOfOrder.push(h);
+      previousExpectedIndex = idx;
     });
-    currentHeadersByTab[tab.name] = actual.slice();
-
-    if (Object.prototype.hasOwnProperty.call(scope, tab.name)) {
-      scopeHeaders[tab.name] = actual;
+    var missing = tab.headers.filter(function(h){return actual.indexOf(h) === -1;});
+    if (duplicate.length || blankPositions.length || unexpected.length || outOfOrder.length) {
+      report.headerFindings.push({tab:tab.name,category:'UNSAFE_HEADER_LAYOUT',missingHeaders:missing,duplicateHeaders:duplicate,blankHeaderPositions:blankPositions,unexpectedHeaders:unexpected,outOfOrderHeaders:outOfOrder});
+      report.blockers.push(tab.name + ':UNSAFE_HEADER_LAYOUT_REQUIRES_RECONCILIATION');
       return;
     }
-
-    if (actual.length !== tab.headers.length || actual.some(function(header, index) {
-      return header !== tab.headers[index];
-    })) {
-      report.blockers.push(tab.name + ':HEADER_MISMATCH_OUTSIDE_APPROVED_REPAIR_SCOPE');
+    if (missing.length) {
+      var working = actual.slice();
+      missing.forEach(function(header){
+        var canonical = tab.headers.indexOf(header), insertAt = 0;
+        for (var i=0;i<working.length;i++) {
+          if (tab.headers.indexOf(working[i]) < canonical) insertAt = i+1;
+        }
+        var before = working.slice();
+        working.splice(insertAt,0,header);
+        headerOperations.push({type:'INSERT_SCHEMA_HEADER',tab:tab.name,header:header,insertBeforeColumn:insertAt+1,canonicalPosition:canonical+1,expectedBefore:before,expectedAfter:working.slice()});
+      });
+      report.headerFindings.push({tab:tab.name,category:'MISSING_HEADERS',missingHeaders:missing});
     }
   });
-
-  var migrationPreflight = buildPMSDatabaseSchemaMigrationPreflight_(scopeHeaders);
-  report.migrationPreflight = migrationPreflight;
-  if (!migrationPreflight.readyForStagingOnly) {
-    migrationPreflight.blockers.forEach(function(blocker) {
-      report.blockers.push('APPROVED_HEADER_SCOPE:' + blocker);
-    });
-  }
-
+  report.extraTabs = actualNames.filter(function(name){return schema.tabs.every(function(tab){return tab.name !== name;});});
   if (report.blockers.length) {
-    report.operations = [];
-    report.status = 'BLOCKED';
-    report.extraTabs = actualNames.filter(function(name) {
-      return schema.tabs.every(function(tab) { return tab.name !== name; });
-    });
+    report.status='BLOCKED';
     return report;
   }
-
-  var headerOperations = [];
-  var workingHeaders = {};
-  Object.keys(scopeHeaders).forEach(function(tabName) {
-    workingHeaders[tabName] = scopeHeaders[tabName].slice();
-  });
-  migrationPreflight.operations.forEach(function(operation) {
-    var before = workingHeaders[operation.tab].slice();
-    var after = before.slice();
-    after.splice(operation.canonicalPosition - 1, 0, operation.header);
-    headerOperations.push({
-      type:'INSERT_APPROVED_HEADER',
-      tab:operation.tab,
-      header:operation.header,
-      insertBeforeColumn:operation.canonicalPosition,
-      canonicalPosition:operation.canonicalPosition,
-      expectedBefore:before,
-      expectedAfter:after
-    });
-    workingHeaders[operation.tab] = after;
-  });
-
-  report.operations = createOperations.concat(initializeOperations, headerOperations);
-  report.extraTabs = actualNames.filter(function(name) {
-    return schema.tabs.every(function(tab) { return tab.name !== name; });
-  });
+  report.operations = createOperations.concat(initializeOperations,headerOperations);
   report.status = report.operations.length ? 'READY_FOR_CONTROLLED_REPAIR' : 'ALREADY_CURRENT';
   return report;
 }
@@ -233,7 +192,7 @@ function apiRepairDatabaseSchemaV8(confirmationText) {
             throw new Error('Initialized tab header verification failed: ' + operation.tab);
           }
           initializedTabs.push(operation.tab);
-        } else if (operation.type === 'INSERT_APPROVED_HEADER') {
+        } else if (operation.type === 'INSERT_SCHEMA_HEADER') {
           if (!sheet) throw new Error('Target tab disappeared during repair: ' + operation.tab);
           var current = readSchemaRepairHeaders_(sheet);
           if (JSON.stringify(current) !== JSON.stringify(operation.expectedBefore)) {

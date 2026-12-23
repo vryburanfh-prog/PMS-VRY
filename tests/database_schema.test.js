@@ -478,3 +478,39 @@ test('schema-v8 repair blocks missing security tabs and unapproved header mismat
   assert.equal(unapproved.status, 'BLOCKED');
   assert.ok(unapproved.blockers.some(reason => reason.includes('Risks:HEADER_MISMATCH_OUTSIDE_APPROVED_REPAIR_SCOPE')));
 });
+
+
+test('schema repair plans every missing manifest header, not a fixed allowlist', () => {
+  const sandbox = loadSchema();
+  const repair = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchemaRepair.gs'), 'utf8');
+  new vm.Script(repair, { filename: 'DatabaseSchemaRepair.gs' }).runInContext(sandbox);
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const sheets = schema.tabs.map(tab => {
+    const headers = tab.headers.slice();
+    if (tab.name === 'Projects') headers.splice(headers.indexOf('Rollup_Weight_Basis'), 1);
+    if (tab.name === 'Risks') headers.splice(headers.indexOf('Risk_Rating'), 1);
+    return {
+      getName: () => tab.name, getLastRow: () => 2, getLastColumn: () => headers.length,
+      getRange: () => ({ getDisplayValues: () => [headers] })
+    };
+  });
+  const ss = { getSheets: () => sheets, getSheetByName: name => sheets.find(s => s.getName() === name) || null };
+  const plan = sandbox.buildPMSDatabaseSchemaRepairPlan_(ss);
+  assert.equal(plan.status, 'READY_FOR_CONTROLLED_REPAIR');
+  assert.deepEqual(Array.from(plan.operations.filter(op => op.type === 'INSERT_SCHEMA_HEADER').map(op => op.tab + ':' + op.header).sort()), ['Projects:Rollup_Weight_Basis','Risks:Risk_Rating']);
+});
+
+test('schema repair blocks ambiguous duplicate, blank, unexpected and out-of-order headers', () => {
+  const sandbox = loadSchema();
+  const repair = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchemaRepair.gs'), 'utf8');
+  new vm.Script(repair, { filename: 'DatabaseSchemaRepair.gs' }).runInContext(sandbox);
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const sheets = schema.tabs.map(tab => {
+    let headers = tab.headers.slice();
+    if (tab.name === 'Projects') headers = ['Project_ID','Project_ID','','Client','NOT_IN_SCHEMA'];
+    return { getName:()=>tab.name, getLastRow:()=>2, getLastColumn:()=>headers.length, getRange:()=>({getDisplayValues:()=>[headers]}) };
+  });
+  const plan = sandbox.buildPMSDatabaseSchemaRepairPlan_({getSheets:()=>sheets,getSheetByName:name=>sheets.find(s=>s.getName()===name)||null});
+  assert.equal(plan.status,'BLOCKED');
+  assert.ok(plan.blockers.some(x=>x.includes('Projects:UNSAFE_HEADER_LAYOUT')));
+});
