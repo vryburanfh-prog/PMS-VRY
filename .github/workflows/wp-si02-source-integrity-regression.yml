@@ -68,7 +68,7 @@ jobs:
             tests/project_controls_output_encoding.test.js \
             tests/client_presentation_generation_integrity.test.js \
             tests/client_presentation_public_sanitization.test.js \
-            tests/pmo_snapshot_scope.test.js
+            tests/pmo_snapshot_scope.test.js \
             tests/composite_permissions.test.js \
             tests/phase10_schema_adapter.test.js \
             tests/wbs_consumer_parity.test.js \
