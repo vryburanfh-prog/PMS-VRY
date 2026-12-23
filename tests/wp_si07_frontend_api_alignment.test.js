@@ -525,7 +525,7 @@ test('F118: Gantt view-only roles see Baseline Comparison only; Weighted Progres
   assert.match(loader, /methodSel\.disabled = !canApprove/);
   assert.match(loader, /recalculateButton\.disabled = !canApprove/);
   assert.match(loader, /captureBaselineButton\.classList\.toggle\('hidden', !canApprove\)/);
-  assert.match(loader, /id="gantt-rollup-controls"/);
+  assert.match(html, /id="gantt-rollup-controls"/);
   assert.match(html, /data-gantt-weighting-description/);
 });
 
