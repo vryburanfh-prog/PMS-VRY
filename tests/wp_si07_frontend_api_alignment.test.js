@@ -4192,8 +4192,41 @@ test('Client WBS and Schedule interface hides all three creation forms and trigg
   assert.match(html, /enableProjectFormModal_\('activity-form', '\+ Add Task'/);
 });
 
-test('Client shell removes Client Deck action and clears stale project selector after list failure', () => {
-  assert.doesNotMatch(html, /onclick="openClientDeckModal\(\)"/);
+test('Client Deck action is restored for privileged roles only and remains explicitly permission-gated', () => {
+  const isClient = loadFunction(html, 'isPrivilegedClientDeckRole_', {
+    APP_STATE: { ctx: { role: 'Client' } }
+  });
+  const isAdmin = loadFunction(html, 'isPrivilegedClientDeckRole_', {
+    APP_STATE: { ctx: { role: 'Administrator' } }
+  });
+  const isManager = loadFunction(html, 'isPrivilegedClientDeckRole_', {
+    APP_STATE: { ctx: { role: 'Project Manager' } }
+  });
+  const isManagement = loadFunction(html, 'isPrivilegedClientDeckRole_', {
+    APP_STATE: { ctx: { role: 'Management' } }
+  });
+  assert.equal(isClient(), false);
+  assert.equal(isAdmin(), true);
+  assert.equal(isManager(), true);
+  assert.equal(isManagement(), false);
+  assert.match(html, /id="btn-client-deck" onclick="openClientDeckModal\(\)"/);
+  assert.match(extractFunction(html, 'syncClientDeckAction_'), /!APP_STATE\.selectedProjectId \|\| !isPrivilegedClientDeckRole_\(\)/);
+  const handler = extractFunction(html, 'openClientDeckModal');
+  assert.match(handler, /!isPrivilegedClientDeckRole_\(\)/);
+  assert.match(handler, /deckPermission\.view !== true \|\| deckPermission\.export !== true/);
+  assert.match(handler, /An Administrator must explicitly grant Client_Presentation_Export view and export permissions/);
+  const scopeEndpoint = extractFunction(presentation, 'apiGetPresentationScopeOptions');
+  const generateEndpoint = extractFunction(presentation, 'apiGenerateClientPresentation');
+  assert.match(scopeEndpoint, /assertPermission_\('Client_Presentation_Export', 'view', pid\)/);
+  assert.match(generateEndpoint, /assertPermission_\('Client_Presentation_Export', 'export', pid\)/);
+});
+
+test('Client shell keeps Client Deck action hidden and clears stale project selector after list failure', () => {
+  const isClient = loadFunction(html, 'isPrivilegedClientDeckRole_', {
+    APP_STATE: { ctx: { role: 'Client' } }
+  });
+  assert.equal(isClient(), false);
+  assert.match(extractFunction(html, 'syncClientDeckAction_'), /!isPrivilegedClientDeckRole_\(\)/);
   const failure = extractFunction(html, 'showPortfolioLoadError_');
   assert.match(failure, /active-project-select/);
   assert.match(failure, /projectSelect\.innerHTML/);
