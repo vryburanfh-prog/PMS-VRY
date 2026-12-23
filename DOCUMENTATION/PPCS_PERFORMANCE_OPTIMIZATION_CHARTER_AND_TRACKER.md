@@ -177,10 +177,10 @@ WP-PERF01 source-level baseline is established as an initial static baseline. Ru
 |---|---|---|
 | WP-PERF01 | Source-level exit met — runtime baseline reserved for WP-PERF06 | Source-level complete; live measurement pending |
 | WP-PERF02 | **Source-level exit complete** | Three bounded optimizations implemented; Gantt stale test contract reconciled; WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated and Progress Log Lifecycle workflows passed on the exact test commit; runtime measurement remains for WP-PERF06 |
-| WP-PERF03 | Not Started | 0% |
-| WP-PERF04 | Not Started | 0% |
-| WP-PERF05 | Not Started | 0% |
-| WP-PERF06 | Not Started — final live validation reserved here | 0% |
+| WP-PERF03 | **Source-level exit complete** | Client selector uses assigned-project-only feed; live measurement remains for WP-PERF06 |
+| WP-PERF04 | **Source-level exit complete** | Chart.js deferred with active-view recovery; browser acceptance remains for WP-PERF06 |
+| WP-PERF05 | **Source-level exit complete** | Five domain modules separated; exact source preservation and regression checks passed |
+| WP-PERF06 | In Progress — final verification and owner-led live validation | Final source/CI review and read-only live runtime/browser/role evidence pending |
 
 Progress percentages are task/evidence based, not subjective estimates.
 
@@ -429,8 +429,8 @@ Initial red runs were caused by test readers still extracting moved functions fr
 ### Final verification boundary
 
 - Reconfirm all applicable regression workflows are green on the final source head and that the PR remains Draft/open/unmerged.
-- Use only the existing WP-PERF01 instrumentation and the approved zero-cost environment. Do not add a paid service, billing change, deployment, or new performance work package.
-- At the final user-controlled live test, compare like-for-like cold and warm loads for Client project selection, Admin/Manager Portfolio landing, and a selected Project Overview. Use the same role, project/data snapshot, browser/device and network conditions as the baseline; record the existing instrumentation marks and report medians/ranges rather than a single best run.
+- Use the WP-PERF01 measurement protocol and the approved zero-cost environment. WP-PERF01 explicitly found no standardized runtime instrumentation; use Apps Script Executions durations and browser DevTools navigation/resource timings. Do not add always-on telemetry, a paid service, billing change, deployment, or new performance work package.
+- At the final user-controlled live test, compare like-for-like cold and warm loads for Client project selection, Admin/Manager Portfolio landing, and a selected Project Overview. Use the same role, project/data snapshot, browser/device and network conditions as the baseline; record available execution durations, browser navigation/resource timings, request sequence and response sizes; report medians/ranges rather than a single best run.
 - Verify deferred Chart.js completion and chart rendering on Portfolio and Project Overview; verify Client selection does not request Portfolio/WBS collections before a project is selected.
 - Perform browser acceptance for role visibility, keyboard navigation, mobile layout and console/network errors. Keep live Google Sheets checks read-only; do not mutate database data or schema.
 - If the original baseline and current measurement conditions are not comparable, report the limitation rather than claiming a measured improvement.
