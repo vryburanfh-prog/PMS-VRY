@@ -4128,3 +4128,44 @@ test('Frontend report export controls and handlers require effective module expo
   assert.match(report, /if \(!hasProjectExportPermission_\(exportModule\)\)/);
   assert.match(overview, /if \(!hasProjectExportPermission_\('Projects'\)\)/);
 });
+
+
+test('Client workspace is project-first, hides PMO navigation and excludes non-client modules', () => {
+  const isClient = loadFunction(html, 'isClientWorkspaceRole_', {
+    APP_STATE: { ctx: { role: 'Client' } }
+  });
+  const isManager = loadFunction(html, 'isClientWorkspaceRole_', {
+    APP_STATE: { ctx: { role: 'Project Manager' } }
+  });
+  assert.equal(isClient(), true);
+  assert.equal(isManager(), false);
+
+  const navigation = extractFunction(html, 'applyRoleNavigation_');
+  assert.match(navigation, /isClient \|\| access\.Portfolio !== true/);
+  assert.match(navigation, /isClient \|\| access\.Project_Register !== true/);
+  assert.match(navigation, /isClient \|\| access\.Users_Permissions !== true/);
+  assert.match(navigation, /Team Workload.*Procurement and Logistics.*Financial Monitoring/s);
+  assert.match(html, /id="view-client-home"/);
+  assert.match(html, /Please select an assigned project from the project selector above to continue/);
+  assert.match(extractFunction(html, 'switchView'), /viewName === 'client-home'/);
+  assert.match(extractFunction(html, 'selectProjectWorkspace'), /switchView\('client-home'\)/);
+});
+
+test('Client WBS and Schedule interface hides all three creation forms and triggers', () => {
+  const modal = extractFunction(html, 'enableProjectFormModal_');
+  const loader = extractFunction(html, 'loadProjectWbsSchedule');
+  assert.match(modal, /!isClientWorkspaceRole_\(\) && toolbar/);
+  assert.match(loader, /clientReadOnly \|\| !res\.canManageWbs/);
+  assert.match(loader, /clientReadOnly \|\| !res\.canCreateActivities/);
+  assert.match(html, /enableProjectFormModal_\('main-wbs-form', '\+ Add Module'/);
+  assert.match(html, /enableProjectFormModal_\('sub-wbs-form', '\+ Add Activity'/);
+  assert.match(html, /enableProjectFormModal_\('activity-form', '\+ Add Task'/);
+});
+
+test('Client shell removes Client Deck action and clears stale project selector after list failure', () => {
+  assert.doesNotMatch(html, /onclick="openClientDeckModal\(\)"/);
+  const failure = extractFunction(html, 'showPortfolioLoadError_');
+  assert.match(failure, /active-project-select/);
+  assert.match(failure, /projectSelect\.innerHTML/);
+  assert.match(failure, /switchView\('client-home'\)/);
+});
