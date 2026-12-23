@@ -1,3 +1,9 @@
+## WP-CR11 — PMO Tools database lifecycle UX target (2026-12-23)
+
+The Database Management interface is to be consolidated around six responsibilities: (1) Audit Database Completeness via Cutover (read-only), (2) Repair Database Structure from an approved schema-v8 repair plan, (3) Back Up Current Database, (4) Restore from Previous Database, (5) Start Fresh Database with explicit security/login preservation and approved Role_Permissions reseeding, and (6) Database Integrity Verification and Operation History. Remove unrelated legacy schema-v7 migration and blank-template controls from this workflow; keep scoped CSV exports in the existing Governance / Data Exports area unless a simple navigation link is useful. Keep Start Fresh visually separate as destructive. Do not make an unavailable/inert control appear operational. Source-level UI/backend alignment and live acceptance remain separate gates.
+
+---
+
 # WP-CR13 — Live Read-only Schema Audit & Evidence Collection (2026-12-23)
 **Status:** Read-only audit collector implemented; exact-head CI verification pending; owner-run live audit not performed.
 - Added a manual owner-run audit function that inventories all schema-v8 application tabs and workbook-only tabs and runs the 14-field migration preflight without writes.
