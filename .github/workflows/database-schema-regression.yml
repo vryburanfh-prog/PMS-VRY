@@ -34,6 +34,6 @@ jobs:
         with:
           node-version: "20"
       - name: Run dependency-free database schema tests
-        run: node --test tests/database_schema.test.js tests/phase10_schema_adapter.test.js tests/production_readiness_diagnostics.test.js
+        run: node --test tests/database_schema.test.js tests/schema_migration_preflight.test.js tests/phase10_schema_adapter.test.js tests/production_readiness_diagnostics.test.js
 
 # Regression coverage for the 30-tab / 469-ordered-header schema-v8 manifest plus production-readiness diagnostic contracts and Phase 10 canonical/legacy storage adapter.
