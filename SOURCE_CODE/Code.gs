@@ -5083,6 +5083,7 @@ function auditWeeklyReportMutationPartialFailure_(ctx, operation, reportId, stag
  * Validate the Weekly_Reports lifecycle/provenance contract without changing the sheet.
  * Schema repair is an explicit, separately approved migration; record operations must
  * never append columns or otherwise mutate database structure as a side effect.
+ * Missing or ambiguous schema is a migration gate, not an invitation to self-repair.
  */
 function assertWeeklyReportRetentionHeaders_() {
   const required = ['Report_Status', 'Voided_At', 'Voided_By', 'Void_Reason', 'Corrects_Report_ID', 'Snapshot_Source', 'Snapshot_As_Of'];
