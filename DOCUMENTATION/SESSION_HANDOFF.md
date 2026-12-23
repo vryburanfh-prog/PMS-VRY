@@ -1,5 +1,11 @@
 
 
+## UI handoff — SYSTEM NOTIFICATION dialog (2026-12-23)
+
+The application now routes existing `window.alert()` calls to an in-app modal titled **SYSTEM NOTIFICATION**, removing the long Apps Script embedded-page origin from ordinary alerts. Message text is inserted via `textContent`; dialog includes accessible alert-dialog semantics, OK focus, responsive layout and dark-theme styling. Native `confirm()` and `prompt()` are intentionally unchanged in this scope because they collect synchronous decisions/typed input. Source commit `2a1de7c974fae0844e3f794fe9b0412bafd86ef5`; regression tests commit `186047fcec040974d4ddf1074e4b7a282f06107d`. Exact-head workflows `51266894778` (API Dispatcher Contract) and `51266894781` (Progress Log Lifecycle) were queued at documentation time. Check final results, inspect failures if any, then record outcomes. No deployment/live browser acceptance has occurred.
+
+
+
 ## Live testing handoff — shared mutation response serialization (2026-12-23)
 
 Source audit found a response-shape hazard: `updateRecordById_()` returns raw spreadsheet Date cells, unlike the normalized database read helpers; several mutation APIs return those records. A recursive serializer was added at `Security.gs:apiDispatch()` to normalize nested Date values using the Apps Script timezone, while preserving strict client confirmation and all write/audit behavior. Source commit `424e63bcb0969eb9fa9dc22d7daf0e593cba4294`; API Dispatcher tests passed 226/226 (run `51265346346`). Latest additional exact-head checks all passed: Database Schema `51265547823`, WP-SI01 `51265547735`, Progress Log Lifecycle `51265559382`, Weekly Report Contract `51265559480`, Weekly Report Mutation Recovery `51265559349`, Project Controls Registry Recovery `51265559311`, WP-SI02 `51265429410`. LIVE-F113 awaits isolated Apps Script retest; do not claim live closure. Owner confirmed Project and Audit_Logs persisted during the original attempt. LIVE-F112 remains open. No deployment/live data operation. Consult `LIVE_TEST_DEFECT_REGISTER.md`.
