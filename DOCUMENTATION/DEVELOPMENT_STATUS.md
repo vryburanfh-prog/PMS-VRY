@@ -6856,7 +6856,7 @@ Final applicable regression runs passed: Project Controls Registry Mutation Reco
 - After baseline insertion, the new row is read back by Baseline_ID. The exact Snapshot_JSON must match and parse as a JSON object before the `CREATE_BASELINE` success audit is written. Read-back failure is treated as a partial/uncertain persistence outcome and routed through the existing partial-failure audit.
 - Gantt selected-baseline rendering now displays an integrity warning for empty/malformed JSON rather than silently suppressing the parse error. It does not substitute another revision.
 
-**Regression coverage added:** latest unreadable snapshot/audit/no-fallback; over-limit snapshot rejected before insert; inserted snapshot read-back checked before success audit. Exact-head CI remains pending at this documentation checkpoint.
+**Regression coverage added:** latest unreadable snapshot/audit/no-fallback; over-limit snapshot rejected before insert; inserted snapshot read-back checked before success audit. At this initial documentation checkpoint, exact-head CI was still pending; the subsequent regression-test fixture correction and successful workflow results are recorded in the following CI reconciliation section.
 
 **Evidence boundary and residuals:** No live Google Sheets inspection or mutation, Apps Script runtime test, browser acceptance, push to Apps Script, deployment or merge was performed. Do not retry the affected weight change. The owner must inspect the affected Project_Baselines and Audit_Logs rows read-only during the WP-PERF06 owner-controlled live stage. Confirm whether any baseline row was partially or fully inserted before any further operational action.
 
