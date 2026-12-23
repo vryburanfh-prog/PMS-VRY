@@ -290,3 +290,26 @@ test('portfolio CSV export supports an unselected project when WBS view permissi
     error => String(error.message).includes('WBS/Schedule portfolio data')
   );
 });
+
+
+test('database management UI presents the six approved lifecycle responsibilities without exposing legacy or unsafe actions', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
+  const start = html.indexOf('function openDatabaseTransferModal_()');
+  const end = html.indexOf('function closeDatabaseTransferModal_()', start);
+  assert.ok(start >= 0 && end > start, 'database management modal is available');
+  const modal = html.slice(start, end);
+  [
+    '1. Audit Database Completeness',
+    '2. Repair Database Structure',
+    '3. Back Up Current Database',
+    '4. Restore from Previous Database',
+    '5. Start Fresh Database',
+    '6. Database Integrity Verification &amp; Operation History'
+  ].forEach(label => assert.ok(modal.includes(label), 'missing lifecycle responsibility: ' + label));
+  assert.match(modal, /openCutoverReadinessModal\(\)/);
+  assert.match(modal, /Repair Unavailable — Pending Safe Implementation/);
+  assert.match(modal, /Start Fresh — Pending Safe Implementation/);
+  assert.doesNotMatch(modal, /onclick="migrateDatabaseSchemaV7_\(\)"/);
+  assert.doesNotMatch(modal, /Download \/ create blank template/);
+  assert.match(modal, /Scoped CSV Exports/);
+});
