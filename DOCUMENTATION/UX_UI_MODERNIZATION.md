@@ -1442,3 +1442,11 @@ Source review established that the existing backup verifier is structural-only: 
 Added pure snapshot comparison helpers in `SOURCE_CODE/DatabaseBackupIntegrity.gs` and fixture tests in `tests/database_backup_integrity.test.js`. The comparator checks typed static values, formula text, tab order/dimensions and optional supplied metadata; it has no Apps Script/Drive dependency and does not collect real snapshots. Database Schema Regression includes the new test. Exact-head CI verified: Database Schema Regression **86/86** (run `51230738796`) and Progress Log Lifecycle Governance Regression **22/22** (run `51230738798`), zero failures/skips. Exact tested source/test head `802d1e4170a8529fd3bbf711e6ac59df4668b14b`.
 
 No live workbook read/write, Drive backup/copy, restore, staging, deployment or merge was performed. Detailed scope and limits: `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`.
+ 
+## WP-CR11 — backup snapshot exact-coverage hardening (2026-12-23)
+
+The pure backup-integrity comparator now rejects values/formulas matrices with extra or missing rows/columns and rejects invalid dimensions. This prevents undeclared cells from being silently omitted from a successful backup comparison.
+
+Exact tested source/test head: `88d7eaa917e9732207fac5b676708e5463f4c0bb`. Database Schema Regression **93/93** and Progress Log Lifecycle Governance **22/22** passed; all six exact-head checks succeeded.
+
+No live backup, staging copy, restore, spreadsheet mutation, deployment or merge was performed. Backup/staging live evidence remains deferred and unauthorized.
