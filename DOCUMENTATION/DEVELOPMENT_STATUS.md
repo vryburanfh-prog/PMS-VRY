@@ -5730,3 +5730,16 @@ Source correction on this branch:
 - Added `tests/schema_migration_executor.test.js` and wired it into Database Schema Regression. Exact-head Database Schema Regression passed **74/74** (run `51228923790`) and Progress Log Lifecycle Governance Regression passed **22/22** (run `51228923798`); zero failures/skips. Counts are separate and not additive. The first run exposed a cross-realm array comparison in the test fixture; the fixture was corrected and the final exact-head rerun passed.
 - Scope and limitations: `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION_EXECUTOR_DESIGN.md`.
 - No live Google Sheet, Drive backup, Apps Script runtime, trigger, email, deployment or merge operation was performed. WP-CR11 staging and backup integrity, explicit approval and live migration remain separate gates.
+
+
+# WP-CR11 — Backup Integrity & Staging Rehearsal Design (2026-12-23)
+
+**Status:** Source-only integrity comparator and regression suite added; exact-head CI verification pending. No live backup, Drive copy, staging workbook, restore or migration was executed.
+
+- Source inspection confirms `verifyDatabaseBackupCopy_()` checks sheet count, tab names/order, used dimensions and header rows only. Its `verified: true` is structural verification, not cell/formula/workbook-feature integrity.
+- `apiCreateDatabaseBackupCopy()` creates a Drive copy under ScriptLock and reopens it for structural verification. If verification fails after copy creation, the current path has no explicit cleanup/reconciliation mechanism for that created copy; future staging must record the copy ID immediately and reconcile uncertain outcomes.
+- `apiRestoreDatabaseFromGoogleSheet()` is a full application-data replacement over the schema-defined application tabs, not a targeted header rollback. The preflight blocks source formulas and destination data-area formulas; the restore writes values. Workbook-only `Roles` and `Import_Export_History` are excluded from import. No post-write full content comparison is performed before success is returned.
+- Added `SOURCE_CODE/DatabaseBackupIntegrity.gs`: pure typed-cell and formula-text comparison for supplied snapshots, with optional key-order-independent metadata inventory comparison. It does not collect snapshots or call Apps Script/Drive services.
+- Added `tests/database_backup_integrity.test.js` and wired it into Database Schema Regression. CI result pending at the time of this update.
+- Future real rehearsal must compare every used cell, formulas, supported workbook metadata, Drive accessibility, and the exact 14-field staging change set. It must use a separate disposable copy, never the live workbook or sole backup.
+- Detailed scope, limitations and evidence requirements: `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`.
