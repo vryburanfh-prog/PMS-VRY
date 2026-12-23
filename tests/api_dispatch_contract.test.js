@@ -73,6 +73,14 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
   assert.throws(() => sandbox.dispatch('apiMethodNotInAllowlist', [], 'session-token'), /API method is not available/);
 });
 
+test('Audit_ID allocation and Audit_Logs append share one script-lock critical section', () => {
+  const writer = extractTopLevelFunction(security, 'writeAuditLog_');
+  assert.match(writer, /LockService\.getScriptLock\(\)/);
+  assert.ok(writer.indexOf('lock.waitLock(10000)') < writer.indexOf("generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS"));
+  assert.ok(writer.indexOf("generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS") < writer.indexOf('insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS'));
+  assert.match(writer, /if \(ownsLock\) lock\.releaseLock\(\)/);
+});
+
 test('newly allowlisted endpoints retain their operation-level authorization checks', () => {
   const checks = [
     ['apiGetDatabaseLifecycleHistory', /assertDatabaseTransferAdmin_\(\)/],
