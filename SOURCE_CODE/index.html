@@ -2816,7 +2816,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
       const reason = await showSystemInput_(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
       if (reason === null) return;
-      if (!(await showSystemConfirmation_(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`))) return;
+      if (!await showSystemConfirmation_(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`))) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const isCurrentProject = String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
         const isConfirmed = !!res && res.success === true &&
@@ -2854,9 +2854,9 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
         alert('Select a Project before deleting a WBS record.');
         return;
       }
-      const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Module / Activity / Task Hierarchy');
+      const reason = await showSystemInput_(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Module / Activity / Task Hierarchy');
       if (reason === null) return;
-      if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
+      if (!await showSystemConfirmation_(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
       const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const confirmed = !!res && res.success === true &&
@@ -4212,7 +4212,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       const requestedWorkspaceProjectId = String(APP_STATE.selectedProjectId || '').trim();
       const isCurrentWorkspace = () =>
         String(APP_STATE.selectedProjectId || '').trim() === requestedWorkspaceProjectId;
-      const reason = prompt(archiveFlag ? 'Reason for archiving ' + projectId + ':' : 'Reason for restoring ' + projectId + ':', '');
+      const reason = await showSystemInput_(archiveFlag ? 'Reason for archiving ' + projectId + ':' : 'Reason for restoring ' + projectId + ':', '');
       if (reason === null) return;
       const submitArchiveRequest = function (explicitRestoreStatus) {
         PMS_SERVER_RUN
@@ -5324,7 +5324,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
         alert('Select a Project and registry module before deleting a control record.');
         return;
       }
-      if (!confirm(`Delete ${recordId} from ${requestedRegistryKey}? This action will be recorded in Audit_Logs.`)) return;
+      if (!await showSystemConfirmation_(`Delete ${recordId} from ${requestedRegistryKey}? This action will be recorded in Audit_Logs.`)) return;
 
       const isCurrentContext = () =>
         String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
@@ -6070,9 +6070,9 @@ function getProjectProgressTargets_() {
         alert('Only an unreviewed Submitted Progress Log can be deleted.');
         return;
       }
-      const reason = prompt('Reason for deleting Progress Log ' + logId + ':', 'Deleted unreviewed progress entry');
+      const reason = await showSystemInput_('Reason for deleting Progress Log ' + logId + ':', 'Deleted unreviewed progress entry');
       if (reason === null) return;
-      if (!confirm('Permanently delete Submitted Progress Log ' + logId + '? Approved or Rejected logs and logs already applied to schedule progress cannot be deleted. The deletion will be recorded in Audit_Logs.')) return;
+      if (!await showSystemConfirmation_('Permanently delete Submitted Progress Log ' + logId + '? Approved or Rejected logs and logs already applied to schedule progress cannot be deleted. The deletion will be recorded in Audit_Logs.')) return;
       const isCurrentContext = () =>
         String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
         String(APP_STATE.phase8State && APP_STATE.phase8State.activeSubTab || 'logs').trim() === requestedSubtab;
@@ -6456,9 +6456,9 @@ function getProjectProgressTargets_() {
       const action = status === 'Draft' ? 'delete' : 'void';
       let reason = '';
       if (action === 'delete') {
-        if (!confirm('Permanently delete Draft Weekly Report ' + reportId + '? This action is recorded in Audit_Logs.')) return;
+        if (!await showSystemConfirmation_('Permanently delete Draft Weekly Report ' + reportId + '? This action is recorded in Audit_Logs.')) return;
       } else {
-        reason = prompt('Enter the reason for voiding Weekly Report ' + reportId + '. The report will be retained in the historical record:');
+        reason = await showSystemInput_('Enter the reason for voiding Weekly Report ' + reportId + '. The report will be retained in the historical record:');
         if (reason === null) return;
         if (!String(reason).trim()) { alert('A reason is required to void a Weekly Report.'); return; }
       }
@@ -7111,7 +7111,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         alert('Select a Project before deleting a workload assignment.');
         return;
       }
-      if (!confirm('Delete workload assignment ' + assignmentId + '? This will be recorded in Audit_Logs.')) return;
+      if (!await showSystemConfirmation_('Delete workload assignment ' + assignmentId + '? This will be recorded in Audit_Logs.')) return;
       const isCurrentProject = () => String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId;
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
@@ -8028,7 +8028,7 @@ function resetProcurementForm() {
         alert('Select a Project before deleting a procurement item.');
         return;
       }
-      if (!confirm('Delete procurement item ' + procId + '? This will be recorded in Audit_Logs.')) return;
+      if (!await showSystemConfirmation_('Delete procurement item ' + procId + '? This will be recorded in Audit_Logs.')) return;
       const isCurrentContext = () =>
         String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
         String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'procurement').trim() === requestedSubtab;
@@ -8166,7 +8166,7 @@ function resetProcurementForm() {
         alert('Select a Project before deleting a financial item.');
         return;
       }
-      if (!confirm('Delete financial item ' + finId + '? This will be recorded in Audit_Logs.')) return;
+      if (!await showSystemConfirmation_('Delete financial item ' + finId + '? This will be recorded in Audit_Logs.')) return;
       const isCurrentContext = () =>
         String(APP_STATE.selectedProjectId || '').trim() === requestedProjectId &&
         String(APP_STATE.procFinState && APP_STATE.procFinState.subtab || 'financials').trim() === requestedSubtab;
@@ -8673,7 +8673,7 @@ function resetProcurementForm() {
           const warnings=(preflight.warnings||[]).slice(0,5).map(x=>x.message).join(' | ');
           const tableCoverage=(preflight.tables||[]).map(x=>x.tab+' ('+x.sourceRows+' rows)').join(', ');
           const confirmation='Preflight passed for '+preflight.importedTabCount+' of '+preflight.requiredTabCount+' application tabs / '+preflight.expectedHeaderCount+' ordered fields and '+preflight.totalSourceRows+' source rows.\n\nExact table coverage: '+tableCoverage+'\n\nThis replaces ALL 30 application-owned tabs, including Users, credentials, sessions, Role_Permissions, project assignments, settings, audit history and all five ancillary application tabs including Escalation_Project_Links and PMO_Digest_Dispatches.\n\nPreserved unchanged: workbook-only Roles and Import_Export_History, plus unrelated destination tabs.\n\nA full spreadsheet backup is created before writes. The restore is sequential, not atomic; if a later table fails, the destination may be partially restored. The app will mark the state uncertain and will NOT automatically retry or roll back.\n\n'+warnings+'\n\nContinue with full backup and 30-tab restore?';
-          if(!confirm(confirmation)){databaseTransferStatus_('Restore cancelled after preflight. No destination data was changed.');return;}
+          if(!await showSystemConfirmation_(confirmation)){databaseTransferStatus_('Restore cancelled after preflight. No destination data was changed.');return;}
           databaseTransferStatus_('Preflight passed for '+preflight.importedTabCount+' application tabs. Creating full spreadsheet backup and starting the journaled replacement…');
           PMS_SERVER_RUN
             .withSuccessHandler(result=>{
@@ -8706,7 +8706,7 @@ function resetProcurementForm() {
         .apiPreviewDatabaseRestoreFromGoogleSheet(id);
     }
     async function migrateDatabaseSchemaV7_(){
-      if(!confirm('Schema v7 adds Request_Key, Scope_Type and Escalation_Project_Links. A complete spreadsheet backup will be created and verified before any live header or tab change. Existing operational records are preserved. Continue?'))return;
+      if(!await showSystemConfirmation_('Schema v7 adds Request_Key, Scope_Type and Escalation_Project_Links. A complete spreadsheet backup will be created and verified before any live header or tab change. Existing operational records are preserved. Continue?'))return;
       const phrase=await showSystemInput_('Type MIGRATE SCHEMA V7 to authorize the backup-first schema upgrade:', '');
       if(phrase===null)return;
       if(phrase.trim()!=='MIGRATE SCHEMA V7')return alert('Confirmation did not match. No data was changed.');
@@ -8724,7 +8724,7 @@ function resetProcurementForm() {
       }).withFailureHandler(e=>databaseTransferStatus_('Schema migration requires inspection: '+(e.message||e)+'. Do not retry until the operation journal and backup have been reviewed.')).apiMigrateDatabaseSchemaV7('MIGRATE SCHEMA V7');
     }
 
-    async function startFreshDatabase_(){const phrase=prompt('This will clear operational records from 19 core operational tables and any existing Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations tabs. Existing public presentation tokens will be revoked. Preserved: users, credentials, sessions, role permissions, settings, audit history, and workbook-only tabs. A complete backup is created first.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!confirm('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{if (!r || r.success !== true || !String(r.operationId || '').trim() || !String(r.backupId || '').trim() ||
+    async function startFreshDatabase_(){const phrase=await showSystemInput_('This will clear operational records from 19 core operational tables and any existing Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations tabs. Existing public presentation tokens will be revoked. Preserved: users, credentials, sessions, role permissions, settings, audit history, and workbook-only tabs. A complete backup is created first.\n\nType START FRESH to continue:');if(phrase===null)return;if(phrase.trim()!=='START FRESH')return alert('Confirmation did not match. No data was changed.');if(!await showSystemConfirmation_('FINAL CONFIRMATION: Create a full backup, then clear operational project data from the live database?'))return;databaseTransferStatus_('Creating full backup and clearing operational records…');PMS_SERVER_RUN.withSuccessHandler(r=>{if (!r || r.success !== true || !String(r.operationId || '').trim() || !String(r.backupId || '').trim() ||
           !Array.isArray(r.clearedTabs) || !r.clearedTabs.length || !Number.isFinite(Number(r.rowsCleared)) ||
           !Array.isArray(r.optionalTabsNotPresent) || !String(r.backupUrl || '').trim()) {
           databaseTransferStatus_('Start Fresh response was not a verified success. Inspect the operation journal and backup; do not retry blindly.'); return;
@@ -9908,8 +9908,8 @@ ${!displayedAlertCount
     }
 
     async function reconcilePmoDigestDispatch_(requestKey, resolution) {
-      if (resolution === 'RECONCILED_NOT_SENT' && !(await showSystemConfirmation_('Confirm that delivery evidence proves this digest was NOT sent. The same request key will remain blocked; a new intentional send will require a new key.')) return;
-      const reason = prompt('Enter the reconciliation reason (at least 10 characters):');
+      if (resolution === 'RECONCILED_NOT_SENT' && !await showSystemConfirmation_('Confirm that delivery evidence proves this digest was NOT sent. The same request key will remain blocked; a new intentional send will require a new key.')) return;
+      const reason = await showSystemInput_('Enter the reconciliation reason (at least 10 characters):');
       if (!reason) return;
       const evidence = await showSystemInput_('Enter an evidence reference (at least 5 characters):');
       if (!evidence) return;
@@ -12375,7 +12375,7 @@ function canManageProject_() {
       const password = await showSystemInput_('Enter a new temporary password (minimum 12 characters). The user must receive it securely outside the dashboard.', '', { inputType: 'password' });
       if (password === null) return;
       if (password.length < 12) return alert('Password must be at least 12 characters.');
-      if (!confirm('Reset this user password and revoke all existing sessions?')) return;
+      if (!await showSystemConfirmation_('Reset this user password and revoke all existing sessions?')) return;
       PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || res.success !== true || String(res.userId || '') !== String(userId)) {
           alert(userAdminMutationFailureMessage_('RESET_PASSWORD', userId, res, null));
@@ -12600,7 +12600,7 @@ function canManageProject_() {
     async function deleteUserAccount_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       const warning = 'Permanently delete user account ' + userId + '?\n\nThis removes the user profile, project assignments, password credentials, and active sessions. Historical audit logs and project records are retained. This action cannot be undone.';
-      if (!confirm(warning)) return;
+      if (!await showSystemConfirmation_(warning)) return;
       const typed = await showSystemInput_('To confirm permanent deletion, enter this exact User ID:\n' + userId, '');
       if (typed === null) return;
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
@@ -12620,7 +12620,7 @@ function canManageProject_() {
     }
 
     async function handleToggleUserStatus(userId, setActive) {
-      const reason = prompt(
+      const reason = await showSystemInput_(
         setActive ? 'Reason for activating ' + userId + ':' : 'Reason for deactivating ' + userId + ':',
         setActive ? 'Reactivated account' : 'Deactivated access'
       );
