@@ -334,3 +334,6 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 **Regression coverage:** Added checks for all five clickable KPI cards, drawer and record-detail behavior, project scoping, approval-view authorization, response contract validation, and status filtering for each list.
 
 **Verification boundary:** Source, tests, and tracking updates are committed to the existing modernization branch. CI and TEST browser acceptance are pending. No TEST Apps Script push or production deployment was performed.
+
+
+**CI verification update:** The first API Dispatcher run exposed two test-fixture/assertion issues (the existing Project Overview response fixture lacked the newly required milestone/nullable-approval fields, and the approval button is rendered conditionally in the template). Both test-only issues were corrected; no runtime source rollback was required. The exact source/test head `39ec546674439206ec60a7ce4a830a52f4b2539c` then passed API Dispatcher Contract Regression and Progress Log Lifecycle Governance Regression. The API Dispatcher log confirms **248 tests passed, 0 failed**, including all three new KPI drill-down tests. TEST Apps Script/browser verification remains pending; no TEST push or deployment was performed.
