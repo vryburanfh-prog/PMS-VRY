@@ -83,7 +83,7 @@ The initial CI attempts exposed defects in the newly added test harness (not in 
 - [x] Trigger inventory failure represented as unknown, not zero.
 - [x] Frontend scope limitations made explicit.
 - [x] Focused regression tests added.
-- [x] Exact-head GitHub Actions regression run passes (Database Schema Regression run 51216894394; 59/59 tests passed, 0 failed, 0 skipped).
+- [x] Exact-head GitHub Actions regression run passes (Database Schema Regression run 51217174278; 59/59 tests passed, 0 failed, 0 skipped).
 - [x] Documentation and tracking records updated with final CI evidence.
 
 ## 7. Exit conclusion
