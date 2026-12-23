@@ -4215,8 +4215,8 @@ test('Client Deck action is restored for privileged roles only and remains expli
   assert.match(handler, /!isPrivilegedClientDeckRole_\(\)/);
   assert.match(handler, /deckPermission\.view !== true \|\| deckPermission\.export !== true/);
   assert.match(handler, /An Administrator must explicitly grant Client_Presentation_Export view and export permissions/);
-  const scopeEndpoint = extractFunction(presentation, 'apiGetPresentationScopeOptions');
-  const generateEndpoint = extractFunction(presentation, 'apiGenerateClientPresentation');
+  const scopeEndpoint = extractFunction(code, 'apiGetPresentationScopeOptions');
+  const generateEndpoint = extractFunction(code, 'apiGenerateClientPresentation');
   assert.match(scopeEndpoint, /assertPermission_\('Client_Presentation_Export', 'view', pid\)/);
   assert.match(generateEndpoint, /assertPermission_\('Client_Presentation_Export', 'export', pid\)/);
 });
