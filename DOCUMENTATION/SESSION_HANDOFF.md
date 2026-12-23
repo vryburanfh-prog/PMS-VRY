@@ -1,3 +1,52 @@
+## WP-CR11 — Controlled schema-v8 repair implementation checkpoint (2026-12-23)
+
+**Status:** Source-level repair planning/execution, Start Fresh hardening, and lifecycle-history retrieval are implemented. Automated regression suites passed. Repair and Start Fresh remain server-gated and disabled in the UI pending final Apps Script runtime and live-database acceptance.
+
+### Controlled Database Structure Repair
+New source file: `SOURCE_CODE/DatabaseSchemaRepair.gs`.
+
+- Uses schema-v8's complete 30-tab manifest and the exact previously approved 14-header scope:
+  - `Projects`: `Rollup_Weight_Basis`
+  - `Activity`: `Progress_Measurement_Method`, `Target_Quantity`, `Actual_Quantity`, `Unit_Of_Measure`
+  - `Task`: `Progress_Measurement_Method`
+  - `Progress_Updates`: `Evidence_Reference`
+  - `Weekly_Reports`: `Report_Status`, `Voided_At`, `Voided_By`, `Void_Reason`, `Corrects_Report_ID`, `Snapshot_Source`, `Snapshot_As_Of`
+- Creates missing required application tabs and initializes genuinely empty schema tabs with canonical headers. Missing optional tabs remain optional and are reported, not automatically created.
+- Inserts only the approved missing headers at canonical positions. Existing columns and row values shift with the inserted columns; no existing cell values are rewritten.
+- Blocks missing security-critical tabs (`Users`, `Auth_Credentials`, `Auth_Sessions`, `Role_Permissions`, `Audit_Logs`) for separate controlled recovery; it will not silently create empty login/security tables.
+- Blocks unapproved header mismatches, duplicate/blank/unexpected/out-of-order headers, data-bearing sheets without a usable header row, and any non-v8 manifest. Extra/unclassified tabs are reported and left untouched by repair.
+- Requires Administrator authorization and exact confirmation. Creates and structurally verifies a full pre-repair Drive copy before writes, journals each operation, rechecks each tab's precondition, reads every inserted header back, and runs schema-v8 post-write validation.
+- Partial/uncertain writes produce a no-blind-retry result with backup and journal references. No automatic rollback is attempted.
+- `PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = false`; the endpoint is hard-gated even if invoked directly. UI control reads **Repair — Pending Live Acceptance**.
+
+### Start Fresh and lifecycle history
+- Start Fresh is hard-gated by `PMS_DATABASE_START_FRESH_ENABLED_ = false`, in addition to its disabled UI control.
+- Its policy remains: preserve Users/password credentials; retain Auth_Sessions history but revoke active sessions; retain only Authentication/LOGIN audit rows; clear other classified data rows; rebuild Role_Permissions from the seven-role × module policy baseline; structurally verify backup before mutation; journal; verify postconditions; write lifecycle history.
+- Lifecycle history is Administrator-only and bounded to the last 15 compact events in Script Properties. Backup, Restore (completed/blocked/failed/uncertain), Start Fresh, and Schema Repair outcomes are recorded; no new database tab is added.
+- Database Management provides a history viewer. Restore remains sequential and is not independently destination-read-back verified.
+
+### Automated regression evidence
+- Database Schema Regression: **104/104** (run 51251516331).
+- WP-SI01 Consolidated: **359/359** (run 51251516352).
+- WP-SI02 Source Integrity: **203/203** (run 51251516326; rerun 51251534294).
+- API Dispatcher Contract: **217/217** (run 51251516302; rerun 51251540377).
+- Additional exact source-head suites: WP-SI01 **359/359**, WP-SI02 **203/203**, Database Schema **104/104**, API Dispatcher **217/217** on run group at commit `c2b788029678c76af46dd2fc085a1ed6d83d4fc7`; Start Fresh recovery tests passed in WP-SI02 on commit `abcbf07afd4e13d51331646091c271bf964dad44`; latest API dispatch test passed at `9290c36afd1bc86183a99a8dcd562f51b1c09497`.
+- All cited runs completed with zero failures/skips. Counts overlap and are not additive. No live Apps Script runtime, browser acceptance, or Sheets mutation was performed.
+
+### Repository and authorization state
+- Approved branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Exact latest source/test head: `9290c36afd1bc86183a99a8dcd562f51b1c09497`.
+- PR #109 remains Draft/open/unmerged against `main`.
+- Repository safety correction: a file-creation connector call briefly placed `DatabaseSchemaRepair.gs` on `main` (commit `fbd84f753a864f563e89a7f38f6f9008dbaf8cb8`). It was immediately deleted (commit `93293291de6517c275b8369e25a403e7899f62c8`); the main tree was verified not to contain the file. The file was recreated only on the approved modernization branch using an explicit tree/commit/ref update. No other main files were changed.
+- No live Google Sheets/Drive operation, backup, restore, reset, repair, migration, staging copy, deployment, merge, new branch, paid service or billing change was performed.
+
+### Next
+1. Complete exact-head regression after the final workflow-trigger updates.
+2. Keep Repair and Start Fresh disabled until final Apps Script runtime and live-database acceptance.
+3. Complete live acceptance only at the user's planned final verification stage; no current source/mock result authorizes live execution.
+
+---
+
 ## WP-CR11 — Start Fresh and lifecycle history implementation checkpoint (2026-12-23)
 
 **Status:** Start Fresh backend hardening and shared lifecycle-history retrieval are implemented at source level. Exact-head automated regression passed. Destructive Start Fresh remains disabled pending final Apps Script runtime and live-database acceptance. Controlled schema repair remains pending.
