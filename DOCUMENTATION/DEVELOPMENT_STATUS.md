@@ -6564,3 +6564,20 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 **Regression coverage:** updated the frontend test to require the retained control, exact requested label, original session-context handler, and Google Identity renderer.
 
 **Verification boundary:** source and test are committed to the existing modernization branch. CI pending. No TEST Apps Script push or production deployment was performed.
+
+
+### WP-UX — Project Overview KPI drill-downs
+
+**User-requested feature:** Project Overview record-based KPI cards now open a right-side drill-down panel instead of acting as static summaries.
+
+**KPI scope:** Pending Deliverables, Open Risks, Open Issues, Open Approvals, and Milestones Achieved. Progress, earned project weight, and Project Status remain non-list summary indicators.
+
+**Panel behavior:** Shows the selected project's matching records with available reference/ID, description/title, status, owner, and relevant date. Each row offers **View details**, which opens the existing read-only record details modal. Empty results display an explicit no-matching-records message. The drawer closes on backdrop/close controls and is guarded against showing stale data after the selected project changes.
+
+**Status consistency:** Deliverables exclude approved/closed/completed; risks exclude closed/resolved/accepted; issues exclude closed/resolved; approvals exclude approved/approved-with-comments/approved-with-conditions/rejected. Milestones show all active project milestones so achieved, ongoing, and delayed records can be inspected.
+
+**Authorization and data integrity:** Approval records are returned only when the caller is an administrator or has explicit `Approvals.view` permission; otherwise the KPI remains unavailable/disabled and no approval detail records are sent. Approval counts now use the same active, non-archived project-scoped records as the drill-down. Milestone and approval records omit internal sheet row indexes. No schema, sheet data, credentials, deployment settings, or production resources were changed.
+
+**Regression coverage:** Added checks for all five clickable KPI cards, drawer and record-detail behavior, project scoping, approval-view authorization, response contract validation, and status filtering for each list.
+
+**Verification boundary:** Source, tests, and tracking updates are committed to the existing modernization branch. CI and TEST browser acceptance are pending. No TEST Apps Script push or production deployment was performed.
