@@ -4680,7 +4680,7 @@ function apiDeleteProgressLogLocked_(projectId, logId, reason) {
     throw new Error('This Progress Log has already been applied to schedule progress and cannot be deleted. Submit a correction log instead.');
   }
   if (normalizeRoleName_(ctx.role) === 'Project Team Member') {
-    const submittedByMatch = String(existing.Submitted_By || '').match(/\\(([^)]+@[^)]+)\\)/);
+    const submittedByMatch = String(existing.Submitted_By || '').match(/\(([^)]+@[^)]+)\)/);
     const ownerEmail = String(existing.Submitted_By_Email || '').trim().toLowerCase() ||
       (submittedByMatch ? submittedByMatch[1].toLowerCase() : '');
     if (!ownerEmail || ownerEmail !== String(ctx.email || '').trim().toLowerCase()) {
