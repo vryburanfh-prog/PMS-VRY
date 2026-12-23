@@ -10311,124 +10311,228 @@ function apiMigrateDatabaseSchemaV7(confirmationText) {
  */
 
 // WP-SI02 approved D01-D16 source remediation pass 01; see WP-SI02_REMEDIATION_IMPLEMENTATION_LOG.md.
+/**
+ * Append a compact lifecycle event without adding a database tab or mixing
+ * operational reset events into the retained authentication login audit trail.
+ */
+function appendDatabaseLifecycleHistory_(event) {
+  var props = PropertiesService.getScriptProperties();
+  var key = 'PMS_DATABASE_LIFECYCLE_HISTORY';
+  var current = [];
+  try {
+    var raw = props.getProperty(key);
+    current = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(current)) current = [];
+  } catch (error) {
+    throw new Error('Database lifecycle history is unreadable; refusing to overwrite existing history.');
+  }
+  current.push(event);
+  current = current.slice(-25);
+  props.setProperty(key, JSON.stringify(current));
+  return current.length;
+}
+
+/** Builds the exact approved role/module permission baseline in schema order. */
+function buildStartFreshRolePermissionRows_(headers) {
+  var requiredHeaders = ['Permission_ID','Role_Name','Module_Name','Can_View','Can_Create','Can_Edit','Can_Delete','Can_Approve','Can_Import','Can_Export'];
+  if (!Array.isArray(headers) || JSON.stringify(headers) !== JSON.stringify(requiredHeaders)) {
+    throw new Error('Role_Permissions headers do not match the canonical schema-v8 contract.');
+  }
+  if (typeof REQUIRED_SYSTEM_ROLES === 'undefined' || typeof SYSTEM_MODULES === 'undefined' ||
+      typeof getRolePermissionCeiling_ !== 'function') {
+    throw new Error('The approved role permission policy is unavailable.');
+  }
+  var rows = [];
+  var seen = {};
+  REQUIRED_SYSTEM_ROLES.forEach(function(role) {
+    SYSTEM_MODULES.forEach(function(moduleName) {
+      var key = String(role) + '|' + String(moduleName);
+      if (seen[key]) throw new Error('Duplicate role/module permission baseline entry: ' + key);
+      seen[key] = true;
+      var permission = moduleName === 'Client_Presentation_Export'
+        ? { view:false, create:false, edit:false, delete:false, approve:false, import:false, export:false }
+        : getRolePermissionCeiling_(role, moduleName);
+      rows.push([
+        'PRM-' + String(rows.length + 1).padStart(4, '0'),
+        role, moduleName,
+        Boolean(permission.view), Boolean(permission.create), Boolean(permission.edit),
+        Boolean(permission.delete), Boolean(permission.approve), Boolean(permission.import),
+        Boolean(permission.export)
+      ]);
+    });
+  });
+  if (rows.length !== REQUIRED_SYSTEM_ROLES.length * SYSTEM_MODULES.length) {
+    throw new Error('Role permission baseline row count is inconsistent.');
+  }
+  return rows;
+}
+
+/** Clears data rows while retaining header and existing formula cells. */
+function clearDatabaseDataRowsPreservingFormulas_(sheet) {
+  var lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return 0;
+  var count = lastRow - 1;
+  var range = sheet.getRange(2, 1, count, lastCol);
+  var formulas = range.getFormulas();
+  range.clearContent();
+  var hasFormula = formulas.some(function(row) { return row.some(function(formula) { return Boolean(formula); }); });
+  if (hasFormula) range.setFormulas(formulas);
+  return count;
+}
+
+/**
+ * Start Fresh preserves account identities and password credentials, retains
+ * authentication login history, revokes all existing sessions, and rebuilds
+ * the canonical permission matrix. Every other classified database data row
+ * is cleared; headers and sheet structures remain intact.
+ */
 function apiStartFreshDatabase(confirmationText) {
   var ctx = assertDatabaseTransferAdmin_();
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
 
-  // Clear only configured operational tables. Identity, authentication, permissions,
-  // settings, audit history, PMO digest dispatch ledger and workbook-only tabs are preserved. Clearing Client_Presentations revokes
-  // every previously issued public share token.
-  var requiredResetTabs = [
-    DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, DB_CONFIG.TABS.PROJECTS,
-    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
-    DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES,
-    DB_CONFIG.TABS.MILESTONES, DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS,
-    DB_CONFIG.TABS.RISKS, DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY,
-    DB_CONFIG.TABS.WEEKLY_REPORTS, DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS,
-    DB_CONFIG.TABS.PROCUREMENT, DB_CONFIG.TABS.FINANCIAL
-  ];
-  var optionalResetTabs = ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations'];
-  var preservedTabs = [
-    'Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions',
-    'System_Settings', 'Audit_Logs', 'PMO_Digest_Dispatches', 'Roles', 'Import_Export_History'
-  ];
-
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var ss = getMasterSpreadsheet_();
-    var schemaHeaders = typeof PMS_DATABASE_SCHEMA_HEADERS_ !== 'undefined' ? PMS_DATABASE_SCHEMA_HEADERS_ : {};
-    var plan = [];
-    var missingOptional = [];
+    var schema = getPMSDatabaseSchema_();
+    if (!schema || schema.version !== 8 || !Array.isArray(schema.tabs) || schema.tabs.length !== 30) {
+      throw new Error('Canonical schema-v8 manifest is unavailable or incomplete. No reset was applied.');
+    }
+    var optionalTabs = PMS_DATABASE_SCHEMA_OPTIONAL_TABS_ || [];
+    var schemaNames = schema.tabs.map(function(tab) { return tab.name; });
+    var workbookOnlyTabs = ['Roles', 'Import_Export_History'];
+    var allowedNames = schemaNames.concat(workbookOnlyTabs);
+    var actualNames = ss.getSheets().map(function(sheet) { return sheet.getName(); });
+    var unknownTabs = actualNames.filter(function(name) { return allowedNames.indexOf(name) === -1; });
+    if (unknownTabs.length) {
+      throw new Error('Unclassified workbook tabs prevent a safe Start Fresh: ' + unknownTabs.join(', ') + '. Classify them before resetting. No data was changed.');
+    }
 
-    requiredResetTabs.forEach(function(name) {
-      if (!name || plan.some(function(item) { return item.name === name; })) return;
-      var sheet = ss.getSheetByName(name);
-      if (!sheet) throw new Error('Required database tab is missing: ' + name + '. No reset was applied.');
-      var expected = schemaHeaders[name];
-      if (!Array.isArray(expected) || !expected.length) throw new Error('No ordered schema contract exists for ' + name + '. No reset was applied.');
-      var lastCol = sheet.getLastColumn();
-      if (sheet.getLastRow() < 1) {
-        throw new Error('Schema mismatch in ' + name + ': header row is missing. No reset was applied.');
-      }
-      var actual = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(h) { return String(h || '').trim(); });
-      var legacyHeaderMigration = false;
-      if (lastCol !== expected.length || JSON.stringify(actual) !== JSON.stringify(expected)) {
-        var legacyExpected = expected.slice(0, Math.max(0, expected.length - 1));
-        legacyHeaderMigration = (name === 'Escalations' || name === 'PMO_Snapshots') &&
-          JSON.stringify(actual) === JSON.stringify(legacyExpected);
-        if (!legacyHeaderMigration) {
-          throw new Error('Schema mismatch in ' + name + ': ordered headers do not match. No reset was applied.');
-        }
-      }
-      plan.push({
-        name: name, sheet: sheet, lastRow: sheet.getLastRow(), lastCol: lastCol,
-        legacyHeaderMigration: legacyHeaderMigration,
-        migrationHeader: legacyHeaderMigration ? expected[expected.length - 1] : ''
-      });
-    });
-
-    optionalResetTabs.forEach(function(name) {
-      var sheet = ss.getSheetByName(name);
+    var plan = [], missingOptional = [];
+    schema.tabs.forEach(function(tab) {
+      var sheet = ss.getSheetByName(tab.name);
       if (!sheet) {
-        missingOptional.push(name);
-        return;
+        if (optionalTabs.indexOf(tab.name) !== -1) {
+          missingOptional.push(tab.name);
+          return;
+        }
+        throw new Error('Required schema-v8 database tab is missing: ' + tab.name + '. Run Cutover audit and approved repair first. No reset was applied.');
       }
-      var expected = schemaHeaders[name];
-      if (!Array.isArray(expected) || !expected.length) throw new Error('No ordered schema contract exists for optional tab ' + name + '. No reset was applied.');
+      var expected = tab.headers;
       var lastCol = sheet.getLastColumn();
-      if (lastCol !== expected.length || sheet.getLastRow() < 1) {
-        throw new Error('Schema mismatch in ' + name + ': ordered header count does not match. No reset was applied.');
+      if (!Array.isArray(expected) || !expected.length || sheet.getLastRow() < 1 || lastCol !== expected.length) {
+        throw new Error('Schema-v8 header shape mismatch in ' + tab.name + '. Run Cutover and approved repair first. No reset was applied.');
       }
-      var actual = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(h) { return String(h || '').trim(); });
+      var actual = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(value) { return String(value || '').trim(); });
       if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        throw new Error('Schema mismatch in ' + name + ': ordered headers do not match. No reset was applied.');
+        throw new Error('Schema-v8 ordered headers mismatch in ' + tab.name + '. Run Cutover and approved repair first. No reset was applied.');
       }
-      plan.push({ name: name, sheet: sheet, lastRow: sheet.getLastRow(), lastCol: lastCol });
+      plan.push({ name:tab.name, sheet:sheet, headers:expected.slice() });
     });
 
-    // A complete spreadsheet copy is mandatory before the first mutation.
+    workbookOnlyTabs.forEach(function(name) {
+      var sheet = ss.getSheetByName(name);
+      if (!sheet) return;
+      var lastCol = sheet.getLastColumn();
+      if (sheet.getLastRow() < 1 || lastCol < 1) {
+        throw new Error('Workbook-only tab ' + name + ' has no usable header row. No reset was applied.');
+      }
+      var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(value) { return String(value || '').trim(); });
+      if (!headers.some(Boolean) || headers.some(function(value) { return !value; }) ||
+          new Set(headers).size !== headers.length) {
+        throw new Error('Workbook-only tab ' + name + ' has blank or duplicate headers. No reset was applied.');
+      }
+      plan.push({ name:name, sheet:sheet, headers:headers });
+    });
+
+    var requiredSecurityTabs = ['Users','Auth_Credentials','Auth_Sessions','Role_Permissions','Audit_Logs'];
+    requiredSecurityTabs.forEach(function(name) {
+      if (!ss.getSheetByName(name)) throw new Error('Required security/login tab is missing: ' + name + '. No reset was applied.');
+    });
+    var permissionSheet = ss.getSheetByName('Role_Permissions');
+    var permissionHeaders = plan.find(function(item) { return item.name === 'Role_Permissions'; }).headers;
+    var permissionRows = buildStartFreshRolePermissionRows_(permissionHeaders);
+
+    // Backup is created and structurally verified before the first destination mutation.
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
     var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
+    var backupId = backup.getId();
+    try {
+      var backupCheck = verifyDatabaseBackupCopy_(ss, backupId);
+      if (!backupCheck || backupCheck.verified !== true) throw new Error('Structural backup verifier did not confirm the copy.');
+    } catch (backupError) {
+      throw new Error('START_FRESH_BACKUP_NOT_VERIFIED_NO_DATA_CHANGED: Backup copy ' + backupId +
+        ' was created but not structurally verified. Do not retry without reconciling this copy. ' +
+        String(backupError && backupError.message || backupError));
+    }
+
     var operationId = 'SF-' + Utilities.getUuid();
-    var cleared = [];
-    var totalRows = 0;
     var journalKey = 'PMS_START_FRESH_OPERATION';
     var journal = {
-      operationId: operationId,
-      status: 'IN_PROGRESS',
-      backupId: backup.getId(),
-      startedAt: new Date().toISOString(),
-      plannedTabs: plan.map(function(item) { return item.name; }),
-      clearedTabs: []
+      operationId:operationId, status:'IN_PROGRESS', backupId:backupId,
+      backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
+      startedAt:new Date().toISOString(),
+      plannedTabs:plan.map(function(item) { return item.name; }),
+      clearedTabs:[], retainedLoginAuditRows:0, revokedSessions:0,
+      rolePermissionRows:permissionRows.length
     };
     PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
 
+    var cleared = [], totalRows = 0;
     try {
       plan.forEach(function(item) {
-        if (item.legacyHeaderMigration) {
-          // The full-spreadsheet backup and operation journal exist before this
-          // additive v6-to-v7 header migration. Start Fresh clears the rows next.
-          item.sheet.insertColumnAfter(item.lastCol);
-          item.sheet.getRange(1, item.lastCol + 1).setValue(item.migrationHeader);
-          item.lastCol += 1;
+        var name = item.name, sheet = item.sheet;
+        if (name === 'Users' || name === 'Auth_Credentials') {
+          cleared.push({ tab:name, rows:0, action:'PRESERVED_SECURITY_IDENTITY_DATA' });
+        } else if (name === 'Auth_Sessions') {
+          var lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
+          var headers = item.headers, revokedIndex = headers.indexOf('Revoked_At');
+          if (revokedIndex < 0) throw new Error('Auth_Sessions.Revoked_At header is missing.');
+          var sessionCount = Math.max(0, lastRow - 1), revoked = 0;
+          if (sessionCount) {
+            var values = sheet.getRange(2, 1, sessionCount, lastCol).getValues();
+            var now = getNowTimestamp_();
+            values.forEach(function(row) {
+              if (!row[revokedIndex]) { row[revokedIndex] = now; revoked++; }
+            });
+            sheet.getRange(2, 1, sessionCount, lastCol).setValues(values);
+          }
+          journal.revokedSessions = revoked;
+          cleared.push({ tab:name, rows:0, action:'PRESERVED_SESSION_HISTORY_AND_REVOKED_ACTIVE_SESSIONS', sessionsRevoked:revoked });
+        } else if (name === 'Audit_Logs') {
+          var auditLastRow = sheet.getLastRow(), auditLastCol = sheet.getLastColumn();
+          var auditHeaders = item.headers;
+          var moduleIndex = auditHeaders.indexOf('Module_Name'), actionIndex = auditHeaders.indexOf('Action');
+          if (moduleIndex < 0 || actionIndex < 0) throw new Error('Audit_Logs authentication classification headers are missing.');
+          var auditData = auditLastRow > 1 ? sheet.getRange(2, 1, auditLastRow - 1, auditLastCol).getValues() : [];
+          var loginRows = auditData.filter(function(row) {
+            return String(row[moduleIndex] || '').trim() === 'Authentication' &&
+              String(row[actionIndex] || '').trim().toUpperCase() === 'LOGIN';
+          });
+          if (auditLastRow > 1) sheet.getRange(2, 1, auditLastRow - 1, auditLastCol).clearContent();
+          if (loginRows.length) sheet.getRange(2, 1, loginRows.length, auditLastCol).setValues(loginRows);
+          journal.retainedLoginAuditRows = loginRows.length;
+          var removed = auditData.length - loginRows.length;
+          totalRows += removed;
+          cleared.push({ tab:name, rows:removed, action:'RETAINED_AUTHENTICATION_LOGIN_AUDIT_ONLY', retainedRows:loginRows.length });
+        } else if (name === 'Role_Permissions') {
+          var oldPermissionRows = Math.max(0, sheet.getLastRow() - 1);
+          if (oldPermissionRows) sheet.getRange(2, 1, oldPermissionRows, sheet.getLastColumn()).clearContent();
+          if (permissionRows.length) sheet.getRange(2, 1, permissionRows.length, permissionHeaders.length).setValues(permissionRows);
+          invalidateTableCache_(name);
+          totalRows += oldPermissionRows;
+          cleared.push({ tab:name, rows:oldPermissionRows, action:'REBUILT_APPROVED_ROLE_PERMISSION_BASELINE', baselineRows:permissionRows.length });
+        } else {
+          var removedRows = clearDatabaseDataRowsPreservingFormulas_(sheet);
+          totalRows += removedRows;
+          cleared.push({ tab:name, rows:removedRows, action:'CLEARED_OPERATIONAL_DATA_PRESERVED_HEADERS' });
         }
-        var rowCount = Math.max(0, item.lastRow - 1);
-        if (rowCount > 0) {
-          var dataRange = item.sheet.getRange(2, 1, rowCount, item.lastCol);
-          var formulas = dataRange.getFormulas();
-          dataRange.clearContent();
-          var hasFormula = formulas.some(function(row) { return row.some(function(formula) { return Boolean(formula); }); });
-          if (hasFormula) dataRange.setFormulas(formulas);
-          totalRows += rowCount;
-        }
-        cleared.push({ tab: item.name, rows: rowCount });
         journal.clearedTabs = cleared.slice();
         journal.updatedAt = new Date().toISOString();
         PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
-        if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
+        if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(name);
       });
     } catch (clearError) {
       journal.status = 'PARTIAL_UNKNOWN';
@@ -10436,52 +10540,49 @@ function apiStartFreshDatabase(confirmationText) {
       journal.error = String(clearError && clearError.message || clearError);
       journal.clearedTabs = cleared.slice();
       try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal)); } catch (journalError) {}
-      try {
-        writeAuditLog_(ctx, 'DATABASE_START_FRESH_PARTIAL_FAILURE', 'Database', operationId, null,
-          { Operation_ID: operationId, Backup_ID: backup.getId(), Cleared_Tabs: cleared, Planned_Tabs: journal.plannedTabs, Outcome: 'PARTIAL_UNKNOWN' },
-          'Start Fresh stopped after a partial/uncertain clear. Restore/reconcile from backup before any retry.');
-      } catch (auditError) {}
       throw new Error('START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY: Operation ' + operationId +
-        ' may have cleared only part of the database. Backup ' + backup.getId() +
-        '. Cleared tabs: ' + cleared.map(function(item) { return item.tab; }).join(', ') +
-        '. Inspect the operation journal and restore/reconcile before retrying. ' +
-        String(clearError && clearError.message || clearError));
+        ' may have partially reset the database. Backup ' + backupId + '. Completed steps: ' +
+        cleared.map(function(item) { return item.tab + ':' + item.action; }).join(', ') +
+        '. Inspect the journal and restore/reconcile from the backup before any retry. ' + journal.error);
     }
 
+    journal.status = 'DATA_RESET_COMPLETE';
+    journal.updatedAt = new Date().toISOString();
+    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
+
+    var historyCount;
     try {
-      writeAuditLog_(ctx, 'DATABASE_START_FRESH', 'Database', operationId, null,
-        { Operation_ID: operationId, Backup_ID: backup.getId(), Cleared_Tabs: cleared, Rows_Cleared: totalRows, Optional_Tabs_Missing: missingOptional },
-        'Started fresh: all present application-owned operational tables cleared; identity, authentication, permissions, settings, audit and workbook-only tabs preserved');
-    } catch (auditError) {
-      journal.status = 'COMPLETED_AUDIT_FAILED';
+      historyCount = appendDatabaseLifecycleHistory_({
+        operationId:operationId, operation:'START_FRESH', outcome:'COMPLETED',
+        completedAt:new Date().toISOString(), backupId:backupId,
+        backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
+        clearedTabs:cleared, rowsCleared:totalRows,
+        preservedTabs:['Users','Auth_Credentials','Auth_Sessions (revoked)','Audit_Logs (Authentication/LOGIN only)'],
+        rolePermissionRows:permissionRows.length, optionalTabsNotPresent:missingOptional
+      });
+    } catch (historyError) {
+      journal.status = 'COMPLETED_HISTORY_FAILED';
+      journal.error = String(historyError && historyError.message || historyError);
       journal.updatedAt = new Date().toISOString();
-      journal.error = String(auditError && auditError.message || auditError);
-      journal.clearedTabs = cleared.slice();
-      try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal)); } catch (journalError) {}
-      throw new Error('START_FRESH_COMPLETED_AUDIT_FAILED_DO_NOT_RETRY: All planned operational tables were cleared and backup ' +
-        backup.getId() + ' exists, but the completion audit could not be confirmed. Inspect the journal and audit history; do not repeat Start Fresh.');
+      try { PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal)); } catch (journalError2) {}
+      throw new Error('START_FRESH_COMPLETED_HISTORY_FAILED_DO_NOT_RETRY: Database reset completed and backup ' +
+        backupId + ' exists, but lifecycle history could not be updated. Inspect the operation journal; do not repeat Start Fresh.');
     }
 
     journal.status = 'COMPLETED';
     journal.completedAt = new Date().toISOString();
-    try {
-      PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
-    } catch (journalError) {
-      throw new Error('START_FRESH_COMPLETED_JOURNAL_FAILED_DO_NOT_RETRY: All planned operational tables were cleared and audited. Backup ' +
-        backup.getId() + ' exists, but the completion journal update failed. Inspect the audit record and operation journal; do not repeat Start Fresh.');
-    }
+    journal.historyEntries = historyCount;
+    PropertiesService.getScriptProperties().setProperty(journalKey, JSON.stringify(journal));
 
     return {
-      success: true,
-      operationId: operationId,
-      backupName: backup.getName(),
-      backupId: backup.getId(),
-      backupUrl: backup.getUrl(),
-      clearedTabs: cleared,
-      optionalTabsNotPresent: missingOptional,
-      rowsCleared: totalRows,
-      preserved: preservedTabs,
-      publicPresentationTokensRevoked: plan.some(function(item) { return item.name === 'Client_Presentations'; })
+      success:true, operationId:operationId,
+      backupName:backup.getName(), backupId:backupId, backupUrl:backup.getUrl(),
+      backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
+      clearedTabs:cleared, optionalTabsNotPresent:missingOptional,
+      rowsCleared:totalRows, retainedLoginAuditRows:journal.retainedLoginAuditRows,
+      revokedSessions:journal.revokedSessions, rolePermissionRows:permissionRows.length,
+      preserved:['Users','Auth_Credentials','Auth_Sessions (session history retained; active sessions revoked)','Audit_Logs (Authentication/LOGIN events only)'],
+      rolePermissionsRebuilt:true, historyEntries:historyCount
     };
   } finally {
     lock.releaseLock();
