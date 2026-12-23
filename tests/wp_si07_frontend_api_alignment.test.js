@@ -4245,5 +4245,5 @@ test('AUTH STARTUP: rejected or expired PPCS tokens are discarded before returni
 
 test('AUTH STARTUP: Google account retry control describes its session-check action', () => {
   assert.match(html, /onclick="retryGoogleAuthentication_\(\)"[^>]*>Retry Google account check<\/button>/);
-  assert.match(html, /function retryGoogleAuthentication_\(\)[\s\S]*?apiDispatch\\('apiGetSessionContext'/);
+  assert.match(html, /function retryGoogleAuthentication_\(\)[\s\S]*?apiDispatch\('apiGetSessionContext'/);
 });
