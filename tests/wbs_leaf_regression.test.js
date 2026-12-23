@@ -2066,6 +2066,8 @@ test('permanent WBS deletion protects archived children, Progress Log history an
         return rows.find(row => String(row[idCol]) === String(record[idCol])) || null;
       },
       assertRecordProjectOwnership_: found => { if (!found) throw new Error('Record not found'); },
+      buildWbsDeleteBlockers_: sourceFunction(code, 'buildWbsDeleteBlockers_', {}),
+      formatWbsDeleteBlockers_: sourceFunction(code, 'formatWbsDeleteBlockers_', {}),
       getTableRecords_: table => table === 'Main_WBS' ? modules : table === 'Sub_WBS' ? activities :
         table === 'Activities' ? tasks : table === 'Progress_Updates' ? logs : dependencies,
       deleteRecordById_: () => { deleted++; return record; },
