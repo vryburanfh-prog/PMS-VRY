@@ -4037,7 +4037,7 @@ test('WBS delete diagnostics identify exact Module child records and linked Prog
   const format = extractFunction(code, 'formatWbsDeleteBlockers_');
   const sandbox = {};
   vm.createContext(sandbox);
-  vm.runInContext(helper + '\\n' + format, sandbox);
+  vm.runInContext(helper + '\n' + format, sandbox);
   const blockers = sandbox.buildWbsDeleteBlockers_('main', 'MOD-021', 'PRJ-BSCS',
     [{ Project_ID: 'PRJ-BSCS', Sub_WBS_ID: 'ACT-1', Parent_Main_WBS_ID: 'MOD-021', Task_Name: 'Site Survey' }],
     [{ Project_ID: 'PRJ-BSCS', Activity_ID: 'TSK-1', Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-1', Activity_Name: 'Measure route' }],
@@ -4061,7 +4061,7 @@ test('WBS delete diagnostics identify Activity Task, Task Progress Log and sched
   const format = extractFunction(code, 'formatWbsDeleteBlockers_');
   const sandbox = {};
   vm.createContext(sandbox);
-  vm.runInContext(helper + '\\n' + format, sandbox);
+  vm.runInContext(helper + '\n' + format, sandbox);
   const taskBlockers = sandbox.buildWbsDeleteBlockers_('sub', 'ACT-9', 'P1', [],
     [{ Project_ID: 'P1', Activity_ID: 'TSK-9', Sub_WBS_ID: 'ACT-9', Activity_Name: 'Cable pulling' }],
     [{ Project_ID: 'P1', Log_ID: 'LOG-9', Activity_ID: 'TSK-9', Status: 'Approved' }], []);
