@@ -8,6 +8,8 @@
 - Source commit: `8ee06462a76c127a633f4758cd31ec2bf79f2901`; test commit: `98c17139585313c6e027e7c0ee14e66a52afe747`.
 - The earlier exact-head checks at `de04f8e27a592bbf5a1c660e84029e2ab08c354c` passed 2/2 push and 4/4 pull-request workflows, but they do **not** cover this later Start Fresh hardening. Exact-head workflows for `98c17139585313c6e027e7c0ee14e66a52afe747` are currently queued/in progress and must pass before source-level closure.
 - No live testing is authorized yet. No live Sheets/Drive operation, deployment, or merge was performed.
+**Exact-head verification for the follow-on Start Fresh history hardening:** source/test head `98c17139585313c6e027e7c0ee14e66a52afe747`. All associated observed workflows completed successfully: push **2/2** (API Dispatcher Contract Regression; Progress Log Lifecycle Governance Regression) and pull request **4/4** (Progress Log Lifecycle Governance Regression; Weekly Report Mutation Recovery Regression; Project Controls Registry Mutation Recovery Regression; Weekly Report Contract Regression). This exact-head run covers the added Start Fresh failure/uncertain lifecycle-history assertions. Results remain source/mock CI only, not live runtime acceptance.
+
 
 
 ## PMO Tools Data Management source/UI alignment checkpoint (2026-12-23)
