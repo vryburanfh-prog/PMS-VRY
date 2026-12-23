@@ -319,7 +319,7 @@ The subsequent documentation-only branch head is `c93027073203599f673842f38200b2
 
 ## 14. WP-PERF03 — role-appropriate initial project loading (2026-12-23)
 
-**Status:** In Progress — first bounded Client initial-load optimization implemented; exact-head regression and broader role-flow review pending.
+**Status:** Source-level Complete — role-appropriate Client project selection and deferred project-module loading verified; live timing remains reserved for WP-PERF06.
 
 ### Baseline finding
 
@@ -346,6 +346,8 @@ The authenticated startup path is `initApp()` → `apiGetBootstrapData()` → `r
 
 Added tests in `tests/client_role_access.test.js` for assignment scoping, archived-project exclusion, minimal field projection, one Projects-table read, Projects.view authorization, non-Client rejection before any sheet read, and Client startup routing away from `apiGetPortfolioData()`. The API dispatcher parity test also verifies that the new frontend API method is allowlisted and resolves to a server implementation.
 
-Exact-head Composite Permission Regression (`51376400241`) and Progress Log Lifecycle Governance Regression (`51376400221`) were triggered on test commit `8a60a60a859545101de5e9f63a8d99c7f5d0f804`; both were queued at this documentation checkpoint. Do not mark the tests or WP-PERF03 exit gate complete until their outcomes and all applicable source-level regressions are checked.
+**Exact source/test verification:** source head `a1fcd6b1bf62872f12d9e3da131142eb4a180d65`; latest focused test head `ecbd103c886f132861dcd2004f1109993ba5fc36` (test-only cleanup after the source head). API Dispatcher Contract (`51377268761`) — 254/254 passed; WP-SI01 Consolidated (`51377268819`) — 368/368 passed; Composite Permission (`51377290528`) — 24/24 passed; Progress Log Lifecycle (`51377290326`) — 28/28 passed. WBS Leaf (`51377268844`), WBS Consumer Parity (`51377268888`), WP-SI02 (`51377268879`), Project Progress/Client Presentation Security (`51377269037`), Progress Reporting Security (`51377269224`), Project Controls Recovery (`51377269366`), Database Schema (`51377269328`), Database Import (`51377268794`), Dependency/Archive Recovery (`51377268860`) and Weekly Report Contract (`51377268848`) also passed on source head `a1fcd6b1bf62872f12d9e3da131142eb4a180d65`. The two initial test failures were isolated to stale/over-specific test harness assertions and were corrected without changing the approved Client selector behavior. No unresolved WP-PERF03 source-level regression remains.
 
 **Evidence boundary:** Source inspection and automated Node/mock tests only. No Apps Script runtime timing, browser load measurement, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. No measured latency or performance percentage is claimed. WP-PERF03 remains In Progress.
+
+**WP-PERF03 exit decision (2026-12-23):** The initial Client project selector no longer invokes the eight-table Portfolio API; the selector endpoint reads only Projects and returns only the required assigned, active project heading fields. Server-side role, Projects.view and assignment checks remain mandatory. Existing Portfolio behavior for non-Client roles and the bootstrap response contract remain unchanged. Existing project-module APIs continue to load only after a project is selected. The exact-source regression suites and focused role/API tests listed above passed. **WP-PERF03 source-level exit is accepted.** No Apps Script runtime timing, browser acceptance, live Sheets access/mutation, schema/data change, deployment, merge or production action occurred. Proceed to WP-PERF04; reserve live measurement for WP-PERF06.
