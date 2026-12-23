@@ -9101,6 +9101,30 @@ function apiGetSystemReadinessStatus(activeProjectId) {
   (schemaReport.duplicateHeaders || []).forEach(function(item) { headerIssueTabs[item.tab] = true; });
   (schemaReport.blankHeaders || []).forEach(function(item) { headerIssueTabs[item.tab] = true; });
 
+  var headerMismatchDetails = (schemaReport.headerMismatches || []).map(function(item) {
+    var expected = item.expected || [];
+    var actual = item.actual || [];
+    return {
+      tab: item.tab,
+      expectedHeaderCount: expected.length,
+      actualHeaderCount: actual.length,
+      missingHeaders: expected.filter(function(name) { return actual.indexOf(name) === -1; }),
+      extraHeaders: actual.filter(function(name) { return expected.indexOf(name) === -1; }),
+      orderMismatch: expected.length === actual.length && expected.some(function(name, index) { return name !== actual[index]; })
+    };
+  });
+  var blankColumnsByTab = {};
+  (schemaReport.blankHeaders || []).forEach(function(item) {
+    if (!blankColumnsByTab[item.tab]) blankColumnsByTab[item.tab] = [];
+    blankColumnsByTab[item.tab].push(item.column);
+  });
+  var blankHeaderDetails = Object.keys(blankColumnsByTab).map(function(tab) {
+    return { tab: tab, columns: blankColumnsByTab[tab] };
+  });
+  var duplicateHeaderDetails = (schemaReport.duplicateHeaders || []).map(function(item) {
+    return { tab: item.tab, headers: (item.headers || []).slice() };
+  });
+
   var tabChecks = schema.tabs.map(function(tab) {
     var present = Boolean(ss.getSheetByName(tab.name));
     return {
@@ -9138,7 +9162,13 @@ function apiGetSystemReadinessStatus(activeProjectId) {
     missingCriticalTabs: (schemaReport.missingTabs || []).length,
     missingOptionalTabs: (schemaReport.missingOptionalTabs || []).length,
     headerIssueTabs: Object.keys(headerIssueTabs).length,
+    headerMismatchDetails: headerMismatchDetails,
+    duplicateHeaderDetails: duplicateHeaderDetails,
+    blankHeaderDetails: blankHeaderDetails,
+    missingRequiredTabNames: (schemaReport.missingTabs || []).slice(),
+    missingOptionalTabNames: (schemaReport.missingOptionalTabs || []).slice(),
     extraWorkbookTabs: (schemaReport.extraTabs || []).length,
+    extraWorkbookTabNames: (schemaReport.extraTabs || []).slice(),
     activeProjectTriggers: triggerCount,
     triggerCheckAvailable: triggerCheckAvailable,
     tabChecks: tabChecks
