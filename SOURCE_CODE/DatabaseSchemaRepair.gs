@@ -114,7 +114,7 @@ function writeSchemaRepairHeaders_(sheet, headers) {
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 }
 
-var PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = false;
+var PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = true;
 
 function apiRepairDatabaseSchemaV8(confirmationText) {
   assertDatabaseTransferAdmin_();
