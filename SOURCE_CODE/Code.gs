@@ -64,8 +64,38 @@ function apiGetBootstrapData() {
     assignedProjectIds: assignedProjectIds
   });
 
-  // Administrator user records are loaded only when the Users & Permissions page is opened.
-
+  let usersList = [];
+  if (ctx.permissions && ctx.permissions['Users_Admin'] && ctx.permissions['Users_Admin'].view) {
+    const rawUsers = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+    const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+    const passwordUserIds = new Set(
+      (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [])
+        .filter(function (credential) { return isTruthySheetFlag_(credential.Is_Active); })
+        .map(function (credential) { return String(credential.User_ID || ''); })
+    );
+    const assignedByUser = {};
+    assignmentRows.forEach(function (a) {
+      const activeStatus = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive','revoked','removed','false','0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
+      const activeFlag = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
+      if (!activeStatus || !activeFlag || !a.Project_ID) return;
+      const key = String(a.User_ID || '').trim();
+      if (!key) return;
+      if (!assignedByUser[key]) assignedByUser[key] = [];
+      const pid = String(a.Project_ID).trim();
+      if (assignedByUser[key].indexOf(pid) === -1) assignedByUser[key].push(pid);
+    });
+    // Redact sensitive columns and reuse one assignment read for the entire list.
+    usersList = rawUsers.map(function (u) {
+      return {
+        User_ID: u.User_ID || '', Email: u.Email || '', Full_Name: u.Full_Name || '',
+        Position: u.Position || '', Department: u.Department || '',
+        Department_Or_Team: u.Department_Or_Team || '', Role_Name: u.Role_Name || '',
+        Role_ID: u.Role_ID || '', Assigned_Project_IDs: assignedByUser[String(u.User_ID || '').trim()] || [],
+        Has_Password_Login: passwordUserIds.has(String(u.User_ID || '')),
+        Is_Active: u.Is_Active, Created_At: u.Created_At || '', Updated_At: u.Updated_At || ''
+      };
+    });
+  }
 
   return {
     success: true,
@@ -75,7 +105,7 @@ function apiGetBootstrapData() {
       assignedProjectIds: assignedProjectIds
     },
     settings: settingsMap,
-    users: []
+    users: usersList
   };
 }
 
