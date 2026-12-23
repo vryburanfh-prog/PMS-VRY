@@ -7791,38 +7791,74 @@ function isPhase17Admin_(ctx) {
 
 
 function readPhase17Config_() {
+  var defaults = {
+    enabled: false,
+    frequency: 'WEEKLY',
+    hourOfDay: 8,
+    recipients: '',
+    projectId: '',
+    triggerUid: ''
+  };
+  var raw = '';
   try {
-    var raw = PropertiesService.getScriptProperties().getProperty(PHASE17_PROP_KEY_);
-    if (!raw) {
-      return {
-        enabled: false,
-        frequency: 'WEEKLY',
-        hourOfDay: 8,
-        recipients: '',
-        projectId: ''
-      };
-    }
-    var parsed = JSON.parse(raw);
-    var parsedHour = Number(parsed.hourOfDay);
-    return {
-      enabled: Boolean(parsed.enabled),
-      frequency: parsed.frequency === 'DAILY' ? 'DAILY' : 'WEEKLY',
-      hourOfDay: Number.isInteger(parsedHour) && parsedHour >= 0 && parsedHour <= 23 ? parsedHour : 8,
-      recipients: String(parsed.recipients || ''),
-      projectId: String(parsed.projectId || ''),
-      triggerUid: String(parsed.triggerUid || '')
-    };
+    raw = PropertiesService.getScriptProperties().getProperty(PHASE17_PROP_KEY_);
   } catch (e) {
-    return {
-      enabled: false,
-      frequency: 'WEEKLY',
-      hourOfDay: 8,
-      recipients: '',
-      projectId: ''
-    };
+    return Object.assign({}, defaults, {
+      configStatus: 'UNAVAILABLE',
+      configError: 'Script Properties could not be read.'
+    });
   }
-}
+  if (!raw) {
+    return Object.assign({}, defaults, {
+      configStatus: 'NOT_CONFIGURED',
+      configError: ''
+    });
+  }
 
+  var parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    return Object.assign({}, defaults, {
+      configStatus: 'INVALID',
+      configError: 'Stored digest schedule configuration is not valid JSON.'
+    });
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return Object.assign({}, defaults, {
+      configStatus: 'INVALID',
+      configError: 'Stored digest schedule configuration has an invalid structure.'
+    });
+  }
+
+  var frequency = String(parsed.frequency || '').toUpperCase();
+  var valid = typeof parsed.enabled === 'boolean' &&
+    (frequency === 'DAILY' || frequency === 'WEEKLY') &&
+    Number.isInteger(parsed.hourOfDay) && parsed.hourOfDay >= 0 && parsed.hourOfDay <= 23 &&
+    typeof parsed.recipients === 'string' &&
+    typeof parsed.projectId === 'string' &&
+    typeof parsed.triggerUid === 'string';
+  if (valid && parsed.enabled) {
+    valid = Boolean(String(parsed.recipients).trim()) && Boolean(String(parsed.triggerUid).trim());
+  }
+  if (!valid) {
+    return Object.assign({}, defaults, {
+      configStatus: 'INVALID',
+      configError: 'Stored digest schedule configuration is incomplete or invalid.'
+    });
+  }
+
+  return {
+    enabled: parsed.enabled,
+    frequency: frequency,
+    hourOfDay: parsed.hourOfDay,
+    recipients: parsed.recipients,
+    projectId: parsed.projectId,
+    triggerUid: parsed.triggerUid,
+    configStatus: 'VALID',
+    configError: ''
+  };
+}
 
 function getPhase17History_(ctx, visibleIdSet) {
   var rows = (typeof safePhase11Records_ === 'function')
@@ -7866,22 +7902,54 @@ function apiGetDigestTriggerStatus(activeProjectId) {
     }
   });
 
-  var triggers = getSafeProjectTriggers_();
+  var triggerInventoryAvailable = false;
+  var triggers = [];
+  try {
+    triggers = ScriptApp.getProjectTriggers() || [];
+    triggerInventoryAvailable = true;
+  } catch (e) {
+    triggers = [];
+  }
   var matching = triggers.filter(function(t) {
     return t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
   });
 
   var cfg = readPhase17Config_();
-  var currentTriggerUid = String(cfg.triggerUid || '').trim();
-  var currentTriggerCount = currentTriggerUid ? matching.filter(function(t) {
-    return t.getUniqueId && String(t.getUniqueId()) === currentTriggerUid;
-  }).length : 0;
-  var staleTriggerCount = matching.length - currentTriggerCount;
+  var countsAvailable = triggerInventoryAvailable &&
+    (cfg.configStatus === 'VALID' || cfg.configStatus === 'NOT_CONFIGURED');
+  var currentTriggerCount = null;
+  var staleTriggerCount = null;
+  if (countsAvailable) {
+    currentTriggerCount = cfg.enabled && cfg.triggerUid
+      ? matching.filter(function(t) {
+          return t.getUniqueId && String(t.getUniqueId()) === cfg.triggerUid;
+        }).length
+      : 0;
+    staleTriggerCount = matching.length - currentTriggerCount;
+  }
+
+  var warnings = [];
+  if (!triggerInventoryAvailable) {
+    warnings.push('Trigger inventory is unavailable for the current user; trigger presence is unknown.');
+  }
+  if (cfg.configStatus === 'INVALID' || cfg.configStatus === 'UNAVAILABLE') {
+    warnings.push(cfg.configError || 'Stored digest schedule configuration could not be verified.');
+  }
+  if (countsAvailable && cfg.enabled && currentTriggerCount === 0) {
+    warnings.push('The configured digest trigger is not visible to the current user. This does not prove it is absent for all project users.');
+  }
+  if (countsAvailable && staleTriggerCount > 0) {
+    warnings.push('One or more stale digest triggers remain visible to the current user. They are not the configured trigger and require review.');
+  }
 
   return {
     success: true,
     activeProjectId: pid,
     isAdmin: isAdmin,
+    configStatus: cfg.configStatus,
+    configError: cfg.configError || '',
+    triggerInventoryAvailable: triggerInventoryAvailable,
+    triggerInventoryScope: 'CURRENT_USER',
     config: {
       enabled: cfg.enabled,
       frequency: cfg.frequency,
@@ -7891,14 +7959,10 @@ function apiGetDigestTriggerStatus(activeProjectId) {
     },
     activeTriggerCount: currentTriggerCount,
     staleTriggerCount: staleTriggerCount,
-    cleanupWarning: staleTriggerCount ? 'One or more stale digest triggers remain installed. They are inert because their UID is not the configured trigger; review and remove them.' : '',
+    cleanupWarning: warnings.join(' '),
     history: getPhase17History_(ctx, visibleIds)
   };
 }
-
-/**
- * Creates, updates, or removes the time-driven trigger for scheduled PMO digests.
- */
 
 function apiSaveDigestTriggerConfig(payload, activeProjectId) {
   return withWbsExecutionMutationLock_(function () {
@@ -8025,8 +8089,11 @@ function runScheduledPmoDigestTrigger(e) {
 
 function runScheduledPmoDigestTrigger_(triggerUid,eventObject) {
   var cfg=readPhase17Config_();
-  if(!cfg.enabled||!cfg.recipients)return{success:true,status:'DISABLED'};
-  if(cfg.triggerUid&&String(triggerUid||'')!==cfg.triggerUid)return{success:true,status:'STALE_TRIGGER_IGNORED'};
+  if (cfg.configStatus === 'UNAVAILABLE') throw new Error('SCHEDULED_DISPATCH_CONFIG_UNAVAILABLE: Stored digest configuration could not be read; dispatch was not attempted.');
+  if (cfg.configStatus === 'INVALID') throw new Error('SCHEDULED_DISPATCH_CONFIG_INVALID: Stored digest configuration is incomplete or invalid; dispatch was not attempted.');
+  if (!cfg.enabled) return { success: true, status: 'DISABLED' };
+  if (!cfg.triggerUid || !cfg.recipients) throw new Error('SCHEDULED_DISPATCH_CONFIG_INVALID: Enabled digest configuration requires a recipient list and configured trigger identity.');
+  if (String(triggerUid || '') !== cfg.triggerUid) return { success: true, status: 'STALE_TRIGGER_IGNORED' };
   var occurrence=getPmoDigestScheduledOccurrence_(eventObject);
   var toList=cfg.recipients.split(/[,;\s]+/).map(function(s){return s.trim();}).filter(Boolean);
   if(!toList.length)return{success:true,status:'NO_RECIPIENTS'};
