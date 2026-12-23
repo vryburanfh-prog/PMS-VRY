@@ -10556,9 +10556,8 @@ function apiStartFreshDatabase(confirmationText) {
         operationId:operationId, operation:'START_FRESH', outcome:'COMPLETED',
         completedAt:new Date().toISOString(), backupId:backupId,
         backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS',
-        clearedTabs:cleared, rowsCleared:totalRows,
-        preservedTabs:['Users','Auth_Credentials','Auth_Sessions (revoked)','Audit_Logs (Authentication/LOGIN only)'],
-        rolePermissionRows:permissionRows.length, optionalTabsNotPresent:missingOptional
+        rowsCleared:totalRows, retainedLoginAuditRows:journal.retainedLoginAuditRows,
+        revokedSessions:journal.revokedSessions, rolePermissionRows:permissionRows.length
       });
     } catch (historyError) {
       journal.status = 'COMPLETED_HISTORY_FAILED';
