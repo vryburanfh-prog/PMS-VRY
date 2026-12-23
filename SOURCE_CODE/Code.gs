@@ -4412,6 +4412,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     permissions: {
       // Mirror the privileged-WBS edit gate in the Project Progress UI; mutation APIs revalidate it under lock.
       progressCreate: Boolean(progPerms.create),
+      progressDelete: Boolean(progPerms.delete),
       progressEdit: Boolean(progPerms.edit),
       wbsStructureEdit: Boolean(typeof isPrivilegedProjectRole_ === 'function' && isPrivilegedProjectRole_(progCtx.role) && progCtx.permissions['WBS_Structure'] && progCtx.permissions['WBS_Structure'].edit),
       wbsScheduleEdit: Boolean(progCtx.permissions['WBS_Schedule'] && progCtx.permissions['WBS_Schedule'].edit),
@@ -4654,6 +4655,80 @@ function hasProgressLogBeenApplied_(logId) {
   return (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).some(function (row) {
     return String(row.Action || '') === 'APPLY_PROGRESS_LOG' && String(row.Record_ID || '').trim() === id;
   });
+}
+
+function apiDeleteProgressLog(projectId, logId, reason) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiDeleteProgressLogLocked_(projectId, logId, reason);
+  });
+}
+
+function apiDeleteProgressLogLocked_(projectId, logId, reason) {
+  if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
+  const pid = String(projectId).trim();
+  const id = String(logId).trim();
+  const ctx = assertPermission_('Progress', 'delete', pid);
+  const existing = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', id);
+  if (!existing) throw new Error('Progress Log not found: ' + id);
+  if (String(existing.Project_ID || '').trim() !== pid) {
+    throw new Error('Progress Log does not belong to the active Project.');
+  }
+  if (String(existing.Approval_Status || 'Submitted') !== 'Submitted') {
+    throw new Error('Only unreviewed Submitted Progress Logs may be deleted. Approved and Rejected logs are immutable evidence.');
+  }
+  if (hasProgressLogBeenApplied_(id)) {
+    throw new Error('This Progress Log has already been applied to schedule progress and cannot be deleted. Submit a correction log instead.');
+  }
+  if (normalizeRoleName_(ctx.role) === 'Project Team Member') {
+    const submittedByMatch = String(existing.Submitted_By || '').match(/\\(([^)]+@[^)]+)\\)/);
+    const ownerEmail = String(existing.Submitted_By_Email || '').trim().toLowerCase() ||
+      (submittedByMatch ? submittedByMatch[1].toLowerCase() : '');
+    if (!ownerEmail || ownerEmail !== String(ctx.email || '').trim().toLowerCase()) {
+      throw new Error('You may delete only your own Submitted Daily Progress Logs.');
+    }
+  }
+
+  const previous = Object.assign({}, existing);
+  delete previous._rowIndex;
+  let recordWriteAttempted = false;
+  let recordWriteCompleted = false;
+  let primaryAuditCompleted = false;
+  let deleteStage = 'PROGRESS_LOG_ROW_DELETE';
+  try {
+    recordWriteAttempted = true;
+    deleteRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', id);
+    recordWriteCompleted = true;
+    deleteStage = 'PROGRESS_LOG_DELETE_AUDIT';
+    writeAuditLog_(ctx, 'DELETE_PROGRESS_LOG', 'Progress', id, previous, null,
+      String(reason || 'Deleted unreviewed Submitted Progress Log').trim());
+    primaryAuditCompleted = true;
+  } catch (deleteError) {
+    let persistedRecord = null;
+    let persistedReadSucceeded = false;
+    try {
+      persistedRecord = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', id);
+      persistedReadSucceeded = true;
+    } catch (readError) {
+      // Preserve an unknown outcome; never retry or recreate a record speculatively.
+    }
+    try {
+      const persistedClean = persistedRecord ? Object.assign({}, persistedRecord) : null;
+      if (persistedClean) delete persistedClean._rowIndex;
+      writeAuditLog_(ctx, 'PROGRESS_LOG_DELETE_PARTIAL_FAILURE', 'Progress', id, previous, {
+        Persistence_Stage: deleteStage,
+        Record_Write_Attempted: recordWriteAttempted,
+        Record_Write_Completed: recordWriteCompleted,
+        Primary_Audit_Completed: primaryAuditCompleted,
+        Persisted_Record_Readable: persistedReadSucceeded,
+        Persisted_Record: persistedClean,
+        Original_Error: String(deleteError && deleteError.message || deleteError || 'Unknown error')
+      }, 'Progress Log deletion/audit did not complete cleanly; inspect the Log_ID and audit history before retrying.');
+    } catch (auditError) {
+      // Preserve the original deletion/audit failure.
+    }
+    throw deleteError;
+  }
+  return { success: true, status: 'DELETED', logId: id, projectId: pid };
 }
 
 function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
