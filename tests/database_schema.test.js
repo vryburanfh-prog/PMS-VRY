@@ -11,6 +11,7 @@ const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE',
 const codeSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 const securitySource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Security.gs'), 'utf8');
 const digestLedgerSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DigestDispatchLedger.gs'), 'utf8');
+const repairSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchemaRepair.gs'), 'utf8');
 
 function loadSchema(globals) {
   const sandbox = Object.assign({}, globals || {});
@@ -385,4 +386,94 @@ test('lifecycle history endpoint is Administrator-only and reads bounded Script 
   assert.match(codeSource, /operation:'BACKUP'/);
   assert.match(codeSource, /operation:'RESTORE'/);
   assert.match(codeSource, /operation:'START_FRESH'/);
+});
+
+
+function makeRepairSpreadsheet(schema, options) {
+  const omitted = new Set((options && options.omitted) || []);
+  const overrides = (options && options.overrides) || {};
+  const sheets = schema.tabs.filter(tab => !omitted.has(tab.name)).map(tab => {
+    const headers = Object.prototype.hasOwnProperty.call(overrides, tab.name)
+      ? overrides[tab.name].slice()
+      : tab.headers.slice();
+    const empty = Boolean(options && options.empty && options.empty.includes(tab.name));
+    return {
+      getName: () => tab.name,
+      getLastRow: () => empty ? 0 : 1,
+      getLastColumn: () => empty ? 0 : headers.length,
+      getRange: (row, col, numRows, numCols) => ({
+        getDisplayValues: () => [headers.slice(col - 1, col - 1 + numCols)]
+      })
+    };
+  });
+  if (options && options.extra) {
+    sheets.push({
+      getName: () => options.extra,
+      getLastRow: () => 1,
+      getLastColumn: () => 1,
+      getRange: () => ({ getDisplayValues: () => [['Extra_Header']] })
+    });
+  }
+  return {
+    getSheets: () => sheets,
+    getSheetByName: name => sheets.find(sheet => sheet.getName() === name) || null
+  };
+}
+
+test('schema-v8 repair plan inserts only the approved 14 headers at canonical positions', () => {
+  const sandbox = {};
+  vm.createContext(sandbox);
+  new vm.Script(source, { filename:'DatabaseSchema.gs' }).runInContext(sandbox);
+  new vm.Script(repairSource, { filename:'DatabaseSchemaRepair.gs' }).runInContext(sandbox);
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const overrides = {};
+  const remove = {
+    Projects:['Rollup_Weight_Basis'],
+    Activity:['Progress_Measurement_Method','Target_Quantity','Actual_Quantity','Unit_Of_Measure'],
+    Task:['Progress_Measurement_Method'],
+    Progress_Updates:['Evidence_Reference'],
+    Weekly_Reports:['Report_Status','Voided_At','Voided_By','Void_Reason','Corrects_Report_ID','Snapshot_Source','Snapshot_As_Of']
+  };
+  Object.keys(remove).forEach(name => {
+    const expected = schema.tabs.find(tab => tab.name === name).headers;
+    overrides[name] = expected.filter(header => !remove[name].includes(header));
+  });
+  const ss = makeRepairSpreadsheet(schema, { overrides, omitted:['Escalations'], extra:'Legacy_Notes' });
+  const plan = sandbox.buildPMSDatabaseSchemaRepairPlan_(ss);
+  assert.equal(plan.status, 'READY_FOR_CONTROLLED_REPAIR');
+  const headerOps = plan.operations.filter(operation => operation.type === 'INSERT_APPROVED_HEADER');
+  assert.equal(headerOps.length, 14);
+  assert.equal(new Set(headerOps.map(operation => operation.tab + '|' + operation.header)).size, 14);
+  assert.deepEqual(Array.from(plan.missingOptionalTabs), ['Escalations']);
+  assert.deepEqual(Array.from(plan.extraTabs), ['Legacy_Notes']);
+  assert.ok(headerOps.every(operation => operation.insertBeforeColumn === operation.canonicalPosition));
+});
+
+test('schema-v8 repair creates missing required tabs and initializes only genuinely empty tabs', () => {
+  const sandbox = {};
+  vm.createContext(sandbox);
+  new vm.Script(source).runInContext(sandbox);
+  new vm.Script(repairSource).runInContext(sandbox);
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const ss = makeRepairSpreadsheet(schema, { omitted:['Milestones','Escalations'], empty:['Permits'] });
+  const plan = sandbox.buildPMSDatabaseSchemaRepairPlan_(ss);
+  assert.equal(plan.status, 'READY_FOR_CONTROLLED_REPAIR');
+  assert.ok(plan.operations.some(operation => operation.type === 'CREATE_REQUIRED_TAB' && operation.tab === 'Milestones'));
+  assert.ok(plan.operations.some(operation => operation.type === 'INITIALIZE_EMPTY_TAB' && operation.tab === 'Permits'));
+  assert.ok(!plan.operations.some(operation => operation.tab === 'Escalations'));
+});
+
+test('schema-v8 repair blocks missing security tabs and unapproved header mismatches', () => {
+  const sandbox = {};
+  vm.createContext(sandbox);
+  new vm.Script(source).runInContext(sandbox);
+  new vm.Script(repairSource).runInContext(sandbox);
+  const schema = sandbox.getPMSDatabaseSchema_();
+  const missingSecurity = sandbox.buildPMSDatabaseSchemaRepairPlan_(makeRepairSpreadsheet(schema, { omitted:['Users'] }));
+  assert.equal(missingSecurity.status, 'BLOCKED');
+  assert.ok(missingSecurity.blockers.some(reason => reason.includes('Users:SECURITY_TAB_MISSING_REQUIRES_CONTROLLED_RECOVERY')));
+  const riskHeaders = schema.tabs.find(tab => tab.name === 'Risks').headers.slice(1);
+  const unapproved = sandbox.buildPMSDatabaseSchemaRepairPlan_(makeRepairSpreadsheet(schema, { overrides:{ Risks:riskHeaders } }));
+  assert.equal(unapproved.status, 'BLOCKED');
+  assert.ok(unapproved.blockers.some(reason => reason.includes('Risks:HEADER_MISMATCH_OUTSIDE_APPROVED_REPAIR_SCOPE')));
 });
