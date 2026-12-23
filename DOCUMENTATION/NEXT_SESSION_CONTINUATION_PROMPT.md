@@ -1,5 +1,11 @@
 
 
+## Live mutation response serialization correction — mandatory continuation
+
+Read `LIVE_TEST_DEFECT_REGISTER.md` and check CI for exact test head `22a4f210149076bac9d325bb3c13eb44522522e7`. Source correction at `be1550ca03a09f8239e8af09047aebb07dfbef66` adds `serializeApiResponseForClient_()` at `Security.gs:apiDispatch()` because `updateRecordById_()` returns raw spreadsheet Date cells while the read helpers normalize them; several edit/save endpoints return those raw records. The dispatcher now recursively normalizes Dates to timezone-aware `yyyy-MM-dd`, omits undefined/function object properties, normalizes undefined array elements, and rejects circular results. Strict client identity/scope validation remains unchanged. If CI passes, record results, then ask owner to sync the exact branch source to isolated Apps Script test project and retest Project Register and representative editable forms. Do not deploy to production. If alert persists, compare live `apiDispatch`/backend and capture sanitized execution logs. Owner confirmed the reported Project and Audit_Logs rows both persisted. LIVE-F112 username/password Email requirement remains open; no credential sharing.
+
+
+
 ## Cross-form save confirmation investigation — mandatory
 
 Owner confirmed LIVE-F113's Project changes were saved to both `Projects` and `Audit_Logs`; classify the observed alert as false-negative confirmation after successful persistence/audit. The root cause of the absent/unaccepted structured response is still unconfirmed. User explicitly requested checking all other editable/save forms. Inventory all frontend create/update/edit RPC handlers (including direct Apps Script RPC and `PMS_SERVER_RUN`), map each to its backend success/failure return shape, identify mismatches, and add focused contract tests per response family. The shared helper currently validates Project, WBS Module/Activity/Task, Controls Registry and other schema-driven records; this is an exposure surface, not proof of universal failure. Do not globally relax response validation. Keep LIVE-F112 open. Consult `LIVE_TEST_DEFECT_REGISTER.md` before work.
