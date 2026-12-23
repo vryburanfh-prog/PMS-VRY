@@ -1,5 +1,11 @@
 
 
+## Live defect handoff — Project save response and cross-form audit (2026-12-23)
+
+Owner confirmed LIVE-F113's attempted Project update was recorded in both `Projects` and `Audit_Logs`. Treat this specific attempt as successfully persisted/audited despite the frontend's false-negative “no structured server response” alert. The technical cause of the missing/unaccepted response remains open. The user also requested investigation across all other edit/save forms. Initial inventory shows the shared strict confirmation helper is used in Project Register, Module/Activity/Task WBS, Controls Registry, generic record forms, and selected progress/reporting flows. Continue by mapping every frontend mutation handler to its exact backend return contract and adding focused regression coverage; do not weaken validation globally. LIVE-F112 (password-login User edit requires Email) remains open. See `LIVE_TEST_DEFECT_REGISTER.md`. No source fix or live data mutation has been made yet.
+
+
+
 ## Live testing handoff — 2026-12-23
 
 The authoritative live defect record is [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md). Open defects: LIVE-F112 (username/password User edit unexpectedly requires Email; inspect role and boolean `Has_Password_Login` response) and LIVE-F113 (Project Register success callback received no structured response; do not retry until the original Project row and `Audit_Logs` are reconciled). Current source review confirms the Project backend is designed to return `{success:true, project:...}`; live source synchronization/serialization/runtime cause is not yet established. No source fix or live data mutation has been performed for these reports. Next: collect sanitized runtime evidence, reconcile the Project write outcome, compare live Apps Script source with the existing development branch, then implement only the smallest evidence-backed fix and regression test. Keep both defects open until user live retest passes.
