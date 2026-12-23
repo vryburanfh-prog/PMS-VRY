@@ -1,3 +1,21 @@
+# WP-CR01 — Existing Diagnostic Engine Assessment & Hardening (2026-12-23)
+
+**Status:** Source implementation complete; exact-head regression verification pending.  
+**Work package:** WP-CR01 — Existing Diagnostic Engine Assessment & Hardening  
+**Branch:** pms-modernization/workspace-actions-and-compact-forms  
+**Scope:** Read-only diagnostic hardening; no feature expansion, schema/data changes, live operations, deployment or merge.
+
+- Reconciled the existing readiness diagnostic with the canonical schema-v8 manifest: all 30 application-owned tabs and their ordered headers are now checked through the existing read-only schema validator.
+- Required and lazy-created optional tabs are distinguished. Missing required tabs and header issues affect the structural result; extra workbook tabs are informational.
+- Trigger inventory errors now remain unavailable/unknown instead of being reported as zero.
+- The UI no longer says “READY FOR CUTOVER”. It reports structural status only and explicitly disclaims production cutover approval. Runtime, deployment, browser/mobile, RBAC, scheduled-job and production-owner acceptance remain separate.
+- Added tests in tests/production_readiness_diagnostics.test.js and extended Database Schema Regression to run them.
+- Full scope, findings, exclusions and exit criteria: DOCUMENTATION/WP-CR01_EXISTING_DIAGNOSTIC_ENGINE_ASSESSMENT_AND_HARDENING.md.
+- Initial CI attempts exposed test-harness syntax issues; those were corrected. The latest exact-head run is pending final result. Do not close WP-CR01 until the latest run passes.
+- No live Apps Script/Google Sheets, browser acceptance, deployment, merge or production operation has been performed.
+
+---
+
 # WP-SI09 — Database Transfer Integrity & Export Hardening (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification completed; final live acceptance remains deferred.  
