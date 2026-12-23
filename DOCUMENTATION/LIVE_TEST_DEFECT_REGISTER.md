@@ -361,3 +361,15 @@ Commits: source `783344a48589201e238b30c3dd535a6fed8cc71c`; test `2c411111687cce
 - API Dispatcher Contract Regression on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5`: failed 1 of 233 tests. The sole failure was existing F98 test fixture `Controls Registry save remains bound...` because the fixture omitted the now-required `registryState.idCol` and still defined `schema.idCol`. The fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871` to model the server-provided identity contract. A new Actions run for that corrective commit was not returned by the commit-specific lookup, so the rerun is still unverified. The other 232 tests in that run passed.
 - Separate workflows on source commit also showed existing failures in WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated, and API Dispatcher. These are outside this targeted correction; do not claim overall branch CI green. The previously known WBS Leaf/consumer parity assertion drift remains outside this fix.
 - The source-level correction is therefore supported by passing WP-SI02 and registry server recovery suites, but the full frontend regression suite still needs rerun against the fixture-correction commit. No live Google Sheets or browser acceptance has been performed.
+
+
+
+### Exact-head CI outcome — LIVE-F117 (2026-12-23)
+
+The stale F98 fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871`. Exact-head push workflows for that commit completed successfully:
+- API Dispatcher Contract Regression — run `51281719825`, run #612, `success`.
+- Progress Log Lifecycle Governance Regression — run `51281719886`, run #3791, `success`.
+
+Additional focused evidence remains: WP-SI02 Source Integrity Regression passed on source commit `783344a48589201e238b30c3dd535a6fed8cc71c`; Project Controls Registry Mutation Recovery passed 11/11 on the same source commit. The initial 1/233 API Dispatcher result on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5` was due solely to the pre-existing F98 fixture omitting `registryState.idCol`; the corrected fixture now reflects the server-provided identity contract.
+
+**Current disposition:** LIVE-F117 source correction and focused automated verification complete. Live acceptance remains blocked pending read-only reconciliation of the user's original Milestones and Deliverables attempts. No register row or `Audit_Logs` entry has been inspected; persistence for those particular attempts is unknown. Do not retry either save until reconciliation. No live data was changed, no deployment or merge occurred, and PR #109 remains draft/open/unmerged. These workflow results do not imply that the entire branch CI is green.
