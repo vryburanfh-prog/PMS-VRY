@@ -3,16 +3,16 @@
 **Date:** 2026-12-23  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
-**Status:** Approval package prepared; no live audit, backup, staging, or migration authorized  
+**Status:** Fresh live audit Gate 1 passed; backup/staging Gates 2–3 and live migration remain unauthorized  
 **Related work:** WP-CR08, WP-CR09, WP-CR10, WP-CR11
 
 ## 1. Purpose and decision boundary
 
 This package defines the evidence and decision controls required before the proposed header-only schema-v8 migration can be considered for execution. It is a governance package, not an execution authorization.
 
-The historical baseline is the user's read-only audit reported on 2026-12-22. It is not current proof of the live workbook state. The live audit must be repeated in the final acceptance session.
+The 2026-12-23 owner-run live read-only audit is now current evidence for Gate 1. It confirms the target workbook identity and exactly the 14 approved missing headers, with no duplicates, blanks, unexpected headers or order drift. The migration preflight returned `READY_FOR_STAGING_ONLY`, with no blockers and `liveMutationAuthorized: false`.
 
-**Current decision: NO-GO for live mutation.** No production Apps Script adapter is approved, no current live evidence is available in this package, and no explicit authorization for the target spreadsheet or exact operation has been given.
+**Current decision: PASS for Gate 1 only; NO-GO for live mutation.** Backup integrity/recovery Gate 2 and disposable staging Gate 3 remain outstanding. No production Apps Script adapter is approved, and no explicit authorization for Drive backup/staging operations or the exact live migration has been given.
 
 ## 2. Fixed migration scope
 
@@ -138,11 +138,11 @@ This package does not authorize or perform:
 - [x] Production adapter and explicit authorization prerequisites defined.
 - [x] Stop conditions and uncertainty handling defined.
 - [x] Decision record left blank / NO-GO by default.
-- [ ] Fresh read-only live audit completed.
+- [x] Fresh read-only live audit completed; exact 14-field allowlist confirmed; preflight `READY_FOR_STAGING_ONLY` with no blockers.
 - [ ] Full backup integrity evidence accepted.
 - [ ] Disposable staging rehearsal accepted.
 - [ ] Production adapter separately reviewed and approved.
 - [ ] Exact live migration explicitly authorized.
 - [ ] Live migration and post-migration acceptance completed.
 
-**Disposition: APPROVAL PACKAGE READY — LIVE EXECUTION NOT AUTHORIZED.** This package is documentation-only. It does not change the live workbook or authorize a future write by itself.
+**Disposition: GATE 1 PASSED — GATES 2–3 PENDING — LIVE EXECUTION NOT AUTHORIZED.** The fresh audit does not create or imply approval for a backup copy, staging copy, or production write.
