@@ -3752,3 +3752,8 @@ The new Module deletion diagnostic regression passed on `f7cd85f00bca661941ad214
 ## Continuation — LIVE-F117 registry save identity contract
 
 Before further work, re-read the current tracking documents and branch head. LIVE-F117 is a confirmed frontend source defect affecting all seven Project Controls registry save/edit tabs. Use `APP_STATE.registryState.idCol` (populated from backend `res.idCol`) rather than `schema.idCol` in `submitControlsRegistryForm()`. Validate the field before dispatch; never create an `undefined` payload key. Preserve backend allowlists, persistence, audit and strict response checks. Add tests covering all seven registry identity fields, create and edit response confirmation, and missing-id abort. The investigation made no source/test/live-data changes. Do not retry user's reported saves until rows and Audit_Logs are read-only reconciled. Keep existing branch and zero-cost/no-merge/no-deploy rules.
+
+
+## LIVE-F117 continuation update
+
+Correction is committed on the existing branch: use validated `APP_STATE.registryState.idCol` rather than missing `schema.idCol` in the shared registry save handler. Missing identity aborts before RPC. Regression test added for all seven registry identity mappings and the handler's create/edit/guard contract. Source SHA: `783344a48589201e238b30c3dd535a6fed8cc71c`; test SHA: `2c411111687ccee4371e59b4ad775a9ada9423e5`. Verification is pending: local test execution unavailable and commit-specific Actions lookup returned no runs. Next, execute focused tests and inspect exact-head CI; only then mark source verification complete. Live row/Audit_Logs reconciliation still needed before user retries. No merge/deploy/live mutation.
