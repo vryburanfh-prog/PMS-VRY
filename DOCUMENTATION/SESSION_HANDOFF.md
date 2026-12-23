@@ -2,6 +2,12 @@
 
 ## Live testing handoff — shared mutation response serialization (2026-12-23)
 
+Source audit found a response-shape hazard: `updateRecordById_()` returns raw spreadsheet Date cells, unlike the normalized database read helpers; several mutation APIs return those records. A recursive serializer was added at `Security.gs:apiDispatch()` to normalize nested Date values using the Apps Script timezone, while preserving strict client confirmation and all write/audit behavior. Source commit `424e63bcb0969eb9fa9dc22d7daf0e593cba4294`; API Dispatcher tests passed 226/226 (run `51265346346`). Latest additional exact-head checks all passed: Database Schema `51265547823`, WP-SI01 `51265547735`, Progress Log Lifecycle `51265559382`, Weekly Report Contract `51265559480`, Weekly Report Mutation Recovery `51265559349`, Project Controls Registry Recovery `51265559311`, WP-SI02 `51265429410`. LIVE-F113 awaits isolated Apps Script retest; do not claim live closure. Owner confirmed Project and Audit_Logs persisted during the original attempt. LIVE-F112 remains open. No deployment/live data operation. Consult `LIVE_TEST_DEFECT_REGISTER.md`.
+
+
+
+## Live testing handoff — shared mutation response serialization (2026-12-23)
+
 Cross-form source audit found `updateRecordById_()` returns raw spreadsheet `Date` cells in `previous`/`updated`, unlike database read helpers that normalize Dates. Multiple API mutation endpoints return those updated records; all dashboard RPCs use `apiDispatch()`. Added a common response serializer at the dispatcher boundary to normalize nested Date values, omit unsupported object properties, normalize undefined array entries, and reject circular results. Strict frontend identity/scope checks remain unchanged. Source commit `be1550ca03a09f8239e8af09047aebb07dfbef66`; regression test commit `22a4f210149076bac9d325bb3c13eb44522522e7`. Exact-head CI must be checked before marking verified. LIVE-F113's observed Project write and Audit_Logs entry were confirmed by the owner; alert was a false-negative confirmation. This correction is not deployed. After CI, owner must synchronize exact source to isolated Apps Script test project and retest Project plus representative WBS, Controls Registry, Progress, Weekly Report, Team Workload, Procurement/Financial and User edit/save flows as relevant. If still failing, compare live API dispatcher and inspect sanitized execution log. LIVE-F112 remains open. See `LIVE_TEST_DEFECT_REGISTER.md`.
 
 
