@@ -162,7 +162,7 @@ test('F05: all audited save forms validate the returned entity before reset or s
     /isConfirmedMutationResponse_\(res, 'activity', 'Activity_ID', payload\.Activity_ID/,
     /isConfirmedMutationResponse_\(res, 'log', 'Log_ID', payload\.Log_ID/,
     /isConfirmedMutationResponse_\(res, 'report', 'Report_ID', payload\.Report_ID/,
-    /isConfirmedMutationResponse_\(res, 'record', schema\.idCol, editingId/,
+    /isConfirmedMutationResponse_\(res, 'record', recordIdField, editingId/,
     /isConfirmedMutationResponse_\(res, 'item', 'Procurement_ID', payload\.Procurement_ID/,
     /isConfirmedMutationResponse_\(res, 'item', 'Financial_ID', payload\.Financial_ID/
   ];
@@ -176,6 +176,33 @@ test('F05: all audited save forms validate the returned entity before reset or s
   assert.match(html, /mutationConfirmationFailureMessage_\(res, 'report'/);
 });
 
+
+
+test('F05: Project Controls registry saves use the server-provided identity field for all seven registries', () => {
+  const handler = extractFunction(html, 'submitControlsRegistryForm');
+  const expected = {
+    Milestones: 'Milestone_ID',
+    Deliverables: 'Deliverable_ID',
+    Permits: 'Permit_ID',
+    Risks: 'Risk_ID',
+    Issues: 'Issue_ID',
+    Repository: 'Repository_ID',
+    Approvals: 'Approval_ID'
+  };
+  assert.match(handler, /const recordIdField = String\(APP_STATE\.registryState && APP_STATE\.registryState\.idCol \|\| ''\)\.trim\(\)/);
+  assert.match(handler, /if \(!recordIdField\)[\s\S]{0,220}No save request was sent/);
+  assert.match(handler, /if \(editingId\) payload\[recordIdField\] = editingId/);
+  assert.match(handler, /isConfirmedMutationResponse_\(res, 'record', recordIdField, editingId, requestedProjectId\)/);
+  assert.match(handler, /mutationConfirmationFailureMessage_\(res, 'record', recordIdField, editingId, requestedProjectId/);
+  assert.doesNotMatch(handler, /schema\.idCol|payload\[undefined\]/);
+  const configStart = code.indexOf('const CONTROLS_REGISTRY_CONFIG = {');
+  const configEnd = code.indexOf('\n};', configStart);
+  assert.ok(configStart >= 0 && configEnd > configStart, 'Backend registry identity configuration must exist');
+  const config = code.slice(configStart, configEnd);
+  Object.entries(expected).forEach(([registry, idField]) => {
+    assert.match(config, new RegExp("'" + registry + "'\\s*:\\s*\\{[\\s\\S]{0,180}idCol:\\s*'" + idField + "'"));
+  });
+});
 
 test('F09: Project Controls and Team Workload deletes require typed identity-bound confirmations', () => {
   const projectDelete = extractFunction(code, 'apiDeleteProjectControlRecordLocked_');
