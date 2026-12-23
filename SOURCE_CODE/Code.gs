@@ -1470,6 +1470,105 @@ function apiSetWbsRecordArchivedLocked_(recordType, recordId, projectId, archive
 }
 
 
+
+/**
+ * Builds a bounded, project-scoped explanation of the records that prevent a WBS hard delete.
+ * This is diagnostic only: it never changes or deletes dependent records.
+ */
+function buildWbsDeleteBlockers_(recordType, recordId, projectId, subRows, taskRows, progressLogs, dependencies) {
+  const type = String(recordType || '').toLowerCase();
+  const id = String(recordId || '');
+  const pid = String(projectId || '');
+  const sameProject = row => String(row.Project_ID || '') === pid;
+  const same = value => String(value || '') === id;
+  const modules = (subRows || []).filter(sameProject);
+  const tasks = (taskRows || []).filter(sameProject);
+  const logs = (progressLogs || []).filter(sameProject);
+  const deps = (dependencies || []).filter(sameProject);
+  const blockers = [];
+  const add = (category, recordTypeLabel, recordIdValue, description) => blockers.push({
+    category: category,
+    recordType: recordTypeLabel,
+    recordId: String(recordIdValue || '(ID unavailable)'),
+    description: String(description || '')
+  });
+  const activityIds = new Set();
+  const taskIds = new Set();
+  const label = (row, fields) => {
+    for (let i = 0; i < fields.length; i++) {
+      const value = String(row[fields[i]] || '').trim();
+      if (value) return value;
+    }
+    return '';
+  };
+
+  if (type === 'main') {
+    modules.filter(row => same(row.Parent_Main_WBS_ID)).forEach(row => {
+      const childId = row.Sub_WBS_ID || row.Activity_ID;
+      if (childId) activityIds.add(String(childId));
+      add('Child Activity', 'Activity', childId, label(row, ['Activity_Name', 'Task_Name', 'Sub_WBS_Name']));
+    });
+    tasks.filter(row => same(row.Main_WBS_ID) || activityIds.has(String(row.Sub_WBS_ID || ''))).forEach(row => {
+      if (row.Activity_ID) taskIds.add(String(row.Activity_ID));
+      add('Child Task', 'Task', row.Activity_ID, label(row, ['Activity_Name', 'Task_Name']));
+    });
+    logs.filter(row => same(row.Main_WBS_ID) ||
+      activityIds.has(String(row.Sub_WBS_ID || '')) ||
+      taskIds.has(String(row.Activity_ID || ''))).forEach(row => {
+      add('Progress Log History', 'Progress Log', row.Log_ID, [
+        label(row, ['Log_Date', 'Date']),
+        label(row, ['Status']),
+        row.Activity_ID ? 'Task ' + row.Activity_ID : '',
+        row.Sub_WBS_ID ? 'Activity ' + row.Sub_WBS_ID : ''
+      ].filter(Boolean).join(' · '));
+    });
+  } else if (type === 'sub') {
+    tasks.filter(row => same(row.Sub_WBS_ID)).forEach(row => {
+      if (row.Activity_ID) taskIds.add(String(row.Activity_ID));
+      add('Child Task', 'Task', row.Activity_ID, label(row, ['Activity_Name', 'Task_Name']));
+    });
+    logs.filter(row => same(row.Sub_WBS_ID) || taskIds.has(String(row.Activity_ID || '')) ||
+      same(row.Activity_ID)).forEach(row => {
+      add('Progress Log History', 'Progress Log', row.Log_ID, [
+        label(row, ['Log_Date', 'Date']), label(row, ['Status']),
+        row.Activity_ID ? 'Task ' + row.Activity_ID : ''
+      ].filter(Boolean).join(' · '));
+    });
+  } else if (type === 'activity') {
+    logs.filter(row => same(row.Activity_ID)).forEach(row => {
+      add('Progress Log History', 'Progress Log', row.Log_ID, [
+        label(row, ['Log_Date', 'Date']), label(row, ['Status'])
+      ].filter(Boolean).join(' · '));
+    });
+    deps.filter(row => same(row.Predecessor_ID) || same(row.Successor_ID)).forEach(row => {
+      const direction = same(row.Predecessor_ID) ? 'Predecessor' : 'Successor';
+      const other = same(row.Predecessor_ID) ? row.Successor_ID : row.Predecessor_ID;
+      add('Schedule Dependency', 'Dependency', row.Dependency_ID,
+        direction + ' link to Task ' + String(other || '(ID unavailable)') +
+        (row.Dependency_Type ? ' · ' + row.Dependency_Type : ''));
+    });
+  }
+  return blockers;
+}
+
+function formatWbsDeleteBlockers_(recordType, recordId, blockers) {
+  const label = String(recordType || '').toLowerCase() === 'main' ? 'Module' :
+    String(recordType || '').toLowerCase() === 'sub' ? 'Activity' : 'Task';
+  const rows = blockers || [];
+  const counts = {};
+  rows.forEach(row => { counts[row.category] = (counts[row.category] || 0) + 1; });
+  const summary = Object.keys(counts).map(key => key + ': ' + counts[key]).join('; ');
+  const lines = rows.slice(0, 12).map(row =>
+    '- ' + row.category + ' — ' + row.recordType + ' ' + row.recordId +
+    (row.description ? ' — ' + row.description : ''));
+  if (rows.length > 12) lines.push('- …and ' + (rows.length - 12) + ' additional blocking record(s).');
+  return 'WBS_DELETE_BLOCKED\nCannot permanently delete ' + label + ' ' + recordId +
+    '. No deletion was performed. ' + rows.length + ' blocking record(s) found.' +
+    (summary ? '\nSummary: ' + summary : '') +
+    (lines.length ? '\nBlocking records:\n' + lines.join('\n') : '') +
+    '\nArchive the ' + label + ' if its dependent records or history must be retained.';
+}
+
 function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   return withWbsExecutionMutationLock_(function () {
     return apiDeleteWbsRecordLocked_(recordType, recordId, projectId, reason);
@@ -1488,32 +1587,10 @@ function apiDeleteWbsRecordLocked_(recordType, recordId, projectId, reason) {
   const pid = String(projectId).trim();
   const progressLogs = getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES) || [];
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
-  if (type === 'main') {
-    const hasSubs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(r =>
-      String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
-    const hasTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(r =>
-      String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
-    const hasLogs = progressLogs.some(log => String(log.Project_ID) === pid && String(log.Main_WBS_ID || '') === String(recordId));
-    if (hasSubs || hasTasks || hasLogs) {
-      throw new Error('Cannot permanently delete this Module while child records or Progress Log history reference it. Archive it instead.');
-    }
-  } else if (type === 'sub') {
-    const hasTasks = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(r =>
-      String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
-    const hasLogs = progressLogs.some(log => String(log.Project_ID) === pid && String(log.Sub_WBS_ID || '') === String(recordId));
-    if (hasTasks || hasLogs) {
-      throw new Error('Cannot permanently delete this Activity while child Tasks or Progress Log history reference it. Archive it instead.');
-    }
-  } else {
-    const hasLogs = progressLogs.some(log =>
-      String(log.Project_ID) === pid && String(log.Activity_ID || '') === String(recordId));
-    const hasDependencies = dependencies.some(dep =>
-      String(dep.Project_ID) === pid &&
-      (String(dep.Predecessor_ID || '') === String(recordId) || String(dep.Successor_ID || '') === String(recordId)));
-    if (hasLogs || hasDependencies) {
-      throw new Error('Cannot permanently delete this Task while Progress Log or schedule dependency history references it. Archive it instead.');
-    }
-  }
+  const subRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [];
+  const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [];
+  const blockers = buildWbsDeleteBlockers_(type, recordId, pid, subRows, taskRows, progressLogs, dependencies);
+  if (blockers.length) throw new Error(formatWbsDeleteBlockers_(type, recordId, blockers));
   const deleteFlags = { recordWriteCompleted: false, primaryAuditCompleted: false, rollupCompleted: false, transitionAuditCompleted: false };
   let deleteStage = 'DELETE_RECORD';
   let previous;
