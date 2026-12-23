@@ -80,4 +80,4 @@ Exact-head GitHub Actions results must be recorded after completion; no pass is 
 
 ## 7. Current disposition
 
-**SOURCE PLANNER READY — LIVE MIGRATION NOT AUTHORIZED.** No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad \`runPMSecurityMigration_()\` remains excluded from the targeted repair.
+**SOURCE PLANNER VERIFIED — LIVE MIGRATION NOT AUTHORIZED.** Exact tested source/test head: `e7df56aadbc8474a2d0f8d187aa90386e2f6b5d0`. No live Google Sheet, Drive file, Apps Script runtime, trigger, email, deployment or merge was accessed or changed. The broad \`runPMSecurityMigration_()\` remains excluded from the targeted repair.
