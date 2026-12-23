@@ -65,7 +65,8 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
     apiUpdateChildlessModuleProgress: (...args) => ({ called: 'apiUpdateChildlessModuleProgress', args })
   };
   vm.createContext(sandbox);
-  new vm.Script(allowlistDeclaration + '\n' + dispatcher + '\nthis.dispatch = apiDispatch;').runInContext(sandbox);
+  const serializer = extractTopLevelFunction(security, 'serializeApiResponseForClient_');
+  new vm.Script(serializer + '\n' + allowlistDeclaration + '\n' + dispatcher + '\nthis.dispatch = apiDispatch;').runInContext(sandbox);
   const result = sandbox.dispatch('apiUpdateLeafActivityProgress', ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }], 'session-token');
   assert.equal(result.called, 'apiUpdateLeafActivityProgress');
   assert.deepEqual(Array.from(result.args), ['PRJ-1', 'ACT-1', { Actual_Progress: 25 }]);
@@ -151,10 +152,10 @@ test('Database Management UI discloses schema-v8 restore scope and excludes lega
   assert.match(html, /all 469 ordered headers/);
   assert.doesNotMatch(html, /Download \/ create blank template/);
   assert.doesNotMatch(html, /Back Up &amp; Migrate Ancillary Schema to v7/);
-  assert.match(html, /Repair — Pending Live Acceptance/);
+  assert.match(html, /onclick="repairDatabaseSchemaV8_\(\)"/);
   assert.match(html, /all missing headers in canonical positions/);
   assert.match(html, /repairDatabaseSchemaV8_\(\)/);
-  assert.match(html, /Start Fresh — Pending Live Acceptance/);
+  assert.match(html, /onclick="startFreshDatabase_\(\)"/);
   assert.match(html, /View Operation History/);
   assert.match(html, /apiGetDatabaseLifecycleHistory/);
 });
