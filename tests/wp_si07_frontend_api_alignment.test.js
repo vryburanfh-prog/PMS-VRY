@@ -4327,3 +4327,15 @@ test('F89: schedule-overdue escalation candidates satisfy the frontend response 
   delete malformed.candidates[0].scopeType;
   assert.equal(validate(malformed, 'P1'), false);
 });
+
+
+test('LIVE-F126: Project Progress form is always modalized but its trigger is omitted without editable WBS targets', () => {
+  const modal = extractFunction(html, 'enableProjectFormModal_');
+  const renderer = extractFunction(html, 'renderDailyLogsSection');
+  assert.match(modal, /function enableProjectFormModal_\\(formId, buttonLabel, modalTitle, showTrigger = true\\)/);
+  assert.match(modal, /if \\(showTrigger && !isClientWorkspaceRole_\\(\\) && toolbar/);
+  assert.match(modal, /toolbar\\.querySelectorAll\\('\\[data-project-form-trigger\\]'\\)\\.forEach/);
+  assert.match(renderer, /enableProjectFormModal_\\('p8-progress-form', 'Update WBS Progress', 'Update WBS Progress', editableProgressTargets>0\\)/);
+  assert.doesNotMatch(renderer, /if\\(editableProgressTargets>0\\)\\s*\\{\\s*enableProjectFormModal_/);
+  assert.match(renderer, /Always move the form panel into its modal container/);
+});
