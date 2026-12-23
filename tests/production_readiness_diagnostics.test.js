@@ -12,6 +12,21 @@ const databaseSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'Database.
 const codeSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'Code.gs'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'SOURCE_CODE', 'index.html'), 'utf8');
 
+function extractFunctionSource(source, name) {
+  const start = source.indexOf('function ' + name + '(');
+  if (start < 0) throw new Error('Function not found: ' + name);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error('Unbalanced function: ' + name);
+}
+
 function buildSpreadsheet(options = {}) {
   const schemaContext = {};
   vm.createContext(schemaContext);
@@ -146,3 +161,68 @@ test('readiness UI inline JavaScript block parses after the contract change', ()
 test('copied cutover checklist uses real line breaks between checklist items', () => {
   assert.match(htmlSource, /\.join\('\\n'\)/);
 });
+
+test('frontend readiness contract rejects inconsistent summaries and tab/header detail', () => {
+  const functionSource = extractFunctionSource(htmlSource, 'isConfirmedSystemReadinessResponse_');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(functionSource + '\nglobalThis.validateReadiness = isConfirmedSystemReadinessResponse_;', sandbox);
+
+  const valid = {
+    success: true,
+    spreadsheetName: 'Test workbook',
+    spreadsheetId: 'test-id',
+    userEmail: 'admin@example.test',
+    role: 'Administrator',
+    isGlobalViewer: true,
+    assignedProjectsCount: 0,
+    totalSheetsInWorkbook: 2,
+    schemaVersion: 8,
+    totalSchemaTabs: 2,
+    schemaValid: true,
+    missingCriticalTabs: 0,
+    missingOptionalTabs: 1,
+    headerIssueTabs: 0,
+    extraWorkbookTabs: 1,
+    missingRequiredTabNames: [],
+    missingOptionalTabNames: ['PMO_Snapshots'],
+    extraWorkbookTabNames: ['Roles'],
+    headerMismatchDetails: [],
+    duplicateHeaderDetails: [],
+    blankHeaderDetails: [],
+    triggerCheckAvailable: false,
+    activeProjectTriggers: null,
+    tabChecks: [
+      { key: 'Projects', tabName: 'Projects', label: 'Projects', critical: true, present: true, headersMatch: true },
+      { key: 'PMO_Snapshots', tabName: 'PMO_Snapshots', label: 'PMO Snapshots', critical: false, present: false, headersMatch: false }
+    ]
+  };
+  assert.equal(sandbox.validateReadiness(valid), true);
+
+  const falseReady = { ...valid, schemaValid: false };
+  assert.equal(sandbox.validateReadiness(falseReady), false);
+
+  const inconsistentHeader = {
+    ...valid,
+    schemaValid: false,
+    headerIssueTabs: 1,
+    headerMismatchDetails: [{
+      tab: 'Projects', expectedHeaderCount: 2, actualHeaderCount: 2,
+      missingHeaders: ['Project_Manager'], extraHeaders: ['Wrong_Header'], orderMismatch: true
+    }]
+  };
+  assert.equal(sandbox.validateReadiness(inconsistentHeader), false);
+
+  const consistentHeader = {
+    ...inconsistentHeader,
+    tabChecks: [
+      { key: 'Projects', tabName: 'Projects', label: 'Projects', critical: true, present: true, headersMatch: false },
+      valid.tabChecks[1]
+    ]
+  };
+  assert.equal(sandbox.validateReadiness(consistentHeader), true);
+
+  const wrongMissingNames = { ...valid, missingOptionalTabNames: [] };
+  assert.equal(sandbox.validateReadiness(wrongMissingNames), false);
+});
+
