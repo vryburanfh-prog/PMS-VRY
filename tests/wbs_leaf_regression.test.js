@@ -274,18 +274,21 @@ test('Module hard-delete diagnostics enumerate child Activity, Task and all link
     { Project_ID: 'PRJ-BSCS', Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-021', Activity_ID: 'TSK-045', Task_Name: 'Route Inspection' },
     { Project_ID: 'PRJ-OTHER', Main_WBS_ID: 'MOD-021', Sub_WBS_ID: 'ACT-021', Activity_ID: 'TSK-OTHER', Task_Name: 'Other project task' }
   ], [
-    { Project_ID: 'PRJ-BSCS', Sub_WBS_ID: 'ACT-021', Activity_ID: '', Log_ID: 'LOG-018', Log_Date: '2026-12-21', Status: 'Submitted' },
-    { Project_ID: 'PRJ-BSCS', Sub_WBS_ID: '', Activity_ID: 'TSK-045', Log_ID: 'LOG-019', Log_Date: '2026-12-22', Status: 'Approved' },
+    { Project_ID: 'PRJ-BSCS', Sub_WBS_ID: 'ACT-021', Activity_ID: '', Log_ID: 'LOG-018', Log_Date: '2026-12-21', Approval_Status: 'Rejected', Approved_By: 'reviewer@example.test', Status: 'Submitted' },
+    { Project_ID: 'PRJ-BSCS', Sub_WBS_ID: '', Activity_ID: 'TSK-045', Log_ID: 'LOG-019', Log_Date: '2026-12-22', Approval_Status: 'Approved', Approved_By: 'approver@example.test', Status: 'Submitted' },
     { Project_ID: 'PRJ-BSCS', Main_WBS_ID: 'MOD-021', Log_ID: 'LOG-0020', Status: 'Submitted' },
-    { Project_ID: 'PRJ-OTHER', Main_WBS_ID: 'MOD-021', Log_ID: 'LOG-OTHER', Status: 'Submitted' }
+    { Project_ID: 'PRJ-BSCS', Main_WBS_ID: 'MOD-021', Log_ID: 'LOG-0021', Approval_Status: 'Submitted' },
+    { Project_ID: 'PRJ-OTHER', Main_WBS_ID: 'MOD-021', Log_ID: 'LOG-OTHER', Approval_Status: 'Rejected' }
   ], []);
-  assert.deepEqual(Array.from(blockers, row => row.recordId), ['ACT-021', 'TSK-045', 'LOG-018', 'LOG-019', 'LOG-0020']);
+  assert.deepEqual(Array.from(blockers, row => row.recordId), ['ACT-021', 'TSK-045', 'LOG-018', 'LOG-019', 'LOG-0020', 'LOG-0021']);
   assert.equal(blockers.some(row => row.recordId === 'ACT-OTHER' || row.recordId === 'TSK-OTHER' || row.recordId === 'LOG-OTHER'), false);
   const message = sourceFunction(code, 'formatWbsDeleteBlockers_')('main', 'MOD-021', blockers);
   assert.match(message, /Child Activity — Activity ACT-021 — Site Survey/);
   assert.match(message, /Child Task — Task TSK-045 — Route Inspection/);
-  assert.match(message, /Progress Log History — Progress Log LOG-018 — 2026-12-21 · Submitted/);
-  assert.match(message, /Progress Log History — Progress Log LOG-019 — 2026-12-22 · Approved/);
+  assert.match(message, /Progress Log History — Progress Log LOG-018 — 2026-12-21 · Rejected · Reviewed by reviewer@example\.test/);
+  assert.match(message, /Progress Log History — Progress Log LOG-019 — 2026-12-22 · Approved · Reviewed by approver@example\.test/);
+  assert.match(message, /Progress Log History — Progress Log LOG-0020 — Submitted/);
+  assert.match(message, /Progress Log History — Progress Log LOG-0021 — Submitted/);
 });
 
 test('last active Task archive preserves the Activity leaf snapshot and audits the mode transition', () => {
