@@ -353,3 +353,11 @@ The first test attempts exposed stale fixtures (cross-realm object comparison, m
 Commits: source `783344a48589201e238b30c3dd535a6fed8cc71c`; test `2c411111687ccee4371e59b4ad775a9ada9423e5`.
 
 **Verification status:** Source/test edits are committed. No local Node test execution was available in this connector session. A commit-specific Actions lookup returned no workflow runs at the time checked; therefore CI is pending/unverified, not passed. The focused test must be run and exact-head workflow results checked before declaring source verification complete. No live Google Sheets row or Audit_Logs reconciliation was performed. Do not retry the user's prior Milestones/Deliverables save until read-only reconciliation is completed. No merge or deployment.
+
+
+### Verification update after fixture correction (2026-12-23)
+- WP-SI02 Source Integrity Regression on source commit `783344a48589201e238b30c3dd535a6fed8cc71c`: passed.
+- Project Controls Registry Mutation Recovery Regression on the same source commit: passed; all 11 tests passed, including backend create/update/delete recovery and mutation confirmation diagnostics.
+- API Dispatcher Contract Regression on test commit `2c411111687ccee4371e59b4ad775a9ada9423e5`: failed 1 of 233 tests. The sole failure was existing F98 test fixture `Controls Registry save remains bound...` because the fixture omitted the now-required `registryState.idCol` and still defined `schema.idCol`. The fixture was corrected in commit `2009c150b63492cdee83ddf8b0dfbbaada22d871` to model the server-provided identity contract. A new Actions run for that corrective commit was not returned by the commit-specific lookup, so the rerun is still unverified. The other 232 tests in that run passed.
+- Separate workflows on source commit also showed existing failures in WBS Leaf, WBS Consumer Parity, WP-SI01 Consolidated, and API Dispatcher. These are outside this targeted correction; do not claim overall branch CI green. The previously known WBS Leaf/consumer parity assertion drift remains outside this fix.
+- The source-level correction is therefore supported by passing WP-SI02 and registry server recovery suites, but the full frontend regression suite still needs rerun against the fixture-correction commit. No live Google Sheets or browser acceptance has been performed.
