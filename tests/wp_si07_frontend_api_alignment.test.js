@@ -3553,7 +3553,7 @@ test('F104: delayed User edit-load response cannot replace the most recently req
   const callbacks = [];
   const elements = {
     'edit-user-id': { value: '' },
-    'edit-user-email': { value: '' },
+    'edit-user-email': { value: '', dataset: {}, setAttribute() {} },
     'edit-user-name': { value: '' },
     'edit-user-role': { value: '' },
     'edit-user-dept': { value: '' },
