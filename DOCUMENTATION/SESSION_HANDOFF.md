@@ -4182,3 +4182,12 @@ This owner-supplied evidence supersedes earlier statements that no relevant Audi
 Audit entries confirm logged operations; they do not independently prove current register-tab contents. Required read-only reconciliation: inspect the current Milestones row MLS-0002 and Deliverables row DEL-0004; verify DEL-0001 is absent and ask the owner whether that deletion was intentional. Do not retry/recreate MLS-0002 or DEL-0004, and do not repeat the DEL-0001 deletion. After row reconciliation, controlled create/edit retesting may proceed only in an isolated Apps Script test project using the corrected branch source.
 
 LIVE-F117 source correction and focused automated verification remain complete as previously recorded. Current row reconciliation and isolated live retest remain pending. No source, test, schema, or live data was changed by this evidence update. No merge, deployment, or production mutation. Do not claim all branch CI is green; retain the existing branch and zero-budget constraints.
+
+
+## Apps Script test-source push workflow — launcher now available
+
+The owner approved adding the manual workflow file to `main` solely to expose GitHub's browser-based `workflow_dispatch` launcher. The identical `.github/workflows/appsscript-test-source-push.yml` exists on both `main` and `pms-modernization/workspace-actions-and-compact-forms`. Main workflow-only commit: `655d56dd6f2e5e5cca66b296513a73f5656d610c`; the file content was re-fetched and verified identical to the modernization branch.
+
+Run it from GitHub **Actions → Push PMS-VRY Source to Apps Script (Test Only) → Run workflow**, and select `pms-modernization/workspace-actions-and-compact-forms` in the branch dropdown before starting. Do not select `main`: the job guard will skip any other ref. Before running, configure repository Actions secrets `GAS_TEST_SCRIPT_ID` (isolated test Apps Script Script ID) and `GAS_CLASPRC_JSON` (clasp authentication JSON). Never place these values in chat or source code.
+
+Workflow is manual-only and test-target-only. It checks out the modernization branch, pulls the target manifest, overlays complete `SOURCE_CODE` Apps Script files and pushes with clasp. No deployment/version creation or spreadsheet/database migration is performed. No workflow run, secret verification, Apps Script push, or live runtime acceptance has occurred yet. The workflow-only addition to `main` does not merge the modernization branch or application source.
