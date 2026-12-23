@@ -419,3 +419,12 @@ The job runs only for selected ref `pms-modernization/workspace-actions-and-comp
 - Corrected `.github/workflows/appsscript-test-source-push.yml` on this modernization branch (commit `1ec1b958e43e0f2600e1df5a7f791a1f9d72fed6`). The workflow now removes pulled local source representations from the temporary staging directory, converts repository `.gs` files to clasp's local `.js` representation, overlays repository HTML, checks required files and source/staging file counts, then pushes the repository source as the complete application source set.
 - The target manifest is retained and hash-checked. The workflow remains restricted to the isolated TEST Apps Script Script ID secret; it does not create a version or deploy a web app and does not run database migrations.
 - Pending: rerun the workflow from `pms-modernization/workspace-actions-and-compact-forms`; inspect the complete log and confirm the push result. Until a successful run is observed, do not claim that Apps Script source has been updated. No production project or Google Sheets data was intentionally modified.
+
+
+## Apps Script test-source push — successful run — 2026-12-23
+
+- Manual GitHub Actions run #2 completed successfully: run ID `51288678475`, head commit `0b7442760b58b3281d69f4598abbfa97719b840b`, branch `pms-modernization/workspace-actions-and-compact-forms`.
+- GitHub job inspection confirms all steps succeeded, including target project pull, source replacement/staging, and `clasp push --force` to the isolated TEST Apps Script project.
+- This confirms the source push command completed successfully for the configured TEST Script ID. It does not constitute Apps Script runtime/browser acceptance, Google Sheets integration testing, or a web-app deployment.
+- The workflow preserves the pulled `appsscript.json` manifest and does not create a version/deploy or run database migrations. Production project and production spreadsheet remain outside this workflow's target.
+- Follow-up: perform controlled functional verification in the isolated test project; retain live production acceptance for the separately agreed final stage.
