@@ -8345,7 +8345,7 @@ function resetProcurementForm() {
           return;
         }
         const auditNote=String(r.auditWarning||'').trim();
-        databaseTransferStatus_('Full database backup verified: '+r.name+' — '+r.url+' | '+r.manifest.tabCount+' tabs / '+r.manifest.dataRowCount+' data rows | Schema '+r.manifest.schemaVersion+(auditNote?' | AUDIT WARNING: '+auditNote+' Do not recreate the backup until checked.':''));
+        databaseTransferStatus_('Full database backup structurally verified: '+r.name+' — '+r.url+' | '+r.manifest.tabCount+' tabs / '+r.manifest.dataRowCount+' data rows | Schema '+r.manifest.schemaVersion+(auditNote?' | AUDIT WARNING: '+auditNote+' Do not recreate the backup until checked.':''));
       }).withFailureHandler(e=>databaseTransferStatus_('Backup request failed. A copy may have been created before the response failed; inspect Google Drive and Audit_Logs before retrying: '+(e.message||e))).apiCreateDatabaseBackupCopy();
     }
     function createDatabaseTemplateCopy_(){
@@ -8396,7 +8396,7 @@ function resetProcurementForm() {
                 }
                 return;
               }
-              databaseTransferStatus_('Full restore complete. Operation '+result.operationId+'. Independent restore journal: Script Properties. Application tabs restored: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Reload the application after verification.');
+              databaseTransferStatus_('Restore write sequence completed; destination has not been independently read-back verified. Operation '+result.operationId+'. Independent restore journal: Script Properties. Application tabs written: '+result.restoredTabCount+' / '+result.schemaTabCount+'. Ordered fields: '+result.headerCount+'. Workbook-only tabs preserved: '+result.preservedWorkbookOnlyTabs.join(', ')+'. Full backup: '+result.backupUrl+'. Inspect the destination and backup before relying on the restored data, then reload the application.');
             })
             .withFailureHandler(error=>databaseTransferStatus_('Restore request failed. Do not retry until the restore journal and destination state are checked: '+(error.message||error)))
             .apiRestoreDatabaseFromGoogleSheet(id);
