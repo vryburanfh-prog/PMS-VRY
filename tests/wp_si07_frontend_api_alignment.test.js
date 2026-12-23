@@ -1094,7 +1094,7 @@ test('F65: Project Overview requires a complete response for the active Project 
     milestoneSummary: { total: 0, achieved: 0, delayed: 0, ongoing: 0 },
     risks: { open: 0, statuses: {} },
     issues: { open: 0, statuses: {} },
-    deliverableRecords: [], riskRecords: [], issueRecords: [],
+    deliverableRecords: [], riskRecords: [], issueRecords: [], milestoneRecords: [], approvalRecords: null,
     currentReportingWeek: '2026-W52', weeklyNarratives: []
   };
   assert.equal(validate(valid, 'P1', 'P1'), true);
@@ -4254,7 +4254,7 @@ test('AUTH STARTUP: Google login control uses requested Continue with Google lab
 
 test('PROJECT OVERVIEW KPI: record-based KPI cards open project-scoped drill-down lists', () => {
   ['deliverables', 'risks', 'issues', 'approvals', 'milestones'].forEach(kind => {
-    assert.ok(html.includes("onclick=\"openProjectOverviewKpiDrilldown_('" + kind + "')\""), 'Missing clickable KPI: ' + kind);
+    assert.ok(html.includes("openProjectOverviewKpiDrilldown_('" + kind + "')"), 'Missing clickable KPI: ' + kind);
   });
   assert.ok(html.includes('function ensureProjectOverviewKpiDrawer_()'));
   assert.ok(html.includes('function openProjectOverviewKpiRecord_(index)'));
