@@ -2579,9 +2579,10 @@ test('Gantt weighting and baseline controls use balanced responsive cards and re
   assert.match(skeleton, /onclick="promptCreateBaseline\(\)"/);
   assert.match(skeleton, /id="gantt-capture-baseline-btn"/);
   const loader = extractFunction(html, 'loadGanttAndBaselines');
+  assert.match(skeleton, /id="gantt-rollup-controls"[^>]*class="hidden/);
+  assert.match(loader, /rollupControls\.classList\.toggle\('hidden', !canApprove\)/);
   assert.match(loader, /methodSel\.disabled = !canApprove/);
   assert.match(loader, /recalculateButton\.disabled = !canApprove/);
-  assert.doesNotMatch(loader, /rollupControls\.classList\.toggle\('hidden'/);
   assert.match(loader, /captureBaselineButton\.classList\.toggle\('hidden', !canApprove\)/);
   const baselineCard = skeleton.slice(skeleton.indexOf('id="gantt-baseline-controls"'), skeleton.indexOf('<!-- Rollup Summary Strip'));
   assert.ok(baselineCard.length > 0, 'Baseline comparison card must be present');
