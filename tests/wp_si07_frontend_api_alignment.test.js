@@ -4244,7 +4244,7 @@ test('AUTH STARTUP: rejected or expired PPCS tokens are discarded before returni
 
 
 test('AUTH STARTUP: login offers one Google sign-in control without a duplicate retry action', () => {
-  assert.match(html, /<div id="google-signin-button" class="flex justify-center"><\\/div>/);
+  assert.match(html, /<div id="google-signin-button" class="flex justify-center"><\/div>/);
   assert.doesNotMatch(html, /Retry Google account check|Retry signed-in Google account|retryGoogleAuthentication_/);
   assert.match(html, /google\.accounts\.id\.renderButton/);
   assert.doesNotMatch(html, /google\.accounts\.id\.prompt\s*\(/);
