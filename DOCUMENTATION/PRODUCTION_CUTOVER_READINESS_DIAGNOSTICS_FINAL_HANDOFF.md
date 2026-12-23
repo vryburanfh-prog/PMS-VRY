@@ -1,3 +1,12 @@
+# WP-CR13 — Live Read-only Schema Audit & Evidence Collection (2026-12-23)
+**Status:** Source collector and runbook prepared; final exact-head CI verification pending; live audit not run.
+- New source: `SOURCE_CODE/DatabaseSchemaReadOnlyAudit.gs`; entry point `runPMSDatabaseSchemaReadOnlyAudit()`.
+- New test: `tests/database_schema_read_only_audit.test.js`; added to Database Schema Regression.
+- New runbook: `DOCUMENTATION/WP-CR13_LIVE_READ_ONLY_SCHEMA_AUDIT_AND_EVIDENCE_COLLECTION.md`.
+- The function reads the container-bound spreadsheet identity, 30 schema-v8 application tab definitions/presence/header rows/dimensions, workbook-only `Roles` and `Import_Export_History`, extras, and WP-CR09 preflight for the five affected tabs. It does not read business-row values or mutate any data/schema.
+- First CI attempt: 89/90; the single failure was an incorrect fixture expectation excluding workbook-only tabs from the schema-extra inventory. Assertion corrected; final exact-head CI still needs confirmation.
+- Owner must review/synchronize the approved source into the correct bound Apps Script project and run the function manually when ready. Do not deploy. Return the complete execution log for review. No backup/staging/migration is authorized by this package.
+
 # WP-CR12 — Migration Approval & Go/No-Go Control Package (2026-12-23)
 
 **Status:** Approval package prepared; live execution not authorized.  
