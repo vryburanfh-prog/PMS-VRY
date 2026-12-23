@@ -233,3 +233,44 @@ test('WBS roll-up, Overview and Gantt share the same effective progress and pare
   assert.match(gantt, /progressIntegrity/);
   assert.match(gantt, /Is_Orphan/);
 });
+
+
+test('portfolio CSV export supports an unselected project when WBS view permission is granted', () => {
+  const match = codeSource.match(/function apiExportScopedDatasetCsv\\(datasetKey, projectId\\) \\{[\\s\\S]*?\\n\\}/);
+  assert.ok(match, 'scoped CSV export API is available');
+  const makeSandbox = (wbsView) => {
+    const context = {
+      isAdmin: false, isGlobalViewer: true, assignedProjectIds: [],
+      permissions: { Projects: { export: true }, WBS_Schedule: { view: wbsView } }
+    };
+    const sandbox = {
+      assertPermission_: (moduleName, action, projectId) => {
+        if (moduleName === 'Projects' && action === 'view') return context;
+        if (moduleName === 'WBS_Schedule' && action === 'view' && projectId) {
+          if (!wbsView) throw new Error('Permission denied');
+          return context;
+        }
+        throw new Error('Unexpected permission request: ' + moduleName + '.' + action);
+      },
+      isPhase12AdminCtx_: () => false,
+      safePhase12Rows_: () => [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
+      getTableRecords_: () => [],
+      DB_CONFIG: { TABS: { MAIN_WBS: 'Module', SUB_WBS: 'Activity', ACTIVITIES: 'Task' } },
+      buildProjectWbsProgressProjection_: () => ({}),
+      calculateProjectProgressSummaryFromProjection_: () => ({
+        available: true, overallPlanned: 10, overallActual: 5, rollupWeightBasis: 'WEIGHT'
+      }),
+      getProjectRollupWeightBasis_: () => 'WEIGHT',
+      convertRecordsToCsv_: () => 'Project_ID\\r\\nP-1',
+      getScopedCsvHeaders_: () => ['Project_ID'],
+      writeAuditLog_: () => {}
+    };
+    vm.createContext(sandbox);
+    new vm.Script(match[0] + '\\nglobalThis.runExport = apiExportScopedDatasetCsv;').runInContext(sandbox);
+    return sandbox;
+  };
+  const allowed = makeSandbox(true).runExport('portfolio', '');
+  assert.equal(allowed.success, true);
+  assert.equal(allowed.rowCount, 1);
+  assert.throws(() => makeSandbox(false).runExport('portfolio', ''), /WBS\\/Schedule portfolio data/);
+});
