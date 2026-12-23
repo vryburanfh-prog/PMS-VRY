@@ -160,13 +160,15 @@ test('PMO Tools template endpoint remains gated until schema contracts are ready
   assert.match(body, /No spreadsheet was created/);
 });
 
-test('database transfer UI explains the exact template contract gaps and keeps restore details expandable', () => {
+test('database management UI removes the gated template control and discloses restore limits', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
-  assert.match(html, /WP-SI08 has aligned Procurement and Financial Monitoring/);
-  assert.match(html, /Blank templates remain paused pending the complete 30-tab field\/API contract audit/);
-  assert.match(html, /No columns are added or changed by this restriction/);
-  assert.match(html, /Technical scope and recovery safeguards/);
-  assert.match(html, /Restore is sequential, not atomic/);
+  const start = html.indexOf('function openDatabaseTransferModal_()');
+  const end = html.indexOf('function closeDatabaseTransferModal_()', start);
+  assert.ok(start >= 0 && end > start, 'database management modal is available');
+  const modal = html.slice(start, end);
+  assert.doesNotMatch(modal, /Download \/ create blank template/);
+  assert.match(modal, /Current verification confirms tab order, names, used dimensions and headers/);
+  assert.match(modal, /Restore is sequential, not atomic/);
 });
 
 test('template generator creates a new spreadsheet from schema without reading active database', () => {
