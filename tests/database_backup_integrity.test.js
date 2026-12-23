@@ -109,3 +109,33 @@ test('backup snapshot comparator rejects non-integer dimensions', () => {
   assert.equal(result.status, 'MISMATCH');
   assert.equal(result.mismatches[0].type, 'SNAPSHOT_SHAPE');
 });
+
+
+const applicationSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
+test('backup creation returns the created copy ID and URL when structural verification fails', () => {
+  const match = applicationSource.match(/function apiCreateDatabaseBackupCopy\\(\\) \\{[\\s\\S]*?\\n\\}/);
+  assert.ok(match, 'backup API source is available');
+  const sandbox = {
+    assertDatabaseTransferAdmin_: () => ({ role: 'Administrator' }),
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() { sandbox.released = true; } }) },
+    getMasterSpreadsheet_: () => ({ getSheets: () => [] }),
+    getMasterSpreadsheetId_: () => 'source-spreadsheet-id',
+    DriveApp: { getFileById: () => ({ makeCopy: () => ({
+      getId: () => 'created-backup-id', getName: () => 'PMO_DATABASE_BACKUP_TEST',
+      getUrl: () => 'https://docs.google.com/spreadsheets/d/created-backup-id/edit'
+    }) }) },
+    Utilities: { formatDate: () => '20261223_120000' },
+    Session: { getScriptTimeZone: () => 'UTC' },
+    verifyDatabaseBackupCopy_: () => { throw new Error('header mismatch'); }
+  };
+  vm.createContext(sandbox);
+  new vm.Script(match[0] + '\\nglobalThis.runBackup = apiCreateDatabaseBackupCopy;').runInContext(sandbox);
+  const result = sandbox.runBackup();
+  assert.equal(result.success, false);
+  assert.equal(result.backupCreated, true);
+  assert.equal(result.verificationStatus, 'FAILED');
+  assert.equal(result.id, 'created-backup-id');
+  assert.match(result.url, /created-backup-id/);
+  assert.match(result.message, /Do not create another backup/);
+  assert.equal(sandbox.released, true);
+});
