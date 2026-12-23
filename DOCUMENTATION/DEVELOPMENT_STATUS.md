@@ -1,6 +1,6 @@
 # WP-CR04 — Application Integrity & Operational Diagnostics (2026-12-23)
 
-**Status:** Source hardening implemented; exact-head regression verification pending.  
+**Status:** Source hardening and exact-head regression verification completed.  
 **Work package:** WP-CR04 — Application Integrity & Operational Diagnostics  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Scope:** Existing Digest Schedule operational diagnostic and scheduled-handler fail-closed behavior. No live trigger/email operations.
@@ -12,7 +12,7 @@
 - Digest Schedule UI distinguishes Not Configured, unavailable inventory and unverified configuration. Save confirmation does not claim trigger verification when counts are unknown.
 - Removed the obsolete false-zero trigger helper. No email, trigger creation/deletion, live Sheets or Script Properties operation was performed by this work.
 - Updated API matrix and created DOCUMENTATION/WP-CR04_APPLICATION_INTEGRITY_OPERATIONAL_DIAGNOSTICS.md.
-- Exact-head API Dispatcher and Progress Log Lifecycle regressions are pending; do not close WP-CR04 until both pass.
+- Exact-head API Dispatcher Contract Regression passed **213/213** (run 51219611447); Progress Log Lifecycle Governance Regression passed **22/22** (run 51219611426); WP-SI02 Source Integrity Regression passed **201/201** (run 51219611445). WP-CR04 is closed at source/operational-diagnostic and regression level only; live trigger, email, Apps Script and production checks remain deferred.
 
 ---
 
