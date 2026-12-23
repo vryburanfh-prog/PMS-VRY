@@ -78,3 +78,15 @@ No code or schema change is authorized by this audit.
 ## 6. Boundaries
 
 No Weekly Report, digest email, trigger, snapshot, escalation, or live data operation was performed. No live Sheet/runtime/browser/identity, migration, deployment, merge, paid service or destructive test occurred. No source/schema/data was changed.
+
+
+## Digest schedule configuration remediation follow-up — 2026-12-23
+
+The earlier audit findings about trigger configuration atomicity and error recovery are partially superseded by the later implementation and test evidence below; the historical audit above remains unchanged.
+
+- Current source has a serialized trigger replacement path: create the new time-driven trigger, obtain its unique ID, persist the configuration containing that ID, and only then remove older matching triggers. Existing regression tests cover replacement ordering, failed persistence cleanup, preservation of the old trigger, and the shared mutation lock.
+- This follow-up corrected an additional invalid-state presentation defect. When the stored object is structurally parseable but invalid because an enabled schedule lacks triggerUid, readPhase17Config_() now preserves safe validated display fields (including enabled=true) while retaining configStatus=INVALID. Scheduled dispatch remains fail-closed.
+- Configuration validation errors are returned through configError only; they are no longer copied into cleanupWarning. This removes the duplicate red/orange display while preserving independent trigger-inventory and stale-trigger warnings.
+- Added assertions in tests/pmo_digest_dispatch_integrity.test.js for the preserved enabled intent and deduplicated diagnostics.
+- Exact tested HEAD: 9813a397ac6538058b48c0b6300a81813f0468de. WP-SI02 Source Integrity Regression: 203/203 passed; API Dispatcher Contract Regression: 215/215 passed. Related exact-head regression workflows also passed: Weekly Report Mutation Recovery 12/12; Project Controls Registry Mutation Recovery 11/11; Progress Log Lifecycle Governance 22/22; Weekly Report Contract 21/21. Counts are suite-specific and overlapping.
+- Remaining limitations: no live Script Properties/trigger inventory was inspected or repaired in this source change; trigger visibility is limited to the current user's Apps Script inventory. No live scheduled dispatch, email, browser acceptance, Apps Script runtime acceptance or production deployment was performed. The live configuration must be reconciled through the existing administrator save flow after an approved release; no arbitrary trigger UID is valid.
