@@ -1,6 +1,6 @@
 # WP-CR02 — Database Structure Audit (2026-12-23)
 
-**Status:** Read-only reference audit and diagnostic-detail implementation complete; exact-head CI verification pending.  
+**Status:** Read-only reference audit and diagnostic-detail implementation complete; exact-head CI passed.  
 **Work package:** WP-CR02 — Database Structure Audit  
 **Branch:** pms-modernization/workspace-actions-and-compact-forms  
 **Scope:** Canonical schema-v8 review, sample-workbook comparison and actionable header diagnostics. No physical schema/data change or live operation.
@@ -11,7 +11,7 @@
 - The approved no-guessing Procurement/Financial mapping is preserved. No automatic header mapping, migration, backfill or schema mutation is authorized.
 - The readiness API now returns missing/extra header details, order mismatch, duplicate/blank header information, and names of missing/extra tabs. The UI displays a tab-specific Header Contract Exceptions section with escaped header values.
 - Full audit and exclusions: DOCUMENTATION/WP-CR02_DATABASE_STRUCTURE_AUDIT.md.
-- Focused CI is running against the latest source/test commit; do not close WP-CR02 until the exact-head result passes.
+- Exact-head Database Schema Regression passed **59/59** (run 51217828962); associated Progress Log Lifecycle Governance Regression passed (run 51217828935). WP-CR02 is closed at source/reference-audit and regression level only. The live Google Sheet remains unverified by this work package.
 - The user's final live Sheets/runtime/browser acceptance remains deferred.
 
 ---
