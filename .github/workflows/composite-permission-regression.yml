@@ -6,6 +6,9 @@ on:
       - pms-modernization/workspace-actions-and-compact-forms
     paths:
       - "SOURCE_CODE/Code.gs"
+      - "SOURCE_CODE/PmoEscalations.gs"
+      - "SOURCE_CODE/PmoSnapshots.gs"
+      - "SOURCE_CODE/ClientPresentation.gs"
       - "SOURCE_CODE/Security.gs"
       - "tests/composite_permissions.test.js"
       - "tests/client_role_access.test.js"
