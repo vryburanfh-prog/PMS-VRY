@@ -31,34 +31,39 @@ function extractFunction(source, name) {
   return source.slice(start, i);
 }
 
-test('Start Fresh covers 19 core reset tables plus all four optional application tabs', () => {
+test('Start Fresh uses the complete schema-v8 manifest and fails closed on unknown or mismatched tabs', () => {
   const body = extractFunction(code, 'apiStartFreshDatabase');
-  for (const tab of ['Escalations', 'Escalation_Project_Links', 'PMO_Snapshots', 'Client_Presentations']) assert.ok(body.includes("'" + tab + "'"));
-  assert.match(body, /PMS_DATABASE_SCHEMA_HEADERS_/);
-  assert.match(body, /ordered headers do not match/);
-  assert.match(body, /publicPresentationTokensRevoked/);
-  assert.match(body, /legacyHeaderMigration/);
-  assert.match(body, /migrationHeader/);
+  const schemaSource = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'DatabaseSchema.gs'), 'utf8');
+  assert.match(schemaSource, /PMS_DATABASE_SCHEMA_VERSION_ = 8/);
+  assert.match(schemaSource, /PMS_DATABASE_SCHEMA_HEADERS_/);
+  assert.match(body, /schema\.tabs\.length !== 30/);
+  assert.match(body, /schema\.tabs\.forEach/);
+  assert.match(body, /PMS_DATABASE_SCHEMA_OPTIONAL_TABS_/);
+  assert.match(body, /ordered headers mismatch/);
+  assert.match(body, /Unclassified workbook tabs prevent a safe Start Fresh/);
   assert.match(body, /Roles/);
   assert.match(body, /Import_Export_History/);
+  assert.doesNotMatch(body, /legacyHeaderMigration|migrationHeader/);
 });
 
-test('Start Fresh creates a full backup and persistent journal before clearing any table', () => {
+test('Start Fresh verifies its pre-reset backup and journals before the first data mutation', () => {
   const body = extractFunction(code, 'apiStartFreshDatabase');
   const backupIndex = body.indexOf('makeCopy(');
+  const verifyIndex = body.indexOf('verifyDatabaseBackupCopy_(ss, backupId)');
   const journalIndex = body.indexOf("setProperty(journalKey");
-  const migrationIndex = body.indexOf('item.sheet.insertColumnAfter(item.lastCol)');
-  const clearIndex = body.indexOf('dataRange.clearContent()');
-  assert.ok(backupIndex >= 0 && journalIndex > backupIndex && migrationIndex > journalIndex && clearIndex > migrationIndex);
+  const clearIndex = body.indexOf('clearContent()');
+  assert.ok(backupIndex >= 0 && verifyIndex > backupIndex && journalIndex > verifyIndex && clearIndex > journalIndex);
+  assert.match(body, /backupCheck\.verified !== true/);
   assert.match(body, /PARTIAL_UNKNOWN/);
   assert.match(body, /START_FRESH_PARTIAL_FAILURE_DO_NOT_RETRY/);
-  assert.match(body, /DATABASE_START_FRESH_PARTIAL_FAILURE/);
+  assert.match(body, /START_FRESH_POSTCONDITION_FAILED_DO_NOT_RETRY/);
+  assert.match(body, /verifyStartFreshPostconditions_/);
 });
 
-test('Start Fresh UI explains optional tabs, token revocation and no-retry recovery', () => {
-  assert.match(html, /Escalations, Escalation_Project_Links, PMO_Snapshots and Client_Presentations/);
-  assert.match(html, /public presentation tokens will be revoked/i);
-  assert.match(html, /do not retry/i);
+test('Start Fresh UI explains preserved login data, session revocation and live acceptance gate', () => {
+  assert.match(html, /retain only Authentication \/ LOGIN audit rows/);
+  assert.match(html, /revoke every active session/);
+  assert.match(html, /pending final Apps Script runtime and live-database acceptance/i);
 });
 
 test('Import preflight validates exact Progress target modes and Task parent chain', () => {
@@ -81,9 +86,9 @@ test('Import preflight validates workload, weekly report, Project Controls and a
   ]) assert.ok(body.includes(token), 'Missing import validation ' + token);
 });
 
-test('Database transfer UI clearly identifies the full 30-tab application restore', () => {
-  assert.match(html, /Full 30-Tab Application Restore from Google Sheets/);
-  assert.match(html, /Restore covers all 30 schema-v8 application-owned tabs and 469 ordered headers/i);
-  assert.match(html, /Escalation_Project_Links may be absent in a schema-v6 source or destination/i);
-  assert.match(html, /RESTORE STATE UNCERTAIN — DO NOT RETRY/);
+test('Database Management UI clearly identifies the full 30-tab schema-v8 restore', () => {
+  assert.match(html, /4\. Restore from Previous Database/);
+  assert.match(html, /Full 30-tab schema-v8 application restore/);
+  assert.match(html, /all 469 ordered headers/);
+  assert.match(html, /destination state is uncertain; do not retry/i);
 });
