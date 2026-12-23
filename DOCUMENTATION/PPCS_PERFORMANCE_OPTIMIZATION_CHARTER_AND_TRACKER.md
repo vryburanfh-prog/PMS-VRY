@@ -176,7 +176,7 @@ WP-PERF01 source-level baseline is established as an initial static baseline. Ru
 | WP | Status | Completion |
 |---|---|---|
 | WP-PERF01 | Source-level exit met — runtime baseline reserved for WP-PERF06 | Source-level complete; live measurement pending |
-| WP-PERF02 | In Progress — two one-pass indexing optimizations implemented; broader WBS suite has an unrelated Gantt assertion blocker | Source changes and focused tests pass; broad exit pending |
+| WP-PERF02 | Implementation complete — exit blocked by existing Gantt test/source contract discrepancy | All identified safe optimizations implemented; focused tests pass; broad exact-head regression gate not green |
 | WP-PERF03 | Not Started | 0% |
 | WP-PERF04 | Not Started | 0% |
 | WP-PERF05 | Not Started | 0% |
@@ -283,3 +283,12 @@ A further source call-path review scanned 268 declared functions in `SOURCE_CODE
 **WP-PERF02 disposition:** This is a narrowly supported one-read reduction by source inspection, but WP-PERF02 remains In Progress because the focused test result is not separately evidenced and the broader WBS/WP-SI01 regression gate is not green.
 
 **Scope boundary:** No cache expansion, schema/data change, API contract change, role/permission change, deployment, Apps Script push, live Sheets access/mutation, browser acceptance or merge. The remaining repeated same-table read sites were not collapsed because their distinct validation/read-after-write/recovery semantics make reuse unsafe or unproven.
+
+
+## 12. WP-PERF02 — exact focused-test diagnosis and exit disposition (2026-12-23)
+
+The exact WP-SI01 Consolidated job logs were retrieved. The added Users single-read test initially failed because the isolated test fixture did not provide the production `REQUIRED_SYSTEM_ROLES` constant. This was corrected in the test context only; test fixture commit `baaa0353548ba9e9e644fa129541a1ad2627f971` adds `REQUIRED_SYSTEM_ROLES: ['Project Manager']` to the correct `apiUpdateUserLocked_` test context.
+
+**Exact-head result:** WP-SI01 Consolidated run `51374306143` on test commit `baaa0353548ba9e9e644fa129541a1ad2627f971` reports the Users single-read assertion as **passed (test 170)**. The suite still has one failure (test 343, 366 passed / 1 failed): `tests/wbs_leaf_regression.test.js:2584`, test “Gantt weighting and baseline controls use balanced responsive cards and retain control contracts”. The failing assertion expects the loader not to contain `rollupControls.classList.toggle('hidden', !canApprove)`, while the current source does contain it. Exact related runs WBS Leaf `51373544308` and WBS Consumer Parity `51373544177` fail on the same assertion. This confirms a Gantt source/test contract discrepancy, not a failure of the Users optimization. It remains outside WP-PERF02 and is not changed here.
+
+**Disposition:** The three safe optimizations are implemented: one-pass WBS project indexing in Portfolio, one-pass Activity grouping by parent Module in progress summary, and one Users table snapshot reused in user update. Their focused assertions have passed in the recorded CI evidence, including the Users test at run `51374306143`. No additional same-request read reuse was justified by the reviewed paths without risking mutation/read-after-write/recovery semantics. WP-PERF02 is therefore **implementation complete, exit blocked** until the existing exact-head Gantt regression discrepancy is resolved or formally dispositioned. The sequential programme rule prevents starting WP-PERF03 while WP-PERF02's source-level exit remains unmet. No Gantt source/test change, live Apps Script/Sheets/browser validation, deployment, merge, schema/data change or production action was made.
