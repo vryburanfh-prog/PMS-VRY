@@ -284,3 +284,107 @@ test('Digest trigger configuration replacement executes under the shared script 
   assert.deepEqual(events, ['acquire', 'save:true:PRJ-1', 'release']);
   assert.equal(held, false);
 });
+
+test('Digest configuration distinguishes unconfigured, invalid and unavailable Script Properties', () => {
+  const missing = loadFunction('readPhase17Config_', {
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }
+  });
+  assert.equal(missing().configStatus, 'NOT_CONFIGURED');
+  assert.equal(missing().enabled, false);
+
+  const malformed = loadFunction('readPhase17Config_', {
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => '{bad-json' }) }
+  });
+  assert.equal(malformed().configStatus, 'INVALID');
+
+  const unavailable = loadFunction('readPhase17Config_', {
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => { throw new Error('access denied'); } }) }
+  });
+  assert.equal(unavailable().configStatus, 'UNAVAILABLE');
+
+  const enabledWithoutUid = loadFunction('readPhase17Config_', {
+    PHASE17_PROP_KEY_: 'PHASE17_DIGEST_SCHEDULE_CONFIG',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => JSON.stringify({
+      enabled: true, frequency: 'DAILY', hourOfDay: 8, recipients: 'ops@example.invalid', projectId: 'P1', triggerUid: ''
+    }) }) }
+  });
+  assert.equal(enabledWithoutUid().configStatus, 'INVALID');
+});
+
+test('Scheduled digest fails closed on invalid or unavailable stored configuration', () => {
+  let sends = 0;
+  const runInvalid = loadFunction('runScheduledPmoDigestTrigger_', {
+    readPhase17Config_: () => ({ configStatus: 'INVALID', enabled: false }),
+    MailApp: { sendEmail: () => { sends++; } },
+    apiBuildUnifiedPmoDigest: () => ({ digestText: 'must not send' })
+  });
+  assert.throws(() => runInvalid('trigger-1'), /SCHEDULED_DISPATCH_CONFIG_INVALID/);
+
+  const runUnavailable = loadFunction('runScheduledPmoDigestTrigger_', {
+    readPhase17Config_: () => ({ configStatus: 'UNAVAILABLE', enabled: false }),
+    MailApp: { sendEmail: () => { sends++; } },
+    apiBuildUnifiedPmoDigest: () => ({ digestText: 'must not send' })
+  });
+  assert.throws(() => runUnavailable('trigger-1'), /SCHEDULED_DISPATCH_CONFIG_UNAVAILABLE/);
+  assert.equal(sends, 0);
+});
+
+test('Digest trigger status preserves unknown trigger inventory and invalid config states', () => {
+  const getStatus = loadFunction('apiGetDigestTriggerStatus', {
+    assertPrivilegedManagementRole_: () => true,
+    assertPermission_: () => ({ role: 'Administrator', isGlobalViewer: true, assignedProjectIds: [] }),
+    isPhase17Admin_: () => true,
+    safePhase11Records_: () => [],
+    resolvePhase11TabName_: () => 'Projects',
+    getPhase17History_: () => [],
+    PHASE17_TRIGGER_HANDLER_: 'runScheduledPmoDigestTrigger',
+    readPhase17Config_: () => ({
+      enabled: true, frequency: 'DAILY', hourOfDay: 8, recipients: 'ops@example.invalid',
+      projectId: 'P1', triggerUid: 'configured-uid', configStatus: 'VALID', configError: ''
+    }),
+    ScriptApp: { getProjectTriggers: () => { throw new Error('trigger inventory denied'); } }
+  });
+  const result = getStatus('P1');
+  assert.equal(result.triggerInventoryAvailable, false);
+  assert.equal(result.triggerInventoryScope, 'CURRENT_USER');
+  assert.equal(result.activeTriggerCount, null);
+  assert.equal(result.staleTriggerCount, null);
+  assert.match(result.cleanupWarning, /inventory is unavailable/i);
+});
+
+test('Digest schedule UI rejects false-zero inventory and does not claim saved trigger verification', () => {
+  const statusSource = extractFunction(html, 'isConfirmedDigestTriggerStatusResponse_');
+  const saveSource = extractFunction(html, 'isConfirmedDigestTriggerSaveResponse_');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(statusSource + '\n' + saveSource +
+    '\nglobalThis.validateStatus = isConfirmedDigestTriggerStatusResponse_;' +
+    '\nglobalThis.validateSave = isConfirmedDigestTriggerSaveResponse_;', sandbox);
+
+  const response = {
+    success: true, activeProjectId: 'P1', isAdmin: true,
+    triggerInventoryAvailable: false, triggerInventoryScope: 'CURRENT_USER',
+    configStatus: 'UNAVAILABLE', configError: 'Properties unavailable',
+    activeTriggerCount: null, staleTriggerCount: null, cleanupWarning: 'Trigger inventory unavailable',
+    config: { enabled: false, frequency: 'WEEKLY', hourOfDay: 8, recipients: '', projectId: '' },
+    history: []
+  };
+  assert.equal(sandbox.validateStatus(response, 'P1', 'P1'), true);
+  assert.equal(sandbox.validateStatus({ ...response, activeTriggerCount: 0 }, 'P1', 'P1'), false);
+
+  const requested = { enabled: true, frequency: 'DAILY', hourOfDay: 8, projectId: 'P1', recipients: 'ops@example.invalid' };
+  const savedButUnverified = {
+    ...response,
+    configStatus: 'VALID',
+    configError: '',
+    triggerInventoryAvailable: false,
+    config: { enabled: true, frequency: 'DAILY', hourOfDay: 8, recipients: 'ops@example.invalid', projectId: 'P1' }
+  };
+  assert.equal(sandbox.validateSave(savedButUnverified, 'P1', 'P1', requested), false);
+  assert.match(html, /Trigger inventory unavailable/);
+  assert.match(html, /Configuration unverified/);
+  assert.match(html, /current user's visible triggers/);
+});
