@@ -1,3 +1,16 @@
+## Gantt Chart — view-only panel visibility correction (2026-12-23)
+
+**Owner-confirmed visibility rule:** Roles with view permission must see **Baseline Comparison only**. The **Weighted Progress** panel is a management/approval control panel and must not appear for view-only roles.
+
+**Root cause:** The Gantt skeleton initially rendered both panels and their action buttons before the asynchronous permission response. After loading, the code retained the Weighted Progress panel for all viewers, disabled its controls, and hid only the baseline-capture button for users without approval permission. This contradicted the intended view-only layout and caused a visible state change after load.
+
+**Source correction:** Weighted Progress now starts hidden in the Gantt skeleton and is revealed only after the Gantt/baseline API confirms canApprove. View-only users therefore never see a transient Weighted Progress panel; Baseline Comparison remains visible and its baseline-selection/comparison capability is unchanged. Users with approval permission retain both panels and their existing controls. No server authorization, permission grants, baseline data, progress calculations, API contract, schema, or database data changed.
+
+**Regression coverage:** F118 now asserts the initial hidden state, persistent Baseline Comparison entry point, and permission-driven reveal of Weighted Progress. Exact-head automated CI is pending.
+
+**Verification boundary:** Source/test change only. No TEST Apps Script push, deployment, merge, production operation, or live Google Sheets mutation was performed. Browser acceptance remains pending; PR #109 remains Draft/open/unmerged on the existing development branch.
+
+
 ## WP-CR11 — Comprehensive database audit/repair and persistent working-database reference (2026-12-23)
 
 **User-confirmed direction — supersedes the earlier selective 14-header-only repair description below.**
