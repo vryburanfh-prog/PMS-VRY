@@ -3338,8 +3338,8 @@ test('F97: uncertain WBS archive and restore failures preserve a switched Projec
 
 
 test('F98: Controls Registry save remains bound to the initiating Project and registry key', () => {
-  const state = { selectedProjectId: 'P1', registryState: { key: 'Risks' } };
-  const schema = { idCol: 'Risk_ID', singular: 'Risk', fields: [{ name: 'Risk_Title' }] };
+  const state = { selectedProjectId: 'P1', registryState: { key: 'Risks', idCol: 'Risk_ID' } };
+  const schema = { singular: 'Risk', fields: [{ name: 'Risk_Title' }] };
   const elements = { 'reg-editing-id': { value: 'R-98' }, 'reg-f-Risk_Title': { value: 'Test risk' }, 'btn-save-reg': { disabled: false, textContent: '' } };
   let successHandler = null, requestArgs = null, opened = 0, refreshed = 0;
   const alerts = [];
