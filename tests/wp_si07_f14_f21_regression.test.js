@@ -101,7 +101,8 @@ test('F21: migration and Start Fresh UIs fail closed on untyped or incomplete su
   assert.match(extractFunction(html, 'migrateDatabaseSchemaV7_'), /r\.success !== true/);
   assert.match(html, /\['ALREADY_CURRENT', 'MIGRATED'\]\.includes/);
   assert.match(extractFunction(html, 'startFreshDatabase_'), /r\.success !== true/);
-  assert.match(extractFunction(code, 'apiStartFreshDatabase'), /backupId: backup\.getId\(\)/);
+  assert.match(extractFunction(code, 'apiStartFreshDatabase'), /backupId:backupId/);
+  assert.match(extractFunction(code, 'apiStartFreshDatabase'), /backupVerification:'REOPENED_TAB_ORDER_DIMENSIONS_AND_HEADERS'/);
   assert.match(html, /Array\.isArray\(r\.clearedTabs\)/);
   assert.match(html, /Array\.isArray\(r\.optionalTabsNotPresent\)/);
   assert.match(html, /do not retry blindly/i);
