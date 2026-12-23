@@ -10516,8 +10516,11 @@ function verifyStartFreshPostconditions_(ss, plan, securitySnapshot, expectedPer
  * the canonical permission matrix. Every other classified database data row
  * is cleared; headers and sheet structures remain intact.
  */
+var PMS_DATABASE_START_FRESH_ENABLED_ = false;
+
 function apiStartFreshDatabase(confirmationText) {
   var ctx = assertDatabaseTransferAdmin_();
+  if (PMS_DATABASE_START_FRESH_ENABLED_ !== true) throw new Error('START_FRESH_DISABLED_PENDING_FINAL_LIVE_ACCEPTANCE. No data was changed.');
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
