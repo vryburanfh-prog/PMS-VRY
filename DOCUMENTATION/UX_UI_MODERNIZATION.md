@@ -1,6 +1,6 @@
 # Production Cutover Readiness — database structure detail (2026-12-23)
 
-**Status:** Source implementation complete; exact-head regression verification pending.
+**Status:** Source implementation and exact-head regression verification completed (59/59 tests passed; run 51217828962).
 
 - The readiness panel now includes tab-specific header contract exceptions: expected/actual header counts, missing canonical headers, unexpected headers, same-count order mismatches, duplicate headers and blank-header positions.
 - Additional workbook tabs are listed as informational; missing optional application tabs remain distinct from missing required tabs.
