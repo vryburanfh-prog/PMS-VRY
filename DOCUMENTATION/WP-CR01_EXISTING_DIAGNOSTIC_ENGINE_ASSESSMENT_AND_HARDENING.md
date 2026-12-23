@@ -1,7 +1,7 @@
 # WP-CR01 — Existing Diagnostic Engine Assessment & Hardening
 
 **Programme:** Production Cutover & Readiness Diagnostics  
-**Status:** Source implementation complete; exact-head CI verification pending  
+**Status:** Source implementation and exact-head regression verification completed  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Scope classification:** Read-only diagnostic hardening; no feature expansion, schema mutation, live operation, deployment or merge.
@@ -69,7 +69,7 @@ Source changes:
 - Frontend correction: `6f5bde6f6217862a57dc913387ae55baa9fc6fbc`
 - Regression test refinements: `c8c19830ebf5a9e37689d4b7ceae7052631a8b42`
 
-The initial CI attempts exposed defects in the newly added test harness (not in the diagnostic implementation). Those test-harness defects were corrected and a fresh exact-head run was triggered. Final CI result is to be recorded here after that run completes.
+The initial CI attempts exposed defects in the newly added test harness (not in the diagnostic implementation). Those test-harness defects were corrected. Final exact-head Database Schema Regression passed: run 51216894394, 59/59 tests passed, 0 failed, 0 skipped. The associated Progress Log Lifecycle Governance Regression also passed (run 51216893415).
 
 ## 6. Exit criteria
 
@@ -81,9 +81,9 @@ The initial CI attempts exposed defects in the newly added test harness (not in 
 - [x] Trigger inventory failure represented as unknown, not zero.
 - [x] Frontend scope limitations made explicit.
 - [x] Focused regression tests added.
-- [ ] Exact-head GitHub Actions regression run passes.
-- [ ] Documentation and session handoff updated with final CI evidence.
+- [x] Exact-head GitHub Actions regression run passes (Database Schema Regression run 51216894394; 59/59 tests passed, 0 failed, 0 skipped).
+- [x] Documentation and tracking records updated with final CI evidence.
 
 ## 7. Exit conclusion
 
-**Provisional conclusion:** The existing diagnostic has been hardened at source level to report structural database evidence rather than imply full production readiness. WP-CR01 is not closed until exact-head CI passes and the final evidence is recorded. Live Apps Script, browser, Google Sheets, deployment and production acceptance remain reserved for the user's final acceptance stage.
+**Exit conclusion:** WP-CR01 is closed at source/test level. The diagnostic now reports structural database evidence rather than imply full production readiness, and its exact-head regression suite passed 59/59. This does not close the overall Production Cutover & Readiness Diagnostics programme. Live Apps Script, browser, Google Sheets, deployment and production acceptance remain reserved for the user's final acceptance stage.
