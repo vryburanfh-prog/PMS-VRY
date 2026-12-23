@@ -75,6 +75,7 @@ test('writeAuditLog_ serializes redacted snapshots rather than raw credentials o
   let inserted = null;
   const write = loadFunction('writeAuditLog_', {
     DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     Session: { getActiveUser: () => ({ getEmail: () => 'actor@example.invalid' }) },
     generateNextId_: () => 'AUD-00001',
     getNowTimestamp_: () => '2026-12-19T00:00:00Z',
