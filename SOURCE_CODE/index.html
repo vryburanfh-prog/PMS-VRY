@@ -862,6 +862,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
             <h2 id="ws-tab-heading" class="text-base font-bold text-slate-900">Project Overview</h2>
             <div class="flex items-center gap-2">
               <div id="ws-tab-add-actions" class="flex flex-wrap items-center justify-end gap-2"></div>
+              <button type="button" id="btn-client-deck" onclick="openClientDeckModal()" class="hidden text-xs px-3 py-1.5 rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold whitespace-nowrap">Client Deck</button>
               <button type="button" id="btn-export-module-report" onclick="exportCurrentModuleReport_()" class="hidden text-xs px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap">⬇ Export Report</button>
               <button type="button" id="btn-export-project-overview" onclick="openProjectOverviewReportBuilder_()" class="hidden text-xs px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap">⬇ Build Overview Report</button>
               <button type="button" id="btn-refresh-wbs" onclick="loadProjectWbsSchedule()" class="hidden text-xs px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 font-medium">↻ Reload WBS & Schedule</button>
@@ -1295,6 +1296,19 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       return String(role).trim().toLowerCase() === 'client';
     }
 
+    function isPrivilegedClientDeckRole_() {
+      const ctx = APP_STATE.ctx || {};
+      const user = ctx.user || {};
+      const role = String(ctx.role || ctx.roleName || user.roleName || user.role || '').trim().toLowerCase();
+      return ['administrator', 'project director', 'project manager', 'assistant project manager'].includes(role);
+    }
+
+    function syncClientDeckAction_() {
+      const button = document.getElementById('btn-client-deck');
+      if (!button) return;
+      button.classList.toggle('hidden', !APP_STATE.selectedProjectId || !isPrivilegedClientDeckRole_());
+    }
+
     function updateClientProjectSelectionMessage_(message) {
       const target = document.getElementById('client-project-selection-message');
       if (!target) return;
@@ -1555,6 +1569,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       }
       APP_STATE.selectedProjectId = projectId;
       document.getElementById('active-project-select').value = projectId;
+      syncClientDeckAction_();
 
       if (!projectId) {
         document.getElementById('project-nav-section').classList.add('hidden');
@@ -12403,6 +12418,16 @@ function isConfirmedPresentationScopeOptionsResponse_(res, requestedProjectId, a
 }
 
 function openClientDeckModal() {
+  if (!isPrivilegedClientDeckRole_()) {
+    alert('Client Deck is available only to authorized project-management roles.');
+    return;
+  }
+  const permissions = (APP_STATE.ctx && APP_STATE.ctx.permissions) || {};
+  const deckPermission = permissions.Client_Presentation_Export || {};
+  if (deckPermission.view !== true || deckPermission.export !== true) {
+    alert('Client Deck access is not enabled for your role. An Administrator must explicitly grant Client_Presentation_Export view and export permissions.');
+    return;
+  }
   const pid = String(APP_STATE.selectedProjectId || '').trim();
   if (!pid) {
     alert('Please select a project workspace first.');
