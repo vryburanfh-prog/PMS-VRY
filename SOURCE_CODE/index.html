@@ -2193,6 +2193,9 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       if (isClientWorkspaceRole_() || !PROJECT_ACTION_TABS_.has(APP_STATE.selectedProjectTab)) return;
       Object.keys(PROJECT_FORM_TRIGGER_META_).forEach(formId => {
         const meta = PROJECT_FORM_TRIGGER_META_[formId] || {};
+        // A form trigger belongs only to the tab that registered it. Never reuse
+        // stale metadata from a previously rendered project module.
+        if (!meta.tabKey || meta.tabKey !== APP_STATE.selectedProjectTab) return;
         if (!meta.showTrigger || !canShowProjectFormTrigger_(formId)) return;
         const trigger = document.createElement('button');
         trigger.type = 'button';
@@ -2341,7 +2344,8 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
       if (!panel || !panel.parentNode) return;
       PROJECT_FORM_TRIGGER_META_[formId] = {
         buttonLabel: buttonLabel || '+ Add New',
-        showTrigger: showTrigger !== false
+        showTrigger: showTrigger !== false,
+        tabKey: APP_STATE.selectedProjectTab || ''
       };
       syncProjectFormTriggers_();
       const fieldCount = Array.from(form.querySelectorAll('input, select, textarea'))
