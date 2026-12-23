@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 const security = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Security.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'Code.gs'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'SOURCE_CODE', 'index.html'), 'utf8');
 
 function extractFunction(source, name) {
@@ -34,6 +35,13 @@ function loadFunction(name, globals) {
   const sandbox = Object.assign({}, globals || {});
   vm.createContext(sandbox);
   new vm.Script(extractFunction(security, name) + '; globalThis.result = ' + name + ';').runInContext(sandbox);
+  return sandbox.result;
+}
+ 
+function loadCodeFunction(name, globals) {
+  const sandbox = Object.assign({}, globals || {});
+  vm.createContext(sandbox);
+  new vm.Script(extractFunction(code, name) + '; globalThis.result = ' + name + ';').runInContext(sandbox);
   return sandbox.result;
 }
 
@@ -92,4 +100,78 @@ test('Client page access allows workspace tabs 1–13 and denies tabs 14–15', 
 test('User creation and editing forms expose Client as a selectable role', () => {
   assert.match(html, /<option value="Client">Client<\/option>/);
   assert.match(html, /<option>Client<\/option>/);
+});
+
+
+test('Client project selector feed returns only assigned active project heading fields', () => {
+  const context = {
+    authenticated: true,
+    role: 'Client',
+    assignedProjectIds: [' P-1 ', 'P-2'],
+    permissions: { Projects: { view: true } }
+  };
+  const rows = [
+    {
+      Project_ID: 'P-1', Project_Name: 'Assigned Project', Project_Category: 'Fiber',
+      Client: 'Client A', Project_Manager: 'PM A', Project_Location: 'Cebu',
+      Project_Status: 'Active', Project_Health: 'On Track',
+      Contract_Value: 999999, Internal_Remarks: 'must not be returned', Is_Archived: false
+    },
+    { Project_ID: 'P-2', Project_Name: 'Archived Project', Is_Archived: true },
+    { Project_ID: 'P-3', Project_Name: 'Unassigned Project', Is_Archived: false }
+  ];
+  const reads = [];
+  const permissionChecks = [];
+  const endpoint = loadCodeFunction('apiGetClientProjectOptions', {
+    getCurrentUserContext_: () => context,
+    assertPermission_: (...args) => { permissionChecks.push(args); return context; },
+    assertProjectAssignment_: (ctx, projectId) => {
+      assert.equal(ctx, context);
+      assert.ok(context.assignedProjectIds.map(id => String(id).trim()).includes(projectId));
+      return ctx;
+    },
+    getTableRecords_: table => { reads.push(table); return rows; },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    isTruthySheetFlag_: value => ['true', 'yes', '1'].includes(String(value).trim().toLowerCase())
+  });
+  const result = endpoint();
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    success: true,
+    projects: [{
+      Project_ID: 'P-1',
+      Project_Name: 'Assigned Project',
+      Project_Category: 'Fiber',
+      Client: 'Client A',
+      Project_Manager: 'PM A',
+      Project_Location: 'Cebu',
+      Project_Status: 'Active',
+      Project_Health: 'On Track'
+    }]
+  });
+  assert.deepEqual(reads, ['Projects']);
+  assert.deepEqual(permissionChecks, [['Projects', 'view', null]]);
+});
+
+test('Client project selector feed rejects non-Client callers before reading Projects', () => {
+  let reads = 0;
+  const endpoint = loadCodeFunction('apiGetClientProjectOptions', {
+    getCurrentUserContext_: () => ({ authenticated: true, role: 'Project Manager', assignedProjectIds: ['P-1'] }),
+    assertPermission_: () => { throw new Error('must not be called'); },
+    getTableRecords_: () => { reads++; return []; },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    isTruthySheetFlag_: () => false
+  });
+  assert.throws(() => endpoint(), /restricted to Client accounts/);
+  assert.equal(reads, 0);
+});
+
+test('Client initial refresh uses the lightweight assigned-project feed, not the Portfolio dataset', () => {
+  const refresh = extractFunction(html, 'refreshAll');
+  const clientLoader = extractFunction(html, 'loadClientProjectOptions_');
+  assert.match(refresh, /if \(isClientWorkspaceRole_\(\)\)\s*\{[\s\S]*?loadClientProjectOptions_\(\);\s*return;/);
+  assert.match(refresh, /\.apiGetPortfolioData\(/, 'Non-Client Portfolio behavior remains available');
+  assert.match(clientLoader, /\.apiGetClientProjectOptions\(\)/);
+  assert.doesNotMatch(clientLoader, /\.apiGetPortfolioData\(/);
+  assert.match(clientLoader, /requestedAssignments/);
+  assert.match(clientLoader, /Project_Category/);
 });
