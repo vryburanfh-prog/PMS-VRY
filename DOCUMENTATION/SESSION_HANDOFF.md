@@ -20,7 +20,7 @@
 
 ## WP-CR11 — Database lifecycle consolidation handoff (2026-12-23)
 
-**Current state:** User approved a six-function Database Management target. The branch is `pms-modernization/workspace-actions-and-compact-forms`; PR #109 remains Draft/open/unmerged. Current branch head at handoff preparation: `724e2c84ece008629993c344ab10049b7ae13b81`.
+**Current state:** User approved a six-function Database Management target. The branch is `pms-modernization/workspace-actions-and-compact-forms`; PR #109 remains Draft/open/unmerged. Latest source/test checkpoint: `3c49e172191d25b650f1ca50322489114b82ab37`; branch tip after tracking-document updates: `afcb5b144045d9e81786e64cea83c45ced050c08`.
 
 **Six responsibilities:** (1) Audit Database Completeness through read-only Cutover; (2) Repair Database Structure from an approved schema-v8 plan; (3) Back Up Current Database; (4) Restore from Previous Database; (5) Start Fresh Database while preserving agreed security/login data and rebuilding Role_Permissions from the approved baseline; (6) Database Integrity Verification and Operation History.
 
