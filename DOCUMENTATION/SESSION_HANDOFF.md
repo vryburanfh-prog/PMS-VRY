@@ -1,3 +1,9 @@
+
+
+## Live testing handoff — 2026-12-23
+
+The authoritative live defect record is [`LIVE_TEST_DEFECT_REGISTER.md`](LIVE_TEST_DEFECT_REGISTER.md). Open defects: LIVE-F112 (username/password User edit unexpectedly requires Email; inspect role and boolean `Has_Password_Login` response) and LIVE-F113 (Project Register success callback received no structured response; do not retry until the original Project row and `Audit_Logs` are reconciled). Current source review confirms the Project backend is designed to return `{success:true, project:...}`; live source synchronization/serialization/runtime cause is not yet established. No source fix or live data mutation has been performed for these reports. Next: collect sanitized runtime evidence, reconcile the Project write outcome, compare live Apps Script source with the existing development branch, then implement only the smallest evidence-backed fix and regression test. Keep both defects open until user live retest passes.
+
 ## Restore read-back verification implementation checkpoint (2026-12-23)
 
 ## Read-only record-identifier integrity verification checkpoint (2026-12-23)
