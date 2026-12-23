@@ -75,6 +75,47 @@ test('dispatcher invokes allowlisted methods and rejects unknown method names', 
   assert.throws(() => sandbox.dispatch('apiMethodNotInAllowlist', [], 'session-token'), /API method is not available/);
 });
 
+
+test('API dispatcher serializes nested spreadsheet Date values before returning mutation responses to HTML Service', () => {
+  const serializer = extractTopLevelFunction(security, 'serializeApiResponseForClient_');
+  const dispatcher = extractFunction(security, 'apiDispatch', 'installApiAuthenticationGuards_');
+  const allowlistDeclaration = security.match(/var PMS_API_ALLOWLIST_ = \[[^\]]*\];/)[0];
+  const sandbox = {
+    AUTH_CALL_TOKEN_: '',
+    AUTH_CONTEXT_CACHE_: null,
+    getCurrentUserContext_: () => ({ authenticated: true }),
+    Utilities: { formatDate: value => '2026-12-23' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    apiUpdateProject: () => ({
+      success: true,
+      project: { Project_ID: 'P-1', Contract_Start_Date: new Date('2026-12-22T16:00:00.000Z') },
+      nested: [{ capturedAt: new Date('2026-12-22T16:00:00.000Z') }]
+    })
+  };
+  vm.createContext(sandbox);
+  new vm.Script(serializer + '\\n' + allowlistDeclaration + '\\n' + dispatcher + '\\nthis.dispatch = apiDispatch;').runInContext(sandbox);
+  const result = sandbox.dispatch('apiUpdateProject', ['P-1', {}], 'session-token');
+  assert.equal(result.success, true);
+  assert.equal(result.project.Project_ID, 'P-1');
+  assert.equal(result.project.Contract_Start_Date, '2026-12-23');
+  assert.equal(result.nested[0].capturedAt, '2026-12-23');
+});
+
+test('API response serializer preserves JSON-safe values and rejects circular response objects', () => {
+  const serializer = extractTopLevelFunction(security, 'serializeApiResponseForClient_');
+  const sandbox = {
+    Utilities: { formatDate: value => '2026-12-23' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' }
+  };
+  vm.createContext(sandbox);
+  new vm.Script(serializer + '\\nthis.serialize = serializeApiResponseForClient_;').runInContext(sandbox);
+  const input = { success: true, values: [1, null, 'ok'], omitted: undefined };
+  const output = sandbox.serialize(input);
+  assert.deepEqual(JSON.parse(JSON.stringify(output)), { success: true, values: [1, null, 'ok'] });
+  const circular = {}; circular.self = circular;
+  assert.throws(() => sandbox.serialize(circular), /circular reference/);
+});
+
 test('Audit_ID allocation and Audit_Logs append share one script-lock critical section', () => {
   const writer = extractTopLevelFunction(security, 'writeAuditLog_');
   assert.match(writer, /LockService\.getScriptLock\(\)/);
