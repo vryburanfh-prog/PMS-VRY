@@ -194,6 +194,7 @@ test('User update reuses one Users snapshot for target lookup and duplicate-emai
   let profileUpdate = 0;
   const update = loadFunction('apiUpdateUserLocked_', {
     assertAdministrator_: adminContext,
+    REQUIRED_SYSTEM_ROLES: ['Project Manager'],
     ensureHybridAuthTables_: () => {},
     DB_CONFIG: { TABS: { USERS: 'Users', AUTH_CREDENTIALS: 'Auth_Credentials', PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     getTableRecords_: table => {
