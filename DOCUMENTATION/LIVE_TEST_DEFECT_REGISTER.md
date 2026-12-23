@@ -295,3 +295,14 @@ The first API Dispatcher Contract run on source/test commits `5705045107837c1436
 **Regression coverage:** added an assertion that the retry control retains its existing handler and API action while displaying the corrected label.
 
 **Verification boundary:** source and test changes are committed to the existing modernization branch. Automated CI and TEST browser acceptance remain pending; no Apps Script push, deployment, or production change was performed.
+
+
+### LIVE-F123 — Remove duplicate Google retry control
+
+**User-approved UI decision:** retain one Google authentication action on the login panel and remove the separate retry button. The Google Identity-rendered control is the sole Google sign-in option; the username/password form remains unchanged.
+
+**Source correction:** removed the secondary “Retry Google account check” button and its now-unreferenced `retryGoogleAuthentication_()` handler. The existing Google Identity `renderButton` initialization and its user-initiated authentication callback remain intact. No automatic Google prompt, API behavior, credential verification, permissions, or deployment settings were introduced or changed.
+
+**Regression coverage:** replaced the prior retry-label assertion with checks that the login panel retains the Google Identity button container and renderer, contains no duplicate retry control/handler, and does not invoke One Tap automatically.
+
+**Verification boundary:** committed to the existing modernization branch only. Automated CI is pending; no TEST Apps Script push, deployment, or production change was performed.
