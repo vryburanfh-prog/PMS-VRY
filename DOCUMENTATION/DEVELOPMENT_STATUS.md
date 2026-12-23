@@ -1,3 +1,20 @@
+# WP-CR12 — Migration Approval & Go/No-Go Control Package (2026-12-23)
+
+**Status:** Approval package prepared; live execution not authorized.  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`
+
+- Added `DOCUMENTATION/WP-CR12_MIGRATION_APPROVAL_AND_GO_NO_GO_CONTROL.md`.
+- Consolidates the exact 14-header allowlist across Projects, Activity, Task, Progress_Updates and Weekly_Reports.
+- Defines evidence gates for a fresh read-only live audit, full backup integrity, disposable staging rehearsal, production-adapter review and explicit target-specific user authorization.
+- Distinguishes the historical 2026-12-22 user-reported baseline from evidence that must be freshly collected. The historical counts are not treated as current.
+- Establishes NO-GO by default, explicit stop conditions, no-backfill/no-broad-migration rules, and no blind retry or automatic column deletion.
+- Blank decision record; approval of this document or a general “continue” does not authorize a live write.
+- **No live Google Sheets/Drive/Apps Script operation, backup, staging copy, migration, trigger, email, deployment or merge was performed.**
+
+**Disposition: APPROVAL PACKAGE READY — LIVE EXECUTION NOT AUTHORIZED.**
+
+---
+
 # WP-CR09 — Read-only Schema Migration Preflight & In-memory Rehearsal (2026-12-23)
 
 **Status:** Source implementation and exact-head regression verification complete.  
