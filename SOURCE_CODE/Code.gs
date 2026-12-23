@@ -9208,13 +9208,53 @@ function apiGetSystemReadinessStatus(activeProjectId) {
 
   var triggerCount = null;
   var triggerCheckAvailable = false;
+  var projectTriggers = [];
   try {
-    triggerCount = ScriptApp.getProjectTriggers().length;
+    var triggerResult = ScriptApp.getProjectTriggers();
+    if (!Array.isArray(triggerResult)) throw new Error('Apps Script returned an invalid trigger inventory.');
+    projectTriggers = triggerResult;
+    triggerCount = projectTriggers.length;
     triggerCheckAvailable = true;
   } catch (e) {
     // Unknown is not zero. Preserve the distinction in the response/UI.
     triggerCount = null;
+    projectTriggers = [];
   }
+
+  var digestConfig = readPhase17Config_();
+  var digestTriggerRows = projectTriggers.filter(function(trigger) {
+    return trigger && trigger.getHandlerFunction &&
+      trigger.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
+  });
+  var digestCountsAvailable = triggerCheckAvailable &&
+    (digestConfig.configStatus === 'VALID' || digestConfig.configStatus === 'NOT_CONFIGURED');
+  var configuredDigestTriggerCount = digestCountsAvailable && digestConfig.enabled && digestConfig.triggerUid
+    ? digestTriggerRows.filter(function(trigger) {
+        return trigger.getUniqueId && String(trigger.getUniqueId()) === digestConfig.triggerUid;
+      }).length
+    : 0;
+  var configuredDigestTriggerVisible = digestCountsAvailable && digestConfig.configStatus === 'VALID' && digestConfig.enabled
+    ? configuredDigestTriggerCount > 0
+    : null;
+  var staleDigestTriggerCount = digestCountsAvailable
+    ? digestTriggerRows.length - configuredDigestTriggerCount
+    : null;
+  var digestEnabled = digestConfig.configStatus === 'VALID'
+    ? Boolean(digestConfig.enabled)
+    : (digestConfig.configStatus === 'NOT_CONFIGURED' ? false : null);
+  var operationalStatus = !triggerCheckAvailable
+    ? 'TRIGGER_INVENTORY_UNAVAILABLE'
+    : (digestConfig.configStatus === 'UNAVAILABLE'
+      ? 'CONFIGURATION_UNAVAILABLE'
+      : (digestConfig.configStatus === 'INVALID'
+        ? 'CONFIGURATION_INVALID'
+        : (staleDigestTriggerCount > 0
+          ? 'STALE_TRIGGERS_VISIBLE'
+          : (digestConfig.configStatus === 'NOT_CONFIGURED'
+            ? 'NOT_CONFIGURED'
+            : (digestConfig.enabled
+              ? (configuredDigestTriggerVisible ? 'ENABLED_TRIGGER_VISIBLE_TO_CURRENT_USER' : 'ENABLED_TRIGGER_NOT_VISIBLE_TO_CURRENT_USER')
+              : 'DISABLED')))));
 
   return {
     success: true,
@@ -9240,6 +9280,18 @@ function apiGetSystemReadinessStatus(activeProjectId) {
     extraWorkbookTabNames: (schemaReport.extraTabs || []).slice(),
     activeProjectTriggers: triggerCount,
     triggerCheckAvailable: triggerCheckAvailable,
+    digestScheduleStatus: {
+      configStatus: digestConfig.configStatus,
+      enabled: digestEnabled,
+      triggerInventoryAvailable: triggerCheckAvailable,
+      triggerInventoryScope: 'CURRENT_USER',
+      configuredTriggerVisibleToCurrentUser: configuredDigestTriggerVisible,
+      staleTriggerCount: staleDigestTriggerCount
+    },
+    operationalStatus: operationalStatus,
+    overallStatus: schemaReport.valid ? 'NOT_VERIFIED_FINAL_ACCEPTANCE' : 'BLOCKED_DATABASE_STRUCTURE',
+    manualAcceptanceStatus: 'PENDING',
+    cutoverAuthorized: false,
     tabChecks: tabChecks
   };
 }
