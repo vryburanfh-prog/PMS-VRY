@@ -1642,3 +1642,28 @@ The pure backup-integrity comparator now rejects values/formulas matrices with e
 Exact tested source/test head: `88d7eaa917e9732207fac5b676708e5463f4c0bb`. Database Schema Regression **93/93** and Progress Log Lifecycle Governance **22/22** passed; all six exact-head checks succeeded.
 
 No live backup, staging copy, restore, spreadsheet mutation, deployment or merge was performed. Backup/staging live evidence remains deferred and unauthorized.
+
+
+## LIVE-F120 — Client sidebar labels remain visible; specificity and parent-section correction (2026-12-23)
+
+**Owner-reported defect:** after LIVE-F119, a Client account still displayed the sidebar heading "Portfolio Level" and/or Portfolio Dashboard, Project Register, Users & Permissions, Team Workload, Procurement & Logistics, and Financial Monitoring labels. This is a navigation-rendering defect; hiding page content and blocking direct routes did not fully remove the labels from the sidebar.
+
+**Root cause confirmed by source inspection:**
+- The "Portfolio Level" heading lived in a wrapper without its own Client-role visibility rule. Hiding its three child buttons did not hide the heading.
+- The sidebar stylesheet defines `#sidebar .proj-tab { display: flex; }`. Its selector specificity can override the ordinary Tailwind `.hidden` rule, so role-hidden project tabs could remain rendered.
+
+**Source correction:**
+- Added `id="portfolio-nav-section"` to the complete Portfolio Level sidebar group and hide that parent group for Client accounts in `applyRoleNavigation_()`.
+- Added a higher-specificity rule `#sidebar .nav-btn.hidden, #sidebar .proj-tab.hidden { display: none !important; }` so role-hidden sidebar controls remain hidden despite sidebar display styling.
+- Existing page-access checks and direct-route denials remain in place. No permission rows, backend authorization, schema, database, or project assignments were changed.
+
+**Changed files and commits:**
+- `SOURCE_CODE/index.html`: source commit `879cc3824c95efed6aefcf9a862be39905d8fd47`.
+- `tests/wp_si07_frontend_api_alignment.test.js`: regression assertions commit `f76d641cae3957e8abe7f17fd43a95b66e2517a5`.
+- The regression test now asserts the Portfolio group wrapper, Client role parent-group hiding, and CSS specificity override.
+
+**Automated verification:**
+- All 14 workflows triggered by source commit `879cc3824c95efed6aefcf9a862be39905d8fd47` completed successfully (run IDs include API Dispatcher `51308060019`, Composite Permission `51308059971`, Project Progress/Client Presentation Security `51308060045`, and the remaining 11 source regression workflows).
+- The two workflows triggered by test commit `f76d641cae3957e8abe7f17fd43a95b66e2517a5` were still running/queued at documentation time: API Dispatcher Contract `51308100402` and Progress Log Lifecycle Governance `51308100435`. Do not describe test-commit CI as complete until both are rechecked.
+
+**Live status and boundary:** this is a source/automated-regression correction only. It has not been pushed to the isolated TEST Apps Script project, deployed, merged, or verified in a live Client browser. After exact-head test CI passes, sync the latest branch source to the isolated TEST project through the established TEST-only workflow, then verify the actual Client sidebar. PR #109 remains open/draft/unmerged; do not touch production or Google Sheets data.
