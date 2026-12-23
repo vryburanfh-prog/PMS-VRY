@@ -236,9 +236,10 @@ test('WBS roll-up, Overview and Gantt share the same effective progress and pare
 
 
 
+
 test('portfolio CSV export supports an unselected project when WBS view permission is granted', () => {
   const start = codeSource.indexOf('function apiExportScopedDatasetCsv(datasetKey, projectId)');
-  const end = codeSource.indexOf('\\n}', start);
+  const end = codeSource.indexOf(String.fromCharCode(10) + '}', start);
   assert.ok(start >= 0 && end > start, 'scoped CSV export API is available');
   const functionSource = codeSource.slice(start, end + 2);
   const makeSandbox = (wbsView) => {
@@ -269,11 +270,14 @@ test('portfolio CSV export supports an unselected project when WBS view permissi
       writeAuditLog_: () => {}
     };
     vm.createContext(sandbox);
-    new vm.Script(functionSource + '\nglobalThis.runExport = apiExportScopedDatasetCsv;').runInContext(sandbox);
+    new vm.Script(functionSource + String.fromCharCode(10) + 'globalThis.runExport = apiExportScopedDatasetCsv;').runInContext(sandbox);
     return sandbox;
   };
   const allowed = makeSandbox(true).runExport('portfolio', '');
   assert.equal(allowed.success, true);
   assert.equal(allowed.rowCount, 1);
-  assert.throws(() => makeSandbox(false).runExport('portfolio', ''), /WBS\\/Schedule portfolio data/);
+  assert.throws(
+    () => makeSandbox(false).runExport('portfolio', ''),
+    error => String(error.message).includes('WBS/Schedule portfolio data')
+  );
 });
