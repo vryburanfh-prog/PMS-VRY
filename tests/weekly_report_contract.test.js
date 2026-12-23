@@ -34,7 +34,7 @@ function extractFunction(source, name) {
 }
 
 function loadFunction(source, name, globals) {
-  const sandbox = Object.assign({ ensureWeeklyReportRetentionHeaders_: () => ({ added: [] }) }, globals || {});
+  const sandbox = Object.assign({ assertWeeklyReportRetentionHeaders_: () => ({ added: [] }) }, globals || {});
   vm.createContext(sandbox);
   new vm.Script(progressMeasurement, { filename: 'ProgressMeasurement.gs' }).runInContext(sandbox);
   if (name !== 'validateWeeklyReportPeriod_') new vm.Script(extractFunction(code, 'validateWeeklyReportPeriod_')).runInContext(sandbox);
