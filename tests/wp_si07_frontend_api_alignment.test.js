@@ -503,7 +503,8 @@ test('B39: Gantt response fields are consumed by the Gantt loader, integrity pan
     /canEdit:/, /canManageControls:/, /canApprove:/
   ].forEach(pattern => assert.match(api, pattern));
   assert.match(loader, /APP_STATE\.ganttData = res/);
-  assert.match(loader, /res\.canManageControls/);
+  assert.match(loader, /res\.canApprove/);
+  assert.doesNotMatch(loader, /res\.canManageControls/);
   assert.match(loader, /res\.project\.Progress_Data_Quality/);
   assert.match(loader, /res\.baselines/);
   assert.match(renderer, /APP_STATE\.ganttData\.orphanTaskCount/);
