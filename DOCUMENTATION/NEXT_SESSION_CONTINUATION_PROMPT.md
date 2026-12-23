@@ -3604,3 +3604,8 @@ A source-level regression verifies the same-workspace reconciliation warning/ref
 Exact tested source/test head: `a9df8347ca6374d652b8066e01b20ebb9a4e3779`. Exact-head CI: **6/6 associated push/PR workflows succeeded**, zero failures/skips — API Dispatcher **208/208**; Progress Log Lifecycle **22/22** (push and PR); Weekly Report Contract **21/21**; Weekly Report Mutation Recovery **11/11**; Project Controls Registry Recovery **9/9**.
 
 F111 is CLOSED at source/mock level only. Actual Project create/update persistence and Audit_Logs behavior remain for the user's final live Google Sheets validation. Continue the remaining bounded mutation/failure review; do not reopen F107–F111 without new evidence.
+
+
+## Next live-test item — LIVE-UI-001
+
+Investigate/fix the Users & Permissions edit-form validation issue reported 2026-12-23. The source correction is committed (UI `4fe0ca0da6ae4c1a57cd3c5832e93a5df04bb77b`; regression `207db35a04639e11d798d822a6157702c9875522`). Check exact-head CI first. Then, only in the isolated test Apps Script project, verify that active username/password non-Administrators can be edited with blank email, Save succeeds, Cancel/X closes, and Google-authenticated/Administrator accounts still require email. Keep the defect open until CI and live retest evidence are recorded. No deployment or production mutation.
