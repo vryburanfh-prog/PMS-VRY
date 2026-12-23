@@ -8361,7 +8361,8 @@ function resetProcurementForm() {
   <div class="border rounded-lg p-4 mt-3">
     <h4 class="font-bold">6. Database Integrity Verification &amp; Operation History</h4>
     <p class="text-xs text-slate-500 my-2">Lifecycle history records Cutover audit, schema repair, backup, restore and Start Fresh outcomes. Post-operation verification remains operation-specific: Cutover verifies schema structure, Start Fresh performs its own read-back checks, and Restore now performs independent destination read-back verification of headers, row counts and cell values; failed verification is an uncertain restore requiring reconciliation.</p>
-    <div class="flex flex-wrap gap-2"><button type="button" onclick="loadDatabaseLifecycleHistory_()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">View Lifecycle History</button><button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-600 hover:bg-slate-700 text-white rounded px-3 py-2">Review Cutover Evidence</button></div>
+    <p class="text-xs text-slate-500 my-2">Run read-only record-identifier integrity checks across the canonical application tabs. Blank and duplicate primary keys are reported for review only; no business or audit records are changed. Use Cutover for tab/header completeness.</p>
+    <div class="flex flex-wrap gap-2"><button type="button" onclick="verifyDatabaseIntegrity_()" class="bg-teal-700 hover:bg-teal-800 text-white rounded px-3 py-2">Run Integrity Verification</button><button type="button" onclick="loadDatabaseLifecycleHistory_()" class="bg-slate-700 hover:bg-slate-800 text-white rounded px-3 py-2">View Operation History</button><button type="button" onclick="closeDatabaseTransferModal_();openCutoverReadinessModal()" class="bg-slate-600 hover:bg-slate-700 text-white rounded px-3 py-2">Review Cutover Audit</button></div>
   </div>
   <div class="border border-slate-200 bg-slate-50 rounded-lg p-4 mt-3">
     <h4 class="font-bold">Scoped CSV Exports</h4>
@@ -8397,6 +8398,21 @@ function resetProcurementForm() {
         }
         databaseTransferStatus_('Schema-v8 repair completed and read-back verified. Operation '+r.operationId+'. Created required tabs: '+r.createdTabs.join(', ')+'; initialized empty tabs: '+r.initializedTabs.join(', ')+'; inserted approved headers: '+r.insertedHeaders.map(x=>x.tab+'.'+x.header).join(', ')+'. Backup: '+(r.backupUrl||r.backupId)+'. '+(r.historyWarning||'Lifecycle history recorded.'));
       }).withFailureHandler(error=>databaseTransferStatus_('Schema repair request failed. Inspect the schema repair journal and backup before retrying: '+(error.message||error))).apiRepairDatabaseSchemaV8('REPAIR DATABASE STRUCTURE');
+    }
+    function verifyDatabaseIntegrity_(){
+      databaseTransferStatus_('Running read-only primary-key integrity verification across the canonical schema-v8 application tabs…');
+      PMS_SERVER_RUN.withSuccessHandler(r=>{
+        if(!r||r.success!==true||!Array.isArray(r.issues)||!Number.isFinite(Number(r.issueCount))){
+          databaseTransferStatus_('Integrity verification did not return a complete result. Inspect server logs before retrying.');
+          return;
+        }
+        const details=r.issues.slice(0,10).map(issue=>{
+          const location=[issue.tab,issue.column,issue.value,issue.row?'row '+issue.row:'',Array.isArray(issue.rows)?'rows '+issue.rows.join(', '):''].filter(Boolean).join(' / ');
+          return issue.type+(location?' — '+location:'');
+        });
+        const note=r.issueCount?'Review required; no records were changed. '+details.join(' | '):'No blank or duplicate primary-key values detected.';
+        databaseTransferStatus_('Read-only integrity verification: '+r.tabCount+' tabs / '+r.checkedRowCount+' records checked; '+r.duplicateKeyCount+' duplicate key(s), '+r.blankKeyCount+' blank key(s), '+r.issueCount+' total issue(s). '+note+(r.historyWarning?' | '+r.historyWarning:''));
+      }).withFailureHandler(error=>databaseTransferStatus_('Integrity verification failed: '+(error.message||error))).apiVerifyDatabaseIntegrity();
     }
     function loadDatabaseLifecycleHistory_(){
       databaseTransferStatus_('Loading the most recent database lifecycle events…');
