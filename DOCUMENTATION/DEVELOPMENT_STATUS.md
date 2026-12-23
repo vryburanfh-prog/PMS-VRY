@@ -6728,3 +6728,12 @@ WP-PERF01 initial static source baseline:
 - Runtime durations, service-call timings, payload sizes and browser load measurements are intentionally pending WP-PERF06 live validation.
 
 These are source inventory/call-site observations only, not measured runtime performance. WP-PERF01 remains In Progress pending source-level exit review and finalization of the measurement protocol. WP-PERF02–WP-PERF06 remain Not Started. No application source or tests were changed in this programme-establishment checkpoint.
+
+
+## 2026-12-23 — PPCS Performance Optimization WP-PERF01 source-level exit
+
+WP-PERF01 is **complete at source level**. The initial source inventory, bootstrap/API call-path trace, path-sensitive repeated-read scan, current cache-boundary review, frontend resource inventory, and measurement protocol are recorded in [PPCS_PERFORMANCE_OPTIMIZATION_CHARTER_AND_TRACKER.md](PPCS_PERFORMANCE_OPTIMIZATION_CHARTER_AND_TRACKER.md). Runtime timing and browser measurements remain explicitly pending and are reserved for WP-PERF06 final live validation.
+
+Additional findings: Database.gs already caches only Role_Permissions and System_Settings for 45 seconds; sensitive identity/session/assignment tables remain excluded. Static call-path scanning found repeated same-table read expressions in apiSaveActivityLocked_ and apiSetWbsRecordArchivedLocked_; these require branch/read-after-write review and are not blanket-cache candidates. apiGetPortfolioData reads each WBS collection once but repeatedly filters the full collections for each visible Project; a one-pass project index is the first safe WP-PERF02 candidate.
+
+WP-PERF02 is authorized to begin. First change is limited to CPU-side indexing of already-read active WBS rows by Project_ID in apiGetPortfolioData; it must preserve row order, active/archive filtering, progress-calculation inputs, project scoping and API output. No reduction in Spreadsheet service calls is claimed for this first change. WP-PERF03–WP-PERF06 remain Not Started. Live Apps Script, Google Sheets, browser/device and role validation remain deferred to WP-PERF06. No scope expansion, branch creation, merge, deployment, schema/data change or paid service.
