@@ -4044,3 +4044,12 @@ No deployment, merge, live database write, credential mutation or production ope
 - IMPORTANT unresolved data-integrity finding: the owner's live example reports only one Progress Log blocker (LOG-0020), whereas the expected hierarchy contains four blockers (Activity ACT-021, Task TSK-045, Progress Logs LOG-018 and LOG-019). The UI correction does not explain or resolve this backend collector/runtime data mismatch. Do not mark the diagnostic work complete until the source-level collector is checked against the canonical Module → Activity → Task parent fields and Progress Log references, regression fixtures cover all four blockers, and the isolated live retest returns the complete list.
 - No delete guard was weakened; no records were deleted, archived, or modified. No live Google Sheets inspection, deployment, merge, or production operation was performed. PR #109 remains Draft/open/unmerged on the existing development branch.
 - Exact commits: frontend e8857a4c350ff4ac5e89495cd774432545a3a4d2; regression test 4ce04d3cf5eaf5b4fa690f708b63eec64331dcb2. Exact-head CI is pending; do not claim the test passed until CI reports it.
+
+
+## 2026-12-23 — WBS deletion blocker relationship normalization
+
+Continued the deletion-blocked notification work. `buildWbsDeleteBlockers_` previously used exact, untrimmed string comparisons for project ownership and hierarchy/log references. It now normalizes these comparison keys before resolving Module → Activity → Task and linked Progress Log records. The deletion guard and diagnostic-only behavior are unchanged.
+
+A regression fixture now checks Activity ACT-021, Task TSK-045, Progress Logs LOG-018 and LOG-019, an additional Module-linked log, whitespace-padded keys, and exclusion of unrelated cross-project rows. Source commit `bb17d91f6166d66d9e0c6091890b436827d4d5c7`; test commit / current PR head `a3a4cd8c04cf645b7e94494513532785355eae7a`. Exact-head CI is queued, not yet verified.
+
+The reported live omission is not conclusively explained without inspecting the isolated workbook's actual row values and headers. Do not assert that whitespace was the live root cause. After CI passes, retest against the isolated test database and record the exact relationship values if any blocker is still omitted. No deployment, merge, or live database operation was performed.
