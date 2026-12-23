@@ -482,7 +482,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
 @media (max-width:480px) { #pmo-system-notification, #pmo-system-interaction { align-items:flex-end; padding:.65rem; } #pmo-system-notification .pmo-system-notification-panel, #pmo-system-interaction .pmo-system-notification-panel { border-radius:14px; } }
 </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+<body class="pmo-auth-logged-out bg-slate-100 text-slate-800 font-sans antialiased">
   <!-- Top Header -->
   <header class="bg-slate-900 text-white px-5 py-3 shadow flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
     <div class="flex items-center gap-3">
@@ -4689,6 +4689,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
           if (!isCurrentBootstrap()) return;
           document.getElementById('loading-box').classList.add('hidden');
           if (!res.success) {
+            sessionStorage.removeItem('pmo_auth_token');
             showLoginPanel_(res.error || 'Please sign in.');
             return;
           }
@@ -4731,6 +4732,7 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
         })
         .withFailureHandler(err => {
           if (!isCurrentBootstrap()) return;
+          sessionStorage.removeItem('pmo_auth_token');
           document.getElementById('loading-box').classList.add('hidden');
           showLoginPanel_(err.message || 'Please sign in.');
         })
@@ -12756,9 +12758,25 @@ function canManageProject_() {
         .apiToggleUserStatus(userId, setActive, reason);
     }
 
-    initializeTheme();
-    if (sessionStorage.getItem('pmo_explicit_signout') === '1') showLoginPanel_('You have been signed out. Sign in to continue.');
-    else initApp();
+    function initializePpcsStartup_() {
+      initializeTheme();
+      const explicitlySignedOut = sessionStorage.getItem('pmo_explicit_signout') === '1';
+      if (explicitlySignedOut) {
+        sessionStorage.removeItem('pmo_auth_token');
+        showLoginPanel_('You have been signed out. Sign in to continue.');
+        return;
+      }
+      // Do not infer PPCS authentication from the visitor's Google browser session.
+      // A valid PPCS session token is the only reason to restore the application shell.
+      if (!sessionStorage.getItem('pmo_auth_token')) {
+        showLoginPanel_('');
+        return;
+      }
+      restoreAuthenticatedShell_();
+      initApp();
+    }
+
+    initializePpcsStartup_();
   </script>
 </body>
 </html>
