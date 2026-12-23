@@ -1,7 +1,7 @@
 # WP-CR05 — Consolidated Cutover Readiness Evaluation
 
 **Programme:** Production Cutover & Readiness Diagnostics  
-**Status:** Consolidated evaluation implemented; exact-head regression verification pending  
+**Status:** Consolidated evaluation implemented and exact-head regression verification completed  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
 **Scope classification:** Evidence aggregation and explicit non-authorization state. No automated production approval.
@@ -95,9 +95,18 @@ The existing Database Schema Regression workflow is reused.
 - [x] Manual acceptance remains pending and cutover authorization remains false.
 - [x] Frontend validates overall/operational state consistency.
 - [x] Copied checklist carries consolidated status and manual acceptance boundary.
-- [ ] Exact-head Database Schema Regression passes.
-- [ ] Tracking and session handoff updated with final CI evidence.
+- [x] Exact-head Database Schema Regression passes (run 51220384754; 61/61 passed, 0 failed, 0 skipped).
+- [x] Tracking and session handoff updated with final CI evidence.
 
 ## 8. Provisional conclusion
 
-The consolidated evaluation intentionally stops short of production approval. It identifies structural blockers and operational diagnostic conditions while clearly retaining the final manual acceptance gate. WP-CR05 remains open until exact-head regression verification passes. The user's live runtime, browser, Sheets and production acceptance remain deferred to the final stage.
+The consolidated evaluation intentionally stops short of production approval. It identifies structural blockers and operational diagnostic conditions while clearly retaining the final manual acceptance gate. WP-CR05 is closed at source/evaluation and regression level. Database Schema Regression passed 61/61 (run 51220384754); the associated Progress Log Lifecycle Governance Regression passed 22/22 (run 51220212383). An earlier run failed only because a disclaimer assertion still expected the prior wording; the test was aligned to the consolidated panel text and the final run passed. The user's live runtime, browser, Sheets and production acceptance remain deferred to the final stage.
+
+
+Source/test checkpoint details:
+- Backend consolidated evaluation: `ba3213a439069c83d55b8e8ade9ce33ea8f52af6`
+- Frontend contract validation: `a24d72206df5131a2839c8a2dca93995a7580ebd`
+- Frontend consolidated panel/checklist: `4ad724894529ecf50b171899a9059c1f9d92c2a5`
+- Regression tests: `cc0d8cc93b726871f5b7cb5008976f379cba680a`
+- Database Schema Regression: run `51220384754`, 61/61 passed.
+- Progress Log Lifecycle Governance Regression: run `51220212383`, 22/22 passed.
