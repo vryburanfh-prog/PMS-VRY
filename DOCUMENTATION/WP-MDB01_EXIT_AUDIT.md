@@ -5,7 +5,7 @@
 **Audit date:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Source baseline reviewed:** `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`  
-**Latest documentation-only branch HEAD at audit preparation:** `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f`  
+**Branch HEAD at exit-audit preparation checkpoint:** `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f` (later tracking updates are documentation-only)  
 **Decision state:** <strong>Exit audit prepared — pending owner review and acceptance</strong>
 
 ## 1. Executive conclusion
