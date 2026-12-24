@@ -272,3 +272,64 @@ The V8 schema must be sourced from one version-controlled canonical manifest and
 ### 11.3 Asynchronous completion contract
 
 The Web App may receive a pending result if the Apps Script execution budget cannot safely complete the whole provisioning workflow in one request. In that case the central operation status is authoritative, and the UI must poll/reopen to retrieve it. A pending response is not success. The design must use existing free Apps Script capabilities and respect execution/quota limits; no paid queue or service is assumed.
+
+
+## 12. Selected Save Project architecture — one central control plane, one project database per new project
+
+This section records the selected architecture following the owner's delegation of central/local allocation. It supersedes any earlier implication that a new project workbook should contain all 30 V8 tabs.
+
+### 12.1 Database topology
+
+- One central portfolio/control-plane spreadsheet persists across all projects.
+- One PMS-VRY Web App and one authoritative Apps Script codebase serve the portfolio.
+- Each newly created project receives one separate project spreadsheet.
+- Save Project does not create a new central workbook, a new script project or a copy of the full V8 workbook.
+- Existing projects keep their current data until the separately approved WP-MDB05 migration.
+
+The central spreadsheet ID must be explicit server configuration. The project spreadsheet ID is resolved only from Project_Database_Registry after authentication and authorization. No project operation may use active-spreadsheet fallback.
+
+### 12.2 New-project save sequence
+
+1. Browser submits project fields and a stable request key; it does not submit a Spreadsheet_ID.
+2. Server authenticates and checks create-project permission.
+3. Server normalizes the payload and computes a request fingerprint. A reused request key with a different fingerprint is rejected.
+4. Under a central lock, reserve Project_ID, Operation_ID, a central Projects row, registry row and operation-journal intent.
+5. Create exactly one project spreadsheet using the deployment identity and designated owner-controlled Drive location.
+6. Initialize the project-role manifest on that same spreadsheet.
+7. Verify spreadsheet ID, project binding, ordered tab names/headers, metadata, manifest hash, required baseline/reference rows and access.
+8. Persist and read back the registry binding and final journal outcome.
+9. Treat the project as ACTIVE only when registry state is ACTIVE, verification is current and the matching provisioning operation is SUCCEEDED. Otherwise it remains pending/non-active.
+10. Return the verified project identity and outcome. On pending/uncertain result, Project Register can reopen the operation status without resubmitting.
+
+### 12.3 State ownership and idempotency
+
+Project_Status remains a business status and is not overloaded with database provisioning. The registry owns database Lifecycle_State; the operation journal owns step/outcome history. The Project Register UI derives the provisioning indicator from these authoritative records.
+
+A request key is stable across duplicate browser submissions. Server-side idempotency binds it to one Operation_ID and request fingerprint. A duplicate returns the same project/operation; it never creates a second spreadsheet. If a timeout occurs after Drive creation, mark UNKNOWN and reconcile the journal, registry, Project_ID and Drive evidence. No blind retry, auto-delete or success response is permitted.
+
+### 12.4 Role-specific V8-derived project manifest
+
+The current source-defined V8 manifest has 30 tabs / 469 ordered headers. The project database receives only the project-owned subset:
+- 17 project-owned core tables.
+- 3 project-owned ancillary tables: Escalations, PMO_Snapshots and Client_Presentations.
+- 2 infrastructure tables: Project_Database_Metadata and Project_Event_Outbox.
+
+Central-owned tables (Projects, identity, credentials, sessions, permissions, assignments, global settings, central audit, portfolio Escalations/links/snapshots and digest dispatches) are excluded. The central registry, operation journal and public presentation index remain central.
+
+The three ancillary project tables are created up front even when empty. This removes lazy structural creation as a normal project lifecycle dependency. Their business records remain optional. The exact project-role manifest hash includes ordered tab/header contracts, database role, schema family, contract version, key/reference constraints and required baseline data.
+
+Do not use the existing full V8 template creator for a project database. The current source/test drift (30/469/version 8 versus 462/version 7 assertions) must be reconciled and regression tests aligned before the role-specific manifest is frozen. No schema/test change is made in MDB02.
+
+### 12.5 Audit and presentation consistency
+
+Project mutations reserve a central operation/audit intent and append a project-local outbox event using the same Operation_ID. The central Audit_Logs ledger ingests the event idempotently using Project_ID + Event_ID. Project writes and central writes are not a distributed transaction. Missing acknowledgements remain UNKNOWN and require reconciliation before retry or full success reporting.
+
+Presentation content remains project-local. A central Client_Presentation_Publications record stores a token hash and minimal routing/publication state. The raw token is not stored in the central index. Public retrieval resolves the hash centrally, validates publication/expiry/revocation and then reads only the bound project deck payload. The existing Share_Token field in the legacy local schema must not be used to persist plaintext tokens for new publications; legacy tokens require controlled migration/reconciliation.
+
+### 12.6 Drive and execution boundary
+
+The design uses the deploying identity for server-side spreadsheet creation and access. Project files are kept in a designated owner-controlled location with least-privilege Drive access; app Project_Assignments are not translated into direct spreadsheet sharing. Script Properties may hold the central spreadsheet ID and folder/configuration identifiers, but not per-project registry truth or user credentials. Actual ownership, file movement, sharing and execution behavior must be verified in the later non-production runtime gate.
+
+### 12.7 Current versus target behavior
+
+The accepted MDB01 audit found the current apiCreateProject path writes the central project record, creator assignment and audit event sequentially; it does not create a project spreadsheet. The current getMasterSpreadsheet_() uses the active container-bound spreadsheet. The above Save Project flow is a target design and must be implemented only under WP-MDB07 after MDB03/MDB04 designs and gates are satisfied.
