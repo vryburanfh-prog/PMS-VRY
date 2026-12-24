@@ -4,7 +4,7 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Status:** Not Started  
+**Status:** In Progress — initial source inventory recorded  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** None  
 **Successor:** WP-MDB02, only after owner acceptance  
@@ -98,3 +98,12 @@ Use `MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md`. The audit must select 
 - Exit audit reference:
 - Owner decision:
 - Next authorized action:
+
+
+## 9. Initial audit checkpoint — 2026-12-24
+
+The read-only first-pass source inventory is recorded in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md. Audit baseline HEAD before this documentation update: 14350b37f243f0357b312aecd200ca2ce8934228.
+
+Initial evidence establishes a container-bound active-spreadsheet assumption in Database.gs:getMasterSpreadsheet_(), additional direct active-spreadsheet calls in ClientPresentation.gs, restore/backup openById paths in Code.gs, 25 DB_CONFIG tabs plus five optional/lazy ancillary schema tabs, and widespread Project_ID row filtering for project data. Initial tests reviewed are source/static/mock contracts and do not establish independent spreadsheet routing. A potential schema-version assertion discrepancy (source version 8 versus test assertion 7) is recorded for confirmation; no test was run and no failure is claimed.
+
+This checkpoint is preliminary, not a completed deliverable or exit audit. Complete all schema, endpoint, UI, authorization, project creation, import/export, reporting, trigger/background and test traces before recommending closure.
