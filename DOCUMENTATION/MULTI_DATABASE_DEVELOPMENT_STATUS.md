@@ -7,7 +7,7 @@
 **Last updated:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** <b>WP-MDB01 EXIT AUDIT PREPARED — PENDING OWNER REVIEW / ACCEPTANCE</b>
+**Current overall status:** <b>WP-MDB01 CLOSED / ACCEPTED — WP-MDB02 IN PROGRESS (DESIGN ONLY)</b>
 
 ## 1. Current checkpoint
 
@@ -30,8 +30,8 @@
 
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
-| MDB01 — Current-State Audit | Evidence Review / Exit Audit Prepared | Full evidence package and DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md | Pending owner acceptance | Owner review/acceptance; then MDB02 |
-| MDB02 — Target Architecture | Not Started | Depends on MDB01 | Not started | Await MDB01 acceptance |
+| MDB01 — Current-State Audit | Closed / Accepted | Full evidence package; formal exit audit accepted by owner 2026-12-24 | Accepted with documented residual findings | No further audit repetition; use as MDB02 baseline |
+| MDB02 — Target Architecture | In Progress — Draft Design | ADR, allocation matrix, sequence diagrams, decision/risk register | Pending owner architecture approval | Reconcile open decisions and complete exit audit |
 | MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
@@ -91,7 +91,7 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 ## 8. Next action
 
-Review `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md` and the findings register; obtain explicit owner acceptance or process only bounded rework requested. If accepted, begin WP-MDB02 design. No implementation, live Sheets operations, merge or deployment.
+WP-MDB01 is accepted. Continue WP-MDB02 design only using the accepted MDB01 evidence and cross-branch reference review. No implementation, live Sheets operations, migration, merge or deployment.
 
 
 ## 9. Mandatory final programme validation gate
@@ -246,3 +246,14 @@ Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_C
 **Immediate governance effect:** Carry forward the approved database-management boundaries, comprehensive audit/repair principle, backup-vs-content-verification distinction, non-atomic restore and uncertain-outcome handling, staging and go/no-go discipline, and lifecycle operation history. Apply these as design constraints in MDB02–MDB06 where relevant; do not copy modernization implementation blindly or duplicate existing mechanisms. The later owner-approved manifest-wide repair direction in WP-CR11 supersedes the earlier 14-header selective-repair description.
 
 **Status:** Cross-branch reference review documented on the multi-database branch only. WP-MDB01 remains Exit Audit Prepared — pending explicit owner acceptance. MDB02 remains gated.
+
+
+## 12. Owner acceptance and WP-MDB02 start — 2026-12-24
+
+- Owner explicitly accepted WP-MDB01 exit audit and its documented residual findings.
+- WP-MDB01 status: **Closed / Accepted**. Not-tested and partial items remain accurately classified; no claim of remediation or live acceptance.
+- WP-MDB02 status: **In Progress — Design Only**.
+- Draft deliverables: `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`, `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`, `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md`, `WP-MDB02_DECISION_AND_RISK_REGISTER.md`.
+- Owner approval of final MDB02 architecture remains required before MDB02 closes and before MDB03/MDB04/MDB06 are finalized or implementation begins.
+- Exclusive working branch remains `pms-multidb/project-isolated-databases`; modernization branch remains read-only.
+- No application source, tests, schema, spreadsheet, permissions, backup, restore, migration, deployment or merge changed/performed.
