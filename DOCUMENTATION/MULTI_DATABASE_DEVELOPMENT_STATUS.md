@@ -474,3 +474,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Explicit fail-closed cases cover central configuration, auth, permission/assignment, registry, local metadata, schema, cache namespace, cross-file writes, partial portfolio sources, public tokens, digest delivery uncertainty, backup/restore source/target and audit failure.
 - No quota throughput, latency, concurrency or headroom claims are made. Those require representative test-copy measurements and remain MDB06/MDB08 evidence gates.
 - MDB03 remains In Progress — Design Only. Tests run: 0. No source/test/live changes.
+
+
+## 40. MDB03 Project Controls and WBS boundary checkpoint — 2026-12-24
+
+- Scope audit Section 30 now traces Project Controls Registry reads/mutations, WBS save/archive/delete ordering, progress engine ownership split, local baseline dependencies and composite local-record identity.
+- apiGetProjectControlRegistry checks permission before reading; target must use one authorized PROJECT context for registry and WBS lookup tables.
+- apiSaveMainWbsLocked_ currently looks up an existing Main_WBS_ID before calling assertPrivilegedWbsRole_; target must authorize requested Project_ID and resolve registry before any local lookup, then validate row ownership in that project DB.
+- recalculateProjectProgressEngine_ currently reads Project and WBS tables from one active workbook and writes both local hierarchy rollups and Projects overall progress. Target split: central project policy read, local hierarchy calculation/write, then central derived summary projection with source DB/watermark/completeness/calculation provenance and journal/outbox reconciliation.
+- WBS archive/delete and Project Controls writes are local; Audit_Logs is central. Local IDs can collide across project DBs and must be referenced by Project_ID + Entity_Type + Record_ID.
+- Tests run: 0. No source/test/live changes.
