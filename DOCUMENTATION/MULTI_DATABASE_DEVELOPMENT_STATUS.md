@@ -115,7 +115,7 @@ Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDA
 - First-pass scan: 17 server-side source modules inspected; direct spreadsheet API call sites and service-family references recorded.
 - Initial finding: current database resolver is container-bound and uses the active spreadsheet; independent per-project routing is not present as an identified abstraction in the scanned source.
 - Initial schema finding: 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional/lazy ancillary tabs).
-- Confirmed source/test contract discrepancy: schema manifest declares v8 while database_schema.test.js asserts v7; no test was run, so no test failure is claimed.
+- Confirmed source/test contract discrepancies: schema manifest declares v8 while database_schema.test.js asserts v7; source header arrays total 469 while the test asserts 462. No test was run, so no test failure is claimed.
 - Evidence file: DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
 - Source/test/schema/live data changes: none.
 - Tests run: none.
