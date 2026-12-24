@@ -107,3 +107,10 @@ The read-only first-pass source inventory is recorded in DOCUMENTATION/WP-MDB01_
 Initial evidence establishes a container-bound active-spreadsheet assumption in Database.gs:getMasterSpreadsheet_(), additional direct active-spreadsheet calls in ClientPresentation.gs, restore/backup openById paths in Code.gs, 25 DB_CONFIG tabs plus five optional/lazy ancillary schema tabs, and widespread Project_ID row filtering for project data. Initial tests reviewed are source/static/mock contracts and do not establish independent spreadsheet routing. A potential schema-version assertion discrepancy (source version 8 versus test assertion 7) is recorded for confirmation; no test was run and no failure is claimed.
 
 This checkpoint is preliminary, not a completed deliverable or exit audit. Complete all schema, endpoint, UI, authorization, project creation, import/export, reporting, trigger/background and test traces before recommending closure.
+
+
+## 10. Second audit checkpoint — 2026-12-24
+
+The canonical schema and lifecycle source audit is recorded in `WP-MDB01_INITIAL_SOURCE_INVENTORY.md`. At branch HEAD `fb128f51a4d74411855f5783ffc9ba46780f1571`, the v8 manifest declares 30 tabs and 469 ordered headers: 25 core DB_CONFIG tabs plus five optional/lazy ancillary tabs. The source/test version assertion mismatch (v8 source versus v7 test assertion) is confirmed as a contract discrepancy, not as a test failure. The legacy `apiMigrateDatabaseSchemaV7` remains defined and allowlisted. The v8 repair flag is true and its endpoint is allowlisted despite comments describing a hard gate pending final live acceptance; this is an open source-level control inconsistency requiring trace/review, not an action taken.
+
+A scan found 89 API functions in Code.gs and 37 functions in Security.gs. Full endpoint/UI/persistence mapping is still incomplete. No tests were run and no source, tests, schema or live data were changed. WP-MDB01 remains In Progress; MDB02 remains blocked pending completed audit and owner acceptance.
