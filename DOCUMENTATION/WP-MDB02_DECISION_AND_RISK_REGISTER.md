@@ -100,3 +100,34 @@ This register is design evidence only. It does not authorize source changes, sch
 | MDB02-R21 | Partial Drive create / schema init leaves orphan or ambiguous file | Non-active quarantined state, operation journal, Drive evidence and explicit reconciliation; no blind second create or automatic delete. |
 | MDB02-R22 | Project appears ACTIVE before database is usable | Activation only after structural verification, project binding, registry read-back and access checks. |
 | MDB02-R23 | V8 label masks manifest drift | Exact version + manifest hash + ordered-header validation; fail closed on unsupported or mismatched schema. |
+
+
+## 8. Delegated central/local architecture decisions — 2026-12-24
+
+The owner delegated technical allocation of central versus project-local data. These selected decisions supersede the earlier unresolved allocation recommendations. They do not authorize source implementation or live operations.
+
+| ID | Selected decision | Status |
+|---|---|---|
+| MDB02-D21 | One persistent central control-plane workbook and one Web App/codebase; each new project Save Project creates only one dedicated project workbook. | Selected under owner delegation |
+| MDB02-D22 | Central owns Projects, identity/auth/session, role permissions, assignments, portfolio settings, registry, operation journal, audit, portfolio-scope records and public presentation token index. | Selected under owner delegation |
+| MDB02-D23 | Project DB owns the 17 project core V8 tables plus project-scope Escalations, PMO_Snapshots and Client_Presentations payload. | Selected under owner delegation |
+| MDB02-D24 | New project DB adds Project_Database_Metadata and Project_Event_Outbox; no central identity/registry/credential tables are copied into project workbooks. | Selected technical design |
+| MDB02-D25 | Project DB schema is a role-specific subset derived from V8, not a full 30-tab workbook clone. It contains 22 defined tabs; optional ancillary tabs are created empty. | Selected technical design; V8 reconciliation remains a blocker |
+| MDB02-D26 | Central registry lifecycle, not Projects.Project_Status, governs PROVISIONING/ACTIVE. Effective activation requires verified ACTIVE registry and SUCCEEDED matching journal operation. | Selected technical design |
+| MDB02-D27 | Project workbook creation runs server-side under the deploying identity in a controlled Drive location; Project_Assignments do not imply direct Drive sharing. | Selected target; runtime verification later |
+| MDB02-D28 | Presentation payload stays local; central publication index stores token hash and routing/publication metadata only. | Selected technical design |
+
+### Additional risks and controls
+
+| ID | Risk | Control / evidence required |
+|---|---|---|
+| MDB02-R24 | Copying all V8 tabs into every project DB duplicates central identity or portfolio data. | Role-specific manifest; assert forbidden central tabs are absent from project workbooks. |
+| MDB02-R25 | Central DB ID is inferred from active spreadsheet context and resolves incorrectly in Web App execution. | Explicit central ID configuration; no active spreadsheet fallback; resolver regression tests. |
+| MDB02-R26 | Project DB contains a mismatched Project_ID or copied/altered schema. | Project_Database_Metadata binding plus central registry match and manifest hash verification before activation and access. |
+| MDB02-R27 | Direct Drive sharing is confused with application assignment. | Keep project files restricted to deployment identity/custodians; separately test Drive ACLs and app authorization. |
+| MDB02-R28 | Public presentation token or payload is duplicated across central and local stores. | Central hash-only publication index; local payload only; controlled migration of legacy Share_Token values. |
+| MDB02-R29 | Central registry and operation journal disagree after partial activation. | Effective ACTIVE requires both verified registry ACTIVE and matching journal SUCCEEDED; otherwise fail closed and reconcile. |
+
+### Design status clarification
+
+The owner has delegated the central-versus-project technical allocation and fixed the Save Project outcome. The selected allocation is the working architecture baseline, not a request for the owner to choose individual tabs. The complete WP-MDB02 ADR still needs an integrated final review before WP-MDB02 closes. Implementation remains gated by WP-MDB03/WP-MDB04 design and the WP-MDB07 approval gate. No schema or code changes are authorized here.
