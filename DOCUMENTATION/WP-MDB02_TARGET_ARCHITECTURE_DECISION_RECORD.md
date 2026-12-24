@@ -295,7 +295,7 @@ This is the intended product workflow and a primary architectural requirement fo
 - The central Projects record and registry lifecycle must not claim ACTIVE before the project spreadsheet is initialized and verified.
 - Project_ID is the stable identity across the central register, registry, project database and audit events.
 - One Project_ID resolves to at most one active Spreadsheet_ID; duplicate or conflicting bindings fail closed.
-- V8 means the exact canonical schema manifest/version approved for this programme, not merely a label or matching tab count. The canonical manifest hash and ordered headers must be checked.
+- V8 identifies the source schema family. Each database must be checked against its own approved role-specific manifest, ordered headers and independent manifest hash; neither role may use the full source schema as its initializer.
 - Provisioning is server-side and authorized. Direct Drive sharing is not automatically granted to every Project_Assignments member.
 - No fallback to the central active spreadsheet is permitted for project operational data.
 - Failure must preserve evidence and support controlled reconciliation; no blind retry, silent rollback claim or unverified cleanup.
