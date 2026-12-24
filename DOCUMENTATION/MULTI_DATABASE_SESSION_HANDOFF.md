@@ -221,3 +221,18 @@ WP-MDB02 remains Design Only pending integrated ADR final review. No implementat
 ## 13. Schema composition clarification — authoritative
 
 V8 is the source of tab/header definitions, not a mandate to copy all V8 tabs into either database. The central workbook receives only the CENTRAL-role subset; every project workbook receives only the PROJECT-role subset. Each role manifest must list exact tab names, exact ordered headers, requiredness, keys/references and its own contract version/hash. Project-only operational records must not be duplicated centrally; central identity, credentials, permissions, registry and portfolio-control records must not be copied into project workbooks. The project manifest's 22-tab logical count does not imply the central manifest has the same shape or that either database is a full-schema clone.
+
+
+## 14. Application-driven schema contract continuation — 2026-12-24
+
+The owner explicitly delegated technical authority to determine and make necessary central/project-local database structure changes based on application requirements. Do not ask for individual tab/header allocation approval again.
+
+Continue from ADR Section 19, which now defines:
+- Central Project_Database_Registry (authoritative binding/lifecycle).
+- Central Database_Operation_Journal (append-only step/reconciliation evidence).
+- Central Audit_Logs extension (preserve 10 V8 fields; append Project_ID, Project_Database_ID, Entity_Type, Operation_ID, Event_ID, Outcome, Correlation_ID).
+- Central Client_Presentation_Publications (hash-only token index).
+- Project_Database_Metadata (local project/schema provenance).
+- Project_Event_Outbox (local immutable event staging and delivery state).
+
+Next: perform the integrated cross-document review, reconcile any remaining status/approval wording, verify all risk/sequence/manifest statements against source, and complete the WP-MDB02 exit audit. Do not implement source or mutate live spreadsheets during this design pass. WP-MDB03/WP-MDB04/WP-MDB07 and final PG-01 remain gated as chartered.
