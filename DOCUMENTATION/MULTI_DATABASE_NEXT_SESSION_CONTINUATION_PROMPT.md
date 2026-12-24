@@ -115,3 +115,15 @@ The 81-name API allowlist has been reconciled against the server source: all 81 
 ### Workbook-only dependency refinement
 
 `Roles` is outside the canonical schema but is read by `apiGetRoleAccessAdminData()`; no writer/creator was found. `Import_Export_History` has no confirmed application reader/writer. Restore preserves both workbook-only tabs unchanged; Start Fresh clears their data rows. `System_Settings` is read by Bootstrap and cleared by Start Fresh; no application writer was found. `Role_Permissions` is separate and canonical, with standalone seed/update helpers but no public API writer found.
+
+
+## Current WP-MDB01 continuation refinement — 2026-12-24
+
+New documents to use before continuing:
+- `DOCUMENTATION/WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md` — complete 81-name allowlist-to-source and authorization-guard inventory.
+- `DOCUMENTATION/WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md` — prioritized findings and MDB02 design decision register.
+- `DOCUMENTATION/WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md` — includes table CRUD ownership and configuration dependencies.
+
+All 81 allowlisted endpoints resolve; 80 have direct/delegated operation guards and Google credential login is the expected exception. Continue semantic permission review, including Project Register page access vs Projects.view. Roles is read by the admin role-access endpoint; Import_Export_History has no confirmed reader/writer. Restore preserves both workbook-only tabs; Start Fresh clears their data rows. System_Settings is read-only in the scanned app and Start Fresh clears it. Role_Permissions is a separate canonical table seeded by standalone helper(s).
+
+Do not modify source or tests during MDB01. No live Sheets/runtime/browser/test execution. Finish remaining endpoint/table consumer checks and exit audit; MDB02 remains blocked pending owner acceptance.
