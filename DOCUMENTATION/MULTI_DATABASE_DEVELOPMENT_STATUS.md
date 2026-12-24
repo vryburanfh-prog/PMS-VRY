@@ -82,7 +82,7 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 ## 7. Current blockers
 
-- MDB01 has not started.
+- MDB01 is In Progress; initial source inventory and second schema/lifecycle checkpoint are recorded.
 - No table ownership allocation has been approved.
 - No central registry contract has been approved.
 - No access-layer or provisioning design has been approved.
@@ -90,7 +90,7 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 ## 8. Next action
 
-Begin WP-MDB01 by inventorying all spreadsheet access APIs, sheet/range access, database helpers, schema initialization, imports/exports, triggers/background paths, endpoint call sites and tests. Keep the audit read-only: no application source or live Google Sheets changes.
+Continue WP-MDB01 read-only: complete endpoint/dispatcher/UI-to-persistence tracing, ownership and authorization maps, lifecycle/background paths and all-test coverage. No application source, test, schema or live spreadsheet changes.
 
 
 ## 9. Mandatory final programme validation gate
@@ -110,16 +110,30 @@ Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDA
 
 ## 10. WP-MDB01 execution checkpoint — 2026-12-24
 
-- Audit branch HEAD at start: 14350b37f243f0357b312aecd200ca2ce8934228.
+- Audit initial baseline HEAD: 14350b37f243f0357b312aecd200ca2ce8934228. Latest verified branch HEAD at second checkpoint: fb128f51a4d74411855f5783ffc9ba46780f1571.
 - Repository tree enumerated: 163 files; 20 source files; 35 test files; recursive tree response not truncated.
 - First-pass scan: 17 server-side source modules inspected; direct spreadsheet API call sites and service-family references recorded.
 - Initial finding: current database resolver is container-bound and uses the active spreadsheet; independent per-project routing is not present as an identified abstraction in the scanned source.
 - Initial schema finding: 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional/lazy ancillary tabs).
-- Initial test finding: test source contains a schema version assertion of 7 while source declares version 8; pending test execution/confirmation.
+- Confirmed source/test contract discrepancy: schema manifest declares v8 while database_schema.test.js asserts v7; no test was run, so no test failure is claimed.
 - Evidence file: DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
 - Source/test/schema/live data changes: none.
 - Tests run: none.
 - Runtime/live Sheets/browser validation: none.
-- WP-MDB01 exit decision: not started; WP remains In Progress. MDB02 not authorized.
+- WP-MDB01 exit decision: not eligible; audit remains In Progress. MDB02 not authorized.
 
-Next action: complete the tab/header and endpoint-to-persistence maps, then assess project scoping, authorization, cross-project references, lifecycle and background consumers.
+Second checkpoint: 30 canonical tabs / ${total} headers inventoried; 89 Code.gs API functions and 37 Security.gs functions counted. Open findings include the v8/v7 assertion mismatch, retained allowlisted v7 migration endpoint, and v8 repair gate/allowlist inconsistency. Next: finish endpoint/UI/persistence and authorization mapping, lifecycle/background consumers and all 35 tests.
+
+
+## 11. Second WP-MDB01 audit checkpoint — 2026-12-24
+
+- Latest verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`.
+- Canonical schema manifest: v8; 30 tabs; 469 ordered headers; 25 DB_CONFIG core tabs and five optional/lazy ancillary tabs.
+- Source schema/test contract discrepancy confirmed: source v8 vs test assertion v7; no test executed.
+- Legacy `apiMigrateDatabaseSchemaV7` remains defined and allowlisted.
+- `apiRepairDatabaseSchemaV8` remains allowlisted while its enable flag is true, despite source comments describing a hard gate pending final live acceptance. Open control inconsistency; no endpoint invoked.
+- Code.gs API function declarations counted: 89. Security.gs function declarations counted: 37. Endpoint/UI/persistence trace incomplete.
+- No source/test/schema/live Sheets changes; no tests or runtime checks.
+- WP-MDB01 remains In Progress; MDB02 not authorized.
+
+Next: complete API dispatcher/UI call graph and table-level reads/writes, then project creation, import/export, reporting, triggers, lifecycle, authorization, ID/reference and full test coverage matrices.
