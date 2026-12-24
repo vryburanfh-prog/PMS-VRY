@@ -84,9 +84,9 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 ## 7. Current blockers
 
 - MDB01 is Closed / Accepted by owner on 2026-12-24.
-- MDB02 remains In Progress — Design Only; detailed proposed allocations and architecture refinements are documented, but owner approval is pending.
-- No central registry contract has been approved.
-- No access-layer or provisioning design has been approved.
+- MDB02 remains In Progress — Design Only; central/project allocation and application-driven infrastructure field contracts are selected under owner delegation, with integrated consistency review and exit audit in progress.
+- Central registry, operation journal, project-aware audit extension, presentation publication index, project metadata and event outbox contracts are documented in ADR Section 19.
+- Access-layer and provisioning designs remain assigned to MDB03/MDB04 and are not yet approved for implementation.
 - No live test environment or migration authorization is implied.
 
 ## 8. Next action
