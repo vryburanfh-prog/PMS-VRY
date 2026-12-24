@@ -59,3 +59,18 @@ Do not stop programme acceptance at WP-MDB08. After WP-MDB01 through WP-MDB08 ha
 Read `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`. PG-01 must validate the integrated solution under actual Apps Script, Google Sheets and browser conditions: runtime/deployment behavior, real schema and persistence, project isolation and authorization, provisioning/lifecycle, portfolio reporting/reconciliation, role-based browser workflows, and recovery. Require an approved validation environment/protocol, backup/recovery plan, frozen release candidate and explicit user authorization for the validation target/scope.
 
 Do not treat test-copy rehearsals or automated tests as live acceptance. Do not perform production migration, deployment, live data/schema/permission changes, source database retirement or merge without separate explicit owner authorization. The programme is not operationally complete until PG-01 evidence is reviewed and explicitly accepted by the user.
+
+
+## Current WP-MDB01 audit checkpoint
+
+The user has directed continuation. Begin with the approved read-only MDB01 audit, not multi-database code changes. Verify latest HEAD first. Initial evidence is recorded in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md; it is preliminary and does not close MDB01.
+
+Complete:
+- all 25 DB_CONFIG and 30 canonical schema tab/header ownership paths, including lazy/ancillary/compatibility tabs;
+- all server endpoints and UI call sites through database access;
+- project creation, import/export, backup/restore, reset, migration, reports, snapshots, client presentation and digest/trigger/background flows;
+- authorization and Project_ID scoping at each read/write boundary;
+- IDs, references, audit lineage and global versus project-owned records;
+- full 35-test coverage/gap matrix and exact test-source discrepancy checks.
+
+Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not claim tests/runtime/live validation without evidence. Do not start MDB02 until the complete exit audit is reviewed and accepted by the user.
