@@ -126,3 +126,8 @@ The owner approved a documentation review of `pms-modernization/workspace-action
 ## 10. Current checkpoint — 2026-12-24
 
 WP-MDB01 exit audit was explicitly accepted by the owner, including documented residual findings. WP-MDB02 has started in design-only mode. Draft architecture artifacts are recorded in `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`, `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`, `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md` and `WP-MDB02_DECISION_AND_RISK_REGISTER.md`. Final owner approval is still required. The modernization branch remains read-only; all work remains on the multi-database branch. No implementation or live operations are authorized.
+
+
+## Current execution note — 2026-12-24
+
+WP-MDB01 is Closed / Accepted. WP-MDB02 remains In Progress — Design Only. Its draft decision package now contains specific proposed defaults for the registry, mixed-scope tables, presentation token index, audit consistency, cross-database identity, schema compatibility, Drive ownership, portfolio fan-out, legacy tabs and coordinated recovery. These remain pending owner review. No downstream WP is started or authorized by this refinement; no implementation, provisioning, migration, live spreadsheet change, deployment, merge or production cutover is authorized.
