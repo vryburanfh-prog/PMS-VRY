@@ -187,3 +187,11 @@ ADR Sections 19.6, 19.9 and 19.10 now capture the following:
 - Snapshot read APIs are non-mutating; role initializer owns schema creation.
 
 Update all central target counts and references accordingly (four new central infrastructure tables, not three). Continue the integrated review and exit audit; do not implement source or mutate live databases in MDB02.
+
+
+
+## Final role-contract totals and identity decisions
+
+Active CENTRAL target: 16 tabs / 236 ordered headers. Active PROJECT target: 22 tabs / 386 ordered headers. Central extensions: Audit_Logs +7, Projects +5 projection provenance, central PMO_Snapshots +4 coverage/freshness, plus Project_Database_Registry (18), Database_Operation_Journal (24), Client_Presentation_Publications (14), PMO_Digest_Configurations (18). Project infrastructure: Project_Database_Metadata (10), Project_Event_Outbox (27).
+
+Roles and Import_Export_History are excluded from the active central manifest based on the accepted no-consumer audit; preserve legacy source tabs unchanged in original/verified backup, no deletion. Cross-database project record key is Project_ID + Entity_Type + Record_ID. Existing local IDs are preserved. Portfolio Team_Workload person aggregation requires Employee_ID stability evidence; never join by display name.
