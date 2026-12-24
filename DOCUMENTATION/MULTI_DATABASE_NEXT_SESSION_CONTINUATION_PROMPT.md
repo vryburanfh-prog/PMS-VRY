@@ -161,3 +161,12 @@ Do not interpret V8 as a full-schema copy target. V8 is the authoritative source
 - PROJECT: only project-owned tabs and their V8-defined headers, plus project-local metadata and outbox infrastructure.
 
 Neither database receives the full V8 schema. The CENTRAL manifest must be enumerated independently from source and ownership evidence; do not infer it from the PROJECT list or unchecked subtraction. The PROJECT logical manifest remains 22 defined tabs under the selected design. No central-only or project-only record may be duplicated. Exact ordered headers, keys, references, requiredness and manifest hashes for both roles remain to be verified/frozen in WP-MDB04. Continue WP-MDB02 design-only and do not change source, tests, schema or live spreadsheets.
+
+
+## Current continuation update — 2026-12-24
+
+The owner has delegated central and project-local database structure decisions to the technical lead based on PMS-VRY application requirements. Do not request per-tab or per-header allocation approval. Continue from WP-MDB02 ADR Section 19 and the matching allocation/data-flow/risk/status updates.
+
+The selected field contracts cover central Project_Database_Registry, Database_Operation_Journal, extended project-aware Audit_Logs, Client_Presentation_Publications, and project-local Project_Database_Metadata and Project_Event_Outbox. Preserve the V8 source baseline but do not copy the full schema into either role. The source-defined role baselines are CENTRAL 12/146 and PROJECT 20/349; target PROJECT has 22 defined tabs. The target CENTRAL adds three infrastructure tabs, seven Audit_Logs columns and retains Roles/Import_Export_History compatibility/history pending disposition.
+
+Next action: integrated WP-MDB02 consistency review and exit audit. Keep all source implementation, live database changes, provisioning, migration, destructive operations, deployment, merge and production cutover gated. Continue only on pms-multidb/project-isolated-databases; modernization branch remains read-only; zero-cost policy remains binding.
