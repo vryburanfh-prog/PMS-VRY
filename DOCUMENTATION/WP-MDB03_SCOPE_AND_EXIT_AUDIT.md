@@ -399,3 +399,35 @@ The current tests predominantly extract individual functions into Node VM contex
 This checkpoint has now established: current source file inventory; all 81 private allowlist names have server function definitions; preliminary context classification for every allowlisted endpoint; the public capability endpoint outside the allowlist; core active-workbook, cache, lock, Script Properties, direct spreadsheet and read-side schema-creation paths; initial frontend routing boundary; and test-harness limitations for eight key suites.
 
 It has not yet established: full endpoint-by-endpoint nested helper traces; complete source call graph; all API-specific authorization order; exact trigger execution authorization and scheduler recovery; exhaustive direct sheet access in the large Code.gs and index.html; runtime behavior; Apps Script/Drive authorization; quota performance; or a completed threat/failure matrix and sequence set. WP-MDB03 remains In Progress — Design Only. The source inventory and endpoint classifications are evidence checkpoints, not an exit audit.
+
+## 24. Dispatcher, authentication wrapper and scheduled execution findings — 2026-12-24
+
+### 24.1 Authenticated RPC
+
+- apiDispatch checks the requested function name against the 81-name allowlist (plus explicit login/logout exceptions), assigns AUTH_CALL_TOKEN_, clears AUTH_CONTEXT_CACHE_, resolves getCurrentUserContext_(), invokes the function and clears token/context globals in finally.
+- installApiAuthenticationGuards_ wraps every allowlisted API except apiLoginWithGoogleCredential. The wrapper independently calls getCurrentUserContext_() before the original endpoint. Calls routed through apiDispatch therefore perform a dispatcher authentication check and a wrapped endpoint authentication check; the existing context cache may avoid duplicate reads, but the trust boundary is currently represented by global token/context variables.
+- Operation-level permission and assignment checks remain inside individual API bodies. This is important defense in depth, but context propagation must not rely on a mutable global current-project context. MDB03 must design a server-created request context with explicit central context and a project context only after authorization.
+- The current public apiGetPublishedClientDeckByToken endpoint is deliberately not wrapped by the private allowlist guard. It must remain a separate capability-token resolver with strict token and publication state validation.
+- Direct google.script.run access to a private API is guarded by the installed wrapper; the dashboard dispatcher is not the only enforcement layer.
+
+### 24.2 Authentication data and assignment ordering
+
+- Security.gs buildAuthenticatedUserContext_ reads Users, Auth_Credentials/Auth_Sessions, Role_Permissions and Project_Assignments through generic storage helpers. Because those helpers currently use getMasterSpreadsheet_(), the entire identity bootstrap is tied to the active bound workbook.
+- assertProjectAssignment_ and assertPermission_ check the authenticated context's assignment list and module action. For project-scoped actions, the future resolver must use these checks before registry lookup and before opening a project workbook.
+- The current Administrator shortcut in assertProjectAssignment_ bypasses assignment-list membership; it must not bypass the requirement for an ACTIVE, verified and journal-consistent registry binding.
+- API wrappers and operation-specific checks are a starting point for the authorization model, not evidence of a central/project physical data boundary.
+
+### 24.3 Scheduled digest execution
+
+- PmoDigestTriggers.gs reads a single PHASE17_DIGEST_SCHEDULE_CONFIG object from Script Properties. The configuration includes enabled, frequency, hourOfDay, recipients, projectId and triggerUid.
+- apiSaveDigestTriggerConfigLocked_ writes that single configuration and creates/replaces a time-driven trigger. runScheduledPmoDigestTrigger() later reads the same Script Properties config and dispatches for the stored projectId.
+- This design is single-project and script-wide. The target requires central per-project/portfolio configuration, one bounded scheduler, independent registry resolution per eligible project, and central dispatch ledger state.
+- Trigger execution does not carry a normal browser session token. The scheduled resolver therefore needs a dedicated internal execution identity/purpose, trusted central configuration, bounded project list, registry state validation and auditable operation context. It must not impersonate a browser user or accept a Spreadsheet_ID from Script Properties as an unvalidated selector.
+- Trigger inventory APIs rely on ScriptApp.getProjectTriggers() and user visibility. A missing trigger from one actor's inventory is not proof of global absence; retain the existing cautious reporting semantics.
+- ScriptLock remains the current coarse serialization mechanism for digest ledger and many mutations. MDB06 must own performance measurement and any alternative; no per-project lock assumption is made here.
+
+### 24.4 API response boundary
+
+- serializeApiResponseForClient_ recursively serializes values and Dates, but it is a generic serializer, not a database-context secret filter. The future context objects must never be returned by endpoints; no Spreadsheet object, registry secret, raw database routing metadata or token hash material should enter ordinary response payloads.
+- The response serializer's circular-reference rejection and Date normalization should be preserved in the implementation design.
+
