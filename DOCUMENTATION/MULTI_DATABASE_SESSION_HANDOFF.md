@@ -119,3 +119,8 @@ Latest source baseline reviewed remains `7a6847cf629d4e65ee9ff60e0e6589574cf97b5
 The table matrix now includes CRUD ownership. Roles is read by the admin role-access endpoint but has no found writer; Import_Export_History has no confirmed application reader/writer. Restore preserves these workbook-only tabs; Start Fresh clears their data rows. System_Settings is read by Bootstrap, has no app writer found and is cleared by Start Fresh. Role_Permissions is separate, canonical and seeded by standalone helpers.
 
 Open semantic permission review item: Project Register data uses page access + assignment filtering + WBS_Schedule.view, but no explicit Projects.view check. Do not classify as an exploit without reviewing intended policy. No source/test/schema/live data changes; no tests/runtime/browser checks.
+
+
+## 14. Read/list operation side effects — 2026-12-24
+
+Client Presentation scope options can create its optional tab; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger listing can transition stale PENDING rows to UNKNOWN; integrity/completeness audits append Script Properties history. Treat these as source-defined side effects; no endpoint was called.
