@@ -265,3 +265,8 @@ Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 29. Sequence diagrams and
 ## MDB03 Project Controls and WBS boundary checkpoint — 2026-12-24
 
 Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 30. Project Controls Registry and WBS mutations have been traced. Pay special attention to apiSaveMainWbsLocked_ reading an existing record before permission guard and to recalculateProjectProgressEngine_ needing a central/project split: local hierarchy rollups remain in PROJECT; derived overall progress and provenance publish to CENTRAL. No tests/source/live changes.
+
+
+## MDB03 privileged lifecycle checkpoint — 2026-12-24
+
+Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 31. Lifecycle trace now covers backup, restore, Start Fresh, V8 schema repair, legacy V7-named migration, read-only schema audit, identifier integrity verification and bounded Script Properties history. Critical: Start Fresh and schema repair enabled flags are true despite UI/comments describing them as disabled; do not invoke or modify them in MDB03. Restore source ID is not target DB binding and has no independent server-side confirmation. V8 remains sole target schema; no V7 target. No tests/source/live changes.
