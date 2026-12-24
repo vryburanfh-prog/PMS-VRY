@@ -4460,3 +4460,6 @@ Source commit: `03ba4af5c0c07b38f3278dc444a39e615b073256`. Regression test commi
 
 
 **Exact-head CI disposition:** API Dispatcher run #690 initially failed one stale test expectation (260/261; new assertions passed). The expectation was corrected. Current test head `e75086ae9e2cf759ee08ff612098cb431a436139` passed API Dispatcher #691 (261/261) and Progress Log Lifecycle Governance #4060 (28/28), with zero failures/skips. This does not replace browser, Apps Script runtime or live Sheets acceptance.
+
+
+**Final implementation and CI:** The shared export mapping for Gantt Chart was also removed (Project Overview's Projects mapping remains for Build Overview Report). Final source commit `04adc610c51412fb8aab85d70853368bc03c2173`; final regression test commit `82062b4fa6a0dbba43f29120810a44030093f776`. Exact-head API Dispatcher #693: 261/261 passed; Progress Log Lifecycle #4066: 28/28 passed; zero failures/skips. Next session should treat these as source-level regressions only and preserve pending browser/runtime/live Sheets acceptance.
