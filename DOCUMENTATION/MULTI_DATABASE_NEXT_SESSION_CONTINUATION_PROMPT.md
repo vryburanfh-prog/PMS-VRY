@@ -8,8 +8,8 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Current WP:** WP-MDB02 — Target Architecture & Data Ownership Design  
-**Current status:** WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — Design Only  
+**Current WP:** WP-MDB03 — Database Context / Access Layer Design  
+**Current status:** WP-MDB01 and WP-MDB02 Closed / Accepted; WP-MDB03 In Progress — Design Only  
 **Latest verified branch HEAD before final tracking update:** `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d`
 
 ## Mandatory first actions
@@ -205,3 +205,21 @@ The current branch source maps `apiGetRoleAccessAdminData()`'s roles alias to `R
 ## Final package review gate
 
 WP-MDB02's integrated design package is prepared for owner review, but the work package remains In Progress until acceptance is recorded. Active target totals: CENTRAL 16 tabs / 236 headers; PROJECT 22 tabs / 386 headers. Exact source arithmetic: V8 30/469; CENTRAL subset 12/146; PROJECT subset 20/349; the only overlap is Escalations and PMO_Snapshots with disjoint records. Source trace confirms the admin roles alias reads Role_Permissions, not workbook-only Roles. No tests were run and no source/tests/live spreadsheets were changed. Next action: obtain acceptance of the final WP-MDB02 package before beginning any successor WP.
+
+
+## Current continuation — WP-MDB03 (owner accepted MDB02 on 2026-12-24)
+
+The owner explicitly accepted the integrated WP-MDB02 target architecture, central/project database ownership allocation and target schema package on 2026-12-24. Treat WP-MDB02 as Closed / Accepted. The acceptance is design-only and does not authorize source implementation, live Sheets/Drive changes, provisioning, migration, deployment, merge or production cutover. No MDB02 tests/runtime/live verification were performed.
+
+**Proceed with WP-MDB03 — Database Context / Access Layer Design only.**
+
+1. Verify branch pms-multidb/project-isolated-databases and current HEAD. Keep pms-modernization/workspace-actions-and-compact-forms read-only.
+2. Read the architecture charter, roadmap, development status, session handoff, MDB01/MDB02 audit evidence, accepted MDB02 ADR/allocation/data-flow/risk docs, and exit-audit template.
+3. Inspect the complete relevant current source and tests. Trace every getActiveSpreadsheet, getMasterSpreadsheet_, SpreadsheetApp access, generic CRUD/read/write helper, audit writer, direct tab access, API endpoint, presentation endpoint, trigger and background job. Follow callers/callees; do not infer from a small sample.
+4. Define typed server-created CENTRAL and PROJECT database contexts; central registry resolution; immutable project/database/schema binding; authorization-before-resolution; no client-supplied Spreadsheet_ID; no active spreadsheet fallback; fail-closed stale/missing/duplicate/mismatched/suspended/unverified/incompatible bindings.
+5. Cover public presentation token resolution, digest/background scheduling, portfolio fan-out, audit/outbox writes and explicitly bounded cross-database operations.
+6. Produce source call-site inventory, context/resolver contracts, data-flow diagrams, authorization and failure matrices, threat cases, compatibility/transition plan, security regression specification and runtime validation plan.
+7. Keep MDB03 design-only: do not edit application source/tests, mutate live Sheets/Drive, provision, migrate, deploy, merge or cut over. Zero-cost only; preserve IDs and audit lineage.
+8. Update MDB03 scope/exit audit, status, roadmap, handoff and this prompt. Do not mark complete or start implementation until exit audit and owner acceptance.
+
+MDB04 and MDB06 remain separately gated design packages. MDB05 is migration design only; execution needs separate explicit approval. MDB07 implementation and MDB08 runtime/acceptance remain gated. PG-01 integrated live validation remains mandatory after the eight WPs.
