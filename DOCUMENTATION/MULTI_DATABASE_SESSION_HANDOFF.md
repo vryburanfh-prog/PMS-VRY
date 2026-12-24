@@ -34,10 +34,10 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 
 ## 4. Current status
 
-Overall: WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — Design Only.  
-Current WP: MDB02 — Target Architecture & Data Ownership Design.  
+Overall: WP-MDB01 and WP-MDB02 Closed / Accepted; WP-MDB03 In Progress — Design Only.  
+Current WP: MDB03 — Database Context / Access Layer Design.  
 MDB01 was explicitly accepted by the owner on 2026-12-24, with documented residual findings and limitations retained.  
-Next action: complete the integrated consistency review of the selected allocations, registry, identity, audit, lifecycle, reference and reporting contracts; then complete the WP-MDB02 exit audit.
+WP-MDB02 was accepted by the owner on 2026-12-24. Current action: complete the MDB03 source/call-site inventory and trusted context/resolver design. No implementation or live operation is authorized.
 
 ## 5. Operating rules for continuation
 
@@ -280,3 +280,12 @@ Next action is the owner's review/acceptance of the complete WP-MDB02 package. D
 ## 20. Formal exit audit status
 
 WP-MDB02 formal exit audit is prepared in `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md` Section 18. Its decision is BLOCKED only pending final owner acceptance of the integrated package; no technical rework is currently identified for presentation. Audited design package HEAD: `2c095e6b82dc341d1ea48c838b1fb50b51cebed0`; audit report commit: `3e5bb7d08c4c2ea9ca5951531d98f6f6e0f7b104`. No tests were run and no source/test/live database changes were made. Do not begin successor WPs until owner acceptance is recorded.
+
+
+## 21. Owner acceptance and current work package — 2026-12-24
+
+Owner acceptance received: WP-MDB02 integrated architecture, central/project ownership allocation and target schema package accepted. Formal closure is recorded in WP-MDB02_SCOPE_AND_EXIT_AUDIT.md. Accepted role totals remain CENTRAL 16/236 and PROJECT 22/386. No tests, runtime checks, live Sheets, Drive ACL or quota/performance evidence were produced for MDB02.
+
+**Current WP:** WP-MDB03 — Database Context / Access Layer Design (In Progress — Design Only).
+
+First actions: verify branch HEAD; reread charter, roadmap, status, handoff, MDB01/MDB02 evidence and exit template; inspect all current source and tests for spreadsheet resolution and access; build a complete caller/callee map; design server-created typed central/project contexts and fail-closed registry resolution. Never accept client-supplied Spreadsheet_ID. Do not edit source/tests or mutate live data. Record exact evidence and limitations; finish with formal exit audit and owner acceptance.
