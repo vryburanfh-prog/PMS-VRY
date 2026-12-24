@@ -267,7 +267,7 @@ sequenceDiagram
 
 ### 11.2 V8 schema source of truth
 
-The V8 source definitions must feed two separately version-controlled role manifests and initializers: CENTRAL and PROJECT. Each role manifest contains only its owned tabs and exact V8-defined ordered headers, required/optional classification, primary-key rules, required baseline/reference rows and its own manifest hash. The currently audited source contains a 30-tab canonical schema with 469 headers, while some tests assert 462 headers and schema version 7. Therefore **do not assume that “V8” is already a single consistent initializer contract**. The V8 source must be reconciled and formally baselined before WP-MDB04 can specify a production-safe initializer. The existing mismatch is a design dependency, not permission to change the schema in MDB02.
+The V8 source definitions must feed two separately version-controlled role manifests and initializers: CENTRAL and PROJECT. Each role manifest contains only its owned tabs and exact V8-defined ordered headers, required/optional classification, primary-key rules, required baseline/reference rows and its own manifest hash. The currently audited source contains a 30-tab canonical schema with 469 headers, while some tests assert 462 headers and schema obsolete schema-version assertion. Therefore **do not assume that “V8” is already a single consistent initializer contract**. The V8 source must be reconciled and formally baselined before WP-MDB04 can specify a production-safe initializer. The existing mismatch is a design dependency, not permission to change the schema in MDB02.
 
 ### 11.3 Asynchronous completion contract
 
