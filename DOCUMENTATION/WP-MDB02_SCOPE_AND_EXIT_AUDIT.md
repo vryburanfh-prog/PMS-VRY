@@ -59,7 +59,7 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 ## 7. Monitoring
 
 - Start date: 2026-12-24
-- Current status: In Progress — draft architecture and supporting matrices prepared.
+- Current status: In Progress — selected architecture and infrastructure field contracts documented; integrated review underway.
 - Evidence produced:
   - `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`
   - `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`
@@ -123,3 +123,8 @@ The selected field contracts are now recorded in ADR Section 19:
 - Project_Event_Outbox: immutable event envelope with controlled delivery/reconciliation state.
 
 These are selected technical contracts under the owner's delegation. They are not implemented and no live database was modified. WP-MDB02 exit still requires a cross-document consistency audit, residual risk disposition and confirmation that all later implementation gates remain explicit. The source V8 baseline is 30 tabs / 469 headers; central and project role contracts remain independently versioned and must not become full-schema clones.
+
+
+## 13. Source/test drift checkpoint
+
+Static comparison reconfirmed the current source manifest at V8 / 30 tabs / 469 headers. `tests/database_schema.test.js` still asserts the older schema-version value and 462 headers (including template output); `tests/database_import_preflight.test.js` still asserts 462 expected headers and the older destination version in compatibility fixtures. These are stale target-contract expectations, not test results. Historical source-version mapping tests require case-by-case retention review. WP-MDB04 owns the final role-manifest and regression-test baseline. No tests were run and no test/source files were changed.
