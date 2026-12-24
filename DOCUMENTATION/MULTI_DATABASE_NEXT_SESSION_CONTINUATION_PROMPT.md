@@ -195,3 +195,8 @@ Update all central target counts and references accordingly (four new central in
 Active CENTRAL target: 16 tabs / 236 ordered headers. Active PROJECT target: 22 tabs / 386 ordered headers. Central extensions: Audit_Logs +7, Projects +5 projection provenance, central PMO_Snapshots +4 coverage/freshness, plus Project_Database_Registry (18), Database_Operation_Journal (24), Client_Presentation_Publications (14), PMO_Digest_Configurations (18). Project infrastructure: Project_Database_Metadata (10), Project_Event_Outbox (27).
 
 Roles and Import_Export_History are excluded from the active central manifest based on the accepted no-consumer audit; preserve legacy source tabs unchanged in original/verified backup, no deletion. Cross-database project record key is Project_ID + Entity_Type + Record_ID. Existing local IDs are preserved. Portfolio Team_Workload person aggregation requires Employee_ID stability evidence; never join by display name.
+
+
+## Source trace correction — Roles
+
+The current branch source maps `apiGetRoleAccessAdminData()`'s roles alias to `Role_Permissions`; it does not read the workbook-only `Roles` tab. Treat any older handoff/status statement saying the endpoint reads `Roles` as superseded. Roles and Import_Export_History are excluded from the active CENTRAL manifest under the accepted no-consumer review, but preserve their legacy source tabs unchanged in the original/verified backup; do not delete.
