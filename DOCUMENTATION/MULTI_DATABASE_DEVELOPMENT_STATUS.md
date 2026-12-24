@@ -422,3 +422,14 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Current branch comparison from the last accepted MDB01/MDB02 tracking checkpoint 584eec922e99952c68b2a8aa6bdc4dec48dda7ff shows 18 commits ahead, 0 behind, and only six documentation files changed. No source or test files changed.
 - Tests run: 0. No live Sheets, Drive ACL, provisioning, migration, deployment or merge performed.
 - MDB03 remains In Progress — Design Only; complete the exhaustive call-site and 81-endpoint trace, failure matrix, sequence diagrams and exit audit before asking for acceptance.
+
+
+## 35. WP-MDB03 allowlist, test and dispatcher checkpoint — 2026-12-24
+
+- Repository-wide scan across all 17 server-side .gs files confirmed all 81 names in Security.gs PMS_API_ALLOWLIST_ have a corresponding function definition. The earlier Code.gs-only apparent 16 missing functions are implemented in other .gs modules; there is no symbol gap.
+- WP-MDB03 scope Sections 18–24 now record the full allowlist context grouping, public presentation endpoint outside the allowlist, storage/cache/lock/Script Properties boundaries, test harness inspection, regression catalogue, dispatcher/auth wrapper behavior and scheduled digest execution.
+- Eight relevant test files were inspected. Existing tests use Node VM extraction and mocked single-workbook helpers; they do not prove two-database isolation, Drive ACL, Apps Script runtime, quota performance or actual concurrency. Several schema-version/header assertions are stale against the accepted V8 source inventory and are assigned for reconciliation in MDB04; they are not alternative schema targets.
+- apiDispatch checks allowlist and authentication, then invokes endpoint; installApiAuthenticationGuards_ also wraps private endpoints for direct calls. Operation-specific guards remain inside API bodies. Authentication data currently uses generic helpers tied to getActiveSpreadsheet().
+- Digest schedule is one Script Properties record with a single projectId and a time-driven trigger; target scheduler requires central per-project configuration and independently resolved project contexts.
+- Tests run: 0. No source/test changes, live Sheets/Drive changes, provisioning, migration, deployment or merge.
+- MDB03 remains In Progress — Design Only. Remaining work: endpoint-by-endpoint nested helper/auth order, full Code.gs call-site map, lifecycle and trigger failure matrix, context/cache/lock contracts, sequence diagrams, final exit audit and owner acceptance.
