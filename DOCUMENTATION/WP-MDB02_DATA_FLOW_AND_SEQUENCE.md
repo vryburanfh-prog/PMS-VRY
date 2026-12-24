@@ -1,6 +1,6 @@
 # WP-MDB02 — Selected Data Flow and Sequence
 
-**Status:** Draft architecture artifact; no implementation authorization.  
+**Status:** Selected architecture/data-flow design; no implementation authorization.  
 **Branch:** `pms-multidb/project-isolated-databases`
 
 ## 1. Logical component view
