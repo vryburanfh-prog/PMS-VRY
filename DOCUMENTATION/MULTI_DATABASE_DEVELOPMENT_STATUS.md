@@ -31,7 +31,7 @@
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
 | MDB01 — Current-State Audit | Closed / Accepted | Full evidence package; formal exit audit accepted by owner 2026-12-24 | Accepted with documented residual findings | No further audit repetition; use as MDB02 baseline |
-| MDB02 — Target Architecture | In Progress — Draft Design | ADR, allocation matrix, sequence diagrams, decision/risk register | Pending owner architecture approval | Reconcile open decisions and complete exit audit |
+| MDB02 — Target Architecture | In Progress — Integrated Design Review | Selected ADR, role allocation, sequence/data-flow, infrastructure field contracts and risk register | Exit audit in progress | Reconcile source/test drift, consistency and residual risks |
 | MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
@@ -91,7 +91,7 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 ## 8. Next action
 
-WP-MDB01 is accepted. Continue WP-MDB02 design only using the accepted MDB01 evidence and cross-branch reference review. No implementation, live Sheets operations, migration, merge or deployment.
+WP-MDB01 is accepted. Continue WP-MDB02 integrated design review using the accepted MDB01 evidence and cross-branch reference review. The owner has delegated central/local schema decisions; do not request per-tab approval. No implementation, live Sheets operations, migration, merge or deployment.
 
 
 ## 9. Mandatory final programme validation gate
