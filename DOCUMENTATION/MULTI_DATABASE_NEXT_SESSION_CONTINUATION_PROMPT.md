@@ -260,3 +260,8 @@ Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 28. Escalations, snapshot
 ## MDB03 sequence and failure/recovery checkpoint — 2026-12-24
 
 Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 29. Sequence diagrams and failure/unknown-state matrix now cover authenticated project reads, project mutations, portfolio aggregation, central/registry/local failures, context ownership, token and digest uncertainty, lifecycle source/destination ambiguity and audit failure. Lock topology, cache TTL, fan-out concurrency and trigger budgets are deferred pending quota/performance evidence. No tests/source/live changes.
+
+
+## MDB03 Project Controls and WBS boundary checkpoint — 2026-12-24
+
+Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 30. Project Controls Registry and WBS mutations have been traced. Pay special attention to apiSaveMainWbsLocked_ reading an existing record before permission guard and to recalculateProjectProgressEngine_ needing a central/project split: local hierarchy rollups remain in PROJECT; derived overall progress and provenance publish to CENTRAL. No tests/source/live changes.
