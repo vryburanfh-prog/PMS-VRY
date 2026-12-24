@@ -192,3 +192,10 @@ WP-MDB01 remains In Progress. Exact endpoint permission semantics and final exit
 ## 16. Read-path side effects identified — 2026-12-24
 
 Read/list endpoint trace found lazy initialization and state-transition behavior: Client Presentation scope options can create its optional tab; Escalations/Snapshots readers can write headers to existing empty tabs; PMO digest ledger listing can transition stale PENDING rows to UNKNOWN; integrity/completeness audits append Script Properties lifecycle events. These behaviors are documented in the endpoint/storage matrix and consolidated findings register. No endpoint was invoked.
+
+
+## 17. UI/API callsite parity checkpoint — 2026-12-24
+
+- Main `index.html`: 77 distinct allowlisted API property methods; Google credential login is invoked through an apiDispatch string. No main-UI property call missing from the allowlist.
+- `Presentation.html`: public tokenized `apiGetPublishedClientDeckByToken` via direct google.script.run, outside private allowlist by design.
+- Three allowlisted endpoints lack a direct main-UI property call: system readiness (internal consumer), import alias (UI uses preview + restore), and project WBS depth setter (no HTML caller found). Purpose review remains open.
