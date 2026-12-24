@@ -245,7 +245,7 @@ sequenceDiagram
   API->>Journal: Record provisioning intent
   API->>Drive: Create dedicated spreadsheet (server identity)
   Drive-->>API: Spreadsheet_ID
-  API->>DB: Initialize exact V8 tabs, ordered headers and metadata
+  API->>DB: Initialize only the approved PROJECT-role tabs, V8-defined ordered headers and project metadata
   Schema-->>API: Canonical manifest/version/hash
   API->>DB: Verify structure, project binding and baseline data
   DB-->>API: Verification evidence
@@ -267,7 +267,7 @@ sequenceDiagram
 
 ### 11.2 V8 schema source of truth
 
-The V8 schema must be sourced from one version-controlled canonical manifest and initialization implementation, with exact ordered headers, required/optional tab classification, primary-key rules, required baseline/reference rows and a manifest hash. The currently audited source contains a 30-tab canonical schema with 469 headers, while some tests assert 462 headers and schema version 7. Therefore **do not assume that “V8” is already a single consistent initializer contract**. The V8 source must be reconciled and formally baselined before WP-MDB04 can specify a production-safe initializer. The existing mismatch is a design dependency, not permission to change the schema in MDB02.
+The V8 source definitions must feed two separately version-controlled role manifests and initializers: CENTRAL and PROJECT. Each role manifest contains only its owned tabs and exact V8-defined ordered headers, required/optional classification, primary-key rules, required baseline/reference rows and its own manifest hash. The currently audited source contains a 30-tab canonical schema with 469 headers, while some tests assert 462 headers and schema version 7. Therefore **do not assume that “V8” is already a single consistent initializer contract**. The V8 source must be reconciled and formally baselined before WP-MDB04 can specify a production-safe initializer. The existing mismatch is a design dependency, not permission to change the schema in MDB02.
 
 ### 11.3 Asynchronous completion contract
 
@@ -309,16 +309,16 @@ A request key is stable across duplicate browser submissions. Server-side idempo
 
 ### 12.4 Role-specific V8-derived project manifest
 
-The current source-defined V8 manifest has 30 tabs / 469 ordered headers. The project database receives only the project-owned subset:
+The source-defined V8 schema contains 30 tabs / 469 ordered headers. The project database receives only its PROJECT-role subset:
 - 17 project-owned core tables.
 - 3 project-owned ancillary tables: Escalations, PMO_Snapshots and Client_Presentations.
 - 2 infrastructure tables: Project_Database_Metadata and Project_Event_Outbox.
 
 Central-owned tables (Projects, identity, credentials, sessions, permissions, assignments, global settings, central audit, portfolio Escalations/links/snapshots and digest dispatches) are excluded. The central registry, operation journal and public presentation index remain central.
 
-The three ancillary project tables are created up front even when empty. This removes lazy structural creation as a normal project lifecycle dependency. Their business records remain optional. The exact project-role manifest hash includes ordered tab/header contracts, database role, schema family, contract version, key/reference constraints and required baseline data.
+The three ancillary project tables are created up front even when empty. This removes lazy structural creation as a normal project lifecycle dependency. Their business records remain optional. The exact project-role manifest hash includes only the project-owned ordered tab/header contracts, database role, schema family, contract version, key/reference constraints and required baseline data. The CENTRAL role manifest is separately defined and initialized with only central-owned tabs and headers.
 
-Do not use the existing full V8 template creator for a project database. The current source/test drift (30/469/version 8 versus 462/version 7 assertions) must be reconciled and regression tests aligned before the role-specific manifest is frozen. No schema/test change is made in MDB02.
+Do not use the existing full-workbook template creator for either role-specific database. Reconcile the audited source definitions and stale test assertions, then align regression tests to both role manifests before either initializer is frozen. No schema/test change is made in MDB02.
 
 ### 12.5 Audit and presentation consistency
 
