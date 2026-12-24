@@ -6,12 +6,12 @@
 **Design baseline HEAD:** `baa767df5e92444b2891d62fcab95edc8c7e280f`  
 **Accepted predecessor:** WP-MDB01, accepted by owner on 2026-12-24  
 **Reference baseline:** modernization branch `pms-modernization/workspace-actions-and-compact-forms`, read-only, HEAD `74b7afc3a44b75dd87a93ce7dca4c816714323fa`  
-**Decision status:** **PROPOSED — NOT APPROVED FOR IMPLEMENTATION**  
+**Decision status:** **SELECTED UNDER OWNER DELEGATION — INTEGRATED DESIGN REVIEW IN PROGRESS**  
 **Scope:** Architecture and data ownership design only.
 
 ## 1. Decision purpose and constraints
 
-Define a coherent target architecture for one PMS-VRY application and one portfolio with a central control plane and an independently stored database for each project. This record converts accepted source facts and owner-approved modernization governance into a proposed target design.
+Define a coherent target architecture for one PMS-VRY application and one portfolio with a central control plane and an independently stored database for each project. This record converts accepted source facts, owner-approved modernization governance and the owner's explicit technical delegation into the selected target design. The owner has authorized the technical lead to determine and make necessary central/project-local schema changes based on application requirements; per-tab allocation approval is not required.
 
 Binding constraints:
 - All work remains on `pms-multidb/project-isolated-databases`. The modernization branch is read-only.
@@ -399,4 +399,77 @@ The current source audit found getMasterSpreadsheet_() resolves SpreadsheetApp.g
 
 ### 18.6 Decision status and boundaries
 
-The central-versus-project allocation and project creation outcome are selected under the owner's explicit technical delegation. They are not a claim of owner approval of every physical column or source implementation. Remaining physical schema details, V8 reconciliation, migration mapping and runtime limits belong to the assigned later work packages. WP-MDB02 remains Design Only until the complete ADR and residual risks are presented for final architecture review. No source, tests, schema, live spreadsheet, Drive permission, deployment, migration, merge or production state was changed by this decision.
+The central-versus-project allocation and project creation outcome are selected under the owner's explicit technical delegation. The owner has delegated the technical lead to define and modify the physical central/project schema where required by application behavior. The field contracts in Section 19 are the selected design baseline for WP-MDB02. Source implementation, test reconciliation, migration mapping and runtime limits remain assigned to later gated work packages. WP-MDB02 remains Design Only until the complete ADR and residual risks are presented for final architecture review. No source, tests, schema, live spreadsheet, Drive permission, deployment, migration, merge or production state was changed by this decision.
+
+
+## 19. Application-driven central and project infrastructure contracts
+
+The owner has expressly delegated technical authority to determine and make necessary central and project-local database structure changes based on PMS-VRY application requirements. This section therefore records selected logical field contracts, not an unresolved request for per-tab approval. These are design contracts for later controlled implementation; they do not authorize live spreadsheet mutation, production migration, deployment or merge.
+
+### 19.1 Central Project_Database_Registry
+
+**Purpose:** one authoritative row per project database binding and current lifecycle/compatibility state. The immutable Project_ID is the business key; Project_Database_ID is the opaque database identity; Spreadsheet_ID is server-only infrastructure metadata.
+
+Ordered headers:
+
+`Project_ID, Project_Database_ID, Spreadsheet_ID, Lifecycle_State, Schema_Family, Schema_Contract_Version, Schema_Manifest_Hash, Verification_Status, Last_Verified_At, Provisioning_Operation_ID, Last_Operation_ID, Last_Operation_Status, Created_At, Created_By, Updated_At, Updated_By, Suspended_Reason, Archived_At`
+
+Rules: unique Project_ID, Project_Database_ID and Spreadsheet_ID; no client-supplied Spreadsheet_ID; one active binding per project; missing/duplicate/mismatched binding fails closed. Lifecycle is registry-owned, not stored in Projects.Project_Status. ACTIVE requires a current successful verification and matching provisioning operation SUCCEEDED. The central database ID and controlled Drive folder belong in server configuration, not repeated in each registry row.
+
+### 19.2 Central Database_Operation_Journal
+
+**Purpose:** durable append-only step history for provisioning, schema initialization/verification, backup, restore, migration, suspension, archive and reconciliation. It is not a mutable status-only row and is not a substitute for business Audit_Logs.
+
+Ordered headers:
+
+`Journal_Entry_ID, Operation_ID, Step_Sequence, Request_Key, Request_Fingerprint, Operation_Type, Project_ID, Project_Database_ID, Spreadsheet_ID, Step_Name, Step_Status, Attempt_Number, Actor_User_ID, Actor_Email, Started_At, Completed_At, Correlation_ID, Result_Code, Error_Code, Error_Message_Redacted, Evidence_Reference, Reconciliation_Status, Reconciled_By, Reconciled_At`
+
+Rules: append a new row for each state/step transition; never overwrite prior evidence. Operation_ID is the correlation identity across central journal, registry and local outbox. Request_Key is unique within the operation type/scope and binds to a canonical Request_Fingerprint. Do not store passwords, bearer tokens, raw presentation tokens or unredacted sensitive payloads. UNKNOWN remains unresolved until a separate reconciliation entry records evidence and disposition.
+
+### 19.3 Central Audit_Logs extension
+
+Retain all ten V8 legacy columns in their existing order and append the following project-aware identity fields:
+
+`Project_ID, Project_Database_ID, Entity_Type, Operation_ID, Event_ID, Outcome, Correlation_ID`
+
+The resulting central Audit_Logs contract has 17 columns. Legacy rows remain valid with the appended fields blank; do not rewrite historical values or infer missing project identity from Record_ID alone. New project events must carry Project_ID, Project_Database_ID, Entity_Type, Record_ID, Operation_ID and Event_ID. Event ingestion is idempotent on Project_ID + Event_ID. Global events may leave project identity blank only when genuinely portfolio/global.
+
+### 19.4 Central Client_Presentation_Publications
+
+**Purpose:** public publication/token lookup and lifecycle index; presentation payload remains project-local in Client_Presentations.
+
+Ordered headers:
+
+`Publication_ID, Project_ID, Project_Database_ID, Deck_ID, Token_Hash, Token_Hash_Version, Publication_Status, Published_At, Published_By, Expires_At, Revoked_At, Revoked_By, Created_At, Updated_At`
+
+Rules: store only a one-way cryptographic hash of the random public token; never store the raw token centrally. Lookup must bind publication to Project_ID, Project_Database_ID and Deck_ID, enforce PUBLISHED state and expiry/revocation, then read only the matching local deck. A missing, duplicated or mismatched index entry fails closed. Existing local Share_Token values are legacy migration inputs; new publications leave the legacy Share_Token cell blank and use the central hash index. Do not invalidate legacy links until a separately controlled token migration/reconciliation has been accepted.
+
+### 19.5 Project_Database_Metadata
+
+**Purpose:** immutable local identity and schema provenance for the project workbook. One canonical metadata row is created during initialization; it is not the lifecycle authority and cannot override the central registry.
+
+Ordered headers:
+
+`Project_ID, Project_Database_ID, Schema_Family, Schema_Contract_Version, Schema_Manifest_Hash, Initializer_Version, Initialized_At, Initialized_By, Created_At, Created_By`
+
+Rules: exactly one metadata record; Project_ID and Project_Database_ID must match the central registry; schema family is V8-derived with a role-specific contract version/hash. Metadata mismatch blocks project access and activation. Updates to schema provenance require a controlled schema migration operation and evidence.
+
+### 19.6 Project_Event_Outbox
+
+**Purpose:** durable project-local staging of business events for idempotent central audit ingestion. Event content is immutable after append; delivery columns may advance under the dispatcher/reconciliation protocol.
+
+Ordered headers:
+
+`Event_ID, Operation_ID, Event_Sequence, Project_ID, Project_Database_ID, Entity_Type, Record_ID, Event_Type, Event_Version, Actor_User_ID, Actor_Email, Occurred_At, Previous_Value_JSON, Updated_Value_JSON, Reason, Event_Hash, Delivery_Status, Delivery_Attempts, Last_Attempt_At, Delivered_At, Central_Audit_ID, Last_Error_Code, Last_Error_At`
+
+Rules: append the event with the business mutation using the same Operation_ID; redact secrets and sensitive values before serialization; canonicalize and hash the immutable event envelope. Delivery states include PENDING, DELIVERED, UNKNOWN and RECONCILIATION_REQUIRED. The dispatcher uses Project_ID + Event_ID as the central idempotency key and records Central_Audit_ID only after central read-back. Do not claim a distributed transaction: a business write without a confirmed outbox/central acknowledgement remains an uncertain outcome requiring reconciliation.
+
+### 19.7 Role manifest consequences and compatibility
+
+The source-defined V8 baseline remains 30 tabs / 469 ordered header positions. The selected CENTRAL source subset remains 12 tabs / 146 positions and the selected PROJECT source subset remains 20 tabs / 349 positions. The target central contract is not merely a byte-for-byte V8 subset: Audit_Logs expands from 10 to 17 columns, and three new central infrastructure tables are added (Project_Database_Registry, Database_Operation_Journal and Client_Presentation_Publications). Roles and Import_Export_History remain central compatibility/history tabs pending their separate evidence-based disposition. The target project contract retains the 20 source-defined project tabs and adds Project_Database_Metadata and Project_Event_Outbox, for 22 defined project tabs. The project-local Client_Presentations Share_Token column is retained for legacy compatibility but blank for newly created publications.
+
+Before initializer freeze, WP-MDB04 must translate these selected contracts into independently versioned CENTRAL and PROJECT manifests, exact requiredness/keys/index rules, baseline rows and deterministic hashes; reconcile stale tests against the current V8 source; and verify that no central-only data is initialized into a project workbook. This does not permit copying the full V8 schema into either role.
+
+### 19.8 Decision boundary
+
+The field contracts are selected technical design under the owner's delegation. WP-MDB02 remains In Progress until the complete package consistency review and exit audit are complete. Implementation, live database changes, destructive lifecycle operations, migration/cutover, deployment, merge and final live acceptance remain separately gated.
