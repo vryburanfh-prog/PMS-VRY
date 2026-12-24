@@ -173,3 +173,53 @@ State transitions require an operation ID, actor, timestamps, precondition check
 - Concurrency, trigger ownership, quotas, Drive sharing, file ownership and actual latency require later test-copy verification.
 - The exact outbox/journal write ordering and audit consistency mechanism remains unresolved.
 - No Apps Script, Sheets, Drive, browser or live production operation was performed for these diagrams.
+
+## 8. Project mutation audit and operation correlation (proposed)
+
+```mermaid
+sequenceDiagram
+  participant API
+  participant Central as Central Operation Journal
+  participant Resolver as Trusted Project Context
+  participant Local as Project DB / Local Event Outbox
+  participant Audit as Central Audit Index
+  API->>Central: Reserve operation ID (INTENT)
+  Central-->>API: Operation ID / reserved state
+  API->>Resolver: Resolve authorized ACTIVE project context
+  Resolver-->>API: Trusted project context
+  API->>Local: Append PREPARED event (operation ID, target, before-state fingerprint)
+  Local-->>API: Prepared marker
+  API->>Local: Apply project mutation with operation correlation
+  Local-->>API: Mutation result / uncertain outcome
+  API->>Local: Finalize local event (COMMITTED or UNKNOWN)
+  Local-->>API: Local event evidence
+  API->>Audit: Idempotent ingest keyed by operation ID + event identity
+  Audit-->>API: Ingest acknowledgement
+  API->>Central: Finalize journal (SUCCEEDED / FAILED / UNKNOWN)
+```
+
+The central journal is the write-ahead control record; the project-local outbox is the durable evidence of the project business event. The central audit index is a searchable, idempotently ingested projection, not a second independently edited source of truth. Because Google Sheets does not provide a transaction spanning these writes, a timeout or missing acknowledgement remains UNKNOWN. Reconciliation compares the central intent, local prepared/committed event, target record identity and before/after evidence. Do not claim full success or blindly replay a mutation while evidence is unresolved. Exact row-level correlation fields, event retention and recovery semantics are design inputs for MDB03/MDB07, not schema changes authorized here.
+
+## 9. Public presentation token resolution (proposed)
+
+```mermaid
+sequenceDiagram
+  participant Visitor
+  participant PublicAPI as Public Token Endpoint
+  participant Index as Central Publication Index
+  participant Resolver as Server-side Project Resolver
+  participant ProjectDB as Project Database
+  Visitor->>PublicAPI: Opaque presentation token
+  PublicAPI->>Index: Resolve token hash and publication state
+  Index-->>PublicAPI: Project_ID + Deck_ID + expiry/revocation state
+  PublicAPI->>Resolver: Resolve published project context
+  Resolver->>ProjectDB: Read project-owned deck payload
+  ProjectDB-->>PublicAPI: Sanitized published payload
+  PublicAPI-->>Visitor: Public presentation data only
+```
+
+The token index must not expose Spreadsheet_ID or grant general project access. Validate token, PUBLISHED state, expiry/revocation and Project_ID/Deck_ID binding on every public retrieval. The public endpoint remains a narrow capability boundary separate from private authenticated project APIs.
+
+## 10. Explicit no-transaction boundary
+
+No diagram or sequence in this package implies an atomic transaction across the central spreadsheet, project spreadsheets, Drive or Apps Script services. The operation ID and journal/outbox protocol makes partial progress detectable and reconcilable; it does not make distributed writes atomic. Any unresolved outcome blocks blind retry, automatic resource deletion and success reporting.
