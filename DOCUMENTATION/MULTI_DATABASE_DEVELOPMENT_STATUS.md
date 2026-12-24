@@ -261,10 +261,10 @@ Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_C
 
 ## 20. Current authoritative checkpoint — WP-MDB02 design refinement (2026-12-24)
 
-- Working branch verified: `pms-multidb/project-isolated-databases`; current base before this tracking refresh was `2312133a78802e57e75e60e1c4255a214a4b0eae`.
+- Working branch verified: `pms-multidb/project-isolated-databases`; current base before this tracking refresh was `348cea2a09f7e9ad766428b8c8911197cae80444`.
 - WP-MDB01 remains Closed / Accepted. Its accepted audit findings and limitations are not being re-audited or represented as remediated.
 - WP-MDB02 remains In Progress — Design Only. Architecture recommendations were refined for registry storage, mixed-scope data ownership, public presentation token routing, audit/outbox consistency, cross-database identity, schema compatibility, Drive ownership, bounded portfolio fan-out, legacy tabs and coordinated recovery.
-- Updated design artifacts: `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md` (Section 16), `WP-MDB02_TABLE_ALLOCATION_MATRIX.md` (decision refinement), `WP-MDB02_DECISION_AND_RISK_REGISTER.md` (D02/D06–D18 and R15–R19), and `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md` (Section 9).
+- Updated design artifacts: `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md` (Section 16), `WP-MDB02_TABLE_ALLOCATION_MATRIX.md` (decision refinement), `WP-MDB02_DECISION_AND_RISK_REGISTER.md` (D02/D06–D18 and R15–R19), and `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md` (Section 9), and `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md` (Sections 8–10: mutation audit/outbox, public token resolution and no-transaction boundary).
 - These recommendations are **proposed only**. No architecture choice is recorded as owner-approved. Final ADR approval is still required to close MDB02 and authorize the next design WP.
 - No application source, tests, schema, live spreadsheets, permissions, deployment, migration, backup, restore, repair, Start Fresh or production operation changed/performed. No tests were run.
 - Modernization branch remains read-only. All commits in this checkpoint are documentation-only on the multi-database branch.
