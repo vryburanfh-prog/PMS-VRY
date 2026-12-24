@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest recorded branch commit | `0c9e57db16e3cad699fb93d0d1b68e6348a0ce47` (before final tracking-doc refresh) |
+| Latest recorded branch commit | `61ef9d4e0db81cc4f5e20bdfb18e47a7d0bbf8d9` (verified before this final tracking update) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
@@ -91,7 +91,7 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 ## 8. Next action
 
-Continue WP-MDB01 read-only: complete endpoint/dispatcher/UI-to-persistence tracing, ownership and authorization maps, lifecycle/background paths and all-test coverage. No application source, test, schema or live spreadsheet changes.
+Review `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md` and the findings register; obtain explicit owner acceptance or process only bounded rework requested. If accepted, begin WP-MDB02 design. No implementation, live Sheets operations, merge or deployment.
 
 
 ## 9. Mandatory final programme validation gate
@@ -106,7 +106,7 @@ Continue WP-MDB01 read-only: complete endpoint/dispatcher/UI-to-persistence trac
 
 Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`.
 
-**Current PG-01 status:** Planned / Not Started. It is not eligible to start because WP-MDB01 has not started and the remaining WPs are pending. No live testing or production action has been performed or authorized.
+**Current PG-01 status:** Planned / Not Started. It is not eligible to start because WP-MDB01 is pending owner acceptance and the remaining WPs are pending. No live testing or production action has been performed or authorized.
 
 
 ## 10. WP-MDB01 execution checkpoint — 2026-12-24
@@ -218,3 +218,6 @@ Current architecture finding: one active container-bound spreadsheet, row-level 
 Tests: 35 files reviewed, 0 run. Runtime/live Sheets/browser: not tested. Source/test/schema/live data changes: none after baseline sync. No destructive endpoint invoked.
 
 **WP-MDB01 state:** Evidence Review / Exit Audit Prepared — pending explicit owner acceptance. **WP-MDB02 remains blocked.**
+
+
+> Current-state note: Sections 10–18 below are chronological audit checkpoints and have been superseded by Section 19 (formal exit audit prepared). The current WP status is pending owner review/acceptance, not audit execution in progress.
