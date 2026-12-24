@@ -4,7 +4,7 @@
 **Work package:** WP-MDB01 Current-State Database Dependency Audit  
 **Audit date:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Source baseline reviewed:** `7a6847cf629d4e65ee9ff60e0e6589574cf97e0`  
+**Source baseline reviewed:** `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`  
 **Latest documentation-only branch HEAD at audit preparation:** `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f`  
 **Decision state:** <strong>Exit audit prepared — pending owner review and acceptance</strong>
 
@@ -21,7 +21,7 @@ The audit identified significant safety-control inconsistencies in Start Fresh a
 - Repository: `vryburanfh-prog/PMS-VRY`.
 - Dedicated branch: `pms-multidb/project-isolated-databases`.
 - Source snapshot synchronized from the modernization branch by the one-time owner-directed sync commit `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`.
-- Source baseline reviewed for this audit: `7a6847cf629d4e65ee9ff60e0e6589574cf97e0`.
+- Source baseline reviewed for this audit: `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`.
 - Latest branch HEAD at preparation: `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f`.
 - Repository tree: 176 files total; 20 files under SOURCE_CODE; 35 `.test.js` files under tests.
 - GitHub compare from source baseline to latest branch shows 11 changed files, all under DOCUMENTATION; no source or test files changed during the audit.
