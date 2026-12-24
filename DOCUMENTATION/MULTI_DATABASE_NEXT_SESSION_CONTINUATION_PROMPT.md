@@ -245,3 +245,8 @@ The scope audit Sections 18–24 now contain complete 81-name allowlist symbol p
 ## MDB03 endpoint-body scan checkpoint — 2026-12-24
 
 Static extraction has scanned all 81 allowlisted endpoint bodies for inline guard/storage helper references. See WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 25. Continue manual trace through wrappers, Locked_ implementations, nested helpers, authorization-before-open ordering, and central/project split. Do not infer a defect merely from a thin wrapper lacking an inline guard; private API auth wrappers apply separately. No tests/source/live changes.
+
+
+## MDB03 access ordering and cross-project read checkpoint — 2026-12-24
+
+Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 26–27. Detailed trace now documents central identity/assignment access, the target auth → permission/assignment → registry/journal → project open sequence, generic explicit-context storage API, cache namespacing, global ScriptLock limits, current portfolio/Project Register preloading patterns, overview reads, project create/update/archive semantics, lifecycle source/target separation and central audit provenance. Current portfolio and Project Register APIs preload project-local tables before visibility/permission filtering; target must filter/authorize centrally before opening each project database. No tests/source/live operations. Continue endpoint nested call graph, sequence/failure matrix and exit audit.
