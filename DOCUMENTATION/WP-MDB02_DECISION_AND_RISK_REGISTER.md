@@ -43,19 +43,20 @@
 | MDB02-R13 | Operation history remains in Script Properties only | Limited retention, portability and recovery lineage | Design durable central operation journal and export/recovery semantics |
 | MDB02-R14 | Backup/restore scope ignores central-project relationship | Restored workbook may be mapped to wrong project or inconsistent registry | Coordinated identity checks and correlated recovery records |
 
-## 3. Architecture approval blockers
+## 3. Remaining architecture and evidence gates
 
-The following must be resolved or explicitly accepted as bounded residual risks before MDB02 can close:
-- Physical registry contract and uniqueness constraints.
-- Central/project ownership of mixed-scope Escalations, Snapshots, digest dispatch and Client_Presentations.
-- Cross-database identity and reference strategy.
-- Central audit consistency and operation-journal model.
-- Drive ownership/sharing and execution identity.
-- Schema compatibility and registry activation verification.
-- Central/project backup and restore relationship.
-- Treatment of legacy Roles and Import_Export_History.
+The owner delegated central-versus-project allocation. The selected logical decisions are recorded in Section 8 and supersede the earlier blockers about central/project ownership, mixed-scope records, cross-database identity, audit outbox model, Drive access boundary and schema compatibility principles.
 
-Performance thresholds can be deferred to controlled test-copy measurement only if the architecture specifies bounded fan-out and honest partial-result semantics.
+Remaining work is detailed design/evidence, not owner selection of individual tabs:
+- Exact registry, operation journal, project metadata and event outbox field contracts and recovery semantics.
+- Reconciliation of the source V8 manifest and stale test/UI assertions before freezing role-specific manifests.
+- Test-copy evidence for Drive ownership/access under the intended execution identity.
+- Measured Apps Script limits, scheduler ownership, bounded fan-out and resumability.
+- Legacy Roles semantic parity/removal plan and Import_Export_History retention assessment.
+- Central/project backup correlation, recovery-point semantics and restore activation ordering.
+- Existing presentation token migration/revocation reconciliation.
+
+A security, data-ownership or recovery ambiguity blocks the affected implementation. No source implementation or live operation is authorized by this register.
 
 ## 4. No authorization effect
 
