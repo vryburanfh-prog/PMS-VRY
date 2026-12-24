@@ -116,7 +116,7 @@ Read the latest sections of:
 
 The proposed design now recommends: dedicated central registry; project-local deck payload plus central public token index; Escalations split by scope; project-local project snapshots and central portfolio snapshots; central digest ledger; central write-ahead operation journal plus project-local business-event outbox; composite Project_ID + Entity_Type + Record_ID cross-database identity preserving legacy IDs; strict schema compatibility; organization-controlled Drive ownership; bounded resumable portfolio aggregation; central Roles compatibility; preserved read-only Import_Export_History; coordinated restore activation.
 
-These are not owner-approved architecture decisions. Next, finish evidence-based consistency review and prepare a concise owner approval package. MDB02 remains In Progress — Design Only until explicit owner approval. Do not implement source, change schema, provision spreadsheets, migrate, change permissions, run backup/restore/repair/Start Fresh, deploy, merge, or touch the modernization branch. Zero-cost and all programme safety gates remain binding.
+These initial recommendations are superseded by the delegated decisions and field contracts recorded in ADR Sections 18–20. Next, finish the integrated consistency review and WP-MDB02 exit audit. MDB02 remains In Progress — Design Only until the package gate is satisfied. Do not implement source, mutate live schema, provision live spreadsheets, migrate, change permissions, run backup/restore/repair/Start Fresh, deploy, merge, or touch the modernization branch. Zero-cost and all programme safety gates remain binding.
 
 
 ## Owner-stated Save Project requirement — 2026-12-24
