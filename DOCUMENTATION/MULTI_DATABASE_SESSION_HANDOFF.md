@@ -124,3 +124,8 @@ Open semantic permission review item: Project Register data uses page access + a
 ## 14. Read/list operation side effects — 2026-12-24
 
 Client Presentation scope options can create its optional tab; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger listing can transition stale PENDING rows to UNKNOWN; integrity/completeness audits append Script Properties history. Treat these as source-defined side effects; no endpoint was called.
+
+
+## 15. UI/API callsite inventory — 2026-12-24
+
+The main index UI invokes 77 distinct allowlisted API property methods via the shared proxy/dispatcher, plus Google credential login through a dispatcher string. No main-UI property call is missing from the allowlist. Presentation.html calls the public published-deck token endpoint directly. System-readiness has an internal consumer; import alias and project WBS depth setter have no direct HTML caller found. These remain documented compatibility endpoints pending purpose review.
