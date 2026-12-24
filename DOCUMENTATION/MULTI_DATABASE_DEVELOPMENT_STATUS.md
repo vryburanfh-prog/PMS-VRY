@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest previously recorded branch commit | `c925bd6221ca927558f91d30cc8d47bb93aba06d` (superseded by the current architecture refinement commits) |
+| Integrated review checkpoint HEAD | `34190f7a8a1417024d8f4cd09db74467a7857d9d` (documentation-only review checkpoint) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
