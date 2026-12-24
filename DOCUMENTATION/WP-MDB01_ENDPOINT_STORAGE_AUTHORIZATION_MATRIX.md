@@ -141,3 +141,15 @@ Several endpoints that present as read/list operations are not completely side-e
 - Integrity/completeness audit endpoints also append Script Properties lifecycle events even when they do not modify business records.
 
 These behaviors may be intentional self-healing/reconciliation controls, but they must be represented in the multi-database context and operational side-effect contract. A GET/list label alone must not be treated as proof of read-only behavior.
+
+
+## 9. UI-to-API callsite parity
+
+The browser callsite scan now covers both HTML clients:
+
+- `index.html` uses the `PMS_SERVER_RUN` proxy, which forwards property method calls through `apiDispatch` with the current session token. The scan found **77 distinct allowlisted API property methods** called by the main UI, plus the Google credential login route passed as a dispatcher string. No main-UI API property call was found missing from the allowlist.
+- `Presentation.html` uses two `google.script.run` occurrences and calls `apiGetPublishedClientDeckByToken()` directly. This is the intended public tokenized Client Presentation route outside the private dashboard allowlist.
+- Three allowlisted names are not direct main-UI property calls: `apiGetSystemReadinessStatus` (used internally by the completeness audit path), `apiImportDatabaseFromGoogleSheet` (compatibility alias; the UI uses preview + restore), and `apiSaveProjectWbsDepth` (no UI caller found in the scanned HTML). The first has an internal consumer; the latter two have no direct UI caller found.
+- `apiLoginWithGoogleCredential` is called by index.html through the `apiDispatch('apiLoginWithGoogleCredential', ...)` string path, so it is not a missing UI call.
+
+This is source-level callsite parity only. It does not prove every endpoint is reachable/used in the deployed web app, and unused allowlisted endpoints remain callable through the dispatcher if authenticated and authorized.
