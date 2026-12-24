@@ -275,3 +275,20 @@ Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_C
 The owner specified that **Project Register → Save Project** for a new project should create a separate project Google Sheets database initialized from the canonical V8 schema. This is now a target architecture requirement recorded in MDB02 ADR Section 17, data-flow Sections 11–11.3, decision/risk register Section 7 and MDB02 scope checkpoint Section 10. Detailed provisioning design belongs to WP-MDB04; MDB03 supplies the trusted project resolver. Existing-project edits must not reprovision. Project activation must wait for schema, identity, access and registry verification. Duplicate requests/uncertain outcomes require operation-key reconciliation, not blind retry.
 
 A blocking design dependency is the accepted audit's source/test drift: source schema 30 tabs / 469 headers / version 8 versus test assertions 462 headers / version 7. A canonical V8 manifest/initializer must be reconciled and baselined before implementation. This entry does not authorize schema changes, code, tests, live spreadsheet creation or migration. MDB02 remains In Progress — Design Only.
+
+
+## 22. Delegated central/local architecture decision — 2026-12-24
+
+The owner delegated the technical allocation of data/tabs between central and project databases. The working architecture is now selected and documented:
+- One persistent central control-plane workbook and one PMS-VRY Web App/codebase.
+- Save Project for a new project creates one dedicated project workbook only; it does not create another central workbook or copy the full 30-tab schema.
+- The project workbook receives the project-owned V8-derived manifest: 17 project core tables, 3 project ancillary tables, Project_Database_Metadata and Project_Event_Outbox (22 defined tabs).
+- Central owns project register, identity/authentication, permissions/assignments, registry, operation journal, audit, portfolio-scope records, digest dispatch and public presentation index.
+- The central registry owns provisioning lifecycle. The project is not ACTIVE until exact schema, binding, access and journal/registry read-back are verified.
+- Project workbook Drive access remains controlled by the deploying identity/custodians; application assignment is not direct Drive sharing.
+
+Detailed design is in WP-MDB02 ADR Section 18, table allocation matrix, data-flow Section 12 and decision/risk register Section 8. The earlier per-tab unresolved wording is superseded by this delegated allocation. The full ADR still requires integrated final review before WP-MDB02 closure.
+
+Blocking dependency: source-defined V8 is 30 tabs / 469 headers / version 8, while existing test assertions report 462 headers / version 7. Reconcile and freeze the role-specific manifest and regression tests in the approved later work package before implementation.
+
+No application source, tests, schemas, live spreadsheets, Drive permissions or deployment changed. No tests, runtime checks or browser acceptance were performed. Work remains design-only on pms-multidb/project-isolated-databases; modernization branch remains read-only.
