@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest recorded branch commit | `61ef9d4e0db81cc4f5e20bdfb18e47a7d0bbf8d9` (verified before this final tracking update) |
+| Latest recorded branch commit | `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d` (verified before this final status refresh) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
