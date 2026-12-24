@@ -410,3 +410,15 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Existing MDB01 test inventory has 35 files; relevant test names and missing multi-DB coverage are mapped in MDB03 scope document. Tests run in this checkpoint: 0.
 - Initial context/resolver proposal and test gaps are documented. Full source/caller inventory and endpoint classification remain in progress.
 - No source/test changes, live Sheets/Drive operations, provisioning, migration, deployment or merge performed.
+
+
+## 34. MDB03 expanded source/frontend checkpoint — 2026-12-24
+
+- Expanded source review now includes ProgressMeasurement.gs, PmoEscalations.gs, index.html and Presentation.html.
+- PmoEscalations.gs has four active-resolver call sites and contains mixed-scope Escalations/Escalation_Project_Links behavior; routing must distinguish CENTRAL portfolio records from PROJECT records.
+- index.html routes dashboard API calls through PMS_SERVER_RUN → apiDispatch and, in the inspected UI source, does not submit Spreadsheet_ID/databaseId. Project_ID is a requested business scope only and must be authorized and registry-resolved server-side. A spreadsheetId returned by system readiness is display metadata, not a routing input.
+- Presentation.html is a separate public capability-token flow. Code.gs openById calls are currently backup verification and administrator-selected restore source operations, not a project resolver; the restore source ID remains a separate privileged lifecycle input.
+- The 81-name private API allowlist has an initial context classification in MDB03 scope Sections 16–17. The classification remains preliminary until every endpoint and nested helper is traced.
+- Current branch comparison from the last accepted MDB01/MDB02 tracking checkpoint 584eec922e99952c68b2a8aa6bdc4dec48dda7ff shows 18 commits ahead, 0 behind, and only six documentation files changed. No source or test files changed.
+- Tests run: 0. No live Sheets, Drive ACL, provisioning, migration, deployment or merge performed.
+- MDB03 remains In Progress — Design Only; complete the exhaustive call-site and 81-endpoint trace, failure matrix, sequence diagrams and exit audit before asking for acceptance.
