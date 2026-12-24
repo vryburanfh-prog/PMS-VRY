@@ -60,3 +60,28 @@ Performance thresholds can be deferred to controlled test-copy measurement only 
 ## 4. No authorization effect
 
 This register is design evidence only. It does not authorize source changes, schema changes, project spreadsheet creation, permission changes, backup/restore, Start Fresh, repair, migration, deployment, merge or production cutover.
+
+## 5. Refined recommendation set — still pending owner approval
+
+| ID | Topic | Refined proposed decision | Status |
+|---|---|---|---|
+| MDB02-D02 | Registry | Dedicated central `Project_Database_Registry` tab, separate from Projects; app-enforced uniqueness under lock and read-after-write verification. | Proposed |
+| MDB02-D06 | Mixed-scope entities | Escalations split by Project_ID/PORTFOLIO; project snapshots local and portfolio snapshots central; digest dispatch ledger central; deck payload local with central publication index. | Proposed |
+| MDB02-D07 | Identity | Preserve legacy IDs; cross-project identity is Project_ID + Entity_Type + Record_ID; new central/global records use opaque globally unique IDs. | Proposed |
+| MDB02-D08 | Audit consistency | Central write-ahead operation journal + project-local business-event outbox + idempotent central ingestion; UNKNOWN/reconciliation for incomplete steps. | Proposed |
+| MDB02-D13 | Schema compatibility | Version + manifest hash in registry; exact supported write contract; explicit read compatibility only; no auto-upgrade. | Proposed |
+| MDB02-D14 | Client presentations | Project-local payload; central token/publication/revocation index. | Proposed |
+| MDB02-D15 | Legacy tabs | Retain Roles as central compatibility dependency; preserve Import_Export_History as central read-only historical artifact until disposition evidence exists. | Proposed |
+| MDB02-D16 | Recovery | Independent backup capture permitted; correlated recovery manifest and coordinated restore activation required. | Proposed |
+| MDB02-D17 | Drive ownership | Organization-controlled owner location and deployment identity; least-privilege direct file access; app assignment is not Drive permission. | Proposed |
+| MDB02-D18 | Portfolio fan-out | Bounded batches, hard execution budget, resumable cursor and explicit per-source status; thresholds measured later. | Proposed |
+
+## 6. Additional design risks
+
+| ID | Risk | Treatment |
+|---|---|---|
+| MDB02-R15 | Sheets registry uniqueness is application-enforced, not database-enforced | Lock + duplicate scan + immutable key + read-after-write + periodic integrity audit; fail closed on ambiguity. |
+| MDB02-R16 | Audit outbox append or central ingestion can fail after a business write | Operation ID, write-ahead journal, local outbox reconciliation and UNKNOWN state; do not report full success until required evidence is reconciled. |
+| MDB02-R17 | Drive ownership or sharing differs from the deployment identity | Test actual deployed execution identity and folder/file ACLs in non-production before release; never infer Drive access from Project_Assignments. |
+| MDB02-R18 | Mixed schema versions create biased portfolio totals | Explicit compatibility matrix and source coverage; incompatible source makes result PARTIAL/INCOMPATIBLE, never silent omission. |
+| MDB02-R19 | Project and central backups represent different recovery points | Correlated recovery manifest, watermarks and coordinated restore activation; no registry rebind before verification. |
