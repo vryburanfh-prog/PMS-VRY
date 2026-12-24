@@ -4,7 +4,7 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Status:** In Progress — initial source inventory recorded  
+**Status:** Evidence Review / Exit Audit Prepared — pending owner review and acceptance  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** None  
 **Successor:** WP-MDB02, only after owner acceptance  
@@ -129,7 +129,7 @@ Current source uses one active container-bound spreadsheet, not per-project spre
 
 All 35 test files were reviewed; none was run. Test suites are source/VM/mock based and do not prove Apps Script runtime or live Sheets behavior. Confirmed schema/test mismatch: v8 source / 469 headers vs test/UI v7 / 462. Start Fresh test/UI contract is also stale relative to current source. No source/test/schema/live data changes or destructive operations occurred.
 
-WP-MDB01 remains In Progress. Continue exact endpoint-by-endpoint permission and CRUD tracing, consolidate risks/open decisions, then complete the exit audit. MDB02 is not authorized until owner acceptance.
+WP-MDB01 source-level evidence is assembled. Formal exit report: `WP-MDB01_EXIT_AUDIT.md`. Status is Evidence Review / Exit Audit Prepared — pending owner review and acceptance. No further broad inventory restart is needed; review the report and findings register. MDB02 is not authorized until explicit owner acceptance.
 
 
 ## 12. Endpoint authorization scan — 2026-12-24
@@ -149,3 +149,12 @@ Authorization policy item for review: `apiGetProjectRegisterData()` uses Project
 Workbook-only correction: Roles is read by `apiGetRoleAccessAdminData()`; Import_Export_History has no confirmed app reader/writer. Restore preserves both; Start Fresh clears their data rows. System_Settings is read by Bootstrap and has no app writer; Start Fresh clears its data rows. Role_Permissions is a distinct canonical table seeded by standalone helper(s).
 
 MDB01 remains In Progress; no tests/runtime/live data changes or destructive operations. Complete remaining semantic permission, endpoint-to-table and lifecycle checks before the formal exit audit. MDB02 is not authorized until owner acceptance.
+
+
+## 14. Formal exit audit preparation — 2026-12-24
+
+The complete source-level evidence package is assembled. See `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md` for criterion-by-criterion Pass / Partial / Not Tested assessment, established architecture, high-priority findings, residual risks, scope-drift confirmation and the owner decision gate.
+
+All 35 tests were source-reviewed; none executed. No Apps Script runtime, live Sheets or browser validation. No source/test/schema/live data changes after the one-time baseline synchronization. No backup, restore, Start Fresh, schema repair or migration endpoint was invoked.
+
+**Decision state:** Exit audit prepared; pending owner review and explicit acceptance. WP-MDB02 remains blocked.
