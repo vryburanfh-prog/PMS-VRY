@@ -203,3 +203,8 @@ The MDB03 audit now documents central identity/assignment dependencies, authoriz
 ## WP-MDB03 — mixed-scope services checkpoint
 
 Source trace expanded to Escalations, PMO snapshots, client presentation publication/public token retrieval, digest scheduler/ledger and nested API composition. Central/project ownership and required explicit context propagation are documented. Zero-cost and external data-disclosure constraints remain in force. MDB03 is design-only; no tests or source/live changes.
+
+
+## WP-MDB03 — sequence and failure/recovery design checkpoint
+
+Added request sequence diagrams, failure/unknown-state recovery matrix, explicit context ownership invariants and deferred quota/performance decisions to the MDB03 audit. No numerical quota/performance claims without representative test-copy evidence. MDB03 remains design-only.
