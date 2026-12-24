@@ -83,3 +83,6 @@ MDB02 must not begin until the user reviews and accepts the MDB01 baseline. No a
 
 
 | MDB-F19 | Low / review | Allowlisted API compatibility surface exceeds direct UI use | Three allowlisted names have no direct main-UI property call: system-readiness (internal consumer), full-import alias (UI uses preview + restore), and project WBS depth setter (no HTML caller found). Unused endpoints remain part of the authenticated dispatcher surface and should have documented compatibility purpose or be retired in a later approved scope. | Confirmed source callsite inventory; purpose review open |
+
+
+| MDB-F20 | Low / documentation integrity | DatabaseSchema.gs workbook-only / Start Fresh comments are stale or ambiguous | Source comment says Roles has no app reader, but apiGetRoleAccessAdminData reads it. Source comment says PMO_Digest_Dispatches is included in Start Fresh preservation, while current reset code clears its data rows and preserves only structure. | Confirmed source-comment mismatch / ambiguity |
