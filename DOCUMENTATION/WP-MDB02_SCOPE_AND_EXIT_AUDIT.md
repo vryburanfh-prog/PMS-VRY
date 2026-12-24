@@ -1,6 +1,6 @@
 # WP-MDB02 — Target Architecture & Data Ownership Design
 
-**Status:** In Progress — formal exit audit prepared; final owner acceptance pending  
+**Status:** Closed / Accepted — owner accepted integrated design package on 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01 Closed / Accepted by owner on 2026-12-24  
 **Successor:** Next authorized WP only  
@@ -177,7 +177,7 @@ A final targeted trace of the current multi-database branch's `SOURCE_CODE/Code.
 - **Audited package HEAD:** `2c095e6b82dc341d1ea48c838b1fb50b51cebed0`.
 - **Source schema evidence:** `SOURCE_CODE/DatabaseSchema.gs`, blob `a754afc5e355cfe349435f63f6d9601c57669826`.
 - **Owner authority:** explicit delegation to determine and modify central/project-local database structures based on application requirements (2026-12-24).
-- **Owner final package acceptance:** Pending. Delegation is not represented as final package acceptance.
+- **Owner final package acceptance:** Accepted on 2026-12-24. Delegation and final package acceptance are separately recorded.
 
 ### 18.2 Scope compliance
 
@@ -269,3 +269,14 @@ Rationale: the design artifacts, source allocation and target contracts are inte
 - Owner final package decision: Pending.
 - WP-MDB02 status: In Progress — Final Package Review.
 - Next WP authorized: No.
+
+
+## 19. Owner acceptance and formal closure — 2026-12-24
+
+The owner explicitly accepted the integrated WP-MDB02 target architecture, central/project database ownership allocation and target schema package on 2026-12-24, with the instruction: “Accepted, please proceed.” This satisfies the final owner-acceptance gate identified in Section 18.8.
+
+**Closure decision: CLOSED / ACCEPTED.** The selected architecture and role-specific target contracts are accepted as the design baseline for successor design work packages. The accepted target remains CENTRAL 16 tabs / 236 ordered headers and PROJECT 22 tabs / 386 ordered headers, derived from the current V8 source family. The owner's prior delegation to determine central/local structures remains in force.
+
+Acceptance is limited to the WP-MDB02 design package. It does not approve source implementation, live spreadsheet creation or mutation, provisioning, migration, restore, repair, Start Fresh, Drive permission changes, production cutover, deployment, merge or any destructive operation. Each remains subject to its own work-package and explicit authorization gates. Tests run for WP-MDB02: 0; no runtime, browser, live Sheets, Drive ACL, quota/performance or operational evidence is claimed. Residual risks remain assigned to their later work packages.
+
+**Successor authorization:** WP-MDB03 — Database Context / Access Layer Design may proceed as a design-only package. MDB04 and MDB06 remain separately gated design packages; MDB05 remains migration design only and execution requires separate approval. No implementation WP is opened by this acceptance.
