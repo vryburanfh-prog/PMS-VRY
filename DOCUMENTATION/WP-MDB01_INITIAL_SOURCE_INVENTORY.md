@@ -205,3 +205,8 @@ A deeper reference scan refined the workbook-only table inventory:
 - Start Fresh instead adds both present tabs to its reset plan and clears their data rows while retaining tab structure/header rows. This confirms the UI's broad claim that workbook-only tabs are preserved is misleading if interpreted as preserving their contents.
 - `Role_Permissions` is seeded by standalone `seedDefaultPermissions_()` and updated by a one-time policy updater; no public API writer or automatic seed caller was found.
 - `System_Settings` is read by Bootstrap only for the explicitly approved `enable_financial_module` setting; no application writer was found. Start Fresh does not specially preserve it and clears its data rows.
+
+
+## 11. Central configuration and CRUD checkpoint — 2026-12-24
+
+The table-level CRUD summary is added to `WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`. It distinguishes canonical Role_Permissions from workbook-only Roles; confirms System_Settings is read by Bootstrap but has no application writer; records Users.Assigned_Project_IDs as a legacy mirror/backfill source while Project_Assignments is the normalized authorization source; and maps major project, WBS, progress, controls, workload, procurement/finance and ancillary lifecycle readers/writers. Workbook-only Roles is read by the admin role-access endpoint, while Import_Export_History has no confirmed application reader/writer.
