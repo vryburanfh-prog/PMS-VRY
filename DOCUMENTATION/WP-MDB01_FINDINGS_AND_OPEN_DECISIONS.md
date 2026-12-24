@@ -80,3 +80,6 @@ MDB02 must not begin until the user reviews and accepts the MDB01 baseline. No a
 
 
 | MDB-F18 | Medium | Read/list paths have lazy initialization or state-transition side effects | Presentation scope options can create Client_Presentations; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger list can change stale PENDING to UNKNOWN; integrity/completeness audits append Script Properties history. | Confirmed source behavior; endpoint semantics must be explicit |
+
+
+| MDB-F19 | Low / review | Allowlisted API compatibility surface exceeds direct UI use | Three allowlisted names have no direct main-UI property call: system-readiness (internal consumer), full-import alias (UI uses preview + restore), and project WBS depth setter (no HTML caller found). Unused endpoints remain part of the authenticated dispatcher surface and should have documented compatibility purpose or be retired in a later approved scope. | Confirmed source callsite inventory; purpose review open |
