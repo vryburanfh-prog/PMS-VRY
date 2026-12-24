@@ -208,3 +208,8 @@ Source trace expanded to Escalations, PMO snapshots, client presentation publica
 ## WP-MDB03 — sequence and failure/recovery design checkpoint
 
 Added request sequence diagrams, failure/unknown-state recovery matrix, explicit context ownership invariants and deferred quota/performance decisions to the MDB03 audit. No numerical quota/performance claims without representative test-copy evidence. MDB03 remains design-only.
+
+
+## WP-MDB03 — Project Controls and WBS boundary checkpoint
+
+Source review added Project Controls and WBS mutation ordering, progress-engine central/local split, local baseline ownership, and composite record identity requirements. No source/test changes; design-only.
