@@ -194,3 +194,14 @@ No application source, test, schema or live spreadsheet was changed. No test, Ap
 The 81-name API allowlist was reconciled against server function declarations across Code.gs and supporting modules. All 81 names resolve. Static inspection found direct or delegated operation-level authorization guards in 80 methods; the remaining method, `apiLoginWithGoogleCredential`, is the expected login entry point. The shared dispatcher authenticates non-login/non-logout calls, and allowlisted methods receive authentication wrappers for direct invocation. The public published-deck token endpoint is outside the private dispatcher and uses a token/PUBLISHED/sanitization check.
 
 This establishes source-level guard presence, not full semantic correctness of each permission, project scope, or deployed runtime behavior. Continue review of the exact permission module/action, target Project_ID, record ownership and storage context for each endpoint.
+
+
+## 10. Workbook-only and central-configuration dependency correction — 2026-12-24
+
+A deeper reference scan refined the workbook-only table inventory:
+- `Roles` is outside the 30-tab canonical schema but is read by `apiGetRoleAccessAdminData()` through `resolvePhase12TabName_('roles')`. No writer/creator was found in the scanned source. `Role_Permissions` is a separate canonical authorization table.
+- `Import_Export_History` is outside the schema and has no confirmed reader/writer/creation path in the scanned source.
+- Restore preflight excludes both workbook-only tabs and preserves them unchanged.
+- Start Fresh instead adds both present tabs to its reset plan and clears their data rows while retaining tab structure/header rows. This confirms the UI's broad claim that workbook-only tabs are preserved is misleading if interpreted as preserving their contents.
+- `Role_Permissions` is seeded by standalone `seedDefaultPermissions_()` and updated by a one-time policy updater; no public API writer or automatic seed caller was found.
+- `System_Settings` is read by Bootstrap only for the explicitly approved `enable_financial_module` setting; no application writer was found. Start Fresh does not specially preserve it and clears its data rows.
