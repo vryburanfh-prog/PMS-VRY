@@ -198,3 +198,8 @@ The owner accepted the integrated target architecture, central/project data owne
 ## WP-MDB03 — access-ordering and cross-project read checkpoint
 
 The MDB03 audit now documents central identity/assignment dependencies, authorization-before-project-resolution, explicit-context storage adapter requirements, cache/lock semantics, cross-project portfolio and Project Register reads, overview data split, project creation/update/archive boundaries, lifecycle source/destination separation and audit provenance. Current single-workbook portfolio and Project Register preload patterns must not be copied into the target. MDB03 remains design-only; no tests, source changes or live operations.
+
+
+## WP-MDB03 — mixed-scope services checkpoint
+
+Source trace expanded to Escalations, PMO snapshots, client presentation publication/public token retrieval, digest scheduler/ledger and nested API composition. Central/project ownership and required explicit context propagation are documented. Zero-cost and external data-disclosure constraints remain in force. MDB03 is design-only; no tests or source/live changes.
