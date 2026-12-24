@@ -6926,3 +6926,16 @@ The weighted-recalculation path first writes `RECALCULATE_PROGRESS`, then separa
 **Acceptance boundary:** source changes only. No live Sheets permission changes, Apps Script runtime/browser test, deployment, merge, or paid service was performed. The owner-controlled runtime/browser acceptance remains pending.
 
 **Exact-head regression result — 2026-12-24:** the first API Dispatcher run on e86434ee8d0805438cc6aa072ed4d5611d28f54d exposed one existing Client Deck loader test fixture that did not supply the newly required privileged-role and explicit permission context. The fixture was corrected without weakening the production guards. The corrected source/test head 2d3c5b1ff46690a5f37167a00da0194d481a539b passed the API Dispatcher Contract Regression: **259/259 passed, 0 failed, 0 skipped** (run 51396270089). This is source/mock CI only; it does not establish browser, Apps Script runtime, or live Sheets acceptance.
+
+
+## 2026-12-24 — Scoped removal of shared Export Report actions
+
+**Owner decision:** Remove only the shared `Export Report` action from Project Overview and Gantt Chart. Preserve Project Overview's separate `Build Overview Report` action. Preserve the shared report export on every other tab. The owner reversed the earlier Client Deck retirement request: retain the Client Deck launcher, frontend, backend, presentation template, public routes, permission checks, module definitions, schema and stored data without modification.
+
+**Source correction on `pms-modernization/workspace-actions-and-compact-forms`:** `SOURCE_CODE/index.html` now suppresses the shared export button whenever the active tab is Project Overview or Gantt Chart, independent of role grants. `exportCurrentModuleReport_()` also refuses direct invocation on those two tabs, so hiding the control is not the only guard. The Gantt-only print/export branch was removed; Gantt rendering and baseline functionality were not changed. Other tabs continue through their existing permission-gated shared exporter, including the WBS and Schedule specialized export. The separate Project Overview report-builder button and handler remain unchanged.
+
+**Regression coverage:** Added F72A/F72B checks in `tests/wp_si07_frontend_api_alignment.test.js` for all-role suppression, direct-call rejection, preservation of Build Overview Report, retained Client Deck wiring and continued permission gating for other tabs. Automated execution has not yet been observed; no pass is claimed at this entry.
+
+**Commits:** source `03ba4af5c0c07b38f3278dc444a39e615b073256`; regression tests `d66b16d98c1edc87fa223ac3ea79c90b03ca2146`.
+
+**Acceptance boundary:** source/test changes only. No Client Deck code or permissions, role grants, database schema/data, Apps Script runtime, live Sheets, browser acceptance, deployment, merge, or `main` branch changes. Final browser/role acceptance remains deferred to the owner-controlled final validation stage.
