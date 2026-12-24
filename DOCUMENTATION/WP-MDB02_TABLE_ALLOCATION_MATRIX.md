@@ -88,3 +88,78 @@ The following rules resolve the current mixed-scope rows without creating duplic
 **Schema rule:** the registry records canonical schema version and manifest hash. Unsupported schema blocks writes; reads are permitted only through an explicitly approved compatibility reader. No automatic migration occurs during read or project resolution.
 
 **Recovery rule:** central and project backups may be captured separately, but restore activation is coordinated through a recovery manifest and verified Project_ID-to-Spreadsheet_ID binding. A restored project DB remains non-active until reverified.
+
+
+## Selected allocation under owner delegation — 2026-12-24
+
+The owner delegated the central-versus-project tab allocation to the architecture work. The following is the selected target allocation, superseding earlier "open" wording where it conflicts. This is a logical ownership decision; physical schema creation and implementation remain gated.
+
+### Central control-plane workbook
+
+| Existing table / record | Selected owner | Rule |
+|---|---|---|
+| Projects | Central | One canonical project register and immutable Project_ID. Provisioning state comes from registry/journal, not Project_Status. |
+| Users | Central | Global identity only. |
+| Auth_Credentials | Central | Never copied to project databases. |
+| Auth_Sessions | Central | Central authentication/session revocation. |
+| Role_Permissions | Central | Global policy. |
+| Project_Assignments | Central | Canonical user/project access relationship. |
+| System_Settings | Central | Portfolio-wide settings only. |
+| Audit_Logs | Central | Extend to project-aware event identity; preserve legacy rows and fields. |
+| Escalations | Central for Scope_Type=PORTFOLIO only | Portfolio-scope records only; project-scope records remain local. |
+| Escalation_Project_Links | Central | Links portfolio Escalation_ID to canonical Project_ID values. |
+| PMO_Snapshots | Central for portfolio-derived snapshots only | Record source coverage, watermarks, calculation/schema version. |
+| PMO_Digest_Dispatches | Central | Global dispatch idempotency/status ledger and bounded central scheduler. |
+| Roles | Central compatibility | Retain while the existing reader exists; do not treat as equivalent to Role_Permissions. |
+| Import_Export_History | Central historical archive | Read-only during transition; not the operation journal. |
+| Project_Database_Registry | Central, new logical table | Trusted Project_ID to Project_Database_ID/Spreadsheet_ID binding and lifecycle/schema/access verification. |
+| Database_Operation_Journal | Central, new logical table | Provisioning and database lifecycle operation intent, stages, outcomes and UNKNOWN reconciliation. |
+| Client_Presentation_Publications | Central, new logical table | Token hash, Project_ID, Deck_ID, publication/revocation/expiry and minimal routing metadata. |
+
+### Each project database
+
+| Existing table / record | Selected owner | Rule |
+|---|---|---|
+| Module | Project-local | Project WBS module records. |
+| Activity | Project-local | Project WBS activity records. |
+| Task | Project-local | Project execution tasks. |
+| Schedule_Dependencies | Project-local | Both endpoints must resolve in the same project DB. |
+| Project_Baselines | Project-local | Project baseline history. |
+| Progress_Updates | Project-local | Project progress evidence/history. |
+| Milestones | Project-local | Project controls. |
+| Deliverables | Project-local | Project controls. |
+| Permits | Project-local | Project controls. |
+| Risks | Project-local | Project risk register. |
+| Issues | Project-local | Project issue register. |
+| Repository_Links | Project-local | Project repository references. |
+| Weekly_Reports | Project-local | Project reporting and correction history. |
+| Team_Workload | Project-local | Assigned_Project_ID is the owner; portfolio utilization is aggregated. |
+| Approvals | Project-local | Project approvals; central identity/permissions still apply. |
+| Procurement_Logistics | Project-local | Project procurement records. |
+| Financial_Monitoring | Project-local | Project financial records. |
+| Escalations | Project-local for real Project_ID scope | Never duplicate a project escalation centrally. |
+| PMO_Snapshots | Project-local for project snapshots | Portfolio snapshots are separate central derived records. |
+| Client_Presentations | Project-local payload/content | Public token/publication index is central; do not expose Spreadsheet_ID. |
+| Project_Database_Metadata | Project-local, new infrastructure | Immutable project/database identity, schema contract and verification metadata. |
+| Project_Event_Outbox | Project-local, new infrastructure | Durable event evidence for idempotent central audit ingestion. |
+
+### Schema composition and provisioning rule
+
+A new project database is not a copy of the full 30-tab V8 workbook. It is a role-specific manifest derived from the source-defined V8 baseline:
+- 17 project-owned core tabs.
+- 3 project-owned ancillary tabs (Escalations, PMO_Snapshots, Client_Presentations), created even when empty.
+- 2 project-local infrastructure tabs (Project_Database_Metadata and Project_Event_Outbox).
+
+Thus the target project database has 22 defined tabs under the selected design. The central control plane has its own independent manifest/contract and retains central-owned V8 tables plus new registry, journal and publication-index records. A separate central contract version/hash prevents conflating a project schema with the central schema.
+
+The source-defined full V8 baseline is 30 tabs / 469 headers; existing tests assert 462 headers / version 7. This must be reconciled before MDB04 freezes the role-specific manifests. The old full-workbook template builder must not be used to initialize project databases because it would copy central identity and portfolio tables into every project. Optional in the legacy source means optional business usage, not omitted structure during new project provisioning.
+
+### Cross-cutting allocation invariants
+
+- One authoritative owner for every record; no duplicate master records.
+- Every project-local row is physically isolated in its project's spreadsheet.
+- Cross-database references use Project_ID + Entity_Type + Record_ID; legacy IDs remain unchanged.
+- The central registry and journal are never project-local.
+- Project assignment does not imply Drive sharing; project workbooks remain restricted to the app's server identity and approved custodians.
+- Existing Roles and Import_Export_History remain central compatibility/history only until separately resolved.
+- New project DB provisioning creates the project-local subset only; it does not create or clone the central control plane.
