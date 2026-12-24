@@ -187,3 +187,10 @@ Confirmed source/test/UI contract differences include schema v8 vs test v7; sour
 ### 8.5 Audit boundary and next action
 
 No application source, test, schema or live spreadsheet was changed. No test, Apps Script runtime or browser validation was performed. No backup, restore, reset, repair, migration or template operation was invoked. WP-MDB01 remains **In Progress**; MDB02 remains blocked pending complete endpoint-level authorization and CRUD tracing, consolidated risk/decision review, exit audit and owner acceptance.
+
+
+## 9. Endpoint authorization coverage checkpoint — 2026-12-24
+
+The 81-name API allowlist was reconciled against server function declarations across Code.gs and supporting modules. All 81 names resolve. Static inspection found direct or delegated operation-level authorization guards in 80 methods; the remaining method, `apiLoginWithGoogleCredential`, is the expected login entry point. The shared dispatcher authenticates non-login/non-logout calls, and allowlisted methods receive authentication wrappers for direct invocation. The public published-deck token endpoint is outside the private dispatcher and uses a token/PUBLISHED/sanitization check.
+
+This establishes source-level guard presence, not full semantic correctness of each permission, project scope, or deployed runtime behavior. Continue review of the exact permission module/action, target Project_ID, record ownership and storage context for each endpoint.
