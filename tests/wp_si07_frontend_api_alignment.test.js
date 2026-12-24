@@ -1614,6 +1614,29 @@ test('F72: Project Module Report response validates requested identity, module a
   assert.equal(validate(null, 'P1', 'Project Progress'), false);
 });
 
+test('F72A: Project Overview and Gantt Chart suppress the shared Export Report for every role', () => {
+  const tabLogic = html.slice(html.indexOf("const moduleExportBtn = document.getElementById('btn-export-module-report')"),
+    html.indexOf("if (tabName === 'Project Overview')", html.indexOf("const moduleExportBtn = document.getElementById('btn-export-module-report')")));
+  assert.match(tabLogic, /tabName === 'Project Overview' \|\| tabName === 'Gantt Chart'/);
+  assert.match(tabLogic, /suppressModuleExport \|\| !exportModule \|\| !hasProjectExportPermission_\(exportModule\)/);
+  assert.match(tabLogic, /overviewExportBtn\.classList\.toggle\('hidden', tabName !== 'Project Overview' \|\| !hasProjectExportPermission_\('Projects'\)\)/);
+  const exporter = extractFunction(html, 'exportCurrentModuleReport_');
+  assert.match(exporter, /tab === 'Project Overview' \|\| tab === 'Gantt Chart'/);
+  assert.match(exporter, /Export Report is not available on this tab/);
+  assert.doesNotMatch(exporter, /openPrintDocument_\('Gantt Chart'/);
+});
+
+test('F72B: shared Export Report remains permission-gated for other tabs and Client Deck remains wired', () => {
+  const exporter = extractFunction(html, 'exportCurrentModuleReport_');
+  assert.match(exporter, /hasProjectExportPermission_\(exportModule\)/);
+  assert.match(exporter, /exportHierarchicalWbsTree_\(\)/);
+  assert.match(html, /id="btn-client-deck" onclick="openClientDeckModal\(\)"/);
+  assert.match(html, /function syncClientDeckAction_\(\)/);
+  assert.match(html, /function openClientDeckModal\(\)/);
+  assert.match(html, /apiGenerateClientPresentation/);
+  assert.match(html, /btn-export-project-overview" onclick="openProjectOverviewReportBuilder_\(\)"/);
+});
+
 test('F72: Project Module Report export uses the strict response contract before printing', () => {
   const exporter = extractFunction(html, 'exportCurrentModuleReport_');
   assert.match(exporter, /isConfirmedProjectModuleReportResponse_\(res,pid,tab\)/);
