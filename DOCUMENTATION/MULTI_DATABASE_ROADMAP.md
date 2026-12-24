@@ -218,3 +218,7 @@ Source review added Project Controls and WBS mutation ordering, progress-engine 
 ## WP-MDB03 — privileged lifecycle checkpoint
 
 Source audit now covers backup/restore/reset/repair/migration/integrity lifecycle semantics, confirmation gaps, enabled safety-gate mismatches, structural-vs-content backup verification and bounded lifecycle history. These remain design findings; no lifecycle endpoint has been run. V8 remains the sole schema target.
+
+## WP-MDB03 — identity, user administration, project lifecycle and scheduler checkpoint
+
+Source trace expanded to authentication context construction, trusted Administrator identity, user administration multi-step writes, Project create/update/archive/restore sequencing and scheduled digest trigger/background execution. Identity/access tables remain CENTRAL-only. User-administration ScriptLock is serialization, not transactionality; partial failures require durable central journal/reconciliation in the target. Project creation must become idempotent provisioning, project metadata remains CENTRAL, execution and child hierarchy remain PROJECT, and archive/restore coordinates business status without conflating registry lifecycle. Scheduled digest execution requires a trusted background descriptor and bounded registry-validated project contexts; trigger identity must be verified during non-production runtime rehearsal. MDB03 remains design-only; no tests/source/live changes.
