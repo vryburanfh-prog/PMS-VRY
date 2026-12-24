@@ -135,3 +135,17 @@ WP-MDB01 remains In Progress. Continue exact endpoint-by-endpoint permission and
 ## 12. Endpoint authorization scan — 2026-12-24
 
 All 81 allowlisted names resolve to source functions. Static scan found direct/delegated operation-level authorization in 80; `apiLoginWithGoogleCredential` is the expected login exception. Dispatcher and wrapper authentication checks apply to non-login/non-logout calls. Public tokenized Client Presentation reader is a separate token/PUBLISHED/sanitization path. This closes the declaration/guard-presence inventory but not the semantic permission-by-permission review or deployed runtime validation.
+
+
+## 13. Fourth WP-MDB01 checkpoint — endpoint permissions and CRUD ownership — 2026-12-24
+
+Evidence files added/expanded:
+- `WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md`: all 81 allowlisted names resolve; 80 direct/delegated operation guards, one Google credential login exception; source file/line recorded.
+- `WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`: all 30 schema tabs/469 headers, PK/scope/relationship and CRUD ownership summary.
+- `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`: prioritized findings and MDB02 open decisions.
+
+Authorization policy item for review: `apiGetProjectRegisterData()` uses Project_Register page access, assignment filtering and WBS_Schedule.view but does not explicitly check Projects.view. Treat as policy alignment question pending owner-approved permission intent, not as a confirmed exploit.
+
+Workbook-only correction: Roles is read by `apiGetRoleAccessAdminData()`; Import_Export_History has no confirmed app reader/writer. Restore preserves both; Start Fresh clears their data rows. System_Settings is read by Bootstrap and has no app writer; Start Fresh clears its data rows. Role_Permissions is a distinct canonical table seeded by standalone helper(s).
+
+MDB01 remains In Progress; no tests/runtime/live data changes or destructive operations. Complete remaining semantic permission, endpoint-to-table and lifecycle checks before the formal exit audit. MDB02 is not authorized until owner acceptance.
