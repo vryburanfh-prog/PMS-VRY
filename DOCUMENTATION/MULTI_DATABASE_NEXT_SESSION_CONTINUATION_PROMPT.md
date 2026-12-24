@@ -50,3 +50,12 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 - Exit audit using the mandatory template and a clear **Close / Rework / Block / Hold** recommendation.
 
 Do not move to MDB02 unless the MDB01 evidence is complete and the user accepts its exit conclusion.
+
+
+## Mandatory final gate after all eight WPs
+
+Do not stop programme acceptance at WP-MDB08. After WP-MDB01 through WP-MDB08 have passed their individual exit audits, execute **PG-01 — Integrated Live Validation & Operational Acceptance**, a mandatory programme-level gate (not a ninth WP).
+
+Read `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`. PG-01 must validate the integrated solution under actual Apps Script, Google Sheets and browser conditions: runtime/deployment behavior, real schema and persistence, project isolation and authorization, provisioning/lifecycle, portfolio reporting/reconciliation, role-based browser workflows, and recovery. Require an approved validation environment/protocol, backup/recovery plan, frozen release candidate and explicit user authorization for the validation target/scope.
+
+Do not treat test-copy rehearsals or automated tests as live acceptance. Do not perform production migration, deployment, live data/schema/permission changes, source database retirement or merge without separate explicit owner authorization. The programme is not operationally complete until PG-01 evidence is reviewed and explicitly accepted by the user.
