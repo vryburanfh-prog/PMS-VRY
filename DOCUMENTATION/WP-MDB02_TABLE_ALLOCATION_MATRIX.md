@@ -232,7 +232,7 @@ The detailed ordered headers for new infrastructure records are defined in WP-MD
 | Project_Database_Metadata | Project-local | Immutable project binding and role-specific schema provenance |
 | Project_Event_Outbox | Project-local | Project mutation event staging and idempotent central audit delivery |
 
-The 12-tab / 146-header CENTRAL figure and 20-tab / 349-header PROJECT figure are **source-defined V8 subset baselines**, not final target physical counts. The target central contract extends Audit_Logs by seven fields and adds three central infrastructure tabs; it retains Roles and Import_Export_History as compatibility/history material pending evidence-based disposition. The target project contract adds two infrastructure tabs to the 20 source-defined tabs, producing 22 defined project tabs. Exact target hashes and initializer contracts are frozen only in WP-MDB04 after source/test reconciliation.
+The 12-tab / 146-header CENTRAL figure and 20-tab / 349-header PROJECT figure are **source-defined V8 subset baselines**, not final target physical counts. The target central contract extends Audit_Logs by seven fields and adds four central infrastructure tabs; it retains Roles and Import_Export_History as compatibility/history material pending evidence-based disposition. The planned central physical inventory is 12 V8-defined tabs + 4 new infrastructure tabs + 2 compatibility/history tabs, subject to exact compatibility-tab audit and contract freeze. The target project contract adds two infrastructure tabs to the 20 source-defined tabs, producing 22 defined project tabs. Exact target hashes and initializer contracts are frozen only in WP-MDB04 after source/test reconciliation.
 
 
 
