@@ -69,7 +69,7 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Tests: Not run; this is a design-only package.
 - Blockers: Owner review of proposed allocations and unresolved architecture choices.
 - Exit audit: Not started; final audit only after decisions are reconciled.
-- Owner decision: Pending approval of the final architecture decision record.
+- Owner decision: Central/local allocation and application-driven schema authority delegated; final integrated package review remains.
 
 
 
