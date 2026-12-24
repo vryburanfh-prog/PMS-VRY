@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** Prepared; WP-MDB01 not yet started  
+**Programme state:** WP-MDB01 exit audit prepared; pending owner review and acceptance  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -110,9 +110,9 @@ Do not inflate progress with repeated scans, duplicate tests or documentation-on
 - Branch created: complete.
 - Charter created: complete.
 - Dedicated roadmap/status/handoff controls: being established.
-- WP-MDB01: Not Started.
-- Source changes: none authorized or made.
+- WP-MDB01: Evidence Review / Exit Audit Prepared; pending owner review and acceptance.
+- Source synchronization: one-time owner-directed baseline sync completed before MDB01; no application source or test changes after that baseline.
 - Live Sheets changes/migration: not authorized.
 - Merge/deployment: not authorized.
 
-**Next permitted action:** begin WP-MDB01 source and test inventory only; do not modify application source. PG-01 is a mandatory final programme gate after all eight WPs; it is not part of the current execution stage.
+**Next permitted action:** owner review and explicit acceptance of `WP-MDB01_EXIT_AUDIT.md`. Only after acceptance may WP-MDB02 begin. Do not begin MDB02 or implementation before that gate. PG-01 remains a mandatory final programme gate after all eight WPs.
