@@ -223,3 +223,10 @@ The owner explicitly accepted the integrated WP-MDB02 target architecture, centr
 8. Update MDB03 scope/exit audit, status, roadmap, handoff and this prompt. Do not mark complete or start implementation until exit audit and owner acceptance.
 
 MDB04 and MDB06 remain separately gated design packages. MDB05 is migration design only; execution needs separate explicit approval. MDB07 implementation and MDB08 runtime/acceptance remain gated. PG-01 integrated live validation remains mandatory after the eight WPs.
+
+
+## WP-MDB03 initial evidence checkpoint — 2026-12-24
+
+The WP-MDB03 scope/exit audit has been opened and contains the initial source access-path inventory, test coverage relevance map, proposed immutable CENTRAL/PROJECT context contracts, resolver sequence and explicit-helper/cache/lock design implications (Sections 11–15). Key source evidence: Database.gs getMasterSpreadsheet_() uses SpreadsheetApp.getActiveSpreadsheet(); generic helpers depend on it; ClientPresentation.gs directly uses active spreadsheet; Security.gs central identity/policy reads route through those helpers; Code.gs project APIs are row-filtered in one workbook; PmoSnapshots.gs and ProjectControlsRegistry.gs also use the implicit resolver; PmoDigestTriggers.gs stores a single project schedule in Script Properties. Tests run: 0. No source/test/live changes.
+
+Do not treat the initial inventory as complete. Continue inspecting every source file, generic-helper caller, API allowlist endpoint, frontend argument and lifecycle/background path. Classify all operations as CENTRAL, PROJECT, CROSS, PUBLIC or LIFECYCLE; complete the security/failure matrices and diagrams; then update all tracking documents and perform a formal MDB03 exit audit. Remain design-only.
