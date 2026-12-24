@@ -66,3 +66,14 @@ WP-MDB08 is limited to controlled non-production runtime checks, migration rehea
 Before PG-01 starts, all eight WP gates must be satisfied, the release candidate and validation environment must be identified, the protocol and recovery plan approved, and the user must explicitly authorize the target and scope of live validation. Passing PG-01 does not authorize production migration, deployment, data/schema/permission changes, source DB retirement or merge; each remains a separate owner decision.
 
 Read `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md` for the binding checklist. PG-01 is Planned / Not Started; it is not eligible to begin now.
+
+
+## 8. Current execution checkpoint — WP-MDB01 In Progress
+
+The user directed continuation of the multi-database workstream. Per the approved gates, work begins with MDB01's read-only current-state audit; this is not authorization to jump directly to multi-database source implementation.
+
+Audit baseline HEAD before documentation update: 14350b37f243f0357b312aecd200ca2ce8934228. Initial findings are in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
+
+Key preliminary evidence: Database.gs:getMasterSpreadsheet_() uses the active container-bound spreadsheet; ClientPresentation.gs has separate direct active-spreadsheet reads; Code.gs openById calls serve backup verification/restore, not an identified project registry resolver; 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional ancillary); project records are generally filtered by Project_ID within shared tables. A potential test/source schema version mismatch (test asserts 7; source declares 8) is unverified until tests are run.
+
+No source/test/schema/live Sheets changes or tests/runtime checks were made. Continue read-only audit and update the evidence file, status and handoff. Do not begin MDB02 until MDB01 exit review and owner acceptance.
