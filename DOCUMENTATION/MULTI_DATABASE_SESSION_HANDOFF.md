@@ -103,3 +103,8 @@ No source/test/schema/live Sheets changes or destructive endpoint calls occurred
 ## 11. API authorization scan checkpoint — 2026-12-24
 
 All 81 allowlisted names resolve to source functions. 80 show direct/delegated operation-level authorization; Google credential login is the expected exception. Dispatcher authentication and direct-call wrappers are present. The tokenized public deck route is separate. Continue semantic permission/scope and record-ownership review; no runtime validation has occurred.
+
+
+## 12. Workbook-only dependency correction — 2026-12-24
+
+The `Roles` tab is not in the canonical schema but is read by `apiGetRoleAccessAdminData()`; no writer/creator was found. `Import_Export_History` has no confirmed application reader/writer. Restore preflight preserves both workbook-only tabs unchanged, while Start Fresh clears their data rows if present. `System_Settings` is read by Bootstrap but has no application writer and is cleared by Start Fresh. `Role_Permissions` is a separate canonical table with standalone seeding/policy-updater functions and no public API writer found.
