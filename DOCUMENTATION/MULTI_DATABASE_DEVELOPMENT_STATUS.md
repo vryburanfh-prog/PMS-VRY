@@ -165,3 +165,11 @@ WP-MDB01 remains In Progress. Next: close endpoint-by-endpoint permission and CR
 - Dispatcher authentication applies to non-login/non-logout calls; allowlisted methods are also wrapped for direct invocation.
 - Public Client Presentation token reader is separate and validates token, PUBLISHED status and sanitization.
 - Remaining: verify each endpoint's exact module/action permission, Project_ID/record ownership and correct future database context; source guard presence is not runtime proof.
+
+
+## 14. Workbook-only / central configuration refinement — 2026-12-24
+
+- `Roles` is a workbook-only tab read by `apiGetRoleAccessAdminData()`; no writer/creator found. `Role_Permissions` is a distinct canonical table seeded by a standalone helper; no public API writer or automatic seed caller found.
+- `Import_Export_History` has no confirmed app reader/writer. Restore excludes and preserves both workbook-only tabs; Start Fresh includes both present tabs in its plan and clears their data rows.
+- `System_Settings` is read by Bootstrap for `enable_financial_module`; no app writer found. Start Fresh clears its rows.
+- This refines the Start Fresh safety finding: the UI's “preserved” language does not match data-row behavior, and Roles data is an application dependency.
