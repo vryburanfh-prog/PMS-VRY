@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — design only  
+**Programme state:** WP-MDB01 and WP-MDB02 Closed / Accepted; WP-MDB03 In Progress — design only  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -172,3 +172,24 @@ The selected central target includes PMO_Digest_Configurations as a separate tab
 ## Selected target role manifest totals
 
 After source arithmetic and application-consumer reconciliation, the selected active CENTRAL contract is 16 tabs / 236 ordered headers and the active PROJECT contract is 22 tabs / 386 ordered headers. CENTRAL comprises its 12 V8 source-owned tabs, extensions to Audit_Logs/Projects/portfolio PMO_Snapshots, and four new infrastructure tabs. PROJECT comprises its 20 V8 source-owned tabs and two infrastructure tabs. Roles and Import_Export_History are excluded from the active CENTRAL manifest because no application/external consumer was identified; preserve their legacy source tabs in the original/verified backup and do not delete them under this decision. Exact role hashes/initializers remain WP-MDB04 work.
+
+
+## WP-MDB02 acceptance record — 2026-12-24
+
+The owner accepted the integrated target architecture, central/project data ownership allocation and target schema package on 2026-12-24. WP-MDB02 is Closed / Accepted. The accepted baseline is CENTRAL 16 tabs / 236 headers and PROJECT 22 tabs / 386 headers. This is design acceptance only and does not authorize implementation, live Sheets changes, provisioning, migration, deployment, merge or production cutover. No tests or runtime/live verification were performed for MDB02.
+
+## WP-MDB03 — Database Context / Access Layer Design (started 2026-12-24)
+
+**Status:** In Progress — Design Only.
+
+**Objective:** Define a trusted, server-created database context so every API, storage helper, audit writer, reporting path and public endpoint accesses only the database authorized for the requested operation. Eliminate implicit active-spreadsheet resolution as an application data boundary.
+
+**In scope:** inventory every spreadsheet resolver, read/write helper, direct SpreadsheetApp access, API endpoint, background job, trigger, presentation endpoint and caller that assumes one active workbook; define immutable CENTRAL/PROJECT context types and server-only construction; define central registry lookup and validation of Project_ID, Project_Database_ID, Spreadsheet_ID, registry state, schema compatibility and verification freshness; enforce authorization before project context resolution; reject client-supplied Spreadsheet_ID; define context propagation through API/service/repository/helper layers, audit and outbox; define explicit central-only, project-only and bounded cross-database operations; fail closed for missing, stale, duplicated, mismatched, suspended, unverified or incompatible registry bindings; cover public presentation token lookup and background jobs; produce call-site migration map, compatibility strategy, threat cases, security regression matrix and later implementation sequence.
+
+**Out of scope:** source/test edits; access-layer implementation; provisioning; migration; live spreadsheet/Drive changes; deployment; merge; unsupported performance claims.
+
+**Required deliverables:** context/resolver contract; sequence/data-flow diagrams; source call-site inventory; authorization matrix; failure-state matrix; API/helper migration map; threat model; unit/mock regression specification; runtime validation plan; updated status, handoff and continuation prompt; formal exit audit.
+
+**Acceptance criteria:** every current storage path classified; no unresolved implicit active-workbook path in target design; only server-trusted registry resolution supplies Spreadsheet_ID; authorization precedes project context use; context binds project/database/schema identity; cross-database operations are explicit and bounded; failure modes fail closed and are reconcilable; public/background paths covered; implementation and runtime evidence remain accurately gated.
+
+**Forward gate:** MDB03 design acceptance is required before access-layer implementation in MDB07. MDB04 and MDB06 remain separately controlled. MDB02 acceptance does not authorize source or live-data changes.
