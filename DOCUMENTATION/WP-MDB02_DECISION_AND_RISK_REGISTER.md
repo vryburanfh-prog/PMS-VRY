@@ -85,3 +85,18 @@ This register is design evidence only. It does not authorize source changes, sch
 | MDB02-R17 | Drive ownership or sharing differs from the deployment identity | Test actual deployed execution identity and folder/file ACLs in non-production before release; never infer Drive access from Project_Assignments. |
 | MDB02-R18 | Mixed schema versions create biased portfolio totals | Explicit compatibility matrix and source coverage; incompatible source makes result PARTIAL/INCOMPATIBLE, never silent omission. |
 | MDB02-R19 | Project and central backups represent different recovery points | Correlated recovery manifest, watermarks and coordinated restore activation; no registry rebind before verification. |
+
+## 7. Owner-stated product requirement — Project Register provisioning
+
+**Requirement:** Project Register → Save Project for a new project must create a dedicated Google Sheets database initialized from the canonical V8 schema. The project is not ACTIVE until initialization and verification pass. This requirement is assigned to WP-MDB04 for detailed design and is incorporated into MDB02 architecture constraints. No implementation or live spreadsheet creation is authorized by recording it.
+
+### Additional decision and risk entries
+
+| ID | Topic | Current recommendation / risk treatment | Status |
+|---|---|---|---|
+| MDB02-D19 | Save Project provisioning | New-project Save Project provisions one dedicated V8 project DB; central project lifecycle remains PROVISIONING until verified registry binding and ACTIVE transition. Existing-project edit never reprovisions. | Owner-stated requirement; detailed protocol deferred to MDB04 |
+| MDB02-D20 | Canonical V8 initializer | One version-controlled schema manifest/initializer with exact ordered headers, tab classification, PK/reference baseline and manifest hash. Resolve current v8/469-header source vs v7/462-header test assertion drift before treating V8 as release-ready. | Required design dependency; no schema change approved |
+| MDB02-R20 | Duplicate Save Project or retry creates duplicate DBs | Stable request key/Operation_ID, server-side idempotency, lock and reconciliation before retry. |
+| MDB02-R21 | Partial Drive create / schema init leaves orphan or ambiguous file | Non-active quarantined state, operation journal, Drive evidence and explicit reconciliation; no blind second create or automatic delete. |
+| MDB02-R22 | Project appears ACTIVE before database is usable | Activation only after structural verification, project binding, registry read-back and access checks. |
+| MDB02-R23 | V8 label masks manifest drift | Exact version + manifest hash + ordered-header validation; fail closed on unsupported or mismatched schema. |
