@@ -1,6 +1,6 @@
 # WP-MDB02 — Decision and Risk Register
 
-**Status:** Draft / owner review required. No proposed architecture decision is approved for implementation.  
+**Status:** Selected under owner delegation — integrated design review in progress. Implementation remains separately gated.  
 **Branch:** `pms-multidb/project-isolated-databases`
 
 ## 1. Decision register
