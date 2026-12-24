@@ -328,3 +328,8 @@ MDB03 audit Section 28 now covers mixed-scope Escalations, project/portfolio sna
 ## 28. MDB03 sequence and failure/recovery checkpoint — 2026-12-24
 
 MDB03 audit Section 29 now includes authenticated project read, cross-database mutation and portfolio aggregation sequence diagrams, a failure/unknown-state recovery matrix, context ownership invariants and deferred quota/lock/cache decisions. No numeric performance or quota claims are made without measured test-copy evidence. No tests/source/live changes.
+
+
+## 29. MDB03 Project Controls and WBS boundary checkpoint — 2026-12-24
+
+Audit Section 30 documents Project Controls permission-before-read, local WBS reference validation, a Main WBS save pre-authorization lookup ordering concern, WBS archive/delete ownership, and the central/local split required by recalculateProjectProgressEngine_. Current progress engine writes local WBS rollups and Projects overall progress in one workbook; target must write local hierarchy then publish central derived summary with provenance/journal/outbox. No tests/source/live changes.
