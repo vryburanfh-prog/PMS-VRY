@@ -130,3 +130,8 @@ Current source uses one active container-bound spreadsheet, not per-project spre
 All 35 test files were reviewed; none was run. Test suites are source/VM/mock based and do not prove Apps Script runtime or live Sheets behavior. Confirmed schema/test mismatch: v8 source / 469 headers vs test/UI v7 / 462. Start Fresh test/UI contract is also stale relative to current source. No source/test/schema/live data changes or destructive operations occurred.
 
 WP-MDB01 remains In Progress. Continue exact endpoint-by-endpoint permission and CRUD tracing, consolidate risks/open decisions, then complete the exit audit. MDB02 is not authorized until owner acceptance.
+
+
+## 12. Endpoint authorization scan — 2026-12-24
+
+All 81 allowlisted names resolve to source functions. Static scan found direct/delegated operation-level authorization in 80; `apiLoginWithGoogleCredential` is the expected login exception. Dispatcher and wrapper authentication checks apply to non-login/non-logout calls. Public tokenized Client Presentation reader is a separate token/PUBLISHED/sanitization path. This closes the declaration/guard-presence inventory but not the semantic permission-by-permission review or deployed runtime validation.
