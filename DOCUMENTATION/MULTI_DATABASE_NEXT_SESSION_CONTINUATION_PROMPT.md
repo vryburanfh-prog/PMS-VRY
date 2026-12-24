@@ -240,3 +240,8 @@ MDB03 scope Sections 16–17 now record additional source/frontend findings, mix
 ## MDB03 allowlist/test/dispatcher checkpoint — 2026-12-24
 
 The scope audit Sections 18–24 now contain complete 81-name allowlist symbol parity (all names resolve to server definitions), preliminary context grouping, storage/cache/lock findings, eight-test harness review, two-database regression catalogue, dispatcher and direct-call auth wrapper behavior, and single-project Script Properties digest trigger limitations. No tests executed and no source/test/live changes. Continue endpoint-level authorization/call graph tracing and finalize sequence/failure matrices. Keep design-only; do not close MDB03 until formal exit audit and owner acceptance.
+
+
+## MDB03 endpoint-body scan checkpoint — 2026-12-24
+
+Static extraction has scanned all 81 allowlisted endpoint bodies for inline guard/storage helper references. See WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 25. Continue manual trace through wrappers, Locked_ implementations, nested helpers, authorization-before-open ordering, and central/project split. Do not infer a defect merely from a thin wrapper lacking an inline guard; private API auth wrappers apply separately. No tests/source/live changes.
