@@ -750,3 +750,88 @@ appendDatabaseLifecycleHistory_ stores at most the latest 15 compact events in o
 
 Every future lifecycle endpoint must name its target database role and binding explicitly, resolve that binding server-side from trusted central configuration/registry, check operation-specific authority before opening it, and persist operation intent before mutation. Restore additionally has a separately authorized source descriptor. Backup records verification depth. Repair/migration use the exact role-specific manifest and read-only preflight. Start Fresh is not a routine project DB provisioning operation. All uncertain states block retry until evidence-based reconciliation. MDB03 does not execute or enable any lifecycle action.
 
+
+## 32. User administration and identity lifecycle call graph
+
+### 32.1 Central identity boundary
+
+The current authentication and administration model is single-workbook and implicitly central in the target architecture:
+
+- getCurrentUserContextUncached_() resolves a bearer token through findValidAuthSession_(), then loads the associated Users row and verifies Is_Active. Google OAuth sessions additionally require the session identity email to match the current Users email; Administrator status also requires the email to be present in the Script Properties trusted-admin allowlist.
+- Without a bearer token, the resolver falls back to Session.getActiveUser().getEmail() and matches an active Users row. It does not substitute the effective/deploying user as the user identity.
+- buildAuthenticatedUserContext_() reads Role_Permissions and Project_Assignments. The assignment-read exception is caught and logged, and the user context is still returned with an empty assignment list. This fails closed for ordinary project-scoped access, but it can conceal a central assignment-store outage as an apparently valid user with no projects. Target behavior should distinguish ASSIGNMENTS_UNAVAILABLE from a genuinely empty assignment set and deny project operations.
+- isGlobalViewer is currently derived from trusted Administrator status. The Administrator shortcut in assertProjectAssignment_() is an assignment bypass only; in the multi-database design it must never bypass registry ACTIVE/current-verification/journal checks.
+- Users, Auth_Credentials, Auth_Sessions, Role_Permissions, Project_Assignments, Projects, and Audit_Logs are all read/written through active-workbook helpers or direct active-workbook access. They must resolve from CENTRAL only after the central control-plane bootstrap is available.
+
+### 32.2 User administration operations
+
+The following private API methods are wrapped by the dashboard dispatcher and also receive direct-call authentication wrappers. Their locked implementations perform operation-specific permission checks before their first target-table reads/writes:
+
+| Operation | Authorization | Ordered effects / target |
+|---|---|---|
+| Create user | Users_Admin:create | Ensure auth tabs; check username/email uniqueness; validate assigned Project_ID values against central Projects; insert Users; optionally update trusted-admin Script Property or create credential; synchronize Project_Assignments; write audit. |
+| Update user | Administrator | Load Users target; ensure auth tabs; validate new assignments/email/role; update profile; possibly disable password credential; revoke sessions on role/email change; update trusted-admin Script Property; synchronize legacy and normalized assignments; write audit. |
+| Reset password | Administrator | Load user/credential; replace salt/hash and reset lockout counters; revoke sessions; write audit. |
+| Delete user | Administrator | Exact User_ID confirmation; protect last active trusted Administrator; intent audit; delete sessions, credentials, assignments and Users row; update trusted-admin Script Property; completion audit. Historical Audit_Logs rows are retained. |
+| Activate/deactivate | Users_Admin:edit | Load target; protect self/last trusted Administrator; update Users.Is_Active; revoke sessions on deactivation; update trusted-admin Script Property for Administrator; write audit. |
+
+The public wrappers acquire a ScriptLock through withUserAdminMutationLock_; this serializes user-administration calls within the script but does not make their multiple Sheets writes atomic. runUserAdminMutationStep_() records completed stages in request memory. If a write-stage failure occurs, userAdminMutationFailureResult_() attempts a best-effort Audit_Logs event with outcome UNCERTAIN; it does not create a durable operation-journal row, guarantee read-back of every affected table, or automatically reconcile the partial state. A failed audit write can leave the result uncertain without durable evidence.
+
+### 32.3 Identity lifecycle risks and target requirements
+
+1. ensureHybridAuthTables_() can create or extend Auth_Credentials and Auth_Sessions during login or user administration. Schema mutation must not occur as a side effect of authentication or ordinary requests. Central initialization/migration must own these structures.
+2. User create/update validates assigned Project_ID against the Projects register only. It does not check a project database registry, provisioning state, schema verification, or journal outcome. In the target, assignments may reference only an eligible central Project record and must not make a PENDING/FAILED/NEEDS_RECONCILIATION project selectable.
+3. syncUserProjectAssignments_() updates existing rows and inserts missing rows in multiple writes. The script lock protects ID generation/interleaving only; a mid-operation failure can leave mixed active/inactive assignments. Target must use central journal intent, idempotent desired-state reconciliation, uniqueness constraints and verified read-back.
+4. Trusted Administrator emails are maintained separately in Script Properties. Users profile and trusted allowlist updates are separate effects and can diverge after partial failure. The target must define one authoritative policy source and a controlled, auditable synchronization/rotation path; no client can edit the trusted allowlist.
+5. Deleting a user physically deletes the user profile, credentials, sessions and assignments. Historical audit events are retained, but the operation is not a transaction. Target must preserve immutable actor identity in audit/journal records even when the Users row is later deleted, and reconcile all dependent central access records before reporting success.
+6. Session revocation loops through matching rows and updates them one at a time. Target must revoke central sessions centrally and verify that no active session remains before finalizing security-sensitive role/email/deactivation/delete changes.
+7. Password hashing uses a custom HMAC-SHA256 iterative construction (AUTH_PBKDF2_ITERATIONS_ = 120000) with random per-credential salt; only the bearer-token hash is stored in Auth_Sessions. This is source evidence, not a cryptographic certification. Any future password-format change requires a separately reviewed compatibility and migration plan; never copy credentials into project databases.
+8. Login endpoints are intentionally unauthenticated entrypoints. Password login ensures auth tabs, reads credentials/users, updates failed-attempt/lockout state, creates a session and writes login audit. Google login validates tokeninfo response audience, issuer, verified email and expiry, then creates a session and audit. Target central identity tables remain the only source; Google token validation is not a project database resolver.
+9. The API authentication wrapper checks authenticated context before invoking allowlisted private APIs. The dispatcher also checks context and clears request globals in finally. Direct nested calls can re-enter wrapped APIs; internal target services should call private service functions with an explicit trusted request context rather than public API wrappers.
+
+### 32.4 Required target sequence
+
+CENTRAL bootstrap → validate bearer/Google identity → load active central user and trusted role policy → load central assignments (distinguish unavailable from empty) → authorize requested operation → for project-scoped work validate Project_ID and central registry/journal/verification → resolve project DB server-side → execute → central audit/journal + local outbox as applicable → read-back/reconcile → return success only for verified terminal state.
+
+Authentication and user-administration operations remain CENTRAL-only and must never open a project workbook.
+
+## 33. Project create, update and archive lifecycle trace
+
+### 33.1 Create Project
+
+apiCreateProject() acquires the shared WBS execution ScriptLock and delegates to apiCreateProjectLocked_(). The locked method authorizes Projects:create, validates progress-policy inputs and required Project_Name, allocates/checks Project_ID, constructs the Projects row, allocates a creator Assignment_ID, then performs sequential writes: Projects row, creator Project_Assignments row, primary CREATE_PROJECT audit. On failure it attempts read-back of the Project and assignment and writes a best-effort partial-failure audit; the original error is rethrown.
+
+There is no request idempotency key, central Operation_ID, registry reservation, database creation, project-local V8 initialization, schema verification, Drive ACL verification or activation gate. Repeating a request after an uncertain write can encounter an existing Project_ID; a newly generated ID could create a second logical project if the caller retries as a new request. The current success response means the three single-workbook writes returned, not that a dedicated project database was provisioned.
+
+Target: use the accepted MDB02 Save Project sequence: stable request key + normalized payload fingerprint; central reservation of Project_ID/Operation_ID/Project/registry/journal; exactly one database creation; exact PROJECT manifest initialization; read-back verification; ACTIVE only after matching registry, verification and SUCCEEDED journal; duplicate/timeout reconciliation without blind retry or speculative cleanup.
+
+### 33.2 Update Project
+
+apiUpdateProjectLocked_() authorizes Projects:edit for the requested Project_ID before reading the Projects row. It allowlists business fields and excludes direct progress overrides. If progress method or rollup basis changes, it separately requires WBS_Schedule:approve before the first write. It writes the Projects row, may recalculate WBS progress, may roll back the progress policy if rollup fails, captures a baseline for a policy change, and writes one or more audit events. Partial-failure helpers attempt to report persisted state.
+
+In the target, ordinary project metadata remains CENTRAL. Project execution/WBS recalculation and baseline capture become PROJECT operations. A policy change spanning both contexts requires a central Operation_ID, explicit two-context orchestration, project-local event outbox, derived central summary publication and reconciliation. The current single-workbook rollback sequence must not be assumed atomic across separate spreadsheets. Update requests need stable operation identity to prevent duplicate baselines or repeated rollups after uncertain responses.
+
+### 33.3 Archive / restore Project
+
+apiArchiveProjectLocked_() checks Project_ID, then authorizes Projects:edit, loads the Projects row, and on archive refuses to proceed while active Module/Main_WBS, Activity/Sub_WBS or Task/Activities child records remain. It does not cascade or modify children. Restore derives the pre-archive Project_Status from audit history, rejects conflicting caller status, and requires an explicit status for legacy records where no recoverable status exists. It writes the Projects archive/status fields and then writes an audit event; write/audit failures produce best-effort partial-failure audit.
+
+The current child scan reads all three shared tables then filters by Project_ID, which is not acceptable in a split architecture. Target archive must first authorize the project and validate its ACTIVE/current registry binding, open only that project's database, inspect its complete local child hierarchy and blockers, then coordinate central business status and local lifecycle state with one journal/outbox Operation_ID. Project_Status remains business status; registry state independently controls database availability. Restore must not reactivate a database merely because business Project_Status is restored.
+
+## 34. Scheduled digest trigger and background identity trace
+
+apiSaveDigestTriggerConfig() uses the shared WBS mutation lock. Its locked implementation requires authenticated Projects:view context and isPhase17Admin_(); the latter treats ctx.isGlobalViewer as administrator, and current context construction sets that flag only for trusted Administrators. A target project ID is checked for project permission, but the actual schedule is one script-wide PHASE17_DIGEST_SCHEDULE_CONFIG Script Properties object containing one projectId, recipient string, frequency, hour and trigger UID.
+
+When enabled, the code creates a replacement trigger first, requires a unique UID, persists the replacement config, then attempts to delete old handler triggers. A config-save failure attempts to delete the new trigger; cleanup failures are returned as warnings. If audit fails after config persistence, the method reports CONFIG_SAVED_AUDIT_FAILED and explicitly requires inspection before retry. Trigger inventory is actor-scoped (ScriptApp.getProjectTriggers()), not proof of all triggers installed by every user.
+
+runScheduledPmoDigestTrigger(e) requires an event trigger UID and verifies that a matching handler/UID is visible to the executing identity. The worker re-reads and validates Script Properties, ignores disabled/stale trigger events, builds the digest, then dispatches through the central ledger with a deterministic key SCHEDULED:<triggerUid>:<occurrence>. The worker synthesizes an audit context labelled scheduled-trigger; it has no browser bearer session or ordinary user assignment context. It calls the allowlisted digest builder internally, which is also subject to the installed API authentication wrapper. Whether Apps Script trigger identity satisfies that wrapper must be verified in a non-production runtime rehearsal; source inspection alone cannot prove successful scheduled execution.
+
+Target requirements: central per-project and optional portfolio configurations; one bounded central scheduler; immutable trusted scheduled-job descriptor and service identity; revalidate each selected project registry before opening; explicit bounded fan-out; no browser session assumption; internal service calls receive typed context without re-entering public API wrappers; central dispatch ledger retains UNKNOWN/no-blind-resend semantics; trigger replacement/config/audit cleanup is journaled and reconcilable; actor-scoped trigger inventory is labelled accurately.
+
+## 35. MDB03 endpoint and mutation ordering conclusions
+
+- User administration and authentication are CENTRAL-only. Project assignment writes are central authorization records; they are not Drive sharing grants.
+- Project creation is a cross-lifecycle orchestration in the target, not a simple central row insert. It must provision and verify one project database before activation.
+- Project metadata update is CENTRAL; WBS/progress/baseline execution is PROJECT; coordinated changes require explicit journal/outbox handling.
+- Project archive/restore is CROSS: central business status plus project-local child-state validation. Registry lifecycle remains separate.
+- Scheduled digest execution is a trusted background CROSS operation with no browser session. It must use a dedicated internal descriptor and bounded registry-validated project contexts.
+- No source or test files were changed; no tests were run; no spreadsheet, Drive, trigger, login, user, project or lifecycle operation was executed. Sections 32–35 are source-level design evidence only. WP-MDB03 remains In Progress — Design Only.
