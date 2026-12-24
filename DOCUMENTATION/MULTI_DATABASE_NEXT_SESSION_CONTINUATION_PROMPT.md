@@ -137,3 +137,8 @@ Include lazy initialization and reconciliation in the remaining audit: Client Pr
 ### UI-to-API trace update
 
 Trace both HTML files: index.html has 77 distinct allowlisted API property methods through the proxy/dispatcher plus Google credential login via a dispatcher string; Presentation.html directly calls the public tokenized deck endpoint. No index UI property call is missing from the allowlist. Three allowlisted endpoints have no direct main UI caller (system readiness internal, import alias, WBS depth setter no HTML caller found). Review their purpose before any later API-surface cleanup.
+
+
+### Source-comment reconciliation
+
+The DatabaseSchema.gs comment that Roles has no app reader is stale; apiGetRoleAccessAdminData reads it. The comment describing PMO_Digest_Dispatches as Start Fresh-preserved is ambiguous because current code clears data rows but retains the tab/header structure. Role_Permissions seeding occurs through the manual runPMSecurityMigration_() routine; no public API writer exists in the scanned source.
