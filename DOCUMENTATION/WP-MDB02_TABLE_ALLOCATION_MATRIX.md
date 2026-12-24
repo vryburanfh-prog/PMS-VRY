@@ -145,6 +145,58 @@ The owner delegated the central-versus-project tab allocation to the architectur
 | Project_Database_Metadata | Project-local, new infrastructure | Immutable project/database identity, schema contract and verification metadata. |
 | Project_Event_Outbox | Project-local, new infrastructure | Durable event evidence for idempotent central audit ingestion. |
 
+### Exact source-defined role subsets
+
+The source inventory identifies 30 V8-defined tab contracts / 469 ordered header positions. The selected split assigns the following source-defined tab contracts to each database role:
+
+**CENTRAL role — 12 source-defined tabs / 146 ordered header positions**
+
+| Central tab | Source header count | Record scope |
+|---|---:|---|
+| Projects | 28 | All portfolio projects and canonical Project_IDs |
+| Users | 10 | Global identity |
+| Auth_Credentials | 10 | Global credentials |
+| Auth_Sessions | 9 | Global sessions |
+| Role_Permissions | 10 | Global role policy |
+| Project_Assignments | 12 | Canonical user/project assignments |
+| System_Settings | 6 | Portfolio-wide settings only |
+| Audit_Logs | 10 | Central audit index; project-aware contract requires redesign |
+| Escalations | 12 | PORTFOLIO-scope records only |
+| Escalation_Project_Links | 6 | Links portfolio escalations to central Project_IDs |
+| PMO_Snapshots | 14 | PORTFOLIO-derived snapshots only |
+| PMO_Digest_Dispatches | 19 | Central dispatch/idempotency ledger |
+
+**PROJECT role — 20 source-defined tabs / 349 ordered header positions**
+
+| Project tab | Source header count | Record scope |
+|---|---:|---|
+| Module | 27 | One project's WBS modules |
+| Activity | 35 | One project's WBS activities |
+| Task | 32 | One project's execution tasks |
+| Schedule_Dependencies | 12 | Dependencies within the project |
+| Project_Baselines | 8 | Project baseline records |
+| Progress_Updates | 14 | Project progress evidence/history |
+| Milestones | 12 | Project milestones |
+| Deliverables | 14 | Project deliverables |
+| Permits | 17 | Project permits |
+| Risks | 16 | Project risks |
+| Issues | 15 | Project issues |
+| Repository_Links | 10 | Project repository references |
+| Weekly_Reports | 32 | Project weekly reports |
+| Team_Workload | 15 | Assignments owned by Assigned_Project_ID |
+| Approvals | 15 | Project approvals |
+| Procurement_Logistics | 20 | Project procurement/logistics |
+| Financial_Monitoring | 16 | Project financial records |
+| Escalations | 12 | Real Project_ID-scope records only |
+| PMO_Snapshots | 14 | Project-specific snapshots only |
+| Client_Presentations | 13 | Project deck payload/content |
+
+The PROJECT role also has two new infrastructure tabs: Project_Database_Metadata and Project_Event_Outbox. Their exact ordered headers are new design contracts and must be finalized in the assigned design gate; they are not counted in the 349 source-defined header positions.
+
+**Important mixed-scope rule:** Escalations and PMO_Snapshots have a separate physical tab instance in each role because their records have different ownership scopes. The central instance contains only PORTFOLIO records; each project instance contains only records for that Project_ID. This duplicates the table structure, not business records. No escalation or snapshot record is mastered in both databases.
+
+**Central compatibility and new logical records:** Roles and Import_Export_History remain central compatibility/history material under the selected transition decision; they are not part of the 30-tab V8 source manifest. Project_Database_Registry, Database_Operation_Journal and Client_Presentation_Publications are new central logical records. Their exact physical tab/header contracts remain to be designed and approved; do not silently assume they reuse or extend an existing tab.
+
 ### Schema composition and provisioning rule
 
 A new project database is not a copy of the full source workbook schema. It receives only its PROJECT-role manifest, derived from the V8 source definitions:
