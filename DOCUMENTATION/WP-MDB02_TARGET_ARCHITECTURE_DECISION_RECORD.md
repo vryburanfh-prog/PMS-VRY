@@ -312,3 +312,85 @@ The design must distinguish a new-project save/provision operation from editing 
 This requirement is now a binding owner-stated product requirement for detailed design. MDB02 incorporates it as an architecture constraint. WP-MDB04 must define the exact schema source, provisioning transaction/journal, idempotency key, lock strategy, Drive ownership, failure reconciliation and activation protocol. WP-MDB03 must provide the trusted project-context resolver consumed by project operations. WP-MDB05 separately governs migration of existing projects and their existing data.
 
 It does not authorize creation of a real spreadsheet, modification of V8 schema, source implementation, existing-project migration, production permission changes, deployment, merge or cutover.
+
+
+## 18. Delegated architecture decision — central control plane and project-local database split (2026-12-24)
+
+The owner delegated the technical decision about which existing tabs/data belong in the central database versus each project database. The fixed owner requirement is the user-visible outcome: Project Register → Save Project for a new project creates one dedicated project database. This section records the selected technical design under that delegation. It does not authorize implementation, live spreadsheet creation, migration or deployment.
+
+### 18.1 Selected architecture
+
+Use one PMS-VRY Web App and one central control-plane database for the portfolio, identity, authorization, registry, lifecycle and cross-project control. Create one separate Google Sheets database for each new project. Do not create a separate Web App, Apps Script project or copy of central identity tables for each project.
+
+The central control-plane database is persistent and is not recreated when a project is saved. Save Project creates only the new project's dedicated project database and its central registry/lifecycle records.
+
+The single Web App executes server-side against the central database and resolves project spreadsheets through a trusted central registry. The intended deployment execution identity is the deploying account. Project workbooks remain restricted to that server identity and designated custodians; Project_Assignments grants application access, not direct Drive access. Do not share every project spreadsheet with every project member. Validate actual Drive owner/folder/access behavior in the later non-production runtime gate before release.
+
+### 18.2 Selected ownership
+
+Central control plane — authoritative shared records:
+- Projects (canonical portfolio register and immutable Project_ID).
+- Users, Auth_Credentials, Auth_Sessions, Role_Permissions and Project_Assignments.
+- System_Settings, limited to portfolio-wide settings.
+- Audit_Logs, redesigned to carry Project_ID, Project_Database_ID, Entity_Type, Record_ID and Operation_ID while preserving legacy audit rows and fields.
+- Project_Database_Registry and Database_Operation_Journal (new logical records).
+- Portfolio-scope Escalations, Escalation_Project_Links, portfolio PMO_Snapshots and PMO_Digest_Dispatches.
+- Client_Presentation_Publications (new central token/publication/revocation index).
+- Roles retained centrally as a compatibility dependency until its reader is replaced and semantic parity is proven.
+- Import_Export_History retained centrally as read-only historical/compatibility material pending later evidence-based disposition.
+
+Project database — authoritative project-owned records:
+- Module, Activity, Task, Schedule_Dependencies, Project_Baselines, Progress_Updates.
+- Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Weekly_Reports.
+- Team_Workload, Approvals, Procurement_Logistics and Financial_Monitoring.
+- Project-scope Escalations, project PMO_Snapshots and Client_Presentations payload/content.
+- Project_Database_Metadata and Project_Event_Outbox (new project-local infrastructure records required for binding verification and audit delivery).
+
+Mixed-scope records have one owner per record: a real Project_ID Escalation belongs only in that project's database; a PORTFOLIO Escalation belongs only centrally. Project snapshots stay local; portfolio snapshots are central derived records. Digest dispatch/idempotency is central. Presentation payload stays local; the central publication index stores only token hash, Project_ID, Deck_ID, publication/revocation/expiry and minimal routing metadata. Do not persist or expose plaintext public tokens in the central index.
+
+### 18.3 Project database schema contract
+
+The phrase "V8 project database" means the project-owned subset derived from the source-defined V8 manifest, not a clone of all 30 tabs. The 8 central core tabs (Projects, Users, Auth_Credentials, Auth_Sessions, Role_Permissions, Project_Assignments, System_Settings and Audit_Logs) are not copied into project workbooks. The 17 project-owned core tabs are included. The three project-owned ancillary tabs (Escalations, PMO_Snapshots and Client_Presentations) are also created in every new project workbook for a deterministic structure; optional means the business data may be empty, not that the tab is omitted at creation. Central-only Escalation_Project_Links and PMO_Digest_Dispatches are excluded from project workbooks.
+
+Each new project workbook receives:
+- The 17 project-owned core V8 tabs.
+- The three project-owned ancillary tabs.
+- Project_Database_Metadata, containing immutable Project_ID, Project_Database_ID, schema family/version, project database contract version, manifest hash, provisioning Operation_ID and verification metadata.
+- Project_Event_Outbox, for durable project mutation event evidence and idempotent central audit ingestion.
+
+Do not copy Users, credentials, sessions, global role policy, assignments, portfolio settings, central registry or central operation journal into project workbooks. Do not add project settings or extra business tabs without a demonstrated requirement and approved scope.
+
+Use explicit schema identity rather than a misleading single version label:
+- Source schema family baseline: V8.
+- Database role: CENTRAL or PROJECT.
+- Independent database contract version and deterministic manifest hash for each role.
+- Ordered tab/header contract, requiredness, key/reference rules and required baseline data are part of the hash input.
+- The central registry records the project database's schema family, project contract version and manifest hash.
+
+The existing source manifest is 30 tabs / 469 headers / version 8, while some tests assert 462 headers / version 7. Treat the source-defined V8 manifest as the current evidence baseline, not as a release-ready initializer. WP-MDB04 must reconcile the discrepancy, update the canonical manifest and its tests together under its approval gate, then freeze the project subset and hash. Do not use the old full-workbook template builder as the project initializer: it would copy central identity/portfolio tables into every project database.
+
+### 18.4 Central lifecycle and Save Project contract
+
+The central Project_Database_Registry is authoritative for Project_ID-to-database binding and lifecycle state. Do not overload Projects.Project_Status (business status) with provisioning state. Project Register derives provisioning state from the registry and operation journal.
+
+For a new Save Project:
+1. Authenticate the caller and verify create-project authority.
+2. Accept a stable submission request key; bind it to a server-generated Operation_ID and request fingerprint. A duplicate submit with the same key and payload returns the same operation.
+3. Under a central lock, reserve the Project_ID, create the central Projects record, and create the registry/journal records in REQUESTED/PROVISIONING state.
+4. Create one spreadsheet using the server's designated Drive identity/location. The client never chooses a Spreadsheet_ID.
+5. Initialize the exact project-role manifest against that same file; record the Spreadsheet_ID and stage evidence.
+6. Verify file identity, Project_ID binding, exact ordered tabs/headers, metadata, required baseline/reference rows, access and manifest hash.
+7. Read back the registry binding and operation journal. Effective activation requires both a verified ACTIVE registry entry and a successful provisioning journal outcome. Any inconsistent/uncertain state remains non-active and is reconciled.
+8. Return success only after activation is verified. Otherwise return a truthful PENDING, FAILED or NEEDS_RECONCILIATION result with an operation reference.
+
+A project record may exist centrally while provisioning is underway, but it is not selectable for normal project work until the registry/journal activation gate passes. A duplicate request, timeout or lost response must reconcile by request key, Operation_ID, Project_ID and Drive evidence before retry. Never blindly create another workbook or automatically delete a partial workbook. Editing an existing project updates metadata only and never provisions or replaces its database binding.
+
+### 18.5 Application and access boundary
+
+There is one authoritative Web App/codebase. The central database ID is explicit server configuration; it is not inferred from whichever spreadsheet happens to be active. All project Spreadsheet_ID values come only from the central registry after authentication, assignment and permission checks. No client-supplied Spreadsheet_ID is accepted as authority. Missing context never falls back to getActiveSpreadsheet() or the central workbook for project data.
+
+The current source audit found getMasterSpreadsheet_() resolves SpreadsheetApp.getActiveSpreadsheet() and apiCreateProject writes a project row, creator assignment and audit event but does not create a project spreadsheet. The Save Project provisioning path described here is therefore a target design, not existing functionality. MDB03 owns the resolver design; MDB04 owns provisioning and initialization design; MDB05 owns existing-project migration.
+
+### 18.6 Decision status and boundaries
+
+The central-versus-project allocation and project creation outcome are selected under the owner's explicit technical delegation. They are not a claim of owner approval of every physical column or source implementation. Remaining physical schema details, V8 reconciliation, migration mapping and runtime limits belong to the assigned later work packages. WP-MDB02 remains Design Only until the complete ADR and residual risks are presented for final architecture review. No source, tests, schema, live spreadsheet, Drive permission, deployment, migration, merge or production state was changed by this decision.
