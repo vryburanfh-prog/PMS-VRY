@@ -31,16 +31,16 @@
 | MDB02-R01 | Central registry becomes unavailable | New project resolution and writes cannot be safely authorized | Fail closed; define recovery/availability expectations; test later |
 | MDB02-R02 | Spreadsheet ownership/sharing differs by user or execution identity | Authorized user may not access project DB or may gain unintended access | Define Drive ownership/sharing model; test under deployed execution identity before release |
 | MDB02-R03 | Registry points to wrong project workbook | Cross-project data exposure or corruption | Verify immutable project binding; suspend on mismatch; security regression tests |
-| MDB02-R04 | Local IDs collide across databases | Incorrect joins, audit attribution and references | Choose canonical cross-database identity before migration |
-| MDB02-R05 | Central audit and project write are not atomic | Missing or duplicated audit evidence | Operation IDs, outbox/reconciliation or other explicit consistency protocol |
+| MDB02-R04 | Local IDs collide across databases | Incorrect joins, audit attribution and references | Selected composite identity Project_ID + Entity_Type + Record_ID; preserve legacy local IDs and verify references in MDB05 |
+| MDB02-R05 | Central audit and project write are not atomic | Missing or duplicated audit evidence | Selected central write-ahead journal + PREPARED/COMMITTED local outbox + idempotent central ingestion; UNKNOWN reconciliation in MDB07 |
 | MDB02-R06 | Portfolio fan-out exceeds Apps Script quotas/time limits | Incomplete reports or timeouts | Bounded batching, explicit partial states, measured test-copy limits |
 | MDB02-R07 | Schema versions diverge across project DBs | Some projects cannot be safely read/written | Manifest/version registry, compatibility matrix, staged upgrade plan |
 | MDB02-R08 | Project creation partially succeeds | Orphan spreadsheet or registry state ambiguity | Idempotent journal, UNKNOWN state and reconciliation; no blind retries |
 | MDB02-R09 | Global user assignment changes during active session | Stale authorization permits access | Revalidate sensitive operations and assignment status |
-| MDB02-R10 | Portfolio entities are split incorrectly | Duplicate or orphan cross-project records | Explicit ownership and reference matrix; unresolved splits block ADR approval |
-| MDB02-R11 | Public deck token handling leaks or breaks | Unintended public disclosure or broken client presentation | Separate public token boundary; preserve revocation/publication checks |
-| MDB02-R12 | Legacy Roles is removed or reset without migration | Role-access UI or permission behavior breaks | Determine authoritative reader and migration disposition before implementation |
-| MDB02-R13 | Operation history remains in Script Properties only | Limited retention, portability and recovery lineage | Design durable central operation journal and export/recovery semantics |
+| MDB02-R10 | Portfolio entities are split incorrectly | Duplicate or orphan cross-project records | Selected scope ownership matrix; central/project Escalations and PMO_Snapshots have disjoint populations; verify mapping in MDB05 |
+| MDB02-R11 | Public deck token handling leaks or breaks | Unintended public disclosure or broken client presentation | Central SHA-256 token-hash index, registry-bound local payload, expiry/revocation checks and controlled legacy transition |
+| MDB02-R12 | Legacy workbook-only tabs are deleted or copied into the active central role | Unnecessary legacy data or accidental loss | Exclude Roles/Import_Export_History from active manifest based on accepted no-consumer review; preserve original/verified backup unchanged; no deletion in MDB02 |
+| MDB02-R13 | Operation history remains in Script Properties only | Limited retention, portability and recovery lineage | Central append-only Database_Operation_Journal selected; retention/export policy is later operational design |
 | MDB02-R14 | Backup/restore scope ignores central-project relationship | Restored workbook may be mapped to wrong project or inconsistent registry | Coordinated identity checks and correlated recovery records |
 
 ## 3. Remaining architecture and evidence gates
@@ -171,3 +171,16 @@ Selected target totals: CENTRAL 16 tabs / 236 ordered headers; PROJECT 22 tabs /
 ## 12. External email dispatch delivery guarantee
 
 A successful ledger reservation cannot make Gmail/email delivery exactly-once across Apps Script and the external mail service. If a send request times out after the provider may have accepted it, the dispatch must become UNKNOWN and must not be automatically resent. Reconcile using provider/message evidence where available; if the outcome cannot be established, retain UNKNOWN and require an explicit controlled disposition. The default is at-most-once behavior under uncertainty, accepting a possible missed dispatch rather than silently sending duplicates. The existing dispatch ledger remains the durable idempotency/control record; it cannot create a distributed transaction with the mail provider.
+
+
+## 13. Residual risk ownership and closure criteria
+
+| Residual area | MDB02 design disposition | Required later evidence / owner WP |
+|---|---|---|
+| Drive ownership and file ACLs | Deployment identity and least-privilege custodian model selected; no direct sharing from app assignment | Test-copy verification under actual deployment identity — MDB04/MDB08 |
+| Execution quotas and fan-out | Bounded, resumable batch architecture selected; no invented batch thresholds | Measured execution/time/quota tests — MDB06/MDB08 |
+| Role-specific manifest hash/initializer | Exact target field contracts and arithmetic selected; implementation contract not yet frozen | Deterministic manifest/hash tests and stale-test reconciliation — MDB04 |
+| Existing project data and public tokens | Preserve IDs/history; legacy tokens remain a controlled transition | Per-project mapping, backup, token reconciliation and rollback — MDB05 |
+| Central/project restore consistency | Correlated operation/recovery identity and quarantined reactivation selected | Recovery-point semantics, restore rehearsal and go/no-go — MDB05/MDB08 |
+| Employee identity across Team_Workload | No display-name joins; Employee_ID only if globally stable | Source evidence and aggregation tests — MDB06 |
+| Email delivery uncertainty | UNKNOWN is not blindly resent; at-most-once default under uncertainty | Adapter-specific provider evidence and recovery tests — MDB07/MDB08 |
