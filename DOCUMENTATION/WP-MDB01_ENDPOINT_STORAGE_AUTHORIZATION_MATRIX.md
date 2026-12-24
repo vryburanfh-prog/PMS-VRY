@@ -128,3 +128,16 @@ No source/test/schema/live spreadsheet changes were made. No tests, Apps Script 
 - `seedDefaultPermissions_()` is a standalone Security.gs helper that adds missing Role_Permissions rows and fills blank permission columns without overwriting explicit values. `applyManagementViewAllPagesPolicy_()` is a one-time policy updater. No public API writer or automatic caller for the seed helper was found in the scanned source.
 - `apiGetRoleAccessAdminData()` reads the workbook-only `Roles` tab and user rows, returning those lists only when the caller is an Administrator. It reads Roles, not Role_Permissions.
 - `Import_Export_History` has no confirmed application reader/writer path. Restore excludes Roles and Import_Export_History and preserves them unchanged; Start Fresh includes them in its reset plan and clears their data rows if present.
+
+
+## 8. Read-path side effects and lazy initialization
+
+Several endpoints that present as read/list operations are not completely side-effect-free:
+
+- `apiGetPresentationScopeOptions()` calls `ensureClientPresentationsSheet_()`; if the optional Client_Presentations tab is absent, the read path creates it and writes its headers.
+- `readPhase18RowsSafe_()` / `readPhase18LinksSafe_()` return an empty result if a tab is absent, but call their ensure helpers when a tab exists. An existing empty Escalations or Escalation_Project_Links tab receives its header row during a read. A legacy header mismatch throws a migration-required error.
+- `readPhase19RowsSafe_()` behaves similarly for an existing PMO_Snapshots tab: if the sheet exists but is empty, the read path initializes its headers; if absent, it returns an empty list.
+- `apiGetPmoDigestDispatchLedger()` does not create the ledger if absent, but when the ledger exists it calls `markStalePmoDigestPendingLocked_()`, which can transition stale PENDING records to UNKNOWN while returning the list.
+- Integrity/completeness audit endpoints also append Script Properties lifecycle events even when they do not modify business records.
+
+These behaviors may be intentional self-healing/reconciliation controls, but they must be represented in the multi-database context and operational side-effect contract. A GET/list label alone must not be treated as proof of read-only behavior.
