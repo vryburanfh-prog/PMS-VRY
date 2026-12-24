@@ -193,3 +193,8 @@ The owner accepted the integrated target architecture, central/project data owne
 **Acceptance criteria:** every current storage path classified; no unresolved implicit active-workbook path in target design; only server-trusted registry resolution supplies Spreadsheet_ID; authorization precedes project context use; context binds project/database/schema identity; cross-database operations are explicit and bounded; failure modes fail closed and are reconcilable; public/background paths covered; implementation and runtime evidence remain accurately gated.
 
 **Forward gate:** MDB03 design acceptance is required before access-layer implementation in MDB07. MDB04 and MDB06 remain separately controlled. MDB02 acceptance does not authorize source or live-data changes.
+
+
+## WP-MDB03 — access-ordering and cross-project read checkpoint
+
+The MDB03 audit now documents central identity/assignment dependencies, authorization-before-project-resolution, explicit-context storage adapter requirements, cache/lock semantics, cross-project portfolio and Project Register reads, overview data split, project creation/update/archive boundaries, lifecycle source/destination separation and audit provenance. Current single-workbook portfolio and Project Register preload patterns must not be copied into the target. MDB03 remains design-only; no tests, source changes or live operations.
