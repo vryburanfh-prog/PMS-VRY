@@ -84,3 +84,24 @@ Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not cla
 ## Current audit checkpoint update — 2026-12-24
 
 Latest verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. The schema inventory now records 30 tabs and 469 source headers (25 core plus five optional/lazy ancillary). The test asserts 462 headers, creating a second source/test contract discrepancy alongside v8 source vs v7 test. The legacy v7 migration endpoint remains allowlisted. The v8 repair flag is true and the endpoint is allowlisted despite comments describing a hard gate; treat this as an open control finding, not authorization to invoke it. Code.gs has 89 API functions and Security.gs 37 functions. Continue mapping all routes and storage consumers. No tests run; no source/test/schema/live spreadsheet changes. MDB01 remains In Progress.
+
+
+## Latest WP-MDB01 continuation checkpoint — 2026-12-24
+
+New evidence files:
+- `DOCUMENTATION/WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`
+- `DOCUMENTATION/WP-MDB01_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md`
+- `DOCUMENTATION/WP-MDB01_TEST_COVERAGE_MATRIX.md`
+
+Current source baseline reviewed: `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`; later commits are documentation only. Current architecture still resolves one active container-bound spreadsheet; no project database registry, resolver, project spreadsheet provisioning or cross-database aggregation exists in the reviewed source. Project creation writes Project + creator assignment + audit rows in the same workbook. IDs are scanned from that workbook; Audit_Logs has no Project_ID.
+
+Important open controls to include in the final MDB01 risk register:
+1. Start Fresh is enabled in source and allowlisted although UI says disabled pending final acceptance. Its current source clears System_Settings, all five optional tabs including PMO_Digest_Dispatches and workbook-only data rows, despite UI/test claims that settings/workbook-only tabs are preserved and only four optional tabs are reset.
+2. Schema repair is enabled and allowlisted despite its hard-gate comment.
+3. Restore confirmation exists in UI but not as an independent server endpoint confirmation parameter.
+4. Integrity/completeness audits append lifecycle history to Script Properties.
+5. Schema contract discrepancies: v8 source / 469 headers vs test/UI v7 / 462; Start Fresh source/test/UI contract is also stale.
+
+All 35 test files have been reviewed; none run. Multi-database routing, provisioning, isolation, aggregation and cross-database recovery are not covered. No source/test/schema/live Sheets changes or destructive endpoint calls. No Apps Script runtime/browser validation.
+
+Continue WP-MDB01: finish per-endpoint authorization and table CRUD traces, all ID/cross-project reference checks, remaining report/import/export/background flows, consolidated risk/open-decision register and formal exit audit. Do not begin MDB02 until the complete audit is presented and accepted by the user.
