@@ -9,8 +9,8 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Current WP:** WP-MDB01 — Current-State Database Dependency Audit  
-**Current status:** In Progress — initial inventory and schema/lifecycle checkpoints recorded  
-**Latest verified branch HEAD at second checkpoint:** `fb128f51a4d74411855f5783ffc9ba46780f1571`
+**Current status:** Exit Audit Prepared — pending owner review and acceptance  
+**Latest verified branch HEAD before final tracking update:** `61ef9d4e0db81cc4f5e20bdfb18e47a7d0bbf8d9`
 
 ## Mandatory first actions
 
@@ -63,7 +63,7 @@ Do not treat test-copy rehearsals or automated tests as live acceptance. Do not 
 
 ## Current WP-MDB01 audit checkpoint
 
-The user has directed continuation. Begin with the approved read-only MDB01 audit, not multi-database code changes. Verify latest HEAD first. Initial evidence is recorded in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md; it is preliminary and does not close MDB01.
+The source-level MDB01 audit is assembled and the formal exit report is `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not restart the inventory. The next action is owner review and explicit acceptance (or bounded rework). Only after acceptance may MDB02 design begin.
 
 Completed partially:
 - 25 DB_CONFIG names and 30 canonical schema tabs / 462 ordered headers inventoried, including five optional/lazy ancillary tabs; ownership remains candidate-only.
@@ -81,9 +81,9 @@ Still required:
 Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not claim tests/runtime/live validation without evidence. Do not start MDB02 until the complete exit audit is reviewed and accepted by the user.
 
 
-## Current audit checkpoint update — 2026-12-24
+## Historical audit checkpoint — 2026-12-24
 
-Latest verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. The schema inventory now records 30 tabs and 469 source headers (25 core plus five optional/lazy ancillary). The test asserts 462 headers, creating a second source/test contract discrepancy alongside v8 source vs v7 test. The legacy v7 migration endpoint remains allowlisted. The v8 repair flag is true and the endpoint is allowlisted despite comments describing a hard gate; treat this as an open control finding, not authorization to invoke it. Code.gs has 89 API functions and Security.gs 37 functions. Continue mapping all routes and storage consumers. No tests run; no source/test/schema/live spreadsheet changes. MDB01 remains In Progress.
+This earlier checkpoint has been superseded by the formal exit audit and evidence matrices listed below.
 
 
 ## Latest WP-MDB01 continuation checkpoint — 2026-12-24
@@ -104,7 +104,7 @@ Important open controls to include in the final MDB01 risk register:
 
 All 35 test files have been reviewed; none run. Multi-database routing, provisioning, isolation, aggregation and cross-database recovery are not covered. No source/test/schema/live Sheets changes or destructive endpoint calls. No Apps Script runtime/browser validation.
 
-Continue WP-MDB01: finish per-endpoint authorization and table CRUD traces, all ID/cross-project reference checks, remaining report/import/export/background flows, consolidated risk/open-decision register and formal exit audit. Do not begin MDB02 until the complete audit is presented and accepted by the user.
+The formal exit audit is prepared. Await owner acceptance; if accepted, begin WP-MDB02 design. Do not restart the source inventory or implement changes before acceptance.
 
 
 ### Authorization scan refinement
@@ -147,3 +147,8 @@ The DatabaseSchema.gs comment that Roles has no app reader is stale; apiGetRoleA
 ## Mandatory next-session gate
 
 The WP-MDB01 source-level audit is assembled and its formal exit report is at `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not repeat the inventory from scratch. First obtain the user's explicit acceptance of the MDB01 baseline or process only the specific rework they request. If accepted, begin WP-MDB02 Target Architecture & Data Ownership Design using the findings/open-decisions register. Do not implement source changes, schema changes, project spreadsheet provisioning, migration, live Sheets operations, merge or deployment during MDB02 design.
+
+
+## Final current-state instruction
+
+The latest source-level audit package is complete and ready for owner review. Use the exit report, endpoint permission matrix, reference integrity matrix, test coverage matrix and findings register. Do not rerun broad inventory tasks unless the owner asks for a specific verification. The next gate is explicit MDB01 acceptance; only then begin MDB02 design.
