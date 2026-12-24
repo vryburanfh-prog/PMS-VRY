@@ -7,7 +7,7 @@
 **Last updated:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** <b>WP-MDB01 CLOSED / ACCEPTED — WP-MDB02 IN PROGRESS (DESIGN ONLY)</b>
+**Current overall status:** <b>WP-MDB01 CLOSED / ACCEPTED — WP-MDB02 CLOSED / ACCEPTED — WP-MDB03 IN PROGRESS (DESIGN ONLY)</b>
 
 ## 1. Current checkpoint
 
@@ -31,8 +31,8 @@
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
 | MDB01 — Current-State Audit | Closed / Accepted | Full evidence package; formal exit audit accepted by owner 2026-12-24 | Accepted with documented residual findings | No further audit repetition; use as MDB02 baseline |
-| MDB02 — Target Architecture | In Progress — Final Package Review | Selected ADR, exact target role arithmetic, infrastructure contracts, source/test findings, data-flow and risk disposition | Exit audit prepared; owner acceptance pending | Owner review of integrated design package; then proceed only through MDB03/MDB04/MDB06 gates |
-| MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
+| MDB02 — Target Architecture | Closed / Accepted (2026-12-24) | Integrated ADR, role manifests, ownership matrix, data flow, risk register and formal exit audit; explicit owner acceptance | Accepted; tests 0; design-only evidence | Baseline for MDB03/MDB04/MDB06; no implementation authorization |
+| MDB03 — Access Layer Design | In Progress — Design Only | MDB02 accepted; access boundary, typed context, resolver and caller inventory design underway | Not yet audited | Complete API/context contracts, call-site migration map, security and test design; no code changes |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
 | MDB06 — Aggregation & Security | Not Started | Depends on MDB01/MDB02 | Not started | Await architecture approval |
@@ -385,3 +385,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Active target contracts: CENTRAL 16/236; PROJECT 22/386.
 - Exit decision: BLOCKED only on final owner acceptance of the integrated WP-MDB02 package. No technical rework is currently identified for package presentation. No successor WP is authorized yet.
 - Tests run: 0. Static source/schema/test review only; runtime, Drive ACL, live Sheets, browser and operational acceptance remain untested.
+
+
+## 32. WP-MDB02 owner acceptance and WP-MDB03 start — 2026-12-24
+
+- Owner explicitly accepted the integrated WP-MDB02 architecture, central/project ownership allocation and target schema package on 2026-12-24 (“Accepted, please proceed”).
+- WP-MDB02 is Closed / Accepted. Acceptance is design-only; no tests were run and no runtime, browser, Drive ACL, live Sheets, quota/performance or operational readiness is claimed.
+- Accepted target remains CENTRAL 16 tabs / 236 ordered headers and PROJECT 22 tabs / 386 ordered headers, based on V8 source-derived subsets and documented infrastructure extensions.
+- WP-MDB03 — Database Context / Access Layer Design is now In Progress, Design Only. Scope is trusted server-side database context resolution, typed context propagation, API/helper boundaries, fail-closed authorization and active-spreadsheet fallback elimination design.
+- MDB03 must inspect the full relevant current source and tests, identify all call sites/callers, define test cases and compatibility/transition rules. No source/test implementation, live spreadsheet operation, provisioning, migration, deployment or merge is authorized.
+- MDB04/MDB06 remain separate design gates; MDB05 remains migration design with execution separately gated. WP-MDB07 implementation is not authorized by MDB02 acceptance.
