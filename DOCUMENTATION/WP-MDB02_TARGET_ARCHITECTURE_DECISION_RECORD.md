@@ -210,9 +210,9 @@ Carry forward approved modernization governance:
 
 The owner has delegated the central-versus-project allocation and confirmed the Save Project outcome. The selected decisions in Section 18 supersede the earlier open questions about the physical registry location, presentation payload/index split, mixed-scope Escalations and Snapshots, digest dispatch ownership, audit outbox model, cross-database identity rule, schema compatibility principle and Drive access boundary.
 
-The following details remain for their assigned work packages and do not require the owner to allocate individual tabs:
-1. Exact registry, journal, metadata and outbox field contracts, uniqueness checks and retention.
-2. Reconciliation and regression-test baseline for the V8 source/test discrepancy.
+The following evidence and implementation details remain for their assigned work packages and do not require the owner to allocate individual tabs:
+1. Freeze role-specific canonical manifests, deterministic hashes, baseline rows and executable initializer contracts; reconcile stale tests while preserving valid historical restore compatibility.
+2. Define the supported read/write compatibility matrix and schema-upgrade path; no auto-upgrade on read.
 3. Measured Apps Script execution limits, fan-out batch size, trigger ownership and retry cadence.
 4. Exact Drive folder/file ownership and permission behavior under the intended deployment identity.
 5. Roles and Import_Export_History are excluded from the active CENTRAL manifest because the accepted consumer-integrity review found no application/external consumer. Preserve the legacy source tabs unchanged in the original workbook and verified backup until a separate retention decision; do not create them in new central databases or delete them from legacy data under MDB02.
