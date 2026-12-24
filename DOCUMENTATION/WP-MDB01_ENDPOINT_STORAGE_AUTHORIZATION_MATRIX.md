@@ -17,7 +17,7 @@ The current persistence path is a single container-bound spreadsheet:
 4. Most project endpoints read whole shared tabs and then filter rows by Project_ID / Assigned_Project_ID and authenticated assignment context.
 5. `ClientPresentation.gs` has a separate `readSheetObjectsSafe_()` and ancillary-sheet helper that independently call `SpreadsheetApp.getActiveSpreadsheet()`.
 
-The code scan found no project database ID registry or project database resolver. The `SpreadsheetApp.openById()` occurrences in the reviewed server code are for restore source spreadsheets and backup-copy verification, not for selecting a project database. `SpreadsheetApp.create()` is used by the schema-template builder; it is not a project provisioning flow. There is no evidence that a project currently receives a separate spreadsheet when created.
+The code scan found no project database ID registry or project database resolver. The `SpreadsheetApp.openById()` occurrences in the reviewed server code are for restore source spreadsheets and backup-copy verification, not for selecting a project database. `Roles` is read by `apiGetRoleAccessAdminData()` as a workbook-only role list; `Role_Permissions` is a separate canonical authorization table seeded by a standalone helper, while `System_Settings` is read by Bootstrap but has no confirmed application writer. `SpreadsheetApp.create()` is used by the schema-template builder; it is not a project provisioning flow. There is no evidence that a project currently receives a separate spreadsheet when created.
 
 **Consequence:** Project_ID filtering is currently logical row scoping inside one workbook. It is not independent spreadsheet routing or a spreadsheet-level isolation boundary.
 
@@ -73,6 +73,7 @@ The writes are sequential under the shared script lock. On error, the code re-re
 - `apiImportDatabaseFromGoogleSheet()` is an alias to the full restore endpoint, not a separate project-local row import.
 - The UI performs preflight and a confirmation modal. The server restore signature accepts only sourceSpreadsheetId; it has no independent typed-confirmation parameter. The operation is still administrator-restricted and backup/journal/read-back protected.
 - `apiCreateDatabaseBackupCopy()` copies the active workbook and verifies tab order, dimensions and headers. It does not create a per-project backup registry.
+- Restore preflight excludes workbook-only `Roles` and `Import_Export_History` and preserves them unchanged. Start Fresh is different: it includes both present tabs in its reset plan and clears their data rows (while retaining the sheet structures). The `Roles` tab is read by the role-access admin API, so its row data is an application dependency despite being outside the canonical schema.
 - `apiCreateDatabaseTemplateCopy()` is blocked by `PMS_DATABASE_SCHEMA_TEMPLATE_READY_ = false`. The schema template builder is not a project provisioner.
 
 ### 4.5 Start Fresh / schema repair controls — high-priority source findings
