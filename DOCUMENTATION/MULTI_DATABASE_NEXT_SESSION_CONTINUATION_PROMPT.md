@@ -105,3 +105,8 @@ Important open controls to include in the final MDB01 risk register:
 All 35 test files have been reviewed; none run. Multi-database routing, provisioning, isolation, aggregation and cross-database recovery are not covered. No source/test/schema/live Sheets changes or destructive endpoint calls. No Apps Script runtime/browser validation.
 
 Continue WP-MDB01: finish per-endpoint authorization and table CRUD traces, all ID/cross-project reference checks, remaining report/import/export/background flows, consolidated risk/open-decision register and formal exit audit. Do not begin MDB02 until the complete audit is presented and accepted by the user.
+
+
+### Authorization scan refinement
+
+The 81-name API allowlist has been reconciled against the server source: all 81 names resolve; 80 have direct/delegated operation-level authorization guards, and Google credential login is the expected unauthenticated entrypoint. Continue verifying the exact module/action and Project_ID/record-ownership semantics for each endpoint. Do not treat this static guard-presence scan as deployed/runtime proof.
