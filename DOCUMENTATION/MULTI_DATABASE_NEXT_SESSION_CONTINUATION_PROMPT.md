@@ -105,13 +105,14 @@ WP-MDB02 is design-only. No code/tests/schema/live spreadsheet changes, provisio
 
 ## Authoritative continuation update — WP-MDB02 refinement (2026-12-24)
 
-The owner accepted WP-MDB01. Continue WP-MDB02 only; do not restart the MDB01 audit. Current branch is `pms-multidb/project-isolated-databases`. The previously verified branch head before this tracking refresh was `2312133a78802e57e75e60e1c4255a214a4b0eae`.
+The owner accepted WP-MDB01. Continue WP-MDB02 only; do not restart the MDB01 audit. Current branch is `pms-multidb/project-isolated-databases`. The previously verified branch head before this tracking refresh was `348cea2a09f7e9ad766428b8c8911197cae80444`.
 
 Read the latest sections of:
 - `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md` — Section 16 contains refined proposed defaults and invariants.
 - `WP-MDB02_TABLE_ALLOCATION_MATRIX.md` — scope-specific allocations and identity/recovery rules.
 - `WP-MDB02_DECISION_AND_RISK_REGISTER.md` — refined decisions D02, D06–D18 and risks R15–R19.
 - `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md` — latest refinement checkpoint.
+- `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md` — Sections 8–10 define mutation audit/outbox sequencing, public token routing and the no-distributed-transaction boundary.
 
 The proposed design now recommends: dedicated central registry; project-local deck payload plus central public token index; Escalations split by scope; project-local project snapshots and central portfolio snapshots; central digest ledger; central write-ahead operation journal plus project-local business-event outbox; composite Project_ID + Entity_Type + Record_ID cross-database identity preserving legacy IDs; strict schema compatibility; organization-controlled Drive ownership; bounded resumable portfolio aggregation; central Roles compatibility; preserved read-only Import_Export_History; coordinated restore activation.
 
