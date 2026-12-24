@@ -92,7 +92,7 @@ No source/test/schema/live Sheets changes after the owner-directed baseline sync
 
 ## 9. Second audit checkpoint — 2026-12-24
 
-Verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. Canonical schema: v8, 30 tabs, 469 headers; five ancillary tabs are optional/lazy. Code.gs contains 89 API functions; Security.gs contains 37 functions. Confirmed open source findings: v8 schema vs v7 test assertion; 469 manifest headers vs 462 test assertion; legacy v7 migration API still allowlisted; v8 repair endpoint allowlisted with enable flag true despite comments describing a hard gate pending final acceptance. No test run, endpoint invocation, source edit, schema edit or live Sheets action occurred. Continue full endpoint/UI/persistence and authorization audit; MDB01 remains In Progress and MDB02 remains gated.
+Verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. Audited source schema family: V8, 30 tabs and 469 headers; five ancillary tabs are optional/lazy in the source. Code.gs contains 89 API functions; Security.gs contains 37 functions. Existing test/UI expectations require reconciliation to the audited V8 source definitions and the separate CENTRAL and PROJECT manifests. A legacy schema-migration endpoint remains allowlisted; the schema-repair endpoint is allowlisted with its enable flag true despite comments describing a hard gate pending final acceptance. No test run, endpoint invocation, source edit, schema edit or live Sheets action occurred. Continue full endpoint/UI/persistence and authorization audit; MDB01 remains In Progress and MDB02 remains gated.
 
 
 ## 10. Third audit checkpoint — 2026-12-24
