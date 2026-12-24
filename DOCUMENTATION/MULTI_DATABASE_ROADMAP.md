@@ -116,3 +116,8 @@ Do not inflate progress with repeated scans, duplicate tests or documentation-on
 - Merge/deployment: not authorized.
 
 **Next permitted action:** owner review and explicit acceptance of `WP-MDB01_EXIT_AUDIT.md`. Only after acceptance may WP-MDB02 begin. Do not begin MDB02 or implementation before that gate. PG-01 remains a mandatory final programme gate after all eight WPs.
+
+
+## 9. Cross-branch reference governance
+
+The owner approved a documentation review of `pms-modernization/workspace-actions-and-compact-forms` as a read-only reference. All multi-database work remains on `pms-multidb/project-isolated-databases`; no edits, commits, pushes, merges, cherry-picks or workflow triggers are permitted on the modernization branch. The reviewed principles and applicability decisions are recorded in `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md` and should inform MDB02–MDB06 design. This reference-review approval does not replace the separate WP-MDB01 exit acceptance gate.
