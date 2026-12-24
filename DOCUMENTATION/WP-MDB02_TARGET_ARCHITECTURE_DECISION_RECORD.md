@@ -74,8 +74,8 @@ The complete table allocation is in `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`. The g
 - Team_Workload is recommended project-local because each assignment has one `Assigned_Project_ID`; portfolio utilization is an authorized aggregation, not a second authoritative copy.
 - `Audit_Logs` cannot simply be copied unchanged to each database. The recommended authoritative operation/audit ledger is central and must add unambiguous project/database and record identity. Any local outbox or event staging required for reliable delivery must be designed explicitly; do not dual-write two independent audit sources without reconciliation semantics.
 - `Client_Presentations` requires a separate decision on whether published deck payload/content remains project-local while the public token index and publication state remain central. Do not break existing public token access.
-- Workbook-only `Roles` is a legacy dependency and must be resolved before finalizing the central authorization source. Do not silently remove it or treat it as equivalent to `Role_Permissions`.
-- `Import_Export_History` has no confirmed app reader/writer; do not allocate or migrate it until evidence confirms operational purpose.
+- `Roles` and `Import_Export_History` have no confirmed application/external consumer in the accepted consumer-integrity review; exclude them from the active central schema but preserve legacy source tabs unchanged until a separate retention decision.
+- `Role_Permissions` is the active canonical role/module policy table; the admin role-access API resolves its `roles` alias to `Role_Permissions`.
 - Optional/lazy ancillary tabs must be explicitly covered; optional does not mean disposable.
 
 ## 4. Project Database Registry — initial logical contract (superseded by Section 19.1)
