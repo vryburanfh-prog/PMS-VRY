@@ -54,6 +54,7 @@ These decisions are deliberately unresolved until MDB01 is accepted and WP-MDB02
 15. **Schema repair/migration:** authorization gate, compatibility baseline, evidence-based preflight and production execution policy.
 16. **Authorization consistency:** align page access, module permission, record ownership and project DB resolution, including Project Register read semantics.
 17. **Operational acceptance:** test-copy runtime, live Sheets integration, browser acceptance, recovery rehearsal and explicit production go/no-go.
+18. **Read-side effects:** decide which lazy tab/header initialization and stale-ledger reconciliation may occur on read/list operations, and how these are audited/idempotent across databases.
 
 ## 3. Evidence links
 
@@ -76,3 +77,6 @@ MDB02 must not begin until the user reviews and accepts the MDB01 baseline. No a
 - `System_Settings` is read by Bootstrap for one allowlisted UI setting; no application writer was found. Start Fresh clears its data rows.
 - Workbook-only `Roles` is read by `apiGetRoleAccessAdminData()`; `Import_Export_History` has no confirmed application reader/writer. Restore preserves both unchanged, while Start Fresh clears their data rows.
 - `Users.Assigned_Project_IDs` is legacy; Project_Assignments is the normalized canonical access source, with legacy backfill during database initialization.
+
+
+| MDB-F18 | Medium | Read/list paths have lazy initialization or state-transition side effects | Presentation scope options can create Client_Presentations; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger list can change stale PENDING to UNKNOWN; integrity/completeness audits append Script Properties history. | Confirmed source behavior; endpoint semantics must be explicit |
