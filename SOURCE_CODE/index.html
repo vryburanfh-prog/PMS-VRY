@@ -1656,7 +1656,8 @@ html[data-theme="dark"] #pmo-system-interaction .pmo-system-dialog-input { backg
   const moduleExportBtn = document.getElementById('btn-export-module-report');
   const overviewExportBtn = document.getElementById('btn-export-project-overview');
   const exportModule = getProjectTabExportPermissionModule_(tabName);
-  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !exportModule || !hasProjectExportPermission_(exportModule));
+  const suppressModuleExport = tabName === 'Project Overview' || tabName === 'Gantt Chart';
+  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', suppressModuleExport || !exportModule || !hasProjectExportPermission_(exportModule));
   if (overviewExportBtn) overviewExportBtn.classList.toggle('hidden', tabName !== 'Project Overview' || !hasProjectExportPermission_('Projects'));
 
   if (tabName === 'Project Overview') {
@@ -9228,10 +9229,13 @@ function resetProcurementForm() {
 
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
+      if (tab === 'Project Overview' || tab === 'Gantt Chart') {
+        alert('Export Report is not available on this tab.');
+        return;
+      }
       const exportModule = getProjectTabExportPermissionModule_(tab);
       if (!hasProjectExportPermission_(exportModule)) { alert('Export is not enabled for your role in this module.'); return; }
       if(tab==='WBS and Schedule'){exportHierarchicalWbsTree_();return;}
-      if(tab==='Gantt Chart'){const source=document.getElementById('ws-tab-content');const clone=source?source.cloneNode(true):null;if(clone)clone.querySelectorAll('canvas').forEach(c=>{try{const img=document.createElement('img');img.src=c.toDataURL('image/png');img.style.maxWidth='100%';c.replaceWith(img);}catch(e){}});const html=clone?clone.innerHTML:'';openPrintDocument_('Gantt Chart',reportHeader_('Project Gantt Chart',APP_STATE.ganttData.project||{})+html);return;}
       const reportWindow=window.open('','_blank'); if(!reportWindow){alert('Please allow pop-ups to export reports.');return;}
       PMS_SERVER_RUN.withSuccessHandler(res=>{
         if(!isConfirmedProjectModuleReportResponse_(res,pid,tab)){
