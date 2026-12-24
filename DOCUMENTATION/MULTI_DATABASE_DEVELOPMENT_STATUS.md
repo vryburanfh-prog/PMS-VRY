@@ -170,10 +170,10 @@ WP-MDB01 remains In Progress. Next: close endpoint-by-endpoint permission and CR
 
 ## 14. Workbook-only / central configuration refinement — 2026-12-24
 
-- `Roles` is a workbook-only tab read by `apiGetRoleAccessAdminData()`; no writer/creator found. `Role_Permissions` is a distinct canonical table seeded by a standalone helper; no public API writer; the manual runPMSecurityMigration_() routine calls the seed helper.
+- `Roles` is a workbook-only tab. Current source `apiGetRoleAccessAdminData()` resolves its `roles` alias to `Role_Permissions`; it does not read the `Roles` tab. `Role_Permissions` is the canonical table seeded by a standalone helper; no public API writer was found.
 - `Import_Export_History` has no confirmed app reader/writer. Restore excludes and preserves both workbook-only tabs; Start Fresh includes both present tabs in its plan and clears their data rows.
 - `System_Settings` is read by Bootstrap for `enable_financial_module`; no app writer found. Start Fresh clears its rows.
-- This refines the Start Fresh safety finding: the UI's “preserved” language does not match data-row behavior, and Roles data is an application dependency.
+- This refines the Start Fresh safety finding: the UI's “preserved” language does not match data-row behavior. Roles is not a current app dependency based on the traced resolver; its legacy data still must be preserved until retention is decided.
 
 
 ## 15. WP-MDB01 endpoint permission and CRUD evidence — 2026-12-24
@@ -185,7 +185,7 @@ New evidence artifacts now include:
 
 Authorization scan: all 81 allowlisted names resolve; 80 have direct/delegated operation-level authorization guards; Google credential login is the expected exception. A policy alignment item remains for `apiGetProjectRegisterData()`: page-role gate and WBS.view checks are present, but there is no explicit Projects.view check. This is recorded for semantic policy review, not declared an exploit.
 
-CRUD refinement: Roles is a workbook-only tab read by `apiGetRoleAccessAdminData()`; Import_Export_History has no confirmed application reader/writer. Restore preserves both unchanged; Start Fresh clears their data rows. System_Settings is read by Bootstrap and has no application writer; Start Fresh clears its rows. Role_Permissions is canonical and seeded by standalone helper(s), with no public API writer; the manual runPMSecurityMigration_() routine calls the seed helper. Project_Assignments is normalized access source; Users.Assigned_Project_IDs is a legacy backfill mirror.
+CRUD refinement: Roles and Import_Export_History are workbook-only tabs with no confirmed app/external consumer. `apiGetRoleAccessAdminData()` maps its `roles` alias to `Role_Permissions`, not the `Roles` tab. Restore preserves both unchanged; Start Fresh clears their data rows. System_Settings is read by Bootstrap and has no application writer; Start Fresh clears its rows. Role_Permissions is canonical and seeded by standalone helper(s), with no public API writer; the manual runPMSecurityMigration_() routine calls the seed helper. Project_Assignments is normalized access source; Users.Assigned_Project_IDs is a legacy backfill mirror.
 
 WP-MDB01 remains In Progress. Exact endpoint permission semantics and final exit review remain outstanding; no source/test/schema/live Sheets changes, tests or runtime checks occurred.
 
@@ -204,7 +204,7 @@ Read/list endpoint trace found lazy initialization and state-transition behavior
 
 ## 18. Source-comment reconciliation — 2026-12-24
 
-The DatabaseSchema.gs header comment incorrectly says Roles has no application reader; apiGetRoleAccessAdminData reads it. Its Start Fresh preservation statement for PMO_Digest_Dispatches is structurally ambiguous because the current reset clears data rows while retaining tab/header structure. Role_Permissions seeding is invoked by manual runPMSecurityMigration_(), not an in-app API.
+The earlier interpretation that apiGetRoleAccessAdminData reads the workbook-only Roles tab was incorrect: its resolver maps to Role_Permissions. The DatabaseSchema.gs header comment is consistent with the current source. Its Start Fresh preservation statement for PMO_Digest_Dispatches is structurally ambiguous because the current reset clears data rows while retaining tab/header structure. Role_Permissions seeding is invoked by manual runPMSecurityMigration_(), not an in-app API.
 
 
 ## 19. WP-MDB01 formal exit audit prepared — 2026-12-24
@@ -369,3 +369,8 @@ Central project progress/health fields are derived read-model projections with s
 - Roles and Import_Export_History are excluded from the active CENTRAL manifest based on the accepted no-consumer review; preserve legacy source tabs unchanged in the original/verified backup. No deletion is authorized.
 - Remaining source/test discrepancies are documented for WP-MDB04; no tests were run. No source, tests, live spreadsheet, Drive ACL, deployment, migration or merge were changed.
 - WP-MDB02 final package is ready for owner review; it remains In Progress until the package gate is accepted.
+
+
+## 30. Correction to historical Roles reader interpretation — 2026-12-24
+
+A final targeted source trace corrects the earlier MDB01 tracking-note interpretation: in the current branch, `apiGetRoleAccessAdminData()` calls `resolvePhase12TabName_('roles')`, which returns `DB_CONFIG.TABS.ROLE_PERMISSIONS` / `Role_Permissions`. The endpoint does not read the workbook-only `Roles` tab. The accepted consumer-integrity review's no-consumer conclusion for Roles is therefore consistent with the current source. The earlier lines in Sections 10–18 that state Roles is read by that endpoint are superseded by this correction. Do not delete the legacy Roles or Import_Export_History data; preserve the original source/verified backup unchanged.
