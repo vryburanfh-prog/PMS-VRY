@@ -147,3 +147,17 @@ The updated contracts are in ADR Sections 19.6, 19.9 and 19.10, with sequence de
 The central target design now consists of the 12 source-defined CENTRAL V8 tabs (146 ordered source header positions), four new infrastructure tabs (Project_Database_Registry, Database_Operation_Journal, Client_Presentation_Publications and PMO_Digest_Configurations), the seven-column extension to Audit_Logs, and the two retained compatibility/history tabs Roles and Import_Export_History. The two compatibility tabs remain outside the V8 manifest and require exact header/consumer/retention evidence before the central initializer contract is frozen. Therefore the target physical central inventory is 18 tabs if both compatibility tabs are retained; the 12/146 figure remains only the source-defined subset baseline.
 
 The PROJECT target remains 20 source-defined tabs plus Project_Database_Metadata and Project_Event_Outbox = 22 defined tabs. This count includes the project-local instances of Escalations and PMO_Snapshots, with record scopes disjoint from their central counterparts.
+
+
+
+## 16. Final target manifest arithmetic and excluded legacy tabs
+
+The source-defined V8 allocation was recomputed directly from the branch's DatabaseSchema.gs: 30 tabs / 469 ordered headers overall; CENTRAL 12 / 146; PROJECT 20 / 349. All selected source tab names were found in the source manifest and the subset totals reconcile exactly.
+
+The selected target extensions produce:
+- **CENTRAL: 16 tabs / 236 headers** = 146 V8 subset + 7 Audit_Logs fields + 5 Projects summary provenance fields + 4 central PMO_Snapshots provenance fields + 18 Project_Database_Registry + 24 Database_Operation_Journal + 14 Client_Presentation_Publications + 18 PMO_Digest_Configurations.
+- **PROJECT: 22 tabs / 386 headers** = 349 V8 subset + 10 Project_Database_Metadata + 27 Project_Event_Outbox.
+
+Roles and Import_Export_History are excluded from the active CENTRAL manifest because the accepted consumer-integrity review found no application or external consumer. Their legacy source tabs must be preserved unchanged in the original workbook and verified backup until a separate retention decision; exclusion from the new active schema is not deletion authorization.
+
+Central Projects retains canonical project register/admin fields. Overall_Planned_Progress, Overall_Actual_Progress and Project_Health are derived projection fields and carry five appended source/freshness/provenance fields. Central portfolio PMO_Snapshots carries four appended source coverage/watermark/completeness/calculation fields; project-local PMO_Snapshots remains the exact 14-field V8 contract. Cross-database project record identity is Project_ID + Entity_Type + Record_ID; no global regeneration of legacy local IDs is required. Team_Workload person aggregation remains conditional on Employee_ID stability evidence.
