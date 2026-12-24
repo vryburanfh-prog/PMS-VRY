@@ -217,3 +217,19 @@ The audited source defines 30 tabs / 469 headers, while stale test assertions re
 - Project assignment does not imply Drive sharing; project workbooks remain restricted to the app's server identity and approved custodians.
 - Existing Roles and Import_Export_History remain central compatibility/history only until separately resolved.
 - New project DB provisioning creates the project-local subset only; it does not create or clone the central control plane.
+
+
+## Application-driven infrastructure contract allocation
+
+The detailed ordered headers for new infrastructure records are defined in WP-MDB02 ADR Section 19. Their ownership is:
+
+| Contract | Owner | Purpose |
+|---|---|---|
+| Project_Database_Registry | Central | Authoritative Project_ID-to-project-workbook binding, lifecycle and schema verification |
+| Database_Operation_Journal | Central | Append-only lifecycle/provisioning/recovery step evidence and reconciliation |
+| Audit_Logs (17-column target) | Central | Preserve 10 V8 fields and append 7 fields for unambiguous project/database/event identity |
+| Client_Presentation_Publications | Central | Hash-only token index and publication/expiry/revocation state |
+| Project_Database_Metadata | Project-local | Immutable project binding and role-specific schema provenance |
+| Project_Event_Outbox | Project-local | Project mutation event staging and idempotent central audit delivery |
+
+The 12-tab / 146-header CENTRAL figure and 20-tab / 349-header PROJECT figure are **source-defined V8 subset baselines**, not final target physical counts. The target central contract extends Audit_Logs by seven fields and adds three central infrastructure tabs; it retains Roles and Import_Export_History as compatibility/history material pending evidence-based disposition. The target project contract adds two infrastructure tabs to the 20 source-defined tabs, producing 22 defined project tabs. Exact target hashes and initializer contracts are frozen only in WP-MDB04 after source/test reconciliation.
