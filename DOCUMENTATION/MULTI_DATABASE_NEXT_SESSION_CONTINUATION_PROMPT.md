@@ -10,7 +10,7 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Current WP:** WP-MDB03 — Database Context / Access Layer Design  
 **Current status:** WP-MDB01 and WP-MDB02 Closed / Accepted; WP-MDB03 In Progress — Design Only  
-**Latest verified branch HEAD before final tracking update:** `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d`
+**Latest verified branch HEAD before this continuation refresh:** `962ba82bffb860d95b0e3c028d24d0907f25d1c4`.
 
 ## Mandatory first actions
 
