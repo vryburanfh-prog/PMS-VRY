@@ -6,7 +6,7 @@
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Source baseline reviewed:** `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`  
 **Branch HEAD at exit-audit preparation checkpoint:** `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f` (later tracking updates are documentation-only)  
-**Decision state:** <strong>Exit audit prepared — pending owner review and acceptance</strong>
+**Decision state:** <strong>Closed / Accepted — owner acceptance recorded 2026-12-24</strong>
 
 ## 1. Executive conclusion
 
@@ -14,7 +14,7 @@ The source-level WP-MDB01 current-state dependency audit is materially complete 
 
 The audit identified significant safety-control inconsistencies in Start Fresh and schema repair, schema/test contract discrepancies, cross-project identity and audit-lineage design needs, and missing multi-database test coverage. These findings have been documented without changing application source, tests, schema or live spreadsheet data.
 
-**WP-MDB01 is not yet Closed / Accepted.** The exit audit is presented for the owner's decision. WP-MDB02 remains blocked until the owner explicitly accepts this baseline or directs bounded rework.
+**WP-MDB01 is Closed / Accepted.** The owner explicitly accepted this exit audit on 2026-12-24, including its documented partial/not-tested items and residual findings. Acceptance closes the audit baseline; it does not mean residual findings have been remediated or live verification passed. WP-MDB02 is authorized to proceed with design only.
 
 ## 2. Scope and evidence baseline
 
@@ -140,3 +140,12 @@ Full details and residual risks are in `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`
 The source-level audit evidence package is ready for review. The owner may accept the baseline with the documented residual risks and limitations, or identify specific findings requiring bounded rework. The audit is not marked Closed / Accepted until that decision is explicit.
 
 **Next permitted action after acceptance:** begin WP-MDB02 Target Architecture & Data Ownership Design using the accepted source inventory and findings register. Do not implement a project database resolver, provisioning, schema changes or migration during MDB02 design. PG-01 and the separate production go/no-go remain mandatory later gates.
+
+
+## 6. Owner acceptance record — 2026-12-24
+
+**Decision:** ACCEPTED. The owner explicitly accepted the WP-MDB01 exit audit and its documented residual findings. This is the formal closure decision for WP-MDB01.
+
+**Accepted limitations remain visible:** 35 test files were reviewed but no tests were run; Apps Script runtime, live Google Sheets and browser verification were not performed; authorization and identifier/reference criteria retain the partial/not-tested limitations described above. No residual finding is silently marked fixed.
+
+**Forward authorization:** Begin WP-MDB02 Target Architecture & Data Ownership Design on `pms-multidb/project-isolated-databases`. This authorizes design/documentation only. It does not authorize source implementation, tests, live spreadsheet changes, provisioning, migration, backup/restore, repair, Start Fresh, deployment, merge or production cutover.
