@@ -1,8 +1,8 @@
 # WP-MDB02 — Target Architecture & Data Ownership Design
 
-**Status:** Not Started  
+**Status:** In Progress — design draft prepared; owner review pending  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Predecessor:** See programme roadmap  
+**Predecessor:** WP-MDB01 Closed / Accepted by owner on 2026-12-24  
 **Successor:** Next authorized WP only  
 
 ## 1. Objective
@@ -58,11 +58,21 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 ## 7. Monitoring
 
-- Start date: Not started
-- Current status: Not Started
-- Evidence produced: None
-- Findings opened / closed: 0 / 0
-- Tests: Not run
-- Blockers: None recorded
-- Exit audit: Not started
-- Owner decision: Pending
+- Start date: 2026-12-24
+- Current status: In Progress — draft architecture and supporting matrices prepared.
+- Evidence produced:
+  - `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`
+  - `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`
+  - `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md`
+  - `WP-MDB02_DECISION_AND_RISK_REGISTER.md`
+- Findings / decisions: initial decision and risk register opened; unresolved ownership/security/identity items listed.
+- Tests: Not run; this is a design-only package.
+- Blockers: Owner review of proposed allocations and unresolved architecture choices.
+- Exit audit: Not started; final audit only after decisions are reconciled.
+- Owner decision: Pending approval of the final architecture decision record.
+
+
+
+## 8. Current execution checkpoint — 2026-12-24
+
+WP-MDB01 has been explicitly accepted by the owner. WP-MDB02 is now In Progress, limited to target architecture and data ownership design. The first draft proposes central control-plane ownership, project-local operational data, a trusted project database registry, fail-closed access resolution, explicit lifecycle states, project-aware audit identity and partial-result portfolio aggregation. Mixed-scope tables and several critical architecture decisions remain open. No implementation or live operation is authorized.
