@@ -4091,3 +4091,6 @@ Latest source commit: `03ba4af5c0c07b38f3278dc444a39e615b073256`; test commit: `
 
 
 **CI status update:** The first API Dispatcher attempt failed only because an older assertion still expected the previous shared-export visibility expression (260/261); the new tests passed. The assertion was corrected. On `e75086ae9e2cf759ee08ff612098cb431a436139`, API Dispatcher #691 passed 261/261 and Progress Log Lifecycle Governance #4060 passed 28/28 (zero failures/skips). Continue to defer browser/runtime/live Sheets acceptance, deployment and merge.
+
+
+**Final source/test state:** The Gantt Chart shared-export permission mapping was removed along with its print/export branch; Project Overview's Projects mapping remains for Build Overview Report. Final source commit `04adc610c51412fb8aab85d70853368bc03c2173`, test commit `82062b4fa6a0dbba43f29120810a44030093f776`. API Dispatcher #693 passed 261/261 and Progress Log Lifecycle #4066 passed 28/28 (zero failures/skips). Documentation-only commits may follow; do not alter the tested source/test state without rerunning the applicable regressions.
