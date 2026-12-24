@@ -170,3 +170,8 @@ The owner has delegated central and project-local database structure decisions t
 The selected field contracts cover central Project_Database_Registry, Database_Operation_Journal, extended project-aware Audit_Logs, Client_Presentation_Publications, and project-local Project_Database_Metadata and Project_Event_Outbox. Preserve the V8 source baseline but do not copy the full schema into either role. The source-defined role baselines are CENTRAL 12/146 and PROJECT 20/349; target PROJECT has 22 defined tabs. The target CENTRAL adds three infrastructure tabs, seven Audit_Logs columns and retains Roles/Import_Export_History compatibility/history pending disposition.
 
 Next action: integrated WP-MDB02 consistency review and exit audit. Keep all source implementation, live database changes, provisioning, migration, destructive operations, deployment, merge and production cutover gated. Continue only on pms-multidb/project-isolated-databases; modernization branch remains read-only; zero-cost policy remains binding.
+
+
+## Source/test reconciliation checkpoint
+
+Static comparison: current `DatabaseSchema.gs` is V8 / 30 tabs / 469 headers. Existing `database_schema.test.js` asserts an obsolete schema-version value and 462 headers; `database_import_preflight.test.js` expects 462 headers and an older destination-version value. No tests were run and no source/tests were changed. In WP-MDB04, preserve valid historical restore compatibility cases while baselining exact CENTRAL/PROJECT manifest tests and current target expectations.
