@@ -76,3 +76,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 ## 8. Current execution checkpoint — 2026-12-24
 
 WP-MDB01 has been explicitly accepted by the owner. WP-MDB02 is now In Progress, limited to target architecture and data ownership design. The first draft proposes central control-plane ownership, project-local operational data, a trusted project database registry, fail-closed access resolution, explicit lifecycle states, project-aware audit identity and partial-result portfolio aggregation. Mixed-scope tables and several critical architecture decisions remain open. No implementation or live operation is authorized.
+
+## 9. Architecture refinement checkpoint — 2026-12-24
+
+The initial draft's ten open questions have been narrowed into explicit proposed defaults in ADR Section 16 and the companion allocation/risk registers. Key refinements: a dedicated central registry tab; project-local deck payload with central token index; explicit scope split for Escalations and PMO snapshots; central digest dispatch ledger; correlated central operation journal plus project-local business-event outbox; composite cross-project identity preserving legacy IDs; strict schema compatibility; organization-controlled Drive ownership; bounded portfolio fan-out; central compatibility retention for Roles and Import_Export_History; coordinated restore activation.
+
+These are recommendations only, not owner-approved decisions. MDB02 remains In Progress / Design Review. Exit audit is not yet passed. No source, test, schema, spreadsheet, permission, provisioning, backup, restore, repair, Start Fresh, migration, deployment, merge or production operation was performed. No tests were run.
