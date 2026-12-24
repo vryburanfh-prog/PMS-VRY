@@ -98,3 +98,8 @@ The audit confirms one active container-bound spreadsheet resolver, no per-proje
 High-priority unresolved controls: Start Fresh source flag true vs UI statement disabled; actual Start Fresh clears System_Settings, all five optional tabs and workbook-only data rows despite UI/test preservation claims; schema repair flag true vs hard-gate comment; restore confirmation is client-side only. Integrity/completeness checks append lifecycle events to Script Properties.
 
 No source/test/schema/live Sheets changes or destructive endpoint calls occurred. Continue exact endpoint-level authorization and CRUD tracing, consolidate risks and complete the MDB01 exit audit. MDB02 remains gated on owner acceptance.
+
+
+## 11. API authorization scan checkpoint — 2026-12-24
+
+All 81 allowlisted names resolve to source functions. 80 show direct/delegated operation-level authorization; Google credential login is the expected exception. Dispatcher authentication and direct-call wrappers are present. The tokenized public deck route is separate. Continue semantic permission/scope and record-ownership review; no runtime validation has occurred.
