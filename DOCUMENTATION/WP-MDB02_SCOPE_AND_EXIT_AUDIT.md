@@ -140,3 +140,10 @@ The integrated source review found and resolved four design gaps:
 4. **Snapshot read-side effects:** current snapshot reader may create a missing tab/header. The target role initializer owns schema creation; read APIs must not mutate schema and must fail on missing required role tabs.
 
 The updated contracts are in ADR Sections 19.6, 19.9 and 19.10, with sequence details in Data Flow Section 14. These close the design gaps but do not constitute implementation or runtime verification. WP-MDB02 exit audit remains in progress.
+
+
+## 15. Central target inventory clarification
+
+The central target design now consists of the 12 source-defined CENTRAL V8 tabs (146 ordered source header positions), four new infrastructure tabs (Project_Database_Registry, Database_Operation_Journal, Client_Presentation_Publications and PMO_Digest_Configurations), the seven-column extension to Audit_Logs, and the two retained compatibility/history tabs Roles and Import_Export_History. The two compatibility tabs remain outside the V8 manifest and require exact header/consumer/retention evidence before the central initializer contract is frozen. Therefore the target physical central inventory is 18 tabs if both compatibility tabs are retained; the 12/146 figure remains only the source-defined subset baseline.
+
+The PROJECT target remains 20 source-defined tabs plus Project_Database_Metadata and Project_Event_Outbox = 22 defined tabs. This count includes the project-local instances of Escalations and PMO_Snapshots, with record scopes disjoint from their central counterparts.
