@@ -82,3 +82,10 @@ Open findings and limitations:
 Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not start MDB02 until the exit audit is explicitly accepted.
 
 
+
+
+## Cross-branch reference boundary and current gate
+
+Owner-approved: consult `pms-modernization/workspace-actions-and-compact-forms` as a **read-only reference only**. Verified reference HEAD at review: `74b7afc3a44b75dd87a93ce7dca4c816714323fa`. All work, commits and tracking updates must remain on `pms-multidb/project-isolated-databases`; never modify, push to, merge, cherry-pick into, or trigger workflows on the modernization branch.
+
+Read `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md` before MDB02. It records the applicable approved lifecycle and migration safeguards. The user's approval of this reference review is not acceptance of the WP-MDB01 exit audit. MDB01 acceptance remains a separate gate; do not begin MDB02 until explicitly accepted.
