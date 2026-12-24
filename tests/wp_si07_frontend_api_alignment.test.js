@@ -4174,7 +4174,7 @@ test('Frontend report export controls and handlers require effective module expo
   const overview = extractFunction(html, 'openProjectOverviewReportBuilder_');
   assert.match(moduleMap, /'Project Overview': 'Projects'/);
   assert.match(permission, /permissions\[moduleName\]\.export === true/);
-  assert.match(html, /moduleExportBtn\.classList\.toggle\('hidden', !exportModule \|\| !hasProjectExportPermission_\(exportModule\)\)/);
+  assert.match(html, /suppressModuleExport \|\| !exportModule \|\| !hasProjectExportPermission_\(exportModule\)/);
   assert.match(report, /if \(!hasProjectExportPermission_\(exportModule\)\)/);
   assert.match(overview, /if \(!hasProjectExportPermission_\('Projects'\)\)/);
 });
