@@ -80,8 +80,8 @@ The following rules resolve the current mixed-scope rows without creating duplic
 | PMO_Digest_Dispatches | Central ledger for globally unique dispatch/idempotency keys and outcomes. Per-project configuration is central and keyed by Project_ID. |
 | Client_Presentations | Deck payload/content local to the owning project. Central publication index contains token hash, Project_ID, Deck_ID, publication/revocation/expiry state and minimal routing metadata only. |
 | Audit_Logs / audit events | Central control-plane/security events. Project business mutation events are first recorded in a project-local event/outbox with operation ID and then ingested idempotently into a central searchable ledger. Existing Audit_Logs cannot be copied unchanged because it lacks Project_ID and cross-database record identity. |
-| Roles | Central compatibility table retained until its existing reader is replaced and semantic parity with Role_Permissions is proven. |
-| Import_Export_History | Central legacy archive/compatibility data, read-only during transition; no project fan-out and no assumption that it is the new operation journal. |
+| Roles | Excluded from active CENTRAL manifest based on accepted no-consumer review; preserve legacy source tab unchanged in original/verified backup. |
+| Import_Export_History | Excluded from active CENTRAL manifest based on accepted no-consumer review; preserve legacy source tab unchanged in original/verified backup. |
 
 **Identity rule:** all legacy record IDs remain unchanged. A project-local record's canonical cross-database identity is `Project_ID + Entity_Type + Record_ID`. New central/global entities use globally unique opaque IDs. A Record_ID alone is never a cross-project reference.
 
@@ -112,8 +112,8 @@ The owner delegated the central-versus-project tab allocation to the architectur
 | Escalation_Project_Links | Central | Links portfolio Escalation_ID to canonical Project_ID values. |
 | PMO_Snapshots | Central for portfolio-derived snapshots only | Record source coverage, watermarks, calculation/schema version. |
 | PMO_Digest_Dispatches | Central | Global dispatch idempotency/status ledger and bounded central scheduler. |
-| Roles | Central compatibility | Retain while the existing reader exists; do not treat as equivalent to Role_Permissions. |
-| Import_Export_History | Central historical archive | Read-only during transition; not the operation journal. |
+| Roles | Excluded legacy source tab | No application/external consumer identified; preserve unchanged in original/verified backup, not initialized in active central DB. |
+| Import_Export_History | Excluded legacy source tab | No application/external consumer identified; preserve unchanged in original/verified backup, not initialized in active central DB. |
 | Project_Database_Registry | Central, new logical table | Trusted Project_ID to Project_Database_ID/Spreadsheet_ID binding and lifecycle/schema/access verification. |
 | Database_Operation_Journal | Central, new logical table | Provisioning and database lifecycle operation intent, stages, outcomes and UNKNOWN reconciliation. |
 | Client_Presentation_Publications | Central, new logical table | Token hash, Project_ID, Deck_ID, publication/revocation/expiry and minimal routing metadata. |
@@ -195,7 +195,7 @@ The PROJECT role also has two new infrastructure tabs: Project_Database_Metadata
 
 **Important mixed-scope rule:** Escalations and PMO_Snapshots have a separate physical tab instance in each role because their records have different ownership scopes. The central instance contains only PORTFOLIO records; each project instance contains only records for that Project_ID. This duplicates the table structure, not business records. No escalation or snapshot record is mastered in both databases.
 
-**Central compatibility and new logical records:** Roles and Import_Export_History remain central compatibility/history material under the selected transition decision; they are not part of the 30-tab V8 source manifest. Project_Database_Registry, Database_Operation_Journal and Client_Presentation_Publications are new central logical records. Their exact physical tab/header contracts remain to be designed and approved; do not silently assume they reuse or extend an existing tab.
+**Excluded legacy tabs and new central records:** Roles and Import_Export_History are excluded from the active CENTRAL manifest based on the accepted no-consumer review. Preserve their legacy source tabs unchanged in the original workbook/verified backup; do not delete them under this design decision. Four new central infrastructure tabs have ordered contracts in ADR Section 19.
 
 ### Schema composition and provisioning rule
 
@@ -215,7 +215,7 @@ The audited source defines 30 tabs / 469 headers, while stale test assertions re
 - Cross-database references use Project_ID + Entity_Type + Record_ID; legacy IDs remain unchanged.
 - The central registry and journal are never project-local.
 - Project assignment does not imply Drive sharing; project workbooks remain restricted to the app's server identity and approved custodians.
-- Existing Roles and Import_Export_History remain central compatibility/history only until separately resolved.
+- Roles and Import_Export_History are excluded from the active CENTRAL manifest; preserve legacy source tabs unchanged in the original/verified backup.
 - New project DB provisioning creates the project-local subset only; it does not create or clone the central control plane.
 
 
@@ -232,7 +232,7 @@ The detailed ordered headers for new infrastructure records are defined in WP-MD
 | Project_Database_Metadata | Project-local | Immutable project binding and role-specific schema provenance |
 | Project_Event_Outbox | Project-local | Project mutation event staging and idempotent central audit delivery |
 
-The 12-tab / 146-header CENTRAL figure and 20-tab / 349-header PROJECT figure are **source-defined V8 subset baselines**, not final target physical counts. The target central contract extends Audit_Logs by seven fields and adds four central infrastructure tabs; it retains Roles and Import_Export_History as compatibility/history material pending evidence-based disposition. The planned central physical inventory is 12 V8-defined tabs + 4 new infrastructure tabs + 2 compatibility/history tabs, subject to exact compatibility-tab audit and contract freeze. The target project contract adds two infrastructure tabs to the 20 source-defined tabs, producing 22 defined project tabs. Exact target hashes and initializer contracts are frozen only in WP-MDB04 after source/test reconciliation.
+The 12-tab / 146-header CENTRAL figure and 20-tab / 349-header PROJECT figure are **source-defined V8 subset baselines**, not final target physical counts. The target central contract extends Audit_Logs, Projects and central PMO_Snapshots, and adds four central infrastructure tabs. Roles and Import_Export_History are excluded from the active manifest and preserved only in the legacy source/verified backup. The active central physical inventory is 16 tabs / 236 headers. The target project contract adds two infrastructure tabs to the 20 source-defined tabs, producing 22 defined project tabs. Exact target hashes and initializer contracts are frozen only in WP-MDB04 after source/test reconciliation.
 
 
 
