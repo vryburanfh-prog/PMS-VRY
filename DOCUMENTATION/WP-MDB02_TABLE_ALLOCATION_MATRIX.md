@@ -65,3 +65,26 @@
 4. Audit_Logs: central event ledger versus local outbox + central ingestion.
 5. Team_Workload: project-local records vs central resource ledger; current recommendation is project-local.
 6. Legacy Roles and Import_Export_History disposition.
+
+## Decision refinement — scope-specific allocation rules (proposed)
+
+The following rules resolve the current mixed-scope rows without creating duplicate sources of truth:
+
+| Table / record family | Proposed allocation rule |
+|---|---|
+| Escalations | `Project_ID` equal to a real project: owning project DB. `PORTFOLIO`: central portfolio DB. No record is copied to both. |
+| Escalation_Project_Links | Central, and only for portfolio escalation links to canonical central Project_IDs. Project-local escalation relationships remain local if required. |
+| PMO_Snapshots | Project-specific snapshot payloads local; portfolio-level derived snapshots central. Each snapshot records source coverage, watermarks and calculation/schema version. |
+| PMO_Digest_Dispatches | Central ledger for globally unique dispatch/idempotency keys and outcomes. Per-project configuration is central and keyed by Project_ID. |
+| Client_Presentations | Deck payload/content local to the owning project. Central publication index contains token hash, Project_ID, Deck_ID, publication/revocation/expiry state and minimal routing metadata only. |
+| Audit_Logs / audit events | Central control-plane/security events. Project business mutation events are first recorded in a project-local event/outbox with operation ID and then ingested idempotently into a central searchable ledger. Existing Audit_Logs cannot be copied unchanged because it lacks Project_ID and cross-database record identity. |
+| Roles | Central compatibility table retained until its existing reader is replaced and semantic parity with Role_Permissions is proven. |
+| Import_Export_History | Central legacy archive/compatibility data, read-only during transition; no project fan-out and no assumption that it is the new operation journal. |
+
+**Identity rule:** all legacy record IDs remain unchanged. A project-local record's canonical cross-database identity is `Project_ID + Entity_Type + Record_ID`. New central/global entities use globally unique opaque IDs. A Record_ID alone is never a cross-project reference.
+
+**Registry rule:** a dedicated central Project_Database_Registry is recommended, separate from Projects. Physical creation and columns are not authorized by this design document.
+
+**Schema rule:** the registry records canonical schema version and manifest hash. Unsupported schema blocks writes; reads are permitted only through an explicitly approved compatibility reader. No automatic migration occurs during read or project resolution.
+
+**Recovery rule:** central and project backups may be captured separately, but restore activation is coordinated through a recovery manifest and verified Project_ID-to-Spreadsheet_ID binding. A restored project DB remains non-active until reverified.
