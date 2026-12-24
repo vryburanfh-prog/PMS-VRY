@@ -348,26 +348,28 @@ Project database — authoritative project-owned records:
 
 Mixed-scope records have one owner per record: a real Project_ID Escalation belongs only in that project's database; a PORTFOLIO Escalation belongs only centrally. Project snapshots stay local; portfolio snapshots are central derived records. Digest dispatch/idempotency is central. Presentation payload stays local; the central publication index stores only token hash, Project_ID, Deck_ID, publication/revocation/expiry and minimal routing metadata. Do not persist or expose plaintext public tokens in the central index.
 
-### 18.3 Project database schema contract
+### 18.3 Separate central and project schema contracts derived from V8
 
-The phrase "V8 project database" means the project-owned subset derived from the source-defined V8 manifest, not a clone of all 30 tabs. The 8 central core tabs (Projects, Users, Auth_Credentials, Auth_Sessions, Role_Permissions, Project_Assignments, System_Settings and Audit_Logs) are not copied into project workbooks. The 17 project-owned core tabs are included. The three project-owned ancillary tabs (Escalations, PMO_Snapshots and Client_Presentations) are also created in every new project workbook for a deterministic structure; optional means the business data may be empty, not that the tab is omitted at creation. Central-only Escalation_Project_Links and PMO_Digest_Dispatches are excluded from project workbooks.
+V8 is the authoritative source of existing tab and ordered-header definitions. It is not a requirement to copy the entire V8 workbook schema into either database. The target has two independent, purpose-specific manifests:
 
-Each new project workbook receives:
-- The 17 project-owned core V8 tabs.
-- The three project-owned ancillary tabs.
-- Project_Database_Metadata, containing immutable Project_ID, Project_Database_ID, schema family/version, project database contract version, manifest hash, provisioning Operation_ID and verification metadata.
-- Project_Event_Outbox, for durable project mutation event evidence and idempotent central audit ingestion.
+- **CENTRAL manifest:** only the source-defined tabs and headers whose records are centrally owned under Section 18.2 and the selected allocation matrix. This includes the central project register, identity/authentication, role policy, assignments, portfolio-wide settings, central audit/control records, and selected portfolio-scope records. New logical registry, operation-journal and presentation-publication records are added only to the central contract when their physical fields are approved.
+- **PROJECT manifest:** only the source-defined tabs and ordered headers whose records are project-owned under Section 18.2 and the selected allocation matrix. Each project workbook receives the 17 project-owned core tabs and the three project-owned ancillary tabs (Escalations, PMO_Snapshots and Client_Presentations), plus Project_Database_Metadata and Project_Event_Outbox.
 
-Do not copy Users, credentials, sessions, global role policy, assignments, portfolio settings, central registry or central operation journal into project workbooks. Do not add project settings or extra business tabs without a demonstrated requirement and approved scope.
+The eight central core tabs (Projects, Users, Auth_Credentials, Auth_Sessions, Role_Permissions, Project_Assignments, System_Settings and Audit_Logs) are never copied into project workbooks. Central-only portfolio tables are likewise excluded from project workbooks. Project-only operational tables are excluded from the central manifest. A record has one authoritative owner; portfolio views aggregate project records without creating a second master copy.
+
+The project manifest therefore contains 22 defined tabs under the selected logical design. The central manifest is independently enumerated from the central-owned allocation; it is not the full source schema and must not be inferred by subtracting project tabs without validating every table's ownership and dependencies. Both manifests must specify exact tab names, ordered headers, requiredness, keys, references, baseline rows, role, contract version and deterministic hash. Each database is initialized and verified only against its own role manifest.
+
+Do not copy Users, credentials, sessions, global role policy, assignments, portfolio settings, central registry or central operation journal into project workbooks. Do not add project settings or extra business tabs without a demonstrated requirement and approved scope. Likewise, do not place project operational tabs in the central workbook merely because they exist in the source schema.
 
 Use explicit schema identity rather than a misleading single version label:
 - Source schema family baseline: V8.
 - Database role: CENTRAL or PROJECT.
 - Independent database contract version and deterministic manifest hash for each role.
-- Ordered tab/header contract, requiredness, key/reference rules and required baseline data are part of the hash input.
+- Ordered tab/header contract, requiredness, key/reference rules and required baseline data are part of each role hash input.
 - The central registry records the project database's schema family, project contract version and manifest hash.
 
-The existing source manifest is 30 tabs / 469 headers / version 8, while some tests assert 462 headers / version 7. Treat the source-defined V8 manifest as the current evidence baseline, not as a release-ready initializer. WP-MDB04 must reconcile the discrepancy, update the canonical manifest and its tests together under its approval gate, then freeze the project subset and hash. Do not use the old full-workbook template builder as the project initializer: it would copy central identity/portfolio tables into every project database.
+The audited source definitions and some existing test assertions are not aligned. Treat the source-defined V8 definitions as the starting evidence, not as a release-ready initializer. WP-MDB04 must reconcile the source definitions, stale tests and the two role-specific manifests together under its approval gate, then freeze both contracts and their hashes. Do not use the old full-workbook template builder to initialize either role-specific database: it would introduce tables owned by the other database role.
+
 
 ### 18.4 Central lifecycle and Save Project contract
 
