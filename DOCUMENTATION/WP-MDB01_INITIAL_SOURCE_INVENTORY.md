@@ -80,3 +80,71 @@ This is a representative sample, not the completed 35-test coverage matrix. No t
 **WP-MDB01 remains In Progress.** This is not an exit audit and does not authorize MDB02. No application source, tests, schemas or live spreadsheet data were modified. No Apps Script runtime, live Google Sheets or browser validation was performed.
 
 **Next audit action:** complete tab-by-tab schema and endpoint-to-storage trace, including import/export/backup/restore/reset, project creation, reports, triggers and all 35 tests; then assemble the full dependency and authorization maps.
+
+
+## 7. Second audit checkpoint — canonical schema and lifecycle controls — 2026-12-24
+
+**Verified branch HEAD at checkpoint:** `fb128f51a4d74411855f5783ffc9ba46780f1571`. The branch ref was checked directly; no branch switch or source change occurred.
+
+### 7.1 Canonical schema inventory
+
+The source manifest `SOURCE_CODE/DatabaseSchema.gs` declares schema version **8**, with **30 tabs and 469 ordered headers**. `SOURCE_CODE/Database.gs` configures **25 core tabs**; the five additional application-owned ancillary tabs are optional/lazy-created in an existing workbook. The following are source-manifest counts, not a claim about the live workbook:
+
+| Tab | Headers | Classification candidate |
+|---|---:|---|
+| `Users` | 10 | Core manifest |
+| `Escalations` | 12 | Optional ancillary |
+| `Escalation_Project_Links` | 6 | Optional ancillary |
+| `Auth_Credentials` | 10 | Core manifest |
+| `Auth_Sessions` | 9 | Core manifest |
+| `Client_Presentations` | 13 | Optional ancillary |
+| `Role_Permissions` | 10 | Core manifest |
+| `Project_Assignments` | 12 | Core manifest |
+| `Audit_Logs` | 10 | Core manifest |
+| `System_Settings` | 6 | Core manifest |
+| `Projects` | 28 | Core manifest |
+| `Module` | 27 | Core manifest |
+| `Activity` | 35 | Core manifest |
+| `Task` | 32 | Core manifest |
+| `Schedule_Dependencies` | 12 | Core manifest |
+| `Project_Baselines` | 8 | Core manifest |
+| `Progress_Updates` | 14 | Core manifest |
+| `Milestones` | 12 | Core manifest |
+| `Deliverables` | 14 | Core manifest |
+| `Permits` | 17 | Core manifest |
+| `Risks` | 16 | Core manifest |
+| `Issues` | 15 | Core manifest |
+| `Repository_Links` | 10 | Core manifest |
+| `Weekly_Reports` | 32 | Core manifest |
+| `Team_Workload` | 15 | Core manifest |
+| `Approvals` | 15 | Core manifest |
+| `Procurement_Logistics` | 20 | Core manifest |
+| `Financial_Monitoring` | 16 | Core manifest |
+| `PMO_Snapshots` | 14 | Optional ancillary |
+| `PMO_Digest_Dispatches` | 19 | Optional ancillary |
+
+Optional/lazy-created tabs: `Escalations`, `Escalation_Project_Links`, `PMO_Snapshots`, `Client_Presentations`, `PMO_Digest_Dispatches`. Source comments identify `Roles` and `Import_Export_History` as workbook-only tabs with no confirmed application reader/writer/creation path; they are excluded from the 30-tab application manifest. This remains source evidence only and does not prove whether either tab exists in the live workbook.
+
+### 7.2 Schema creation, validation and migration paths
+
+- `DatabaseSchema.gs:getPMSDatabaseSchema_()` returns a defensive copy of the 30-tab ordered-header manifest; `validatePMSDatabaseSchema_()` is read-only and distinguishes missing optional tabs from missing required tabs.
+- `DatabaseSchema.gs:buildPMSDatabaseSchemaMigrationPreflight_()` defines a narrow header-only preflight for five tabs: Projects, Activity, Task, Progress_Updates and Weekly_Reports. It is deterministic and does not perform I/O.
+- `DatabaseSchema.gs:createPMSDatabaseTemplateFromSchema_()` creates a new blank spreadsheet from the 30-tab manifest. The template API is separately documented as gated while field/API contracts remain inconsistent; no template was created.
+- `DatabaseSchemaRepair.gs:buildPMSDatabaseSchemaRepairPlan_()` can plan missing required tabs, initialization of empty non-security tabs and safe canonical header insertions. Its execution path uses backup verification, a Script Properties journal, per-operation read-back and postcondition validation. It is not part of this read-only audit and was not invoked.
+- `DatabaseSchemaMigration.gs:executePMSDatabaseSchemaMigrationWithAdapter_()` is dependency-injected and documents that no production Apps Script adapter/API is provided; its live-mutation authorization remains false.
+
+### 7.3 Confirmed source/test/version-control inconsistencies — open findings
+
+1. **Schema version assertion mismatch confirmed at source level:** `DatabaseSchema.gs` sets `PMS_DATABASE_SCHEMA_VERSION_ = 8`, while `tests/database_schema.test.js` asserts `schema.version === 7`. The same test expects 30 tabs and 462 headers. This establishes a source/test contract mismatch, not a failing test result; no test was run.
+2. **Legacy versioned migration endpoint remains present:** `Code.gs:apiMigrateDatabaseSchemaV7()` is still defined and included in `Security.gs:PMS_API_ALLOWLIST_`, although the canonical manifest is v8. It requires the literal confirmation `MIGRATE SCHEMA V7` and targets legacy ancillary structures. Its current callers, compatibility need and interaction with v8 repair must be traced before any design or removal decision.
+3. **Schema-repair gate requires security review:** `DatabaseSchemaRepair.gs` comments state the production endpoint is hard-gated until final live-database acceptance, but the source currently sets `PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = true`; `apiRepairDatabaseSchemaV8` is also present in the API allowlist. The endpoint additionally requires transfer-admin authorization and exact confirmation text, and performs backup/journal/read-back safeguards. The comment/flag/dispatcher combination is internally inconsistent with the stated hard gate. This is a source-level control finding only; no endpoint was called and no data was changed. Determine intended gate status and verify actual deployed code during the separately authorized final validation.
+
+### 7.4 Endpoint inventory checkpoint
+
+A source scan identified **89 `api*` functions in Code.gs**, **37 functions in Security.gs**, and **229 function declarations in Code.gs**. The dispatcher allowlist is maintained separately in Security.gs and includes the v8 schema repair and legacy v7 migration endpoints. The main UI has a small number of direct `google.script.run` call sites, so a complete route map must follow the shared dispatcher/wrapper rather than assume one call site per API. The full API-to-UI-to-persistence matrix remains incomplete.
+
+### 7.5 Audit boundary
+
+No source, test, schema or live spreadsheet was changed. No test suite was run. No Apps Script runtime, live Google Sheets or browser validation was performed. No schema repair, migration, template creation, backup/restore or reset endpoint was invoked. MDB01 remains **In Progress**; MDB02 is not authorized.
+
+**Next audit action:** complete the endpoint/dispatcher/UI call graph and table-by-table read/write ownership, then continue project creation, import/export, lifecycle, reporting, trigger/background, authorization and all-test coverage mapping.
