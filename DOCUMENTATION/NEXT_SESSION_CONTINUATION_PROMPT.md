@@ -4081,3 +4081,10 @@ The weighted-recalculation path first writes `RECALCULATE_PROGRESS`, then separa
 **Acceptance boundary:** source changes only. No live Sheets permission changes, Apps Script runtime/browser test, deployment, merge, or paid service was performed. The owner-controlled runtime/browser acceptance remains pending.
 
 **Exact-head regression result — 2026-12-24:** the first API Dispatcher run on e86434ee8d0805438cc6aa072ed4d5611d28f54d exposed one existing Client Deck loader test fixture that did not supply the newly required privileged-role and explicit permission context. The fixture was corrected without weakening the production guards. The corrected source/test head 2d3c5b1ff46690a5f37167a00da0194d481a539b passed the API Dispatcher Contract Regression: **259/259 passed, 0 failed, 0 skipped** (run 51396270089). This is source/mock CI only; it does not establish browser, Apps Script runtime, or live Sheets acceptance.
+
+
+## Continuation instruction — 2026-12-24 scoped export action change
+
+Continue from the latest head of `pms-modernization/workspace-actions-and-compact-forms`. The owner approved removal of the shared `Export Report` action only on Project Overview and Gantt Chart. The separate Project Overview `Build Overview Report` stays. Other tabs' shared exports stay permission-gated. Gantt view/render/baseline functions stay; only the Gantt-specific print/export branch was removed. Client Deck is retained in full, including launcher, frontend/backend, routes, permissions, Presentation.html, module registration, schema and data. Do not re-open the retired Client Deck removal request.
+
+Latest source commit: `03ba4af5c0c07b38f3278dc444a39e615b073256`; test commit: `d66b16d98c1edc87fa223ac3ea79c90b03ca2146`. F72A/F72B tests added; exact-head CI still needs execution/confirmation. Record results and update this continuation document and handoff. No merge/deployment/Apps Script push/live Sheets/main-branch modification. Preserve zero-cost policy and defer live/browser/runtime acceptance to final user-led testing.
