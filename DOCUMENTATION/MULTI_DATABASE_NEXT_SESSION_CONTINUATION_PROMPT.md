@@ -250,3 +250,8 @@ Static extraction has scanned all 81 allowlisted endpoint bodies for inline guar
 ## MDB03 access ordering and cross-project read checkpoint — 2026-12-24
 
 Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 26–27. Detailed trace now documents central identity/assignment access, the target auth → permission/assignment → registry/journal → project open sequence, generic explicit-context storage API, cache namespacing, global ScriptLock limits, current portfolio/Project Register preloading patterns, overview reads, project create/update/archive semantics, lifecycle source/target separation and central audit provenance. Current portfolio and Project Register APIs preload project-local tables before visibility/permission filtering; target must filter/authorize centrally before opening each project database. No tests/source/live operations. Continue endpoint nested call graph, sequence/failure matrix and exit audit.
+
+
+## MDB03 mixed-scope services checkpoint — 2026-12-24
+
+Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 28. Escalations, snapshots, presentation publication/public token retrieval and digest scheduling/ledger have now been traced at source level. Preserve CENTRAL vs PROJECT ownership, explicit shared request contexts for nested services, read-only list behavior, hash-only publication tokens, legacy-token controlled migration, and digest UNKNOWN/no-blind-resend semantics. External AI provider use must remain within zero-cost and approved data-disclosure constraints. No tests/source/live changes.
