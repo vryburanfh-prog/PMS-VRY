@@ -568,3 +568,117 @@ Current DigestDispatchLedger.gs stores PMO_Digest_Dispatches through getMasterSp
 
 Escalation and snapshot code currently calls other public API functions internally (alerts, schedule risk, executive dashboard, escalation retrieval). In the target, internal composition must pass the same immutable request execution context and an explicit set of authorized project contexts. It must not re-enter public API wrappers in a way that independently reads browser globals, re-authenticates under a different token state, or resolves a different workbook. Define internal service functions that accept typed context and return source-completeness metadata. Public API wrappers remain responsible for authentication and request validation.
 
+
+## 29. Request sequence contracts and failure/unknown-state matrix — 2026-12-24
+
+### 29.1 Authenticated project read sequence
+
+```mermaid
+sequenceDiagram
+    participant UI as Browser
+    participant API as API Dispatcher
+    participant AUTH as CENTRAL Identity
+    participant REG as CENTRAL Registry
+    participant DB as PROJECT Database
+    UI->>API: API name + Project_ID + session token
+    API->>AUTH: Validate session, user, role permissions
+    AUTH-->>API: Authenticated context
+    API->>AUTH: Check action permission and Project_Assignments
+    AUTH-->>API: Authorized project scope
+    API->>REG: Resolve Project_ID binding
+    REG-->>API: ACTIVE registry + successful verification + journal
+    API->>DB: Open server-resolved Spreadsheet_ID
+    DB-->>API: Verify Project_Database_Metadata and manifest
+    API->>DB: Read requested project tables
+    DB-->>API: Project data
+    API-->>UI: Sanitized result (no DB handle or selector)
+```
+
+### 29.2 Project mutation sequence
+
+```mermaid
+sequenceDiagram
+    participant UI as Browser
+    participant API as API Dispatcher
+    participant C as CENTRAL
+    participant P as PROJECT
+    UI->>API: Mutation + Project_ID + session
+    API->>C: Authenticate and authorize assignment/action
+    API->>C: Reserve Operation_ID and append write-ahead intent
+    API->>C: Validate registry binding
+    API->>P: Open exact project DB and verify metadata
+    API->>P: Append PREPARED outbox event
+    API->>P: Apply idempotent project mutation
+    API->>P: Mark outbox COMMITTED
+    API->>C: Idempotently ingest event and complete journal
+    API-->>UI: Success only after required state verified
+    Note over C,P: Any uncertain cross-file result remains UNKNOWN / RECONCILIATION_REQUIRED
+```
+
+### 29.3 Portfolio aggregation sequence
+
+```mermaid
+sequenceDiagram
+    participant UI as Browser
+    participant API as Portfolio API
+    participant C as CENTRAL
+    participant P as Project DBs
+    UI->>API: Portfolio request
+    API->>C: Authenticate, permissions, visible Projects and assignments
+    C-->>API: Authorized Project_ID set
+    loop Each eligible Project_ID (bounded)
+        API->>C: Validate ACTIVE registry and verification
+        C-->>API: Exact binding
+        API->>P: Read that project's approved source tables
+        P-->>API: Data or explicit source failure
+    end
+    API->>API: Calculate coverage, watermarks and completeness
+    API-->>UI: Portfolio result with partial/unavailable indicators
+```
+
+### 29.4 Failure and recovery matrix
+
+| Failure condition | Required behavior | Prohibited behavior |
+|---|---|---|
+| Central DB ID missing, invalid or inaccessible | Fail closed before identity or project access; surface central configuration failure. | Active spreadsheet fallback or guess another workbook. |
+| Authentication/session invalid or user inactive | Deny before registry lookup or project open. | Open project DB to discover identity or assignment. |
+| Permission or assignment denied | Deny before registry lookup/project open; log central denial according to policy. | Treat client Project_ID as proof of assignment. |
+| Project absent from central Projects | Return not found; do not resolve a project file. | Search Drive or other project DBs by name. |
+| Registry row missing/duplicate/inactive/stale/unverified | Return non-active/unavailable lifecycle state; allow only a separately authorized lifecycle diagnostic. | Open file or promote registry automatically. |
+| Registry binding mismatches Project_ID, Database_ID, manifest or journal | Quarantine routing; require reconciliation. | Choose first matching row or retry against another file. |
+| Project file inaccessible/deleted/trashed | Mark source unavailable/needs reconciliation; preserve central records and operation evidence. | Create replacement DB silently or mark project Active. |
+| Local metadata Project_ID/Database_ID mismatch | Fail closed and mark integrity/reconciliation issue. | Trust registry alone without local binding verification. |
+| Required table/header/manifest mismatch | Fail closed for normal writes; report schema-integrity error. | Create missing tabs during ordinary reads or partially continue. |
+| Same local Record_ID exists in another project DB | Resolve only inside exact authorized project context using composite identity. | Search across projects or treat local IDs as globally unique. |
+| Cache hit belongs to different DB or manifest | Reject key design; use database + manifest namespacing and exact invalidation. | Reuse table-only ScriptCache entry. |
+| Cross-file write succeeds locally but central acknowledgement fails | Keep outbox/journal UNKNOWN or RECONCILIATION_REQUIRED; inspect before retry. | Claim atomic rollback or blindly replay. |
+| Central intent written but project mutation never starts | Reconcile operation to ABORTED/FAILED only with evidence; preserve audit history. | Delete journal evidence or leave project selectable as Active if provisioning. |
+| Project mutation succeeds but local outbox commit fails | Treat as uncertain; read back exact operation/record and reconcile. | Repeat mutation based only on timeout. |
+| Portfolio source unavailable or verification stale | Return partial/incomplete status and source coverage; exclude from complete aggregate only under declared policy. | Convert missing source to zero or silently omit it. |
+| Public token invalid/expired/revoked/ambiguous | Return generic not-found/invalid response; no DB scan. | Reveal whether a Project_ID or deck exists. |
+| Email send result uncertain | Keep UNKNOWN; reconcile provider evidence; at-most-once default. | Automatically resend. |
+| Backup/restore source and destination ambiguous | Stop before mutation; require explicit typed lifecycle descriptors and preflight. | Treat sourceSpreadsheetId as project target. |
+| Audit write fails after business write | Record partial/unknown outcome and require reconciliation; do not claim full success. | Hide audit failure or blindly repeat business mutation. |
+
+### 29.5 Context and ownership invariants
+
+1. Exactly one configured CENTRAL context exists for the deployment.
+2. A PROJECT context is created only by the trusted resolver after authorization and registry verification.
+3. A PROJECT context is immutable and bound to one Project_ID, Database_ID, Spreadsheet_ID, manifest hash and verification generation.
+4. No public API argument can instantiate or override the context.
+5. A central context cannot write project-local tables; a project context cannot write central-only tables.
+6. Cross-context operations name each required context explicitly and carry one Operation_ID.
+7. Request contexts are execution-local and are never serialized, cached across requests or persisted as client state.
+8. A failed registry or local metadata check prevents ordinary project reads and writes.
+9. An Administrator bypasses project assignment membership only where current policy permits; never bypasses database integrity/lifecycle checks.
+10. Portfolio aggregation is bounded and completeness-aware; it is not an unbounded fan-out.
+
+### 29.6 Open decisions deliberately deferred
+
+- Exact lock topology (script lock, document lock, per-project coordination or hybrid) requires quota/concurrency evidence and must not be selected from intuition alone.
+- Exact cache TTLs and invalidation triggers require endpoint freshness classification and test evidence.
+- Portfolio fan-out concurrency/batch size requires Apps Script execution and Sheets read/write quota measurements under representative test-copy loads.
+- Trigger cadence and maximum projects per run require bounded scheduler design and measured execution-time budgets.
+- Retry policy for provider APIs and spreadsheet service transient errors must be classified by idempotency and outcome certainty.
+- No numeric throughput, quota headroom, latency or concurrency claim is made in MDB03. These are MDB06 design and MDB08 runtime evidence gates.
+
