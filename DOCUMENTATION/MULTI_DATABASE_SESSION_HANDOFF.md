@@ -4,7 +4,7 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Handoff date:** 2026-12-22  
+**Handoff date:** 2026-12-24  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Latest recorded commit:** `e04617255940ca4958aaad0ca88427bae123e015`
@@ -55,3 +55,14 @@ Next action: read-only source/test inventory on this branch.
 ## 6. Handoff conclusion
 
 The branch is ready for controlled audit work, not implementation. Start MDB01 only. The first decision gate is acceptance of the complete current-state database dependency inventory.
+
+
+## 7. Mandatory final programme gate — PG-01
+
+After all eight WPs have passed their individual exit audits, complete **PG-01 — Integrated Live Validation & Operational Acceptance**. This is a programme-level acceptance gate, not a ninth WP.
+
+WP-MDB08 is limited to controlled non-production runtime checks, migration rehearsal, rollback evidence and cutover-readiness assessment. PG-01 is the final integrated validation under actual Apps Script, Google Sheets and browser conditions, covering runtime/deployment behavior, schema and persistence integrity, project isolation/security, project lifecycle, portfolio aggregation/reconciliation, end-to-end browser/role acceptance and recovery.
+
+Before PG-01 starts, all eight WP gates must be satisfied, the release candidate and validation environment must be identified, the protocol and recovery plan approved, and the user must explicitly authorize the target and scope of live validation. Passing PG-01 does not authorize production migration, deployment, data/schema/permission changes, source DB retirement or merge; each remains a separate owner decision.
+
+Read `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md` for the binding checklist. PG-01 is Planned / Not Started; it is not eligible to begin now.
