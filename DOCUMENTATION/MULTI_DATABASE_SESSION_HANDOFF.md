@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-24  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest verified branch HEAD before final tracking-doc refresh:** `61ef9d4e0db81cc4f5e20bdfb18e47a7d0bbf8d9` (verified before this final tracking update)
+**Latest verified branch HEAD before final tracking-doc refresh:** `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d` (verified before this final handoff refresh)
 
 ## 1. Purpose
 
@@ -68,15 +68,26 @@ Before PG-01 starts, all eight WP gates must be satisfied, the release candidate
 Read `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md` for the binding checklist. PG-01 is Planned / Not Started; it is not eligible to begin now.
 
 
-## 8. Current execution checkpoint — WP-MDB01 In Progress
+## 8. Current execution checkpoint — WP-MDB01 Exit Audit Prepared
 
-The user directed continuation of the multi-database workstream. Per the approved gates, work begins with MDB01's read-only current-state audit; this is not authorization to jump directly to multi-database source implementation.
+The source-level current-state audit is assembled. The formal report is `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`; consolidated findings are in `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`. Do not restart the inventory.
 
-Audit initial baseline HEAD: 14350b37f243f0357b312aecd200ca2ce8934228. Latest verified branch HEAD at second checkpoint: fb128f51a4d74411855f5783ffc9ba46780f1571. Initial findings are in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
+Evidence package includes:
+- `WP-MDB01_INITIAL_SOURCE_INVENTORY.md`
+- `WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`
+- `WP-MDB01_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md`
+- `WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md`
+- `WP-MDB01_REFERENCE_INTEGRITY_AND_IDENTITY_MATRIX.md`
+- `WP-MDB01_TEST_COVERAGE_MATRIX.md`
+- `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`
+- `WP-MDB01_SCOPE_AND_EXIT_AUDIT.md`
+- `WP-MDB01_EXIT_AUDIT.md`
 
-Key preliminary evidence: Database.gs:getMasterSpreadsheet_() uses the active container-bound spreadsheet; ClientPresentation.gs has separate direct active-spreadsheet reads; Code.gs openById calls serve backup verification/restore, not an identified project registry resolver; 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional ancillary); project records are generally filtered by Project_ID within shared tables. The source/test contract mismatch is confirmed (manifest v8; test asserts v7), but no test was run and no failure is claimed. Additional open findings: the v7 migration endpoint remains allowlisted, and the v8 repair enable flag is true while comments describe a hard gate; actual deployment state remains unverified.
+Current result: 30 canonical tabs / 469 headers; all 81 allowlisted endpoints resolved; 80 direct/delegated operation guards plus the expected Google login exception; both HTML clients traced; all 35 test files reviewed, none run. Current architecture is one active container-bound spreadsheet, without a project DB registry/resolver/provisioner or cross-database aggregator. Critical Start Fresh and schema-repair gate inconsistencies and schema/test/UI contract discrepancies are documented.
 
-No source/test/schema/live Sheets changes or tests/runtime checks were made. Continue read-only audit and update the evidence file, status and handoff. Do not begin MDB02 until MDB01 exit review and owner acceptance.
+No source/test/schema/live Sheets changes after the owner-directed baseline sync. No tests, runtime, browser, backup, restore, Start Fresh, repair or migration operations were performed. No merge/deployment.
+
+**Current status:** Exit Audit Prepared — pending explicit owner review and acceptance. Only after acceptance may MDB02 design begin.
 
 
 ## 9. Second audit checkpoint — 2026-12-24
