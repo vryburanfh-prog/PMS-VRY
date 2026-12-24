@@ -455,3 +455,14 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Generic storage helper signatures are tab-only and active-workbook bound. Target requires explicit immutable contexts and a closed role manifest. Cache keys must include DB identity and manifest version. ScriptLock is global and not a cross-spreadsheet transaction.
 - writeAuditLog_ currently lacks project/database/operation identity; accepted MDB02 central extensions and journal/outbox must preserve legacy rows and identify new cross-database events.
 - Tests run: 0. No source/test/live changes. MDB03 remains design-only.
+
+
+## 38. MDB03 mixed-scope services checkpoint — 2026-12-24
+
+- WP-MDB03 audit Section 28 now traces Escalations, PMO snapshots, Client Presentations/public token retrieval, digest configuration/scheduler/dispatch ledger, and nested API composition.
+- Escalations: CENTRAL portfolio parent/link records; PROJECT escalation records local. Existing read paths load shared mixed-scope rows then filter; target must resolve central + only authorized project DBs. Existing ensure-on-read behavior must be removed from ordinary reads.
+- Snapshots: project snapshots local; portfolio snapshots central with source coverage/watermarks/completeness/calculation version. Nested dashboard/alert/risk/escalation calls must share explicit immutable contexts and preserve partial source status.
+- Client presentation: local deck payload + central hash-only publication index. Current raw 32-hex token lookup in active workbook must be replaced by central hash resolution then exact project/deck fetch; legacy tokens need controlled migration. AI slide generation uses an external provider/API dependency; no paid provider, billing or unapproved external data disclosure is authorized under zero-cost constraints.
+- Digest: central per-project/portfolio config and central dispatch ledger; bounded central scheduler; preserve UNKNOWN/no-blind-resend semantics and distinguish provider delivery uncertainty. Ledger reads must not initialize or mutate tables.
+- Internal nested API composition should become typed internal service calls that share request contexts rather than re-enter public wrappers and resolve independent contexts.
+- Tests run: 0. No source/test/live changes. MDB03 remains design-only.
