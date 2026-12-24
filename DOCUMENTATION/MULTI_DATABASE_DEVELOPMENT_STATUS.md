@@ -466,3 +466,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Digest: central per-project/portfolio config and central dispatch ledger; bounded central scheduler; preserve UNKNOWN/no-blind-resend semantics and distinguish provider delivery uncertainty. Ledger reads must not initialize or mutate tables.
 - Internal nested API composition should become typed internal service calls that share request contexts rather than re-enter public wrappers and resolve independent contexts.
 - Tests run: 0. No source/test/live changes. MDB03 remains design-only.
+
+
+## 39. MDB03 sequence and failure/recovery matrix checkpoint — 2026-12-24
+
+- WP-MDB03 audit Section 29 now contains authenticated project-read, project-mutation and portfolio-aggregation sequence diagrams; a failure/unknown-state recovery matrix; ten context/ownership invariants; and decisions deferred pending quota/concurrency evidence.
+- Explicit fail-closed cases cover central configuration, auth, permission/assignment, registry, local metadata, schema, cache namespace, cross-file writes, partial portfolio sources, public tokens, digest delivery uncertainty, backup/restore source/target and audit failure.
+- No quota throughput, latency, concurrency or headroom claims are made. Those require representative test-copy measurements and remain MDB06/MDB08 evidence gates.
+- MDB03 remains In Progress — Design Only. Tests run: 0. No source/test/live changes.
