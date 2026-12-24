@@ -323,3 +323,8 @@ WP-MDB03 audit Sections 26–27 now trace central authentication/assignment depe
 ## 27. MDB03 mixed-scope services checkpoint — 2026-12-24
 
 MDB03 audit Section 28 now covers mixed-scope Escalations, project/portfolio snapshot ownership, Client Presentation local payload + central hash-only publication index, legacy public token migration, digest config/scheduler/central ledger, and nested API composition. Preserve UNKNOWN/no-blind-resend digest semantics. Remove ensure-on-read side effects from ordinary read endpoints. Any AI generation provider remains subject to zero-cost and data-disclosure approval; no paid provider is authorized. No tests/source/live changes.
+
+
+## 28. MDB03 sequence and failure/recovery checkpoint — 2026-12-24
+
+MDB03 audit Section 29 now includes authenticated project read, cross-database mutation and portfolio aggregation sequence diagrams, a failure/unknown-state recovery matrix, context ownership invariants and deferred quota/lock/cache decisions. No numeric performance or quota claims are made without measured test-copy evidence. No tests/source/live changes.
