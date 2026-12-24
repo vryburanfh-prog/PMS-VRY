@@ -85,11 +85,11 @@ These are recommendations only, not owner-approved decisions. MDB02 remains In P
 
 ## 10. Owner-stated Save Project provisioning requirement — 2026-12-24
 
-The owner specified the intended Web App behavior: in Project Register, clicking **Save Project** for a new project should create a separate project Google Sheets database following the V8 schema. This is incorporated as a target architecture requirement and assigned to WP-MDB04 for detailed provisioning design.
+The owner specified the intended Web App behavior: in Project Register, clicking **Save Project** for a new project should create a separate project Google Sheets database initialized only with the approved PROJECT-role subset derived from V8; the central database retains its own separate CENTRAL-role subset. This is incorporated as a target architecture requirement and assigned to WP-MDB04 for detailed provisioning design.
 
-Required lifecycle: authorize and reserve an idempotent operation; persist project as PROVISIONING; create a server-owned spreadsheet; initialize from one canonical V8 manifest; verify exact structure, project binding and access; register the binding; activate only after successful read-back. Duplicate requests and uncertain outcomes require reconciliation, not blind retries. Existing-project edits must never create a new spreadsheet.
+Required lifecycle: authorize and reserve an idempotent operation; persist project as PROVISIONING; create a server-owned spreadsheet; initialize from the approved PROJECT-role manifest only; verify exact project-role structure, project binding and access; register the binding; activate only after successful read-back. Duplicate requests and uncertain outcomes require reconciliation, not blind retries. Existing-project edits must never create a new spreadsheet.
 
-A critical dependency was identified: MDB01 recorded the current source schema as 30 tabs / 469 headers / version 8, while some tests assert 462 headers / version 7. The canonical V8 initializer and manifest must be reconciled in a later approved design/implementation gate. MDB02 does not change schema or tests.
+A critical dependency remains: stale test assertions and source/header contract differences must be reconciled. The CENTRAL and PROJECT role manifests and their initializers must be independently baselined in the later approved design/implementation gate. MDB02 does not change schema or tests.
 
 MDB02 remains In Progress — Design Only. This requirement is documented, not implemented. No live spreadsheet was created and no code, tests, schema or permissions were changed.
 
@@ -101,7 +101,7 @@ The owner delegated the technical decision about central versus project-local da
 Selected topology:
 - One persistent central control-plane workbook, one PMS-VRY Web App/codebase.
 - One dedicated project workbook created only for a newly saved project.
-- The project workbook is a V8-derived role-specific manifest: 17 project core tabs + 3 project ancillary tabs + Project_Database_Metadata + Project_Event_Outbox = 22 defined tabs.
+- The project workbook receives only its V8-derived PROJECT-role manifest: 17 project core tabs + 3 project ancillary tabs + Project_Database_Metadata + Project_Event_Outbox = 22 defined tabs. The central workbook separately receives only its CENTRAL-role manifest of central-owned tabs and headers.
 - Central identity, credentials, sessions, role policy, assignments, Projects register, registry, operation journal, audit and portfolio control records remain central.
 - Existing project data migration is a separate WP-MDB05 concern.
 
@@ -109,4 +109,4 @@ The central registry owns lifecycle state; Projects.Project_Status remains busin
 
 ### Exit audit position
 
-This is a selected logical architecture under owner delegation, not a source implementation or live validation. WP-MDB02 remains In Progress — Design Only pending integrated ADR consistency review and final package presentation. The V8 source/test discrepancy (30 tabs / 469 headers / version 8 versus assertions of 462 headers / version 7) remains an explicit blocker to freezing the WP-MDB04 initializer. No source, tests, schema, live spreadsheets, Drive permissions, deployment or production records were changed. No tests/runtime/browser checks were performed.
+This is a selected logical architecture under owner delegation, not a source implementation or live validation. WP-MDB02 remains In Progress — Design Only pending integrated ADR consistency review and final package presentation. Stale test assertions and source/header contract differences remain an explicit blocker to freezing either WP-MDB04 role initializer. No source, tests, schema, live spreadsheets, Drive permissions, deployment or production records were changed. No tests/runtime/browser checks were performed.
