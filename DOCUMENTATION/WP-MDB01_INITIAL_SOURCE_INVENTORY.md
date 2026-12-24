@@ -221,3 +221,8 @@ The endpoint trace found that some list/read operations can write:
 - Integrity/completeness audit APIs append lifecycle events to Script Properties.
 
 These are source-level behaviors, not live observations. Record read/list endpoints as potentially mutating where they perform lazy initialization or reconciliation.
+
+
+## 13. HTML-to-API callsite checkpoint — 2026-12-24
+
+Both HTML clients were traced. `index.html` uses the `PMS_SERVER_RUN` proxy through `apiDispatch`; 77 distinct allowlisted API property methods are called, plus Google credential login via a dispatcher string. No main-UI API property call was found outside the allowlist. `Presentation.html` calls `apiGetPublishedClientDeckByToken()` directly through `google.script.run`, the intended public token route. Three allowlisted APIs have no direct main-UI property caller: `apiGetSystemReadinessStatus` (internal completeness-audit consumer), `apiImportDatabaseFromGoogleSheet` (compatibility alias; UI uses preview + restore) and `apiSaveProjectWbsDepth` (no HTML caller found).
