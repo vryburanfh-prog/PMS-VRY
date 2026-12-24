@@ -175,3 +175,15 @@ Next action: integrated WP-MDB02 consistency review and exit audit. Keep all sou
 ## Source/test reconciliation checkpoint
 
 Static comparison: current `DatabaseSchema.gs` is V8 / 30 tabs / 469 headers. Existing `database_schema.test.js` asserts an obsolete schema-version value and 462 headers; `database_import_preflight.test.js` expects 462 headers and an older destination-version value. No tests were run and no source/tests were changed. In WP-MDB04, preserve valid historical restore compatibility cases while baselining exact CENTRAL/PROJECT manifest tests and current target expectations.
+
+
+
+## Additional source-grounded design refinements
+
+ADR Sections 19.6, 19.9 and 19.10 now capture the following:
+- Add central PMO_Digest_Configurations, distinct from PMO_Digest_Dispatches, for one schedule per Project_ID; use one bounded global scheduler, not one trigger per project.
+- Separate Project_Event_Outbox Mutation_Status from Delivery_Status; prepare before business write, commit after read-back, dispatch only COMMITTED events.
+- Public presentation lookup uses central token hash index and trusted registry-bound local deck lookup; existing raw-token links need controlled transition.
+- Snapshot read APIs are non-mutating; role initializer owns schema creation.
+
+Update all central target counts and references accordingly (four new central infrastructure tables, not three). Continue the integrated review and exit audit; do not implement source or mutate live databases in MDB02.
