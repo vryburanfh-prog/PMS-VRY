@@ -348,3 +348,15 @@ The central target now adds four new infrastructure tables (not three), plus the
 The selected central target physical inventory is 18 tabs if the two retained compatibility/history tabs (Roles and Import_Export_History) remain present: 12 source-defined V8 CENTRAL tabs + four new infrastructure tabs + two compatibility/history tabs. Audit_Logs retains the ten V8 fields and adds seven project-aware fields. The compatibility/history tabs remain outside the V8 manifest; their exact header contracts, reader/writer dependencies, retention requirements and migration treatment must be verified before the central initializer is frozen. This does not change the source-defined CENTRAL baseline of 12 tabs / 146 headers.
 
 The PROJECT target remains 22 defined tabs: 20 source-defined V8 tabs plus Project_Database_Metadata and Project_Event_Outbox. No full V8 clone is permitted.
+
+
+
+## 28. Final target schema arithmetic and legacy disposition — 2026-12-24
+
+The exact source-defined subset totals were recomputed from the current branch V8 source: 30 / 469 overall, CENTRAL 12 / 146, PROJECT 20 / 349. The selected target contracts now total:
+- CENTRAL: 16 tabs / 236 ordered headers (12 V8 tabs, extended Audit_Logs/Projects/portfolio PMO_Snapshots, plus four new infrastructure tabs).
+- PROJECT: 22 tabs / 386 ordered headers (20 V8 tabs plus Project_Database_Metadata and Project_Event_Outbox).
+
+Roles and Import_Export_History are excluded from the active central manifest because the accepted consumer-integrity review found no application/external consumer. Preserve their legacy source tabs unchanged in the original workbook/verified backup; this is not deletion authorization.
+
+Central project progress/health fields are derived read-model projections with source watermark/completeness metadata. Central portfolio snapshots carry source coverage/watermarks; project-local snapshots remain V8-shaped. Cross-database project identity is Project_ID + Entity_Type + Record_ID. Employee_ID portfolio aggregation remains conditional on source identity-quality evidence.
