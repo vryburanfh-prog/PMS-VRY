@@ -221,3 +221,28 @@ Tests: 35 files reviewed, 0 run. Runtime/live Sheets/browser: not tested. Source
 
 
 > Current-state note: Sections 10–18 below are chronological audit checkpoints and have been superseded by Section 19 (formal exit audit prepared). The current WP status is pending owner review/acceptance, not audit execution in progress.
+
+
+## 11. Cross-branch architecture reference review — 2026-12-24
+
+**Owner-approved review direction:** Use the modernization branch as a read-only reference source while keeping all programme work and documentation changes on `pms-multidb/project-isolated-databases`. The modernization branch is not a work target. No commits, file edits, pushes, merges, cherry-picks or workflow triggers are authorized there.
+
+- Reference branch: `pms-modernization/workspace-actions-and-compact-forms`
+- Reference branch HEAD verified: `74b7afc3a44b75dd87a93ce7dca4c816714323fa`
+- Current work branch HEAD before this documentation update: `cb02b887ac3d844c463df588280ef5a1530113a6`
+- Reference review is supplementary architecture evidence; it does not itself constitute acceptance of WP-MDB01 or authorize WP-MDB02.
+
+Reviewed modernization documents include:
+- `DOCUMENTATION/WP-SI09_DATABASE_TRANSFER_INTEGRITY_HARDENING.md`
+- `DOCUMENTATION/WP-CR08_CONTROLLED_DATABASE_SCHEMA_MIGRATION_PLAN.md`
+- `DOCUMENTATION/WP-CR09_READ_ONLY_SCHEMA_MIGRATION_PREFLIGHT.md`
+- `DOCUMENTATION/WP-CR10_AUTOMATED_SCHEMA_MIGRATION_EXECUTOR_DESIGN.md`
+- `DOCUMENTATION/WP-CR11_BACKUP_INTEGRITY_AND_STAGING_REHEARSAL_DESIGN.md`
+- `DOCUMENTATION/WP-CR12_MIGRATION_APPROVAL_AND_GO_NO_GO_CONTROL.md`
+- `DOCUMENTATION/PMO_TOOLS_DATABASE_MANAGEMENT_SCOPE.md`
+
+Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md`.
+
+**Immediate governance effect:** Carry forward the approved database-management boundaries, comprehensive audit/repair principle, backup-vs-content-verification distinction, non-atomic restore and uncertain-outcome handling, staging and go/no-go discipline, and lifecycle operation history. Apply these as design constraints in MDB02–MDB06 where relevant; do not copy modernization implementation blindly or duplicate existing mechanisms. The later owner-approved manifest-wide repair direction in WP-CR11 supersedes the earlier 14-header selective-repair description.
+
+**Status:** Cross-branch reference review documented on the multi-database branch only. WP-MDB01 remains Exit Audit Prepared — pending explicit owner acceptance. MDB02 remains gated.
