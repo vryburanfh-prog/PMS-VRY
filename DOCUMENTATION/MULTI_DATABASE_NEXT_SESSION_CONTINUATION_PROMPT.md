@@ -10,7 +10,7 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Current WP:** WP-MDB01 — Current-State Database Dependency Audit  
 **Current status:** Exit Audit Prepared — pending owner review and acceptance  
-**Latest verified branch HEAD before final tracking update:** `61ef9d4e0db81cc4f5e20bdfb18e47a7d0bbf8d9`
+**Latest verified branch HEAD before final tracking update:** `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d`
 
 ## Mandatory first actions
 
@@ -63,92 +63,22 @@ Do not treat test-copy rehearsals or automated tests as live acceptance. Do not 
 
 ## Current WP-MDB01 audit checkpoint
 
-The source-level MDB01 audit is assembled and the formal exit report is `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not restart the inventory. The next action is owner review and explicit acceptance (or bounded rework). Only after acceptance may MDB02 design begin.
+The source-level MDB01 audit is assembled and the formal exit report is `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not restart the inventory. The next action is owner review and explicit acceptance (or bounded rework the owner identifies). Only after acceptance may MDB02 design begin.
 
-Completed partially:
-- 25 DB_CONFIG names and 30 canonical schema tabs / 462 ordered headers inventoried, including five optional/lazy ancillary tabs; ownership remains candidate-only.
-- Confirmed source/test contract mismatch: canonical schema v8 vs test assertion v7; no test run.
-- Identified retained allowlisted apiMigrateDatabaseSchemaV7 and apiRepairDatabaseSchemaV8; repair enable flag is true despite source comments describing a hard gate. No endpoint invoked.
+Completed evidence:
+- 25 DB_CONFIG names and 30 canonical schema tabs / 469 ordered headers; 25 core plus five optional/lazy ancillary tabs.
+- Table ownership, primary keys, Project_ID / Assigned_Project_ID scope, CRUD paths and cross-table references mapped.
+- All 81 allowlisted APIs resolved; 80 direct/delegated operation-level guards and the expected Google credential login exception. Both HTML clients traced.
+- Project creation, import/export, backup/restore, Start Fresh, schema repair/migration, reports, snapshots, escalations, client presentation, digest ledger and triggers traced.
+- All 35 test files reviewed; none executed. Multi-database registry/resolution/provisioning/isolation/aggregation tests are absent.
+- Consolidated findings and MDB02 design decisions recorded.
 
-Still required:
-- complete table ownership and header consumer/creation paths;
-- all server endpoints and UI call sites through database access;
-- project creation, import/export, backup/restore, reset, migration, reports, snapshots, client presentation and digest/trigger/background flows;
-- authorization and Project_ID scoping at each read/write boundary;
-- IDs, references, audit lineage and global versus project-owned records;
-- full 35-test coverage/gap matrix and exact test-source discrepancy checks.
+Open findings and limitations:
+- Start Fresh and schema repair source flags are enabled despite final-acceptance safety statements/comments; Start Fresh actual reset scope conflicts with UI/test claims.
+- Source schema v8 / 469 headers conflicts with test/UI v7 / 462 assertions.
+- Restore confirmation is client-side only; audit lineage and ID namespace require MDB02 design; Project Register permission semantics need alignment review.
+- No live workbook, deployed code, Apps Script runtime, browser or test execution was performed.
 
-Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not claim tests/runtime/live validation without evidence. Do not start MDB02 until the complete exit audit is reviewed and accepted by the user.
-
-
-## Historical audit checkpoint — 2026-12-24
-
-This earlier checkpoint has been superseded by the formal exit audit and evidence matrices listed below.
+Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not start MDB02 until the exit audit is explicitly accepted.
 
 
-## Latest WP-MDB01 continuation checkpoint — 2026-12-24
-
-New evidence files:
-- `DOCUMENTATION/WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`
-- `DOCUMENTATION/WP-MDB01_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md`
-- `DOCUMENTATION/WP-MDB01_TEST_COVERAGE_MATRIX.md`
-
-Current source baseline reviewed: `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`; later commits are documentation only. Current architecture still resolves one active container-bound spreadsheet; no project database registry, resolver, project spreadsheet provisioning or cross-database aggregation exists in the reviewed source. Project creation writes Project + creator assignment + audit rows in the same workbook. IDs are scanned from that workbook; Audit_Logs has no Project_ID.
-
-Important open controls to include in the final MDB01 risk register:
-1. Start Fresh is enabled in source and allowlisted although UI says disabled pending final acceptance. Its current source clears System_Settings, all five optional tabs including PMO_Digest_Dispatches and workbook-only data rows, despite UI/test claims that settings/workbook-only tabs are preserved and only four optional tabs are reset.
-2. Schema repair is enabled and allowlisted despite its hard-gate comment.
-3. Restore confirmation exists in UI but not as an independent server endpoint confirmation parameter.
-4. Integrity/completeness audits append lifecycle history to Script Properties.
-5. Schema contract discrepancies: v8 source / 469 headers vs test/UI v7 / 462; Start Fresh source/test/UI contract is also stale.
-
-All 35 test files have been reviewed; none run. Multi-database routing, provisioning, isolation, aggregation and cross-database recovery are not covered. No source/test/schema/live Sheets changes or destructive endpoint calls. No Apps Script runtime/browser validation.
-
-The formal exit audit is prepared. Await owner acceptance; if accepted, begin WP-MDB02 design. Do not restart the source inventory or implement changes before acceptance.
-
-
-### Authorization scan refinement
-
-The 81-name API allowlist has been reconciled against the server source: all 81 names resolve; 80 have direct/delegated operation-level authorization guards, and Google credential login is the expected unauthenticated entrypoint. Continue verifying the exact module/action and Project_ID/record-ownership semantics for each endpoint. Do not treat this static guard-presence scan as deployed/runtime proof.
-
-
-### Workbook-only dependency refinement
-
-`Roles` is outside the canonical schema but is read by `apiGetRoleAccessAdminData()`; no writer/creator was found. `Import_Export_History` has no confirmed application reader/writer. Restore preserves both workbook-only tabs unchanged; Start Fresh clears their data rows. `System_Settings` is read by Bootstrap and cleared by Start Fresh; no application writer was found. `Role_Permissions` is separate and canonical, with standalone seed/update helpers but no public API writer found.
-
-
-## Current WP-MDB01 continuation refinement — 2026-12-24
-
-New documents to use before continuing:
-- `DOCUMENTATION/WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md` — complete 81-name allowlist-to-source and authorization-guard inventory.
-- `DOCUMENTATION/WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md` — prioritized findings and MDB02 design decision register.
-- `DOCUMENTATION/WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md` — includes table CRUD ownership and configuration dependencies.
-
-All 81 allowlisted endpoints resolve; 80 have direct/delegated operation guards and Google credential login is the expected exception. Continue semantic permission review, including Project Register page access vs Projects.view. Roles is read by the admin role-access endpoint; Import_Export_History has no confirmed reader/writer. Restore preserves both workbook-only tabs; Start Fresh clears their data rows. System_Settings is read-only in the scanned app and Start Fresh clears it. Role_Permissions is a separate canonical table seeded by standalone helper(s).
-
-Do not modify source or tests during MDB01. No live Sheets/runtime/browser/test execution. Finish remaining endpoint/table consumer checks and exit audit; MDB02 remains blocked pending owner acceptance.
-
-
-### Read-path side effects
-
-Include lazy initialization and reconciliation in the remaining audit: Client Presentation scope options can create its tab; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger listing can transition stale PENDING to UNKNOWN; integrity/completeness audits append Script Properties history. No endpoints have been invoked during MDB01.
-
-
-### UI-to-API trace update
-
-Trace both HTML files: index.html has 77 distinct allowlisted API property methods through the proxy/dispatcher plus Google credential login via a dispatcher string; Presentation.html directly calls the public tokenized deck endpoint. No index UI property call is missing from the allowlist. Three allowlisted endpoints have no direct main UI caller (system readiness internal, import alias, WBS depth setter no HTML caller found). Review their purpose before any later API-surface cleanup.
-
-
-### Source-comment reconciliation
-
-The DatabaseSchema.gs comment that Roles has no app reader is stale; apiGetRoleAccessAdminData reads it. The comment describing PMO_Digest_Dispatches as Start Fresh-preserved is ambiguous because current code clears data rows but retains the tab/header structure. Role_Permissions seeding occurs through the manual runPMSecurityMigration_() routine; no public API writer exists in the scanned source.
-
-
-## Mandatory next-session gate
-
-The WP-MDB01 source-level audit is assembled and its formal exit report is at `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not repeat the inventory from scratch. First obtain the user's explicit acceptance of the MDB01 baseline or process only the specific rework they request. If accepted, begin WP-MDB02 Target Architecture & Data Ownership Design using the findings/open-decisions register. Do not implement source changes, schema changes, project spreadsheet provisioning, migration, live Sheets operations, merge or deployment during MDB02 design.
-
-
-## Final current-state instruction
-
-The latest source-level audit package is complete and ready for owner review. Use the exit report, endpoint permission matrix, reference integrity matrix, test coverage matrix and findings register. Do not rerun broad inventory tasks unless the owner asks for a specific verification. The next gate is explicit MDB01 acceptance; only then begin MDB02 design.
