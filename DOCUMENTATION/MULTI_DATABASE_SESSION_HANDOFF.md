@@ -333,3 +333,8 @@ MDB03 audit Section 29 now includes authenticated project read, cross-database m
 ## 29. MDB03 Project Controls and WBS boundary checkpoint — 2026-12-24
 
 Audit Section 30 documents Project Controls permission-before-read, local WBS reference validation, a Main WBS save pre-authorization lookup ordering concern, WBS archive/delete ownership, and the central/local split required by recalculateProjectProgressEngine_. Current progress engine writes local WBS rollups and Projects overall progress in one workbook; target must write local hierarchy then publish central derived summary with provenance/journal/outbox. No tests/source/live changes.
+
+
+## 30. MDB03 privileged lifecycle checkpoint — 2026-12-24
+
+Audit Section 31 documents backup verification depth (structural, not full content), restore source/destination binding and missing independent server confirmation, enabled Start Fresh and schema-repair flags despite UI/comment disabled messaging, legacy V7-named migration incompatibility, limited identifier integrity checks, and bounded Script Properties lifecycle history. No lifecycle endpoint was invoked; no source/test/live changes.
