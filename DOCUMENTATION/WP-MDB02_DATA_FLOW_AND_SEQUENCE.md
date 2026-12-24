@@ -1,4 +1,4 @@
-# WP-MDB02 — Proposed Data Flow and Sequence
+# WP-MDB02 — Selected Data Flow and Sequence
 
 **Status:** Draft architecture artifact; no implementation authorization.  
 **Branch:** `pms-multidb/project-isolated-databases`
@@ -174,7 +174,7 @@ State transitions require an operation ID, actor, timestamps, precondition check
 - The exact outbox/journal write ordering and audit consistency mechanism remains unresolved.
 - No Apps Script, Sheets, Drive, browser or live production operation was performed for these diagrams.
 
-## 8. Project mutation audit and operation correlation (proposed)
+## 8. Project mutation audit and operation correlation
 
 ```mermaid
 sequenceDiagram
@@ -200,7 +200,7 @@ sequenceDiagram
 
 The central journal is the write-ahead control record; the project-local outbox is the durable evidence of the project business event. The central audit index is a searchable, idempotently ingested projection, not a second independently edited source of truth. Because Google Sheets does not provide a transaction spanning these writes, a timeout or missing acknowledgement remains UNKNOWN. Reconciliation compares the central intent, local prepared/committed event, target record identity and before/after evidence. Do not claim full success or blindly replay a mutation while evidence is unresolved. Exact row-level correlation fields, event retention and recovery semantics are design inputs for MDB03/MDB07, not schema changes authorized here.
 
-## 9. Public presentation token resolution (proposed)
+## 9. Public presentation token resolution
 
 ```mermaid
 sequenceDiagram
@@ -267,7 +267,7 @@ sequenceDiagram
 
 ### 11.2 V8 schema source of truth
 
-The V8 source definitions must feed two separately version-controlled role manifests and initializers: CENTRAL and PROJECT. Each role manifest contains only its owned tabs and exact V8-defined ordered headers, required/optional classification, primary-key rules, required baseline/reference rows and its own manifest hash. The audited source contains 30 tabs and 469 ordered headers, but neither database receives that full schema. Reconcile stale test expectations against the source definitions and both role contracts. Formally baseline the CENTRAL and PROJECT manifests independently before WP-MDB04 specifies production-safe initializers. This is a design dependency, not permission to change the schema in MDB02.
+The V8 source definitions must feed two separately version-controlled role manifests and initializers: CENTRAL and PROJECT. Each role manifest contains only its owned tabs and exact V8-defined ordered headers, required/optional classification, primary-key rules, required baseline/reference rows and its own manifest hash. The audited source contains 30 tabs and 469 ordered headers, but neither database receives that full schema. Reconcile stale test expectations against the source definitions and both role contracts. Formally baseline the CENTRAL and PROJECT manifests independently before WP-MDB04 specifies production-safe initializers. The source/test reconciliation is a required pre-implementation gate; selected role-specific infrastructure contracts are documented in ADR Section 19.
 
 ### 11.3 Asynchronous completion contract
 
@@ -349,7 +349,7 @@ The exact ordered field contracts for Project_Database_Registry, Database_Operat
 
 1. Central provisioning reserves Project_ID, request key/fingerprint and Operation_ID; appends journal intent and creates/updates the registry in a non-active state.
 2. The project workbook is initialized with its PROJECT-role manifest and one Project_Database_Metadata row. The metadata binds Project_ID, Project_Database_ID, V8-derived schema contract version and manifest hash.
-3. Each project business mutation writes a project-local event envelope with Event_ID and the same Operation_ID. Event content is redacted, canonicalized and hashed before append.
+3. After the business record write, append a project-local event envelope with Event_ID and the same Operation_ID. The central write-ahead intent precedes the project mutation, but the business row and outbox append are not an atomic Sheets transaction; if either outcome is uncertain, retain UNKNOWN and reconcile the business record, outbox and central journal before retry or success reporting. Event content is redacted, canonicalized and hashed before append.
 4. The dispatcher submits the event to central Audit_Logs using Project_ID + Event_ID as idempotency identity. It reads back the central audit record before marking the outbox event DELIVERED and storing Central_Audit_ID.
 5. Any lost acknowledgement, duplicate, hash mismatch or central write uncertainty remains UNKNOWN/RECONCILIATION_REQUIRED. Never blindly replay a non-idempotent business mutation; only replay the audit ingestion using the stable event identity.
 6. Central registry lifecycle and append-only journal remain distinct: the registry is the current binding/state projection; the journal is durable step history. The project metadata is identity/schema provenance, not a local lifecycle override.
