@@ -4,6 +4,8 @@
 **Source:** Accepted WP-MDB01 v8 manifest (30 tabs / 469 headers) and source-level CRUD/ownership matrix.  
 **Target:** One central portfolio control plane plus one project database per project.
 
+**Schema composition rule:** V8 is the source of tab/header definitions, not a full-schema copy target. The CENTRAL database and each PROJECT database receive separate, minimal role-specific subsets. No table or header is included merely because it exists in the source workbook; ownership and verified consumers determine inclusion.
+
 | Existing table | Proposed owner | Rationale / qualification |
 |---|---|---|
 | Users | Central | Global identity; no Project_ID. |
@@ -145,14 +147,14 @@ The owner delegated the central-versus-project tab allocation to the architectur
 
 ### Schema composition and provisioning rule
 
-A new project database is not a copy of the full 30-tab V8 workbook. It is a role-specific manifest derived from the source-defined V8 baseline:
+A new project database is not a copy of the full source workbook schema. It receives only its PROJECT-role manifest, derived from the V8 source definitions:
 - 17 project-owned core tabs.
 - 3 project-owned ancillary tabs (Escalations, PMO_Snapshots, Client_Presentations), created even when empty.
 - 2 project-local infrastructure tabs (Project_Database_Metadata and Project_Event_Outbox).
 
-Thus the target project database has 22 defined tabs under the selected design. The central control plane has its own independent manifest/contract and retains central-owned V8 tables plus new registry, journal and publication-index records. A separate central contract version/hash prevents conflating a project schema with the central schema.
+Thus the target project database has 22 defined tabs under the selected design. The central control plane receives only its separate CENTRAL-role manifest: source-defined tabs and headers for centrally owned records, plus approved central infrastructure records. It does not receive project-owned operational tabs. Its exact ordered tab/header list and hash must be enumerated independently from source and ownership evidence; do not infer it as the full schema or as an unchecked subtraction. A separate central contract version/hash prevents conflating the two database roles.
 
-The source-defined full V8 baseline is 30 tabs / 469 headers; existing tests assert 462 headers / version 7. This must be reconciled before MDB04 freezes the role-specific manifests. The old full-workbook template builder must not be used to initialize project databases because it would copy central identity and portfolio tables into every project. Optional in the legacy source means optional business usage, not omitted structure during new project provisioning.
+The audited source defines 30 tabs / 469 headers, while stale test assertions require reconciliation. Before MDB04 freezes either role manifest, reconcile the source definitions and tests, then validate the exact CENTRAL and PROJECT tab/header subsets independently. The old full-workbook template builder must not be used to initialize project databases because it would copy central identity and portfolio tables into every project. Optional in the legacy source means optional business usage, not omitted structure during new project provisioning.
 
 ### Cross-cutting allocation invariants
 
