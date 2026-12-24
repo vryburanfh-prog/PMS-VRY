@@ -246,7 +246,7 @@ sequenceDiagram
   API->>Drive: Create dedicated spreadsheet (server identity)
   Drive-->>API: Spreadsheet_ID
   API->>DB: Initialize only the approved PROJECT-role tabs, V8-defined ordered headers and project metadata
-  Schema-->>API: Canonical manifest/version/hash
+  Schema-->>API: PROJECT-role manifest/version/hash
   API->>DB: Verify structure, project binding and baseline data
   DB-->>API: Verification evidence
   API->>Registry: Persist verified Project_ID ↔ Spreadsheet_ID binding
