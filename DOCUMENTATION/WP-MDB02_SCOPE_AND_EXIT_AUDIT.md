@@ -1,6 +1,6 @@
 # WP-MDB02 — Target Architecture & Data Ownership Design
 
-**Status:** In Progress — selected architecture; integrated consistency review and exit audit pending  
+**Status:** In Progress — formal exit audit prepared; final owner acceptance pending  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01 Closed / Accepted by owner on 2026-12-24  
 **Successor:** Next authorized WP only  
@@ -59,7 +59,7 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 ## 7. Monitoring
 
 - Start date: 2026-12-24
-- Current status: In Progress — selected architecture and infrastructure field contracts documented; integrated review underway.
+- Current status: In Progress — integrated architecture package and formal exit audit prepared; final owner acceptance pending.
 - Evidence produced:
   - `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`
   - `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`
