@@ -210,3 +210,14 @@ A deeper reference scan refined the workbook-only table inventory:
 ## 11. Central configuration and CRUD checkpoint — 2026-12-24
 
 The table-level CRUD summary is added to `WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`. It distinguishes canonical Role_Permissions from workbook-only Roles; confirms System_Settings is read by Bootstrap but has no application writer; records Users.Assigned_Project_IDs as a legacy mirror/backfill source while Project_Assignments is the normalized authorization source; and maps major project, WBS, progress, controls, workload, procurement/finance and ancillary lifecycle readers/writers. Workbook-only Roles is read by the admin role-access endpoint, while Import_Export_History has no confirmed application reader/writer.
+
+
+## 12. Read-path side-effect checkpoint — 2026-12-24
+
+The endpoint trace found that some list/read operations can write:
+- Client Presentation scope options creates the optional Client_Presentations tab and headers if absent.
+- Escalations and PMO Snapshots readers initialize headers on an existing empty optional tab; if the tab is absent, they return an empty result.
+- PMO digest ledger listing can transition stale PENDING rows to UNKNOWN while reading.
+- Integrity/completeness audit APIs append lifecycle events to Script Properties.
+
+These are source-level behaviors, not live observations. Record read/list endpoints as potentially mutating where they perform lazy initialization or reconciliation.
