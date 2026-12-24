@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest verified documentation checkpoint HEAD | `1fc461f0523645104be28e4c465bdc9de4374f24` (documentation-only; subsequent commits will update this value) |
+| Audited WP-MDB02 package HEAD | `2c095e6b82dc341d1ea48c838b1fb50b51cebed0` (all nine design/tracking artifacts consistent; formal exit audit committed separately) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
@@ -85,13 +85,13 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 - MDB01 is Closed / Accepted by owner on 2026-12-24.
 - MDB02 remains In Progress — Design Only; central/project allocation, 16/236 CENTRAL and 22/386 PROJECT target contracts, event lifecycle, digest scheduler, presentation routing and portfolio provenance are selected under owner delegation. Final package acceptance remains pending.
-- Central registry, operation journal, project-aware audit extension, presentation publication index, project metadata and event outbox contracts are documented in ADR Section 19.
+- Central registry, operation journal, project-aware audit extension, presentation publication index, per-project digest configuration, portfolio summary/snapshot provenance, project metadata and mutation-aware event outbox contracts are documented in ADR Sections 19.1–19.14.
 - Access-layer and provisioning designs remain assigned to MDB03/MDB04 and are not yet approved for implementation.
 - No live test environment or migration authorization is implied.
 
 ## 8. Next action
 
-WP-MDB01 is accepted. WP-MDB02 package is prepared for final owner review. The owner has delegated central/local schema decisions; do not request per-tab approval. No implementation, live Sheets operations, migration, merge or deployment.
+WP-MDB01 is accepted. WP-MDB02's formal integrated exit audit is prepared and records the package as Blocked only on final owner acceptance. The owner has delegated central/local schema decisions; do not request per-tab approval. Await package acceptance before starting successor design work. No implementation, live Sheets operations, migration, merge or deployment.
 
 
 ## 9. Mandatory final programme validation gate
@@ -374,3 +374,14 @@ Central project progress/health fields are derived read-model projections with s
 ## 30. Correction to historical Roles reader interpretation — 2026-12-24
 
 A final targeted source trace corrects the earlier MDB01 tracking-note interpretation: in the current branch, `apiGetRoleAccessAdminData()` calls `resolvePhase12TabName_('roles')`, which returns `DB_CONFIG.TABS.ROLE_PERMISSIONS` / `Role_Permissions`. The endpoint does not read the workbook-only `Roles` tab. The accepted consumer-integrity review's no-consumer conclusion for Roles is therefore consistent with the current source. The earlier lines in Sections 10–18 that state Roles is read by that endpoint are superseded by this correction. Do not delete the legacy Roles or Import_Export_History data; preserve the original source/verified backup unchanged.
+
+
+## 31. Formal WP-MDB02 exit audit checkpoint — 2026-12-24
+
+- Audited design package HEAD: `2c095e6b82dc341d1ea48c838b1fb50b51cebed0`.
+- Formal exit audit committed in `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md` Section 18; audit report commit: `3e5bb7d08c4c2ea9ca5951531d98f6f6e0f7b104`.
+- Branch comparison from the prior MDB02 tracking checkpoint confirms documentation-only changes across nine files; no source/test files changed and no live operations performed.
+- Source manifest arithmetic reconciled: V8 30/469; CENTRAL source subset 12/146; PROJECT source subset 20/349; union covers all 30; overlap is Escalations and PMO_Snapshots only.
+- Active target contracts: CENTRAL 16/236; PROJECT 22/386.
+- Exit decision: BLOCKED only on final owner acceptance of the integrated WP-MDB02 package. No technical rework is currently identified for package presentation. No successor WP is authorized yet.
+- Tests run: 0. Static source/schema/test review only; runtime, Drive ACL, live Sheets, browser and operational acceptance remain untested.
