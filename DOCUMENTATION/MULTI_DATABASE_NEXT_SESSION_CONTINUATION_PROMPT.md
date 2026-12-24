@@ -110,3 +110,8 @@ Continue WP-MDB01: finish per-endpoint authorization and table CRUD traces, all 
 ### Authorization scan refinement
 
 The 81-name API allowlist has been reconciled against the server source: all 81 names resolve; 80 have direct/delegated operation-level authorization guards, and Google credential login is the expected unauthenticated entrypoint. Continue verifying the exact module/action and Project_ID/record-ownership semantics for each endpoint. Do not treat this static guard-presence scan as deployed/runtime proof.
+
+
+### Workbook-only dependency refinement
+
+`Roles` is outside the canonical schema but is read by `apiGetRoleAccessAdminData()`; no writer/creator was found. `Import_Export_History` has no confirmed application reader/writer. Restore preserves both workbook-only tabs unchanged; Start Fresh clears their data rows. `System_Settings` is read by Bootstrap and cleared by Start Fresh; no application writer was found. `Role_Permissions` is separate and canonical, with standalone seed/update helpers but no public API writer found.
