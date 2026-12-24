@@ -138,13 +138,18 @@ The MDB02 data-flow package also now includes explicit project mutation audit/ou
 
 ## Owner-stated provisioning requirement — 2026-12-24
 
-The owner requires a new project saved from Project Register to receive its own Google Sheets database initialized from the canonical V8 schema. MDB02 records this as a target architecture constraint. WP-MDB03 must define trusted project database resolution; WP-MDB04 must define idempotent Save Project provisioning, exact V8 initialization, verification and activation; WP-MDB05 governs existing-project data migration. The project must remain non-active until provisioning verification succeeds. No live spreadsheet creation or implementation is authorized by this requirement alone. Resolve the audited V8 source/test schema drift before finalizing the initializer contract.
+The owner requires a new project saved from Project Register to receive its own Google Sheets database initialized only from the approved PROJECT-role subset derived from V8, while the central database retains its separate CENTRAL-role subset. MDB02 records this as a target architecture constraint. WP-MDB03 must define trusted project database resolution; WP-MDB04 must define idempotent Save Project provisioning, exact V8 initialization, verification and activation; WP-MDB05 governs existing-project data migration. The project must remain non-active until provisioning verification succeeds. No live spreadsheet creation or implementation is authorized by this requirement alone. Resolve the audited V8 source/test schema drift before finalizing the initializer contract.
 
 
 ## Delegated architecture decision — 2026-12-24
 
-The owner delegated central-versus-project data allocation. The selected target is one persistent central control-plane workbook and one project workbook per newly saved project, served by one Web App/codebase. Save Project creates only the project workbook. It receives a role-specific V8-derived manifest (17 project core tabs, 3 project ancillary tabs and 2 project infrastructure tabs), not the full 30-tab single-workbook schema. Central identity, authorization, project register, registry, operation journal, audit and portfolio-scoped records remain central.
+The owner delegated central-versus-project data allocation. The selected target is one persistent central control-plane workbook and one project workbook per newly saved project, served by one Web App/codebase. Save Project creates only the project workbook. It receives only the PROJECT-role manifest derived from V8 (17 project core tabs, 3 project ancillary tabs and 2 project infrastructure tabs), not the full source schema. The central workbook separately receives only its CENTRAL-role manifest of centrally owned tabs and headers; it does not receive project-owned operational tabs.
 
 The detailed allocation and lifecycle contract are recorded in the WP-MDB02 ADR Section 18, allocation matrix and data-flow Section 12. Existing project data migration remains WP-MDB05; trusted context resolution remains WP-MDB03; detailed idempotent provisioning and manifest initialization remain WP-MDB04. WP-MDB07 is the implementation gate.
 
-WP-MDB02 remains Design Only pending integrated final ADR review. The V8 source/test discrepancy (30 tabs / 469 headers / version 8 versus assertions of 462 headers / version 7) must be reconciled before the project initializer is frozen. No code, schema, test, live spreadsheet, permission, deployment or production change is authorized by this design checkpoint.
+WP-MDB02 remains Design Only pending integrated final ADR review. Stale test assertions and source/header contract differences must be reconciled before either role initializer is frozen. No code, schema, test, live spreadsheet, permission, deployment or production change is authorized by this design checkpoint.
+
+
+## Schema composition checkpoint
+
+V8 supplies the authoritative source definitions for tabs and ordered headers. It does not mean either database receives the entire source schema. The CENTRAL manifest contains only centrally owned tabs/headers; each PROJECT database receives only project-owned tabs/headers. The two role manifests, ordered headers, keys/references, requiredness and hashes must be enumerated and verified independently. No duplication of central-only or project-only records is permitted.
