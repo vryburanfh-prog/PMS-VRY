@@ -23,12 +23,12 @@ The code scan found no project database ID registry or project database resolver
 
 ## 2. API surface and browser dispatch
 
-- `Security.gs:PMS_API_ALLOWLIST_` contains **81 private API names**.
+- `Security.gs:PMS_API_ALLOWLIST_` contains **81 API names** (including the Google credential login route). Password login and logout are additional dispatcher exceptions.
 - `Code.gs` contains 89 declarations whose names begin with `api`; this includes lock-wrapped internal variants and is not the public endpoint count.
 - `index.html` uses a shared `PMS_SERVER_RUN` proxy which forwards the requested method name, arguments and session token through `apiDispatch`. The page contains five literal `google.script.run` occurrences, including the common dispatcher transport and authentication/session calls.
 - `apiDispatch` checks the allowlist (with explicit login/logout exceptions), sets the call token, requires an authenticated context, resolves the named function and invokes it.
 - `installApiAuthenticationGuards_()` wraps allowlisted functions for direct invocation as well.
-- Authentication alone is not operation authorization. Each endpoint still needs the correct `assertPermission_()`, `assertProjectAssignment_()`, administrator or privileged-role checks. The 81-method operation-level authorization matrix is not yet fully closed.
+- Authentication alone is not operation authorization. Each endpoint still needs the correct `assertPermission_()`, `assertProjectAssignment_()`, administrator or privileged-role checks. A source-level scan resolved all 81 allowlisted names to server functions. Eighty have a direct or delegated operation-level authorization guard in their endpoint/locked helper; `apiLoginWithGoogleCredential` is the expected login exception. This confirms guard presence, not the full semantic correctness of every permission/module/scope decision; that deeper review remains open.
 - `assertPermission_()` requires Project_ID for most project modules, with explicit project-optional exceptions for Portfolio, Users_Admin, Audit_Logs and Projects view/create. Non-admin project access is checked against assigned project IDs. Administrator bypass does not bypass the dedicated Client Presentation export grant.
 - `apiGetPublishedClientDeckByToken()` is a public tokenized endpoint outside the private dashboard API namespace. It validates a 32-hex token, requires PUBLISHED status and sanitizes the returned deck. It reads from the active spreadsheet's Client_Presentations tab.
 
@@ -102,7 +102,13 @@ Digest schedule configuration is stored under `PHASE17_DIGEST_SCHEDULE_CONFIG` i
 - The current model therefore depends on one shared workbook, a single script lock, shared Script Properties, and shared trigger configuration.
 - The public Client Presentation token route is a separate disclosure boundary and must be included in any future per-project authorization/retirement design.
 
-## 6. Remaining audit work
+## 6. Authorization scan result
+
+The 81 allowlisted API names were all resolved to source declarations across Code.gs and the supporting server modules. Eighty methods contain a direct or delegated guard using the permission, assignment, administrator, database-transfer-admin or privileged WBS role helpers. The remaining allowlisted method is `apiLoginWithGoogleCredential`, which is an authentication entry point and correctly does not require an existing authenticated session. The dispatcher itself requires an authenticated session for non-login/non-logout operations, and the installed wrappers guard allowlisted direct calls. The public tokenized deck endpoint is outside this private dashboard dispatch path and uses its own token/PUBLISHED/sanitization checks.
+
+This is a static source scan. It does not prove deployed code, runtime identity, every permission matrix value or correct cross-database context. Full semantic review remains in scope.
+
+## 7. Remaining audit work
 
 This matrix is not the complete WP-MDB01 exit audit. Still required:
 - Trace every allowlisted endpoint's exact authorization guard and every UI caller.
