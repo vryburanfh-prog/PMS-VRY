@@ -117,3 +117,12 @@ Read the latest sections of:
 The proposed design now recommends: dedicated central registry; project-local deck payload plus central public token index; Escalations split by scope; project-local project snapshots and central portfolio snapshots; central digest ledger; central write-ahead operation journal plus project-local business-event outbox; composite Project_ID + Entity_Type + Record_ID cross-database identity preserving legacy IDs; strict schema compatibility; organization-controlled Drive ownership; bounded resumable portfolio aggregation; central Roles compatibility; preserved read-only Import_Export_History; coordinated restore activation.
 
 These are not owner-approved architecture decisions. Next, finish evidence-based consistency review and prepare a concise owner approval package. MDB02 remains In Progress — Design Only until explicit owner approval. Do not implement source, change schema, provision spreadsheets, migrate, change permissions, run backup/restore/repair/Start Fresh, deploy, merge, or touch the modernization branch. Zero-cost and all programme safety gates remain binding.
+
+
+## Owner-stated Save Project requirement — 2026-12-24
+
+The owner clarified: clicking **Save Project** under the Web App's **Project Register** for a new project should create a dedicated Google Sheets database following the canonical V8 schema. This is a target requirement now recorded in MDB02 ADR Section 17, data-flow Section 11, decision/risk register Section 7 and scope/exit audit Section 10.
+
+Detailed design allocation: MDB03 defines trusted project database resolution; MDB04 defines idempotent provisioning, canonical V8 initialization, verification, registry binding and activation; MDB05 handles existing-project data migration. New projects stay PROVISIONING until the new spreadsheet and V8 schema are verified. Existing-project edits must not create another database. Duplicate clicks/timeouts require stable Operation_ID and reconciliation, never blind retry.
+
+Before implementation, reconcile the audited schema drift: source canonical schema 30 tabs / 469 headers / version 8, while tests assert 462 headers / version 7. Do not modify schema/tests during MDB02. No implementation or live spreadsheet creation is authorized. Continue design-only and retain explicit approval gates.
