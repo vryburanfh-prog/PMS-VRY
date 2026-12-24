@@ -7,7 +7,7 @@
 **Last updated:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** <b>PREPARED — AUDIT NOT STARTED</b>
+**Current overall status:** <b>WP-MDB01 IN PROGRESS — INITIAL SOURCE INVENTORY RECORDED</b>
 
 ## 1. Current checkpoint
 
@@ -29,7 +29,7 @@
 
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
-| MDB01 — Current-State Audit | Not Started | None | Not started | Inventory source/test database access |
+| MDB01 — Current-State Audit | In Progress | Initial source inventory at DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md | Not started | Complete tab, endpoint, security, background and test traces |
 | MDB02 — Target Architecture | Not Started | Depends on MDB01 | Not started | Await MDB01 acceptance |
 | MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
@@ -106,3 +106,20 @@ Begin WP-MDB01 by inventorying all spreadsheet access APIs, sheet/range access, 
 Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`.
 
 **Current PG-01 status:** Planned / Not Started. It is not eligible to start because WP-MDB01 has not started and the remaining WPs are pending. No live testing or production action has been performed or authorized.
+
+
+## 10. WP-MDB01 execution checkpoint — 2026-12-24
+
+- Audit branch HEAD at start: 14350b37f243f0357b312aecd200ca2ce8934228.
+- Repository tree enumerated: 163 files; 20 source files; 35 test files; recursive tree response not truncated.
+- First-pass scan: 17 server-side source modules inspected; direct spreadsheet API call sites and service-family references recorded.
+- Initial finding: current database resolver is container-bound and uses the active spreadsheet; independent per-project routing is not present as an identified abstraction in the scanned source.
+- Initial schema finding: 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional/lazy ancillary tabs).
+- Initial test finding: test source contains a schema version assertion of 7 while source declares version 8; pending test execution/confirmation.
+- Evidence file: DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
+- Source/test/schema/live data changes: none.
+- Tests run: none.
+- Runtime/live Sheets/browser validation: none.
+- WP-MDB01 exit decision: not started; WP remains In Progress. MDB02 not authorized.
+
+Next action: complete the tab/header and endpoint-to-persistence maps, then assess project scoping, authorization, cross-project references, lifecycle and background consumers.
