@@ -3,11 +3,11 @@
 **Status:** Not Started  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** See programme roadmap  
-**Successor:** Next authorized WP only  
+**Successor:** PG-01 — Integrated Live Validation & Operational Acceptance (programme-level gate after all eight WPs; not a ninth WP)  
 
 ## 1. Objective
 
-Validate the approved implementation in a non-production Apps Script/Sheets test environment, rehearse migration safely, and prepare a factual operational acceptance and cutover decision.
+Validate the approved implementation in a controlled non-production Apps Script/Sheets test environment, rehearse migration safely, and prepare a factual cutover-readiness assessment. The final integrated live validation and operational acceptance occur later at mandatory programme gate PG-01, after all eight WPs have passed their exit gates.
 
 ## 2. Included scope
 
@@ -39,7 +39,7 @@ Validate the approved implementation in a non-production Apps Script/Sheets test
 - creation/initialization/recovery works
 - reconciliation and rollback rehearsal pass
 - residual risks documented
-- user completes acceptance
+- user completes the WP-MDB08 test-environment/rehearsal acceptance and confirms readiness to proceed to PG-01; this is not final integrated live acceptance
 - explicit separate authorization recorded for any production migration/deployment.
 
 ## 6. Exit audit and moving-forward decision
@@ -58,3 +58,12 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Blockers: None recorded
 - Exit audit: Not started
 - Owner decision: Pending
+
+
+## 8. Boundary with final programme gate PG-01
+
+WP-MDB08 is not the final live operational acceptance stage. Its runtime checks and migration rehearsal are controlled non-production activities. After WP-MDB01 through WP-MDB08 have all passed their individual exit gates, the programme must complete **PG-01 — Integrated Live Validation & Operational Acceptance**.
+
+PG-01 validates the integrated solution using actual Apps Script, Google Sheets and browser workflows. It covers real runtime/deployment behavior, database routing and persistence, schema/data integrity, project isolation and authorization, provisioning/lifecycle, portfolio reporting and reconciliation, role-based end-to-end browser acceptance, and recovery. See `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md` for entry criteria, evidence and exit requirements.
+
+WP-MDB08 closure only establishes that the controlled rehearsal and readiness criteria are met. It does not declare the overall programme operationally complete. PG-01 requires explicit user authorization for the validation environment and scope. Production migration, deployment, live data/schema/permission changes, source DB retirement and merge remain separate actions requiring separate explicit authorization.
