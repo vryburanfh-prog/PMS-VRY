@@ -181,3 +181,12 @@ The following dedicated records are mandatory and are maintained on this branch:
 10. No production migration, live data mutation, merge or deployment is authorized by an exit audit alone; those actions require separate explicit authorization.
 
 The first active work package is MDB01, a read-only source/test audit. No application source changes are permitted during MDB01.
+
+
+## 11. Mandatory post-work-package integrated live-validation gate
+
+After WP-MDB01 through WP-MDB08 have individually passed their exit gates, the programme must complete **PG-01 — Integrated Live Validation & Operational Acceptance**, defined in `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`.
+
+PG-01 is a mandatory programme-level gate, not a ninth WP. WP-MDB08 covers controlled test-environment runtime checks, migration rehearsal, rollback evidence and cutover-readiness assessment. PG-01 then validates the integrated solution under actual Apps Script, Google Sheets and browser conditions using an explicitly approved validation environment and protocol.
+
+The programme must not be declared operationally complete until PG-01 has an evidence-backed exit decision accepted by the user. PG-01 does not authorize production migration, deployment, production data/schema/permission changes, source-database retirement or merge. Each such action requires separate explicit owner authorization. Live validation itself must also have an approved target and scope; no production mutation is implied.
