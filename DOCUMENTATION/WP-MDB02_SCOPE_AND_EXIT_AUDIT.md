@@ -69,7 +69,7 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Tests: Not run; static source/schema/test comparison only.
 - Blockers: final cross-document audit and assigned later-WP evidence (Drive ACL, quotas, restore, employee identity, test baseline).
 - Exit audit: In progress; criterion-by-criterion result and residual risk disposition to be recorded after integrated consistency check.
-- Owner decision: Central/local allocation and application-driven schema authority delegated; final integrated package review remains.
+- Owner decision: Central/local allocation and application-driven schema authority delegated; final integrated package review and WP-MDB02 acceptance remain.
 
 
 
