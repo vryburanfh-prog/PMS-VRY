@@ -484,3 +484,16 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - recalculateProjectProgressEngine_ currently reads Project and WBS tables from one active workbook and writes both local hierarchy rollups and Projects overall progress. Target split: central project policy read, local hierarchy calculation/write, then central derived summary projection with source DB/watermark/completeness/calculation provenance and journal/outbox reconciliation.
 - WBS archive/delete and Project Controls writes are local; Audit_Logs is central. Local IDs can collide across project DBs and must be referenced by Project_ID + Entity_Type + Record_ID.
 - Tests run: 0. No source/test/live changes.
+
+
+## 41. MDB03 privileged lifecycle and schema-operation checkpoint — 2026-12-24
+
+- Audit Section 31 traces backup, restore, Start Fresh, schema repair, legacy V7-named migration, read-only schema audit, identifier integrity verification and Script Properties lifecycle history.
+- Backup verifier compares tab count/order/names, dimensions and headers only; it is structural verification, not complete content integrity. Preserve this distinction in target lifecycle contracts.
+- Restore source Spreadsheet_ID is caller-supplied while destination implicitly uses active workbook. Restore has strong preflight, destination backup, independent journal, per-table audit, read-back and DO NOT RETRY handling, but lacks independent server-side confirmation/second approval. Source ID is not a project DB resolver.
+- Start Fresh and V8 schema repair flags are both currently true, despite UI/comments saying disabled pending final live acceptance. Both endpoints are allowlisted. This is a high-risk configuration mismatch; neither endpoint was invoked or modified.
+- Start Fresh and repair currently operate on the active full V8 workbook. Target must use explicit role-specific CENTRAL/PROJECT manifest and target binding. Start Fresh is not routine project provisioning.
+- apiMigrateDatabaseSchemaV7 is legacy-named and targets V7; incompatible with accepted V8-only direction. No V7 target is proposed.
+- Integrity verification checks blank/duplicate primary keys only; it does not certify full relational, cross-database, registry or outbox integrity.
+- Script Properties lifecycle history is bounded to 15 entries, script-wide, and supplementary only; it cannot replace central operation journal and project outbox.
+- Tests run: 0. No source/test/live changes.
