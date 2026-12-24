@@ -149,3 +149,41 @@ A source scan identified **89 `api*` functions in Code.gs**, **37 functions in S
 No source, test, schema or live spreadsheet was changed. No test suite was run. No Apps Script runtime, live Google Sheets or browser validation was performed. No schema repair, migration, template creation, backup/restore or reset endpoint was invoked. MDB01 remains **In Progress**; MDB02 is not authorized.
 
 **Next audit action:** complete the endpoint/dispatcher/UI call graph and table-by-table read/write ownership, then continue project creation, import/export, lifecycle, reporting, trigger/background, authorization and all-test coverage mapping.
+
+
+## 8. Third audit checkpoint — endpoint, ownership, lifecycle and test coverage — 2026-12-24
+
+**Reviewed source baseline:** `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`. Documentation-only commits followed this baseline; application source remained unchanged.
+
+### 8.1 New evidence matrices
+
+The detailed evidence is now split into three durable audit artifacts:
+- `DOCUMENTATION/WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md` — all 30 schema tabs, 469 ordered headers, primary-key columns, project scope fields, relationship fields and ownership candidates.
+- `DOCUMENTATION/WP-MDB01_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md` — active-spreadsheet resolver, UI dispatcher, endpoint families, storage dependencies, authorization boundaries, lifecycle, import/restore, Start Fresh, repair and trigger flows.
+- `DOCUMENTATION/WP-MDB01_TEST_COVERAGE_MATRIX.md` — all 35 test files, observed coverage and multi-database gaps.
+
+### 8.2 Current-state architecture confirmed
+
+The persistence helpers resolve the container-bound active spreadsheet. `getTableRecords_()` and write helpers operate against that same workbook. Client Presentation has a separate direct active-spreadsheet reader. The 81-name private API allowlist and shared `apiDispatch` transport expose authenticated operations, but operation-level permissions remain endpoint-specific. Portfolio endpoints read shared tables and filter by Project_ID/assigned project scope. No project database registry, project spreadsheet resolver or cross-spreadsheet portfolio aggregator was found in the reviewed source.
+
+Project creation writes a Projects row, creator Project_Assignments row and Audit_Logs event sequentially under a script lock. It does not create a separate spreadsheet. Partial failure is classified/audited but the flow is not a cross-resource atomic transaction. `generateNextId_()` scans the current workbook table only. Audit_Logs has no Project_ID column, creating a future audit-lineage concern if project-local IDs can repeat across separate databases.
+
+### 8.3 High-priority lifecycle control findings
+
+1. **Start Fresh enablement contradicts its UI safety statement.** Code.gs sets `PMS_DATABASE_START_FRESH_ENABLED_ = true` and the endpoint is allowlisted, while the UI says the destructive control remains disabled pending final live acceptance.
+2. **Start Fresh scope differs from the UI and test contract.** Current source plans all 30 schema tabs plus present workbook-only Roles and Import_Export_History tabs. It specially preserves Users and credentials, retains session rows while revoking active sessions, retains only Authentication/LOGIN audit rows, and rebuilds Role_Permissions. The generic clear path clears other planned tabs, including System_Settings, all five optional ancillary tabs when present (including PMO_Digest_Dispatches), and data rows in workbook-only Roles / Import_Export_History. Tab structures/headers remain. UI copy instead claims settings and workbook-only tabs are preserved and names only four optional tabs / 19 core reset tables. The Start Fresh test also asserts an older 19-plus-four scope and implementation tokens absent from the current function body.
+3. **Schema repair enablement contradicts its hard-gate comment.** `PMS_DATABASE_SCHEMA_REPAIR_ENABLED_ = true` and `apiRepairDatabaseSchemaV8` is allowlisted, while the source comment says the production endpoint is hard-gated pending final live acceptance.
+4. **Restore confirmation is client-side only.** The UI performs preflight and a confirmation modal, but `apiRestoreDatabaseFromGoogleSheet(sourceSpreadsheetId)` has no independent server confirmation parameter. It remains administrator-only and includes backup/journal/read-back safeguards; direct API dispatch does not prove that the UI confirmation was shown.
+5. **Integrity/completeness checks have an operation-history side effect.** The primary-key scan does not rewrite business records, but appends lifecycle history in Script Properties. Completeness audit also appends lifecycle history. Lifecycle history is capped at the latest 15 events.
+
+No destructive endpoint was invoked. These findings are not authorization to repair, reset, restore or migrate anything.
+
+### 8.4 Test coverage status and contract discrepancies
+
+All 35 test files have now been source-reviewed and recorded in `WP-MDB01_TEST_COVERAGE_MATRIX.md`. Tests were not executed. Existing suites cover extensive isolated business logic, UI/API contracts, permission checks, data integrity and uncertain mutation recovery, but none establishes independent multi-spreadsheet routing, project DB provisioning, cross-database isolation, aggregation or lifecycle.
+
+Confirmed source/test/UI contract differences include schema v8 vs test v7; source 469 headers vs test/UI 462; Start Fresh's current 30-tab/five-optional plan vs the old 19-core/four-optional test/UI contract; and stale Start Fresh source tokens asserted by the test. These are source/test discrepancies, not reported test failures.
+
+### 8.5 Audit boundary and next action
+
+No application source, test, schema or live spreadsheet was changed. No test, Apps Script runtime or browser validation was performed. No backup, restore, reset, repair, migration or template operation was invoked. WP-MDB01 remains **In Progress**; MDB02 remains blocked pending complete endpoint-level authorization and CRUD tracing, consolidated risk/decision review, exit audit and owner acceptance.
