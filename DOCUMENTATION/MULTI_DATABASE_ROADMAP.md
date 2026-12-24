@@ -166,3 +166,9 @@ The source-defined V8 subset baselines are 12 CENTRAL tabs / 146 headers and 20 
 ## Additional design refinement — multi-project scheduler and event commit state
 
 The selected central target includes PMO_Digest_Configurations as a separate table from PMO_Digest_Dispatches. This is required to replace the current one-project Script Properties schedule with one versioned schedule per Project_ID and one bounded global scheduler. The Project_Event_Outbox distinguishes business mutation commit state from central delivery state; only read-back-verified COMMITTED events are dispatched. Public presentation lookup uses the central hash-only publication index and a trusted project resolver; snapshot readers are non-mutating. These are selected design controls; implementation remains gated.
+
+
+
+## Selected target role manifest totals
+
+After source arithmetic and application-consumer reconciliation, the selected active CENTRAL contract is 16 tabs / 236 ordered headers and the active PROJECT contract is 22 tabs / 386 ordered headers. CENTRAL comprises its 12 V8 source-owned tabs, extensions to Audit_Logs/Projects/portfolio PMO_Snapshots, and four new infrastructure tabs. PROJECT comprises its 20 V8 source-owned tabs and two infrastructure tabs. Roles and Import_Export_History are excluded from the active CENTRAL manifest because no application/external consumer was identified; preserve their legacy source tabs in the original/verified backup and do not delete them under this decision. Exact role hashes/initializers remain WP-MDB04 work.
