@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest recorded branch commit | `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d` (verified before this final status refresh) |
+| Latest previously recorded branch commit | `c925bd6221ca927558f91d30cc8d47bb93aba06d` (superseded by the current architecture refinement commits) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
@@ -83,8 +83,8 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 
 ## 7. Current blockers
 
-- MDB01 is In Progress; initial source inventory and second schema/lifecycle checkpoint are recorded.
-- No table ownership allocation has been approved.
+- MDB01 is Closed / Accepted by owner on 2026-12-24.
+- MDB02 remains In Progress — Design Only; detailed proposed allocations and architecture refinements are documented, but owner approval is pending.
 - No central registry contract has been approved.
 - No access-layer or provisioning design has been approved.
 - No live test environment or migration authorization is implied.
@@ -106,7 +106,7 @@ WP-MDB01 is accepted. Continue WP-MDB02 design only using the accepted MDB01 evi
 
 Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`.
 
-**Current PG-01 status:** Planned / Not Started. It is not eligible to start because WP-MDB01 is pending owner acceptance and the remaining WPs are pending. No live testing or production action has been performed or authorized.
+**Current PG-01 status:** Planned / Not Started. It is not eligible to start because MDB02–MDB08 and the final validation entry criteria remain outstanding. No live testing or production action has been performed or authorized.
 
 
 ## 10. WP-MDB01 execution checkpoint — 2026-12-24
@@ -257,3 +257,14 @@ Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_C
 - Owner approval of final MDB02 architecture remains required before MDB02 closes and before MDB03/MDB04/MDB06 are finalized or implementation begins.
 - Exclusive working branch remains `pms-multidb/project-isolated-databases`; modernization branch remains read-only.
 - No application source, tests, schema, spreadsheet, permissions, backup, restore, migration, deployment or merge changed/performed.
+
+
+## 20. Current authoritative checkpoint — WP-MDB02 design refinement (2026-12-24)
+
+- Working branch verified: `pms-multidb/project-isolated-databases`; current base before this tracking refresh was `2312133a78802e57e75e60e1c4255a214a4b0eae`.
+- WP-MDB01 remains Closed / Accepted. Its accepted audit findings and limitations are not being re-audited or represented as remediated.
+- WP-MDB02 remains In Progress — Design Only. Architecture recommendations were refined for registry storage, mixed-scope data ownership, public presentation token routing, audit/outbox consistency, cross-database identity, schema compatibility, Drive ownership, bounded portfolio fan-out, legacy tabs and coordinated recovery.
+- Updated design artifacts: `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md` (Section 16), `WP-MDB02_TABLE_ALLOCATION_MATRIX.md` (decision refinement), `WP-MDB02_DECISION_AND_RISK_REGISTER.md` (D02/D06–D18 and R15–R19), and `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md` (Section 9).
+- These recommendations are **proposed only**. No architecture choice is recorded as owner-approved. Final ADR approval is still required to close MDB02 and authorize the next design WP.
+- No application source, tests, schema, live spreadsheets, permissions, deployment, migration, backup, restore, repair, Start Fresh or production operation changed/performed. No tests were run.
+- Modernization branch remains read-only. All commits in this checkpoint are documentation-only on the multi-database branch.
