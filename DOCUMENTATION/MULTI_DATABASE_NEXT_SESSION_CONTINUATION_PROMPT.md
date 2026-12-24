@@ -75,7 +75,7 @@ Completed evidence:
 
 Open findings and limitations:
 - Start Fresh and schema repair source flags are enabled despite final-acceptance safety statements/comments; Start Fresh actual reset scope conflicts with UI/test claims.
-- Source schema v8 / 469 headers conflicts with test/UI v7 / 462 assertions.
+- Existing test/UI schema expectations require reconciliation against the audited V8 source definitions and the two role-specific manifests.
 - Restore confirmation is client-side only; audit lineage and ID namespace require MDB02 design; Project Register permission semantics need alignment review.
 - No live workbook, deployed code, Apps Script runtime, browser or test execution was performed.
 
@@ -121,11 +121,11 @@ These are not owner-approved architecture decisions. Next, finish evidence-based
 
 ## Owner-stated Save Project requirement — 2026-12-24
 
-The owner clarified: clicking **Save Project** under the Web App's **Project Register** for a new project should create a dedicated Google Sheets database following the canonical V8 schema. This is a target requirement now recorded in MDB02 ADR Section 17, data-flow Section 11, decision/risk register Section 7 and scope/exit audit Section 10.
+The owner clarified: clicking **Save Project** under the Web App's **Project Register** for a new project should create a dedicated Google Sheets database initialized only with the approved PROJECT-role subset derived from V8; the central database retains its separate CENTRAL-role subset. This is a target requirement now recorded in MDB02 ADR Section 17, data-flow Section 11, decision/risk register Section 7 and scope/exit audit Section 10.
 
-Detailed design allocation: MDB03 defines trusted project database resolution; MDB04 defines idempotent provisioning, canonical V8 initialization, verification, registry binding and activation; MDB05 handles existing-project data migration. New projects stay PROVISIONING until the new spreadsheet and V8 schema are verified. Existing-project edits must not create another database. Duplicate clicks/timeouts require stable Operation_ID and reconciliation, never blind retry.
+Detailed design allocation: MDB03 defines trusted project database resolution; MDB04 defines idempotent provisioning, exact PROJECT-role initialization, verification, registry binding and activation; MDB05 handles existing-project data migration. New projects stay PROVISIONING until the new spreadsheet and exact PROJECT-role schema are verified. Existing-project edits must not create another database. Duplicate clicks/timeouts require stable Operation_ID and reconciliation, never blind retry.
 
-Before implementation, reconcile the audited schema drift: source canonical schema 30 tabs / 469 headers / version 8, while tests assert 462 headers / version 7. Do not modify schema/tests during MDB02. No implementation or live spreadsheet creation is authorized. Continue design-only and retain explicit approval gates.
+Before implementation, reconcile stale test expectations against the audited V8 source definitions and independently define the CENTRAL and PROJECT role manifests. Do not modify schema/tests during MDB02. No implementation or live spreadsheet creation is authorized. Continue design-only and retain explicit approval gates.
 
 
 ## Authoritative continuation — delegated central/local architecture (2026-12-24)
