@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-24  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest recorded commit:** `e04617255940ca4958aaad0ca88427bae123e015`
+**Latest verified branch HEAD at second audit checkpoint:** `fb128f51a4d74411855f5783ffc9ba46780f1571`
 
 ## 1. Purpose
 
@@ -27,17 +27,17 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 - Dedicated branch created from `pms-modernization/workspace-actions-and-compact-forms`.
 - Architecture charter records one portfolio / per-project database direction.
 - Tracking and monitoring documents are being established on this dedicated branch.
-- No application source code changed.
+- Application source remains unchanged during MDB01 after the owner-directed baseline sync.
 - No tests or runtime checks performed for this workstream.
 - No Google Sheets files or production data changed.
 - No migration, merge or deployment authorized.
 
 ## 4. Current status
 
-Overall: Prepared; audit not started.  
+Overall: WP-MDB01 In Progress.  
 Current WP: MDB01 — Current-State Database Dependency Audit.  
-MDB01 status: Not Started.  
-Next action: read-only source/test inventory on this branch.
+MDB01 status: In Progress; initial inventory and second schema/lifecycle checkpoint recorded.  
+Next action: finish endpoint/UI/persistence, ownership, authorization and test coverage audit.
 
 ## 5. Operating rules for continuation
 
@@ -54,7 +54,7 @@ Next action: read-only source/test inventory on this branch.
 
 ## 6. Handoff conclusion
 
-The branch is ready for controlled audit work, not implementation. Start MDB01 only. The first decision gate is acceptance of the complete current-state database dependency inventory.
+The branch remains in controlled read-only audit, not implementation. Continue MDB01 only. MDB02 cannot begin until the full current-state dependency inventory is complete, exit-audited and accepted by the owner.
 
 
 ## 7. Mandatory final programme gate — PG-01
@@ -72,8 +72,13 @@ Read `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md` for the bin
 
 The user directed continuation of the multi-database workstream. Per the approved gates, work begins with MDB01's read-only current-state audit; this is not authorization to jump directly to multi-database source implementation.
 
-Audit baseline HEAD before documentation update: 14350b37f243f0357b312aecd200ca2ce8934228. Initial findings are in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
+Audit initial baseline HEAD: 14350b37f243f0357b312aecd200ca2ce8934228. Latest verified branch HEAD at second checkpoint: fb128f51a4d74411855f5783ffc9ba46780f1571. Initial findings are in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
 
-Key preliminary evidence: Database.gs:getMasterSpreadsheet_() uses the active container-bound spreadsheet; ClientPresentation.gs has separate direct active-spreadsheet reads; Code.gs openById calls serve backup verification/restore, not an identified project registry resolver; 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional ancillary); project records are generally filtered by Project_ID within shared tables. A potential test/source schema version mismatch (test asserts 7; source declares 8) is unverified until tests are run.
+Key preliminary evidence: Database.gs:getMasterSpreadsheet_() uses the active container-bound spreadsheet; ClientPresentation.gs has separate direct active-spreadsheet reads; Code.gs openById calls serve backup verification/restore, not an identified project registry resolver; 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional ancillary); project records are generally filtered by Project_ID within shared tables. The source/test contract mismatch is confirmed (manifest v8; test asserts v7), but no test was run and no failure is claimed. Additional open findings: the v7 migration endpoint remains allowlisted, and the v8 repair enable flag is true while comments describe a hard gate; actual deployment state remains unverified.
 
 No source/test/schema/live Sheets changes or tests/runtime checks were made. Continue read-only audit and update the evidence file, status and handoff. Do not begin MDB02 until MDB01 exit review and owner acceptance.
+
+
+## 9. Second audit checkpoint — 2026-12-24
+
+Verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. Canonical schema: v8, 30 tabs, 469 headers; five ancillary tabs are optional/lazy. Code.gs contains 89 API functions; Security.gs contains 37 functions. Confirmed open source findings: v8 schema vs v7 test assertion; legacy v7 migration API still allowlisted; v8 repair endpoint allowlisted with enable flag true despite comments describing a hard gate pending final acceptance. No test run, endpoint invocation, source edit, schema edit or live Sheets action occurred. Continue full endpoint/UI/persistence and authorization audit; MDB01 remains In Progress and MDB02 remains gated.
