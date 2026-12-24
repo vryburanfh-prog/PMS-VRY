@@ -1618,6 +1618,7 @@ test('F72A: Project Overview and Gantt Chart suppress the shared Export Report f
   const tabLogic = html.slice(html.indexOf("const moduleExportBtn = document.getElementById('btn-export-module-report')"),
     html.indexOf("if (tabName === 'Project Overview')", html.indexOf("const moduleExportBtn = document.getElementById('btn-export-module-report')")));
   assert.match(tabLogic, /tabName === 'Project Overview' \|\| tabName === 'Gantt Chart'/);
+  assert.doesNotMatch(extractFunction(html, 'getProjectTabExportPermissionModule_'), /'Gantt Chart': 'Gantt_Chart'/);
   assert.match(tabLogic, /suppressModuleExport \|\| !exportModule \|\| !hasProjectExportPermission_\(exportModule\)/);
   assert.match(tabLogic, /overviewExportBtn\.classList\.toggle\('hidden', tabName !== 'Project Overview' \|\| !hasProjectExportPermission_\('Projects'\)\)/);
   const exporter = extractFunction(html, 'exportCurrentModuleReport_');
