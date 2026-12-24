@@ -1788,3 +1788,6 @@ Client Deck is explicitly retained per the owner's revised decision. Its launche
 
 
 **Exact-head CI:** The first API Dispatcher run identified one stale existing assertion that expected the previous visibility expression (260/261; both new tests passed). The assertion was aligned with the new tab-specific suppression rule. Corrected head `e75086ae9e2cf759ee08ff612098cb431a436139`: API Dispatcher #691 passed 261/261; Progress Log Lifecycle Governance #4060 passed 28/28. No skipped or failed tests. Browser/device role acceptance remains deferred.
+
+
+**Final scoped cleanup:** Removed the obsolete Gantt export-permission mapping as well as the Gantt print/export branch. The Project Overview mapping remains because the separate Build Overview Report still uses the Projects export permission. Exact-head API Dispatcher #693 passed 261/261 and Progress Log Lifecycle #4066 passed 28/28, with zero failures/skips, on test head `82062b4fa6a0dbba43f29120810a44030093f776`.
