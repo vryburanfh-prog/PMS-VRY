@@ -118,7 +118,7 @@ All 81 allowlisted names resolve to source functions. 80 show direct/delegated o
 
 ## 12. Workbook-only dependency correction — 2026-12-24
 
-The `Roles` tab is not in the canonical schema but is read by `apiGetRoleAccessAdminData()`; no writer/creator was found. `Import_Export_History` has no confirmed application reader/writer. Restore preflight preserves both workbook-only tabs unchanged, while Start Fresh clears their data rows if present. `System_Settings` is read by Bootstrap but has no application writer and is cleared by Start Fresh. `Role_Permissions` is a separate canonical table with standalone seeding/policy-updater functions and no public API writer found.
+The `Roles` tab is not in the canonical schema and has no confirmed application/external consumer. `apiGetRoleAccessAdminData()` resolves its `roles` alias to `Role_Permissions`, not the workbook-only `Roles` tab. `Import_Export_History` also has no confirmed application/external consumer. Restore preflight preserves both workbook-only tabs unchanged, while Start Fresh clears their data rows if present. `System_Settings` is read by Bootstrap but has no application writer and is cleared by Start Fresh. `Role_Permissions` is a separate canonical table with standalone seeding/policy-updater functions and no public API writer found.
 
 
 ## 13. Endpoint permission and CRUD checkpoint — 2026-12-24
@@ -127,7 +127,7 @@ Latest source baseline reviewed remains `7a6847cf629d4e65ee9ff60e0e6589574cf97b5
 - `WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md` — all 81 allowlisted API names resolved with source line and guard expressions; 80 direct/delegated operation guards, one Google login exception.
 - `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md` — prioritized risks and open MDB02 decisions.
 
-The table matrix now includes CRUD ownership. Roles is read by the admin role-access endpoint but has no found writer; Import_Export_History has no confirmed application reader/writer. Restore preserves these workbook-only tabs; Start Fresh clears their data rows. System_Settings is read by Bootstrap, has no app writer found and is cleared by Start Fresh. Role_Permissions is separate, canonical and seeded by standalone helpers.
+The table matrix includes CRUD ownership. Current source maps the admin role-access endpoint to Role_Permissions; neither Roles nor Import_Export_History has a confirmed app/external consumer. Restore preserves these workbook-only tabs; Start Fresh clears their data rows. System_Settings is read by Bootstrap, has no app writer found and is cleared by Start Fresh. Role_Permissions is separate, canonical and seeded by standalone helpers.
 
 Open semantic permission review item: Project Register data uses page access + assignment filtering + WBS_Schedule.view, but no explicit Projects.view check. Do not classify as an exploit without reviewing intended policy. No source/test/schema/live data changes; no tests/runtime/browser checks.
 
@@ -144,7 +144,7 @@ The main index UI invokes 77 distinct allowlisted API property methods via the s
 
 ## 16. Source-comment reconciliation — 2026-12-24
 
-Roles is read by apiGetRoleAccessAdminData despite the DatabaseSchema.gs comment saying no reader. PMO_Digest_Dispatches Start Fresh “preservation” wording is ambiguous: code clears data rows but retains tab/header structure. Role_Permissions seed is called by manual runPMSecurityMigration_(); no public API writer found.
+Earlier interpretation was incorrect: apiGetRoleAccessAdminData resolves the roles alias to Role_Permissions; it does not read the workbook-only Roles tab. PMO_Digest_Dispatches Start Fresh “preservation” wording is ambiguous: code clears data rows but retains tab/header structure. Role_Permissions seed is called by manual runPMSecurityMigration_(); no public API writer found.
 
 
 ## 17. Formal WP-MDB01 exit audit prepared — 2026-12-24
@@ -263,3 +263,8 @@ See ADR Sections 19.6, 19.9 and 19.10, and Data Flow Section 14. Continue integr
 - Cross-database project record identity is Project_ID + Entity_Type + Record_ID. Existing local IDs remain unchanged.
 - Central project progress/health are derived projections with source freshness; central portfolio snapshots record coverage/watermarks; project snapshots remain V8-shaped.
 - Do not aggregate Team_Workload people by name; Employee_ID needs uniqueness/stability evidence in MDB06.
+
+
+## 18. Correction — Roles reader trace
+
+Current branch source confirms `resolvePhase12TabName_('roles')` maps to `Role_Permissions`; `apiGetRoleAccessAdminData()` does not read the workbook-only `Roles` tab. The previous handoff statement to the contrary is superseded. Roles and Import_Export_History remain excluded from the active CENTRAL manifest under the accepted no-consumer review, with legacy source tabs preserved unchanged until a separate retention decision.
