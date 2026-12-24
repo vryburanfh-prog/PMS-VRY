@@ -246,3 +246,21 @@ Add **PMO_Digest_Configurations** as a new central infrastructure tab. It is sep
 This is required because the current trigger implementation stores a single projectId and one recipient list in Script Properties. The selected multi-database design must support independent project schedules without creating one Apps Script trigger per project. Ordered fields are defined in ADR Section 19.9. Accordingly, the central target adds four new infrastructure tabs, not three; PMO_Digest_Dispatches remains one of the 12 source-defined central tabs.
 
 The project Event Outbox has distinct Mutation_Status and Delivery_Status state machines. It is prepared before a project business write, committed only after read-back verification, and delivered centrally only after COMMITTED. See ADR Section 19.6.
+
+
+
+## Final selected target manifest totals and derived-summary extensions
+
+The active CENTRAL role is **16 tabs / 236 ordered header positions**:
+- 12 source-defined V8 central tabs / 146 positions.
+- Audit_Logs appends 7 project-aware fields (10 → 17).
+- Projects appends 5 source/provenance fields for derived progress/health (28 → 33).
+- Central portfolio PMO_Snapshots appends 4 source coverage/watermark fields (14 → 18).
+- Four new infrastructure tabs: Project_Database_Registry (18), Database_Operation_Journal (24), Client_Presentation_Publications (14), PMO_Digest_Configurations (18).
+- Roles and Import_Export_History are excluded from the active central manifest. Preserve their legacy source tabs unchanged in the original workbook/verified backup; do not delete them under this design decision.
+
+The active PROJECT role is **22 tabs / 386 ordered header positions**:
+- 20 source-defined V8 project tabs / 349 positions.
+- Project_Database_Metadata (10) and Project_Event_Outbox (27).
+
+The 12/146 and 20/349 figures remain the source-defined V8 subset baselines. Neither active database is a full V8 clone. These target totals are the selected field-contract design; WP-MDB04 still owns the independent manifest hashes, initializer contracts and regression-test freeze.
