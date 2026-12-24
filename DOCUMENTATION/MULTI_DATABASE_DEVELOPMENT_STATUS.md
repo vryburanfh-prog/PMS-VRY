@@ -137,3 +137,22 @@ Second checkpoint: 30 canonical tabs / ${total} headers inventoried; 89 Code.gs 
 - WP-MDB01 remains In Progress; MDB02 not authorized.
 
 Next: complete API dispatcher/UI call graph and table-level reads/writes, then project creation, import/export, reporting, triggers, lifecycle, authorization, ID/reference and full test coverage matrices.
+
+
+## 12. WP-MDB01 third execution checkpoint — 2026-12-24
+
+**Latest audit evidence baseline:** `7a6847cf629d4e65ee9ff60e0e6589574cf97b57` (source baseline reviewed; subsequent commits are documentation only).
+
+- Added three audit artifacts: table ownership/reference matrix; endpoint/storage/authorization matrix; 35-suite test coverage/gap matrix.
+- Confirmed current database resolution remains `SpreadsheetApp.getActiveSpreadsheet()`; no project database registry/resolver or cross-database aggregator found.
+- Private API allowlist: 81 names; UI routes through shared apiDispatch proxy. Operation-level authorization remains endpoint-specific and requires complete tracing.
+- Project creation is sequential Project + creator assignment + audit writes; no separate database provisioning. ID generation scans the current workbook. Audit_Logs has no Project_ID.
+- High-priority Start Fresh mismatch: source flag true/endpoint allowlisted while UI says disabled. Actual code clears all schema tabs except the special security preservation rules, including System_Settings and all five optional tabs, plus data rows in Roles/Import_Export_History. UI/test says settings/workbook-only preserved and lists only four optional tabs / 19 core tables.
+- High-priority schema repair mismatch: source flag true/endpoint allowlisted while comment describes hard gate pending final acceptance.
+- Restore UI has a confirmation modal; server API signature itself accepts only sourceSpreadsheetId and has no independent confirmation parameter.
+- Integrity/completeness audits append Script Properties lifecycle history; the primary-key scan is read-only for business rows but not side-effect-free.
+- All 35 test files source-reviewed; 0 tests run. Multi-database routing/provisioning/isolation/aggregation/lifecycle coverage is absent.
+- Source/test/UI discrepancies: schema v8 / 469 source headers vs test/UI v7 / 462; Start Fresh 30-tab/five-optional implementation vs stale 19-plus-four test/UI assumptions and obsolete asserted source tokens.
+- No source/test/schema/live Sheets changes; no Apps Script runtime/browser validation; no destructive endpoints invoked.
+
+WP-MDB01 remains In Progress. Next: close endpoint-by-endpoint permission and CRUD trace, compile consolidated risk/decision register and complete exit audit. MDB02 not authorized.
