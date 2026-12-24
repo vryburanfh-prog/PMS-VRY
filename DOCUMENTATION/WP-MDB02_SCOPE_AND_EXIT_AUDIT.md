@@ -250,25 +250,25 @@ A final targeted trace of the current multi-database branch's `SOURCE_CODE/Code.
 
 ### 18.8 Exit decision
 
-**Decision: BLOCKED — final owner acceptance of the integrated WP-MDB02 package is pending.**
+**Decision: CLOSED / ACCEPTED — owner accepted the integrated WP-MDB02 package on 2026-12-24.**
 
-Rationale: the design artifacts, source allocation and target contracts are internally reconciled for presentation. The remaining gaps are explicitly assigned to later work packages and are not hidden as passed runtime evidence. The programme gate requires owner acceptance of the final architecture package before WP-MDB02 closes and before successor design work begins. No technical rework is currently identified as necessary to present this package.
+Rationale: the design artifacts, source allocation and target contracts are internally reconciled for presentation. The remaining gaps are explicitly assigned to later work packages and are not hidden as passed runtime evidence. The programme gate was satisfied by the owner's explicit acceptance on 2026-12-24. The design package is closed; successor MDB03 design-only work is authorized. No technical rework is currently identified as necessary to present this package.
 
 ### 18.9 Moving-forward conclusion
 
 1. **Established:** one central control plane; one project database per project; role-specific V8-derived schema; explicit identity, registry, event, audit, presentation, digest, portfolio projection and failure/recovery rules.
 2. **Uncertain:** runtime access, quotas, migration/rollback, legacy-token transition, Employee_ID quality, and external email acknowledgement.
 3. **Intentionally unchanged:** all application source, tests, existing Google Sheets, Drive permissions, deployments, migrations and production records.
-4. **Next WP safe to begin?** Not until the owner accepts the integrated MDB02 package and the successor WP gates are recorded.
-5. **Owner approval required:** accept the final WP-MDB02 architecture/ownership/target schema package, or identify required revisions. This is not approval to mutate live data, migrate, deploy, merge or run production operations.
-6. **Single next permitted action:** owner review and acceptance/revision of the integrated WP-MDB02 package.
+4. **Next WP safe to begin?** Yes — MDB03 design-only work is authorized; no implementation or live operations are authorized.
+5. **Owner approval:** accepted on 2026-12-24. This is not approval to mutate live data, migrate, deploy, merge or run production operations.
+6. **Next permitted action:** continue WP-MDB03 Database Context / Access Layer Design under its design-only scope and exit gate.
 
 ### 18.10 Sign-off
 
 - Prepared by: ChatGPT technical architecture review — 2026-12-24.
-- Owner final package decision: Pending.
-- WP-MDB02 status: In Progress — Final Package Review.
-- Next WP authorized: No.
+- Owner final package decision: Accepted — 2026-12-24.
+- WP-MDB02 status: Closed / Accepted.
+- Next WP authorized: WP-MDB03 design-only.
 
 
 ## 19. Owner acceptance and formal closure — 2026-12-24
