@@ -236,3 +236,8 @@ Continue from ADR Section 19, which now defines:
 - Project_Event_Outbox (local immutable event staging and delivery state).
 
 Next: perform the integrated cross-document review, reconcile any remaining status/approval wording, verify all risk/sequence/manifest statements against source, and complete the WP-MDB02 exit audit. Do not implement source or mutate live spreadsheets during this design pass. WP-MDB03/WP-MDB04/WP-MDB07 and final PG-01 remain gated as chartered.
+
+
+## 15. Source/test drift found during integrated review
+
+Current `DatabaseSchema.gs` is V8 / 30 tabs / 469 ordered headers. `database_schema.test.js` still asserts an obsolete schema-version value and 462 headers; `database_import_preflight.test.js` still expects 462 headers and the older destination version in its restore fixtures. These assertions are not reported test failures because no tests were run. Preserve valid historical import/restore compatibility cases while updating target expectations and adding separate CENTRAL/PROJECT manifest coverage in WP-MDB04. No source/tests were changed.
