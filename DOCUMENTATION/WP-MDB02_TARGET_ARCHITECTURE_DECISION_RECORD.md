@@ -205,21 +205,21 @@ Carry forward approved modernization governance:
 | Restore/migration interrupted | Hold exclusive state, reconcile journal and destination before resume; never blind retry |
 | Trigger/quota failure | Persist deferred/partial state and resume in bounded idempotent batches |
 
-## 13. Decisions still requiring owner resolution
+## 13. Remaining design details and evidence gates
 
-This draft deliberately does not silently settle:
-1. Physical registry implementation: dedicated central tab versus another central store; recommended dedicated registry table.
-2. Exact allocation of Client_Presentations payload versus central publication index.
-3. Exact central/project split for Escalations, PMO_Snapshots and PMO_Digest_Dispatches.
-4. Audit delivery model: central direct write versus project-local outbox plus central ingestion.
-5. New-ID strategy: globally unique IDs versus project-qualified composite identity.
-6. Schema compatibility policy for mixed-version project databases.
-7. Drive ownership/sharing and execution identity constraints.
-8. Portfolio fan-out concurrency and quota thresholds, to be bounded by measured test-copy evidence later.
-9. Treatment of legacy Roles and Import_Export_History.
-10. Whether central and project backup/recovery can be independently restored or require coordinated recovery.
+The owner has delegated the central-versus-project allocation and confirmed the Save Project outcome. The selected decisions in Section 18 supersede the earlier open questions about the physical registry location, presentation payload/index split, mixed-scope Escalations and Snapshots, digest dispatch ownership, audit outbox model, cross-database identity rule, schema compatibility principle and Drive access boundary.
 
-These are design decisions, not permission to implement. Unresolved security or ownership boundaries block architecture approval.
+The following details remain for their assigned work packages and do not require the owner to allocate individual tabs:
+1. Exact registry, journal, metadata and outbox field contracts, uniqueness checks and retention.
+2. Reconciliation and regression-test baseline for the V8 source/test discrepancy.
+3. Measured Apps Script execution limits, fan-out batch size, trigger ownership and retry cadence.
+4. Exact Drive folder/file ownership and permission behavior under the intended deployment identity.
+5. Legacy Roles reader replacement and eventual retirement criteria; retain compatibility meanwhile.
+6. Import_Export_History content/retention assessment; preserve centrally as read-only history meanwhile.
+7. Recovery-point, backup correlation and restore ordering details for central/project pairs.
+8. Exact presentation token migration and revocation reconciliation for existing published decks.
+
+These details must be completed in MDB03/MDB04/MDB05/MDB06/MDB08 as allocated. Security, identity, ownership or recovery ambiguity blocks implementation of the affected capability. The selected logical architecture remains the working baseline; no source or live change is authorized.
 
 ## 14. Deliverables and forward gates
 
@@ -235,9 +235,9 @@ Companion artifacts:
 
 This work is based on accepted source-level inventory and approved modernization documentation. No test was run; no live workbook, deployed script, Apps Script runtime or browser was accessed. No source, test, schema or live data was changed. No provisioning, backup, restore, repair, Start Fresh, migration, deployment, merge or workflow was performed.
 
-## 16. Architecture decision refinement — proposed defaults for owner review
+## 16. Architecture decision refinement — recommendations (superseded where Section 18 selects)
 
-This section consolidates the most conservative, source-compatible recommendations for the ten open decisions in Section 13. It narrows the design choices but does **not** record owner approval.
+This section records the source-compatible recommendations developed before the owner's delegation. Section 18 subsequently selects the central/local allocation and the relevant technical defaults under that delegation. Where this section says a choice remains open or proposed, Section 18 takes precedence.
 
 | Decision | Recommended default | Reason / constraint | Later validation or gate |
 |---|---|---|---|
@@ -270,7 +270,7 @@ This section consolidates the most conservative, source-compatible recommendatio
 
 ### 16.2 Owner decision boundary
 
-The recommendations above are now sufficiently specific for a single architecture review. They remain proposals. Owner approval must explicitly accept or amend the central/project ownership matrix, registry contract, identity/reference rule, audit consistency model, Drive ownership boundary, schema compatibility rule, portfolio aggregation behavior and recovery boundary. Approval of this ADR will authorize the next design work package only as stated in the roadmap; it will not authorize source implementation, provisioning, migration, live spreadsheet changes, deployment, merge or production cutover.
+The recommendations above were consolidated before the owner's delegation. Section 18 records the selected central/project ownership matrix, registry/lifecycle principle, identity/reference rule, audit consistency model and Drive boundary under that delegation. The remaining detailed contracts and evidence gates are listed in Section 13. The integrated ADR still requires final review before WP-MDB02 closes; that review does not authorize source implementation, provisioning, migration, live spreadsheet changes, deployment, merge or production cutover.
 
 ## 17. Owner-stated provisioning requirement — Project Register Save Project
 
