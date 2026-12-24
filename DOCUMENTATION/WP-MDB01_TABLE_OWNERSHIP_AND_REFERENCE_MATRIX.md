@@ -115,7 +115,7 @@ This matrix describes source contracts only. No live Google Sheet was inspected.
 | Users | Login, Bootstrap (when Users_Admin.view), admin user list, assignment sync | Create/update/toggle/delete user admin APIs | Global identity; Bootstrap redacts sensitive fields. |
 | Auth_Credentials | Password login, admin reset, user admin operations | Credential creation/reset; admin delete-user cleanup | Global credentials; not project-local. |
 | Auth_Sessions | Session validation, admin user operations | Login creates; logout/admin delete revokes; Start Fresh retains rows and revokes active sessions | Global session history. |
-| Role_Permissions | Effective role permission calculation | Standalone `seedDefaultPermissions_()`, one-time `applyManagementViewAllPagesPolicy_()`, Start Fresh rebuild | No public API writer or automatic seed caller found. Separate from workbook-only Roles. |
+| Role_Permissions | Effective role permission calculation | Standalone `seedDefaultPermissions_()`, one-time `applyManagementViewAllPagesPolicy_()`, Start Fresh rebuild | no public API writer; the manual runPMSecurityMigration_() routine calls the seed helper. Separate from workbook-only Roles. |
 | System_Settings | Bootstrap reads only approved `enable_financial_module` setting | No application writer found; full restore can replace it; Start Fresh clears data rows | Global configuration; current UI preservation statement conflicts with reset implementation. |
 | Project_Assignments | Auth context, Bootstrap, user admin, project register, project creation | Project creation; user-admin assignment synchronization and removal; Database.gs legacy backfill | Canonical normalized user/project authorization. Users.Assigned_Project_IDs is a legacy mirror/backfill source. |
 | Audit_Logs | Selected admin/audit reporting and operation diagnostics | Central `writeAuditLog_()` helper across mutations; Start Fresh retains only Authentication/LOGIN rows | No Project_ID column; global lineage issue for project-local IDs. |
@@ -139,3 +139,8 @@ The table above is a source-level CRUD ownership summary, not a complete runtime
 ### Assignment compatibility detail
 
 `Users.Assigned_Project_IDs` is a legacy denormalized field. `Project_Assignments` is the normalized canonical source used by authentication. Database initialization backfills legacy project IDs only when a user has no active normalized assignment. Project_Assignments also retains compatibility mirrors `Project_Role/Assigned_Role`, `Assigned_At/Assignment_Date`, and `Assignment_Status/Is_Active`; the canonical status precedence is covered by `project_assignment_canonical_precedence.test.js`.
+
+
+## 7. Source-comment reconciliation
+
+The header comment in `DatabaseSchema.gs` says Roles and Import_Export_History have no confirmed application reader/writer path. The Roles portion is stale: `apiGetRoleAccessAdminData()` reads Roles through the Phase 12 resolver. The same comment says PMO_Digest_Dispatches is included in Start Fresh preservation. Current Start Fresh preserves its tab/header structure but sends its data rows through the generic clear helper. Treat “preservation” as structurally ambiguous until the intended data-retention policy is explicitly defined.
