@@ -134,3 +134,8 @@ WP-MDB01 is Closed / Accepted. WP-MDB02 remains In Progress — Design Only. Its
 
 
 The MDB02 data-flow package also now includes explicit project mutation audit/outbox sequencing, public presentation token resolution and a no-distributed-transaction boundary. These are proposed design controls for later access-layer/implementation packages, not current runtime behavior.
+
+
+## Owner-stated provisioning requirement — 2026-12-24
+
+The owner requires a new project saved from Project Register to receive its own Google Sheets database initialized from the canonical V8 schema. MDB02 records this as a target architecture constraint. WP-MDB03 must define trusted project database resolution; WP-MDB04 must define idempotent Save Project provisioning, exact V8 initialization, verification and activation; WP-MDB05 governs existing-project data migration. The project must remain non-active until provisioning verification succeeds. No live spreadsheet creation or implementation is authorized by this requirement alone. Resolve the audited V8 source/test schema drift before finalizing the initializer contract.
