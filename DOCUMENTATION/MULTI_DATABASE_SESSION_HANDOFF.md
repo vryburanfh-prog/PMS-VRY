@@ -173,3 +173,19 @@ This approval is not WP-MDB01 exit acceptance. WP-MDB01 remains pending explicit
 ## 12. Owner acceptance and WP-MDB02 start — 2026-12-24
 
 The owner explicitly accepted `WP-MDB01_EXIT_AUDIT.md` and its residual findings. WP-MDB01 is Closed / Accepted; no not-tested or partial criteria are represented as passed. WP-MDB02 has started in design-only mode. Read the four WP-MDB02 draft artifacts listed in the development status before continuing. The architecture is not approved for implementation until the owner accepts the final ADR. Work only on `pms-multidb/project-isolated-databases`; the modernization branch remains a read-only reference.
+
+
+## 10. Latest handoff — WP-MDB02 design refinement (2026-12-24)
+
+**Current branch:** `pms-multidb/project-isolated-databases`  
+**Previously verified HEAD before this tracking refresh:** `2312133a78802e57e75e60e1c4255a214a4b0eae`  
+**Current WP:** WP-MDB02 — Target Architecture & Data Ownership Design  
+**Status:** In Progress — Design Only; owner decision pending.
+
+WP-MDB01 was accepted by the owner and must not be repeated. The current MDB02 package has been refined with concrete proposed defaults. Read ADR Section 16, the allocation matrix decision refinement, the expanded decision/risk register and scope checkpoint. These proposals are not approvals.
+
+Key design recommendations: dedicated central registry tab; project-local presentation payload with central token/publication index; scope-based Escalations and PMO snapshot split; central digest dispatch ledger; central write-ahead journal with project-local business-event outbox and idempotent ingestion; Project_ID + Entity_Type + Record_ID for cross-project identity while preserving legacy IDs; strict schema compatibility; controlled Drive ownership; bounded/resumable portfolio fan-out; central legacy Roles compatibility; preserved read-only Import_Export_History; coordinated restore activation.
+
+**Next:** continue source-grounded review of the refined recommendations and prepare one consolidated owner decision package. Do not close MDB02 until the owner explicitly approves or amends the ADR. Do not begin implementation or later work-package execution without the applicable gate.
+
+No code/tests/schema/live data/permissions changed; no tests or live runtime operations were performed. Keep modernization branch read-only and all work on the dedicated multi-database branch.
