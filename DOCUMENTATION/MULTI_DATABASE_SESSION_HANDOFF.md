@@ -159,3 +159,12 @@ Roles is read by apiGetRoleAccessAdminData despite the DatabaseSchema.gs comment
 ## 18. Current handoff decision gate
 
 WP-MDB01 source-level audit evidence and the formal exit report are prepared. Read `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md` and `DOCUMENTATION/WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`. Do not repeat the audit from scratch. Await explicit owner acceptance or process only bounded rework the owner identifies. After acceptance, proceed to WP-MDB02 design only. No source implementation, schema mutation, live spreadsheet operation, merge or deployment is authorized by this handoff.
+
+
+## 11. Cross-branch reference review — owner-approved, read-only source
+
+The owner approved reviewing modernization documentation as reference input. The reference branch is `pms-modernization/workspace-actions-and-compact-forms` at verified HEAD `74b7afc3a44b75dd87a93ce7dca4c816714323fa`. It is read-only for this programme: do not edit, commit, push, merge, cherry-pick or trigger workflows there. Continue all work on `pms-multidb/project-isolated-databases` only.
+
+Review record: `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md`. The review captures approved database lifecycle boundaries, comprehensive schema audit/repair governance, backup verification limits, non-atomic restore semantics, migration preflight/staging/go-no-go controls and operation-history requirements. Apply these as design constraints; do not assume their existing single-workbook implementation already supports multiple databases.
+
+This approval is not WP-MDB01 exit acceptance. WP-MDB01 remains pending explicit acceptance; MDB02 must not start until that gate is separately satisfied.
