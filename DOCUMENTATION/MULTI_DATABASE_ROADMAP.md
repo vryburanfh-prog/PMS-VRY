@@ -153,3 +153,10 @@ WP-MDB02 remains Design Only pending integrated final ADR review. Stale test ass
 ## Schema composition checkpoint
 
 V8 supplies the authoritative source definitions for tabs and ordered headers. It does not mean either database receives the entire source schema. The CENTRAL manifest contains only centrally owned tabs/headers; each PROJECT database receives only project-owned tabs/headers. The two role manifests, ordered headers, keys/references, requiredness and hashes must be enumerated and verified independently. No duplication of central-only or project-only records is permitted.
+
+
+## Application-driven schema design checkpoint — 2026-12-24
+
+The owner has delegated central/local schema decisions to the technical lead based on application needs. WP-MDB02 ADR Section 19 now defines the selected central registry, append-only operation journal, project-aware central audit extension, hash-only presentation publication index, project-local database metadata and project-local event outbox contracts. These are selected design decisions, not unresolved per-tab approvals.
+
+The source-defined V8 subset baselines are 12 CENTRAL tabs / 146 headers and 20 PROJECT tabs / 349 headers. The target PROJECT database has 22 defined tabs. The target CENTRAL database adds three infrastructure tabs, extends Audit_Logs by seven fields and retains the two compatibility/history tabs pending disposition. Exact target manifests/hashes and initializer regression tests are frozen in WP-MDB04 after source/test reconciliation. WP-MDB02 remains In Progress — Design Only until integrated package review and exit audit pass.
