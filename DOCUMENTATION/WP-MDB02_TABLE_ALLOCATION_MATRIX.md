@@ -1,7 +1,7 @@
-# WP-MDB02 — Proposed Table Allocation Matrix
+# WP-MDB02 — Selected Table Allocation Matrix
 
 **Status:** Draft recommendation for owner review; no allocation is approved until the WP-MDB02 architecture decision record is accepted.  
-**Source:** Accepted WP-MDB01 v8 manifest (30 tabs / 469 headers) and source-level CRUD/ownership matrix.  
+**Source:** Accepted WP-MDB01 V8 manifest (30 tabs / 469 headers), source-level CRUD/ownership matrix and owner-delegated architecture decision.  
 **Target:** One central portfolio control plane plus one project database per project.
 
 **Schema composition rule:** V8 is the source of tab/header definitions, not a full-schema copy target. The CENTRAL database and each PROJECT database receive separate, minimal role-specific subsets. No table or header is included merely because it exists in the source workbook; ownership and verified consumers determine inclusion.
@@ -39,7 +39,7 @@
 | PMO_Digest_Dispatches | Central | Shared dispatch idempotency/status ledger and one portfolio scheduler; per-project config in central registry/config, not Script Properties. |
 | Client_Presentations | Split: central token/publication index; payload ownership open | Public token route needs a central lookup/revocation boundary. Deck content may remain project-local; do not expose Spreadsheet_ID publicly. |
 
-## Additional logical central records proposed (not existing v8 tables)
+## Additional central infrastructure records selected for the target design
 
 | Logical record | Purpose | Status |
 |---|---|---|
@@ -68,7 +68,7 @@
 5. Team_Workload: project-local records vs central resource ledger; current recommendation is project-local.
 6. Legacy Roles and Import_Export_History disposition.
 
-## Decision refinement — scope-specific allocation rules (proposed)
+## Selected scope-specific allocation rules
 
 The following rules resolve the current mixed-scope rows without creating duplicate sources of truth:
 
@@ -85,7 +85,7 @@ The following rules resolve the current mixed-scope rows without creating duplic
 
 **Identity rule:** all legacy record IDs remain unchanged. A project-local record's canonical cross-database identity is `Project_ID + Entity_Type + Record_ID`. New central/global entities use globally unique opaque IDs. A Record_ID alone is never a cross-project reference.
 
-**Registry rule:** a dedicated central Project_Database_Registry is recommended, separate from Projects. Physical creation and columns are not authorized by this design document.
+**Registry rule:** a dedicated central Project_Database_Registry is recommended, separate from Projects. Its ordered field contract is selected in ADR Section 19.1; implementation remains gated.
 
 **Schema rule:** the registry records canonical schema version and manifest hash. Unsupported schema blocks writes; reads are permitted only through an explicitly approved compatibility reader. No automatic migration occurs during read or project resolution.
 
