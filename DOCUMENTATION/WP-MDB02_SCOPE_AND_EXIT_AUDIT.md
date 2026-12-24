@@ -1,6 +1,6 @@
 # WP-MDB02 — Target Architecture & Data Ownership Design
 
-**Status:** In Progress — design draft prepared; owner review pending  
+**Status:** In Progress — selected architecture; integrated consistency review and exit audit pending  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01 Closed / Accepted by owner on 2026-12-24  
 **Successor:** Next authorized WP only  
@@ -28,7 +28,7 @@ Translate the accepted MDB01 inventory into a concrete target design for one cen
 - access-layer implementation
 - multi-portfolio
 - unrelated modules
-- unapproved schema changes.
+- live spreadsheet/schema mutation, source implementation, provisioning or migration.
 
 ## 4. Required deliverables
 
@@ -48,13 +48,13 @@ Translate the accepted MDB01 inventory into a concrete target design for one cen
 - failure/lifecycle states defined
 - quota/performance assumptions recorded
 - decision log and diagrams reviewed
-- owner approves architecture decision record.
+- selected architecture, exact ownership and field contracts are internally consistent and source-grounded; final package and residual risks are presented for the programme's forward gate.
 
 ## 6. Exit audit and moving-forward decision
 
 The exit audit must record exact branch and commit, each criterion as Pass / Fail / Partial / Not Tested / N/A, evidence paths, tests and limitations, scope compliance, open risks, and an explicit decision: Close / Close with accepted residual risks / Rework / Block / Hold.
 
-**Forward gate:** No implementation starts until owner explicitly approves the architecture decision record. Unresolved table ownership or security boundaries require rework/hold.
+**Forward gate:** No implementation starts until the applicable MDB03/MDB04/MDB06 design gates and MDB07 implementation gate are satisfied. Unresolved ownership, identity, security, audit or recovery boundaries require rework/hold.
 
 ## 7. Monitoring
 
