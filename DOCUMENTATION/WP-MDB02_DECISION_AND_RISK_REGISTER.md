@@ -1,6 +1,6 @@
 # WP-MDB02 — Decision and Risk Register
 
-**Status:** Selected under owner delegation — integrated design review in progress. Implementation remains separately gated.  
+**Status:** Selected under owner delegation — final package review / acceptance pending. Implementation remains separately gated.  
 **Branch:** `pms-multidb/project-isolated-databases`
 
 ## 1. Decision register
