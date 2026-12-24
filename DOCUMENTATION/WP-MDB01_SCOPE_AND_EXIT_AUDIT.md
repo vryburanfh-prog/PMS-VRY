@@ -158,3 +158,6 @@ The complete source-level evidence package is assembled. See `DOCUMENTATION/WP-M
 All 35 tests were source-reviewed; none executed. No Apps Script runtime, live Sheets or browser validation. No source/test/schema/live data changes after the one-time baseline synchronization. No backup, restore, Start Fresh, schema repair or migration endpoint was invoked.
 
 **Decision state:** Exit audit prepared; pending owner review and explicit acceptance. WP-MDB02 remains blocked.
+
+
+> The earlier checkpoint notes in this file are historical. The current decision state is the formal exit audit prepared, pending owner review and acceptance.
