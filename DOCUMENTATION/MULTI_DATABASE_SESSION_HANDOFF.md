@@ -303,3 +303,8 @@ The initial inventory, test coverage map, proposed CentralDatabaseContext/Projec
 The MDB03 scope audit now includes expanded evidence for ProgressMeasurement.gs, PmoEscalations.gs, index.html and Presentation.html; mixed-scope Escalations routing; the dashboard PMS_SERVER_RUN/API dispatcher; absence of client-supplied Spreadsheet_ID/databaseId in the inspected UI; the public presentation token flow; and separation of backup verification / administrator-selected restore source IDs from project DB routing. An initial context classification of the 81-name API allowlist is documented in MDB03 scope Sections 16–17 and remains preliminary.
 
 Do not assume the call-site inventory is complete. Continue tracing all 81 APIs, nested helper calls, every source module, client arguments, export/restore/backup paths, triggers and background jobs. Tests run: 0. No source/test/live changes. MDB03 remains design-only.
+
+
+## 24. MDB03 allowlist/test/dispatcher checkpoint — 2026-12-24
+
+A repository-wide static scan confirmed all 81 private API allowlist names have server function definitions across the 17 .gs modules. The MDB03 audit now records the complete preliminary context grouping, direct storage and cache/lock paths, Node VM single-workbook test harness limitations, a two-database regression catalogue, dispatcher/wrapper authentication behavior, and the single-project Script Properties digest scheduler. Eight relevant tests were inspected but none executed. Stale schema-version/header assertions remain assigned for reconciliation in MDB04 against the approved V8 source schema; no alternative schema family is proposed. No source/test/live changes. WP-MDB03 remains design-only and open.
