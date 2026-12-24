@@ -431,3 +431,23 @@ It has not yet established: full endpoint-by-endpoint nested helper traces; comp
 - serializeApiResponseForClient_ recursively serializes values and Dates, but it is a generic serializer, not a database-context secret filter. The future context objects must never be returned by endpoints; no Spreadsheet object, registry secret, raw database routing metadata or token hash material should enter ordinary response payloads.
 - The response serializer's circular-reference rejection and Date normalization should be preserved in the implementation design.
 
+
+## 25. Per-endpoint guard and storage-call scan — 2026-12-24
+
+A static extraction scan was run against each of the 81 allowlisted endpoint function bodies across all server-side .gs modules. It confirms every allowlisted name resolves to a function and records inline guard/storage-helper references. This is a navigation aid for manual trace, not a substitute for reading the full function and all nested callees.
+
+Key interpretation:
+- Many public API functions are thin wrappers that delegate to a corresponding Locked_ function. The locked implementation contains the operation-specific checks and storage calls; scanning only the public wrapper can show no inline guard/storage calls even though the delegated implementation performs them.
+- Private API authentication is also applied by installApiAuthenticationGuards_ wrappers at module initialization. Therefore absence of an inline assertPermission_ in the public function body is not by itself evidence of an unauthenticated endpoint. Each wrapper-to-locked-function chain and any internal call path must still be traced.
+- apiLoginWithGoogleCredential is intentionally the unauthenticated login entrypoint. apiGetPublishedClientDeckByToken is the separate public capability endpoint outside the allowlist.
+- The current request context is represented through AUTH_CALL_TOKEN_ and AUTH_CONTEXT_CACHE_ globals, which apiDispatch resets before and after invocation. This is a single Apps Script execution context, not an explicit database context. The future access layer must not add a mutable global current-project selector; pass CentralDatabaseContext and, only after authorization, ProjectDatabaseContext explicitly.
+- A private endpoint may be called directly by another server-side function, so the design must distinguish browser RPC wrappers from trusted internal service calls. Internal scheduled execution needs a dedicated execution descriptor, not a forged browser token.
+
+Specific routing traces to complete manually:
+1. For each API wrapper ending in a call to a Locked_ implementation, inspect permission and assignment checks before the first table helper call.
+2. For cross-context APIs, inspect whether central project/identity records and project-local execution records are loaded in separate stages and whether both contexts are explicitly supplied.
+3. For each multi-step mutation, inspect all audit, compensation and recovery writes; the target must preserve Operation_ID and unresolved state across central journal and project outbox.
+4. For direct sheet readers (including safePhase*Records_, readSheetObjectsSafe_ and custom Phase 10 physical row adapters), verify the table owner and context before obtaining the Sheet object.
+5. For lifecycle functions, trace source and destination separately; a source Spreadsheet_ID supplied for restore is never an authorized target binding.
+
+The scan does not close these tasks. No endpoint was executed and no tests were run.
