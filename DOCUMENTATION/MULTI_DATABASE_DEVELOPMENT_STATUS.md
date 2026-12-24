@@ -268,3 +268,10 @@ Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_C
 - These recommendations are **proposed only**. No architecture choice is recorded as owner-approved. Final ADR approval is still required to close MDB02 and authorize the next design WP.
 - No application source, tests, schema, live spreadsheets, permissions, deployment, migration, backup, restore, repair, Start Fresh or production operation changed/performed. No tests were run.
 - Modernization branch remains read-only. All commits in this checkpoint are documentation-only on the multi-database branch.
+
+
+## 21. Owner-stated Project Register provisioning requirement — 2026-12-24
+
+The owner specified that **Project Register → Save Project** for a new project should create a separate project Google Sheets database initialized from the canonical V8 schema. This is now a target architecture requirement recorded in MDB02 ADR Section 17, data-flow Sections 11–11.3, decision/risk register Section 7 and MDB02 scope checkpoint Section 10. Detailed provisioning design belongs to WP-MDB04; MDB03 supplies the trusted project resolver. Existing-project edits must not reprovision. Project activation must wait for schema, identity, access and registry verification. Duplicate requests/uncertain outcomes require operation-key reconciliation, not blind retry.
+
+A blocking design dependency is the accepted audit's source/test drift: source schema 30 tabs / 469 headers / version 8 versus test assertions 462 headers / version 7. A canonical V8 manifest/initializer must be reconciled and baselined before implementation. This entry does not authorize schema changes, code, tests, live spreadsheet creation or migration. MDB02 remains In Progress — Design Only.
