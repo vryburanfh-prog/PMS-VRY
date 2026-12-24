@@ -116,21 +116,21 @@ Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDA
 - First-pass scan: 17 server-side source modules inspected; direct spreadsheet API call sites and service-family references recorded.
 - Initial finding: current database resolver is container-bound and uses the active spreadsheet; independent per-project routing is not present as an identified abstraction in the scanned source.
 - Initial schema finding: 25 DB_CONFIG tabs and 30 canonical schema tabs (five optional/lazy ancillary tabs).
-- Confirmed source/test contract discrepancies: schema manifest declares v8 while database_schema.test.js asserts v7; source header arrays total 469 while the test asserts 462. No test was run, so no test failure is claimed.
+- Confirmed source/test contract discrepancies: source schema definitions and existing test expectations are not aligned; no test was run, so no test failure is claimed.
 - Evidence file: DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md.
 - Source/test/schema/live data changes: none.
 - Tests run: none.
 - Runtime/live Sheets/browser validation: none.
 - WP-MDB01 exit decision: not eligible; audit remains In Progress. MDB02 not authorized.
 
-Second checkpoint: 30 canonical tabs / ${total} headers inventoried; 89 Code.gs API functions and 37 Security.gs functions counted. Open findings include the v8/v7 assertion mismatch, retained allowlisted v7 migration endpoint, and v8 repair gate/allowlist inconsistency. Next: finish endpoint/UI/persistence and authorization mapping, lifecycle/background consumers and all 35 tests.
+Second checkpoint: 30 canonical tabs / ${total} headers inventoried; 89 Code.gs API functions and 37 Security.gs functions counted. Open findings include the stale schema assertion mismatch, retained allowlisted obsolete schema-version reference migration endpoint, and v8 repair gate/allowlist inconsistency. Next: finish endpoint/UI/persistence and authorization mapping, lifecycle/background consumers and all 35 tests.
 
 
 ## 11. Second WP-MDB01 audit checkpoint — 2026-12-24
 
 - Latest verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`.
 - Canonical schema manifest: v8; 30 tabs; 469 ordered headers; 25 DB_CONFIG core tabs and five optional/lazy ancillary tabs.
-- Source schema/test contract discrepancy confirmed: source v8 vs test assertion v7; no test executed.
+- Source schema/test contract discrepancy confirmed: audited source definitions versus stale test expectations; no test executed.
 - Legacy `apiMigrateDatabaseSchemaV7` remains defined and allowlisted.
 - `apiRepairDatabaseSchemaV8` remains allowlisted while its enable flag is true, despite source comments describing a hard gate pending final live acceptance. Open control inconsistency; no endpoint invoked.
 - Code.gs API function declarations counted: 89. Security.gs function declarations counted: 37. Endpoint/UI/persistence trace incomplete.
@@ -289,7 +289,7 @@ The owner delegated the technical allocation of data/tabs between central and pr
 
 Detailed design is in WP-MDB02 ADR Section 18, table allocation matrix, data-flow Section 12 and decision/risk register Section 8. The earlier per-tab unresolved wording is superseded by this delegated allocation. The full ADR still requires integrated final review before WP-MDB02 closure.
 
-Blocking dependency: source-defined V8 is 30 tabs / 469 headers / version 8, while existing test assertions report 462 headers / version 7. Reconcile and freeze the role-specific manifest and regression tests in the approved later work package before implementation.
+Blocking dependency: the audited V8 source definitions and existing test expectations require reconciliation. Freeze the CENTRAL and PROJECT role manifests and their regression tests independently in the approved later work package before implementation.
 
 No application source, tests, schemas, live spreadsheets, Drive permissions or deployment changed. No tests, runtime checks or browser acceptance were performed. Work remains design-only on pms-multidb/project-isolated-databases; modernization branch remains read-only.
 
