@@ -92,3 +92,21 @@ Required lifecycle: authorize and reserve an idempotent operation; persist proje
 A critical dependency was identified: MDB01 recorded the current source schema as 30 tabs / 469 headers / version 8, while some tests assert 462 headers / version 7. The canonical V8 initializer and manifest must be reconciled in a later approved design/implementation gate. MDB02 does not change schema or tests.
 
 MDB02 remains In Progress — Design Only. This requirement is documented, not implemented. No live spreadsheet was created and no code, tests, schema or permissions were changed.
+
+
+## 11. Delegated architecture allocation checkpoint — 2026-12-24
+
+The owner delegated the technical decision about central versus project-local data allocation. The selected design is documented in ADR Section 18, the allocation matrix, data-flow Section 12 and decision/risk register Section 8.
+
+Selected topology:
+- One persistent central control-plane workbook, one PMS-VRY Web App/codebase.
+- One dedicated project workbook created only for a newly saved project.
+- The project workbook is a V8-derived role-specific manifest: 17 project core tabs + 3 project ancillary tabs + Project_Database_Metadata + Project_Event_Outbox = 22 defined tabs.
+- Central identity, credentials, sessions, role policy, assignments, Projects register, registry, operation journal, audit and portfolio control records remain central.
+- Existing project data migration is a separate WP-MDB05 concern.
+
+The central registry owns lifecycle state; Projects.Project_Status remains business status. Save Project uses a stable request key/Operation_ID, request fingerprint, central lock, exact project manifest initialization, structural/binding/access verification and registry/journal read-back. Effective activation requires a verified ACTIVE registry and successful matching operation journal. Existing-project edits never reprovision.
+
+### Exit audit position
+
+This is a selected logical architecture under owner delegation, not a source implementation or live validation. WP-MDB02 remains In Progress — Design Only pending integrated ADR consistency review and final package presentation. The V8 source/test discrepancy (30 tabs / 469 headers / version 8 versus assertions of 462 headers / version 7) remains an explicit blocker to freezing the WP-MDB04 initializer. No source, tests, schema, live spreadsheets, Drive permissions, deployment or production records were changed. No tests/runtime/browser checks were performed.
