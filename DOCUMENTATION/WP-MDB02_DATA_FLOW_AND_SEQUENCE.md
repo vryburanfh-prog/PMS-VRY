@@ -307,18 +307,26 @@ Project_Status remains a business status and is not overloaded with database pro
 
 A request key is stable across duplicate browser submissions. Server-side idempotency binds it to one Operation_ID and request fingerprint. A duplicate returns the same project/operation; it never creates a second spreadsheet. If a timeout occurs after Drive creation, mark UNKNOWN and reconcile the journal, registry, Project_ID and Drive evidence. No blind retry, auto-delete or success response is permitted.
 
-### 12.4 Role-specific V8-derived project manifest
+### 12.4 Separate CENTRAL and PROJECT role manifests derived from V8
 
-The source-defined V8 schema contains 30 tabs / 469 ordered headers. The project database receives only its PROJECT-role subset:
-- 17 project-owned core tables.
-- 3 project-owned ancillary tables: Escalations, PMO_Snapshots and Client_Presentations.
-- 2 infrastructure tables: Project_Database_Metadata and Project_Event_Outbox.
+The source workbook defines 30 tab contracts / 469 ordered header positions. The architecture does not copy all 30 into either database. It partitions the source-defined contracts by ownership and repeats only the physical structure of mixed-scope tables where their record populations are disjoint.
 
-Central-owned tables (Projects, identity, credentials, sessions, permissions, assignments, global settings, central audit, portfolio Escalations/links/snapshots and digest dispatches) are excluded. The central registry, operation journal and public presentation index remain central.
+**CENTRAL role — 12 source-defined tab contracts / 146 ordered header positions:**
+- Projects, Users, Auth_Credentials, Auth_Sessions, Role_Permissions, Project_Assignments, System_Settings and Audit_Logs.
+- Portfolio-scope Escalations, Escalation_Project_Links, portfolio-scope PMO_Snapshots and PMO_Digest_Dispatches.
 
-The three ancillary project tables are created up front even when empty. This removes lazy structural creation as a normal project lifecycle dependency. Their business records remain optional. The exact project-role manifest hash includes only the project-owned ordered tab/header contracts, database role, schema family, contract version, key/reference constraints and required baseline data. The CENTRAL role manifest is separately defined and initialized with only central-owned tabs and headers.
+**PROJECT role — 20 source-defined tab contracts / 349 ordered header positions:**
+- 17 project-owned core tabs: Module, Activity, Task, Schedule_Dependencies, Project_Baselines, Progress_Updates, Milestones, Deliverables, Permits, Risks, Issues, Repository_Links, Weekly_Reports, Team_Workload, Approvals, Procurement_Logistics and Financial_Monitoring.
+- 3 project-owned ancillary tabs: project-scope Escalations, project-scope PMO_Snapshots and Client_Presentations.
+- 2 new project-local infrastructure tabs: Project_Database_Metadata and Project_Event_Outbox. These bring the project database to 22 defined tabs; their exact ordered headers are a new contract to be finalized in the assigned design gate.
 
-Do not use the existing full-workbook template creator for either role-specific database. Reconcile the audited source definitions and stale test assertions, then align regression tests to both role manifests before either initializer is frozen. No schema/test change is made in MDB02.
+Escalations and PMO_Snapshots have a physical tab instance in both roles because their record scopes differ. The CENTRAL instance contains PORTFOLIO records only; each PROJECT instance contains records for its own Project_ID only. This duplicates the table structure, not business records. No record is mastered in both locations.
+
+The central database additionally retains Roles and Import_Export_History as compatibility/history tabs under the selected transition decision; these are not part of the source-defined 30-tab manifest. Project_Database_Registry, Database_Operation_Journal and Client_Presentation_Publications are new central logical records whose physical tab/header contracts remain to be designed and approved.
+
+Each role's manifest must independently specify exact tab names, V8-defined ordered headers, requiredness, keys/references, required baseline rows, role, contract version and deterministic hash. The allocation matrix provides the source header counts for each source-defined tab. Neither role may be initialized or verified against the full source schema. The three project ancillary tabs are created up front even when empty; optional business usage does not mean omitting their structure.
+
+Do not use the existing full-workbook template creator for either role-specific database. Reconcile stale test expectations against the audited source definitions and both role manifests, then align regression tests to each role before either initializer is frozen. No schema/test change is made in MDB02.
 
 ### 12.5 Audit and presentation consistency
 
