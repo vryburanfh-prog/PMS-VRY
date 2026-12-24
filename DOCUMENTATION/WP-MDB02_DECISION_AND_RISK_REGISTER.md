@@ -5,24 +5,24 @@
 
 ## 1. Decision register
 
-| ID | Topic | Current recommendation | Status / gate |
+| ID | Topic | Selected decision | Status / later evidence |
 |---|---|---|---|
-| MDB02-D01 | Portfolio model | One central portfolio control plane plus one independent database per project | Confirmed programme direction; detailed model pending ADR approval |
-| MDB02-D02 | Project register | Keep Projects central; use a separate logical Project Database Registry | Proposed; owner approval |
-| MDB02-D03 | Identity and authorization | Users, credentials, sessions, role permissions and Project_Assignments remain central | Proposed; owner approval |
-| MDB02-D04 | Project operational data | WBS, schedule, progress, project controls, reports, workload, procurement and finance are project-local | Proposed; owner approval |
-| MDB02-D05 | Team_Workload | Project-local source records; portfolio resource utilization is aggregated | Proposed; validate cross-project resource semantics |
-| MDB02-D06 | Cross-project entities | Explicit central portfolio records/links for portfolio Escalations, Snapshots and digest dispatch | Proposed; exact payload split open |
-| MDB02-D07 | IDs and references | Preserve legacy IDs; use globally unique IDs or Project_ID-qualified composite identity for new cross-database references | Open choice; must resolve before implementation/migration |
-| MDB02-D08 | Audit | Central project-aware operation/audit identity; local outbox only if delivery/reconciliation is defined | Open mechanism; no dual-write assumption |
-| MDB02-D09 | Registry lifecycle | Explicit idempotent state machine; UNKNOWN requires reconciliation, no blind retry | Proposed; owner approval |
-| MDB02-D10 | Authorization | Central auth/assignment/permission checks before trusted server-side DB resolution; fail closed | Proposed mandatory security principle |
-| MDB02-D11 | Portfolio reporting | Authorized bounded fan-out with explicit coverage/freshness/partial status | Proposed; quota/performance thresholds later |
-| MDB02-D12 | Triggers/configuration | Central scheduler and central per-project config; avoid per-project triggers by default | Proposed; later quota/ownership validation |
-| MDB02-D13 | Schema compatibility | Registry tracks schema version and manifest hash; incompatible DBs block writes | Proposed; compatibility policy open |
-| MDB02-D14 | Client_Presentations | Central publication/token index with payload location to be decided | Open |
-| MDB02-D15 | Legacy workbook-only tabs | Exclude Roles and Import_Export_History from active CENTRAL manifest based on accepted no-consumer review; preserve legacy source tabs unchanged in original/verified backup | Selected under owner-approved consumer-integrity findings |
-| MDB02-D16 | Backup/restore/migration | Apply approved preflight, backup, staging, journaling, read-back, uncertainty and go/no-go controls | Mandatory governance reference; detailed boundaries open |
+| MDB02-D01 | Portfolio model | One central portfolio control plane plus one independent database per project, served by one Web App/codebase. | Selected programme architecture |
+| MDB02-D02 | Project register | Projects remains central; separate Project_Database_Registry owns database binding/lifecycle. | Selected; exact implementation in MDB03/MDB04 |
+| MDB02-D03 | Identity and authorization | Users, credentials, sessions, Role_Permissions and Project_Assignments remain central. | Selected; fail-closed enforcement in MDB03/MDB07 |
+| MDB02-D04 | Project operational data | WBS, schedule, progress, project controls, reports, workload, procurement and finance are project-local. | Selected; migration mapping in MDB05 |
+| MDB02-D05 | Team_Workload | Assignment records are project-local; portfolio utilization is derived aggregation, never duplicated master data. | Selected; Employee_ID quality must be proven in MDB06 |
+| MDB02-D06 | Cross-project entities | Escalations and PMO_Snapshots split by record scope; digest config/dispatch central; deck payload local and publication index central. | Selected |
+| MDB02-D07 | IDs and references | Preserve legacy local IDs; cross-database identity is Project_ID + Entity_Type + Record_ID. | Selected; verify legacy references in MDB05 |
+| MDB02-D08 | Audit | Central write-ahead operation journal + PREPARED/COMMITTED project-local outbox + idempotent central Audit_Logs ingestion. | Selected; implement/reconcile in MDB07 |
+| MDB02-D09 | Registry lifecycle | Explicit idempotent state machine; UNKNOWN requires reconciliation; no blind retry or automatic delete. | Selected |
+| MDB02-D10 | Authorization | Central identity/assignment/permission checks precede trusted server-side database resolution; no client Spreadsheet_ID; fail closed. | Selected; security tests in MDB07 |
+| MDB02-D11 | Portfolio reporting | Authorized bounded fan-out with explicit per-source coverage, freshness and partial/unavailable status. | Selected; quota/performance thresholds measured in MDB06/MDB08 |
+| MDB02-D12 | Triggers/configuration | Central PMO_Digest_Configurations per Project_ID, PMO_Digest_Dispatches idempotency ledger, one bounded global scheduler. | Selected; scheduler ownership/quotas validated later |
+| MDB02-D13 | Schema compatibility | Independent CENTRAL/PROJECT contract versions and manifest hashes; writes require supported exact contract; no auto-upgrade on read. | Selected; matrix/manifests frozen in MDB04 |
+| MDB02-D14 | Client_Presentations | Project-local payload; central hash-only token/publication/revocation index. | Selected; legacy token transition in MDB05/MDB07 |
+| MDB02-D15 | Legacy workbook-only tabs | Exclude Roles and Import_Export_History from active CENTRAL manifest; preserve legacy source tabs unchanged in original/verified backup. | Selected under accepted no-consumer review |
+| MDB02-D16 | Backup/restore/migration | Apply backup-first, staging, correlated journal, read-back, UNKNOWN reconciliation and explicit go/no-go; restore into quarantined state before reactivation. | Selected governance; detailed recovery protocol in MDB05/MDB08 |
 
 ## 2. Risk register
 
@@ -166,3 +166,8 @@ These are architecture controls, not claims that current source has been correct
 - **Team_Workload aggregation:** never join people by display name. Employee_ID is a portfolio-wide person key only if MDB06 verifies stability/uniqueness; otherwise report unresolved/project-scoped identity.
 
 Selected target totals: CENTRAL 16 tabs / 236 ordered headers; PROJECT 22 tabs / 386 ordered headers. These are field-contract totals, not frozen initializer manifests; exact hashes and test coverage remain WP-MDB04.
+
+
+## 12. External email dispatch delivery guarantee
+
+A successful ledger reservation cannot make Gmail/email delivery exactly-once across Apps Script and the external mail service. If a send request times out after the provider may have accepted it, the dispatch must become UNKNOWN and must not be automatically resent. Reconcile using provider/message evidence where available; if the outcome cannot be established, retain UNKNOWN and require an explicit controlled disposition. The default is at-most-once behavior under uncertainty, accepting a possible missed dispatch rather than silently sending duplicates. The existing dispatch ledger remains the durable idempotency/control record; it cannot create a distributed transaction with the mail provider.
