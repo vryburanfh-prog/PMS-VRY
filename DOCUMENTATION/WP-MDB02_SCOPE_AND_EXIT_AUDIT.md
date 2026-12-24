@@ -81,7 +81,7 @@ WP-MDB01 has been explicitly accepted by the owner. WP-MDB02 is now In Progress,
 
 The initial draft's ten open questions have been narrowed into explicit proposed defaults in ADR Section 16 and the companion allocation/risk registers. Key refinements: a dedicated central registry tab; project-local deck payload with central token index; explicit scope split for Escalations and PMO snapshots; central digest dispatch ledger; correlated central operation journal plus project-local business-event outbox; composite cross-project identity preserving legacy IDs; strict schema compatibility; organization-controlled Drive ownership; bounded portfolio fan-out; central compatibility retention for Roles and Import_Export_History; coordinated restore activation.
 
-These are recommendations only, not owner-approved decisions. MDB02 remains In Progress / Design Review. Exit audit is not yet passed. No source, test, schema, spreadsheet, permission, provisioning, backup, restore, repair, Start Fresh, migration, deployment, merge or production operation was performed. No tests were run.
+The central/project allocation is selected under the owner's technical delegation. The application-driven infrastructure field contracts are recorded in ADR Section 19. MDB02 remains In Progress / Design Only pending integrated consistency review and exit audit. No source, test, live spreadsheet, permission, provisioning, backup, restore, repair, Start Fresh, migration, deployment, merge or production operation was performed. No tests were run.
 
 ## 10. Owner-stated Save Project provisioning requirement — 2026-12-24
 
@@ -110,3 +110,16 @@ The central registry owns lifecycle state; Projects.Project_Status remains busin
 ### Exit audit position
 
 This is a selected logical architecture under owner delegation, not a source implementation or live validation. WP-MDB02 remains In Progress — Design Only pending integrated ADR consistency review and final package presentation. Stale test assertions and source/header contract differences remain an explicit blocker to freezing either WP-MDB04 role initializer. No source, tests, schema, live spreadsheets, Drive permissions, deployment or production records were changed. No tests/runtime/browser checks were performed.
+
+
+## 12. Application-driven infrastructure schema review — 2026-12-24
+
+The selected field contracts are now recorded in ADR Section 19:
+- Central Project_Database_Registry: one authoritative project/database binding and lifecycle/verification record.
+- Central Database_Operation_Journal: append-only operation-step evidence, request fingerprint and reconciliation history.
+- Central Audit_Logs: ten V8 legacy fields retained in order, with seven appended project/database/entity/operation/event/outcome/correlation fields.
+- Central Client_Presentation_Publications: hash-only public token index with publication, expiry and revocation state.
+- Project_Database_Metadata: one local project identity and schema provenance record.
+- Project_Event_Outbox: immutable event envelope with controlled delivery/reconciliation state.
+
+These are selected technical contracts under the owner's delegation. They are not implemented and no live database was modified. WP-MDB02 exit still requires a cross-document consistency audit, residual risk disposition and confirmation that all later implementation gates remain explicit. The source V8 baseline is 30 tabs / 469 headers; central and project role contracts remain independently versioned and must not become full-schema clones.
