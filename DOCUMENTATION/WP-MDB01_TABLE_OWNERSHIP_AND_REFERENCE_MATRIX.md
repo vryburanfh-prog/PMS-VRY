@@ -45,7 +45,7 @@ The v8 source manifest declares 30 application-owned tabs and 469 ordered header
 | PMO_Digest_Dispatches | 19 | Optional | Request_Key | Project_ID / PORTFOLIO | Ancillary |
 | **Total** | **469** | **25 required + 5 optional** |  |  |  |
 
-Workbook-only tabs named by source code are `Roles` and `Import_Export_History`. They are not in the 30-tab application schema and have no confirmed application reader/writer/creation path in the schema source comments. Their existence/content in a live workbook is not verified.
+Workbook-only tabs named by source code are `Roles` and `Import_Export_History`; neither is in the 30-tab application schema. `Roles` is read by `apiGetRoleAccessAdminData()` through the Phase 12 role-tab resolver; no writer/creator was found in the scanned source. `Import_Export_History` has no confirmed application reader/writer/creation path. Restore preflight excludes both and preserves them unchanged. Start Fresh, however, adds both to its reset plan and clears their data rows while leaving tab structures/headers. Their existence/content in a live workbook is not verified.
 
 ## 2. Ownership candidates — not a design decision
 
@@ -53,9 +53,9 @@ The following is an evidence-based classification of current usage. It is delibe
 
 ### Central identity / authorization candidates
 - `Users`, `Auth_Credentials`, `Auth_Sessions`: account identity, login credentials and sessions; no Project_ID columns.
-- `Role_Permissions`: global role/module permissions; no Project_ID column.
+- `Role_Permissions`: global role/module permissions; no Project_ID column. `seedDefaultPermissions_()` adds missing role/module rows and blank permission fields; `applyManagementViewAllPagesPolicy_()` is a one-time editor-run policy updater. No public API writer or in-app permission-edit endpoint was found; no automatic caller for the seed helper was found in the scanned source.
 - `Project_Assignments`: user-to-project authorization relationship; contains Project_ID and User_ID. Security context reads assignments across the current shared workbook.
-- `System_Settings`: global settings; no Project_ID column.
+- `System_Settings`: global settings; no Project_ID column. The only confirmed application read is the Bootstrap allowlist for `enable_financial_module`; no application writer was found. Start Fresh does not special-case it and therefore clears its data rows.
 - `Audit_Logs`: global audit stream in current schema; no Project_ID column. The writer stores Module_Name and Record_ID but does not write a Project_ID field.
 
 ### Project operational-data candidates
