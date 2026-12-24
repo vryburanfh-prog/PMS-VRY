@@ -130,7 +130,7 @@ WP-MDB01 exit audit was explicitly accepted by the owner, including documented r
 
 ## Current execution note — 2026-12-24
 
-WP-MDB01 is Closed / Accepted. WP-MDB02 remains In Progress — Design Only. Its draft decision package now contains specific proposed defaults for the registry, mixed-scope tables, presentation token index, audit consistency, cross-database identity, schema compatibility, Drive ownership, portfolio fan-out, legacy tabs and coordinated recovery. These remain pending owner review. No downstream WP is started or authorized by this refinement; no implementation, provisioning, migration, live spreadsheet change, deployment, merge or production cutover is authorized.
+Historical checkpoint (superseded): WP-MDB01 is Closed / Accepted. At that earlier point MDB02 contained draft recommendations pending review. Subsequent owner delegation selected the central/project allocation and application-driven field contracts documented in ADR Sections 18–20. MDB02 remains In Progress for integrated consistency review and exit audit; downstream implementation gates remain.
 
 
 The MDB02 data-flow package also now includes explicit project mutation audit/outbox sequencing, public presentation token resolution and a no-distributed-transaction boundary. These are proposed design controls for later access-layer/implementation packages, not current runtime behavior.
@@ -159,7 +159,7 @@ V8 supplies the authoritative source definitions for tabs and ordered headers. I
 
 The owner has delegated central/local schema decisions to the technical lead based on application needs. WP-MDB02 ADR Section 19 now defines the selected central registry, append-only operation journal, project-aware central audit extension, hash-only presentation publication index, project-local database metadata and project-local event outbox contracts. These are selected design decisions, not unresolved per-tab approvals.
 
-The source-defined V8 subset baselines are 12 CENTRAL tabs / 146 headers and 20 PROJECT tabs / 349 headers. The target PROJECT database has 22 defined tabs. The target CENTRAL database adds three infrastructure tabs, extends Audit_Logs by seven fields and retains the two compatibility/history tabs pending disposition. Exact target manifests/hashes and initializer regression tests are frozen in WP-MDB04 after source/test reconciliation. WP-MDB02 remains In Progress — Design Only until integrated package review and exit audit pass.
+The source-defined V8 subset baselines are 12 CENTRAL tabs / 146 headers and 20 PROJECT tabs / 349 headers. The target PROJECT database has 22 defined tabs. The target CENTRAL database adds four infrastructure tabs, extends Audit_Logs by seven fields and retains the two compatibility/history tabs pending disposition. Exact target manifests/hashes and initializer regression tests are frozen in WP-MDB04 after source/test reconciliation. WP-MDB02 remains In Progress — Design Only until integrated package review and exit audit pass.
 
 
 
