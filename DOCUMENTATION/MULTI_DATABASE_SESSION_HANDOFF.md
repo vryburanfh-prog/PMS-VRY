@@ -252,3 +252,14 @@ Current `DatabaseSchema.gs` is V8 / 30 tabs / 469 ordered headers. `database_sch
 - Snapshot read APIs do not create tabs/headers; role-specific initializers own schema creation.
 
 See ADR Sections 19.6, 19.9 and 19.10, and Data Flow Section 14. Continue integrated consistency review and exit audit; no source/test/live changes were made.
+
+
+
+## 17. Final role-contract totals and ownership refinements
+
+- Active CENTRAL: 16 tabs / 236 ordered headers. Includes four new infrastructure tabs, seven appended Audit_Logs fields, five Projects projection-provenance fields, and four central PMO_Snapshots provenance fields.
+- Active PROJECT: 22 tabs / 386 ordered headers, including 10 metadata fields and 27 event-outbox fields.
+- Roles and Import_Export_History are excluded from the active central schema (no application/external consumer identified); preserve legacy source tabs unchanged in original/verified backup, no deletion.
+- Cross-database project record identity is Project_ID + Entity_Type + Record_ID. Existing local IDs remain unchanged.
+- Central project progress/health are derived projections with source freshness; central portfolio snapshots record coverage/watermarks; project snapshots remain V8-shaped.
+- Do not aggregate Team_Workload people by name; Employee_ID needs uniqueness/stability evidence in MDB06.
