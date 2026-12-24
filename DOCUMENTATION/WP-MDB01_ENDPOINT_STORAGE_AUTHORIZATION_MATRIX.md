@@ -120,3 +120,11 @@ This matrix is not the complete WP-MDB01 exit audit. Still required:
 - Produce the consolidated risks, open decisions and exit audit for owner review.
 
 No source/test/schema/live spreadsheet changes were made. No tests, Apps Script runtime or browser checks were run.
+
+
+## 7. Central configuration and workbook-only paths
+
+- `apiGetBootstrapData()` reads System_Settings but only exposes the explicitly allowlisted `enable_financial_module` setting. No application writer for System_Settings was found in the scanned source.
+- `seedDefaultPermissions_()` is a standalone Security.gs helper that adds missing Role_Permissions rows and fills blank permission columns without overwriting explicit values. `applyManagementViewAllPagesPolicy_()` is a one-time policy updater. No public API writer or automatic caller for the seed helper was found in the scanned source.
+- `apiGetRoleAccessAdminData()` reads the workbook-only `Roles` tab and user rows, returning those lists only when the caller is an Administrator. It reads Roles, not Role_Permissions.
+- `Import_Export_History` has no confirmed application reader/writer path. Restore excludes Roles and Import_Export_History and preserves them unchanged; Start Fresh includes them in its reset plan and clears their data rows if present.
