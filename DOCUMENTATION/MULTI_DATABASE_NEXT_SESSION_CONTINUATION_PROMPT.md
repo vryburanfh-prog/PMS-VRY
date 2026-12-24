@@ -9,8 +9,8 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Current WP:** WP-MDB01 — Current-State Database Dependency Audit  
-**Current status:** Not Started  
-**Latest recorded branch commit:** `e04617255940ca4958aaad0ca88427bae123e015`
+**Current status:** In Progress — initial inventory and schema/lifecycle checkpoints recorded  
+**Latest verified branch HEAD at second checkpoint:** `fb128f51a4d74411855f5783ffc9ba46780f1571`
 
 ## Mandatory first actions
 
@@ -65,8 +65,13 @@ Do not treat test-copy rehearsals or automated tests as live acceptance. Do not 
 
 The user has directed continuation. Begin with the approved read-only MDB01 audit, not multi-database code changes. Verify latest HEAD first. Initial evidence is recorded in DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md; it is preliminary and does not close MDB01.
 
-Complete:
-- all 25 DB_CONFIG and 30 canonical schema tab/header ownership paths, including lazy/ancillary/compatibility tabs;
+Completed partially:
+- 25 DB_CONFIG names and 30 canonical schema tabs / 462 ordered headers inventoried, including five optional/lazy ancillary tabs; ownership remains candidate-only.
+- Confirmed source/test contract mismatch: canonical schema v8 vs test assertion v7; no test run.
+- Identified retained allowlisted apiMigrateDatabaseSchemaV7 and apiRepairDatabaseSchemaV8; repair enable flag is true despite source comments describing a hard gate. No endpoint invoked.
+
+Still required:
+- complete table ownership and header consumer/creation paths;
 - all server endpoints and UI call sites through database access;
 - project creation, import/export, backup/restore, reset, migration, reports, snapshots, client presentation and digest/trigger/background flows;
 - authorization and Project_ID scoping at each read/write boundary;
@@ -74,3 +79,8 @@ Complete:
 - full 35-test coverage/gap matrix and exact test-source discrepancy checks.
 
 Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not claim tests/runtime/live validation without evidence. Do not start MDB02 until the complete exit audit is reviewed and accepted by the user.
+
+
+## Current audit checkpoint update — 2026-12-24
+
+Latest verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. The schema inventory now records 30 tabs and 462 headers (25 core plus five optional/lazy ancillary). Source/test v8/v7 mismatch is confirmed as a contract discrepancy only. The legacy v7 migration endpoint remains allowlisted. The v8 repair flag is true and the endpoint is allowlisted despite comments describing a hard gate; treat this as an open control finding, not authorization to invoke it. Code.gs has 89 API functions and Security.gs 37 functions. Continue mapping all routes and storage consumers. No tests run; no source/test/schema/live spreadsheet changes. MDB01 remains In Progress.
