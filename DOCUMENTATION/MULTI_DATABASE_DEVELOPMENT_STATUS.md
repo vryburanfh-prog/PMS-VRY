@@ -497,3 +497,15 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Integrity verification checks blank/duplicate primary keys only; it does not certify full relational, cross-database, registry or outbox integrity.
 - Script Properties lifecycle history is bounded to 15 entries, script-wide, and supplementary only; it cannot replace central operation journal and project outbox.
 - Tests run: 0. No source/test/live changes.
+
+## 42. MDB03 identity, user administration, project lifecycle and scheduled-job checkpoint — 2026-12-24
+
+- Audit Sections 32–35 now trace central authentication context construction, trusted Administrator policy, user create/update/reset/delete/activation, project create/update/archive/restore and scheduled digest trigger execution.
+- User administration is CENTRAL-only. Multi-step profile/credential/session/assignment/Script Properties changes are serialized by ScriptLock but are not transactional; partial failures create only best-effort Audit_Logs evidence, not durable Database_Operation_Journal reconciliation. Target requires central journal, idempotent desired-state assignment reconciliation and verified session revocation.
+- buildAuthenticatedUserContext_() currently catches Project_Assignments read errors and returns an authenticated context with an empty assignment list. This denies ordinary project access but obscures assignment-store unavailability; target must distinguish unavailable from empty and fail closed.
+- User assignment validation checks Project_ID existence in Projects only; target must also enforce registry ACTIVE/current verification/journal state before making a project selectable.
+- Project create currently writes Projects, creator assignment and audit sequentially; no request key, registry, database provisioning or schema verification. Target Save Project must use the accepted MDB02 idempotent provisioning sequence.
+- Project update spans central metadata and current same-workbook WBS recalculation/baseline capture. Target must separate CENTRAL and PROJECT writes under one Operation_ID/outbox/reconciliation sequence.
+- Project archive checks active local hierarchy children before changing central business status; current implementation scans shared tables by Project_ID. Target must resolve one authorized project DB and keep Project_Status separate from registry lifecycle.
+- Digest scheduling is one Script Properties configuration and trigger. Background execution has no browser bearer session; internal call to the wrapped digest builder needs non-production runtime identity verification. Target uses central per-project config and a trusted bounded scheduler.
+- Tests run: 0. No source/test/live changes.
