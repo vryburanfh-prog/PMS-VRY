@@ -68,3 +68,11 @@ These decisions are deliberately unresolved until MDB01 is accepted and WP-MDB02
 WP-MDB01 remains **In Progress**. The evidence inventory is materially advanced but the formal exit audit is not complete. The next work is to finish endpoint-by-endpoint semantic permission and CRUD path review, verify all project/global/cross-project references and consumers, reconcile the remaining lifecycle/report/trigger flows, then produce a consolidated exit audit.
 
 MDB02 must not begin until the user reviews and accepts the MDB01 baseline. No application source, test, schema or live spreadsheet changes were made; no tests or runtime checks were run.
+
+
+## 5. Additional CRUD/ownership refinements
+
+- `Role_Permissions` is a canonical global authorization table. Its source-defined seeding/policy updater functions are standalone editor helpers; no public API writer or automatic seed caller was found.
+- `System_Settings` is read by Bootstrap for one allowlisted UI setting; no application writer was found. Start Fresh clears its data rows.
+- Workbook-only `Roles` is read by `apiGetRoleAccessAdminData()`; `Import_Export_History` has no confirmed application reader/writer. Restore preserves both unchanged, while Start Fresh clears their data rows.
+- `Users.Assigned_Project_IDs` is legacy; Project_Assignments is the normalized canonical access source, with legacy backfill during database initialization.
