@@ -193,9 +193,9 @@ No code/tests/schema/live data/permissions changed; no tests or live runtime ope
 
 ## 11. Owner requirement update — Save Project provisions V8 database
 
-The owner clarified the intended UX: **Web App → Project Register → Save Project** creates a separate Google Sheets database for each newly saved project, initialized to the canonical V8 schema. This is now documented in MDB02 ADR Section 17, data-flow Section 11, decision/risk register Section 7 and scope/exit audit Section 10.
+The owner clarified the intended UX: **Web App → Project Register → Save Project** creates a separate Google Sheets database for each newly saved project, initialized only with the approved PROJECT-role subset derived from V8. The central database retains its own separate CENTRAL-role subset. This is now documented in MDB02 ADR Section 17, data-flow Section 11, decision/risk register Section 7 and scope/exit audit Section 10.
 
-Treat this as a target requirement, not current functionality. MDB04 owns detailed provisioning design; MDB03 owns trusted project context resolution; MDB05 owns existing-data migration. The new project remains PROVISIONING until exact V8 schema, project binding, access and registry read-back are verified. Duplicate clicks and uncertain outcomes must reconcile using one Operation_ID. Existing-project edits never reprovision. V8 must first be reconciled against the audited source/test mismatch (30 tabs/469 headers/version 8 versus tests asserting 462/version 7).
+Treat this as a target requirement, not current functionality. MDB04 owns detailed provisioning design; MDB03 owns trusted project context resolution; MDB05 owns existing-data migration. The new project remains PROVISIONING until the exact PROJECT-role tabs/headers, project binding, access and registry read-back are verified. Duplicate clicks and uncertain outcomes must reconcile using one Operation_ID. Existing-project edits never reprovision. V8 must first be reconciled against the audited source/test mismatch (30 tabs/469 headers/version 8 versus tests asserting 462/version 7).
 
 No source/tests/schema/live Sheets changes were made. No spreadsheet was created. Keep MDB02 design-only and preserve all approval gates.
 
@@ -213,6 +213,11 @@ Selected target: one persistent central control-plane workbook and one Web App/c
 
 Registry lifecycle, not Projects.Project_Status, controls PROVISIONING/ACTIVE. Success requires exact manifest verification, project binding/access verification, registry read-back and matching journal SUCCEEDED. Duplicate submissions/timeouts reconcile through the same request key/Operation_ID; never blindly create another workbook. Existing-project edits never reprovision. Project_Assignments do not imply direct Drive sharing.
 
-The source/test V8 discrepancy remains blocking before MDB04 can freeze the initializer: source 30 tabs / 469 headers / version 8; some tests assert 462 headers / version 7. Do not modify source/tests/schema during MDB02.
+Stale test assertions and source/header contract differences remain blocking before MDB04 can freeze either role initializer. Do not modify source/tests/schema during MDB02.
 
 WP-MDB02 remains Design Only pending integrated ADR final review. No implementation, live spreadsheet creation, migration, Drive permission change, deployment, merge or production cutover occurred. Keep work on pms-multidb/project-isolated-databases; modernization branch remains read-only.
+
+
+## 13. Schema composition clarification — authoritative
+
+V8 is the source of tab/header definitions, not a mandate to copy all V8 tabs into either database. The central workbook receives only the CENTRAL-role subset; every project workbook receives only the PROJECT-role subset. Each role manifest must list exact tab names, exact ordered headers, requiredness, keys/references and its own contract version/hash. Project-only operational records must not be duplicated centrally; central identity, credentials, permissions, registry and portfolio-control records must not be copied into project workbooks. The project manifest's 22-tab logical count does not imply the central manifest has the same shape or that either database is a full-schema clone.
