@@ -129,3 +129,8 @@ Client Presentation scope options can create its optional tab; Escalations/Snaps
 ## 15. UI/API callsite inventory — 2026-12-24
 
 The main index UI invokes 77 distinct allowlisted API property methods via the shared proxy/dispatcher, plus Google credential login through a dispatcher string. No main-UI property call is missing from the allowlist. Presentation.html calls the public published-deck token endpoint directly. System-readiness has an internal consumer; import alias and project WBS depth setter have no direct HTML caller found. These remain documented compatibility endpoints pending purpose review.
+
+
+## 16. Source-comment reconciliation — 2026-12-24
+
+Roles is read by apiGetRoleAccessAdminData despite the DatabaseSchema.gs comment saying no reader. PMO_Digest_Dispatches Start Fresh “preservation” wording is ambiguous: code clears data rows but retains tab/header structure. Role_Permissions seed is called by manual runPMSecurityMigration_(); no public API writer found.
