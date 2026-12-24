@@ -317,3 +317,15 @@ Selected contracts are now documented in WP-MDB02 ADR Section 19:
 Source-defined role baselines remain CENTRAL 12 tabs / 146 headers and PROJECT 20 tabs / 349 headers. The project target has 22 defined tabs including its two infrastructure tabs. The central target additionally adds three infrastructure tabs and retains Roles / Import_Export_History as compatibility/history material pending disposition; its Audit_Logs contract is extended by seven fields. Neither database is a full V8 clone.
 
 WP-MDB02 remains In Progress — Design Only pending integrated consistency review and exit audit. No source, tests, live spreadsheets, Drive permissions, deployment or production records were changed. Later implementation, migration, cutover and final live acceptance gates remain in force.
+
+
+## 25. Source/test contract reconciliation checkpoint — 2026-12-24
+
+Static review of current branch source and existing tests confirms:
+- `SOURCE_CODE/DatabaseSchema.gs`: schema version 8, 30 tab contracts, 469 ordered header positions.
+- `tests/database_schema.test.js`: stale target assertions for schema version and 462 total headers (including template result).
+- `tests/database_import_preflight.test.js`: stale 462-header expectation and old destination-version expectations in restore fixtures.
+- Historical source-version compatibility tests must be reviewed individually; do not remove valid legacy import/restore coverage simply because target schema assertions are stale.
+- Existing tests do not yet define the CENTRAL/PROJECT role-specific manifests or the new infrastructure contracts.
+
+No tests were run. No source or test files were changed. WP-MDB04 must freeze the exact role manifests and align regression tests before implementation. WP-MDB02 remains In Progress — Design Only while the integrated consistency/exit audit is completed.
