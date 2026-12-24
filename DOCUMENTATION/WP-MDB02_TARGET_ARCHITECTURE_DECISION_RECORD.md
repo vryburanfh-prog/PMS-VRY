@@ -423,7 +423,7 @@ Ordered headers:
 
 `Journal_Entry_ID, Operation_ID, Step_Sequence, Request_Key, Request_Fingerprint, Operation_Type, Project_ID, Project_Database_ID, Spreadsheet_ID, Step_Name, Step_Status, Attempt_Number, Actor_User_ID, Actor_Email, Started_At, Completed_At, Correlation_ID, Result_Code, Error_Code, Error_Message_Redacted, Evidence_Reference, Reconciliation_Status, Reconciled_By, Reconciled_At`
 
-Rules: append a new row for each state/step transition; never overwrite prior evidence. Operation_ID is the correlation identity across central journal, registry and local outbox. Request_Key is unique within the operation type/scope and binds to a canonical Request_Fingerprint. Do not store passwords, bearer tokens, raw presentation tokens or unredacted sensitive payloads. UNKNOWN remains unresolved until a separate reconciliation entry records evidence and disposition.
+Rules: append a new row for each state/step transition; never overwrite prior evidence. Operation_ID is the correlation identity across central journal, registry and local outbox. Request_Key is unique within the operation type/scope and binds to a canonical Request_Fingerprint. Journal_Entry_ID is globally unique within the central journal; Operation_ID + Step_Sequence is unique within one operation. Do not store passwords, bearer tokens, raw presentation tokens or unredacted sensitive payloads. UNKNOWN remains unresolved until a separate reconciliation entry records evidence and disposition.
 
 ### 19.3 Central Audit_Logs extension
 
