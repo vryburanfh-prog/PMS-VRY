@@ -358,3 +358,44 @@ A scan of the 17 server-side .gs files found these additional architectural fact
 8. Complete a formal WP-MDB03 exit audit, update all tracking documents, and request owner acceptance. Do not begin implementation before acceptance of the MDB03 design and separate implementation gate.
 
 No tests were run in this checkpoint. No source/test files were modified. No Apps Script runtime, live Google Sheets, Drive ACL, provisioning, migration, deployment, merge or production operation was performed.
+
+## 22. Targeted test-harness inspection — 2026-12-24
+
+Eight directly relevant tests were inspected at source level. No tests were executed.
+
+| Test | Existing harness and assertions | Multi-database gap |
+|---|---|---|
+| api_dispatch_contract.test.js | Static allowlist/UI parity; VM dispatcher stub; checks selected endpoint guards and restore admin guards. | Dispatcher harness returns a synthetic authenticated context and does not resolve CENTRAL or PROJECT database contexts. No assert that unauthorized calls fail before registry lookup/openById. Contains old schema-version/header assertions that are inconsistent with the accepted V8 source baseline; reconcile in MDB04, do not treat those assertions as target guidance. |
+| project_assignment_canonical_precedence.test.js | Extracts assignment status helper into VM and checks canonical Assignment_Status precedence and migration writer. | No registry binding, database resolver or proof that assignment denial happens before project spreadsheet open. |
+| client_presentation_public_sanitization.test.js | VM mocks getActiveSpreadsheet and a single Client_Presentations sheet; tests token lookup, publication status and payload sanitization. | It assumes token search in active workbook and raw Share_Token. Must be redesigned for CENTRAL hash lookup, then exact PROJECT payload read, plus expiry/revocation and legacy-token migration. |
+| pmo_digest_dispatch_integrity.test.js | VM mocks one getMasterSpreadsheet_ workbook and script lock; tests digest permission checks, send status, idempotency/reconciliation and UI request binding. | One workbook only; no per-project configuration, bounded multi-project iteration, registry revalidation or database-scoped ledger. |
+| pmo_snapshot_scope.test.js | Tests Project_ID/PORTFOLIO visibility and portfolio permission before metrics calculation. | It tests row visibility inside a shared dataset, not physically separate project DBs or CENTRAL derived snapshots with source coverage/watermarks. |
+| project_controls_server_validation.test.js | Tests field allowlist, caller Project_ID rejection, WBS ownership and mutation compensation; harness injects getMasterSpreadsheet_. | Good domain-validation foundation, but no explicit context parameter, registry resolver or colliding IDs in two databases. |
+| database_schema.test.js | Mocks a single workbook and checks one complete schema contract, optional tabs and malformed headers. | It tests a full single-workbook manifest. Role-specific CENTRAL/PROJECT manifests, manifest hash binding, initializer behavior and no cross-role tabs are not yet covered. It also asserts an old numeric schema version/header total; reconcile against the accepted V8 source inventory in MDB04. |
+| aggregate_source_availability.test.js | Tests missing/read-failed sources are surfaced rather than treated as empty/zero; stubs getMasterSpreadsheet_. | No fan-out over multiple project DBs, source coverage/watermarks, unauthorized/suspended source handling or partial aggregate completeness. |
+
+### 22.1 Common harness limitation
+
+The current tests predominantly extract individual functions into Node VM contexts and inject mocked globals. This is useful for deterministic unit/contract tests but does not itself emulate Apps Script identity, Drive ACLs, SpreadsheetApp.openById authorization, cross-spreadsheet consistency, Apps Script quotas, or real concurrency. A new in-memory multi-database harness can still prove routing logic and isolation invariants, but later Apps Script runtime/test-copy validation remains mandatory.
+
+### 22.2 Required regression catalogue for later implementation
+
+- Two distinct project workbooks contain identical local Record_ID values; Project_ID plus Entity_Type plus Record_ID must resolve only inside the requested authorized project.
+- User assigned to Project A cannot resolve/open Project B; denial occurs before any project SpreadsheetApp.openById call.
+- Missing, duplicate, inactive, suspended, stale-verified, schema-mismatched or journal-inconsistent registry records all fail closed.
+- Central configuration missing/invalid/inaccessible fails closed; no getActiveSpreadsheet fallback is attempted.
+- A project context cannot read/write CENTRAL-only tables; central context cannot write PROJECT-only tables through generic helpers.
+- ScriptCache entries for same tab name in two workbooks never collide; invalidation is database-specific.
+- Portfolio aggregation handles source unavailable, unauthorized, suspended, stale or partial without false zero; provenance and coverage status are explicit.
+- Public presentation token resolves exactly one central hash record and one project deck; revoked/expired/unknown/ambiguous token fails closed; raw token is not logged.
+- Digest scheduler uses central config/ledger, resolves projects independently and does not blindly resend UNKNOWN outcomes.
+- Backup/restore/schema repair/migration source and destination descriptors cannot be confused; all lifecycle actions require dedicated authorization and operation journal.
+- Read-only list/report/audit endpoints do not create missing tabs or mutate operation state unless explicitly documented as a lifecycle transition.
+- Context is not serializable to the browser; API responses contain no Spreadsheet handles, raw registry binding secrets or untrusted spreadsheet selector.
+- Repeated concurrent project operations preserve unique IDs and journal correctness; lock contention and execution time are measured under realistic test-copy load.
+
+## 23. Evidence quality and remaining limits
+
+This checkpoint has now established: current source file inventory; all 81 private allowlist names have server function definitions; preliminary context classification for every allowlisted endpoint; the public capability endpoint outside the allowlist; core active-workbook, cache, lock, Script Properties, direct spreadsheet and read-side schema-creation paths; initial frontend routing boundary; and test-harness limitations for eight key suites.
+
+It has not yet established: full endpoint-by-endpoint nested helper traces; complete source call graph; all API-specific authorization order; exact trigger execution authorization and scheduler recovery; exhaustive direct sheet access in the large Code.gs and index.html; runtime behavior; Apps Script/Drive authorization; quota performance; or a completed threat/failure matrix and sequence set. WP-MDB03 remains In Progress — Design Only. The source inventory and endpoint classifications are evidence checkpoints, not an exit audit.
