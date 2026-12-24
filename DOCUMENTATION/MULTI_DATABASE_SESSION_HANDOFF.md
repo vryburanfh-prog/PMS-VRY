@@ -308,3 +308,8 @@ Do not assume the call-site inventory is complete. Continue tracing all 81 APIs,
 ## 24. MDB03 allowlist/test/dispatcher checkpoint — 2026-12-24
 
 A repository-wide static scan confirmed all 81 private API allowlist names have server function definitions across the 17 .gs modules. The MDB03 audit now records the complete preliminary context grouping, direct storage and cache/lock paths, Node VM single-workbook test harness limitations, a two-database regression catalogue, dispatcher/wrapper authentication behavior, and the single-project Script Properties digest scheduler. Eight relevant tests were inspected but none executed. Stale schema-version/header assertions remain assigned for reconciliation in MDB04 against the approved V8 source schema; no alternative schema family is proposed. No source/test/live changes. WP-MDB03 remains design-only and open.
+
+
+## 25. MDB03 endpoint-body scan checkpoint — 2026-12-24
+
+A static scan of all 81 allowlisted endpoint bodies was completed for inline authorization and storage-helper references. Section 25 of WP-MDB03_SCOPE_AND_EXIT_AUDIT.md records the interpretation: many endpoints delegate to Locked_ functions and private endpoints are additionally wrapped by installApiAuthenticationGuards_, so thin-wrapper absence of inline guards is not itself a defect. Full wrapper-to-locked-function and nested-helper ordering remains open. AUTH_CALL_TOKEN_/AUTH_CONTEXT_CACHE_ are authentication globals, not database contexts. No tests or source changes.
