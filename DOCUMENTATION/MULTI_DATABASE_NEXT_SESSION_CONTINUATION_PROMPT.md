@@ -235,3 +235,8 @@ Do not treat the initial inventory as complete. Continue inspecting every source
 ## MDB03 expanded source/frontend checkpoint — 2026-12-24
 
 MDB03 scope Sections 16–17 now record additional source/frontend findings, mixed-scope Escalations handling, the private API dispatcher, public presentation token route, and lifecycle-only SpreadsheetApp.openById paths. An initial classification exists for the 81-name API allowlist but is not yet final. Continue the exhaustive API/caller inventory and failure/authorization/sequence design. Do not modify source/tests or live data. Tests run: 0. Remain design-only and do not close until formal exit audit plus owner acceptance.
+
+
+## MDB03 allowlist/test/dispatcher checkpoint — 2026-12-24
+
+The scope audit Sections 18–24 now contain complete 81-name allowlist symbol parity (all names resolve to server definitions), preliminary context grouping, storage/cache/lock findings, eight-test harness review, two-database regression catalogue, dispatcher and direct-call auth wrapper behavior, and single-project Script Properties digest trigger limitations. No tests executed and no source/test/live changes. Continue endpoint-level authorization/call graph tracing and finalize sequence/failure matrices. Keep design-only; do not close MDB03 until formal exit audit and owner acceptance.
