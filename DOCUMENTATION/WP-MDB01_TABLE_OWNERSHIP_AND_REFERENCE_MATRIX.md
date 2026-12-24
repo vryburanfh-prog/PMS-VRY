@@ -106,3 +106,36 @@ Primary source evidence:
 - `SOURCE_CODE/ProjectControlsRegistry.gs`, `PmoEscalations.gs`, `PmoSnapshots.gs`, `ClientPresentation.gs`, `DigestDispatchLedger.gs`: ancillary and cross-module consumers.
 
 This matrix describes source contracts only. No live Google Sheet was inspected. The actual live tabs, headers, data, row counts, workbook-only tab contents and current deployed code remain unverified. Ownership allocation remains unapproved until WP-MDB02.
+
+
+## 6. Table lifecycle / CRUD ownership checkpoint
+
+| Table | Read paths | Create / update / delete paths | Notes |
+|---|---|---|---|
+| Users | Login, Bootstrap (when Users_Admin.view), admin user list, assignment sync | Create/update/toggle/delete user admin APIs | Global identity; Bootstrap redacts sensitive fields. |
+| Auth_Credentials | Password login, admin reset, user admin operations | Credential creation/reset; admin delete-user cleanup | Global credentials; not project-local. |
+| Auth_Sessions | Session validation, admin user operations | Login creates; logout/admin delete revokes; Start Fresh retains rows and revokes active sessions | Global session history. |
+| Role_Permissions | Effective role permission calculation | Standalone `seedDefaultPermissions_()`, one-time `applyManagementViewAllPagesPolicy_()`, Start Fresh rebuild | No public API writer or automatic seed caller found. Separate from workbook-only Roles. |
+| System_Settings | Bootstrap reads only approved `enable_financial_module` setting | No application writer found; full restore can replace it; Start Fresh clears data rows | Global configuration; current UI preservation statement conflicts with reset implementation. |
+| Project_Assignments | Auth context, Bootstrap, user admin, project register, project creation | Project creation; user-admin assignment synchronization and removal; Database.gs legacy backfill | Canonical normalized user/project authorization. Users.Assigned_Project_IDs is a legacy mirror/backfill source. |
+| Audit_Logs | Selected admin/audit reporting and operation diagnostics | Central `writeAuditLog_()` helper across mutations; Start Fresh retains only Authentication/LOGIN rows | No Project_ID column; global lineage issue for project-local IDs. |
+| Projects | Bootstrap/portfolio/project register and all project-specific endpoints | Create/update/archive; restore/import; Start Fresh clears data rows | Current project register and portfolio identity in the shared workbook; no database spreadsheet ID. |
+| Module / Activity / Task | WBS, Gantt, progress, project overview, reports, alerts and workload selectors | WBS save/delete/archive/restore, Task dependency synchronization, progress roll-ups | Current hierarchy rows are filtered by Project_ID; IDs allocated within shared workbook. |
+| Schedule_Dependencies | Gantt, Task save/reconciliation, delete blockers and import preflight | Task save/dependency synchronization; import/restore | Project-scoped dependency relationships. |
+| Project_Baselines | Gantt/baseline reporting | Project baseline creation; import/restore | Project-scoped. |
+| Progress_Updates | Progress views, weekly reports, dashboards and progress projections | Save/review/delete and related lifecycle operations; import/restore | Project-scoped progress history. |
+| Weekly_Reports | Progress/weekly, project overview, dashboards and reports | Save/delete/void/correct; import/restore | Project-scoped; correction links and retained lifecycle. |
+| Team_Workload | Project employee directory, workload view, dashboard and portfolio utilization | Save/update/delete workload assignment | Uses Assigned_Project_ID and supports cross-project aggregation for accessible projects. |
+| Milestones / Deliverables / Permits / Risks / Issues / Repository_Links / Approvals | Project overview, cross-module work, alerts, schedule risk, snapshots and module reports | Project Controls Registry save/delete/upsert operations as configured | Dynamic registry table map; all project-scoped via Project_ID. Approvals have a separate explicit permission check in Project Overview. |
+| Procurement_Logistics | Procurement/financial view, dashboard, alerts, module reports and exports | Save/delete procurement; import/restore | Project-scoped; legacy schema adapter exists. |
+| Financial_Monitoring | Procurement/financial view, dashboard, alerts, module reports and exports | Save/delete financial; import/restore | Project-scoped; legacy schema adapter exists. |
+| Escalations / Escalation_Project_Links | Escalation view, snapshot metrics and portfolio/project governance | Upsert escalation and linked-project rows; lazy creation | Project and portfolio scope; cross-project join. |
+| PMO_Snapshots | Snapshot list and comparison | Capture with request-key idempotency; lazy creation | Project or portfolio scope. |
+| PMO_Digest_Dispatches | Ledger query and reconciliation | Dispatch reservation/status transitions; lazy creation | Shared dispatch ledger; idempotency and uncertainty states. |
+| Client_Presentations | Presentation scope options and public token lookup | Generate/publish/archive lifecycle; lazy creation | Project-scoped deck rows plus public token route. |
+
+The table above is a source-level CRUD ownership summary, not a complete runtime transaction map. Full restore replaces all 30 schema tabs after preflight and backup. Start Fresh plans all 30 schema tabs and workbook-only tabs; it preserves only its explicitly special-cased security rows and clears the other planned data rows. Schema repair can create/initialize required tabs and insert approved headers after its preflight/backup/journal flow.
+
+### Assignment compatibility detail
+
+`Users.Assigned_Project_IDs` is a legacy denormalized field. `Project_Assignments` is the normalized canonical source used by authentication. Database initialization backfills legacy project IDs only when a user has no active normalized assignment. Project_Assignments also retains compatibility mirrors `Project_Role/Assigned_Role`, `Assigned_At/Assignment_Date`, and `Assignment_Status/Is_Active`; the canonical status precedence is covered by `project_assignment_canonical_precedence.test.js`.
