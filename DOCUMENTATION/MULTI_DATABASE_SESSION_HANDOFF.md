@@ -182,7 +182,7 @@ The owner explicitly accepted `WP-MDB01_EXIT_AUDIT.md` and its residual findings
 **Current WP:** WP-MDB02 — Target Architecture & Data Ownership Design  
 **Status:** In Progress — Design Only; owner decision pending.
 
-WP-MDB01 was accepted by the owner and must not be repeated. The current MDB02 package has been refined with concrete proposed defaults. Read ADR Section 16, the allocation matrix decision refinement, the expanded decision/risk register and scope checkpoint. These proposals are not approvals.
+WP-MDB01 was accepted by the owner and must not be repeated. The current MDB02 package has been refined with concrete proposed defaults. Read ADR Section 16, the allocation matrix decision refinement, the expanded decision/risk register, scope checkpoint and data-flow Sections 8–10 (audit/outbox sequence, public presentation token resolution and explicit no-transaction boundary). These proposals are not approvals.
 
 Key design recommendations: dedicated central registry tab; project-local presentation payload with central token/publication index; scope-based Escalations and PMO snapshot split; central digest dispatch ledger; central write-ahead journal with project-local business-event outbox and idempotent ingestion; Project_ID + Entity_Type + Record_ID for cross-project identity while preserving legacy IDs; strict schema compatibility; controlled Drive ownership; bounded/resumable portfolio fan-out; central legacy Roles compatibility; preserved read-only Import_Export_History; coordinated restore activation.
 
