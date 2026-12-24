@@ -433,3 +433,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Digest schedule is one Script Properties record with a single projectId and a time-driven trigger; target scheduler requires central per-project configuration and independently resolved project contexts.
 - Tests run: 0. No source/test changes, live Sheets/Drive changes, provisioning, migration, deployment or merge.
 - MDB03 remains In Progress — Design Only. Remaining work: endpoint-by-endpoint nested helper/auth order, full Code.gs call-site map, lifecycle and trigger failure matrix, context/cache/lock contracts, sequence diagrams, final exit audit and owner acceptance.
+
+
+## 36. MDB03 endpoint-body scan checkpoint — 2026-12-24
+
+- Static extraction scan was run against all 81 private allowlisted endpoint bodies. Every symbol resolves; preliminary inline guard/storage helper references are captured in WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 25.
+- Important interpretation: many API entrypoints delegate to Locked_ functions, and private endpoints are also wrapped by installApiAuthenticationGuards_. A missing inline guard in a thin wrapper is not by itself an authorization defect; trace the full wrapper → locked function → nested helper chain.
+- AUTH_CALL_TOKEN_ and AUTH_CONTEXT_CACHE_ are request authentication globals, not database contexts. The target must not introduce a mutable global current-project selector.
+- Internal scheduled execution requires a dedicated trusted execution descriptor, not a browser token or unchecked project/database selector.
+- Full endpoint authorization ordering and nested storage call graph remain in progress. Tests run: 0. No source/test/live changes.
