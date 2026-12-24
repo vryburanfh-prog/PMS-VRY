@@ -37,7 +37,7 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 Overall: WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — Design Only.  
 Current WP: MDB02 — Target Architecture & Data Ownership Design.  
 MDB01 was explicitly accepted by the owner on 2026-12-24, with documented residual findings and limitations retained.  
-Next action: reconcile the proposed table allocations, registry, identity, audit, lifecycle, reference and reporting decisions; obtain owner approval of the final ADR.
+Next action: complete the integrated consistency review of the selected allocations, registry, identity, audit, lifecycle, reference and reporting contracts; then complete the WP-MDB02 exit audit.
 
 ## 5. Operating rules for continuation
 
@@ -172,7 +172,7 @@ This approval is not WP-MDB01 exit acceptance. WP-MDB01 remains pending explicit
 
 ## 12. Owner acceptance and WP-MDB02 start — 2026-12-24
 
-The owner explicitly accepted `WP-MDB01_EXIT_AUDIT.md` and its residual findings. WP-MDB01 is Closed / Accepted; no not-tested or partial criteria are represented as passed. WP-MDB02 has started in design-only mode. Read the four WP-MDB02 draft artifacts listed in the development status before continuing. The architecture is not approved for implementation until the owner accepts the final ADR. Work only on `pms-multidb/project-isolated-databases`; the modernization branch remains a read-only reference.
+The owner explicitly accepted `WP-MDB01_EXIT_AUDIT.md` and its residual findings. WP-MDB01 is Closed / Accepted; no not-tested or partial criteria are represented as passed. WP-MDB02 has started in design-only mode. Read the WP-MDB02 artifacts and latest delegated decisions before continuing. The owner has delegated central/local allocation and application-driven schema decisions; complete the integrated package and respect all later implementation gates. Work only on `pms-multidb/project-isolated-databases`; the modernization branch remains a read-only reference.
 
 
 ## 10. Latest handoff — WP-MDB02 design refinement (2026-12-24)
