@@ -154,3 +154,15 @@ Remaining WP-MDB02 work is integrated consistency review, residual-risk disposit
 | Read paths can create optional snapshot schema | PMO snapshot reader invokes ensurePhase19Sheet_ and may create/write headers | Role initializer creates owned tabs explicitly; readers fail on missing required schema and never create tabs | MDB04/MDB07 implementation |
 
 These are architecture controls, not claims that current source has been corrected. No source or live database changes were made.
+
+
+
+## 11. Finalized identity, legacy-tab and portfolio-projection decisions
+
+- **Cross-database project record key:** Project_ID + Entity_Type + Record_ID. Existing local IDs are preserved; do not add a global ID allocator or regenerate legacy IDs. Central-owned IDs remain unique within the central control plane.
+- **Roles / Import_Export_History:** excluded from the active CENTRAL role manifest because the accepted consumer-integrity review found no application or external consumer. Preserve legacy source tabs unchanged in the original workbook/verified backup; no deletion is authorized.
+- **Central Projects:** canonical portfolio register; Overall_Planned_Progress, Overall_Actual_Progress and Project_Health are derived read-model fields, with five appended provenance/freshness fields. Stale/unavailable source data is labeled, not converted to zero.
+- **Central portfolio PMO_Snapshots:** 14 V8 fields plus four source-coverage/watermark/completeness/calculation fields. Project-local PMO_Snapshots remains the V8 14-field contract.
+- **Team_Workload aggregation:** never join people by display name. Employee_ID is a portfolio-wide person key only if MDB06 verifies stability/uniqueness; otherwise report unresolved/project-scoped identity.
+
+Selected target totals: CENTRAL 16 tabs / 236 ordered headers; PROJECT 22 tabs / 386 ordered headers. These are field-contract totals, not frozen initializer manifests; exact hashes and test coverage remain WP-MDB04.
