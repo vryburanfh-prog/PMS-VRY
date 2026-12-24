@@ -341,3 +341,10 @@ Source-grounded review added the following selected controls:
 - Snapshot read paths must not create tabs/headers; role initializers own schema creation.
 
 The central target now adds four new infrastructure tables (not three), plus the seven-column Audit_Logs extension. No source/test/live database changes were made. MDB02 remains In Progress — Design Only.
+
+
+## 27. Central target inventory and compatibility evidence
+
+The selected central target physical inventory is 18 tabs if the two retained compatibility/history tabs (Roles and Import_Export_History) remain present: 12 source-defined V8 CENTRAL tabs + four new infrastructure tabs + two compatibility/history tabs. Audit_Logs retains the ten V8 fields and adds seven project-aware fields. The compatibility/history tabs remain outside the V8 manifest; their exact header contracts, reader/writer dependencies, retention requirements and migration treatment must be verified before the central initializer is frozen. This does not change the source-defined CENTRAL baseline of 12 tabs / 146 headers.
+
+The PROJECT target remains 22 defined tabs: 20 source-defined V8 tabs plus Project_Database_Metadata and Project_Event_Outbox. No full V8 clone is permitted.
