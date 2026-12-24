@@ -82,3 +82,19 @@ No source/test/schema/live Sheets changes or tests/runtime checks were made. Con
 ## 9. Second audit checkpoint — 2026-12-24
 
 Verified branch HEAD: `fb128f51a4d74411855f5783ffc9ba46780f1571`. Canonical schema: v8, 30 tabs, 469 headers; five ancillary tabs are optional/lazy. Code.gs contains 89 API functions; Security.gs contains 37 functions. Confirmed open source findings: v8 schema vs v7 test assertion; 469 manifest headers vs 462 test assertion; legacy v7 migration API still allowlisted; v8 repair endpoint allowlisted with enable flag true despite comments describing a hard gate pending final acceptance. No test run, endpoint invocation, source edit, schema edit or live Sheets action occurred. Continue full endpoint/UI/persistence and authorization audit; MDB01 remains In Progress and MDB02 remains gated.
+
+
+## 10. Third audit checkpoint — 2026-12-24
+
+Latest documentation checkpoint is after the three evidence artifacts were committed; source baseline reviewed remains `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`.
+
+Evidence files now include:
+- `WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`
+- `WP-MDB01_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md`
+- `WP-MDB01_TEST_COVERAGE_MATRIX.md`
+
+The audit confirms one active container-bound spreadsheet resolver, no per-project database registry/resolver, and Project_ID row partitioning in shared tabs. Project creation does not provision a separate spreadsheet. IDs are allocated by scanning the current workbook; Audit_Logs has no Project_ID. All 35 test files have been reviewed but none run.
+
+High-priority unresolved controls: Start Fresh source flag true vs UI statement disabled; actual Start Fresh clears System_Settings, all five optional tabs and workbook-only data rows despite UI/test preservation claims; schema repair flag true vs hard-gate comment; restore confirmation is client-side only. Integrity/completeness checks append lifecycle events to Script Properties.
+
+No source/test/schema/live Sheets changes or destructive endpoint calls occurred. Continue exact endpoint-level authorization and CRUD tracing, consolidate risks and complete the MDB01 exit audit. MDB02 remains gated on owner acceptance.
