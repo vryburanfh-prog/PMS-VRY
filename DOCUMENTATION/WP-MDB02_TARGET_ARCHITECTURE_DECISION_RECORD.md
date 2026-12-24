@@ -215,8 +215,7 @@ The following details remain for their assigned work packages and do not require
 2. Reconciliation and regression-test baseline for the V8 source/test discrepancy.
 3. Measured Apps Script execution limits, fan-out batch size, trigger ownership and retry cadence.
 4. Exact Drive folder/file ownership and permission behavior under the intended deployment identity.
-5. Legacy Roles reader replacement and eventual retirement criteria; retain compatibility meanwhile.
-6. Import_Export_History content/retention assessment; preserve centrally as read-only history meanwhile.
+5. Roles and Import_Export_History are excluded from the active CENTRAL manifest because the accepted consumer-integrity review found no application/external consumer. Preserve the legacy source tabs unchanged in the original workbook and verified backup until a separate retention decision; do not create them in new central databases or delete them from legacy data under MDB02.
 7. Recovery-point, backup correlation and restore ordering details for central/project pairs.
 8. Exact presentation token migration and revocation reconciliation for existing published decks.
 
@@ -252,8 +251,8 @@ This section records the source-compatible recommendations developed before the 
 | Schema compatibility | Registry stores schema version and canonical manifest hash. Writes require an exact supported manifest/version. Reads require an explicitly declared compatible reader; otherwise return INCOMPATIBLE_SCHEMA. Never auto-upgrade on read and never silently omit incompatible projects from portfolio totals. | Source audit found current schema/test/UI contract drift; permissive version guessing risks incorrect writes. | MDB04/MDB06 define supported-version matrix; MDB05 plans controlled per-project upgrades after backup and staging rehearsal. |
 | Drive ownership and execution | Project spreadsheets are created and owned within a designated organization-controlled Drive location by the designated deployment/automation owner. End users work through the Web App; direct spreadsheet sharing is least-privilege and not inferred from app assignment. Resolve using the trusted server-side deployment identity. | The app's user assignment does not itself grant Drive access. The audited source does not establish a verified ownership/sharing model for multiple files. | MDB04 must test actual deployment identity, file ownership, folder permissions, editor/viewer access and recovery access in a non-production copy. Do not change live permissions in MDB02. |
 | Portfolio fan-out | Use bounded, sequential or small fixed-size batches with a hard execution budget and resumable cursor; no unbounded all-project parallel scan. Every source contributes an explicit status and watermark. | Apps Script execution/quota limits and real project count/latency have not been measured. | MDB06/MDB08 measure safe batch size and latency; threshold is evidence-based, not invented in MDB02. |
-| Legacy Roles | Retain `Roles` centrally as a compatibility dependency until the existing reader is explicitly replaced and role parity is proven against `Role_Permissions`. Do not merge the two tables by assumption. | MDB01 confirmed an application reader for Roles but no writer; it is distinct from Role_Permissions. | MDB03/MDB07 trace actual role semantics and provide a compatibility/removal plan before retirement. |
-| Legacy Import_Export_History | Preserve the legacy tab as a central, read-only historical artifact during transition; do not copy it to each project or treat it as an authoritative new operation journal. | MDB01 found no confirmed app reader/writer; evidence is insufficient to delete or reinterpret its rows. | MDB05 records retention and archival mapping after inspecting actual contents and retention requirements. |
+| Legacy Roles | Exclude `Roles` from the active CENTRAL manifest; `Role_Permissions` is the active permission table. Preserve the old source tab unchanged in the original workbook/verified backup. | Accepted consumer-integrity review found no application or external consumer; source `apiGetRoleAccessAdminData` reads `Role_Permissions`, not `Roles`. | Preserve legacy data through migration; any later deletion requires separate retention approval. |
+| Legacy Import_Export_History | Exclude it from the active CENTRAL manifest; preserve the old source tab unchanged in the original workbook/verified backup. | Accepted consumer-integrity review found no application or external consumer. | Preserve during migration; later retention/archive/deletion requires separate approval. |
 | Backup/recovery relationship | Permit separately captured central and project backups, but require a correlated recovery manifest and coordinated restore activation. Restore project files into a quarantined/non-active state; verify Project_ID, registry binding, schema and control totals before registry reactivation. | Independent physical backups do not guarantee a consistent central-to-project mapping or common recovery point. | MDB05/MDB08 define recovery-point semantics, restore ordering, rollback and explicit go/no-go. |
 
 ### 16.1 Required invariants
@@ -337,8 +336,7 @@ Central control plane — authoritative shared records:
 - Project_Database_Registry and Database_Operation_Journal (new logical records).
 - Portfolio-scope Escalations, Escalation_Project_Links, portfolio PMO_Snapshots and PMO_Digest_Dispatches.
 - Client_Presentation_Publications (new central token/publication/revocation index).
-- Roles retained centrally as a compatibility dependency until its reader is replaced and semantic parity is proven.
-- Import_Export_History retained centrally as read-only historical/compatibility material pending later evidence-based disposition.
+- Roles and Import_Export_History are excluded from the active CENTRAL manifest based on the accepted no-consumer review; legacy source tabs are preserved unchanged in the original/verified backup.
 
 Project database — authoritative project-owned records:
 - Module, Activity, Task, Schedule_Dependencies, Project_Baselines, Progress_Updates.
