@@ -55,7 +55,7 @@
 - Project-local foreign keys must resolve within the same project context.
 - Portfolio reports aggregate project-local records; they do not write a second source of truth.
 - Optional/lazy status is not permission to omit a table from the design.
-- Workbook-only Roles and Import_Export_History are not silently included in the 30-tab allocation. Roles is a known legacy reader; both require disposition.
+- Workbook-only Roles and Import_Export_History are not included in the active 30-tab V8 allocation. The accepted consumer-integrity review found no application/external consumer; preserve legacy source tabs unchanged.
 - Existing IDs are preserved through migration unless a separately approved deterministic mapping is required.
 - Any split allocation requires explicit transaction/reconciliation semantics; do not dual-write without idempotency and recovery.
 
@@ -66,7 +66,7 @@
 3. Client_Presentations: project payload and central token/publication index design.
 4. Audit_Logs: central event ledger versus local outbox + central ingestion.
 5. Team_Workload: project-local records vs central resource ledger; current recommendation is project-local.
-6. Legacy Roles and Import_Export_History disposition.
+6. Preserve legacy Roles and Import_Export_History outside the active manifest; later retention decision is separate.
 
 ## Selected scope-specific allocation rules
 
