@@ -141,3 +141,16 @@ Under the owner's explicit delegation, the ADR now defines ordered infrastructur
 The central Audit_Logs target extends the ten V8 legacy columns with Project_ID, Project_Database_ID, Entity_Type, Operation_ID, Event_ID, Outcome and Correlation_ID (17 columns total). The project outbox is immutable event content plus controlled delivery-state fields; central ingestion is idempotent on Project_ID + Event_ID. Presentation publication stores only a one-way token hash centrally; raw tokens remain out of the central index and new local Share_Token cells remain blank. Exact contract versions, keys, requiredness, baseline rows and manifest hashes are to be frozen in WP-MDB04 after source/test reconciliation.
 
 Remaining WP-MDB02 work is integrated consistency review, residual-risk disposition and package exit audit. Source/test implementation, non-production initialization, live spreadsheet operations and production changes remain gated as defined in the programme charter.
+
+
+
+## 10. Additional source-grounded risks resolved in the selected design
+
+| Risk | Current source evidence | Selected design control | Owner package |
+|---|---|---|---|
+| Single-project digest configuration cannot scale to independent project DBs | PmoDigestTriggers.gs stores one JSON Script Properties object with one projectId, recipient list and trigger UID | Central PMO_Digest_Configurations row per project; PMO_Digest_Dispatches remains separate occurrence ledger; one bounded global scheduler | MDB02 design; MDB04/MDB07 implementation |
+| Project outbox can be dispatched despite uncertain business mutation | Initial outbox proposal had only delivery state and did not represent business mutation commit | Separate Mutation_Status and Delivery_Status; PREPARED before write, COMMITTED only after read-back, UNKNOWN requires reconciliation | MDB02 design; MDB07 implementation |
+| Public presentation resolution assumes active workbook and raw local token | apiGetPublishedClientDeckByToken reads active workbook and compares raw Share_Token | Central hash-only publication index, registry-bound local payload lookup, controlled legacy-token transition | MDB02 design; MDB03/MDB07 implementation |
+| Read paths can create optional snapshot schema | PMO snapshot reader invokes ensurePhase19Sheet_ and may create/write headers | Role initializer creates owned tabs explicitly; readers fail on missing required schema and never create tabs | MDB04/MDB07 implementation |
+
+These are architecture controls, not claims that current source has been corrected. No source or live database changes were made.
