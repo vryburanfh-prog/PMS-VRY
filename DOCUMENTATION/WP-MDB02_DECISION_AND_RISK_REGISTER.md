@@ -89,7 +89,7 @@ This register is design evidence only. It does not authorize source changes, sch
 
 ## 7. Owner-stated product requirement — Project Register provisioning
 
-**Requirement:** Project Register → Save Project for a new project must create a dedicated Google Sheets database initialized from the canonical V8 schema. The project is not ACTIVE until initialization and verification pass. This requirement is assigned to WP-MDB04 for detailed design and is incorporated into MDB02 architecture constraints. No implementation or live spreadsheet creation is authorized by recording it.
+**Requirement:** Project Register → Save Project for a new project must create a dedicated Google Sheets database initialized only from the approved PROJECT-role subset derived from V8. The central database retains its own CENTRAL-role subset. The project is not ACTIVE until project-role initialization and verification pass. This requirement is assigned to WP-MDB04 for detailed design and is incorporated into MDB02 architecture constraints. No implementation or live spreadsheet creation is authorized by recording it.
 
 ### Additional decision and risk entries
 
