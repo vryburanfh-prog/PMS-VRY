@@ -126,3 +126,29 @@ The owner clarified: clicking **Save Project** under the Web App's **Project Reg
 Detailed design allocation: MDB03 defines trusted project database resolution; MDB04 defines idempotent provisioning, canonical V8 initialization, verification, registry binding and activation; MDB05 handles existing-project data migration. New projects stay PROVISIONING until the new spreadsheet and V8 schema are verified. Existing-project edits must not create another database. Duplicate clicks/timeouts require stable Operation_ID and reconciliation, never blind retry.
 
 Before implementation, reconcile the audited schema drift: source canonical schema 30 tabs / 469 headers / version 8, while tests assert 462 headers / version 7. Do not modify schema/tests during MDB02. No implementation or live spreadsheet creation is authorized. Continue design-only and retain explicit approval gates.
+
+
+## Authoritative continuation — delegated central/local architecture (2026-12-24)
+
+The owner delegated the technical decision about which data/tabs belong in the central database versus each project database. The fixed product requirement is that Project Register → Save Project for a new project creates one dedicated project database. Do not ask the owner to allocate individual tabs again.
+
+Read:
+- DOCUMENTATION/WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md Section 18.
+- DOCUMENTATION/WP-MDB02_TABLE_ALLOCATION_MATRIX.md selected allocation.
+- DOCUMENTATION/WP-MDB02_DATA_FLOW_AND_SEQUENCE.md Section 12.
+- DOCUMENTATION/WP-MDB02_DECISION_AND_RISK_REGISTER.md Section 8.
+- DOCUMENTATION/WP-MDB02_SCOPE_AND_EXIT_AUDIT.md Section 11.
+- Current development status, roadmap and handoff.
+
+Selected target:
+- One persistent central control-plane workbook, one PMS-VRY Web App/codebase.
+- Each new project Save Project creates only its dedicated project workbook; no new central workbook and no full 30-tab V8 clone.
+- Project workbook has 22 defined tabs: 17 project-owned V8 core tabs, 3 project-owned ancillary tabs, Project_Database_Metadata and Project_Event_Outbox.
+- Central owns Projects, identity/auth/session, permissions/assignments, global settings, registry, operation journal, audit, portfolio records, digest dispatch and presentation publication/token index.
+- Registry owns provisioning lifecycle. Effective ACTIVE requires exact schema/binding/access verification, registry ACTIVE read-back and matching journal SUCCEEDED.
+- Duplicate submissions and uncertain outcomes reconcile using a stable request key/Operation_ID; never blindly retry or create another spreadsheet.
+- Existing-project edits never reprovision. Application assignment does not imply direct Drive sharing.
+
+Next work remains WP-MDB02 design-only: perform a final consistency pass across the ADR, allocation, data-flow, risks, scope audit and programme tracking; resolve any internal contradictions and prepare the concise integrated architecture decision package. Do not start WP-MDB03/04/05 implementation or WP-MDB07 source changes yet. The V8 discrepancy (source 30 tabs / 469 headers / version 8 vs tests 462 headers / version 7) must be reconciled before the initializer is frozen.
+
+No source/tests/schema/live spreadsheet/permissions/deployment changes. No live validation, migration, backup/restore/repair/Start Fresh, merge or production cutover. Keep all work on pms-multidb/project-isolated-databases; modernization branch is read-only.
