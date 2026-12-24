@@ -198,3 +198,21 @@ The owner clarified the intended UX: **Web App → Project Register → Save Pro
 Treat this as a target requirement, not current functionality. MDB04 owns detailed provisioning design; MDB03 owns trusted project context resolution; MDB05 owns existing-data migration. The new project remains PROVISIONING until exact V8 schema, project binding, access and registry read-back are verified. Duplicate clicks and uncertain outcomes must reconcile using one Operation_ID. Existing-project edits never reprovision. V8 must first be reconciled against the audited source/test mismatch (30 tabs/469 headers/version 8 versus tests asserting 462/version 7).
 
 No source/tests/schema/live Sheets changes were made. No spreadsheet was created. Keep MDB02 design-only and preserve all approval gates.
+
+
+## 12. Delegated architecture decision — central control plane and project database split (2026-12-24)
+
+The owner delegated the technical decision about central versus project-local tables. Do not ask the owner to allocate individual tabs again; use the selected design in:
+- WP-MDB02 ADR Section 18.
+- WP-MDB02_TABLE_ALLOCATION_MATRIX.md.
+- WP-MDB02_DATA_FLOW_AND_SEQUENCE.md Section 12.
+- WP-MDB02_DECISION_AND_RISK_REGISTER.md Section 8.
+- WP-MDB02_SCOPE_AND_EXIT_AUDIT.md Section 11.
+
+Selected target: one persistent central control-plane workbook and one Web App/codebase. A new Project Register Save Project creates only one dedicated project workbook. That workbook has the project-owned V8-derived manifest: 17 project core tabs + 3 project ancillary tabs + Project_Database_Metadata + Project_Event_Outbox = 22 defined tabs. Central identity/authentication, permissions, assignments, Projects, registry, operation journal, audit, portfolio-scope records, digest dispatch and public presentation index remain central. The central workbook is not recreated for each project.
+
+Registry lifecycle, not Projects.Project_Status, controls PROVISIONING/ACTIVE. Success requires exact manifest verification, project binding/access verification, registry read-back and matching journal SUCCEEDED. Duplicate submissions/timeouts reconcile through the same request key/Operation_ID; never blindly create another workbook. Existing-project edits never reprovision. Project_Assignments do not imply direct Drive sharing.
+
+The source/test V8 discrepancy remains blocking before MDB04 can freeze the initializer: source 30 tabs / 469 headers / version 8; some tests assert 462 headers / version 7. Do not modify source/tests/schema during MDB02.
+
+WP-MDB02 remains Design Only pending integrated ADR final review. No implementation, live spreadsheet creation, migration, Drive permission change, deployment, merge or production cutover occurred. Keep work on pms-multidb/project-isolated-databases; modernization branch remains read-only.
