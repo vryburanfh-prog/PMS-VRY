@@ -4,7 +4,7 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
 **Current overall status:** <b>PREPARED — AUDIT NOT STARTED</b>
@@ -91,3 +91,18 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 ## 8. Next action
 
 Begin WP-MDB01 by inventorying all spreadsheet access APIs, sheet/range access, database helpers, schema initialization, imports/exports, triggers/background paths, endpoint call sites and tests. Keep the audit read-only: no application source or live Google Sheets changes.
+
+
+## 9. Mandatory final programme validation gate
+
+**PG-01 — Integrated Live Validation & Operational Acceptance** is required after WP-MDB01 through WP-MDB08 have passed their individual exit gates. It is a programme-level gate, not a ninth WP.
+
+- WP-MDB08: controlled non-production Apps Script/Sheets runtime verification, migration rehearsal, rollback evidence and cutover-readiness assessment.
+- PG-01: integrated validation using actual Apps Script, Google Sheets and browser workflows, including project isolation/security, persistence/data integrity, lifecycle/provisioning, portfolio aggregation/report reconciliation, role-based end-to-end acceptance and recovery.
+- PG-01 entry requires all eight WP exit gates, an identified/frozen release candidate, approved environment/test protocol, backup/recovery arrangements and explicit authorization for the validation target and scope.
+- PG-01 exit requires evidence for mandatory scenarios, no unresolved critical safety/security/data-integrity defects, documented disposition of all partial/failed/untested cases, and explicit user acceptance.
+- Live validation is not automatically authorized by this plan. Production mutation, migration, deployment, permission changes, source DB retirement and merge remain separately authorized actions only.
+
+Authoritative checklist: `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`.
+
+**Current PG-01 status:** Planned / Not Started. It is not eligible to start because WP-MDB01 has not started and the remaining WPs are pending. No live testing or production action has been performed or authorized.
