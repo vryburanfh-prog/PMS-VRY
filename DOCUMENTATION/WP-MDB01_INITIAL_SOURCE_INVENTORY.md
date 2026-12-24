@@ -226,3 +226,8 @@ These are source-level behaviors, not live observations. Record read/list endpoi
 ## 13. HTML-to-API callsite checkpoint — 2026-12-24
 
 Both HTML clients were traced. `index.html` uses the `PMS_SERVER_RUN` proxy through `apiDispatch`; 77 distinct allowlisted API property methods are called, plus Google credential login via a dispatcher string. No main-UI API property call was found outside the allowlist. `Presentation.html` calls `apiGetPublishedClientDeckByToken()` directly through `google.script.run`, the intended public token route. Three allowlisted APIs have no direct main-UI property caller: `apiGetSystemReadinessStatus` (internal completeness-audit consumer), `apiImportDatabaseFromGoogleSheet` (compatibility alias; UI uses preview + restore) and `apiSaveProjectWbsDepth` (no HTML caller found).
+
+
+## 14. Schema-comment reconciliation — 2026-12-24
+
+The `DatabaseSchema.gs` header comment is stale/ambiguous in two places: it says Roles has no confirmed application reader, but `apiGetRoleAccessAdminData()` reads Roles; it says PMO_Digest_Dispatches is included in Start Fresh preservation, while current Start Fresh clears its data rows and preserves the tab/header structure. The intended retention meaning needs an owner decision. `seedDefaultPermissions_()` is called by the manual `runPMSecurityMigration_()` routine; it is not an in-app public API writer.
