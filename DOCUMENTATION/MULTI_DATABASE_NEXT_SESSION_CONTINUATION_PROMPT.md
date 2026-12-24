@@ -142,3 +142,8 @@ Trace both HTML files: index.html has 77 distinct allowlisted API property metho
 ### Source-comment reconciliation
 
 The DatabaseSchema.gs comment that Roles has no app reader is stale; apiGetRoleAccessAdminData reads it. The comment describing PMO_Digest_Dispatches as Start Fresh-preserved is ambiguous because current code clears data rows but retains the tab/header structure. Role_Permissions seeding occurs through the manual runPMSecurityMigration_() routine; no public API writer exists in the scanned source.
+
+
+## Mandatory next-session gate
+
+The WP-MDB01 source-level audit is assembled and its formal exit report is at `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not repeat the inventory from scratch. First obtain the user's explicit acceptance of the MDB01 baseline or process only the specific rework they request. If accepted, begin WP-MDB02 Target Architecture & Data Ownership Design using the findings/open-decisions register. Do not implement source changes, schema changes, project spreadsheet provisioning, migration, live Sheets operations, merge or deployment during MDB02 design.
