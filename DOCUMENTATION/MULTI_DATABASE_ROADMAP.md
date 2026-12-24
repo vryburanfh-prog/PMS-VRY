@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01 exit audit prepared; pending owner review and acceptance  
+**Programme state:** WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — design only  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -44,7 +44,7 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 
 ## 5. Work-package sequence and dependency rules
 
-1. MDB01 must be completed before MDB02 can be approved.
+1. MDB01 is Closed / Accepted (owner acceptance recorded 2026-12-24); MDB02 target design is now in progress.
 2. MDB02 must be approved before implementation designs in MDB03/MDB04/MDB06 are finalized.
 3. MDB05 may be designed in parallel after the data ownership baseline exists, but it cannot execute without separate migration authorization.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
@@ -121,3 +121,8 @@ Do not inflate progress with repeated scans, duplicate tests or documentation-on
 ## 9. Cross-branch reference governance
 
 The owner approved a documentation review of `pms-modernization/workspace-actions-and-compact-forms` as a read-only reference. All multi-database work remains on `pms-multidb/project-isolated-databases`; no edits, commits, pushes, merges, cherry-picks or workflow triggers are permitted on the modernization branch. The reviewed principles and applicability decisions are recorded in `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md` and should inform MDB02–MDB06 design. This reference-review approval does not replace the separate WP-MDB01 exit acceptance gate.
+
+
+## 10. Current checkpoint — 2026-12-24
+
+WP-MDB01 exit audit was explicitly accepted by the owner, including documented residual findings. WP-MDB02 has started in design-only mode. Draft architecture artifacts are recorded in `WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`, `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`, `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md` and `WP-MDB02_DECISION_AND_RISK_REGISTER.md`. Final owner approval is still required. The modernization branch remains read-only; all work remains on the multi-database branch. No implementation or live operations are authorized.
