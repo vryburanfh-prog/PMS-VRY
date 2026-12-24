@@ -173,3 +173,17 @@ WP-MDB01 remains In Progress. Next: close endpoint-by-endpoint permission and CR
 - `Import_Export_History` has no confirmed app reader/writer. Restore excludes and preserves both workbook-only tabs; Start Fresh includes both present tabs in its plan and clears their data rows.
 - `System_Settings` is read by Bootstrap for `enable_financial_module`; no app writer found. Start Fresh clears its rows.
 - This refines the Start Fresh safety finding: the UI's “preserved” language does not match data-row behavior, and Roles data is an application dependency.
+
+
+## 15. WP-MDB01 endpoint permission and CRUD evidence — 2026-12-24
+
+New evidence artifacts now include:
+- `WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md`: all 81 allowlisted endpoints resolved, with source file/line and direct/delegated authorization guard expressions.
+- `WP-MDB01_TABLE_OWNERSHIP_AND_REFERENCE_MATRIX.md`: 30 tabs / 469 headers / PK and scope fields, plus CRUD ownership and central configuration notes.
+- `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`: consolidated prioritized findings and MDB02 design decisions.
+
+Authorization scan: all 81 allowlisted names resolve; 80 have direct/delegated operation-level authorization guards; Google credential login is the expected exception. A policy alignment item remains for `apiGetProjectRegisterData()`: page-role gate and WBS.view checks are present, but there is no explicit Projects.view check. This is recorded for semantic policy review, not declared an exploit.
+
+CRUD refinement: Roles is a workbook-only tab read by `apiGetRoleAccessAdminData()`; Import_Export_History has no confirmed application reader/writer. Restore preserves both unchanged; Start Fresh clears their data rows. System_Settings is read by Bootstrap and has no application writer; Start Fresh clears its rows. Role_Permissions is canonical and seeded by standalone helper(s), with no public API writer or automatic seed caller found. Project_Assignments is normalized access source; Users.Assigned_Project_IDs is a legacy backfill mirror.
+
+WP-MDB01 remains In Progress. Exact endpoint permission semantics and final exit review remain outstanding; no source/test/schema/live Sheets changes, tests or runtime checks occurred.
