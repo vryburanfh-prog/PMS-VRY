@@ -395,3 +395,18 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - WP-MDB03 — Database Context / Access Layer Design is now In Progress, Design Only. Scope is trusted server-side database context resolution, typed context propagation, API/helper boundaries, fail-closed authorization and active-spreadsheet fallback elimination design.
 - MDB03 must inspect the full relevant current source and tests, identify all call sites/callers, define test cases and compatibility/transition rules. No source/test implementation, live spreadsheet operation, provisioning, migration, deployment or merge is authorized.
 - MDB04/MDB06 remain separate design gates; MDB05 remains migration design with execution separately gated. WP-MDB07 implementation is not authorized by MDB02 acceptance.
+
+
+## 33. WP-MDB03 initial source evidence — 2026-12-24
+
+- WP-MDB03 scope and exit audit opened and expanded in DOCUMENTATION/WP-MDB03_SCOPE_AND_EXIT_AUDIT.md (Sections 11–15).
+- Confirmed primary active-workbook resolver: SOURCE_CODE/Database.gs getMasterSpreadsheet_() calls SpreadsheetApp.getActiveSpreadsheet(); generic CRUD and ID helpers depend on it.
+- Confirmed additional direct active-spreadsheet paths in SOURCE_CODE/ClientPresentation.gs for local deck storage and unauthenticated public token lookup.
+- Authentication/session/user/role/assignment reads in SOURCE_CODE/Security.gs currently flow through generic helpers and therefore the same active workbook; target must use CENTRAL context.
+- Code.gs project APIs currently filter Project_ID records in the active workbook; row filtering is not physical database isolation. apiCreateProject currently does not provision a project workbook.
+- PmoSnapshots.gs and ProjectControlsRegistry.gs use the active resolver; snapshot ensure/read paths can initialize a missing tab. Role initializers, not read APIs, must own schema creation.
+- PmoDigestTriggers.gs stores one projectId and recipients in script-wide Script Properties; MDB02 target central schedule configuration and bounded scheduler must resolve each project independently.
+- ScriptCache currently keys Role_Permissions/System_Settings by table name only; future keys must include database identity and contract version. ScriptLock is script-wide and may serialize unrelated project mutations.
+- Existing MDB01 test inventory has 35 files; relevant test names and missing multi-DB coverage are mapped in MDB03 scope document. Tests run in this checkpoint: 0.
+- Initial context/resolver proposal and test gaps are documented. Full source/caller inventory and endpoint classification remain in progress.
+- No source/test changes, live Sheets/Drive operations, provisioning, migration, deployment or merge performed.
