@@ -131,10 +131,13 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     return no;
   }
   if (role === 'Project Team Member') {
-    if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
-    if (['Task', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
-    if (mod === 'Progress') return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
-    if (['Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'].indexOf(mod) !== -1) return full;
+    if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones'].indexOf(mod) !== -1) return view;
+    if (mod === 'Task') return { view: true, create: false, edit: true, delete: false, approve: false, import: false, export: false };
+    if (mod === 'Dependencies') return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
+    if (['Progress', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'].indexOf(mod) !== -1) {
+      return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
+    }
+    if (mod === 'Procurement_Logistics' || mod === 'Excel_Import_Export') return view;
     return no;
   }
   return no;
@@ -528,7 +531,40 @@ function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) =
 
 // Dispatcher is the only RPC surface used by the dashboard frontend. The
 // wrappers below also protect direct google.script.run calls to API functions.
-var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiArchiveProject", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateDatabaseTemplateCopy", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportPhase10ReconciliationReport", "apiExportScopedDatasetCsv", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectControlRegistry", "apiGetProjectEmployeeDirectory", "apiGetPmoDigestDispatchLedger", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiMigrateDatabaseSchemaV7", "apiPreviewDatabaseRestoreFromGoogleSheet", "apiQuickUpdateGanttActivity", "apiReconcilePmoDigestDispatch", "apiRecalculateWeightedProgress", "apiRestoreDatabaseFromGoogleSheet", "apiReviewProgressLog", "apiSaveActivity", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSetWbsRecordArchived", "apiStartFreshDatabase", "apiToggleUserStatus", "apiUpdateLeafActivityProgress", "apiUpdateChildlessModuleProgress", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiVoidWeeklyReport"];
+var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiArchiveProject", "apiAuditDatabaseCompleteness", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateDatabaseTemplateCopy", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteProgressLog", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportPhase10ReconciliationReport", "apiExportScopedDatasetCsv", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetClientProjectOptions", "apiGetDatabaseLifecycleHistory", "apiRepairDatabaseSchemaV8", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectControlRegistry", "apiGetProjectEmployeeDirectory", "apiGetPmoDigestDispatchLedger", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiMigrateDatabaseSchemaV7", "apiPreviewDatabaseRestoreFromGoogleSheet", "apiQuickUpdateGanttActivity", "apiReconcilePmoDigestDispatch", "apiRecalculateWeightedProgress", "apiRestoreDatabaseFromGoogleSheet", "apiReviewProgressLog", "apiSaveActivity", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSetWbsRecordArchived", "apiStartFreshDatabase", "apiToggleUserStatus", "apiUpdateLeafActivityProgress", "apiVerifyDatabaseIntegrity", "apiUpdateChildlessModuleProgress", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiVoidWeeklyReport"];
+/**
+ * Convert API results to values supported by google.script.run.
+ * Spreadsheet reads are normalized by getTableRecords_(), but updateRecordById_()
+ * returns raw getValues() cells, including Date instances. Returning those raw
+ * Dates through the HTML Service RPC boundary can prevent a mutation response
+ * from reaching its success handler after the sheet write has already completed.
+ */
+function serializeApiResponseForClient_(value, seen) {
+  if (value === null || value === undefined) return null;
+  if (Object.prototype.toString.call(value) === '[object Date]') {
+    if (isNaN(value.getTime())) return null;
+    return Utilities.formatDate(value, Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd');
+  }
+  if (typeof value !== 'object') return value;
+  const visited = seen || new WeakSet();
+  if (visited.has(value)) throw new Error('API response contains a circular reference and cannot be returned to the dashboard.');
+  visited.add(value);
+  let result;
+  if (Array.isArray(value)) {
+    result = value.map(function (item) {
+      return item === undefined ? null : serializeApiResponseForClient_(item, visited);
+    });
+  } else {
+    result = {};
+    Object.keys(value).forEach(function (key) {
+      if (typeof value[key] === 'undefined' || typeof value[key] === 'function') return;
+      result[key] = serializeApiResponseForClient_(value[key], visited);
+    });
+  }
+  visited.delete(value);
+  return result;
+}
+
 function apiDispatch(functionName, args, token) {
   const name = String(functionName || '');
   const allowed = PMS_API_ALLOWLIST_.indexOf(name) !== -1 || name === 'apiLoginWithPassword' || name === 'apiLoginWithGoogleCredential' || name === 'apiLogout';
@@ -542,7 +578,7 @@ function apiDispatch(functionName, args, token) {
     }
     const fn = globalThis[name];
     if (typeof fn !== 'function') throw new Error('API method not found.');
-    return fn.apply(null, Array.isArray(args) ? args : []);
+    return serializeApiResponseForClient_(fn.apply(null, Array.isArray(args) ? args : []));
   } finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
 }
 
@@ -654,19 +690,28 @@ function redactAuditValue_(value, depth) {
 /** Writes an audit record after recursively redacting secrets and bearer material. */
 function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, reason) {
   if (!DB_CONFIG || !DB_CONFIG.TABS || !DB_CONFIG.TABS.AUDIT_LOGS) return;
-  const actorEmail = (userCtx && userCtx.user && userCtx.user.email) ||
-    (userCtx && userCtx.email) || Session.getActiveUser().getEmail() || 'unknown';
-  const actorName = (userCtx && userCtx.user && userCtx.user.fullName) ||
-    (userCtx && userCtx.fullName) || actorEmail;
-  const auditId = generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5);
-  const safePrevious = prevVal !== undefined && prevVal !== null ? redactAuditValue_(prevVal, 0) : '';
-  const safeUpdated = newVal !== undefined && newVal !== null ? redactAuditValue_(newVal, 0) : '';
-  insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS, {
-    Audit_ID: auditId, Timestamp: getNowTimestamp_(), User_Email: actorEmail,
-    User_Name: actorName, Action: action, Module_Name: moduleName,
-    Record_ID: recordId || '',
-    Previous_Value: safePrevious !== '' ? JSON.stringify(safePrevious) : '',
-    Updated_Value: safeUpdated !== '' ? JSON.stringify(safeUpdated) : '',
-    Reason_For_Change: reason || ''
-  });
+  // Keep ID allocation and row insertion inside one critical section. insertRecord_
+  // detects the held script lock and does not acquire/release it a second time.
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const actorEmail = (userCtx && userCtx.user && userCtx.user.email) ||
+      (userCtx && userCtx.email) || Session.getActiveUser().getEmail() || 'unknown';
+    const actorName = (userCtx && userCtx.user && userCtx.user.fullName) ||
+      (userCtx && userCtx.fullName) || actorEmail;
+    const auditId = generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5);
+    const safePrevious = prevVal !== undefined && prevVal !== null ? redactAuditValue_(prevVal, 0) : '';
+    const safeUpdated = newVal !== undefined && newVal !== null ? redactAuditValue_(newVal, 0) : '';
+    insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS, {
+      Audit_ID: auditId, Timestamp: getNowTimestamp_(), User_Email: actorEmail,
+      User_Name: actorName, Action: action, Module_Name: moduleName,
+      Record_ID: recordId || '',
+      Previous_Value: safePrevious !== '' ? JSON.stringify(safePrevious) : '',
+      Updated_Value: safeUpdated !== '' ? JSON.stringify(safeUpdated) : '',
+      Reason_For_Change: reason || ''
+    });
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
