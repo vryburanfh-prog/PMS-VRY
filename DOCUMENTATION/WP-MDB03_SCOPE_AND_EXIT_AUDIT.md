@@ -179,3 +179,69 @@ The current implicit signatures (for example getTableRecords_(tabName), insertRe
 - Whether read-only schema/integrity audits accept only an internally resolved context or a privileged server-created audit target descriptor.
 
 No implementation or test execution has occurred. The proposal remains subject to full source/test call-site review and the MDB03 exit audit.
+
+## 13. Test coverage relevance and gaps — 2026-12-24
+
+The accepted MDB01 test inventory contains 35 test files; none were executed during this MDB03 review. The following existing suites are directly relevant to future access-layer regression and must be reviewed in full before MDB03 exit:
+
+| Existing test | Relevant coverage to retain/extend for MDB03 |
+|---|---|
+| tests/api_dispatch_contract.test.js | Allowlist parity, dispatcher authentication, operation-level authorization, direct API guards and template gate; add context propagation and reject missing/untrusted context. |
+| tests/project_assignment_canonical_precedence.test.js | Canonical project assignment status and legacy mirror precedence; prove assignment denial happens before registry lookup/openById. |
+| tests/client_presentation_public_sanitization.test.js | Public token and sanitization; extend to central hash-index lookup, project binding, expiry/revocation and no active-workbook use. |
+| tests/client_presentation_generation_integrity.test.js | Project-scoped presentation payload, IDs, audit and compensation; extend explicit project context and central publication context. |
+| tests/pmo_digest_dispatch_integrity.test.js | Trigger replacement, dispatch and stale trigger behavior; extend bounded multi-project schedule iteration and per-project trusted resolution. |
+| tests/pmo_digest_dispatch_ledger.test.js | Dispatch idempotency, UNKNOWN and reconciliation; preserve central ledger context and ensure no blind resend. |
+| tests/pmo_snapshot_scope.test.js and tests/pmo_snapshot_idempotency.test.js | Project/portfolio scope and request-key idempotency; extend central-vs-project snapshot routing and no read-side schema creation. |
+| tests/project_controls_server_validation.test.js | Project/WBS ownership and uncertain mutations; extend local database binding and same local ID in two projects. |
+| tests/database_schema.test.js and tests/database_import_preflight.test.js | Explicit target manifest validation, role-specific schema contracts and separate source/destination contexts; stale source/test contract differences remain assigned to MDB04. |
+| tests/scoped_csv_contract.test.js and tests/progress_reporting_security.test.js | Project scope and reporting output; extend trusted source context for exports and multi-DB report paths. |
+| tests/aggregate_source_availability.test.js and tests/composite_permissions.test.js | Missing source and composite permission behavior; extend per-project source unavailable/unauthorized outcomes without false-zero or cross-project leakage. |
+
+The existing suite does not establish registry-based resolution, two-database isolation, authorization-before-open, project-specific cache partitioning, no active-spreadsheet fallback, typed context propagation, cross-database aggregation or real Apps Script/Sheets behavior. The future regression matrix must explicitly cover two project DBs with deliberately colliding local Record_ID values, unauthorized and suspended projects, duplicate/mismatched registry rows, stale verification, schema mismatch, missing central configuration, and failed/UNKNOWN provisioning journal states.
+
+## 14. Context contract — refined design proposal
+
+### 14.1 Internal context shape
+
+**CentralDatabaseContext** (server-only):
+- kind = CENTRAL
+- databaseId / configured Spreadsheet_ID
+- spreadsheet (Apps Script Spreadsheet handle; never serialized)
+- schemaFamily, contractVersion, manifestHash
+- resolvedAt, configurationVersion
+
+**ProjectDatabaseContext** (server-only):
+- kind = PROJECT
+- projectId, projectDatabaseId, spreadsheetId
+- spreadsheet (Apps Script Spreadsheet handle; never serialized)
+- schemaFamily, contractVersion, manifestHash
+- registryState, verificationStatus, verifiedAt
+- operationId / correlation context where the operation is journaled
+
+Both objects are created only by private server-side factories and frozen for the operation. The context should carry only the data required by internal repositories; never place it in an API response. Do not store a mutable global “current database” or reuse Spreadsheet handles across unrelated operations. A runtime brand/guard can reject plain client objects, but the exact mechanism must be compatible with Apps Script V8 and unit mocks and must not rely on secrecy of JavaScript object properties as the sole security control.
+
+### 14.2 Resolver contracts
+
+- resolveCentralDatabaseContext_() — read explicit central Spreadsheet_ID from trusted script/deployment configuration; validate nonblank format and accessible spreadsheet; validate CENTRAL manifest identity; return immutable CentralDatabaseContext. Missing config or inaccessible/mismatched central workbook is a hard failure. Never call getActiveSpreadsheet().
+- getCurrentUserContext_(centralContext) / equivalent — read credentials, sessions, Users, Role_Permissions and Project_Assignments only through CENTRAL context. Auth/session resolution cannot depend on a project DB.
+- resolveProjectDatabaseContext_(centralContext, projectId, authenticatedUserContext, operationDescriptor) — require authenticated caller and the relevant permission/assignment before registry lookup. Fetch one exact registry record; reject duplicate/missing binding; require ACTIVE, current successful verification and matching successful provisioning journal outcome; verify Project_Database_Metadata identity/manifest; open only its server-stored Spreadsheet_ID; return immutable ProjectDatabaseContext. The exact resolver may openById only after authorization and registry validation.
+- resolvePublishedDeckContext_(centralContext, rawToken) — public capability path: validate token syntax/entropy format, hash token, find exactly one active central publication index record, enforce PUBLISHED/expiry/revocation and binding fields, then resolve the exact project DB under the publication's stored project identity. No raw token is logged or persisted; no user session is required for the public read.
+- resolveScheduledProjectContext_(centralContext, scheduleRecord) — internal scheduler path: validate central schedule/registry state and bounded eligibility; resolve each project independently. A schedule record is not itself authority to open an arbitrary spreadsheet.
+- resolveLifecycleTargetContext_(centralContext, operationDescriptor) — privileged, explicit source/destination contract for backup, restore, schema audit/repair and migration. Must not be a generic user-facing project resolver; require operation-specific permission, confirmation and journal state.
+
+### 14.3 Repository/helper contract
+
+Every storage helper must take context as an explicit first argument. Examples: getTableRecords_(dbContext, tabName), insertRecord_(dbContext, tabName, record), updateRecordById_(dbContext, tabName, idColumn, id, patch), generateNextId_(dbContext, tabName, idColumn, prefix, padLength), writeAuditLog_(centralContext, projectContext, event) (exact signature to be frozen after caller inventory). Table ownership is checked against the role manifest before any sheet is opened. A PROJECT context cannot access central-only tables; a CENTRAL context cannot access project-only tables. Cross-scope use requires an explicitly named service that accepts both contexts and a bounded purpose, not a generic helper that silently switches.
+
+### 14.4 Cache and lock controls
+
+- ScriptCache keys must include database identity, role/contract version and table name; cache invalidation must target the same full key. Central role-policy/settings cache may be centrally scoped; project-local data must not share cache entries across projects.
+- ScriptLock currently serializes all generic CRUD mutations across the entire Apps Script project. It is safe as a coarse correctness boundary but may become a portfolio-wide throughput bottleneck. Retain until a proven replacement is designed; do not claim per-project locks without a supported mechanism and concurrency evidence. Central registry/ID reservation/journal transitions require globally coordinated critical sections.
+- Cache and locks are performance/correctness mechanisms, never authorization boundaries. Revalidate user permission and registry state at the appropriate operation boundary.
+
+## 15. Current completion and remaining audit tasks
+
+Completed in this checkpoint: branch source fetched for core Database.gs, Security.gs, Code.gs, DatabaseSchema.gs, ClientPresentation.gs, PmoDigestTriggers.gs, ProjectControlsRegistry.gs, PmoSnapshots.gs, DatabaseIntegrityVerification.gs, DatabaseSchemaReadOnlyAudit.gs and DatabaseSchemaRepair.gs; initial access paths and direct active-spreadsheet bypasses identified; relevant existing test suites mapped; initial context and resolver proposal recorded.
+
+Still required before MDB03 exit: finish inventory of every source file and direct SpreadsheetApp/openById use; inspect all call sites and callers of generic storage helpers; inspect frontend API arguments for client-supplied IDs and routing assumptions; classify every API allowlist entry as CENTRAL/PROJECT/CROSS/PUBLIC/LIFECYCLE; trace backup/restore/export/import and trigger flows; inspect the remaining source/test contracts; refine failure/authorization matrices and sequence diagrams; produce full evidence references and formal exit audit. No tests have been run, no source/tests changed, and no runtime/live validation performed.
