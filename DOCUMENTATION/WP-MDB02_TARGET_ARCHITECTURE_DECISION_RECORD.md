@@ -274,7 +274,7 @@ The recommendations above were consolidated before the owner's delegation. Secti
 
 ## 17. Owner-stated provisioning requirement — Project Register Save Project
 
-**Owner-stated target behavior (2026-12-24):** When a user saves a new project through **Web App → Project Register → Save Project**, PMS-VRY should create a separate Google Sheets database for that project, initialized from the canonical **V8 schema**. The user should not manually create the spreadsheet, copy tabs or headers, or configure the database.
+**Owner-stated target behavior (2026-12-24):** When a user saves a new project through **Web App → Project Register → Save Project**, PMS-VRY should create a separate Google Sheets database for that project, initialized only from the approved **PROJECT-role subset derived from V8**. The central database uses its own independent CENTRAL-role subset. The user should not manually create the spreadsheet, copy tabs or headers, or configure the database.
 
 This is the intended product workflow and a primary architectural requirement for the provisioning work package. It does not mean the current application already does this: MDB01 found no project-database registry resolver or project spreadsheet provisioning path. It also does not authorize implementation or live spreadsheet creation.
 
@@ -284,8 +284,8 @@ This is the intended product workflow and a primary architectural requirement fo
 2. Reserve a unique Project_ID and an idempotent provisioning Operation_ID. Prevent duplicate project/database creation from double-clicks, retries or client timeouts.
 3. Create or persist the central project record in a non-active **PROVISIONING** state, with the creator's canonical project assignment and an auditable operation intent.
 4. Create a dedicated spreadsheet in the designated organization-controlled Drive location using the trusted server execution identity. The client must never choose or submit the authoritative Spreadsheet_ID.
-5. Initialize the spreadsheet from the canonical V8 schema manifest: required tabs, exact ordered headers, schema/version metadata, and required baseline/reference data. Do not infer the target schema from an arbitrary existing workbook or a stale template.
-6. Run structural and integrity verification against the canonical V8 manifest; verify the new file identity, access, project binding, required tabs/headers and initial control totals.
+5. Initialize the spreadsheet from the approved PROJECT-role manifest only: project-owned tabs, their exact V8-defined ordered headers, role-specific schema metadata and required baseline/reference data. Do not copy central-owned tabs into the project workbook.
+6. Run structural and integrity verification against the PROJECT-role manifest; verify the new file identity, access, project binding, exact project-owned tabs/headers and initial control totals. The central workbook is governed by its separate CENTRAL-role manifest.
 7. Write the verified Project_ID-to-Spreadsheet_ID registry binding and activation evidence centrally. Only then transition the project and registry to **ACTIVE**.
 8. Return a clear success result to the Web App only after activation is verified. The Project Register should show a pending/provisioning state while work is incomplete and a clear failure/recovery state if it cannot finish.
 9. If any step times out or has an uncertain outcome, persist **UNKNOWN** and reconcile by Operation_ID, Project_ID, registry and Drive file evidence before retrying. Never create another spreadsheet blindly or delete a partially created file automatically.
@@ -303,7 +303,7 @@ This is the intended product workflow and a primary architectural requirement fo
 
 ### 17.3 Save Project UX contract
 
-The Save Project action should behave as one user-facing workflow while exposing honest lifecycle status: **Validating → Creating project → Creating database → Initializing V8 schema → Verifying database → Active**, or **Failed / Needs reconciliation**. A pending response must not be presented as completed. If the browser disconnects, the user can reopen Project Register and see the authoritative operation status without submitting another project.
+The Save Project action should behave as one user-facing workflow while exposing honest lifecycle status: **Validating → Creating project → Creating database → Initializing project schema → Verifying database → Active**, or **Failed / Needs reconciliation**. A pending response must not be presented as completed. If the browser disconnects, the user can reopen Project Register and see the authoritative operation status without submitting another project.
 
 The design must distinguish a new-project save/provision operation from editing an existing project. Editing project metadata must not create a new database or silently replace the existing Spreadsheet_ID binding.
 
