@@ -21,7 +21,7 @@
 | MDB02-D12 | Triggers/configuration | Central scheduler and central per-project config; avoid per-project triggers by default | Proposed; later quota/ownership validation |
 | MDB02-D13 | Schema compatibility | Registry tracks schema version and manifest hash; incompatible DBs block writes | Proposed; compatibility policy open |
 | MDB02-D14 | Client_Presentations | Central publication/token index with payload location to be decided | Open |
-| MDB02-D15 | Legacy workbook-only tabs | Roles and Import_Export_History require evidence-based disposition; no silent deletion | Open |
+| MDB02-D15 | Legacy workbook-only tabs | Exclude Roles and Import_Export_History from active CENTRAL manifest based on accepted no-consumer review; preserve legacy source tabs unchanged in original/verified backup | Selected under owner-approved consumer-integrity findings |
 | MDB02-D16 | Backup/restore/migration | Apply approved preflight, backup, staging, journaling, read-back, uncertainty and go/no-go controls | Mandatory governance reference; detailed boundaries open |
 
 ## 2. Risk register
@@ -48,11 +48,11 @@
 The owner delegated central-versus-project allocation and application-driven schema decisions. The selected logical and infrastructure field contracts are recorded in ADR Sections 18–19 and supersede earlier owner-selection blockers about table ownership and individual field allocation.
 
 Remaining work is detailed design/evidence, not owner selection of individual tabs or headers:
-- Exact registry, operation journal, project metadata and event outbox field contracts and recovery semantics.
-- Reconciliation of the source V8 manifest and stale test/UI assertions before freezing role-specific manifests.
+- Validate the selected field contracts and recovery semantics against implementation consumers before MDB03/MDB04/MDB07.
+- Reconcile the source V8 manifest and stale test/UI assertions before freezing role-specific manifests.
 - Test-copy evidence for Drive ownership/access under the intended execution identity.
 - Measured Apps Script limits, scheduler ownership, bounded fan-out and resumability.
-- Legacy Roles semantic parity/removal plan and Import_Export_History retention assessment.
+- Preserve excluded legacy Roles and Import_Export_History source tabs unchanged in the verified source/backup; any later deletion or archival is a separate retention decision.
 - Central/project backup correlation, recovery-point semantics and restore activation ordering.
 - Existing presentation token migration/revocation reconciliation.
 
@@ -72,7 +72,7 @@ This register is design evidence only. It does not authorize source changes, sch
 | MDB02-D08 | Audit consistency | Central write-ahead operation journal + project-local business-event outbox + idempotent central ingestion; UNKNOWN/reconciliation for incomplete steps. | Proposed |
 | MDB02-D13 | Schema compatibility | Version + manifest hash in registry; exact supported write contract; explicit read compatibility only; no auto-upgrade. | Proposed |
 | MDB02-D14 | Client presentations | Project-local payload; central token/publication/revocation index. | Proposed |
-| MDB02-D15 | Legacy tabs | Retain Roles as central compatibility dependency; preserve Import_Export_History as central read-only historical artifact until disposition evidence exists. | Proposed |
+| MDB02-D15 | Legacy tabs | Exclude both from active CENTRAL manifest based on accepted no-consumer review; preserve source tabs unchanged in original/verified backup. | Selected; see ADR Section 19.7 |
 | MDB02-D16 | Recovery | Independent backup capture permitted; correlated recovery manifest and coordinated restore activation required. | Proposed |
 | MDB02-D17 | Drive ownership | Organization-controlled owner location and deployment identity; least-privilege direct file access; app assignment is not Drive permission. | Proposed |
 | MDB02-D18 | Portfolio fan-out | Bounded batches, hard execution budget, resumable cursor and explicit per-source status; thresholds measured later. | Proposed |
