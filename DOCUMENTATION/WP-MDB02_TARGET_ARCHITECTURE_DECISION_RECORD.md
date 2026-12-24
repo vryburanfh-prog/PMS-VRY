@@ -1,4 +1,4 @@
-# WP-MDB02 — Target Architecture Decision Record (Draft for Owner Approval)
+# WP-MDB02 — Target Architecture Decision Record
 
 **Programme:** PMS-VRY Multi-Database Architecture Modernization  
 **Work package:** WP-MDB02 — Target Architecture & Data Ownership Design  
@@ -51,17 +51,17 @@ This is a proposed logical architecture, not a claim that current source impleme
 
 The complete table allocation is in `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`. The governing rule is: centralize identity, authorization, registry, cross-project control and portfolio-scoped records; store operational records with a single owning project in that project's database; aggregate project records for portfolio views rather than duplicating their source of truth.
 
-### Central candidates (proposed)
+### Central ownership baseline (selected; detailed contract in Sections 18–19)
 - `Projects` as canonical portfolio project register.
 - `Users`, `Auth_Credentials`, `Auth_Sessions`, `Role_Permissions`, `Project_Assignments`.
 - `System_Settings` for genuinely portfolio-global settings.
-- A new, dedicated Project Database Registry contract (new logical table or equivalent central store; final physical schema is not approved).
+- A dedicated central Project_Database_Registry tab with its ordered field contract in Section 19.1.
 - A central database operation journal / lifecycle ledger.
 - Central audit events for authentication, authorization, provisioning, registry changes, backup/restore/migration control and project mutation correlation.
 - Portfolio-scope Escalations and their project links; portfolio-level snapshots and digest dispatch ledger.
 - Client presentation publication/token index, subject to public-token lifecycle and payload ownership review.
 
-### Project-local candidates (proposed)
+### Project-local ownership baseline (selected; detailed contract in Sections 18–19)
 - `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Project_Baselines`, `Progress_Updates`.
 - `Milestones`, `Deliverables`, `Permits`, `Risks`, `Issues`, `Repository_Links`, `Approvals`.
 - `Weekly_Reports`, `Team_Workload`, `Procurement_Logistics`, `Financial_Monitoring`.
@@ -77,7 +77,7 @@ The complete table allocation is in `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`. The g
 - `Import_Export_History` has no confirmed app reader/writer; do not allocate or migrate it until evidence confirms operational purpose.
 - Optional/lazy ancillary tabs must be explicitly covered; optional does not mean disposable.
 
-## 4. Project Database Registry — proposed logical contract
+## 4. Project Database Registry — initial logical contract (superseded by Section 19.1)
 
 Use a dedicated central registry, separate from project business data and preferably separate from the Projects business metadata row to avoid coupling lifecycle state to project description fields.
 
@@ -103,7 +103,7 @@ Constraints:
 - Registry updates use operation IDs, locking/serialization, idempotency keys and read-after-write verification.
 - Exact physical columns, storage and migration of existing Projects rows remain design sub-decisions; no schema is approved here.
 
-## 5. Lifecycle state model — proposed
+## 5. Lifecycle state model — selected target
 
 `UNREGISTERED → REQUESTED → CREATING → INITIALIZING → VERIFYING → ACTIVE`
 
@@ -229,7 +229,7 @@ Companion artifacts:
 - `WP-MDB02_DECISION_AND_RISK_REGISTER.md`
 - `WP-MDB02_SCOPE_AND_EXIT_AUDIT.md`
 
-**Current decision:** Draft architecture prepared for review. WP-MDB02 remains In Progress / Design Review. Owner approval of the final architecture decision record is required before MDB03/MDB04/MDB06 designs are finalized or any implementation begins. MDB07 remains gated.
+**Current decision:** Central/project ownership and application-driven infrastructure field contracts are selected under the owner's delegation. WP-MDB02 remains In Progress — Integrated Design Review. Complete the consistency review and exit audit, then present the consolidated package for the applicable forward gate. MDB03/MDB04/MDB06 design finalization and all implementation remain gated.
 
 ## 15. Verification boundary
 
