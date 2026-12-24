@@ -45,9 +45,9 @@
 
 ## 3. Remaining architecture and evidence gates
 
-The owner delegated central-versus-project allocation. The selected logical decisions are recorded in Section 8 and supersede the earlier blockers about central/project ownership, mixed-scope records, cross-database identity, audit outbox model, Drive access boundary and schema compatibility principles.
+The owner delegated central-versus-project allocation and application-driven schema decisions. The selected logical and infrastructure field contracts are recorded in ADR Sections 18–19 and supersede earlier owner-selection blockers about table ownership and individual field allocation.
 
-Remaining work is detailed design/evidence, not owner selection of individual tabs:
+Remaining work is detailed design/evidence, not owner selection of individual tabs or headers:
 - Exact registry, operation journal, project metadata and event outbox field contracts and recovery semantics.
 - Reconciliation of the source V8 manifest and stale test/UI assertions before freezing role-specific manifests.
 - Test-copy evidence for Drive ownership/access under the intended execution identity.
@@ -62,7 +62,7 @@ A security, data-ownership or recovery ambiguity blocks the affected implementat
 
 This register is design evidence only. It does not authorize source changes, schema changes, project spreadsheet creation, permission changes, backup/restore, Start Fresh, repair, migration, deployment, merge or production cutover.
 
-## 5. Refined recommendation set — still pending owner approval
+## 5. Earlier recommendation set — superseded by delegated decisions
 
 | ID | Topic | Refined proposed decision | Status |
 |---|---|---|---|
@@ -132,3 +132,12 @@ The owner delegated technical allocation of central versus project-local data. T
 ### Design status clarification
 
 The owner has delegated the central-versus-project technical allocation and fixed the Save Project outcome. The selected allocation is the working architecture baseline, not a request for the owner to choose individual tabs. The complete WP-MDB02 ADR still needs an integrated final review before WP-MDB02 closes. Implementation remains gated by WP-MDB03/WP-MDB04 design and the WP-MDB07 approval gate. No schema or code changes are authorized here.
+
+
+## 9. Application-driven schema contract checkpoint — 2026-12-24
+
+Under the owner's explicit delegation, the ADR now defines ordered infrastructure headers for central Project_Database_Registry, Database_Operation_Journal, Audit_Logs extension, Client_Presentation_Publications and project-local Project_Database_Metadata and Project_Event_Outbox. These are selected technical design contracts, not pending per-tab owner choices.
+
+The central Audit_Logs target extends the ten V8 legacy columns with Project_ID, Project_Database_ID, Entity_Type, Operation_ID, Event_ID, Outcome and Correlation_ID (17 columns total). The project outbox is immutable event content plus controlled delivery-state fields; central ingestion is idempotent on Project_ID + Event_ID. Presentation publication stores only a one-way token hash centrally; raw tokens remain out of the central index and new local Share_Token cells remain blank. Exact contract versions, keys, requiredness, baseline rows and manifest hashes are to be frozen in WP-MDB04 after source/test reconciliation.
+
+Remaining WP-MDB02 work is integrated consistency review, residual-risk disposition and package exit audit. Source/test implementation, non-production initialization, live spreadsheet operations and production changes remain gated as defined in the programme charter.
