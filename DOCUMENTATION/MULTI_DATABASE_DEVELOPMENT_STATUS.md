@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Integrated review checkpoint HEAD | `34190f7a8a1417024d8f4cd09db74467a7857d9d` (documentation-only review checkpoint) |
+| Latest verified documentation checkpoint HEAD | `1fc461f0523645104be28e4c465bdc9de4374f24` (documentation-only; subsequent commits will update this value) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
@@ -31,7 +31,7 @@
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
 | MDB01 — Current-State Audit | Closed / Accepted | Full evidence package; formal exit audit accepted by owner 2026-12-24 | Accepted with documented residual findings | No further audit repetition; use as MDB02 baseline |
-| MDB02 — Target Architecture | In Progress — Integrated Design Review | Selected ADR, role allocation, sequence/data-flow, infrastructure field contracts and risk register | Exit audit in progress | Reconcile source/test drift, consistency and residual risks |
+| MDB02 — Target Architecture | In Progress — Final Package Review | Selected ADR, exact target role arithmetic, infrastructure contracts, source/test findings, data-flow and risk disposition | Exit audit prepared; owner acceptance pending | Owner review of integrated design package; then proceed only through MDB03/MDB04/MDB06 gates |
 | MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
@@ -84,14 +84,14 @@ For each future run record exact head SHA, suite/command, passed/failed/skipped 
 ## 7. Current blockers
 
 - MDB01 is Closed / Accepted by owner on 2026-12-24.
-- MDB02 remains In Progress — Design Only; central/project allocation and application-driven infrastructure field contracts are selected under owner delegation, with integrated consistency review and exit audit in progress.
+- MDB02 remains In Progress — Design Only; central/project allocation, 16/236 CENTRAL and 22/386 PROJECT target contracts, event lifecycle, digest scheduler, presentation routing and portfolio provenance are selected under owner delegation. Final package acceptance remains pending.
 - Central registry, operation journal, project-aware audit extension, presentation publication index, project metadata and event outbox contracts are documented in ADR Section 19.
 - Access-layer and provisioning designs remain assigned to MDB03/MDB04 and are not yet approved for implementation.
 - No live test environment or migration authorization is implied.
 
 ## 8. Next action
 
-WP-MDB01 is accepted. Continue WP-MDB02 integrated design review using the accepted MDB01 evidence and cross-branch reference review. The owner has delegated central/local schema decisions; do not request per-tab approval. No implementation, live Sheets operations, migration, merge or deployment.
+WP-MDB01 is accepted. WP-MDB02 package is prepared for final owner review. The owner has delegated central/local schema decisions; do not request per-tab approval. No implementation, live Sheets operations, migration, merge or deployment.
 
 
 ## 9. Mandatory final programme validation gate
@@ -360,3 +360,12 @@ The exact source-defined subset totals were recomputed from the current branch V
 Roles and Import_Export_History are excluded from the active central manifest because the accepted consumer-integrity review found no application/external consumer. Preserve their legacy source tabs unchanged in the original workbook/verified backup; this is not deletion authorization.
 
 Central project progress/health fields are derived read-model projections with source watermark/completeness metadata. Central portfolio snapshots carry source coverage/watermarks; project-local snapshots remain V8-shaped. Cross-database project identity is Project_ID + Entity_Type + Record_ID. Employee_ID portfolio aggregation remains conditional on source identity-quality evidence.
+
+
+## 29. Integrated WP-MDB02 package checkpoint — 2026-12-24
+
+- The source-defined V8 allocation was independently recomputed from the branch source: 30 tabs / 469 headers overall; CENTRAL 12 / 146; PROJECT 20 / 349. Their union covers all 30 source tabs; their only shared tab contracts are Escalations and PMO_Snapshots, whose record populations are disjoint.
+- Active target CENTRAL is 16 tabs / 236 headers; active target PROJECT is 22 tabs / 386 headers. The detailed extensions and counts are in ADR Sections 19.6–19.14 and the allocation matrix.
+- Roles and Import_Export_History are excluded from the active CENTRAL manifest based on the accepted no-consumer review; preserve legacy source tabs unchanged in the original/verified backup. No deletion is authorized.
+- Remaining source/test discrepancies are documented for WP-MDB04; no tests were run. No source, tests, live spreadsheet, Drive ACL, deployment, migration or merge were changed.
+- WP-MDB02 final package is ready for owner review; it remains In Progress until the package gate is accepted.
