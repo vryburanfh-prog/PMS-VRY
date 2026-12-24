@@ -270,3 +270,15 @@ Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 30. Project Controls Regi
 ## MDB03 privileged lifecycle checkpoint — 2026-12-24
 
 Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 31. Lifecycle trace now covers backup, restore, Start Fresh, V8 schema repair, legacy V7-named migration, read-only schema audit, identifier integrity verification and bounded Script Properties history. Critical: Start Fresh and schema repair enabled flags are true despite UI/comments describing them as disabled; do not invoke or modify them in MDB03. Restore source ID is not target DB binding and has no independent server-side confirmation. V8 remains sole target schema; no V7 target. No tests/source/live changes.
+
+## MDB03 identity / user administration / project lifecycle / scheduler checkpoint — 2026-12-24
+
+Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 32–35. The current source trace covers central authentication and trusted Administrator resolution; user create/update/reset/delete/activation multi-write behavior; project create/update/archive/restore ordering; and scheduled digest trigger configuration/worker identity. Preserve these target requirements:
+- Identity/security tables and user administration are CENTRAL-only. Assignment-read failures must not be silently represented as an empty assignment set.
+- User assignments must not expose a project until registry state, verification and journal are eligible.
+- User administration ScriptLock and best-effort partial-failure audit are not transactions or a durable operation journal.
+- Save Project must use the accepted MDB02 request-key/idempotent provisioning and verification sequence.
+- Project metadata is CENTRAL; WBS/progress/baselines and child checks are PROJECT; coordinated operations require Operation_ID, local outbox and reconciliation.
+- Project_Status is business status, distinct from database registry lifecycle.
+- Digest trigger execution has no browser session; use a trusted scheduled-job descriptor, central per-project config, bounded registry revalidation and internal service functions. Rehearse trigger identity and wrapped digest-builder behavior in a non-production runtime environment.
+Next, complete the remaining endpoint/helper migration map and threat/failure matrix, verify all direct SpreadsheetApp and generic storage call sites against the accepted role manifests, reconcile endpoint coverage with test specifications, and perform a formal MDB03 exit review. Remain design-only. Do not edit source/tests, execute triggers, mutate Sheets/Drive, provision/migrate/deploy/merge/cut over, or close MDB03 before the formal exit audit and owner acceptance. Tests run: 0.
