@@ -296,3 +296,10 @@ First actions: verify branch HEAD; reread charter, roadmap, status, handoff, MDB
 WP-MDB03 is In Progress — Design Only. Initial source review confirms Database.gs getMasterSpreadsheet_() relies on SpreadsheetApp.getActiveSpreadsheet(), generic CRUD/ID helpers inherit that implicit selector, ClientPresentation.gs contains direct active-spreadsheet storage/public lookup paths, Security.gs authenticates against active-workbook Users/Auth_Sessions/Role_Permissions/Project_Assignments, and project APIs in Code.gs filter records inside the active workbook rather than opening isolated project databases. PmoSnapshots.gs, ProjectControlsRegistry.gs, schema/integrity tools and PmoDigestTriggers.gs also require explicit context treatment.
 
 The initial inventory, test coverage map, proposed CentralDatabaseContext/ProjectDatabaseContext contracts, resolver sequence, helper signatures, cache namespacing and lock implications are recorded in WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 11–15. This is not yet the exhaustive inventory or an exit conclusion. Tests run: 0. No source/test/live Sheets/Drive/deployment changes. Continue the full caller and API classification before freezing the design.
+
+
+## 23. MDB03 expanded source/frontend checkpoint — 2026-12-24
+
+The MDB03 scope audit now includes expanded evidence for ProgressMeasurement.gs, PmoEscalations.gs, index.html and Presentation.html; mixed-scope Escalations routing; the dashboard PMS_SERVER_RUN/API dispatcher; absence of client-supplied Spreadsheet_ID/databaseId in the inspected UI; the public presentation token flow; and separation of backup verification / administrator-selected restore source IDs from project DB routing. An initial context classification of the 81-name API allowlist is documented in MDB03 scope Sections 16–17 and remains preliminary.
+
+Do not assume the call-site inventory is complete. Continue tracing all 81 APIs, nested helper calls, every source module, client arguments, export/restore/backup paths, triggers and background jobs. Tests run: 0. No source/test/live changes. MDB03 remains design-only.
