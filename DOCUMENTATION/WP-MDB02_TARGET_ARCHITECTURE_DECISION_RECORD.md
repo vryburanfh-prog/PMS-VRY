@@ -473,3 +473,15 @@ Before initializer freeze, WP-MDB04 must translate these selected contracts into
 ### 19.8 Decision boundary
 
 The field contracts are selected technical design under the owner's delegation. WP-MDB02 remains In Progress until the complete package consistency review and exit audit are complete. Implementation, live database changes, destructive lifecycle operations, migration/cutover, deployment, merge and final live acceptance remain separately gated.
+
+## 20. Source-to-test schema contract reconciliation
+
+The accepted MDB01 evidence and current branch source were rechecked against the two directly affected test files. The current source contract is V8 with 30 tab arrays and 469 ordered header positions. The following assertions in the existing tests are stale relative to that source:
+
+- `tests/database_schema.test.js`: asserts `schema.version === 7`, expects the aggregate header count to be 462, and expects the generated template result to report 462 headers. The source reports schema version 8 and 469 headers.
+- `tests/database_import_preflight.test.js`: the full-restore preflight test expects 462 headers; multiple fixtures expect the destination schema version to be 7. The test also exercises historical source-version mapping and restore behavior, which must be reviewed individually rather than deleted wholesale.
+- The existing tests do not yet express CENTRAL and PROJECT role manifests, forbidden-table assertions, central-only infrastructure, project-local metadata/outbox, or the extended project-aware Audit_Logs contract.
+
+**Selected reconciliation rule:** the current V8 source and the selected role-specific target contracts are the source of truth. Update only stale target-version/header-count expectations when the role manifests are frozen. Preserve legitimate historical import/restore compatibility coverage where evidence shows it is still required; do not treat historical compatibility fixtures as the target schema. Add role-specific manifest tests for exact ordered headers, requiredness, uniqueness, keys/references, manifest hashes, forbidden cross-role tables, and the project metadata/outbox contracts. The old full-workbook template/restore assumptions must not be reused as project provisioning tests.
+
+No test was run during this review. This is a static source/test comparison, not a claim of test pass/fail. WP-MDB04 owns the final manifest/test baseline; no test or source file was changed in WP-MDB02.
