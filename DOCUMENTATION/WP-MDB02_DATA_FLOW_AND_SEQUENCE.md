@@ -356,3 +356,22 @@ The exact ordered field contracts for Project_Database_Registry, Database_Operat
 7. Presentation publication creates a random public token, stores only its one-way hash in Client_Presentation_Publications, and stores deck payload locally. Public lookup validates publication state, expiry, revocation and exact project/deck binding before reading the local payload.
 
 No distributed transaction is assumed across Google Sheets files. A project mutation is not reported as fully audited until the event is durably staged and central ingestion is verified. Recovery must reconcile project record, outbox, central audit and operation journal by stable IDs.
+
+
+
+## 14. Multi-project digest scheduling and public presentation resolution
+
+### Digest scheduler
+
+1. An authorized project administrator saves schedule settings for one Project_ID; the server validates central project assignment/permission and writes one versioned PMO_Digest_Configurations row.
+2. The single script-wide time trigger invokes a bounded scheduler. The scheduler reads eligible configuration rows, revalidates each project's ACTIVE registry state and dispatch permission, and processes a bounded batch.
+3. Each occurrence derives a stable request key from Schedule_ID + Config_Version + scheduled occurrence. PMO_Digest_Dispatches reserves/deduplicates the occurrence before sending; an uncertain send becomes UNKNOWN and must be reconciled rather than resent blindly.
+4. The scheduler updates Last_Run_At/Next_Run_At only after the dispatch ledger has a durable outcome. Quota exhaustion leaves remaining due schedules eligible for a later batch.
+5. Script Properties contain only global trigger identity and bounded scheduler cursor/lock metadata, never project-specific recipients or schedule state.
+
+### Public client presentation
+
+1. New publication generates a high-entropy random token and stores only its one-way hash in central Client_Presentation_Publications.
+2. The deck payload remains in the owning project database. The central index binds Publication_ID, Project_ID, Project_Database_ID and Deck_ID, and enforces status, expiry and revocation.
+3. Public lookup hashes the supplied token, requires exactly one matching active publication, validates the registry binding, then reads only the exact project-local deck. No active spreadsheet fallback is permitted.
+4. Existing raw Share_Token links remain a controlled legacy path until verified migration/reconciliation; do not store raw tokens centrally or invalidate existing links without an approved transition.
