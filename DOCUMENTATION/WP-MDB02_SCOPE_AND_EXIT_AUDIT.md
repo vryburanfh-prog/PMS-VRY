@@ -101,7 +101,7 @@ The owner delegated the technical decision about central versus project-local da
 Selected topology:
 - One persistent central control-plane workbook, one PMS-VRY Web App/codebase.
 - One dedicated project workbook created only for a newly saved project.
-- The project workbook receives only its V8-derived PROJECT-role manifest: 20 source-defined tabs / 349 ordered header positions (17 core + 3 ancillary), plus Project_Database_Metadata and Project_Event_Outbox = 22 defined tabs. The central workbook separately receives only its CENTRAL-role manifest: 12 source-defined tabs / 146 ordered header positions, plus selected compatibility/history and new central logical infrastructure records. Escalations and PMO_Snapshots have separate central/project instances with disjoint record scopes; no business records are duplicated.
+- The project workbook receives only its V8-derived PROJECT-role manifest: 20 source-defined tabs / 349 ordered header positions (17 core + 3 ancillary), plus Project_Database_Metadata and Project_Event_Outbox = 22 defined tabs / 386 headers. The active central workbook receives 16 tabs / 236 headers under the selected CENTRAL role, including its four infrastructure tabs and extended Projects/Audit_Logs/portfolio PMO_Snapshots contracts. Roles and Import_Export_History are excluded from the active manifest and preserved in the legacy source/verified backup. Escalations and PMO_Snapshots have separate central/project instances with disjoint record scopes; no business records are duplicated.
 - Central identity, credentials, sessions, role policy, assignments, Projects register, registry, operation journal, audit and portfolio control records remain central.
 - Existing project data migration is a separate WP-MDB05 concern.
 
