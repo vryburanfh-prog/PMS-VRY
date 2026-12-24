@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-24  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest verified branch HEAD before final tracking-doc refresh:** `0c9e57db16e3cad699fb93d0d1b68e6348a0ce47`
+**Latest verified branch HEAD before final tracking-doc refresh:** `61ef9d4e0db81cc4f5e20bdfb18e47a7d0bbf8d9` (verified before this final tracking update)
 
 ## 1. Purpose
 
@@ -143,3 +143,8 @@ Roles is read by apiGetRoleAccessAdminData despite the DatabaseSchema.gs comment
 - Audit conclusion: current source is a single active container-bound workbook, with no project DB registry/resolver/provisioning or cross-database aggregation. Critical Start Fresh and schema-repair gate inconsistencies remain open; schema/test contract and Start Fresh scope discrepancies remain open; ID/audit lineage and shared/portfolio data ownership are MDB02 design decisions.
 - 35 test files reviewed; 0 tests run. No Apps Script runtime, live Sheets or browser validation. No source/test/schema/live data changes after baseline sync. No destructive operation invoked.
 - WP-MDB01 is at Evidence Review / Exit Audit Prepared, not Closed / Accepted. MDB02 remains blocked until the user explicitly accepts the audit baseline.
+
+
+## 18. Current handoff decision gate
+
+WP-MDB01 source-level audit evidence and the formal exit report are prepared. Read `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md` and `DOCUMENTATION/WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md`. Do not repeat the audit from scratch. Await explicit owner acceptance or process only bounded rework the owner identifies. After acceptance, proceed to WP-MDB02 design only. No source implementation, schema mutation, live spreadsheet operation, merge or deployment is authorized by this handoff.
