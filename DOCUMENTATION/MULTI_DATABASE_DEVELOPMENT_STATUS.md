@@ -220,7 +220,7 @@ Tests: 35 files reviewed, 0 run. Runtime/live Sheets/browser: not tested. Source
 **WP-MDB01 state:** Evidence Review / Exit Audit Prepared — pending explicit owner acceptance. **WP-MDB02 remains blocked.**
 
 
-> Current-state note: Sections 10–18 below are chronological audit checkpoints and have been superseded by Section 19 (formal exit audit prepared). The current WP status is pending owner review/acceptance, not audit execution in progress.
+> Historical note: Sections 10–18 are chronological audit checkpoints and are superseded by the latest delegated architecture and Section 19 onward. The current WP-MDB02 status is Integrated Design Review / Exit Audit In Progress; central/local schema decisions are delegated and selected.
 
 
 ## 11. Cross-branch architecture reference review — 2026-12-24
@@ -314,7 +314,7 @@ Selected contracts are now documented in WP-MDB02 ADR Section 19:
 - Project-local Project_Database_Metadata records immutable project/schema provenance.
 - Project-local Project_Event_Outbox stages redacted, immutable events for idempotent central audit ingestion.
 
-Source-defined role baselines remain CENTRAL 12 tabs / 146 headers and PROJECT 20 tabs / 349 headers. The project target has 22 defined tabs including its two infrastructure tabs. The central target additionally adds three infrastructure tabs and retains Roles / Import_Export_History as compatibility/history material pending disposition; its Audit_Logs contract is extended by seven fields. Neither database is a full V8 clone.
+Source-defined role baselines remain CENTRAL 12 tabs / 146 headers and PROJECT 20 tabs / 349 headers. The project target has 22 defined tabs including its two infrastructure tabs. The central target additionally adds four infrastructure tabs and retains Roles / Import_Export_History as compatibility/history material pending disposition; its Audit_Logs contract is extended by seven fields. Neither database is a full V8 clone.
 
 WP-MDB02 remains In Progress — Design Only pending integrated consistency review and exit audit. No source, tests, live spreadsheets, Drive permissions, deployment or production records were changed. Later implementation, migration, cutover and final live acceptance gates remain in force.
 
