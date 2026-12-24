@@ -128,3 +128,15 @@ These are selected technical contracts under the owner's delegation. They are no
 ## 13. Source/test drift checkpoint
 
 Static comparison reconfirmed the current source manifest at V8 / 30 tabs / 469 headers. `tests/database_schema.test.js` still asserts the older schema-version value and 462 headers (including template output); `tests/database_import_preflight.test.js` still asserts 462 expected headers and the older destination version in compatibility fixtures. These are stale target-contract expectations, not test results. Historical source-version mapping tests require case-by-case retention review. WP-MDB04 owns the final role-manifest and regression-test baseline. No tests were run and no test/source files were changed.
+
+
+
+## 14. Additional architecture consistency findings — 2026-12-24
+
+The integrated source review found and resolved four design gaps:
+1. **Digest schedule ownership:** current Script Properties configuration is a single-project object. The target adds central PMO_Digest_Configurations, distinct from PMO_Digest_Dispatches, with one schedule per Project_ID and one bounded script-wide scheduler.
+2. **Outbox mutation state:** delivery state alone cannot prove that the project business mutation committed. Project_Event_Outbox now separates Mutation_Status (PREPARED/COMMITTED/ABORTED/UNKNOWN/RECONCILIATION_REQUIRED) from Delivery_Status. Only COMMITTED events are eligible for central delivery.
+3. **Presentation token lookup:** current public endpoint uses active spreadsheet and raw local Share_Token. The target uses a central hash-only publication index and trusted registry-bound local payload lookup; legacy links require controlled transition.
+4. **Snapshot read-side effects:** current snapshot reader may create a missing tab/header. The target role initializer owns schema creation; read APIs must not mutate schema and must fail on missing required role tabs.
+
+The updated contracts are in ADR Sections 19.6, 19.9 and 19.10, with sequence details in Data Flow Section 14. These close the design gaps but do not constitute implementation or runtime verification. WP-MDB02 exit audit remains in progress.
