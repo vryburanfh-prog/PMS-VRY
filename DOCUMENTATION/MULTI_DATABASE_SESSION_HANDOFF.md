@@ -134,3 +134,12 @@ The main index UI invokes 77 distinct allowlisted API property methods via the s
 ## 16. Source-comment reconciliation — 2026-12-24
 
 Roles is read by apiGetRoleAccessAdminData despite the DatabaseSchema.gs comment saying no reader. PMO_Digest_Dispatches Start Fresh “preservation” wording is ambiguous: code clears data rows but retains tab/header structure. Role_Permissions seed is called by manual runPMSecurityMigration_(); no public API writer found.
+
+
+## 17. Formal WP-MDB01 exit audit prepared — 2026-12-24
+
+- Exit report: `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`.
+- Evidence package: initial inventory; table ownership/CRUD; endpoint storage/auth; endpoint permission matrix (81 endpoints); reference integrity/ID matrix; 35-suite test coverage; consolidated findings/open decisions; scope/exit audit.
+- Audit conclusion: current source is a single active container-bound workbook, with no project DB registry/resolver/provisioning or cross-database aggregation. Critical Start Fresh and schema-repair gate inconsistencies remain open; schema/test contract and Start Fresh scope discrepancies remain open; ID/audit lineage and shared/portfolio data ownership are MDB02 design decisions.
+- 35 test files reviewed; 0 tests run. No Apps Script runtime, live Sheets or browser validation. No source/test/schema/live data changes after baseline sync. No destructive operation invoked.
+- WP-MDB01 is at Evidence Review / Exit Audit Prepared, not Closed / Accepted. MDB02 remains blocked until the user explicitly accepts the audit baseline.
