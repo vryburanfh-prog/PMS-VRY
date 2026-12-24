@@ -153,7 +153,7 @@ Next: complete API dispatcher/UI call graph and table-level reads/writes, then p
 - Restore UI has a confirmation modal; server API signature itself accepts only sourceSpreadsheetId and has no independent confirmation parameter.
 - Integrity/completeness audits append Script Properties lifecycle history; the primary-key scan is read-only for business rows but not side-effect-free.
 - All 35 test files source-reviewed; 0 tests run. Multi-database routing/provisioning/isolation/aggregation/lifecycle coverage is absent.
-- Source/test/UI discrepancies: schema v8 / 469 source headers vs test/UI v7 / 462; Start Fresh 30-tab/five-optional implementation vs stale 19-plus-four test/UI assumptions and obsolete asserted source tokens.
+- Source/test/UI discrepancies: source schema definitions versus stale test/UI header assertions; Start Fresh 30-tab/five-optional implementation vs stale 19-plus-four test/UI assumptions and obsolete asserted source tokens.
 - No source/test/schema/live Sheets changes; no Apps Script runtime/browser validation; no destructive endpoints invoked.
 
 WP-MDB01 remains In Progress. Next: close endpoint-by-endpoint permission and CRUD trace, compile consolidated risk/decision register and complete exit audit. MDB02 not authorized.
@@ -272,9 +272,9 @@ Consolidated review and applicability decisions: `DOCUMENTATION/MULTI_DATABASE_C
 
 ## 21. Owner-stated Project Register provisioning requirement — 2026-12-24
 
-The owner specified that **Project Register → Save Project** for a new project should create a separate project Google Sheets database initialized from the canonical V8 schema. This is now a target architecture requirement recorded in MDB02 ADR Section 17, data-flow Sections 11–11.3, decision/risk register Section 7 and MDB02 scope checkpoint Section 10. Detailed provisioning design belongs to WP-MDB04; MDB03 supplies the trusted project resolver. Existing-project edits must not reprovision. Project activation must wait for schema, identity, access and registry verification. Duplicate requests/uncertain outcomes require operation-key reconciliation, not blind retry.
+The owner specified that **Project Register → Save Project** for a new project should create a separate project Google Sheets database initialized only from the approved PROJECT-role subset derived from V8, while the central workbook retains its separate CENTRAL-role subset. This is now a target architecture requirement recorded in MDB02 ADR Section 17, data-flow Sections 11–11.3, decision/risk register Section 7 and MDB02 scope checkpoint Section 10. Detailed provisioning design belongs to WP-MDB04; MDB03 supplies the trusted project resolver. Existing-project edits must not reprovision. Project activation must wait for schema, identity, access and registry verification. Duplicate requests/uncertain outcomes require operation-key reconciliation, not blind retry.
 
-A blocking design dependency is the accepted audit's source/test drift: source schema 30 tabs / 469 headers / version 8 versus test assertions 462 headers / version 7. A canonical V8 manifest/initializer must be reconciled and baselined before implementation. This entry does not authorize schema changes, code, tests, live spreadsheet creation or migration. MDB02 remains In Progress — Design Only.
+A blocking design dependency is the accepted audit's source/test drift: audited source definitions versus stale test assertions. A canonical V8 manifest/initializer must be reconciled and baselined before implementation. This entry does not authorize schema changes, code, tests, live spreadsheet creation or migration. MDB02 remains In Progress — Design Only.
 
 
 ## 22. Delegated central/local architecture decision — 2026-12-24
@@ -282,7 +282,7 @@ A blocking design dependency is the accepted audit's source/test drift: source s
 The owner delegated the technical allocation of data/tabs between central and project databases. The working architecture is now selected and documented:
 - One persistent central control-plane workbook and one PMS-VRY Web App/codebase.
 - Save Project for a new project creates one dedicated project workbook only; it does not create another central workbook or copy the full 30-tab schema.
-- The project workbook receives the project-owned V8-derived manifest: 17 project core tables, 3 project ancillary tables, Project_Database_Metadata and Project_Event_Outbox (22 defined tabs).
+- The project workbook receives the PROJECT-role V8-derived manifest only: 17 project core tables, 3 project ancillary tables, Project_Database_Metadata and Project_Event_Outbox (22 defined tabs). The central workbook has a separate CENTRAL-role manifest containing only central-owned tabs and headers.
 - Central owns project register, identity/authentication, permissions/assignments, registry, operation journal, audit, portfolio-scope records, digest dispatch and public presentation index.
 - The central registry owns provisioning lifecycle. The project is not ACTIVE until exact schema, binding, access and journal/registry read-back are verified.
 - Project workbook Drive access remains controlled by the deploying identity/custodians; application assignment is not direct Drive sharing.
@@ -292,3 +292,12 @@ Detailed design is in WP-MDB02 ADR Section 18, table allocation matrix, data-flo
 Blocking dependency: source-defined V8 is 30 tabs / 469 headers / version 8, while existing test assertions report 462 headers / version 7. Reconcile and freeze the role-specific manifest and regression tests in the approved later work package before implementation.
 
 No application source, tests, schemas, live spreadsheets, Drive permissions or deployment changed. No tests, runtime checks or browser acceptance were performed. Work remains design-only on pms-multidb/project-isolated-databases; modernization branch remains read-only.
+
+
+## 23. Schema ownership clarification — separate role-specific subsets
+
+V8 is the source of tab and ordered-header definitions, not a full-schema copy target. The architecture uses two independent schema contracts:
+- CENTRAL: only the tabs and headers required for centrally owned portfolio, project-register, identity, authorization, registry, lifecycle, audit and portfolio-control records.
+- PROJECT: only the tabs and headers required for one project's operational records and project-local supporting records.
+
+The selected PROJECT logical manifest contains 17 project core tabs, 3 project ancillary tabs, Project_Database_Metadata and Project_Event_Outbox (22 defined tabs). The CENTRAL manifest must be independently enumerated from the selected central ownership matrix and source consumers; it must not be treated as the full V8 schema or inferred by unchecked subtraction. Neither database receives the entire V8 schema, and no central-only/project-only records are duplicated. Exact ordered headers, keys, references, requiredness and manifest hashes for both roles remain a WP-MDB04 design/freeze dependency. No source, test, schema or live database changes are authorized in MDB02.
