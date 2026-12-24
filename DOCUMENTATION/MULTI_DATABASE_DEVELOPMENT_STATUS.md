@@ -442,3 +442,16 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - AUTH_CALL_TOKEN_ and AUTH_CONTEXT_CACHE_ are request authentication globals, not database contexts. The target must not introduce a mutable global current-project selector.
 - Internal scheduled execution requires a dedicated trusted execution descriptor, not a browser token or unchecked project/database selector.
 - Full endpoint authorization ordering and nested storage call graph remain in progress. Tests run: 0. No source/test/live changes.
+
+
+## 37. MDB03 central/project access ordering and portfolio read checkpoint — 2026-12-24
+
+- Detailed current-source trace now covers central identity data access, authentication context caching, assignment checks, generic CRUD/ID helpers, cache and ScriptLock behavior, project overview, portfolio and Project Register reads, project create/update/archive boundaries, lifecycle target/source separation and central audit limitations.
+- Target ordinary project request order is: configured CENTRAL → authenticate → permission and assignment → validate Project_ID → read/validate registry and journal → open exact registered PROJECT DB → validate local metadata → perform scoped operation → central audit/local outbox as required.
+- The Administrator assignment shortcut does not bypass registry ACTIVE/current verification and database binding.
+- Current apiGetPortfolioData preloads project-owned Milestones/Risks/Issues/Deliverables/Module/Activity/Task for all projects before visibility filtering. Current apiGetProjectRegisterData similarly preloads all Module/Activity/Task before per-project WBS permission. These single-workbook patterns must not be copied into the target; filter and authorize centrally first, then resolve each project DB independently.
+- Current apiGetProjectOverviewData checks project permission before reads, but all data still comes from the same active workbook. Target splits central Projects metadata from local execution/control tables.
+- Current apiCreateProject writes Project, creator assignment and audit sequentially and does not provision a DB. MDB04 owns the idempotent provisioning workflow. Metadata-only updates remain central; progress-policy updates and archive/restore require explicit coordinated local operations.
+- Generic storage helper signatures are tab-only and active-workbook bound. Target requires explicit immutable contexts and a closed role manifest. Cache keys must include DB identity and manifest version. ScriptLock is global and not a cross-spreadsheet transaction.
+- writeAuditLog_ currently lacks project/database/operation identity; accepted MDB02 central extensions and journal/outbox must preserve legacy rows and identify new cross-database events.
+- Tests run: 0. No source/test/live changes. MDB03 remains design-only.
