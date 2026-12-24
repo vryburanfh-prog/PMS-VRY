@@ -189,3 +189,12 @@ Key design recommendations: dedicated central registry tab; project-local presen
 **Next:** continue source-grounded review of the refined recommendations and prepare one consolidated owner decision package. Do not close MDB02 until the owner explicitly approves or amends the ADR. Do not begin implementation or later work-package execution without the applicable gate.
 
 No code/tests/schema/live data/permissions changed; no tests or live runtime operations were performed. Keep modernization branch read-only and all work on the dedicated multi-database branch.
+
+
+## 11. Owner requirement update — Save Project provisions V8 database
+
+The owner clarified the intended UX: **Web App → Project Register → Save Project** creates a separate Google Sheets database for each newly saved project, initialized to the canonical V8 schema. This is now documented in MDB02 ADR Section 17, data-flow Section 11, decision/risk register Section 7 and scope/exit audit Section 10.
+
+Treat this as a target requirement, not current functionality. MDB04 owns detailed provisioning design; MDB03 owns trusted project context resolution; MDB05 owns existing-data migration. The new project remains PROVISIONING until exact V8 schema, project binding, access and registry read-back are verified. Duplicate clicks and uncertain outcomes must reconcile using one Operation_ID. Existing-project edits never reprovision. V8 must first be reconciled against the audited source/test mismatch (30 tabs/469 headers/version 8 versus tests asserting 462/version 7).
+
+No source/tests/schema/live Sheets changes were made. No spreadsheet was created. Keep MDB02 design-only and preserve all approval gates.
