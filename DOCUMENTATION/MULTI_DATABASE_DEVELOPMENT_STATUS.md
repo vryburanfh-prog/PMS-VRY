@@ -156,3 +156,12 @@ Next: complete API dispatcher/UI call graph and table-level reads/writes, then p
 - No source/test/schema/live Sheets changes; no Apps Script runtime/browser validation; no destructive endpoints invoked.
 
 WP-MDB01 remains In Progress. Next: close endpoint-by-endpoint permission and CRUD trace, compile consolidated risk/decision register and complete exit audit. MDB02 not authorized.
+
+
+## 13. API authorization scan checkpoint — 2026-12-24
+
+- 81 allowlisted API names reconciled; all 81 resolve to server declarations.
+- 80 methods have direct or delegated operation-level authorization guards; `apiLoginWithGoogleCredential` is the expected login exception.
+- Dispatcher authentication applies to non-login/non-logout calls; allowlisted methods are also wrapped for direct invocation.
+- Public Client Presentation token reader is separate and validates token, PUBLISHED status and sanitization.
+- Remaining: verify each endpoint's exact module/action permission, Project_ID/record ownership and correct future database context; source guard presence is not runtime proof.
