@@ -65,10 +65,10 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
   - `WP-MDB02_TABLE_ALLOCATION_MATRIX.md`
   - `WP-MDB02_DATA_FLOW_AND_SEQUENCE.md`
   - `WP-MDB02_DECISION_AND_RISK_REGISTER.md`
-- Findings / decisions: initial decision and risk register opened; unresolved ownership/security/identity items listed.
-- Tests: Not run; this is a design-only package.
-- Blockers: Owner review of proposed allocations and unresolved architecture choices.
-- Exit audit: Not started; final audit only after decisions are reconciled.
+- Findings / decisions: selected central/project allocation, role-specific field contracts, project identity, event lifecycle, public token boundary, digest scheduler and portfolio projection semantics documented.
+- Tests: Not run; static source/schema/test comparison only.
+- Blockers: final cross-document audit and assigned later-WP evidence (Drive ACL, quotas, restore, employee identity, test baseline).
+- Exit audit: In progress; criterion-by-criterion result and residual risk disposition to be recorded after integrated consistency check.
 - Owner decision: Central/local allocation and application-driven schema authority delegated; final integrated package review remains.
 
 
