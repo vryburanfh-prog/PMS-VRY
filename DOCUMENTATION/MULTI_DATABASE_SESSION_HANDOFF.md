@@ -318,3 +318,8 @@ A static scan of all 81 allowlisted endpoint bodies was completed for inline aut
 ## 26. MDB03 access ordering and cross-project read checkpoint — 2026-12-24
 
 WP-MDB03 audit Sections 26–27 now trace central authentication/assignment dependencies, the authorization-before-project-resolution sequence, generic storage helper contract, cache and ScriptLock requirements, portfolio and Project Register preloading patterns, project overview reads, project create/update/archive boundaries, privileged lifecycle source/target separation, and audit log field limitations. The current portfolio and Project Register APIs preload project-owned records before filtering/authorizing each project; this single-workbook pattern must not be ported into the target. Filter central project visibility and assignment first, then independently validate registry and open each project DB. No tests/source/live changes.
+
+
+## 27. MDB03 mixed-scope services checkpoint — 2026-12-24
+
+MDB03 audit Section 28 now covers mixed-scope Escalations, project/portfolio snapshot ownership, Client Presentation local payload + central hash-only publication index, legacy public token migration, digest config/scheduler/central ledger, and nested API composition. Preserve UNKNOWN/no-blind-resend digest semantics. Remove ensure-on-read side effects from ordinary read endpoints. Any AI generation provider remains subject to zero-cost and data-disclosure approval; no paid provider is authorized. No tests/source/live changes.
