@@ -36,7 +36,13 @@ Each WP has a dedicated scope-control file. That file is binding for its scope, 
 | MDB07 | Controlled Implementation & Regression | Implement only approved MDB02–MDB06 designs in small, traceable increments; source/mock tests only until runtime gate. | Change log, commit/test evidence, regression matrix, security/isolation evidence, updated docs. | Per-change approval where scope or contract changes; no merge/deploy. |
 | MDB08 | Runtime, Migration & Final Acceptance | Test-copy runtime integration, controlled migration rehearsal, user acceptance and cutover readiness assessment. | Runtime evidence, migration reconciliation, rollback proof, acceptance checklist, residual-risk decision. | Explicit user authorization required for any production migration or deployment. |
 
-## 4. Work-package sequence and dependency rules
+## 4. Mandatory post-work-package programme gate
+
+After all eight WPs have individually passed their exit audits and required approval gates, the programme must complete **PG-01 — Integrated Live Validation & Operational Acceptance**. PG-01 is a mandatory programme-level gate, not a ninth WP. Its scope, entry criteria, validation domains, evidence requirements and exit rules are defined in `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md`.
+
+WP-MDB08 performs controlled non-production runtime checks, migration rehearsal, rollback evidence and cutover-readiness assessment. PG-01 follows the eight WPs and validates the integrated solution under actual Apps Script, Google Sheets and browser conditions using a specifically approved environment and protocol. The programme is not operationally complete until PG-01 is accepted by the user. Live validation itself requires explicit authorization for its target and scope. Production migration, deployment, live data/schema/permission changes, source database retirement and merge each remain separate actions requiring explicit authorization.
+
+## 5. Work-package sequence and dependency rules
 
 1. MDB01 must be completed before MDB02 can be approved.
 2. MDB02 must be approved before implementation designs in MDB03/MDB04/MDB06 are finalized.
@@ -47,7 +53,7 @@ Each WP has a dedicated scope-control file. That file is binding for its scope, 
 
 A dependency-driven re-sequencing proposal must be documented with reason, affected WPs and owner approval before changing the sequence.
 
-## 5. Standard work-package lifecycle
+## 6. Standard work-package lifecycle
 
 **Not Started → In Progress → Evidence Review → Exit Audit → Closed / Accepted**, or **Blocked / On Hold / Rework Required**.
 
@@ -59,7 +65,7 @@ A dependency-driven re-sequencing proposal must be documented with reason, affec
 - *Blocked / On Hold:* dependency, access, decision or risk prevents safe progress.
 - *Rework Required:* exit criteria fail or evidence is incomplete; return only the failed items to work.
 
-## 6. Mandatory exit audit for every WP
+## 7. Mandatory exit audit for every WP
 
 Each exit audit must record:
 
@@ -76,7 +82,7 @@ Each exit audit must record:
 
 No unsupported "complete" claims. "Not tested" is not "passed". A failed or partial mandatory criterion prevents unconditional closure.
 
-## 7. Moving-forward conclusion standard
+## 8. Moving-forward conclusion standard
 
 At each WP exit, the conclusion must answer:
 - What is now established by evidence?
@@ -86,7 +92,7 @@ At each WP exit, the conclusion must answer:
 - What approval is required before proceeding?
 - What is the single next action?
 
-## 8. Programme monitoring cadence
+## 9. Programme monitoring cadence
 
 Update the dedicated status tracker after each meaningful work session, test checkpoint, decision, blocked condition or scope change. Maintain:
 - overall programme and per-WP status;
@@ -99,7 +105,7 @@ Update the dedicated status tracker after each meaningful work session, test che
 
 Do not inflate progress with repeated scans, duplicate tests or documentation-only commits. Distinguish work performed from evidence accepted.
 
-## 9. Initial baseline
+## 10. Initial baseline
 
 - Branch created: complete.
 - Charter created: complete.
@@ -109,4 +115,4 @@ Do not inflate progress with repeated scans, duplicate tests or documentation-on
 - Live Sheets changes/migration: not authorized.
 - Merge/deployment: not authorized.
 
-**Next permitted action:** begin WP-MDB01 source and test inventory only; do not modify application source.
+**Next permitted action:** begin WP-MDB01 source and test inventory only; do not modify application source. PG-01 is a mandatory final programme gate after all eight WPs; it is not part of the current execution stage.
