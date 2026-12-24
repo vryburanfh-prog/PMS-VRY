@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-24  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest verified branch HEAD before final tracking-doc refresh:** `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d` (verified before this final handoff refresh)
+**Latest verified branch HEAD:** `962ba82bffb860d95b0e3c028d24d0907f25d1c4` (WP-MDB03 initial evidence and tracking updates committed).
 
 ## 1. Purpose
 
