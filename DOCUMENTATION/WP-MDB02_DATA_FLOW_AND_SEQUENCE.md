@@ -226,7 +226,7 @@ No diagram or sequence in this package implies an atomic transaction across the 
 
 ## 11. Owner-stated Project Register provisioning flow — Save Project
 
-**Target requirement:** a new-project Save Project action provisions a dedicated project spreadsheet from the canonical V8 schema and activates the project only after verification. This is a design flow, not current application behavior.
+**Target requirement:** a new-project Save Project action provisions a dedicated project spreadsheet from the approved PROJECT-role subset derived from V8. The central database retains its independent CENTRAL-role subset. Activate the project only after project-role verification. This is a design flow, not current application behavior.
 
 ```mermaid
 sequenceDiagram
@@ -235,7 +235,7 @@ sequenceDiagram
   participant Journal as Central Provisioning Journal
   participant Projects as Central Projects Register
   participant Drive as Organization-controlled Drive
-  participant Schema as Canonical V8 Schema Manifest
+  participant Schema as Approved PROJECT-role Manifest
   participant DB as New Project Spreadsheet
   participant Registry as Central Project DB Registry
   UI->>API: Save Project (project fields, request key)
