@@ -34,10 +34,10 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 
 ## 4. Current status
 
-Overall: WP-MDB01 In Progress.  
-Current WP: MDB01 — Current-State Database Dependency Audit.  
-MDB01 status: In Progress; initial inventory and second schema/lifecycle checkpoint recorded.  
-Next action: finish endpoint/UI/persistence, ownership, authorization and test coverage audit.
+Overall: WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — Design Only.  
+Current WP: MDB02 — Target Architecture & Data Ownership Design.  
+MDB01 was explicitly accepted by the owner on 2026-12-24, with documented residual findings and limitations retained.  
+Next action: reconcile the proposed table allocations, registry, identity, audit, lifecycle, reference and reporting decisions; obtain owner approval of the final ADR.
 
 ## 5. Operating rules for continuation
 
@@ -168,3 +168,8 @@ The owner approved reviewing modernization documentation as reference input. The
 Review record: `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md`. The review captures approved database lifecycle boundaries, comprehensive schema audit/repair governance, backup verification limits, non-atomic restore semantics, migration preflight/staging/go-no-go controls and operation-history requirements. Apply these as design constraints; do not assume their existing single-workbook implementation already supports multiple databases.
 
 This approval is not WP-MDB01 exit acceptance. WP-MDB01 remains pending explicit acceptance; MDB02 must not start until that gate is separately satisfied.
+
+
+## 12. Owner acceptance and WP-MDB02 start — 2026-12-24
+
+The owner explicitly accepted `WP-MDB01_EXIT_AUDIT.md` and its residual findings. WP-MDB01 is Closed / Accepted; no not-tested or partial criteria are represented as passed. WP-MDB02 has started in design-only mode. Read the four WP-MDB02 draft artifacts listed in the development status before continuing. The architecture is not approved for implementation until the owner accepts the final ADR. Work only on `pms-multidb/project-isolated-databases`; the modernization branch remains a read-only reference.
