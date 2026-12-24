@@ -341,3 +341,18 @@ The design uses the deploying identity for server-side spreadsheet creation and 
 ### 12.7 Current versus target behavior
 
 The accepted MDB01 audit found the current apiCreateProject path writes the central project record, creator assignment and audit event sequentially; it does not create a project spreadsheet. The current getMasterSpreadsheet_() uses the active container-bound spreadsheet. The above Save Project flow is a target design and must be implemented only under WP-MDB07 after MDB03/MDB04 designs and gates are satisfied.
+
+
+## 13. Selected infrastructure field contracts and event lifecycle
+
+The exact ordered field contracts for Project_Database_Registry, Database_Operation_Journal, the extended central Audit_Logs, Client_Presentation_Publications, Project_Database_Metadata and Project_Event_Outbox are defined in WP-MDB02 ADR Section 19. This section records the operational relationship:
+
+1. Central provisioning reserves Project_ID, request key/fingerprint and Operation_ID; appends journal intent and creates/updates the registry in a non-active state.
+2. The project workbook is initialized with its PROJECT-role manifest and one Project_Database_Metadata row. The metadata binds Project_ID, Project_Database_ID, V8-derived schema contract version and manifest hash.
+3. Each project business mutation writes a project-local event envelope with Event_ID and the same Operation_ID. Event content is redacted, canonicalized and hashed before append.
+4. The dispatcher submits the event to central Audit_Logs using Project_ID + Event_ID as idempotency identity. It reads back the central audit record before marking the outbox event DELIVERED and storing Central_Audit_ID.
+5. Any lost acknowledgement, duplicate, hash mismatch or central write uncertainty remains UNKNOWN/RECONCILIATION_REQUIRED. Never blindly replay a non-idempotent business mutation; only replay the audit ingestion using the stable event identity.
+6. Central registry lifecycle and append-only journal remain distinct: the registry is the current binding/state projection; the journal is durable step history. The project metadata is identity/schema provenance, not a local lifecycle override.
+7. Presentation publication creates a random public token, stores only its one-way hash in Client_Presentation_Publications, and stores deck payload locally. Public lookup validates publication state, expiry, revocation and exact project/deck binding before reading the local payload.
+
+No distributed transaction is assumed across Google Sheets files. A project mutation is not reported as fully audited until the event is durably staged and central ingestion is verified. Recovery must reconcile project record, outbox, central audit and operation journal by stable IDs.
