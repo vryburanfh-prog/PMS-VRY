@@ -213,3 +213,8 @@ Added request sequence diagrams, failure/unknown-state recovery matrix, explicit
 ## WP-MDB03 — Project Controls and WBS boundary checkpoint
 
 Source review added Project Controls and WBS mutation ordering, progress-engine central/local split, local baseline ownership, and composite record identity requirements. No source/test changes; design-only.
+
+
+## WP-MDB03 — privileged lifecycle checkpoint
+
+Source audit now covers backup/restore/reset/repair/migration/integrity lifecycle semantics, confirmation gaps, enabled safety-gate mismatches, structural-vs-content backup verification and bounded lifecycle history. These remain design findings; no lifecycle endpoint has been run. V8 remains the sole schema target.
