@@ -82,3 +82,13 @@ WP-MDB01 has been explicitly accepted by the owner. WP-MDB02 is now In Progress,
 The initial draft's ten open questions have been narrowed into explicit proposed defaults in ADR Section 16 and the companion allocation/risk registers. Key refinements: a dedicated central registry tab; project-local deck payload with central token index; explicit scope split for Escalations and PMO snapshots; central digest dispatch ledger; correlated central operation journal plus project-local business-event outbox; composite cross-project identity preserving legacy IDs; strict schema compatibility; organization-controlled Drive ownership; bounded portfolio fan-out; central compatibility retention for Roles and Import_Export_History; coordinated restore activation.
 
 These are recommendations only, not owner-approved decisions. MDB02 remains In Progress / Design Review. Exit audit is not yet passed. No source, test, schema, spreadsheet, permission, provisioning, backup, restore, repair, Start Fresh, migration, deployment, merge or production operation was performed. No tests were run.
+
+## 10. Owner-stated Save Project provisioning requirement — 2026-12-24
+
+The owner specified the intended Web App behavior: in Project Register, clicking **Save Project** for a new project should create a separate project Google Sheets database following the V8 schema. This is incorporated as a target architecture requirement and assigned to WP-MDB04 for detailed provisioning design.
+
+Required lifecycle: authorize and reserve an idempotent operation; persist project as PROVISIONING; create a server-owned spreadsheet; initialize from one canonical V8 manifest; verify exact structure, project binding and access; register the binding; activate only after successful read-back. Duplicate requests and uncertain outcomes require reconciliation, not blind retries. Existing-project edits must never create a new spreadsheet.
+
+A critical dependency was identified: MDB01 recorded the current source schema as 30 tabs / 469 headers / version 8, while some tests assert 462 headers / version 7. The canonical V8 initializer and manifest must be reconciled in a later approved design/implementation gate. MDB02 does not change schema or tests.
+
+MDB02 remains In Progress — Design Only. This requirement is documented, not implemented. No live spreadsheet was created and no code, tests, schema or permissions were changed.
