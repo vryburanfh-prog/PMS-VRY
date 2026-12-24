@@ -282,3 +282,79 @@ Important distinctions to preserve in the final classification:
 - apiGetSystemReadinessStatus and apiAuditDatabaseCompleteness may need an explicit target descriptor for administrator diagnostics; the client must not select the target by sending an unchecked Spreadsheet_ID.
 - The exact allowlist-to-context classification and all nested helper calls remain open until the complete 81-endpoint trace is finished.
 
+
+## 18. Complete allowlist symbol reconciliation — 2026-12-24
+
+The exact private dispatcher allowlist in Security.gs contains 81 names. A repository-wide function-definition scan across all 17 server-side .gs files confirmed that all 81 allowlisted API symbols have a matching server-side function definition. The earlier Code.gs-only check reported 16 missing functions because those endpoints are implemented in ClientPresentation.gs, DigestDispatchLedger.gs, PmoEscalations.gs, PmoSnapshots.gs and ProjectControlsRegistry.gs; they are not actually missing. This is symbol parity only, not proof of correct context routing or authorization.
+
+The complete allowlist is recorded below, grouped by intended context. Classification is an initial routing target; nested helper and endpoint authorization traces remain open.
+
+| Intended class | Allowlisted API names |
+|---|---|
+| CENTRAL — identity, authentication and access administration | apiAdminDeleteUser; apiAdminResetPassword; apiCreateUser; apiGetBootstrapData; apiGetRoleAccessAdminData; apiGetSessionContext; apiGetUsersList; apiLoginWithGoogleCredential; apiToggleUserStatus; apiUpdateUser |
+| CENTRAL — portfolio register and project lifecycle metadata | apiArchiveProject; apiCreateProject; apiGetClientProjectOptions; apiGetPortfolioData; apiGetProjectRegisterData; apiUpdateProject |
+| PROJECT — execution, WBS, scheduling, baseline and progress | apiCreateProjectBaseline; apiDeleteProgressLog; apiDeleteWbsRecord; apiGetGanttAndBaselines; apiGetProjectOverviewData; apiGetProjectWbsAndSchedule; apiQuickUpdateGanttActivity; apiRecalculateWeightedProgress; apiReviewProgressLog; apiSaveActivity; apiSaveMainWbs; apiSaveProgressLog; apiSaveProjectWbsDepth; apiSaveSubWbs; apiSetWbsRecordArchived; apiUpdateChildlessModuleProgress; apiUpdateLeafActivityProgress |
+| PROJECT — controls registry, people, workload and commercial records | apiDeleteFinancialItem; apiDeleteProcurementItem; apiDeleteProjectControlRecord; apiDeleteTeamWorkloadAssignment; apiDeleteWeeklyReport; apiGetProjectControlRegistry; apiGetProjectEmployeeDirectory; apiGetProjectReferenceNames; apiGetProcurementFinancialData; apiGetProgressAndWeeklyReports; apiGetTeamWorkloadData; apiSaveFinancialItem; apiSaveProcurementItem; apiSaveProjectControlRecord; apiSaveTeamWorkloadAssignment; apiSaveWeeklyReport; apiVoidWeeklyReport |
+| CROSS — portfolio aggregation, risk, alerts and derived reporting | apiExportPhase10ReconciliationReport; apiGetAlertThresholdsData; apiGetCrossModuleWorkData; apiGetExecutiveDashboardData; apiGetProjectModuleReportData; apiGetScheduleRiskData |
+| CROSS / mixed-scope — Escalations and snapshots | apiCapturePmoSnapshot; apiGetEscalationsData; apiGetSnapshotsAndTemplatesData; apiUpsertEscalationItem |
+| CENTRAL + PROJECT — digest, scheduling and dispatch | apiBuildUnifiedPmoDigest; apiDispatchPmoDigestEmail; apiGetDigestTriggerStatus; apiGetPmoDigestDispatchLedger; apiReconcilePmoDigestDispatch; apiSaveDigestTriggerConfig |
+| LIFECYCLE — explicit privileged target/source/backup operations | apiAuditDatabaseCompleteness; apiCreateDatabaseBackupCopy; apiCreateDatabaseTemplateCopy; apiExportScopedDatasetCsv; apiGetDatabaseLifecycleHistory; apiGetSystemReadinessStatus; apiImportDatabaseFromGoogleSheet; apiMigrateDatabaseSchemaV7; apiPreviewDatabaseRestoreFromGoogleSheet; apiRepairDatabaseSchemaV8; apiRestoreDatabaseFromGoogleSheet; apiStartFreshDatabase; apiVerifyDatabaseIntegrity |
+| PROJECT + CENTRAL — presentation creation / publication index | apiGenerateClientPresentation; apiGetPresentationScopeOptions |
+
+**Public capability endpoint outside the private 81-name allowlist:** apiGetPublishedClientDeckByToken. It is invoked through the public getDeck route in doGet and must resolve the central publication index plus exact project deck payload.
+
+### 18.1 Classification caveats
+
+1. apiGetProjectOverviewData, apiGetProjectModuleReportData, apiGetExecutiveDashboardData, apiGetPortfolioData, apiGetProjectRegisterData, alerts, risk, digest, snapshots and cross-module work are not all equivalent. Their reads must be split by authoritative owner; a Project_ID filter on a central table does not convert it to project-local data.
+2. apiArchiveProject and apiUpdateProject are central project-register writes; any project-local archival or event side effect must be an explicit cross-database operation with journal/outbox semantics.
+3. Escalations and PMO_Snapshots are same-named tables with disjoint CENTRAL/PROJECT populations. The context must be chosen by record scope and endpoint purpose.
+4. Presentation generation reads project execution data and writes local deck payload, while publication/revocation writes central token-hash index. This is a cross-context operation, not a single-table project API.
+5. apiExportScopedDatasetCsv is a privileged export operation; it must resolve and authorize an explicit database target and must not accept a client Spreadsheet_ID as an unrestricted selector.
+6. apiImportDatabaseFromGoogleSheet is a compatibility alias for restore, not a row-level import. Restore source ID remains an explicit lifecycle source argument and must be validated separately from the target.
+7. apiGetSystemReadinessStatus, apiAuditDatabaseCompleteness, apiVerifyDatabaseIntegrity and schema repair need explicit privileged audit/target descriptors. They must not fall back to the active spreadsheet.
+8. The V7-named migration function is a legacy source operation in the existing code. This is not a schema-family option in the approved multi-DB design; the V8 source schema remains authoritative. Its future lifecycle behavior is governed separately.
+9. apiLoginWithGoogleCredential is the unauthenticated identity bootstrap entrypoint; all other private allowlisted operations remain behind dispatcher/session and endpoint-specific guards.
+10. The public deck token endpoint is deliberately outside the private allowlist and must have a dedicated narrowly scoped capability resolver.
+
+## 19. Expanded source inventory: storage, cache, lock, properties and direct spreadsheet access
+
+A scan of the 17 server-side .gs files found these additional architectural facts:
+
+- Database.gs is the primary implicit persistence boundary: getMasterSpreadsheet_() calls SpreadsheetApp.getActiveSpreadsheet(). Generic reads, writes, deletes, batch operations, ID allocation and several direct table reads inherit this resolver.
+- Database.gs cache keys are table:<tabName> and invalidation uses the same table-only key. Multi-database cache partitioning is mandatory.
+- Database.gs generic CRUD and Security.gs ID/audit paths use LockService.getScriptLock(). The lock is script-wide, not project-specific.
+- Security.gs central identity and policy tables are accessed using generic active-workbook helpers. Role_Permissions is a central table in the approved target; it must never be resolved from a project workbook.
+- ClientPresentation.gs directly uses SpreadsheetApp.getActiveSpreadsheet() for both local Client_Presentations and public deck token lookup; it also reads/writes Script Properties for presentation-generation configuration and an API key. New publication flow must use central token-hash index plus local payload, while secret/config storage remains separate from project-specific authoritative state.
+- DigestDispatchLedger.gs directly resolves its dispatch ledger through getMasterSpreadsheet_() and creates the tab if absent. Under the target, the dispatch ledger is CENTRAL; a read/list operation must not create it.
+- PmoDigestTriggers.gs stores trigger configuration in Script Properties, including a single projectId. MDB02 requires central per-project/portfolio configuration and a bounded central scheduler; Script Properties may hold only deployment/global scheduler metadata, not authoritative per-project schedule state.
+- PmoEscalations.gs and PmoSnapshots.gs contain ensure...Sheet_ helpers that may create/initialize tabs as part of access. This is a read-side-effect risk and conflicts with the target separation of schema initialization from ordinary reads.
+- DatabaseSchema.gs defaults validation to getMasterSpreadsheet_() if no explicit Spreadsheet is passed; it also creates a blank SpreadsheetApp spreadsheet template. Creation of a blank template is not a project provisioning flow and must not be treated as one.
+- DatabaseIntegrityVerification.gs and DatabaseSchemaReadOnlyAudit.gs use the active resolver. DatabaseSchemaRepair.gs uses ScriptLock, Drive backup copy, Script Properties journal and active workbook; these are privileged lifecycle paths and need explicit target context.
+- DatabaseSchemaMigration.gs and DatabaseBackupIntegrity.gs are largely adapter/contract helpers; their callers determine source/target identity and must pass explicit lifecycle descriptors.
+- Code.gs contains backup verification openById and administrator-selected restore source openById calls. Those are source/backup lifecycle operations, not a trusted project DB resolver. Restore target currently uses active workbook and must become an explicit destination context.
+- ProjectControlsRegistry.gs uses generic table helpers and active resolver for project control data; its requested Project_ID must be validated and mapped to the one registry-approved project DB before local data access.
+- ProgressMeasurement.gs has no direct SpreadsheetApp or generic storage helper calls in its module; it is a calculation contract layer. Its Code.gs callers determine which project context supplies the records.
+- PmoSnapshots.gs contains project/portfolio snapshot read/write paths and must be split by ownership. Project snapshot records belong local; portfolio snapshots are central derived records with coverage/watermarks.
+- PmoEscalations.gs has central/project mixed-scope record and link operations. Escalation_Project_Links is central for portfolio escalation linking; project escalation records remain in their project database.
+
+## 20. Endpoint-level parity and frontend boundary evidence
+
+- The private API allowlist has 81 entries; all 81 have server-side function definitions across the .gs modules. No allowlist symbol gap was found in the current source scan.
+- The common browser RPC proxy in index.html invokes apiDispatch with API name, business arguments and session token. In the inspected frontend, it does not send Spreadsheet_ID/databaseId as a routing argument. Project_ID is submitted as a requested business scope and must be validated server-side.
+- The UI consumes spreadsheetId from the system-readiness/status response for diagnostic display. It must not become a browser-controlled selector in the target architecture.
+- Presentation.html is a separate public HTML flow and calls the public token endpoint. It is not an ordinary private dashboard API.
+- The allowlist parity result is a static symbol check. It does not establish that every endpoint has the right operation-level permission, correct central/project ownership, or safe nested helper path.
+- Existing UI and server endpoint names retain legacy WBS labels in some places; MDB03 is not authorized to rename product concepts or source identifiers. Schema ownership mapping remains based on the approved MDB02 logical Module/Activity/Task design and V8 source manifest.
+
+## 21. Outstanding MDB03 evidence tasks after this checkpoint
+
+1. Inspect all 81 allowlisted endpoint bodies and their nested helpers for authorization-before-storage ordering, mixed central/project data access and side effects.
+2. Complete caller-level mapping of every generic CRUD helper and direct sheet accessor in Code.gs and all .gs modules; identify cross-scope operations and multi-step writes.
+3. Review exact dispatcher authentication behavior and endpoint-specific permission/assignment checks, including public presentation token flow and trigger execution identity.
+4. Inspect all frontend RPC argument construction for project identity, record IDs, export/restore source identifiers and readiness metadata.
+5. Inspect tests for realistic two-database harness feasibility and add a proposed regression case catalogue (design only).
+6. Complete sequence diagrams for authenticated project reads/writes, public presentation reads, project provisioning handoff, portfolio aggregation, scheduled digest and privileged lifecycle operations.
+7. Finalize failure/denial/unknown-state matrix, context invalidation/cache rules, ScriptLock contention constraints, and audit/logging scope.
+8. Complete a formal WP-MDB03 exit audit, update all tracking documents, and request owner acceptance. Do not begin implementation before acceptance of the MDB03 design and separate implementation gate.
+
+No tests were run in this checkpoint. No source/test files were modified. No Apps Script runtime, live Google Sheets, Drive ACL, provisioning, migration, deployment, merge or production operation was performed.
