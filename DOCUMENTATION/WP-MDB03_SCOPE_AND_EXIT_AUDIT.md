@@ -451,3 +451,87 @@ Specific routing traces to complete manually:
 5. For lifecycle functions, trace source and destination separately; a source Spreadsheet_ID supplied for restore is never an authorized target binding.
 
 The scan does not close these tasks. No endpoint was executed and no tests were run.
+
+## 26. Central identity, authorization and generic storage trace — 2026-12-24
+
+### 26.1 Authentication data dependencies
+
+Current getCurrentUserContextUncached_() and buildAuthenticatedUserContext_() read Users, Auth_Sessions, Auth_Credentials, Role_Permissions and Project_Assignments through generic table helpers. getMasterSpreadsheet_() resolves SpreadsheetApp.getActiveSpreadsheet(). In the target architecture, all five identity/security tables are CENTRAL and must be read from the configured central workbook only.
+
+getCurrentUserContext_() caches the resolved user context in the execution global AUTH_CONTEXT_CACHE_, keyed by auth token or active Google identity. apiDispatch() resets this cache before and after dispatch. The future database context must remain separate from this authentication cache; it must not be stored as a global mutable current-project selector or returned to the client.
+
+assertProjectAssignment_() checks the authenticated context's central assignment list, with an Administrator shortcut. The shortcut can bypass assignment membership but must never bypass registry lifecycle checks, schema verification, database binding or explicit operation scope. The project resolver must reject non-ACTIVE, stale-verified, mismatched, or journal-inconsistent registry entries even for Administrators unless a separate privileged lifecycle operation explicitly allows inspection.
+
+### 26.2 Authorization-before-project-resolution sequence
+
+Target sequence for ordinary project operations:
+1. Resolve trusted central configuration and open CENTRAL only.
+2. Authenticate the caller against central Users/Auth tables and resolve Role_Permissions.
+3. Check module/action permission and central Project_Assignments (or approved Administrator policy).
+4. Validate the requested Project_ID as a business identifier, not as a storage locator.
+5. Read the matching Project_Database_Registry row from CENTRAL.
+6. Verify registry ACTIVE state, current successful verification, exact Project_ID/database binding, expected manifest/version and successful matching operation-journal state.
+7. Only then open the registered project Spreadsheet_ID server-side and create an immutable request-scoped ProjectDatabaseContext.
+8. Verify required local metadata binding before performing table operations.
+9. Audit the operation centrally and write local outbox events for project mutations as specified in MDB02.
+10. Discard the request context after the call; never serialize it to the browser.
+
+No ordinary endpoint may accept a client-supplied Spreadsheet_ID or infer the target from active spreadsheet/container state. Explicit restore/backup lifecycle source and destination identifiers are separate typed inputs with distinct privileged authorization and journal controls.
+
+### 26.3 Generic database adapter implications
+
+Current Database.gs exposes tab-name-only helpers: getTableRecords_(), insertRecord_(), insertRecords_(), updateRecordById_(), deleteRecordById_(), deleteRecordsByIds_(), batchUpdateRecordsById_(), findRecordRowById_() and generateNextId_(). They all ultimately resolve the same active workbook. Their signatures do not express data owner, database identity, project binding or operation ID.
+
+Target access-layer contract:
+- All generic storage operations receive an explicit immutable context and a logical table key; callers cannot choose arbitrary spreadsheet IDs.
+- Table ownership is checked against a closed manifest (CENTRAL vs PROJECT). A PROJECT context cannot access CENTRAL-only tables and vice versa.
+- Project-local record lookup is scoped to the already-authorized project context. The project identity is implicit in the context but must still validate each row's Project_ID where the table contract requires it.
+- Cross-database identity uses Project_ID + Entity_Type + Record_ID; do not assume local Record_ID uniqueness across workbooks.
+- ID generation is context-scoped. Central IDs are centrally allocated; local entity IDs may be unique within a project DB, with cross-project references always using the composite identity.
+- Physical row indexes remain server-only adapter details and never leave API projections.
+- No fallback to getActiveSpreadsheet is permitted, including helper defaults.
+
+### 26.4 Cache and lock contracts
+
+- Existing ScriptCache keys table:<tabName> collide when two project workbooks contain the same cacheable table name. The target key must include an unambiguous database identity and schema/cache version, e.g. db:<Database_ID>:schema:<Manifest_Hash>:table:<Table_Key>. Invalidation must use the exact same key. Sensitive identity/session/assignment tables remain uncached unless a separately reviewed short-lived design proves safe.
+- Existing LockService.getScriptLock() serializes writes across the entire Apps Script project. It can become a portfolio-wide bottleneck when many independent project databases are used. MDB03 defines the required lock scopes but does not prescribe per-project locking until concurrency, ID allocation, central journal/outbox and quota behavior are designed together.
+- Locks are not transactions. A script lock cannot make a sequence of writes to CENTRAL and PROJECT atomic. Cross-database writes require the MDB02 operation journal/outbox state machine and reconciliation.
+- Existing ID allocation scans table rows and increments the maximum. It is safe only when the surrounding operation holds the relevant lock and the identifier namespace is scoped correctly. Do not use this scanning allocator as a global cross-database allocator.
+
+## 27. Cross-project reads and lifecycle operation trace — 2026-12-24
+
+### 27.1 Current portfolio read pattern
+
+apiGetPortfolioData() currently reads Projects, Milestones, Risks, Issues, Deliverables, Module, Activity and Task datasets from the same active workbook, then filters visible projects by the authenticated assignment list and calculates per-project progress. In the target, the first five central/portfolio records are not interchangeable with project-local execution data. The API must:
+- obtain visible project metadata from CENTRAL;
+- apply central assignment/role filtering before any project workbook is opened;
+- resolve each eligible project's ACTIVE registry binding independently;
+- read only that project's project-local records;
+- calculate per-project progress and project health using that local source;
+- report unavailable/partial project sources distinctly, with coverage and watermarks;
+- calculate portfolio aggregates only when completeness policy allows it; never treat an unavailable project as zero or silently omit it.
+
+The current implementation preloads project-local tables for all projects before filtering visible IDs. This is valid only in the present single-workbook model and must not be copied into the target design.
+
+### 27.2 Current Project Register read pattern
+
+apiGetProjectRegisterData() currently preloads Module, Activity and Task records for the whole workbook before iterating central Projects. It then filters project visibility and checks WBS permission per project. In a multi-DB target, this order is unsafe as an architecture pattern: it would imply reading all project-local sources before determining which project databases the caller may access. Target order is central page permission → central visible Projects/assignments → per-project WBS permission → registry validation → project DB open → local progress calculation.
+
+### 27.3 Current project overview read pattern
+
+apiGetProjectOverviewData(projectId) performs assertPermission_('Projects','view',projectId) and composite-source permission checks before reading Project, Module, Activity, Task, Deliverables, Risks, Issues, Milestones, Weekly_Reports and optionally Approvals. This provides a useful authorization-first pattern for the target, but all reads currently still resolve the same active workbook. Target must split the central Project row from local execution/control records, with the central summary projection treated as derived and freshness-qualified. Approvals is project-local under MDB02 and must be read only when the caller has the additional Approvals.view permission.
+
+### 27.4 Project creation and update boundaries
+
+Current apiCreateProjectLocked_() checks Projects.create and then writes the central Projects row, creator Project_Assignments row and Audit_Logs sequentially under a shared script lock. It does not provision a project spreadsheet. The target Save Project workflow must be implemented under MDB04 with an idempotency key, central operation journal, registry reservation, exact project-role manifest initialization, verification, registry activation and recovery. The present sequential three-row create path is not an acceptable substitute for provisioning.
+
+Current apiUpdateProjectLocked_() checks Projects.edit assignment, updates the Projects row and may recalculate project WBS progress, capture a baseline and write audit records. In the target, metadata-only updates remain CENTRAL. Any progress policy change requiring local recalculation/baseline must be a coordinated central-plus-project operation with explicit local context, journal/outbox, and unknown-state reconciliation. apiArchiveProjectLocked_() currently checks child WBS rows in the same workbook and updates only central project archive/status plus central audit; in the target, it must inspect local child records in the bound project DB before central lifecycle change. Archive/restore cannot silently cascade or proceed on an unavailable project DB.
+
+### 27.5 Privileged lifecycle operations
+
+Current backup, restore, schema repair, integrity verification and Start Fresh functions use the active workbook for the target, while restore accepts a separate source Spreadsheet_ID. The target design must use a typed lifecycle descriptor containing operation ID, authorized actor/execution purpose, explicit source binding (if applicable), explicit destination binding, expected project/database identity, manifest/version, backup evidence, preflight result, lock/journal state and final verification outcome. Source and destination cannot be interchanged. Restore source ID is not a general-purpose routing parameter. Start Fresh and schema repair remain separately governed, destructive/repair-gated actions; MDB03 does not authorize their invocation.
+
+### 27.6 Current audit log limitation
+
+writeAuditLog_() writes Audit_ID, Timestamp, User_Email, User_Name, Action, Module_Name, Record_ID, Previous_Value, Updated_Value and Reason_For_Change to the active workbook's Audit_Logs. It has no Project_ID, Database_ID, Operation_ID or entity type field in the current source schema. The accepted MDB02 central Audit_Logs extension and write-ahead journal must preserve legacy rows while recording project/database/event identity for new operations. Audit_ID allocation must be central and serialized; local record references must use composite identity.
+
