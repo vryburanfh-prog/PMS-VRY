@@ -268,3 +268,10 @@ See ADR Sections 19.6, 19.9 and 19.10, and Data Flow Section 14. Continue integr
 ## 18. Correction — Roles reader trace
 
 Current branch source confirms `resolvePhase12TabName_('roles')` maps to `Role_Permissions`; `apiGetRoleAccessAdminData()` does not read the workbook-only `Roles` tab. The previous handoff statement to the contrary is superseded. Roles and Import_Export_History remain excluded from the active CENTRAL manifest under the accepted no-consumer review, with legacy source tabs preserved unchanged until a separate retention decision.
+
+
+## 19. Final package review checkpoint
+
+The integrated WP-MDB02 design package is prepared for owner review. Selected active target contracts: CENTRAL 16 tabs / 236 headers; PROJECT 22 tabs / 386 headers. The V8 source subset arithmetic reconciles exactly (30 source tabs / 469 headers; central 12/146; project 20/349; overlap only Escalations and PMO_Snapshots). Source trace correction: apiGetRoleAccessAdminData resolves to Role_Permissions, not the workbook-only Roles tab. No tests were run and no source/tests/live databases were changed.
+
+Next action is the owner's review/acceptance of the complete WP-MDB02 package. Do not start MDB03/MDB04/MDB06 or implementation until the formal gate is satisfied. Continue only on the multi-db branch; modernization branch remains read-only.
