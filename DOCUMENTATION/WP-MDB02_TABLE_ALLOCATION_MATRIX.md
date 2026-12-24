@@ -233,3 +233,16 @@ The detailed ordered headers for new infrastructure records are defined in WP-MD
 | Project_Event_Outbox | Project-local | Project mutation event staging and idempotent central audit delivery |
 
 The 12-tab / 146-header CENTRAL figure and 20-tab / 349-header PROJECT figure are **source-defined V8 subset baselines**, not final target physical counts. The target central contract extends Audit_Logs by seven fields and adds three central infrastructure tabs; it retains Roles and Import_Export_History as compatibility/history material pending evidence-based disposition. The target project contract adds two infrastructure tabs to the 20 source-defined tabs, producing 22 defined project tabs. Exact target hashes and initializer contracts are frozen only in WP-MDB04 after source/test reconciliation.
+
+
+
+## Additional central digest configuration contract
+
+Add **PMO_Digest_Configurations** as a new central infrastructure tab. It is separate from the V8-defined **PMO_Digest_Dispatches** ledger:
+- Configurations: one current schedule/recipient configuration per Project_ID, with version and next-run state.
+- Dispatches: individual request-keyed dispatch attempts, recipients fingerprint, send state and reconciliation outcome.
+- Script Properties: global scheduler trigger identity/cursor only; no projectId or project recipient configuration.
+
+This is required because the current trigger implementation stores a single projectId and one recipient list in Script Properties. The selected multi-database design must support independent project schedules without creating one Apps Script trigger per project. Ordered fields are defined in ADR Section 19.9. Accordingly, the central target adds four new infrastructure tabs, not three; PMO_Digest_Dispatches remains one of the 12 source-defined central tabs.
+
+The project Event Outbox has distinct Mutation_Status and Delivery_Status state machines. It is prepared before a project business write, committed only after read-back verification, and delivered centrally only after COMMITTED. See ADR Section 19.6.
