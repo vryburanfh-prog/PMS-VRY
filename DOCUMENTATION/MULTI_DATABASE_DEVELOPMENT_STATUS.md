@@ -329,3 +329,15 @@ Static review of current branch source and existing tests confirms:
 - Existing tests do not yet define the CENTRAL/PROJECT role-specific manifests or the new infrastructure contracts.
 
 No tests were run. No source or test files were changed. WP-MDB04 must freeze the exact role manifests and align regression tests before implementation. WP-MDB02 remains In Progress — Design Only while the integrated consistency/exit audit is completed.
+
+
+
+## 26. Multi-project digest, outbox and presentation design refinement — 2026-12-24
+
+Source-grounded review added the following selected controls:
+- PMO_Digest_Configurations is a new central table, one schedule per Project_ID. It is separate from the existing PMO_Digest_Dispatches idempotency/history ledger. A single bounded script-wide scheduler replaces the current single-project Script Properties configuration; Script Properties retain only global trigger/cursor metadata.
+- Project_Event_Outbox now separates Mutation_Status from Delivery_Status. It is prepared before the project mutation, committed only after read-back, and delivered centrally only after COMMITTED.
+- Public presentation token resolution moves from active-workbook/raw-token lookup to a central hash-only publication index and registry-bound local deck payload. Existing links require controlled transition.
+- Snapshot read paths must not create tabs/headers; role initializers own schema creation.
+
+The central target now adds four new infrastructure tables (not three), plus the seven-column Audit_Logs extension. No source/test/live database changes were made. MDB02 remains In Progress — Design Only.
