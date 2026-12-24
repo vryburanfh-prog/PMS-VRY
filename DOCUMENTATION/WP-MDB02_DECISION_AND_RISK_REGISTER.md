@@ -1,0 +1,62 @@
+# WP-MDB02 — Decision and Risk Register
+
+**Status:** Draft / owner review required. No proposed architecture decision is approved for implementation.  
+**Branch:** `pms-multidb/project-isolated-databases`
+
+## 1. Decision register
+
+| ID | Topic | Current recommendation | Status / gate |
+|---|---|---|---|
+| MDB02-D01 | Portfolio model | One central portfolio control plane plus one independent database per project | Confirmed programme direction; detailed model pending ADR approval |
+| MDB02-D02 | Project register | Keep Projects central; use a separate logical Project Database Registry | Proposed; owner approval |
+| MDB02-D03 | Identity and authorization | Users, credentials, sessions, role permissions and Project_Assignments remain central | Proposed; owner approval |
+| MDB02-D04 | Project operational data | WBS, schedule, progress, project controls, reports, workload, procurement and finance are project-local | Proposed; owner approval |
+| MDB02-D05 | Team_Workload | Project-local source records; portfolio resource utilization is aggregated | Proposed; validate cross-project resource semantics |
+| MDB02-D06 | Cross-project entities | Explicit central portfolio records/links for portfolio Escalations, Snapshots and digest dispatch | Proposed; exact payload split open |
+| MDB02-D07 | IDs and references | Preserve legacy IDs; use globally unique IDs or Project_ID-qualified composite identity for new cross-database references | Open choice; must resolve before implementation/migration |
+| MDB02-D08 | Audit | Central project-aware operation/audit identity; local outbox only if delivery/reconciliation is defined | Open mechanism; no dual-write assumption |
+| MDB02-D09 | Registry lifecycle | Explicit idempotent state machine; UNKNOWN requires reconciliation, no blind retry | Proposed; owner approval |
+| MDB02-D10 | Authorization | Central auth/assignment/permission checks before trusted server-side DB resolution; fail closed | Proposed mandatory security principle |
+| MDB02-D11 | Portfolio reporting | Authorized bounded fan-out with explicit coverage/freshness/partial status | Proposed; quota/performance thresholds later |
+| MDB02-D12 | Triggers/configuration | Central scheduler and central per-project config; avoid per-project triggers by default | Proposed; later quota/ownership validation |
+| MDB02-D13 | Schema compatibility | Registry tracks schema version and manifest hash; incompatible DBs block writes | Proposed; compatibility policy open |
+| MDB02-D14 | Client_Presentations | Central publication/token index with payload location to be decided | Open |
+| MDB02-D15 | Legacy workbook-only tabs | Roles and Import_Export_History require evidence-based disposition; no silent deletion | Open |
+| MDB02-D16 | Backup/restore/migration | Apply approved preflight, backup, staging, journaling, read-back, uncertainty and go/no-go controls | Mandatory governance reference; detailed boundaries open |
+
+## 2. Risk register
+
+| ID | Risk | Impact | Treatment / evidence required |
+|---|---|---|---|
+| MDB02-R01 | Central registry becomes unavailable | New project resolution and writes cannot be safely authorized | Fail closed; define recovery/availability expectations; test later |
+| MDB02-R02 | Spreadsheet ownership/sharing differs by user or execution identity | Authorized user may not access project DB or may gain unintended access | Define Drive ownership/sharing model; test under deployed execution identity before release |
+| MDB02-R03 | Registry points to wrong project workbook | Cross-project data exposure or corruption | Verify immutable project binding; suspend on mismatch; security regression tests |
+| MDB02-R04 | Local IDs collide across databases | Incorrect joins, audit attribution and references | Choose canonical cross-database identity before migration |
+| MDB02-R05 | Central audit and project write are not atomic | Missing or duplicated audit evidence | Operation IDs, outbox/reconciliation or other explicit consistency protocol |
+| MDB02-R06 | Portfolio fan-out exceeds Apps Script quotas/time limits | Incomplete reports or timeouts | Bounded batching, explicit partial states, measured test-copy limits |
+| MDB02-R07 | Schema versions diverge across project DBs | Some projects cannot be safely read/written | Manifest/version registry, compatibility matrix, staged upgrade plan |
+| MDB02-R08 | Project creation partially succeeds | Orphan spreadsheet or registry state ambiguity | Idempotent journal, UNKNOWN state and reconciliation; no blind retries |
+| MDB02-R09 | Global user assignment changes during active session | Stale authorization permits access | Revalidate sensitive operations and assignment status |
+| MDB02-R10 | Portfolio entities are split incorrectly | Duplicate or orphan cross-project records | Explicit ownership and reference matrix; unresolved splits block ADR approval |
+| MDB02-R11 | Public deck token handling leaks or breaks | Unintended public disclosure or broken client presentation | Separate public token boundary; preserve revocation/publication checks |
+| MDB02-R12 | Legacy Roles is removed or reset without migration | Role-access UI or permission behavior breaks | Determine authoritative reader and migration disposition before implementation |
+| MDB02-R13 | Operation history remains in Script Properties only | Limited retention, portability and recovery lineage | Design durable central operation journal and export/recovery semantics |
+| MDB02-R14 | Backup/restore scope ignores central-project relationship | Restored workbook may be mapped to wrong project or inconsistent registry | Coordinated identity checks and correlated recovery records |
+
+## 3. Architecture approval blockers
+
+The following must be resolved or explicitly accepted as bounded residual risks before MDB02 can close:
+- Physical registry contract and uniqueness constraints.
+- Central/project ownership of mixed-scope Escalations, Snapshots, digest dispatch and Client_Presentations.
+- Cross-database identity and reference strategy.
+- Central audit consistency and operation-journal model.
+- Drive ownership/sharing and execution identity.
+- Schema compatibility and registry activation verification.
+- Central/project backup and restore relationship.
+- Treatment of legacy Roles and Import_Export_History.
+
+Performance thresholds can be deferred to controlled test-copy measurement only if the architecture specifies bounded fan-out and honest partial-result semantics.
+
+## 4. No authorization effect
+
+This register is design evidence only. It does not authorize source changes, schema changes, project spreadsheet creation, permission changes, backup/restore, Start Fresh, repair, migration, deployment, merge or production cutover.
