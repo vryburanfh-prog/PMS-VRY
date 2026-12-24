@@ -289,3 +289,10 @@ Owner acceptance received: WP-MDB02 integrated architecture, central/project own
 **Current WP:** WP-MDB03 — Database Context / Access Layer Design (In Progress — Design Only).
 
 First actions: verify branch HEAD; reread charter, roadmap, status, handoff, MDB01/MDB02 evidence and exit template; inspect all current source and tests for spreadsheet resolution and access; build a complete caller/callee map; design server-created typed central/project contexts and fail-closed registry resolution. Never accept client-supplied Spreadsheet_ID. Do not edit source/tests or mutate live data. Record exact evidence and limitations; finish with formal exit audit and owner acceptance.
+
+
+## 22. WP-MDB03 initial evidence checkpoint — 2026-12-24
+
+WP-MDB03 is In Progress — Design Only. Initial source review confirms Database.gs getMasterSpreadsheet_() relies on SpreadsheetApp.getActiveSpreadsheet(), generic CRUD/ID helpers inherit that implicit selector, ClientPresentation.gs contains direct active-spreadsheet storage/public lookup paths, Security.gs authenticates against active-workbook Users/Auth_Sessions/Role_Permissions/Project_Assignments, and project APIs in Code.gs filter records inside the active workbook rather than opening isolated project databases. PmoSnapshots.gs, ProjectControlsRegistry.gs, schema/integrity tools and PmoDigestTriggers.gs also require explicit context treatment.
+
+The initial inventory, test coverage map, proposed CentralDatabaseContext/ProjectDatabaseContext contracts, resolver sequence, helper signatures, cache namespacing and lock implications are recorded in WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 11–15. This is not yet the exhaustive inventory or an exit conclusion. Tests run: 0. No source/test/live Sheets/Drive/deployment changes. Continue the full caller and API classification before freezing the design.
