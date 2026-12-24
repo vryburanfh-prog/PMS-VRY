@@ -1778,3 +1778,10 @@ The earlier owner-confirmed LIVE-F125 rule is authoritative: users with Gantt vi
 ### Gantt visibility regression reconciliation — exact-head CI (2026-12-23)
 
 The stale WBS Leaf assertion was updated to match the already owner-approved LIVE-F125 behavior: view-only roles see Baseline Comparison only; Weighted Progress is hidden unless `canApprove` is true. No Gantt application source change was required. Exact test commit `eb3bea4118ed588c570de641538348831ee274ff`: WBS Leaf `51375002860`, WBS Consumer Parity `51375002876`, and WP-SI01 Consolidated `51375002855` all passed. Progress Log Lifecycle Governance `51375002908` also passed. Browser/device role acceptance remains reserved for WP-PERF06.
+
+
+## 2026-12-24 — Scoped Project Overview/Gantt export action cleanup
+
+Removed only the shared `Export Report` control from Project Overview and Gantt Chart. Suppression applies regardless of role permission; the shared handler also rejects direct calls from those tabs. The Gantt-specific print/export branch was removed without changing Gantt rendering, schedule data, baseline comparison or other Gantt functionality. Project Overview's separate `Build Overview Report` control and dedicated report-builder path are retained. Shared report export remains available on all other tabs under existing module permissions.
+
+Client Deck is explicitly retained per the owner's revised decision. Its launcher, role visibility, frontend modal, backend generation APIs, `Presentation.html`, public routes, security/permission logic, module registration, optional database schema and stored records were not changed. Added F72A/F72B source regression assertions; CI execution is pending. Source/test only; live browser/runtime acceptance, deployment and merge are not performed.
