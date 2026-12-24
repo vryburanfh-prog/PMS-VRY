@@ -63,6 +63,8 @@ These decisions are deliberately unresolved until MDB01 is accepted and WP-MDB02
 - `WP-MDB01_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md`
 - `WP-MDB01_TEST_COVERAGE_MATRIX.md`
 - `WP-MDB01_SCOPE_AND_EXIT_AUDIT.md`
+- `WP-MDB01_REFERENCE_INTEGRITY_AND_IDENTITY_MATRIX.md`
+- `WP-MDB01_EXIT_AUDIT.md`
 
 ## 4. Audit status and exit conditions
 
