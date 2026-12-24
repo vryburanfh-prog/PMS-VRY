@@ -166,3 +166,106 @@ Central Projects retains canonical project register/admin fields. Overall_Planne
 ## 17. Current-source clarification — Roles consumer trace
 
 A final targeted trace of the current multi-database branch's `SOURCE_CODE/Code.gs` found that `apiGetRoleAccessAdminData()` calls `resolvePhase12TabName_('roles')`, and that resolver maps the alias to `DB_CONFIG.TABS.ROLE_PERMISSIONS` / `Role_Permissions`. It does **not** read the workbook-only `Roles` tab. This corrects the earlier status/handoff wording that described `Roles` as a direct reader dependency. The accepted consumer-integrity disposition is therefore consistent: Roles and Import_Export_History are excluded from the active CENTRAL manifest and preserved unchanged in the legacy source/verified backup; no deletion is authorized.
+
+
+## 18. Formal integrated exit audit — prepared 2026-12-24
+
+### 18.1 Audit identity
+
+- **Work package:** WP-MDB02 — Target Architecture & Data Ownership Design.
+- **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-multidb/project-isolated-databases`.
+- **Audited package HEAD:** `2c095e6b82dc341d1ea48c838b1fb50b51cebed0`.
+- **Source schema evidence:** `SOURCE_CODE/DatabaseSchema.gs`, blob `a754afc5e355cfe349435f63f6d9601c57669826`.
+- **Owner authority:** explicit delegation to determine and modify central/project-local database structures based on application requirements (2026-12-24).
+- **Owner final package acceptance:** Pending. Delegation is not represented as final package acceptance.
+
+### 18.2 Scope compliance
+
+| Scope item | Result | Evidence | Finding |
+|---|---|---|---|
+| All approved architecture/data ownership design items addressed | Pass | ADR Sections 18–19; allocation matrix; data-flow; risk register | Central/project ownership, registry, identity, lifecycle, audit, token, digest, snapshot and recovery boundaries are selected. |
+| Explicit exclusions respected | Pass | Compare from accepted checkpoint to audited HEAD | Only the nine listed documentation/tracking files changed; no source, test, spreadsheet, Drive permission, deployment or production data changes. |
+| No unauthorized source/data/production changes | Pass | GitHub branch comparison; current work log | No source/test/live operation performed. |
+| Dependencies and assumptions checked | Partial | MDB01 accepted evidence; current source trace; residual-risk table | Static source evidence is reviewed; runtime, Drive ACL, quota and migration assumptions remain later-WP evidence. |
+
+### 18.3 Deliverable review
+
+| Required deliverable | Repository path | Complete? | Quality / traceability notes |
+|---|---|---|---|
+| Target architecture decision record | `DOCUMENTATION/WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md` | Yes | Selected architecture and ordered infrastructure field contracts; source-grounded current-vs-target distinctions. |
+| Table allocation matrix | `DOCUMENTATION/WP-MDB02_TABLE_ALLOCATION_MATRIX.md` | Yes | All 30 source tabs accounted for; mixed-scope overlap explicitly identified; target totals recorded. |
+| Data flow / sequence | `DOCUMENTATION/WP-MDB02_DATA_FLOW_AND_SEQUENCE.md` | Yes | Trusted context, Save Project, outbox, public token and digest scheduler flows; no distributed transaction claim. |
+| Decision / risk register | `DOCUMENTATION/WP-MDB02_DECISION_AND_RISK_REGISTER.md` | Yes | Decisions selected; residual risks assigned to later WPs. |
+| Scope / exit audit | This file | Prepared | Integrated audit complete as a design review; final owner acceptance pending. |
+| Programme status / roadmap / handoff / continuation | `MULTI_DATABASE_DEVELOPMENT_STATUS.md`, `MULTI_DATABASE_ROADMAP.md`, `MULTI_DATABASE_SESSION_HANDOFF.md`, `MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md` | Yes | Updated to the selected target architecture and next gate. |
+
+### 18.4 Acceptance criteria
+
+| Criterion | Result | Evidence | Gap / residual issue |
+|---|---|---|---|
+| Accepted MDB01 evidence is used as baseline | Pass | `WP-MDB01_EXIT_AUDIT.md` and linked MDB01 matrices | No repeat of the accepted audit; documented limitations remain. |
+| Every source tab is allocated or explicitly excluded | Pass | V8 source recomputation and allocation matrix | 30 unique source tabs are covered; Escalations and PMO_Snapshots are the only two physical role overlaps, with disjoint record scopes. |
+| Every cross-database project-record reference has a canonical identity | Pass | ADR Section 19.12 | Project_ID + Entity_Type + Record_ID; preserve legacy local IDs. Employee identity for workload aggregation is a separately identified quality gate. |
+| Trust boundary and access model specified | Pass | ADR Sections 6, 18.5 and 18.6 | Runtime Drive/file access and endpoint enforcement remain untested and gated. |
+| Failure and lifecycle states defined | Pass | ADR Sections 5, 8, 12, 18.4 and 19.1–19.6 | Executable recovery and reconciliation tests remain later work. |
+| Quota/performance assumptions recorded | Partial | ADR Sections 9–10; Data Flow Section 14; risk register | Bounded scheduler/fan-out design selected; safe batch sizes and quotas must be measured in MDB06/MDB08. |
+| Decision log and diagrams reviewed | Pass | ADR, Data Flow, allocation and risk register | No unresolved table-ownership decision remains in MDB02. |
+| Role-specific target schema contracts and arithmetic reconcile | Pass (static design) | ADR Sections 19.1–19.14; source manifest blob above | CENTRAL 16 tabs / 236 headers; PROJECT 22 tabs / 386 headers. Independent manifest files, hashes and initializer tests are WP-MDB04 deliverables. |
+| Source/test discrepancy is identified and assigned | Pass | ADR Section 20; MDB01 test matrix; status | Existing tests contain stale target version/header assertions; no tests were run or changed. WP-MDB04 must preserve legitimate historical restore coverage. |
+| Migration, backup and recovery safety boundaries are defined | Partial | ADR Sections 11–12; modernization reference review; risk register | Per-project mapping, correlated recovery-point semantics, rollback rehearsal and go/no-go belong to MDB05/MDB08. |
+| Public token and digest lifecycle risks are addressed | Partial | ADR Sections 19.4, 19.9, 19.10 and 19.13; Data Flow Section 14 | New token/scheduler designs are selected; legacy token transition and provider-specific UNKNOWN reconciliation remain untested. |
+
+### 18.5 Verification record
+
+- **Commands / workflows:** static repository source retrieval, schema-manifest arithmetic, current source consumer trace, documentation consistency scan and GitHub branch comparison.
+- **Exact design package commit reviewed:** `2c095e6b82dc341d1ea48c838b1fb50b51cebed0`.
+- **Tests run:** 0. No unit, mock, integration, Apps Script runtime, live Sheets, browser or operational tests were run.
+- **What the static review establishes:** current source schema has 30 tab contracts / 469 ordered headers; CENTRAL source subset is 12 / 146; PROJECT source subset is 20 / 349; union covers all 30 source tabs; overlap is exactly Escalations and PMO_Snapshots. Target arithmetic and field contracts reconcile as documented. The current admin roles endpoint resolves to Role_Permissions, not workbook-only Roles.
+- **What it does not establish:** executable behavior, authorization enforcement, real spreadsheet access, Drive ownership/ACL, Apps Script quota performance, email delivery outcomes, migration correctness, rollback, browser acceptance or production readiness.
+- **Untested environments:** Apps Script runtime, test-copy Google Sheets, actual deployment identity/Drive, Web App/browser and production.
+
+### 18.6 Findings and later-WP ownership
+
+| ID | Finding | Disposition / owner |
+|---|---|---|
+| MDB02-F01 | Existing schema tests contain stale target-version and 462-header expectations against the current V8 469-header source. | Reconcile against frozen role manifests in MDB04; preserve valid historical restore compatibility. |
+| MDB02-F02 | Current database helpers and public presentation endpoint still depend on active spreadsheet context. | Trusted resolver and context design in MDB03; controlled source implementation in MDB07. |
+| MDB02-F03 | Current digest trigger configuration stores one projectId and recipients in Script Properties. | Selected central PMO_Digest_Configurations + PMO_Digest_Dispatches + one bounded scheduler; implementation in MDB04/MDB07. |
+| MDB02-F04 | Current public deck lookup compares raw local Share_Token and reads active workbook. | Selected central SHA-256 hash index and registry-bound local lookup; legacy transition in MDB05/MDB07. |
+| MDB02-F05 | Current PMO snapshot read helper may create a missing tab/header. | Role initializer owns creation; read APIs must be non-mutating; implementation in MDB04/MDB07. |
+| MDB02-F06 | Drive ownership/access under the intended deployment identity is not runtime-verified. | Non-production ACL test in MDB04/MDB08. |
+| MDB02-F07 | Team_Workload Employee_ID global stability is not proven. | No display-name joins; prove Employee_ID quality before portfolio person aggregation in MDB06. |
+| MDB02-F08 | Email delivery cannot guarantee exactly-once outcome after ambiguous provider acknowledgement. | UNKNOWN / at-most-once default; adapter-specific reconciliation in MDB07/MDB08. |
+| MDB02-F09 | Central/project backups may represent different recovery points. | Correlated recovery manifest and coordinated restore rehearsal in MDB05/MDB08. |
+
+### 18.7 Residual-risk assessment
+
+- **Security / authorization:** design boundary is fail-closed and server-resolved; actual endpoint/Drive enforcement remains untested. High until MDB03/MDB07/MDB08 evidence passes.
+- **Data integrity / migration:** composite identities, immutable project binding, operation journal and outbox are specified; no migration or rollback rehearsal has occurred. High until MDB05/MDB08.
+- **Availability / failure recovery:** registry outage blocks resolution/writes; UNKNOWN states require reconciliation; recovery procedure remains untested. High before runtime acceptance.
+- **Performance / quotas:** bounded batching and resumable scheduler selected; thresholds not measured. Moderate-to-high until MDB06/MDB08.
+- **Compatibility:** target role contracts are specified; independent hashes/initializers and regression suite not frozen. High until MDB04.
+- **Operational / ownership:** deployment identity and custodian model specified; Drive ACL and trigger ownership not tested. High until MDB04/MDB08.
+- **Overall residual risk:** High for implementation/production readiness; acceptable to present as a design package only. This audit does not authorize implementation or production use.
+
+### 18.8 Exit decision
+
+**Decision: BLOCKED — final owner acceptance of the integrated WP-MDB02 package is pending.**
+
+Rationale: the design artifacts, source allocation and target contracts are internally reconciled for presentation. The remaining gaps are explicitly assigned to later work packages and are not hidden as passed runtime evidence. The programme gate requires owner acceptance of the final architecture package before WP-MDB02 closes and before successor design work begins. No technical rework is currently identified as necessary to present this package.
+
+### 18.9 Moving-forward conclusion
+
+1. **Established:** one central control plane; one project database per project; role-specific V8-derived schema; explicit identity, registry, event, audit, presentation, digest, portfolio projection and failure/recovery rules.
+2. **Uncertain:** runtime access, quotas, migration/rollback, legacy-token transition, Employee_ID quality, and external email acknowledgement.
+3. **Intentionally unchanged:** all application source, tests, existing Google Sheets, Drive permissions, deployments, migrations and production records.
+4. **Next WP safe to begin?** Not until the owner accepts the integrated MDB02 package and the successor WP gates are recorded.
+5. **Owner approval required:** accept the final WP-MDB02 architecture/ownership/target schema package, or identify required revisions. This is not approval to mutate live data, migrate, deploy, merge or run production operations.
+6. **Single next permitted action:** owner review and acceptance/revision of the integrated WP-MDB02 package.
+
+### 18.10 Sign-off
+
+- Prepared by: ChatGPT technical architecture review — 2026-12-24.
+- Owner final package decision: Pending.
+- WP-MDB02 status: In Progress — Final Package Review.
+- Next WP authorized: No.
