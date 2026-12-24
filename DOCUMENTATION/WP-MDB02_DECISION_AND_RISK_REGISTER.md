@@ -95,12 +95,12 @@ This register is design evidence only. It does not authorize source changes, sch
 
 | ID | Topic | Current recommendation / risk treatment | Status |
 |---|---|---|---|
-| MDB02-D19 | Save Project provisioning | New-project Save Project provisions one dedicated V8 project DB; central project lifecycle remains PROVISIONING until verified registry binding and ACTIVE transition. Existing-project edit never reprovisions. | Owner-stated requirement; detailed protocol deferred to MDB04 |
-| MDB02-D20 | Canonical V8 initializer | One version-controlled schema manifest/initializer with exact ordered headers, tab classification, PK/reference baseline and manifest hash. Resolve current v8/469-header source vs v7/462-header test assertion drift before treating V8 as release-ready. | Required design dependency; no schema change approved |
+| MDB02-D19 | Save Project provisioning | New-project Save Project provisions one dedicated PROJECT-role database from the V8-derived project subset; the central database retains its separate CENTRAL-role subset. Central project lifecycle remains PROVISIONING until verified registry binding and ACTIVE transition. Existing-project edit never reprovisions. | Owner-stated requirement; detailed protocol deferred to MDB04 |
+| MDB02-D20 | Canonical V8 initializer | Two independent version-controlled schema manifests/initializers (CENTRAL and PROJECT), each containing only its owned tabs and V8-defined ordered headers, keys/references, baseline rows and role-specific manifest hash. Reconcile stale test assertions against source definitions before freezing either contract. | Required design dependency; no schema change approved |
 | MDB02-R20 | Duplicate Save Project or retry creates duplicate DBs | Stable request key/Operation_ID, server-side idempotency, lock and reconciliation before retry. |
 | MDB02-R21 | Partial Drive create / schema init leaves orphan or ambiguous file | Non-active quarantined state, operation journal, Drive evidence and explicit reconciliation; no blind second create or automatic delete. |
 | MDB02-R22 | Project appears ACTIVE before database is usable | Activation only after structural verification, project binding, registry read-back and access checks. |
-| MDB02-R23 | V8 label masks manifest drift | Exact version + manifest hash + ordered-header validation; fail closed on unsupported or mismatched schema. |
+| MDB02-R23 | A generic schema label masks role-manifest drift | Exact version + manifest hash + ordered-header validation; fail closed on unsupported or mismatched schema. |
 
 
 ## 8. Delegated central/local architecture decisions — 2026-12-24
@@ -113,7 +113,7 @@ The owner delegated technical allocation of central versus project-local data. T
 | MDB02-D22 | Central owns Projects, identity/auth/session, role permissions, assignments, portfolio settings, registry, operation journal, audit, portfolio-scope records and public presentation token index. | Selected under owner delegation |
 | MDB02-D23 | Project DB owns the 17 project core V8 tables plus project-scope Escalations, PMO_Snapshots and Client_Presentations payload. | Selected under owner delegation |
 | MDB02-D24 | New project DB adds Project_Database_Metadata and Project_Event_Outbox; no central identity/registry/credential tables are copied into project workbooks. | Selected technical design |
-| MDB02-D25 | Project DB schema is a role-specific subset derived from V8, not a full 30-tab workbook clone. It contains 22 defined tabs; optional ancillary tabs are created empty. | Selected technical design; V8 reconciliation remains a blocker |
+| MDB02-D25 | Each database role has its own V8-derived subset; neither database receives the full source schema. The PROJECT role contains 22 defined tabs; optional ancillary tabs are created empty. The CENTRAL role contains only its separately enumerated central-owned tabs and headers. | Selected technical design; V8 reconciliation remains a blocker |
 | MDB02-D26 | Central registry lifecycle, not Projects.Project_Status, governs PROVISIONING/ACTIVE. Effective activation requires verified ACTIVE registry and SUCCEEDED matching journal operation. | Selected technical design |
 | MDB02-D27 | Project workbook creation runs server-side under the deploying identity in a controlled Drive location; Project_Assignments do not imply direct Drive sharing. | Selected target; runtime verification later |
 | MDB02-D28 | Presentation payload stays local; central publication index stores token hash and routing/publication metadata only. | Selected technical design |
