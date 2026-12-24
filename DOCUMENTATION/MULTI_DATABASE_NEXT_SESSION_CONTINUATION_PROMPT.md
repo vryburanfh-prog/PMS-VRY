@@ -132,3 +132,8 @@ Do not modify source or tests during MDB01. No live Sheets/runtime/browser/test 
 ### Read-path side effects
 
 Include lazy initialization and reconciliation in the remaining audit: Client Presentation scope options can create its tab; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger listing can transition stale PENDING to UNKNOWN; integrity/completeness audits append Script Properties history. No endpoints have been invoked during MDB01.
+
+
+### UI-to-API trace update
+
+Trace both HTML files: index.html has 77 distinct allowlisted API property methods through the proxy/dispatcher plus Google credential login via a dispatcher string; Presentation.html directly calls the public tokenized deck endpoint. No index UI property call is missing from the allowlist. Three allowlisted endpoints have no direct main UI caller (system readiness internal, import alias, WBS depth setter no HTML caller found). Review their purpose before any later API-surface cleanup.
