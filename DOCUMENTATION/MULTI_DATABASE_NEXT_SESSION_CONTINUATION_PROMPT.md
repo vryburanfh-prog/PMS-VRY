@@ -8,8 +8,8 @@ Continue the separate PMS-VRY Multi-Database Architecture Modernization workstre
 
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Current WP:** WP-MDB01 — Current-State Database Dependency Audit  
-**Current status:** Exit Audit Prepared — pending owner review and acceptance  
+**Current WP:** WP-MDB02 — Target Architecture & Data Ownership Design  
+**Current status:** WP-MDB01 Closed / Accepted; WP-MDB02 In Progress — Design Only  
 **Latest verified branch HEAD before final tracking update:** `81fcfd7f3555ec0875e25113c4a51a4a8738fa8d`
 
 ## Mandatory first actions
@@ -63,7 +63,7 @@ Do not treat test-copy rehearsals or automated tests as live acceptance. Do not 
 
 ## Current WP-MDB01 audit checkpoint
 
-The source-level MDB01 audit is assembled and the formal exit report is `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not restart the inventory. The next action is owner review and explicit acceptance (or bounded rework the owner identifies). Only after acceptance may MDB02 design begin.
+The source-level MDB01 audit is assembled and the formal exit report is `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`. Do not restart the inventory. The owner has accepted WP-MDB01. Continue WP-MDB02 design only using its accepted evidence and the cross-branch reference review. Reconcile the draft architecture and obtain owner approval before any implementation.
 
 Completed evidence:
 - 25 DB_CONFIG names and 30 canonical schema tabs / 469 ordered headers; 25 core plus five optional/lazy ancillary tabs.
@@ -89,3 +89,15 @@ Keep MDB01 read-only. No source/test/schema/live spreadsheet changes. Do not sta
 Owner-approved: consult `pms-modernization/workspace-actions-and-compact-forms` as a **read-only reference only**. Verified reference HEAD at review: `74b7afc3a44b75dd87a93ce7dca4c816714323fa`. All work, commits and tracking updates must remain on `pms-multidb/project-isolated-databases`; never modify, push to, merge, cherry-pick into, or trigger workflows on the modernization branch.
 
 Read `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md` before MDB02. It records the applicable approved lifecycle and migration safeguards. The user's approval of this reference review is not acceptance of the WP-MDB01 exit audit. MDB01 acceptance remains a separate gate; do not begin MDB02 until explicitly accepted.
+
+
+## Current WP-MDB02 continuation state — 2026-12-24
+
+Read these drafts first:
+- `DOCUMENTATION/WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md`
+- `DOCUMENTATION/WP-MDB02_TABLE_ALLOCATION_MATRIX.md`
+- `DOCUMENTATION/WP-MDB02_DATA_FLOW_AND_SEQUENCE.md`
+- `DOCUMENTATION/WP-MDB02_DECISION_AND_RISK_REGISTER.md`
+- `DOCUMENTATION/MULTI_DATABASE_CROSS_BRANCH_ARCHITECTURE_REFERENCE_REVIEW.md`
+
+WP-MDB02 is design-only. No code/tests/schema/live spreadsheet changes, provisioning, backup/restore, repair, Start Fresh, migration, deployment, merge or production cutover. The modernization branch is read-only; all work stays on `pms-multidb/project-isolated-databases`. The draft ADR has unresolved ownership and consistency decisions; do not silently treat recommendations as approved.
