@@ -53,7 +53,7 @@ The following is an evidence-based classification of current usage. It is delibe
 
 ### Central identity / authorization candidates
 - `Users`, `Auth_Credentials`, `Auth_Sessions`: account identity, login credentials and sessions; no Project_ID columns.
-- `Role_Permissions`: global role/module permissions; no Project_ID column. `seedDefaultPermissions_()` adds missing role/module rows and blank permission fields; `applyManagementViewAllPagesPolicy_()` is a one-time editor-run policy updater. No public API writer or in-app permission-edit endpoint was found; no automatic caller for the seed helper was found in the scanned source.
+- `Role_Permissions`: global role/module permissions; no Project_ID column. `seedDefaultPermissions_()` adds missing role/module rows and blank permission fields; `applyManagementViewAllPagesPolicy_()` is a one-time editor-run policy updater. No public API writer or in-app permission-edit endpoint was found; the manual runPMSecurityMigration_() routine invokes the seed helper.
 - `Project_Assignments`: user-to-project authorization relationship; contains Project_ID and User_ID. Security context reads assignments across the current shared workbook.
 - `System_Settings`: global settings; no Project_ID column. The only confirmed application read is the Bootstrap allowlist for `enable_financial_module`; no application writer was found. Start Fresh does not special-case it and therefore clears its data rows.
 - `Audit_Logs`: global audit stream in current schema; no Project_ID column. The writer stores Module_Name and Record_ID but does not write a Project_ID field.
