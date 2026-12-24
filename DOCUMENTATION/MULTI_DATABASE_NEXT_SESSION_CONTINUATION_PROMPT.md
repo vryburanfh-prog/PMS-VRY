@@ -149,6 +149,15 @@ Selected target:
 - Duplicate submissions and uncertain outcomes reconcile using a stable request key/Operation_ID; never blindly retry or create another spreadsheet.
 - Existing-project edits never reprovision. Application assignment does not imply direct Drive sharing.
 
-Next work remains WP-MDB02 design-only: perform a final consistency pass across the ADR, allocation, data-flow, risks, scope audit and programme tracking; resolve any internal contradictions and prepare the concise integrated architecture decision package. Do not start WP-MDB03/04/05 implementation or WP-MDB07 source changes yet. The V8 discrepancy (source 30 tabs / 469 headers / version 8 vs tests 462 headers / version 7) must be reconciled before the initializer is frozen.
+Next work remains WP-MDB02 design-only: perform a final consistency pass across the ADR, allocation, data-flow, risks, scope audit and programme tracking; resolve any internal contradictions and prepare the concise integrated architecture decision package. Do not start WP-MDB03/04/05 implementation or WP-MDB07 source changes yet. Stale test assertions and source/header contract differences must be reconciled before either role initializer is frozen.
 
 No source/tests/schema/live spreadsheet/permissions/deployment changes. No live validation, migration, backup/restore/repair/Start Fresh, merge or production cutover. Keep all work on pms-multidb/project-isolated-databases; modernization branch is read-only.
+
+
+## Schema ownership correction — binding instruction
+
+Do not interpret V8 as a full-schema copy target. V8 is the authoritative source of tab and ordered-header definitions. Initialize two separate role-specific schemas:
+- CENTRAL: only central-owned tabs and their V8-defined headers, plus approved central infrastructure records.
+- PROJECT: only project-owned tabs and their V8-defined headers, plus project-local metadata and outbox infrastructure.
+
+Neither database receives the full V8 schema. The CENTRAL manifest must be enumerated independently from source and ownership evidence; do not infer it from the PROJECT list or unchecked subtraction. The PROJECT logical manifest remains 22 defined tabs under the selected design. No central-only or project-only record may be duplicated. Exact ordered headers, keys, references, requiredness and manifest hashes for both roles remain to be verified/frozen in WP-MDB04. Continue WP-MDB02 design-only and do not change source, tests, schema or live spreadsheets.
