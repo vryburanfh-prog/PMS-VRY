@@ -223,3 +223,52 @@ The token index must not expose Spreadsheet_ID or grant general project access. 
 ## 10. Explicit no-transaction boundary
 
 No diagram or sequence in this package implies an atomic transaction across the central spreadsheet, project spreadsheets, Drive or Apps Script services. The operation ID and journal/outbox protocol makes partial progress detectable and reconcilable; it does not make distributed writes atomic. Any unresolved outcome blocks blind retry, automatic resource deletion and success reporting.
+
+## 11. Owner-stated Project Register provisioning flow — Save Project
+
+**Target requirement:** a new-project Save Project action provisions a dedicated project spreadsheet from the canonical V8 schema and activates the project only after verification. This is a design flow, not current application behavior.
+
+```mermaid
+sequenceDiagram
+  participant UI as Project Register UI
+  participant API as Authorized Project API
+  participant Journal as Central Provisioning Journal
+  participant Projects as Central Projects Register
+  participant Drive as Organization-controlled Drive
+  participant Schema as Canonical V8 Schema Manifest
+  participant DB as New Project Spreadsheet
+  participant Registry as Central Project DB Registry
+  UI->>API: Save Project (project fields, request key)
+  API->>API: Authenticate and authorize create-project
+  API->>Journal: Reserve Operation_ID / idempotency key
+  API->>Projects: Create/update project as PROVISIONING
+  API->>Journal: Record provisioning intent
+  API->>Drive: Create dedicated spreadsheet (server identity)
+  Drive-->>API: Spreadsheet_ID
+  API->>DB: Initialize exact V8 tabs, ordered headers and metadata
+  Schema-->>API: Canonical manifest/version/hash
+  API->>DB: Verify structure, project binding and baseline data
+  DB-->>API: Verification evidence
+  API->>Registry: Persist verified Project_ID ↔ Spreadsheet_ID binding
+  API->>Journal: Record verification and activation evidence
+  API->>Projects: Transition to ACTIVE
+  API-->>UI: Confirm success and project identity
+```
+
+### 11.1 Save Project failure and retry behavior
+
+- **Duplicate submit / retry:** same request key resolves to the same Operation_ID and outcome; it must not create another project or spreadsheet.
+- **Timeout after Drive create:** search/reconcile by recorded Operation_ID, Project_ID and Drive evidence. If file creation cannot be conclusively established, set UNKNOWN and stop. Do not blindly create a second file.
+- **Schema initialization failure:** keep project non-active; record per-stage evidence. Retry only a proven idempotent initialization step against the same verified file, or route to controlled recovery.
+- **Verification failure:** do not register/activate the file. Preserve the file and evidence in a quarantined/non-active state for reconciliation.
+- **Registry write uncertainty:** read back and reconcile exact Project_ID/Spreadsheet_ID binding before continuing. Conflicting bindings fail closed.
+- **Activation uncertainty:** re-read central project and registry state; never tell the UI success until both are consistent and verified.
+- **Existing project edit:** update metadata only. Never provision a new database or change an established binding through the ordinary edit action.
+
+### 11.2 V8 schema source of truth
+
+The V8 schema must be sourced from one version-controlled canonical manifest and initialization implementation, with exact ordered headers, required/optional tab classification, primary-key rules, required baseline/reference rows and a manifest hash. The currently audited source contains a 30-tab canonical schema with 469 headers, while some tests assert 462 headers and schema version 7. Therefore **do not assume that “V8” is already a single consistent initializer contract**. The V8 source must be reconciled and formally baselined before WP-MDB04 can specify a production-safe initializer. The existing mismatch is a design dependency, not permission to change the schema in MDB02.
+
+### 11.3 Asynchronous completion contract
+
+The Web App may receive a pending result if the Apps Script execution budget cannot safely complete the whole provisioning workflow in one request. In that case the central operation status is authoritative, and the UI must poll/reopen to retrieve it. A pending response is not success. The design must use existing free Apps Script capabilities and respect execution/quota limits; no paid queue or service is assumed.
