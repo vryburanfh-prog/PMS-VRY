@@ -131,3 +131,6 @@ WP-MDB01 exit audit was explicitly accepted by the owner, including documented r
 ## Current execution note — 2026-12-24
 
 WP-MDB01 is Closed / Accepted. WP-MDB02 remains In Progress — Design Only. Its draft decision package now contains specific proposed defaults for the registry, mixed-scope tables, presentation token index, audit consistency, cross-database identity, schema compatibility, Drive ownership, portfolio fan-out, legacy tabs and coordinated recovery. These remain pending owner review. No downstream WP is started or authorized by this refinement; no implementation, provisioning, migration, live spreadsheet change, deployment, merge or production cutover is authorized.
+
+
+The MDB02 data-flow package also now includes explicit project mutation audit/outbox sequencing, public presentation token resolution and a no-distributed-transaction boundary. These are proposed design controls for later access-layer/implementation packages, not current runtime behavior.
