@@ -17,7 +17,7 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest recorded branch commit | `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f` (before final tracking-doc refresh) |
+| Latest recorded branch commit | `0c9e57db16e3cad699fb93d0d1b68e6348a0ce47` (before final tracking-doc refresh) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | No |
@@ -30,7 +30,7 @@
 
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
-| MDB01 — Current-State Audit | Evidence Review / Exit Audit Prepared | Full evidence package and DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md | Pending owner acceptance | Owner review/acceptance; then MDB02, security, background and test traces |
+| MDB01 — Current-State Audit | Evidence Review / Exit Audit Prepared | Full evidence package and DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md | Pending owner acceptance | Owner review/acceptance; then MDB02 |
 | MDB02 — Target Architecture | Not Started | Depends on MDB01 | Not started | Await MDB01 acceptance |
 | MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
