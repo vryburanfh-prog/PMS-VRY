@@ -108,3 +108,14 @@ All 81 allowlisted names resolve to source functions. 80 show direct/delegated o
 ## 12. Workbook-only dependency correction — 2026-12-24
 
 The `Roles` tab is not in the canonical schema but is read by `apiGetRoleAccessAdminData()`; no writer/creator was found. `Import_Export_History` has no confirmed application reader/writer. Restore preflight preserves both workbook-only tabs unchanged, while Start Fresh clears their data rows if present. `System_Settings` is read by Bootstrap but has no application writer and is cleared by Start Fresh. `Role_Permissions` is a separate canonical table with standalone seeding/policy-updater functions and no public API writer found.
+
+
+## 13. Endpoint permission and CRUD checkpoint — 2026-12-24
+
+Latest source baseline reviewed remains `7a6847cf629d4e65ee9ff60e0e6589574cf97b57`; later commits are documentation only. New files:
+- `WP-MDB01_ENDPOINT_PERMISSION_MATRIX.md` — all 81 allowlisted API names resolved with source line and guard expressions; 80 direct/delegated operation guards, one Google login exception.
+- `WP-MDB01_FINDINGS_AND_OPEN_DECISIONS.md` — prioritized risks and open MDB02 decisions.
+
+The table matrix now includes CRUD ownership. Roles is read by the admin role-access endpoint but has no found writer; Import_Export_History has no confirmed application reader/writer. Restore preserves these workbook-only tabs; Start Fresh clears their data rows. System_Settings is read by Bootstrap, has no app writer found and is cleared by Start Fresh. Role_Permissions is separate, canonical and seeded by standalone helpers.
+
+Open semantic permission review item: Project Register data uses page access + assignment filtering + WBS_Schedule.view, but no explicit Projects.view check. Do not classify as an exploit without reviewing intended policy. No source/test/schema/live data changes; no tests/runtime/browser checks.
