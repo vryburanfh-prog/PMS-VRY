@@ -3,7 +3,8 @@
 **Programme:** PMS-VRY Multi-Database Architecture Modernization  
 **Work package:** WP-MDB02 — Target Architecture & Data Ownership Design  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Design baseline HEAD:** `baa767df5e92444b2891d62fcab95edc8c7e280f`  
+**Original MDB02 design baseline HEAD:** `baa767df5e92444b2891d62fcab95edc8c7e280f`  
+**Integrated review checkpoint HEAD:** `9aadab4eb543f6cdd2b1b9b92965a435fe246c09`  
 **Accepted predecessor:** WP-MDB01, accepted by owner on 2026-12-24  
 **Reference baseline:** modernization branch `pms-modernization/workspace-actions-and-compact-forms`, read-only, HEAD `74b7afc3a44b75dd87a93ce7dca4c816714323fa`  
 **Decision status:** **SELECTED UNDER OWNER DELEGATION — INTEGRATED DESIGN REVIEW IN PROGRESS**  
