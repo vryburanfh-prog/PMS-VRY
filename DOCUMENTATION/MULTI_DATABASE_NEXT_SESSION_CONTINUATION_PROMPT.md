@@ -200,3 +200,8 @@ Roles and Import_Export_History are excluded from the active central manifest ba
 ## Source trace correction — Roles
 
 The current branch source maps `apiGetRoleAccessAdminData()`'s roles alias to `Role_Permissions`; it does not read the workbook-only `Roles` tab. Treat any older handoff/status statement saying the endpoint reads `Roles` as superseded. Roles and Import_Export_History are excluded from the active CENTRAL manifest under the accepted no-consumer review, but preserve their legacy source tabs unchanged in the original/verified backup; do not delete.
+
+
+## Final package review gate
+
+WP-MDB02's integrated design package is prepared for owner review, but the work package remains In Progress until acceptance is recorded. Active target totals: CENTRAL 16 tabs / 236 headers; PROJECT 22 tabs / 386 headers. Exact source arithmetic: V8 30/469; CENTRAL subset 12/146; PROJECT subset 20/349; the only overlap is Escalations and PMO_Snapshots with disjoint records. Source trace confirms the admin roles alias reads Role_Permissions, not workbook-only Roles. No tests were run and no source/tests/live spreadsheets were changed. Next action: obtain acceptance of the final WP-MDB02 package before beginning any successor WP.
