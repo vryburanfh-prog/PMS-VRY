@@ -255,3 +255,8 @@ Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 26–27. Detailed trace 
 ## MDB03 mixed-scope services checkpoint — 2026-12-24
 
 Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 28. Escalations, snapshots, presentation publication/public token retrieval and digest scheduling/ledger have now been traced at source level. Preserve CENTRAL vs PROJECT ownership, explicit shared request contexts for nested services, read-only list behavior, hash-only publication tokens, legacy-token controlled migration, and digest UNKNOWN/no-blind-resend semantics. External AI provider use must remain within zero-cost and approved data-disclosure constraints. No tests/source/live changes.
+
+
+## MDB03 sequence and failure/recovery checkpoint — 2026-12-24
+
+Continue from WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 29. Sequence diagrams and failure/unknown-state matrix now cover authenticated project reads, project mutations, portfolio aggregation, central/registry/local failures, context ownership, token and digest uncertainty, lifecycle source/destination ambiguity and audit failure. Lock topology, cache TTL, fan-out concurrency and trigger budgets are deferred pending quota/performance evidence. No tests/source/live changes.
