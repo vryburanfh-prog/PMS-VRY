@@ -127,3 +127,8 @@ New documents to use before continuing:
 All 81 allowlisted endpoints resolve; 80 have direct/delegated operation guards and Google credential login is the expected exception. Continue semantic permission review, including Project Register page access vs Projects.view. Roles is read by the admin role-access endpoint; Import_Export_History has no confirmed reader/writer. Restore preserves both workbook-only tabs; Start Fresh clears their data rows. System_Settings is read-only in the scanned app and Start Fresh clears it. Role_Permissions is a separate canonical table seeded by standalone helper(s).
 
 Do not modify source or tests during MDB01. No live Sheets/runtime/browser/test execution. Finish remaining endpoint/table consumer checks and exit audit; MDB02 remains blocked pending owner acceptance.
+
+
+### Read-path side effects
+
+Include lazy initialization and reconciliation in the remaining audit: Client Presentation scope options can create its tab; Escalations/Snapshots readers can initialize headers on existing empty tabs; digest ledger listing can transition stale PENDING to UNKNOWN; integrity/completeness audits append Script Properties history. No endpoints have been invoked during MDB01.
