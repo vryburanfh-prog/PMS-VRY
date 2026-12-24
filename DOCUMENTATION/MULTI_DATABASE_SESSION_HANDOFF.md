@@ -241,3 +241,14 @@ Next: perform the integrated cross-document review, reconcile any remaining stat
 ## 15. Source/test drift found during integrated review
 
 Current `DatabaseSchema.gs` is V8 / 30 tabs / 469 ordered headers. `database_schema.test.js` still asserts an obsolete schema-version value and 462 headers; `database_import_preflight.test.js` still expects 462 headers and the older destination version in its restore fixtures. These assertions are not reported test failures because no tests were run. Preserve valid historical import/restore compatibility cases while updating target expectations and adding separate CENTRAL/PROJECT manifest coverage in WP-MDB04. No source/tests were changed.
+
+
+
+## 16. Additional source-grounded design decisions
+
+- Add central PMO_Digest_Configurations (one schedule per Project_ID) distinct from PMO_Digest_Dispatches; one bounded script-wide scheduler replaces single-project Script Properties config.
+- Project_Event_Outbox has separate Mutation_Status and Delivery_Status. Prepare before mutation, commit only after read-back, and deliver only committed events.
+- Public presentation token lookup uses central hash-only publication index plus registry-bound project-local payload; legacy raw-token links remain a controlled transition.
+- Snapshot read APIs do not create tabs/headers; role-specific initializers own schema creation.
+
+See ADR Sections 19.6, 19.9 and 19.10, and Data Flow Section 14. Continue integrated consistency review and exit audit; no source/test/live changes were made.
