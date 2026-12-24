@@ -301,3 +301,19 @@ V8 is the source of tab and ordered-header definitions, not a full-schema copy t
 - PROJECT: only the tabs and headers required for one project's operational records and project-local supporting records.
 
 The selected PROJECT manifest contains 20 source-defined tab contracts (349 ordered header positions) plus Project_Database_Metadata and Project_Event_Outbox (22 defined tabs). The CENTRAL manifest contains 12 source-defined tab contracts (146 ordered header positions), plus selected compatibility/history and new central logical infrastructure records. Escalations and PMO_Snapshots have separate central/project instances with disjoint record scopes; no business records are duplicated. Neither database receives the entire V8 schema. Exact ordered headers, keys, references, requiredness and manifest hashes for both roles remain a WP-MDB04 design/freeze dependency. No source, test, schema or live database changes are authorized in MDB02.
+
+
+## 24. Application-driven infrastructure schema contracts — 2026-12-24
+
+The owner explicitly delegated technical authority to determine and make necessary central/project-local database structure changes based on PMS-VRY application requirements. Do not ask the owner to allocate individual tabs or headers again.
+
+Selected contracts are now documented in WP-MDB02 ADR Section 19:
+- Central Project_Database_Registry and append-only Database_Operation_Journal.
+- Central Audit_Logs retains its ten V8 legacy fields and appends seven project-aware identity/correlation fields (17 target columns).
+- Central Client_Presentation_Publications stores token hashes and publication/revocation/expiry metadata only.
+- Project-local Project_Database_Metadata records immutable project/schema provenance.
+- Project-local Project_Event_Outbox stages redacted, immutable events for idempotent central audit ingestion.
+
+Source-defined role baselines remain CENTRAL 12 tabs / 146 headers and PROJECT 20 tabs / 349 headers. The project target has 22 defined tabs including its two infrastructure tabs. The central target additionally adds three infrastructure tabs and retains Roles / Import_Export_History as compatibility/history material pending disposition; its Audit_Logs contract is extended by seven fields. Neither database is a full V8 clone.
+
+WP-MDB02 remains In Progress — Design Only pending integrated consistency review and exit audit. No source, tests, live spreadsheets, Drive permissions, deployment or production records were changed. Later implementation, migration, cutover and final live acceptance gates remain in force.
