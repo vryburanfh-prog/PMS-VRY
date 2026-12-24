@@ -313,3 +313,8 @@ A repository-wide static scan confirmed all 81 private API allowlist names have 
 ## 25. MDB03 endpoint-body scan checkpoint — 2026-12-24
 
 A static scan of all 81 allowlisted endpoint bodies was completed for inline authorization and storage-helper references. Section 25 of WP-MDB03_SCOPE_AND_EXIT_AUDIT.md records the interpretation: many endpoints delegate to Locked_ functions and private endpoints are additionally wrapped by installApiAuthenticationGuards_, so thin-wrapper absence of inline guards is not itself a defect. Full wrapper-to-locked-function and nested-helper ordering remains open. AUTH_CALL_TOKEN_/AUTH_CONTEXT_CACHE_ are authentication globals, not database contexts. No tests or source changes.
+
+
+## 26. MDB03 access ordering and cross-project read checkpoint — 2026-12-24
+
+WP-MDB03 audit Sections 26–27 now trace central authentication/assignment dependencies, the authorization-before-project-resolution sequence, generic storage helper contract, cache and ScriptLock requirements, portfolio and Project Register preloading patterns, project overview reads, project create/update/archive boundaries, privileged lifecycle source/target separation, and audit log field limitations. The current portfolio and Project Register APIs preload project-owned records before filtering/authorizing each project; this single-workbook pattern must not be ported into the target. Filter central project visibility and assignment first, then independently validate registry and open each project DB. No tests/source/live changes.
