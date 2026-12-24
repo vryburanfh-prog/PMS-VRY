@@ -187,3 +187,8 @@ Authorization scan: all 81 allowlisted names resolve; 80 have direct/delegated o
 CRUD refinement: Roles is a workbook-only tab read by `apiGetRoleAccessAdminData()`; Import_Export_History has no confirmed application reader/writer. Restore preserves both unchanged; Start Fresh clears their data rows. System_Settings is read by Bootstrap and has no application writer; Start Fresh clears its rows. Role_Permissions is canonical and seeded by standalone helper(s), with no public API writer or automatic seed caller found. Project_Assignments is normalized access source; Users.Assigned_Project_IDs is a legacy backfill mirror.
 
 WP-MDB01 remains In Progress. Exact endpoint permission semantics and final exit review remain outstanding; no source/test/schema/live Sheets changes, tests or runtime checks occurred.
+
+
+## 16. Read-path side effects identified — 2026-12-24
+
+Read/list endpoint trace found lazy initialization and state-transition behavior: Client Presentation scope options can create its optional tab; Escalations/Snapshots readers can write headers to existing empty tabs; PMO digest ledger listing can transition stale PENDING rows to UNKNOWN; integrity/completeness audits append Script Properties lifecycle events. These behaviors are documented in the endpoint/storage matrix and consolidated findings register. No endpoint was invoked.
