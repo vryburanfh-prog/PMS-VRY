@@ -7,7 +7,7 @@
 **Last updated:** 2026-12-24  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** <b>WP-MDB01 IN PROGRESS — INITIAL SOURCE INVENTORY RECORDED</b>
+**Current overall status:** <b>WP-MDB01 EXIT AUDIT PREPARED — PENDING OWNER REVIEW / ACCEPTANCE</b>
 
 ## 1. Current checkpoint
 
@@ -17,10 +17,11 @@
 | Dedicated branch | `pms-multidb/project-isolated-databases` |
 | Base branch | `pms-modernization/workspace-actions-and-compact-forms` |
 | Base commit | `a855ea918005c17b302e34f95e41572182eda83b` |
-| Latest recorded branch commit | `e04617255940ca4958aaad0ca88427bae123e015` |
+| Latest recorded branch commit | `b688ada5d4f0caa08f98d9df9d7e22b0d707a13f` (before final tracking-doc refresh) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
-| Application source modified | No |
+| Application source modified after synchronized baseline | No |
+| Tests reviewed | 35 of 35 test files |
 | Tests run for this workstream | None |
 | Live Google Sheets changed | No |
 | Migration/deployment/merge | Not authorized |
@@ -29,7 +30,7 @@
 
 | WP | Status | Progress evidence | Exit audit | Next action |
 |---|---|---|---|---|
-| MDB01 — Current-State Audit | In Progress | Initial source inventory at DOCUMENTATION/WP-MDB01_INITIAL_SOURCE_INVENTORY.md | Not started | Complete tab, endpoint, security, background and test traces |
+| MDB01 — Current-State Audit | Evidence Review / Exit Audit Prepared | Full evidence package and DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md | Pending owner acceptance | Owner review/acceptance; then MDB02, security, background and test traces |
 | MDB02 — Target Architecture | Not Started | Depends on MDB01 | Not started | Await MDB01 acceptance |
 | MDB03 — Access Layer Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
 | MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
@@ -204,3 +205,16 @@ Read/list endpoint trace found lazy initialization and state-transition behavior
 ## 18. Source-comment reconciliation — 2026-12-24
 
 The DatabaseSchema.gs header comment incorrectly says Roles has no application reader; apiGetRoleAccessAdminData reads it. Its Start Fresh preservation statement for PMO_Digest_Dispatches is structurally ambiguous because the current reset clears data rows while retaining tab/header structure. Role_Permissions seeding is invoked by manual runPMSecurityMigration_(), not an in-app API.
+
+
+## 19. WP-MDB01 formal exit audit prepared — 2026-12-24
+
+The source-level audit evidence package is assembled. Formal exit report: `DOCUMENTATION/WP-MDB01_EXIT_AUDIT.md`.
+
+Evidence includes: initial source inventory; table ownership/CRUD matrix; endpoint storage and authorization matrix; 81-name endpoint permission matrix; reference integrity and identifier matrix; 35-suite test coverage matrix; consolidated findings/open decisions register; and WP-MDB01 scope/exit audit.
+
+Current architecture finding: one active container-bound spreadsheet, row-level Project_ID scoping, no project DB registry/resolver/provisioning or cross-database aggregation. High-priority open findings include Start Fresh enabled vs UI disabled and actual reset scope mismatch, schema repair enabled vs hard-gate comment, restore confirmation only in UI, schema/test contract mismatch, and cross-database ID/audit-lineage decisions.
+
+Tests: 35 files reviewed, 0 run. Runtime/live Sheets/browser: not tested. Source/test/schema/live data changes: none after baseline sync. No destructive endpoint invoked.
+
+**WP-MDB01 state:** Evidence Review / Exit Audit Prepared — pending explicit owner acceptance. **WP-MDB02 remains blocked.**
