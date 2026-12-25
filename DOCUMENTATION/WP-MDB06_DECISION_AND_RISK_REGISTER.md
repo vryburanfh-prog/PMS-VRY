@@ -161,3 +161,11 @@ The read protocol computes watermark A before business-table extraction and B af
 Full outbox scanning is the correctness baseline; its cost is unmeasured. No hash-chain, cached checkpoint, extra schema, TTL or shortcut is selected. MDB07 must pin canonicalization/hash test vectors; MDB08 may measure cost in an authorized non-production copy and propose an evidence-backed optimization separately.
 
 Limit: this protocol detects only source changes represented by the accepted outbox. It is not a multi-workbook transaction and cannot prove integrity against out-of-band manual edits or privileged rewrite of both data and outbox.
+
+
+## 14. Evidence-gate disposition — Employee_ID and Event_Hash — 2026-12-25
+
+- **Employee_ID global uniqueness: NOT PROVEN / BLOCKED.** Static source review confirms the current code permits blank Employee_ID and uses Employee_Name fallback in cross-project workload paths. No authorized live or complete source-data audit was performed in MDB06. A static code inspection or partial sample cannot prove global uniqueness/stability. Target portfolio person-level utilization must remain unavailable/partial and must never merge by Employee_Name until a separately authorized, complete source audit proves uniqueness and stability across all active PROJECT databases.
+- **Event_Hash writer/reader algorithm: NOT FROZEN.** MDB02 defines an immutable canonicalized event envelope and Event_Hash field but does not specify the exact hash algorithm or canonical serialization. MDB06 outer OUTBOX_WM_V1 uses SHA-256 over its own canonical serialization and includes the stored Event_Hash as an input. MDB07 must define the event writer/reader algorithm and test vectors before claiming Event_Hash content verification.
+
+Neither evidence gate authorizes live database access, data repair, schema change or source implementation.
