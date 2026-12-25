@@ -405,3 +405,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 59. F28 is confirmed: Gantt quick 
 ## MDB03 continuation — exact test gaps and schema contract drift
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 60. The current Gantt test covers partial-failure audit, not F28 first-read authorization or registry gating; Project Controls/snapshot/digest tests do not prove target multi-DB contexts/journal/fan-out; presentation tests assert legacy 32-hex tokens. api_dispatch_contract.test.js still asserts V7 while schema source/integrity verifier require V8. Treat as stale test/UI contract to reconcile under MDB07; V7 is not a target. Continue remaining endpoint matrix and exit gate reconciliation. Design only; no source/test/live operations.
+
+
+## MDB03 continuation — user administration and employee identity
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 61. Preserve authorization-before-read and last-Administrator/self-deactivation controls, role-field redaction, canonical assignment precedence, closed module/export permissions and submitter scoping. Address F25 auth ensure-on-read, F26 Employee_Name fallback, F27 display-name deduplication and durable journal/typed context gaps. Continue remaining endpoint call-graph and exit-gate cross-check. Design only.
