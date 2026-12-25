@@ -398,7 +398,7 @@ Scope-audit Section 15's initial inventory tasks are superseded by Sections 16�
 
 ## 70. 81-endpoint evidence locator
 
-Use scope-audit Section 73 to locate the source evidence for every allowlisted endpoint and special route. Continue semantic sign-off; Gate 2 remains PARTIAL.
+Use scope-audit Section 73 to locate the source evidence for every allowlisted endpoint and special route. Gate 2 is PASS for source-level semantic audit evidence; F01–F29 remain open for downstream remediation.
 
 
 ## WP-MDB03 checkpoint — decision register ready
