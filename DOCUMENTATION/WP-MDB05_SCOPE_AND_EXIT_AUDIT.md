@@ -2,7 +2,7 @@
 
 **Status:** In Progress — Design Only
 **Start date:** 2026-12-25
-**Current evidence checkpoint:** Owner-confirmed static sample; field-level mapping; source-backed progress projection; Client Presentation retirement/V9-V2 manifests; Approval_ID replacement mapping; PPC_HEALTH_V1 proposal; controlled write-freeze strategy. Live source freshness, backup, execution and runtime evidence remain Not Tested / Not Authorized.  
+**Current evidence checkpoint:** Owner-confirmed static design sample; V9 / CENTRAL V2 / PROJECT V2 target mapping; owner-directed Client Presentation retirement; deterministic Approval_ID replacement rule; source-backed progress projection; owner-approved PPC_HEALTH_V1; controlled write-freeze and verified-retention-copy protocol. Exact live source identity, backup and execution evidence remain Not Tested / Not Authorized.  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01–MDB04 Closed / Accepted
 **Current branch HEAD at design baseline:** 8e117af27994e15e6e5b3e2b67504180726a8321  
@@ -64,9 +64,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Start date: 2026-12-25
 - Current status: In Progress — Design Only
 - Evidence produced: source-to-target disposition matrix; field-level mapping specification; static sample profile and exception ledger; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
-- Findings: see MDB05 decision/risk register; Client Presentation feature retirement is accepted at design level; progress projection algorithm is specified; PPC_HEALTH_V1 is proposed for owner review; Approval_ID replacement mapping is defined subject to next-unused key scan
+- Findings: see MDB05 decision/risk register; Client Presentation feature retirement and V9/V2 supersession are accepted at design level; progress projection and PPC_HEALTH_V1 derivation contracts are specified/owner-approved; Approval_ID replacement mapping is defined subject to next-unused key scan
 - Tests: Not run; no data movement authorized
-- Blockers: verify the exact live execution snapshot and source-retention backup; confirm whether owner-reported manual-deletion exceptions persist in live source and account for every row; scan the full snapshot before assigning the next-unused APR replacement ID; obtain owner approval of PPC_HEALTH_V1 thresholds/baseline/data-completeness rules; complete summary watermark/provenance integration, full type-transformation fixtures and authorized non-production rehearsal. PMO_Snapshots selector is defined but has zero sample rows in the sample.
+- Design closure dependency: complete the formal MDB05 exit-gate audit and obtain owner acceptance of the entire migration design package. Execution prerequisites—not design-only activities—remain exact live source identity/cut-off, verified native retention copy/export, frozen-snapshot exception/row accounting, APR next-unused-key scan and type-preserving fixture comparison. Source/target implementation and runtime parity are assigned to later MDB07/MDB08 gates. PMO_Snapshots routing is defined from the accepted source contract but has zero rows in the static sample, so row-level behavior remains untested.
 - Exit audit: Not started
 - Owner decision: Item-specific directions recorded; whole WP-MDB05 design acceptance not yet requested
 
@@ -114,17 +114,17 @@ The migration design now explicitly distinguishes existing-project migration fro
 
 Static source review identified and documented the current read-only progress projection functions in `SOURCE_CODE/Database.gs` and `SOURCE_CODE/ProgressMeasurement.gs`. The field-level mapping now specifies the exact active-scope, parent-chain, manual/technical/legacy weight, quantity/duration, childless Activity/Module, Task measurement, two-decimal precision and unavailable/degraded rules for CENTRAL Overall_Planned_Progress and Overall_Actual_Progress.
 
-This closes the progress-algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture or successful central aggregation. The five summary provenance fields remain required. Project_Health has since been addressed by the owner-authorized PPC_HEALTH_V1 proposal; owner acceptance of thresholds/baseline/freshness rules and implementation verification remain open. No source or test changes were made; no tests or live operations were performed.
+This closes the progress-algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture or successful central aggregation. The five summary provenance fields remain required. Project_Health has since been addressed by the owner-authorized PPC_HEALTH_V1 proposal; owner policy approval is complete; implementation and runtime verification remain later MDB07/MDB08 gates. No source or test changes were made; no tests or live operations were performed.
 
 
 ## 14. Project_Health metadata disposition — 2026-12-25
 
-This initial metadata-preservation recommendation is superseded by Section 15. The accepted MDB02 target rule requires Project_Health as a derived read-model; current V8 only stores/updates/filters it and no derivation function was found. Preserve legacy values in source-retention evidence only. MDB05-O10 remains open; no source or data was changed.
+This initial metadata-preservation recommendation is superseded by Section 15. The accepted MDB02 target rule requires Project_Health as a derived read-model; current V8 only stores/updates/filters it and no derivation function was found. Preserve legacy values in source-retention evidence only. MDB05-O10 is closed by owner policy approval; no source or data was changed.
 
 
 ## 15. Project_Health contract conflict supersession — 2026-12-25
 
-This section supersedes Section 14's initial metadata-preservation conclusion. The owner later directed introduction of a derived health algorithm; PPC_HEALTH_V1 is documented in the Project Health Derivation Standard. Preserve legacy values in source-retention evidence only; do not publish them as calculated target health. MDB05-O10 now covers owner acceptance of the proposed dimensions, tolerance bands, baseline precedence, applicability and freshness rules; no source/data change occurred.
+This section supersedes Section 14's initial metadata-preservation conclusion. The owner later directed introduction of a derived health algorithm; PPC_HEALTH_V1 is documented in the Project Health Derivation Standard. Preserve legacy values in source-retention evidence only; do not publish them as calculated target health. MDB05-O10 is closed by the owner's approval of the dimensions, tolerance bands, baseline precedence, applicability and freshness rules; no source/data change occurred.
 
 
 ## 16. Owner direction and revised scope checkpoint — 2026-12-25
@@ -148,12 +148,12 @@ Owner-directed Client Presentation retirement supersedes the MDB04 V1 manifest f
 
 The owner's sample confirmation, exception explanation, Approval_ID replacement instruction and write-freeze selection are recorded in the owner decision record. Duplicate Audit_ID and cross-project Progress_Updates causes are owner-reported, not independently proven; they are not assigned as backend defects. Preserve affected rows and validate exact live snapshot before any target load. Approval_ID replacement must use a deterministic Source_Row_Identity mapping and a full-snapshot next-unused APR-#### scan; APR-0001 is a sample candidate only.
 
-PPC_HEALTH_V1 is a proposed integrated health model, not approved implementation policy. The 5%/10% bands are proposed starting tolerances, not universal industry thresholds. Owner acceptance is still required before code. No source/test changes, tests, backup, live source freeze, Drive/Sheets access or data movement have been performed.
+PPC_HEALTH_V1 is an owner-approved design policy with 5%/10% starting PMO default tolerances (not universal industry mandates). Implementation/test acceptance remains assigned to MDB07/MDB08. No source/test changes, tests, backup, live source freeze, Drive/Sheets access or data movement have been performed.
 
 
 ## 18. Project_Health proposal review gate — 2026-12-25
 
-The owner has directed the introduction of an industry-aligned Project_Health algorithm. The proposed PPC_HEALTH_V1 multidimensional RAG standard is now documented separately. It resolves the design direction for the MDB02 derived read-model but is not yet an approved implementation rule. The 5%/10% tolerance bands are PMO starting proposals, not universal standards. Owner approval is required for the dimensions, schedule/cost thresholds, baseline precedence, project applicability, hard-stop conditions, freshness and minimum evidence coverage before implementation. No calculation code or live project-health values have been changed/generated.
+The owner has directed the introduction of an industry-aligned Project_Health algorithm. The PPC_HEALTH_V1 multidimensional RAG standard is now owner-approved as the design rule for the MDB02 derived read-model, including its dimensions, 5%/10% starting PMO bands, baseline precedence, project applicability, hard-stop conditions and fail-closed freshness/completeness controls. Implementation and runtime verification remain gated. No calculation code or live project-health values have been changed/generated.
 
 
 ## 19. Source freeze and retention protocol completed at design level — 2026-12-25
@@ -195,3 +195,14 @@ The approved defaults remain subject to stricter formally approved project/contr
 
 **Exit-audit impact:** the Project_Health owner-policy dependency is resolved. This does not pass the MDB05 package exit audit. The exact live source snapshot, write-freeze/retention backup verification, complete execution-snapshot exception accounting, transformation fixtures, migration manifest/reconciliation proof and rehearsal evidence remain outstanding or not authorized. No source/test implementation, live operation, migration, merge, deployment or cutover occurred.
 
+
+
+## 17. Consolidated owner-approved policy and design-exit readiness — 2026-12-25
+
+PPC_HEALTH_V1 is owner-approved as the starting PMO Project_Health policy, including the five dimensions, worst-dimension severity precedence, hard stops, approved-baseline/applicability rules, same-project source/watermark controls, fail-closed completeness behavior and 5%/10% initial schedule/cost tolerance bands. MDB05-O10 is closed at design level. This supersedes all earlier pending-policy wording above.
+
+The owner-confirmed workbook is accepted as a static design sample only. It is not the exact execution snapshot. The owner-directed Client Presentation retirement supersedes the V1 presentation allocation: no active presentation tables, token hash index, APIs/routes/UI or Client_Presentation_Export permission; retain the Client role/PPCS grants and source-retain legacy records. Active future target contracts are V9 (29 tabs / 456 headers), CENTRAL V2 (15 / 222; hash `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`) and PROJECT V2 (21 / 373; hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`). The former V1 counts remain historical acceptance evidence only.
+
+The design documents specify per-table and field-level mapping; Source_Row_Identity and exhaustive MIGRATED / SOURCE_ONLY_RETAINED / QUARANTINED dispositions; multiplicity-aware totals/checksums; idempotent batch/retry behavior; existing-project bootstrap without duplicate Projects/Project_ID; write-freeze/retention snapshot protocol; rollback before/after target-only writes; and future rehearsal assertions. Live snapshot/backup/key scans/fixture execution and runtime/rehearsal proof are execution or later-WP gates, not evidence claimed by this design audit.
+
+**Current status:** WP-MDB05 remains In Progress — Design Only. The next review is the formal design exit-gate audit and whole-package owner acceptance. Neither this addendum nor owner acceptance of individual policy/design decisions authorizes any live read, freeze, backup, data movement, source implementation, test execution, rehearsal, merge, deployment or cutover.

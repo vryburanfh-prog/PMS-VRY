@@ -5,13 +5,13 @@
 
 ## 1. Run control envelope
 
-A future run must bind Migration_ID, mapping/manifest version, exact source workbook identity/schema hash/snapshot timestamp, CENTRAL and per-project PROJECT target identities, MDB04 manifest hashes and registry binding, actor/approval reference, time window, journal correlation and control-total reports. Changed source snapshot, mapping or target binding is not an invisible continuation.
+A future run must bind Migration_ID, mapping/manifest version, exact source workbook identity/schema hash/snapshot timestamp, CENTRAL and per-project PROJECT target identities, the owner-directed V9 `PMS_CENTRAL_V2` / `PMS_PROJECT_V2` manifest hashes, MDB04 lifecycle/initializer-verifier contracts and registry binding, actor/approval reference, time window, journal correlation and control-total reports. V1 manifest hashes remain historical acceptance evidence only. Changed source snapshot, mapping or target binding is not an invisible continuation.
 
 ## 2. Future execution sequence — separately authorized
 
 1. Obtain written execution authorization naming environment, project set, source/target IDs, allowed tables, snapshot/freeze window, operators and rollback authority.
 2. Verify immutable source-retention backup and read-only snapshot; record identity, schema hash and source control totals.
-3. Verify CENTRAL and every PROJECT target role manifest, binding metadata, lifecycle and access. Never use the full V8 template builder.
+3. Verify CENTRAL V2 and every PROJECT V2 target role manifest, binding metadata, lifecycle and access against the approved V9/V2 contracts. Use the MDB04 lifecycle and independent-verification pattern with the superseding V2 manifests; never use the full V8 template builder.
 4. Use the owner-selected controlled write-freeze for the approved window. Pause application writes and coordinate a no-manual-edit window with every source editor/custodian. Record freeze start/end, authorized operators and confirmation that in-app and manual edits are stopped. Delta capture is not the default; it requires a separate evidenced and approved exception. Do not assume an atomic multi-tab Sheets snapshot.
 5. Extract to isolated staging without source mutation. Assign deterministic per-table/project batch manifests and checksums.
 6. Validate ownership, key uniqueness, references, data types, unknown fields and exception policy before target writes.
@@ -53,7 +53,7 @@ Rollback is not an assumed cross-spreadsheet transaction. Preserve source and do
 
 ## 6. Future rehearsal scenarios — MDB08 / separate authorization
 
-Use disposable non-production copies and synthetic or explicitly approved sanitized data. Rehearse clean partitioning; duplicate/blank IDs; orphan/cross-project references; mixed-scope rows; Team_Workload ownership; legacy audit attribution; weekly-report correction chains; baselines; presentation token compatibility without plaintext leakage; PENDING/UNKNOWN digest states without sending; timeout/lost acknowledgement/duplicate retry/fingerprint mismatch; partial project migration; interrupted cutover; rollback before/after target-only writes; schema/binding mismatch and inaccessible targets.
+Use disposable non-production copies and synthetic or explicitly approved sanitized data. Rehearse clean partitioning; duplicate/blank IDs; orphan/cross-project references; mixed-scope rows; Team_Workload ownership; legacy audit attribution; weekly-report correction chains; baselines; PPC_HEALTH_V1 threshold boundaries and false-green prevention; source-only retention of legacy Client_Presentations with assertions that no presentation payload/token/hash reaches active targets or logs; PENDING/UNKNOWN digest states without sending; timeout/lost acknowledgement/duplicate retry/fingerprint mismatch; partial project migration; interrupted cutover; rollback before/after target-only writes; schema/binding mismatch and inaccessible targets.
 
 Record expected state, read-back, control totals, exception ledger and recovery decision for each scenario. Rehearsal does not authorize production migration.
 
@@ -86,7 +86,7 @@ Required equations:
 
 ### 8.3 Conditional activation impact of known sample exceptions
 
-If the static sample findings are confirmed in the authoritative source snapshot, the fourteen approved cross-project Progress_Updates rows and the date-typed Approval_ID affect PRJ-BSCS; both duplicate Audit_ID groups affect CENTRAL audit completeness; and the three legacy presentation tokens require verified hash-index transition. These are not reasons to rewrite the records. Under the current fail-closed design, affected project/central migration acceptance remains blocked until each row is migrated validly or is explicitly source-retained/quarantined with an owner-accepted impact and no false completeness/activation claim. No automatic partial activation state is invented by this plan.
+If the static sample findings are confirmed in the authoritative source snapshot, the fourteen approved cross-project Progress_Updates rows and the date-typed Approval_ID affect PRJ-BSCS, while both duplicate Audit_ID groups affect CENTRAL audit completeness. These are not reasons to rewrite the records. The legacy Client_Presentations rows are source-only retained under the owner's retirement decision; no token-hash index or public-link migration is created. Under the fail-closed design, affected project/central migration acceptance remains blocked until each target-invalid row is migrated validly or is explicitly source-retained/quarantined with its owner-visible impact and no false completeness/activation claim. No automatic partial activation state is invented by this plan.
 
 The valid Activity-only LOG-0019 is not a blocker by itself. The rejected Module-only LOG-0020 is historical evidence and must not be converted into a new Activity/Task progress record.
 
@@ -98,9 +98,9 @@ Existing-project migration must not reuse the new-project Save Project flow in a
 For each existing project, the future separately authorized migration orchestrator must:
 1. Verify the existing central Projects row and canonical Project_ID; reject missing/duplicate Project_ID before any target creation.
 2. Reserve a unique Project_Database_ID and migration binding in CENTRAL, with stable Migration_ID, Operation_ID, Request_Key and Request_Fingerprint; append the operation intent to Database_Operation_Journal before slow Drive operations.
-3. Create exactly one new PROJECT workbook for that existing Project_ID. Use the accepted MDB04 PROJECT manifest and initializer/verifier contracts; do not call the ordinary Save Project API to create a new business project.
+3. Create exactly one new PROJECT workbook for that existing Project_ID. Use the accepted MDB04 provisioning lifecycle and independent-verification pattern with the superseding PROJECT V2 / V9 manifest; do not call the ordinary Save Project API to create a new business project. The superseded V1 manifest is not the target schema for this migration.
 4. Reconcile Drive-create uncertainty by the exact reservation marker and same file; never create a second workbook or clean up a possibly valid file automatically.
-5. Initialize exactly 22 PROJECT tabs / 386 headers and one Project_Database_Metadata row bound to the existing Project_ID, reserved Project_Database_ID and exact manifest hash. Project_Event_Outbox starts header-only.
+5. Initialize exactly 21 PROJECT V2 tabs / 373 ordered headers under `PMS_PROJECT_V2` / V9, and one Project_Database_Metadata row bound to the existing Project_ID, reserved Project_Database_ID and exact V2 manifest hash (`984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`). Project_Event_Outbox starts header-only. CENTRAL initialization/verification must use CENTRAL V2: 15 tabs / 222 headers, hash `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`.
 6. Run the independent read-only PROJECT manifest verifier. A success response from the initializer is not sufficient.
 7. Load only that project's eligible, approved rows using the frozen field mapping and Migration_ID batch manifest. Preserve original primary keys; do not write central identity, credentials, assignments, global settings or central-only tables into the PROJECT workbook.
 8. Read back and reconcile every migrated row, key, checksum, reference and history chain. Quarantined/source-retained rows remain accounted for and cannot be silently omitted.

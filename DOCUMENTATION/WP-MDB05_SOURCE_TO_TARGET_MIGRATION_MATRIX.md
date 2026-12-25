@@ -88,7 +88,7 @@ Stop before moving any row if source identity/schema differs, unknown tabs/colum
 
 ## 7. Provisional static workbook sample profile — 2026-12-25
 
-A previously uploaded Library artifact was located and inspected offline: **CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx** (Excel file, uploaded/modified 2026-12-23; 589,572 bytes). This is a static workbook copy, not a live Google Sheets inspection and not yet owner-confirmed as the authoritative migration snapshot. It must not be treated as a production row-count baseline or migration authorization.
+The owner confirmed **CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx** is a downloaded copy of the updated Google Sheets database and accepted it as the static design reference sample (Excel file, uploaded/modified 2026-12-23; 589,572 bytes). It is not independently verified as the exact live execution snapshot, source cut-off or production row-count baseline, and it is not migration authorization.
 
 Structural observations:
 - 32 visible worksheets: the 30 V8 application tabs plus the two workbook-only tabs Roles and Import_Export_History.

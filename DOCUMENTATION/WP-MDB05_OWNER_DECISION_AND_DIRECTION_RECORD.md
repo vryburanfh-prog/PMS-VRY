@@ -70,13 +70,13 @@ New canonical hashes, recomputed from the unchanged remaining ordered headers, a
 
 The SHA-256 procedure was checked against the standard `abc` test vector and reconstructed the former V1 hashes exactly before removing the two presentation-specific contracts. MDB07 must independently reproduce the V2 values from implementation constants and pin them in tests. No schema or source code was changed here.
 
-## 6. Project_Health derivation
+## 6. Project_Health derivation — PPC_HEALTH_V1 approved
 
-**Owner direction:** introduce a project-health algorithm grounded in industry practice and propose its criteria/principles.
+**Owner decision:** APPROVED on 2026-12-25. The complete `PPC_HEALTH_V1` standard in `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md` is the approved target derivation contract. It covers schedule/milestones, cost/commercial, scope/deliverables/quality, risks/issues and resources/prerequisites; applies non-compensatory worst-dimension severity precedence and hard-stop overrides; and requires an approved, internally consistent baseline, evidenced applicability, same-project source binding and current consistent watermark/completeness.
 
-**Recorded status:** a rules-based, multi-dimensional RAG proposal is documented in `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md`. It uses the existing values `On Track`, `At Risk` and `Critical`; checks schedule, cost, scope/deliverables/quality, risks/issues and resources/prerequisites; uses worst-dimension precedence rather than averaging; and fails closed when required evidence is missing or stale.
+The owner approved 5%/10% schedule-slippage and cost-overrun bands as starting PMO defaults. They are not universal industry mandates; stricter formally approved project, contract, funding, milestone, safety or compliance tolerances prevail. Missing, stale, inconsistent, unavailable or incompatible mandatory evidence cannot produce `On Track`.
 
-The 5%/10% schedule/cost bands are proposed starting tolerances, not a universal industry standard. Owner approval or substitution of project-specific approved tolerances is required before code implementation. The algorithm is proposed and not yet implemented or runtime-validated. The legacy stored Project_Health values remain in the source-retention archive and are not copied into target CENTRAL as calculated results.
+This closes the owner-policy/design decision only. Legacy V8 Project_Health values remain source-retention evidence and are not migrated as calculated output. Implementation, test and runtime verification remain subject to the MDB07/MDB08 gates and separate authorization.
 
 ## 7. Snapshot, backup and transformation approach
 
@@ -88,7 +88,7 @@ The 5%/10% schedule/cost bands are proposed starting tolerances, not a universal
 
 ## 8. Work-package effect
 
-The sample's duplicate Audit_ID and cross-project progress findings are now owner-acknowledged source-edit exceptions, not assigned backend defects. They remain migration-integrity exceptions and cannot be silently loaded into unique/same-project target structures. The Approval_ID replacement rule and Client Presentation retirement are approved design directions. Project-health thresholds remain proposed pending owner acceptance. Live-source freshness, backup proof, full transformation profiling and migration rehearsal remain unverified.
+The sample's duplicate Audit_ID and cross-project progress findings are owner-attributed to manual delete/edit activity; this explanation is not independently proven and is not assigned as a backend defect. Preserve the source rows unchanged and apply the documented unique-key/same-project quarantine controls if the exceptions remain in the execution snapshot. The target-only Approval_ID replacement mapping, complete Client Presentation retirement, V9/CENTRAL V2/PROJECT V2 contracts and PPC_HEALTH_V1 policy are accepted design decisions. The source snapshot identity/cut-off, verified retention backup, execution-snapshot exception totals, APR next-unused allocation and transformation fixtures remain execution-time checks. No live source reads, freeze, backup, migration, tests or runtime verification have occurred.
 
 No application source or test file was changed, no tests were run, and no live Sheets/Drive operation or data movement was performed.
 
