@@ -187,3 +187,16 @@ Existing regression suites cover baseline partial failures, rollback, childless 
 | `apiGetProcurementFinancialData` | Shared Phase 10 lock, then both module view permissions before source reads | Reads procurement and financial data plus schema diagnostics | Preserve snapshot consistency; explicit PROJECT context and measured lock strategy |
 
 Existing tests cover schedule-risk schema/date/source behavior, digest request-key/UNKNOWN/reconciliation and Phase 10 schema/CRUD/lock behavior. They do not establish central-first filtering, bounded multi-DB fan-out, registry gates or completeness provenance. Tests not run.
+
+
+## 22. Procurement/Financial and module-report endpoint matrix — Section 66
+
+| Endpoint family | Current authorization / integrity controls | Target context and gaps |
+|---|---|---|
+| Procurement save/update | Procurement create/edit before identity lookup; physical-schema compatibility; same-project/WBS scope; audit rollback/recovery | PROJECT storage context + central durable Operation_ID/journal/outbox |
+| Financial save/update | Financial create/edit before identity lookup; canonical/legacy adapter; duplicate/conflict fail-closed; audit rollback/recovery | PROJECT storage context + central durable Operation_ID/journal/outbox |
+| Procurement/Financial delete | Delete permission before lookup; same-project check; captures row values/formulas; compensating recovery and audit | PROJECT storage context; central journal/outbox; preserve formula-safe compensation |
+| Project module report | Closed module map; view+export permission before Project/data read; Progress also WBS_Schedule.view; Team Workload by Assigned_Project_ID | Verified PROJECT reads, central export audit, stable local identity and same-ID isolation |
+| Phase 10 read/report lock | Shared lock intentionally serializes reads with CRUD for consistent snapshot | Preserve until a measured cross-DB snapshot/version contract replaces it |
+
+`tests/phase10_schema_adapter.test.js` covers schema compatibility, permission-before-identity lookup, project-scoped CRUD and compensation/formula restoration. This is positive single-workbook coverage only; target registry/context/journal tests remain required. No tests run.
