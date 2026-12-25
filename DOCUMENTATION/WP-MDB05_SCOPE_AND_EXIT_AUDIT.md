@@ -47,7 +47,7 @@ Create a reversible project-by-project migration plan from the current shared sp
 
 - Every table/record class has a migration disposition
 - source-to-target mapping is complete
-- control totals and reconciliation rules are measurable
+- control totals and reconciliation rules are measurable, multiplicity-aware and account for every source row exactly once
 - ID/reference preservation rules and measurable rehearsal assertions fully specified; actual proof is deferred to a separately authorized test-copy rehearsal
 - rollback and recovery paths are specified with explicit pre-/post-cutover write boundaries; actual restoration proof is deferred to a separately authorized rehearsal
 - duplicate/partial/retry behavior defined
@@ -98,3 +98,8 @@ Added:
 The field-level specification covers all 30 V8 source tables, source-only retention tabs, CENTRAL/PROJECT selectors, source primary keys, exact field-preservation defaults, central appended fields and new infrastructure population rules. The static sample report applies the source primary-key map to 572 application rows: no blank keys, two duplicate Audit_ID groups and one date-typed Approval_ID. It also records fourteen approved cross-project Progress_Updates references with parent-chain mismatch, one valid Activity-only rejected log, one invalid Module-only rejected log, and three legacy published-deck tokens requiring controlled hash-only index migration. These findings are sample-only and are not confirmed against the live source.
 
 **Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but the exact PMO_Snapshots portfolio discriminator, duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, current Projects projection baseline and live source freshness remain open. Owner acceptance is not requested at this checkpoint.
+
+
+## 11. Reconciliation proof requirement — 2026-12-25
+
+The reconciliation plan now requires migration-evidence-only Source_Row_Identity for each source row and mutually exclusive/exhaustive dispositions MIGRATED, SOURCE_ONLY_RETAINED or QUARANTINED. Exact key-set equality alone is insufficient for duplicate-key source groups. Every migrated row must map to one target locator/checksum; every held row must remain in verified source retention with a reason. These are design acceptance requirements; no reconciliation was executed.
