@@ -2063,11 +2063,31 @@ This section supersedes earlier interim checkpoint status statements in this fil
 - Gate 2 PASS — source-level semantic review and evidence locator cover all 81 allowlisted endpoints and special routes; defects remain open under F01–F29 for downstream remediation.
 - Gate 3 PASS — 17 Apps Script source files and platform/storage surfaces inventoried.
 - Gate 4 PASS — CENTRAL/PROJECT/CROSS ownership aligns with accepted MDB02.
-- Gate 5 PARTIAL — DR-01–DR-07 technical defaults and DR-08 link-continuity choice await owner acceptance.
+- Gate 5 PASS — DR-01–DR-07 and DR-08 Option A explicitly accepted by the user; see Section 77.
 - Gate 6 PASS — all known defects, uncertainty paths and special routes explicitly dispositioned.
 - Gate 7 PASS — F01–F29 mapped to existing tests and future regression gaps; tests executed: 0.
 - Gate 8 PASS — V8-only, zero-cost, no scope expansion, data preservation and branch constraints maintained.
 - Gate 9 PASS — all seven tracking documents synchronized to this current disposition and Section 75 decision register.
 - Gate 10 PENDING — explicit user acceptance of WP-MDB03 exit.
 
-WP-MDB03 remains In Progress — Design Only until DR-01–DR-08 and package exit are accepted. MDB04 must not begin before Gate 10. No implementation, source/test changes, live database operations, migration, merge, deployment or cutover is authorized.
+WP-MDB03 remains In Progress — Design Only until formal package exit is accepted. MDB04 must not begin before Gate 10. No implementation, source/test changes, live database operations, migration, merge, deployment or cutover is authorized.
+
+
+## 77. Owner decision acceptance — 2026-12-25
+
+The user explicitly confirmed and accepted all eight decisions in Section 75.
+
+- DR-01 accepted: explicit trusted Script Properties configuration for the permanent Central Database ID; fail closed; no active-spreadsheet fallback.
+- DR-02 accepted: private server-created immutable database contexts, with factory authenticity validation.
+- DR-03 accepted: fresh central registry, verification and provisioning-journal checks before each project operation; no initial authoritative-status cache.
+- DR-04 accepted: database/manifest/version-aware cache keys; do not cache credentials, sessions, role policy, assignments or authoritative registry state initially.
+- DR-05 accepted: retain ScriptLock for bounded critical sections; use journal/outbox/idempotency/reconciliation for cross-file consistency; no claim of distributed transactions or per-project locks.
+- DR-06 accepted: trusted typed lifecycle descriptors; destination resolved from central configuration/registry; restore source independently validated.
+- DR-07 accepted: private server-created audit target descriptors; authorized, bounded, read-only audit targets; no caller-supplied arbitrary Spreadsheet ID.
+- DR-08 accepted — Option A: preserve existing 32-hex Client Presentation links through a controlled, verified hash migration with a narrowly scoped/versioned legacy verification transition; issue 64-character high-entropy tokens for new publications and store only SHA-256 hashes for new tokens. Ambiguous, revoked or expired legacy publications must not be silently activated.
+
+**Gate 5 is now PASS** for the owner decision component. Gate 9 is to be revalidated after this acceptance record is synchronized across the tracking set. Gate 10 remains PENDING: the user has accepted the decisions, but has not yet explicitly accepted formal WP-MDB03 package exit.
+
+This acceptance approves the design baseline only. It does not authorize source implementation, test execution, live Google Sheets/Drive mutation, legacy token migration, database migration, repair, merge, deployment, cutover or production use. Those retain separate work-package and explicit approval gates.
+
+WP-MDB03 remains In Progress — Design Only. Do not start MDB04 before formal WP-MDB03 exit acceptance.
