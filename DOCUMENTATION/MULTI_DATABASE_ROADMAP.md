@@ -250,3 +250,7 @@ Deep source trace confirms login can create/extend auth schema, assignment-store
 ## WP-MDB03 — consolidated findings and exit gates
 
 Created the consolidated 18-item severity register (4 Critical, 9 High, 5 Medium) with evidence, acceptance criteria, downstream dependencies and ten formal exit gates. Matrix name coverage is complete for all 81 allowlisted endpoints, but exact nested call-graph verification remains open. MDB03 remains design-only and cannot close before formal evidence review and owner acceptance.
+
+## WP-MDB03 — endpoint trace expansion
+
+Section 44 documents Project Controls, escalation, snapshot, presentation and digest ledger paths. Two additional pre-auth lookup defects are recorded (Project Controls save and digest reconciliation); digest listing mutates stale state during read. Nested public API calls and ensure-tab side effects remain target refactoring requirements. MDB03 remains design-only; no tests or runtime operations.
