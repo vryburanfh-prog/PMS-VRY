@@ -45,7 +45,7 @@ The v8 source manifest declares 30 application-owned tabs and 469 ordered header
 | PMO_Digest_Dispatches | 19 | Optional | Request_Key | Project_ID / PORTFOLIO | Ancillary |
 | **Total** | **469** | **25 required + 5 optional** |  |  |  |
 
-Workbook-only tabs named by source code are `Roles` and `Import_Export_History`; neither is in the 30-tab application schema. `Roles` is read by `apiGetRoleAccessAdminData()` through the Phase 12 role-tab resolver; no writer/creator was found in the scanned source. `Import_Export_History` has no confirmed application reader/writer/creation path. Restore preflight excludes both and preserves them unchanged. Start Fresh, however, adds both to its reset plan and clears their data rows while leaving tab structures/headers. Their existence/content in a live workbook is not verified.
+Workbook-only tabs named by source code are `Roles` and `Import_Export_History`; neither is in the 30-tab application schema. `Roles` has no confirmed application reader/writer/creator path. `apiGetRoleAccessAdminData()` calls `resolvePhase12TabName_('roles')`, which resolves to `DB_CONFIG.TABS.ROLE_PERMISSIONS` / `Role_Permissions`, not the workbook-only `Roles` tab. `Import_Export_History` has no confirmed application reader/writer/creation path. Restore preflight excludes both and preserves them unchanged. Start Fresh, however, adds both to its reset plan and clears their data rows while leaving tab structures/headers. Their existence/content in a live workbook is not verified.
 
 ## 2. Ownership candidates — not a design decision
 
@@ -143,4 +143,9 @@ The table above is a source-level CRUD ownership summary, not a complete runtime
 
 ## 7. Source-comment reconciliation
 
-The header comment in `DatabaseSchema.gs` says Roles and Import_Export_History have no confirmed application reader/writer path. The Roles portion is stale: `apiGetRoleAccessAdminData()` reads Roles through the Phase 12 resolver. The same comment says PMO_Digest_Dispatches is included in Start Fresh preservation. Current Start Fresh preserves its tab/header structure but sends its data rows through the generic clear helper. Treat “preservation” as structurally ambiguous until the intended data-retention policy is explicitly defined.
+The header comment in `DatabaseSchema.gs` says Roles and Import_Export_History have no confirmed application reader/writer path. Recheck of `resolvePhase12TabName_('roles')` confirms it returns `DB_CONFIG.TABS.ROLE_PERMISSIONS` / `Role_Permissions`; therefore the workbook-only `Roles` portion of that comment is not stale, and the legacy `Roles` tab has no confirmed consumer. The same comment says PMO_Digest_Dispatches is included in Start Fresh preservation. Current Start Fresh preserves its tab/header structure but sends its data rows through the generic clear helper. Treat “preservation” as structurally ambiguous until the intended data-retention policy is explicitly defined.
+
+
+## 15. MDB05 cross-review clarification — workbook-only Roles tab
+
+A later source-level recheck for WP-MDB05 confirms the exact Phase 12 resolver behavior: resolvePhase12TabName_('roles') returns DB_CONFIG.TABS.ROLE_PERMISSIONS || DB_CONFIG.TABS.PERMISSIONS || 'Role_Permissions'. apiGetRoleAccessAdminData() reads the resolved Role_Permissions tab, not the separate workbook-only Roles tab. Accordingly, the accepted MDB02/MDB04 exclusion of workbook-only Roles from active CENTRAL/PROJECT manifests is consistent with this resolver. This clarification supersedes the earlier wording in Sections 1 and 9 that could be read as saying the legacy Roles tab itself is consumed. Source inspected: SOURCE_CODE/Code.gs, resolvePhase12TabName_() and apiGetRoleAccessAdminData(); no source code was changed.
