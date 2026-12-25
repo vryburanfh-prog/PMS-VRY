@@ -61,7 +61,7 @@ Static/documentary design only. No live data, row counts, formulas, access contr
 
 The uploaded workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was inspected offline as a static sample. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows. The file is not yet confirmed as the authoritative/fresh migration source.
 
-**Known sample blockers:** two duplicate Audit_ID groups (one identical pair, one conflicting pair) and 14 Progress_Updates.Activity_ID references resolving to Task records owned by a different Project_ID. Two additional Progress_Updates rows have blank Activity_ID. No rows were edited, deleted, deduplicated, re-parented or migrated. These exceptions are design evidence only and must be reconciled against an authorized current source snapshot before any future execution.
+**Known sample findings:** two duplicate Audit_ID groups, neither exact (one differs by one second in Timestamp; one differs in Updated_Value JSON boolean representation); fourteen Approved Progress_Updates rows reference Tasks in other projects and mismatch WBS parent chains; one blank Activity_ID is valid Activity-only rejected history; one is invalid Module-only rejected history; one Approval_ID is a native date value; and three published decks contain legacy 32-hex tokens. No rows were edited, deleted, deduplicated, re-parented or migrated. See WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md. All observations are provisional to the static sample.
 
 
 ## 7. Mapping specification checkpoint — 2026-12-25
