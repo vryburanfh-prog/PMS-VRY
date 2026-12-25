@@ -87,8 +87,6 @@ This closes the progress-algorithm definition portion of MDB05-O09 at design lev
 | R05-21 | Legacy Project_Health is incorrectly treated as a verified target-derived value or silently discarded. | Preserve exact legacy value in source-retention evidence; keep target projection unavailable until an owner-approved derivation/source contract satisfies MDB02. |
 
 
-## 10. Project_Health migration disposition — superseded by source/target conflict
+## 10. Project_Health source/target contract conflict — superseded decision
 
-Source review confirms `Project_Health` is a separately stored Projects metadata field: the existing project update API accepts it, portfolio views read/filter by it, and the WBS progress summary function does not calculate or return it. Therefore the MDB05 migration mapping preserves each existing project's exact source `Project_Health` value without deriving it from Overall_Planned_Progress or Overall_Actual_Progress. Blank/null distinctions remain preserved. The accepted MDB04 initial blank state for newly provisioned projects is unchanged; subsequent values must come through an authorized business update. This is a data-preservation rule, not a new health-scoring feature.
-
-Update D11: Preserve existing Project_Health as source-owned project metadata; never infer it from progress. Keep the MDB04 new-project initial blank state.
+The earlier recommendation to preserve Project_Health as ordinary target metadata is superseded by accepted MDB02 ADR Section 19.11. Current V8 stores/updates/filters Project_Health but no health derivation function was located. The accepted target requires a derived read-model. Preserve the exact legacy value in verified source-retention evidence only; do not publish it as target-derived health or invent a formula. MDB05-O10 remains open pending an evidence-backed, owner-approved derivation/source contract.
