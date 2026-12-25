@@ -296,3 +296,7 @@ The full Code.gs scan found three `Employee_ID || Employee_Name` cross-project a
 ## WP-MDB03 checkpoint — read-path and export authorization review
 
 Section 53 documents positive permission-before-read controls in Project Reference Names, Employee Directory, Project Overview, Gantt/Baselines and module/CSV export endpoints. These do not yet supply the accepted registry ACTIVE/current verification gate or typed PROJECT context. Employee Directory confirms F27; portfolio CSV read-before-filter reinforces F03. No new finding; no source/test changes; tests run 0.
+
+## WP-MDB03 checkpoint — exact test mapping
+
+Section 54 maps seven exact existing test files and related suites to current findings. Existing tests cover selected permissions, validation, dispatch parity, blockers, and export audit-failure handling. They do not prove registry-before-first-local-read, no active-workbook fallback, same-ID cross-project isolation, or all authorization-order defects. Fourteen required test families are allocated to MDB07. Tests inspected only; run count remains zero.
