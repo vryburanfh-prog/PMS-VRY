@@ -358,3 +358,9 @@ F28 test mapping: existing `tests/wp_si07_frontend_api_alignment.test.js` F04 co
 ## MDB03 checkpoint — WBS structure lifecycle trace (2026-12-25)
 
 Section 50 confirms Main WBS, Activity and Task save handlers perform existing-record lookup/ownership checks before Project_ID authorization (F03). Archive and permanent delete authorize before lookup and verify ownership before blocker checks. Existing WBS tests cover guard rules and blockers but not all endpoint-level authorization-before-first-lookup / registry-gate requirements. No new finding; F03 reinforced. Current register: 28 (4 Critical, 14 High, 10 Medium).
+
+## MDB03 continuation — progress/report/workload and procurement/financial trace
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 51 and the current findings register. F03 is reinforced by Progress Log save, Weekly Report save and Team Workload assignment save looking up existing local records before authorizing the requested Project_ID. Positive permission-first delete/review/void and procurement/financial paths must be preserved. Progress approval and schedule application are separate stages. Procurement/Financial read and reconciliation export currently take a mutation lock (F14). F29 (Medium): Client project options do not require ACTIVE/current registry verification and successful provisioning journal before showing projects as operationally selectable.
+
+Current findings: 29 total (4 Critical, 14 High, 11 Medium). Continue remaining endpoint-by-endpoint source and nested-service trace, exact test mapping, and exit-gate evidence. Do not implement source/tests, run tests, use live Sheets/Drive, deploy, merge, migrate or close MDB03 without explicit owner acceptance. After source trace and exit review are complete, present the owner with only decisions that remain genuinely open.
