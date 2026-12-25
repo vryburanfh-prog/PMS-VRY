@@ -77,3 +77,16 @@ WP-MDB03 cannot close until every item is evidenced and owner-accepted:
 WP-MDB03 remains **In Progress — Design Only**. Critical findings F01–F04 are blocking architecture implementation until accepted context/routing/authorization contracts exist. High findings F05–F13 require resolution in MDB03 design and the dependent implementation/lifecycle packages. Medium findings F14–F18 require explicit controls or documented acceptance.
 
 Do not start MDB04 implementation, modify application source, run lifecycle endpoints, provision databases, migrate data, deploy, merge or cut over based solely on this register. Continue the remaining endpoint source cross-check and formal MDB03 exit review.
+
+## 7. Additional findings from Section 44
+
+| ID | Severity | Finding / source evidence | Required acceptance evidence |
+|---|---|---|---|
+| MDB03-F19 | High | Project Controls save reads the target record and checks ownership before module permission. | Permission + registry resolution precede all record lookups; cross-project record-existence probing tests. |
+| MDB03-F20 | High | Digest reconciliation ensures/reads ledger and locates Request_Key before Administrator authorization. | Administrator authorization precedes ledger access; project scope checked after central authorization; unauthorized caller cannot distinguish key existence. |
+| MDB03-F21 | Medium | Digest ledger listing changes stale PENDING rows to UNKNOWN during a read. | Listing is observational; a separate authorized reconciliation worker/action performs state transitions with evidence and audit. |
+| MDB03-F22 | High | Project Controls, escalation, snapshot and presentation services still use active-workbook storage; nested APIs re-enter public wrappers. | Immutable contexts and typed internal services; exact CENTRAL/PROJECT routing and bounded cross-context orchestration tests. |
+| MDB03-F23 | Medium | Presentation scope-options read can create Client_Presentations; snapshot and escalation paths use ensure helpers in ordinary/read-adjacent flows. | Reads never create/repair schema; provisioning/repair owns tab creation; side-effect assertions. |
+| MDB03-F24 | High | Escalation parent/link writes and digest reconciliation state writes can persist before later audit failure; snapshot capture has request-key idempotency but not cross-DB journal/outbox. | Durable central journal/local outbox and explicit uncertain-state reconciliation; preserve existing compensation and no-blind-retry semantics. |
+
+Section 44 is the source evidence for these additions. Counts now: 4 Critical, 15 High, 8 Medium (27 total). These are audit classifications, not evidence of a production incident.
