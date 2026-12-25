@@ -201,3 +201,10 @@ Recorded SHA-256 values:
 The canonical payload includes schema family, role, contract version and the exact ordered tab/header arrays with required=true. The SHA-256 routine was checked against the standard `abc` vector. These values are design evidence; MDB07 must independently reproduce them from source constants and pin them in regression tests. They are not evidence of an implemented or live workbook.
 
 The primary-key and project-local reference contract has been added to the manifest specification using the accepted V8 primary-key map and WP-MDB01 reference inventory. MDB04-05 is now Pass at design level. MDB04-06 remains Partial pending full semantic cross-review and detailed verifier/initializer sequence review. No source/test/live operations occurred.
+
+
+## 13. Activation-order and manifest semantic cross-review checkpoint — 2026-12-25
+
+The role manifest specification now records both structural hashes and the V8 primary-key map plus role-specific reference/scope constraints. The provisioning state machine now defines a non-circular final activation sequence: registry enters ACTIVE/ACTIVATING only after local verification; terminal successful journal entries are appended and read back; registry Last_Operation_Status is then set to SUCCEEDED and read back; the complete effective-ACTIVE predicate is recomputed from fresh evidence. An incomplete final write remains non-active and is reconciled under the same Operation_ID.
+
+Remaining exit work is design review, not source implementation: independently cross-check manifest hash construction and all reference rules, validate the full initializer/verifier behavior, review folder ACL evidence limitations, and complete failure-injection scenarios. MDB04 remains In Progress — Design Only.
