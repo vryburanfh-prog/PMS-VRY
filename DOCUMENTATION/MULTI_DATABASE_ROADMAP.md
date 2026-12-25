@@ -270,3 +270,7 @@ Four additional Code.gs endpoints were cross-checked. Findings F26 and F27 (both
 ## WP-MDB03 findings count update — 2026-12-25
 
 Following Section 47, the current register is **27 findings (4 Critical, 13 High, 10 Medium)**. The earlier 25-finding count is superseded. MDB03 remains open and design-only; complete endpoint call-graph reconciliation and formal owner acceptance remain exit requirements.
+
+## WP-MDB03 checkpoint — dispatcher name reconciliation
+
+The 81-name dispatcher allowlist was re-parsed and reconciled: 81 unique names, all represented in the endpoint matrix and all declared in source across 17 Apps Script files. No missing names or duplicate allowlist entries. This closes only name-level inventory; nested call-graph and security/control-path evidence remains an exit requirement.
