@@ -99,7 +99,7 @@ Section 44 is the source evidence for these additions. Counts after Section 44: 
 
 Counts after Section 45: 4 Critical, 13 High, 8 Medium (25 total). These are audit classifications, not evidence of a production incident.
 
-| MDB03-F26 | Medium | `apiGetTeamWorkloadData` groups cross-project utilization by `Employee_ID || Employee_Name`, allowing display-name fallback when Employee_ID is missing. This can merge different people and produce incorrect portfolio utilization. | Cross-project aggregation uses only a globally stable Employee_ID; missing IDs are not name-merged and are surfaced as data-quality exceptions. |
+| MDB03-F26 | Medium | `apiGetTeamWorkloadData`, `apiGetExecutiveDashboardData` and `apiGetAlertThresholdsData` group cross-project utilization by `Employee_ID || Employee_Name`, allowing display-name fallback when Employee_ID is missing. This can merge different people and produce incorrect portfolio utilization. | Cross-project aggregation uses only a globally stable Employee_ID; missing IDs are not name-merged and are surfaced as data-quality exceptions. |
 | MDB03-F27 | Medium | `apiGetProjectEmployeeDirectory` deduplicates employees by lower-cased display name and retains the first Employee_ID, potentially collapsing distinct people with identical names and making results row-order dependent. | Directory identity uses Employee_ID where present; duplicate/missing identity is diagnosed rather than silently deduplicated by display name. |
 
 ## Count correction after Section 47 — 2026-12-25
@@ -117,3 +117,5 @@ The current register contains **28 findings: 4 Critical, 14 High and 10 Medium (
 ## Current findings count after Section 51 — 2026-12-25
 
 The register contains **29 findings: 4 Critical, 14 High and 11 Medium (F01–F29)**. F29 is the additional Medium finding for the Client project selector's missing registry lifecycle/verification gate. F03 is reinforced by Progress Log, Weekly Report and workload save pre-authorization lookups; F14 is reinforced by mutation-lock use in read-only procurement/financial diagnostics.
+
+F26 evidence expansion — 2026-12-25: the same `Employee_ID || Employee_Name` fallback is present in `apiGetTeamWorkloadData`, `apiGetExecutiveDashboardData` and `apiGetAlertThresholdsData` (Code.gs lines 5381, 6622 and 7143). The risk affects workload page, executive dashboard and portfolio alert calculations; no new finding is added.
