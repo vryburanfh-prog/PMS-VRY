@@ -166,3 +166,18 @@ Continue MDB05 design-only. No source/test edits, tests, live Sheets/Drive opera
 ## Superseding Project_Health continuation note — 2026-12-25
 
 The earlier note that Project_Health remains an unresolved source/target conflict is superseded by the owner's direction to introduce a derived algorithm. Read `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md`. PPC_HEALTH_V1 is a proposed multidimensional RAG model; it is not yet approved for implementation. Owner acceptance is needed for dimensions, worst-dimension precedence, 5%/10% starting bands, baseline precedence, project applicability and freshness/completeness gates. Legacy V8 Project_Health values remain source-retained only. Do not implement or publish a calculated value before owner policy acceptance and authorized code/test work.
+
+
+## Current verified handoff status — 2026-12-25
+
+The last full verification observed branch HEAD `9869aea488d2635ec394ff3abe6311aeb0b5fe45`; later documentation-only commits update scope/status/handoff/roadmap. Re-read these documents and re-fetch current HEAD before next action.
+
+Latest design state:
+- V9 / CENTRAL V2 / PROJECT V2; counts/hashes in owner decision and presentation retirement docs.
+- Client Presentation removed from active target design, Client role retained, legacy deck records source-retained only.
+- Approval_ID uses deterministic APR-#### target replacement after full source snapshot key scan.
+- PPC_HEALTH_V1 proposed; owner decision still needed for dimensions/tolerances/baseline/data completeness/freshness before implementation.
+- Controlled source write freeze + verified native source-retention copy/export is selected; execution still separately gated.
+- Owner-reported manual delete/edit explanation for the duplicate audit and fourteen progress anomalies is not independent proof. Do not treat as backend defect; preserve and revalidate the source snapshot.
+
+No implementation/tests/live operations/data movement have been performed. Continue design-only and do not start exit audit until remaining evidence and owner policy decisions have been completed.
