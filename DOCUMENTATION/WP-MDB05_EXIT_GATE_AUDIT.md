@@ -86,13 +86,15 @@ The owner-reported attribution of the sample duplicate Audit_ID groups and cross
 
 ## 8. Exit decision
 
-**Selected decision: BLOCKED — pending whole-package owner acceptance.**
+**Selected decision: CLOSE / ACCEPTED — DESIGN COMPLETE.**
 
-**Rationale:** All technical design criteria that can be closed within the MDB05 design scope are specified and supported by repository artifacts. The mandatory owner acceptance of the complete migration plan is not yet recorded. Therefore this audit does not close MDB05.
+**Owner acceptance:** The owner explicitly accepted the complete WP-MDB05 Existing Data Migration Design package in this conversation on 2026-12-25. This acceptance satisfies the whole-package owner-approval criterion and is the formal closure authority for MDB05.
 
-**Evidence supporting the decision:** sections 2–7 above and the controlling owner-decision, mapping, migration matrix and reconciliation artifacts.
+**Rationale:** The technical design criteria and required deliverables are specified and supported by repository artifacts. The owner has accepted the package as a whole. Live source/backup/rehearsal evidence is correctly classified as execution or later-WP evidence rather than an unmet design criterion.
 
-**Conditions / limitations:** Owner acceptance of MDB05 will close the design package only. It will not authorize source changes, tests, live reads, source freeze, backup, target creation, data movement, migration, rehearsal, merge, deployment, cutover or source retirement.
+**Evidence supporting the decision:** sections 2–7 above, the owner acceptance recorded 2026-12-25, and the controlling owner-decision, mapping, migration matrix and reconciliation artifacts.
+
+**Conditions / limitations:** This closes MDB05 at design level only. It does not authorize source changes, tests, live reads, source freeze, backup, target creation, data movement, migration execution, rehearsal, merge, deployment, cutover or source retirement. Those remain separate approvals and later gates.
 
 ## 9. Moving-forward conclusion
 
@@ -107,6 +109,14 @@ The owner-reported attribution of the sample duplicate Audit_ID groups and cross
 
 - Prepared by: ChatGPT — design audit
 - Prepared date: 2026-12-25
-- Owner review: Pending
-- Owner decision: Pending whole-package acceptance
-- Next WP authorized: No — pending MDB05 closure and the roadmap gate
+- Owner review: Accepted — explicit whole-package owner acceptance in this conversation, 2026-12-25
+- Owner decision: CLOSE / ACCEPTED — Design Complete, 2026-12-25
+- Next WP authorized: Yes — MDB06 Portfolio Aggregation & Security Design, design-only; no implementation or live operations
+
+## 11. Formal closure record — owner acceptance
+
+On **2026-12-25**, the owner responded **“accept”** to the complete MDB05 exit-gate audit. This is explicit whole-package acceptance, not merely acceptance of individual design decisions.
+
+**Final WP status:** **Closed / Accepted — Design Complete.**
+
+All residual live-source, backup, transformation-fixture, migration and runtime/rehearsal items remain unperformed and are not accepted as completed execution evidence. They are carried forward to the separately authorized operational gates and later implementation/runtime packages. The source remains authoritative until a separately approved cutover.
