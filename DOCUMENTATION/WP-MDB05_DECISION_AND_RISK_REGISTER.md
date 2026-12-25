@@ -27,9 +27,9 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 
 | ID | Open item | Required evidence |
 |---|---|---|
-| MDB05-O01 | Actual source row counts and per-project volumes | Authorized read-only source snapshot. |
-| MDB05-O02 | Actual blank/duplicate keys and orphan/cross-project references | Per-table/project profiling. |
-| MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Actual value profiling and approved fixtures. |
+| MDB05-O01 | Confirm authoritative source snapshot and current per-project volumes | A dated static Excel sample was inspected, but it is not confirmed as the authoritative/fresh migration source. |
+| MDB05-O02 | Full live-source anomaly profile and disposition | Static sample found duplicate Audit_IDs and 14 cross-project Progress_Updates.Activity_ID references; live confirmation and complete profiling remain required. |
+| MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Static sample has no formula cells and three data-validation sheets; value-level profiling and approved fixtures remain required. |
 | MDB05-O04 | Historical Audit_Logs project attribution | Reliable contemporaneous evidence; otherwise unattributed. |
 | MDB05-O05 | Legacy Client_Presentations token transition | Exact Deck_ID/token binding review in restricted context. |
 | MDB05-O06 | Source backup and retention verification | Separately authorized backup verification. |
@@ -55,3 +55,10 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 ## 5. Verification boundary
 
 Static/documentary design only. No live data, row counts, formulas, access controls, backup artifact, target workbook, migration script, tests, Apps Script runtime, Drive ACL or browser workflow was inspected or executed. Those remain Not Tested or Not Authorized.
+
+
+## 6. Static sample evidence addendum — 2026-12-25
+
+The uploaded workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was inspected offline as a static sample. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows. The file is not yet confirmed as the authoritative/fresh migration source.
+
+**Known sample blockers:** two duplicate Audit_ID groups (one identical pair, one conflicting pair) and 14 Progress_Updates.Activity_ID references resolving to Task records owned by a different Project_ID. Two additional Progress_Updates rows have blank Activity_ID. No rows were edited, deleted, deduplicated, re-parented or migrated. These exceptions are design evidence only and must be reconciled against an authorized current source snapshot before any future execution.
