@@ -128,3 +128,30 @@ The initializer writes the single Project_Database_Metadata row before the compl
 Required MDB07 failure-injection points include: metadata write rejected; metadata write may have persisted but acknowledgement is lost; metadata read-back unavailable; metadata row missing/duplicated/mismatched; and full-manifest read-back fails after metadata was verified. Every uncertain case preserves the same file and Operation_ID, remains non-active, and reconciles by read-only inspection. No replacement workbook, automatic clearing, row overwrite or cleanup is permitted.
 
 This update aligns the recovery matrix with the corrected journal order in `WP-MDB04_PROVISIONING_STATE_MACHINE.md`. It is a design/test-specification change only; no tests were run.
+
+
+## 9. Journal-step failure-injection coverage map — 2026-12-25
+
+MDB07's future regression suite must inject failures at each journal boundary below. These are required design cases, not tests already implemented or executed.
+
+| Journal step | Failure/uncertain boundary | Required disposition and recovery evidence |
+|---|---|---|
+| REQUEST_VALIDATED | Authentication, Projects.create, payload, CENTRAL configuration or readiness rejected | No reservation, Drive lookup/create or PROJECT access; return explicit rejection. |
+| CENTRAL_RESERVATION_STARTED | Initial intent append rejected or acknowledgement lost | Re-read CENTRAL journal by Operation_Type + Request_Key; do not allocate a second Operation_ID while outcome is uncertain. |
+| PROJECT_RECORD_CREATED | Projects row write/read-back fails or is uncertain | Re-read by server Project_ID and operation evidence; preserve partial row; do not create a second Project_ID. |
+| CREATOR_ASSIGNMENT_CREATED | Assignment write/read-back fails or is uncertain | Re-read canonical Project_ID/User_ID assignment; do not duplicate assignment; keep project non-active. |
+| REGISTRY_RESERVED | Registry reservation write/read-back fails or is uncertain | Re-read unique Project_ID, Project_Database_ID and operation binding; no Drive create until reservation is reconciled. |
+| DRIVE_CREATE_STARTED | Create call not issued, rejected, times out or acknowledgement is lost | If not issued/proven rejected, controlled same-operation retry; if issued/uncertain, UNKNOWN and exact marker reconciliation before another create. |
+| DRIVE_FILE_IDENTIFIED | File ID response lost or candidate identity/type/owner is wrong | Search exact operation marker; one matching file may resume after identity checks; zero requires bounded rechecks; multiple or mismatched candidates remain quarantined. |
+| DRIVE_FILE_PLACED_AND_MARKED | Move, folder membership or marker write/read-back fails | Inspect the same file ID; reconcile its parent/marker; do not create another file or broaden sharing. |
+| PROJECT_MANIFEST_INITIALIZATION_STARTED | Tab creation/rename/header write fails or may have persisted | Read-only inventory of the same file; resume only deterministic safe completion; no tab deletion, range clearing or replacement file. |
+| PROJECT_METADATA_WRITTEN | Metadata write/read-back fails, is partial, duplicated or uncertain | Preserve same file; verify row cardinality and all identity/hash fields; UNKNOWN if persistence cannot be proven; never overwrite or add a second metadata row blindly. |
+| PROJECT_MANIFEST_INITIALIZED | Complete tab/header/metadata read-back fails | Keep non-active; compare exact manifest and metadata on the same file; no auto-repair of unexpected structure. |
+| PROJECT_SCHEMA_VERIFICATION_STARTED | Verifier cannot open/read exact file or CENTRAL evidence | Verification remains pending/UNKNOWN; retry read-only verification against the same binding only. |
+| PROJECT_SCHEMA_VERIFIED | Structural, identity, initial-data or manifest-hash predicate fails | Known mismatch remains FAILED/non-active; preserve evidence; no silent schema repair. |
+| DRIVE_ACCESS_VERIFIED | Effective identity, folder membership, owner or ACL boundary cannot be proven | Block activation; no automatic permission grants or broad sharing; require separately authorized runtime/owner disposition. |
+| REGISTRY_ACTIVATION_STARTED | Activation-intent append or registry transition is uncertain | Fresh CENTRAL read-back by Operation_ID; no effective ACTIVE until all final predicates pass. |
+| REGISTRY_ACTIVATED | Registry shows ACTIVE/ACTIVATING but terminal journal/status is incomplete | Treat as non-effective ACTIVE; reconcile only missing same-operation evidence and keep Project Register non-selectable. |
+| PROVISIONING_SUCCEEDED | Terminal journal or final registry status acknowledgement is lost | Re-read registry + complete journal + exact PROJECT metadata/manifest; report success only if the full effective-ACTIVE predicate is freshly proven. |
+
+Every failure test must assert both the returned operator state and the absence of forbidden side effects: no second Project_ID, no duplicate assignment/registry row, no second spreadsheet, no destructive cleanup, no automatic ACL grant and no ACTIVE/selectable project before final proof.
