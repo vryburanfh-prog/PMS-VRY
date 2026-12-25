@@ -65,3 +65,11 @@ Three allowlisted utility/compatibility APIs have no direct main-UI invocation: 
 - No Apps Script runtime, browser, Sheets, Drive, trigger or email operations were performed.
 - Before WP-MDB03 exit, cross-check every endpoint above against the exact source call graph, first authorization check, tables read/written, nested service calls, audit/recovery behavior and regression test. Then conduct formal risk/severity and exit review.
 - This matrix does not authorize implementation, production migration, deployment, merge, cutover or live acceptance.
+
+## 6. Allowlist/source declaration reconciliation — 2026-12-25
+
+A fresh static comparison verified 81 unique names in `SOURCE_CODE/Security.gs` `PMS_API_ALLOWLIST_`; all 81 appear in this matrix and all 81 have source function declarations across the 17 `.gs` files. No missing allowlist names, duplicate allowlist entries, or undeclared allowlisted functions were found. The source scan counted 116 `api*` declarations overall because locked/internal and compatibility helpers are also declared.
+
+Special routes remain distinct: `apiLoginWithPassword` and `apiLogout` are dispatcher exceptions outside the 81-name array; `apiLoginWithGoogleCredential` is included in the array and specially handled; `apiGetPublishedClientDeckByToken` is a separate public presentation route outside the private dispatcher allowlist. The non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` remains a source compatibility alias, while `apiImportDatabaseFromGoogleSheet` is allowlisted.
+
+This is name-level reconciliation only. It does not certify complete endpoint call graphs, nested service behavior, authorization ordering, audit/recovery semantics or test coverage. No tests were run and no source/test files changed.
