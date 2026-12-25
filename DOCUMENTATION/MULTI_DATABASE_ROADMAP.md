@@ -457,3 +457,8 @@ WP-MDB04 is **Closed / Accepted — Design Complete** following explicit owner a
 ## WP-MDB05 opening checkpoint — 2026-12-25
 
 WP-MDB05 is now **In Progress — Design Only**. Initial deliverables: source-to-target migration matrix; identity/reference/history preservation; reconciliation, rollback and rehearsal plan; decision/risk register. The package must remain finite and evidence-led. Actual row counts, per-project volumes, duplicate/orphan references, formula/value transformation behavior and backup integrity remain Not Tested because no live source snapshot or data movement is authorized. No source/test changes, tests, spreadsheet operations, migration rehearsal, production migration, merge or deployment are authorized.
+
+
+## MDB05 static sample evidence checkpoint — 2026-12-25
+
+An uploaded workbook copy (CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx) was inspected offline as a provisional sample. It matches the V8 source structure at the tab/header-count level: 30 application tabs / 469 headers, plus Roles and Import_Export_History. It contains 572 application rows across three Projects. Two duplicate Audit_ID groups (one conflicting) and 14 cross-project Progress_Updates.Activity_ID references were identified, plus two blank Activity_ID rows. These are migration blockers pending evidence-backed disposition. The file is not confirmed as the authoritative live migration snapshot; no live Sheets access, source modification, data movement or rehearsal occurred. See the WP-MDB05 migration matrix and identity/risk records.
