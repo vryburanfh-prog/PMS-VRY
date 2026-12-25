@@ -4,10 +4,10 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Handoff date:** 2026-12-24  
+**Handoff date:** 2026-12-25  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest verified branch HEAD:** `dc01356e77ed867aaa465eaa9f8d672b58faa9f6` (WP-MDB03 initial evidence and tracking updates committed).
+**Branch at WP-MDB03 closure:** `07a15045f6827d26b85d88e0f0661c29fe277905`; subsequent MDB04 design and tracking commits are on the same branch.
 
 ## 1. Purpose
 
@@ -34,10 +34,10 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 
 ## 4. Current status
 
-Overall: WP-MDB01 and WP-MDB02 Closed / Accepted; WP-MDB03 In Progress — Design Only.  
-Current WP: MDB03 — Database Context / Access Layer Design.  
-MDB01 was explicitly accepted by the owner on 2026-12-24, with documented residual findings and limitations retained.  
-WP-MDB02 was accepted by the owner on 2026-12-24. Current action: complete the MDB03 source/call-site inventory and trusted context/resolver design. No implementation or live operation is authorized.
+Overall: WP-MDB01, WP-MDB02 and WP-MDB03 Closed / Accepted. WP-MDB04 In Progress — Design Only.  
+Current WP: MDB04 — Provisioning & Initialization Design.  
+WP-MDB03 was formally closed by explicit owner acceptance on 2026-12-25; DR-01–DR-08 Option A are binding. F01–F29 remain downstream remediation requirements.  
+MDB04 is limited to new-project provisioning, PROJECT-role initialization, verification, activation, idempotency and recovery design. No source/test implementation or live operation is authorized.
 
 ## 5. Operating rules for continuation
 
@@ -572,3 +572,47 @@ All seven tracking documents were re-fetched after update and contain the owner 
 ## 76. WP-MDB03 formally closed — 2026-12-25
 
 The user explicitly accepted WP-MDB03 as complete and authorized closure. Scope-audit Section 79 is authoritative; Gates 1–10 PASS and WP-MDB03 is Closed / Accepted — Design Complete. Findings F01–F29 remain downstream remediation requirements. Tests run: 0; no source/test/live operations or runtime verification. WP-MDB04 remains not started.
+
+
+## 77. Authoritative handoff — WP-MDB04 current state (2026-12-25)
+
+### Current branch and package
+- Repository: `vryburanfh-prog/PMS-VRY`
+- Branch: `pms-multidb/project-isolated-databases`
+- WP-MDB01: Closed / Accepted.
+- WP-MDB02: Closed / Accepted.
+- WP-MDB03: Closed / Accepted — Gates 1–10 PASS; DR-01–DR-07 and DR-08 Option A accepted.
+- WP-MDB04: In Progress — Design Only.
+- Modernization branch `pms-modernization/workspace-actions-and-compact-forms`: read-only reference only.
+
+### Read these current WP-MDB04 artifacts first
+1. `DOCUMENTATION/WP-MDB04_SCOPE_AND_EXIT_AUDIT.md`
+2. `DOCUMENTATION/WP-MDB04_PROVISIONING_STATE_MACHINE.md`
+3. `DOCUMENTATION/WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md`
+4. `DOCUMENTATION/WP-MDB04_FAILURE_RECOVERY_AND_TEST_MATRIX.md`
+5. `DOCUMENTATION/WP-MDB04_DECISION_AND_RISK_REGISTER.md`
+6. Accepted predecessor: `DOCUMENTATION/WP-MDB02_TARGET_ARCHITECTURE_DECISION_RECORD.md` Sections 17–20.
+7. Accepted access-layer predecessor: `DOCUMENTATION/WP-MDB03_SCOPE_AND_EXIT_AUDIT.md` Sections 75–79 and DR acceptance/closure record.
+
+### Design baseline
+- One persistent CENTRAL control-plane workbook; one new PROJECT workbook per newly saved project.
+- Save Project never creates a new central workbook or copies full V8.
+- V8 source: 30 tabs / 469 ordered headers.
+- CENTRAL target: 16 tabs / 236 headers.
+- PROJECT target: 22 tabs / 386 headers; all 22 required for new project initialization.
+- New project receives one Project_Database_Metadata row; Project_Event_Outbox and business tabs start header-only.
+- Request_Key + canonical payload fingerprint + server Operation_ID; duplicate same payload returns same operation; changed payload rejects.
+- Trusted folder config: `PMS_PROJECT_DATABASE_FOLDER_ID` and folder config version; central ID remains `PMS_CENTRAL_SPREADSHEET_ID`.
+- Drive create uncertainty becomes UNKNOWN; reconcile by exact operation marker; no blind retry or automatic deletion.
+- Effective ACTIVE requires exact manifest, local metadata, access, registry and terminal journal read-back.
+- Existing project metadata edit never provisions/rebinds a workbook.
+
+### Next actions
+1. Complete exact canonical manifest serialization/hash and key/reference policy review.
+2. Cross-check the state machine's final activation/journal ordering against MDB03 typed lifecycle descriptors and the 18/24-column central registry/journal contracts.
+3. Review Drive folder ownership/ACL verification assumptions and identify which are only provable in MDB08 runtime rehearsal.
+4. Complete failure-injection coverage and package exit audit.
+5. Present the complete MDB04 design for explicit owner acceptance.
+
+### Hard boundaries
+No source or test changes/execution in MDB04. No live spreadsheet or Drive creation, no permission/Script Property/trigger/email changes, no backup/restore/repair/Start Fresh, no migration, no deployment, merge, cutover or production operation. Zero-cost only. Do not start MDB05/MDB06/MDB07 merely because MDB04 design work is underway.
