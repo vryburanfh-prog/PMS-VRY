@@ -1,6 +1,6 @@
 # WP-MDB02 — Selected Table Allocation Matrix
 
-**Status:** Draft recommendation for owner review; no allocation is approved until the WP-MDB02 architecture decision record is accepted.  
+**Status:** Accepted design baseline — WP-MDB02 Closed / Accepted on 2026-12-24. The earlier draft/review wording is superseded by the accepted ADR and scope/exit audit.  
 **Source:** Accepted WP-MDB01 V8 manifest (30 tabs / 469 headers), source-level CRUD/ownership matrix and owner-delegated architecture decision.  
 **Target:** One central portfolio control plane plus one project database per project.
 
@@ -264,3 +264,8 @@ The active PROJECT role is **22 tabs / 386 ordered header positions**:
 - Project_Database_Metadata (10) and Project_Event_Outbox (27).
 
 The 12/146 and 20/349 figures remain the source-defined V8 subset baselines. Neither active database is a full V8 clone. These target totals are the selected field-contract design; WP-MDB04 still owns the independent manifest hashes, initializer contracts and regression-test freeze.
+
+
+## Acceptance status clarification — 2026-12-25
+
+This matrix is the accepted logical ownership allocation baseline under WP-MDB02, not a pending draft. Its selected table ownership and mixed-scope rules are confirmed by the accepted WP-MDB02 ADR and scope/exit audit. The physical target manifests and hashes were subsequently finalized in WP-MDB04. This status clarification does not authorize implementation, live schema changes, migration or cutover.
