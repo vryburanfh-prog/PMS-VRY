@@ -910,3 +910,51 @@ Before implementation exit, tests must cover:
 ### 37.4 Remaining audit work
 
 Complete per-endpoint storage/authorization call graphs for WBS/schedule, progress/weekly reports, workload, procurement/financial, executive dashboard/alerts, exports, client publication and lifecycle compatibility. Reconcile every allowlisted endpoint with its table set, first authorization check, nested calls, write/audit/recovery sequence and relevant regression test. Then consolidate high/critical risks for the formal MDB03 exit review. MDB03 remains design-only.
+
+## 38. WBS, progress, weekly-report and workload endpoint ordering trace
+
+### 38.1 Authorization-before-lookup exceptions
+
+The detailed endpoint trace identifies a repeated pattern in update handlers: the server looks up a record by caller-supplied record ID, and in some cases checks its Project_ID ownership, before authorizing the requested Project_ID and operation.
+
+Affected paths include:
+- apiSaveMainWbsLocked_: lookup Main_WBS_ID and ownership check precede assertPrivilegedWbsRole_().
+- apiSaveSubWbsLocked_: lookup Sub_WBS_ID and ownership check precede assertPrivilegedWbsRole_().
+- apiSaveActivityLocked_: lookup Activity_ID and ownership check precede assertScheduleActivityPermission_().
+- apiSaveProgressLogLocked_: lookup Log_ID and inspect ownership/review state precede assertPermission_('Progress', ...).
+- apiSaveWeeklyReportLocked_: lookup Report_ID and ownership precede Weekly_Reports permission.
+- apiSaveTeamWorkloadAssignmentLocked_: lookup Assignment_ID and ownership precede Team_Workload permission.
+
+This does not itself prove unauthorized data is returned to the browser; the handlers subsequently deny mismatched project ownership or missing permission. However, pre-authorization reads can expose existence/timing/error distinctions and violate the target invariant that a project context is not opened or queried until the requested Project_ID and operation have been authorized. In a multi-database implementation this ordering would also permit an untrusted ID to influence which local database is queried if the resolver were added in the wrong place.
+
+**Target sequence:** validate request shape → authorize the requested Project_ID and operation using CENTRAL identity/assignment/policy → validate central registry ACTIVE/current verification/journal → resolve the authorized project DB → lookup record by local ID → assert record Project_ID/Entity_Type ownership → validate state and references → mutate → central audit/journal + local outbox → read-back/reconcile.
+
+Do not rely on record ownership checks as a substitute for authorization-before-lookup. The issue should be covered by tests asserting that no project database resolver or record lookup runs when permission/assignment/registry validation fails.
+
+### 38.2 WBS hierarchy and schedule
+
+- Main WBS, Sub WBS and Task saves are project-scoped mutations with schedule/progress validation, WBS hierarchy parent checks, optional weight/reparent approval, execution-state checks and progress recalculation. Their source still uses generic single-workbook CRUD and shared ScriptLock; target storage is PROJECT with local ID allocation and local hierarchy rollups.
+- WBS archive checks privileged role before record lookup and verifies ownership. It blocks archive where active descendants or execution evidence would be orphaned; target remains PROJECT-local.
+- WBS delete checks privileged role before record lookup, then loads progress logs, dependencies and hierarchy tables to compute blockers. It deletes the local record, writes audit and recalculates progress through sequential operations. Target needs a project-local transaction-like journal/outbox protocol and must preserve blocker semantics.
+- Project WBS/schedule readers check permission before reads, but still load/filter shared active-workbook tables. Target reads only the authorized project workbook.
+- apiGetProjectRegisterData checks page access, but preloads all Module/Activity/Task rows before filtering visible Projects and performing per-project WBS permission checks. Target must authorize/filter Projects centrally first, then resolve only eligible project DBs.
+- apiGetPortfolioData checks Portfolio and composite source permissions, but preloads all shared WBS/risks/issues/deliverables/milestones before filtering visible Projects. Target must filter authorized central Projects first, then boundedly open only eligible project DBs. Partial/unavailable project data must remain explicitly unavailable, never zero.
+
+### 38.3 Progress and weekly-report evidence
+
+- Progress-log update currently fetches Log_ID and inspects project ownership and review state before checking Progress edit/create permission. Review endpoint checks Progress approve permission before record lookup.
+- Progress log review is an immutable submitted-to-approved/rejected lifecycle; applied evidence cannot be rejected. Schedule application and audit are multiple writes and need operation identity/reconciliation across local evidence and derived task progress.
+- Weekly-report update currently looks up Report_ID and ownership before Weekly_Reports permission. It also resolves correction references, validates same-project ownership and voided predecessor state, reads the project WBS hierarchy to calculate system-derived snapshot percentages, and then persists report/audit lifecycle data.
+- Weekly reports have retained historical states: Draft can be deleted; Submitted/Approved records are voided with reason; Approved and Voided records are not editable. Target preserves local history and moves audit evidence to CENTRAL with Project_ID + entity identity + Operation_ID.
+- Weekly-report delete/void paths use direct active-workbook row deletion or update, then audit and best-effort persistence read-back. These are not atomic across a future central audit/project-local report split.
+
+### 38.4 Team workload
+
+- apiGetProjectReferenceNames checks authentication, project assignment and composite source permissions before reading, but reads all shared project WBS/workload/Projects rows and filters by Project_ID.
+- apiGetTeamWorkloadData checks Team_Workload view permission for the requested project, then loads all Projects and all Team_Workload rows to build cross-project utilization for visible projects. Target must first determine centrally which project IDs are authorized and eligible, then open only those databases; Employee_ID is the only acceptable cross-project aggregation key if its global stability is proven.
+- Workload update currently looks up Assignment_ID and checks ownership before Team_Workload edit/create permission. Delete checks permission first. Create/update/delete use multi-step row/audit handling and in-memory mutation-stage tracking; uncertain outcomes need durable operation journal and evidence-based reconciliation.
+- Local Team_Workload records belong to the project DB. Cross-project utilization is a bounded portfolio aggregation, not a reason to store all workload assignments centrally or expose other project DBs.
+
+### 38.5 Required correction boundary
+
+These findings are design/audit findings only. Do not patch source in MDB03. During the controlled implementation package, correct pre-authorization lookup ordering, implement explicit contexts and bounded portfolio fan-out, preserve current WBS/progress/report/workload lifecycle rules, and add tests that prove forbidden reads do not occur before authorization and registry validation.
