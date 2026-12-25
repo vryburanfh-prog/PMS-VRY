@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01–WP-MDB04 Closed / Accepted; WP-MDB05 In Progress — Design Only  
+**Programme state:** WP-MDB01–WP-MDB05 Closed / Accepted (design); WP-MDB06 In Progress — Design Only  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -31,8 +31,8 @@ Each WP has a dedicated scope-control file. That file is binding for its scope, 
 | MDB02 | Target Architecture & Data Ownership Design | Define central/project data boundaries, registry, identity/access model, lifecycle, references, audit, schema versioning and failure semantics. | Architecture decision record, table allocation matrix, sequence/data-flow diagrams, risk and decision log. | Explicit user approval of target architecture. |
 | MDB03 | Database Context / Access Layer Design | Define server-side project resolution, trusted context propagation, access boundary and transition strategy from implicit active spreadsheet. | API/function contract, complete call-site migration map, authorization/failure matrices, threat cases, regression specification and compatibility plan. | Closed / Accepted — owner accepted all ten exit gates. |
 | MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, role manifest/initializer contract, activation predicate, API/record write-order map and test cases. | Closed / Accepted — Design Complete; owner acceptance recorded 2026-12-25. No implementation/runtime authorization. |
-| MDB05 | Existing Data Migration Design | Plan extraction, transformation, identity preservation, reconciliation, rollback and source retention for existing projects. | Per-table mapping, migration manifest, control totals, reconciliation rules, rollback/recovery rehearsal plan. | Separate explicit migration approval. |
-| MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | Design approval before aggregation implementation. |
+| MDB05 | Existing Data Migration Design | Plan extraction, transformation, identity preservation, reconciliation, rollback and source retention for existing projects. | Per-table mapping, migration manifest, control totals, reconciliation rules, rollback/recovery rehearsal plan. | **Closed / Accepted — Design Complete (2026-12-25).** Execution still requires separate written authorization. |
+| MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | **In Progress — Design Only (opened 2026-12-25).** Owner approval before implementation. |
 | MDB07 | Controlled Implementation & Regression | Implement only approved MDB02–MDB06 designs in small, traceable increments; source/mock tests only until runtime gate. | Change log, commit/test evidence, regression matrix, security/isolation evidence, updated docs. | Per-change approval where scope or contract changes; no merge/deploy. |
 | MDB08 | Runtime, Migration & Final Acceptance | Test-copy runtime integration, controlled migration rehearsal, user acceptance and cutover readiness assessment. | Runtime evidence, migration reconciliation, rollback proof, acceptance checklist, residual-risk decision. | Explicit user authorization required for any production migration or deployment. |
 
@@ -44,9 +44,9 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 
 ## 5. Work-package sequence and dependency rules
 
-1. MDB01, MDB02, MDB03 and MDB04 are Closed / Accepted; MDB05 is In Progress — Design Only.
-2. MDB02–MDB04 are Closed / Accepted. MDB05 and MDB06 remain separate design packages; each requires its own exit audit and owner acceptance before implementation.
-3. MDB05 Existing Data Migration Design is the next permitted design-only package after MDB04 closure. It may define mapping, control totals, reconciliation, rollback and rehearsal specifications. It cannot move data, modify source rows or execute migration without separate explicit authorization.
+1. MDB01–MDB05 are Closed / Accepted at their respective audit/design gates; MDB06 is In Progress — Design Only.
+2. MDB05 is Closed / Accepted — Design Complete following explicit whole-package owner acceptance on 2026-12-25. This is not authorization to execute migration.
+3. MDB06 Portfolio Aggregation & Security Design is the current permitted design-only package. It must produce its own access matrix, aggregation contract, partial/failure semantics, measured performance/quota assumptions, test specification, exit audit and owner acceptance before MDB07 implementation.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
 5. MDB07 must not begin a feature or schema change whose architecture decision is unresolved.
 6. MDB08 test-copy validation is distinct from production migration and deployment. Those remain separate explicit decisions.
@@ -531,3 +531,14 @@ The formal exit-gate audit is recorded in `DOCUMENTATION/WP-MDB05_EXIT_GATE_AUDI
 **Decision: BLOCKED pending explicit owner acceptance of the entire MDB05 migration design package.** Individual owner decisions are not whole-package acceptance. Following package acceptance, the next design work package is MDB06 — Portfolio Aggregation & Security Design. MDB07 remains gated on accepted MDB02–MDB06 designs.
 
 No live snapshot, freeze, retention backup, data movement, rehearsal, implementation, tests, merge, deployment or production cutover is authorized or claimed by this checkpoint.
+
+## WP-MDB05 owner acceptance and MDB06 start — 2026-12-25
+
+The owner explicitly accepted the entire WP-MDB05 Existing Data Migration Design package. Its exit audit is now **CLOSE / ACCEPTED — DESIGN COMPLETE**. The accepted design does not authorize live source reads, freeze, backup, target creation, migration, tests/rehearsal, merge, deployment or cutover; each remains separately gated.
+
+WP-MDB06 — Portfolio Aggregation & Security Design is now **In Progress — Design Only** on the same branch. Its initial source review and baseline artifacts are:
+- `WP-MDB06_SCOPE_AND_EXIT_AUDIT.md`
+- `WP-MDB06_PORTFOLIO_METRIC_SOURCE_AND_AGGREGATION_MATRIX.md`
+- `WP-MDB06_DECISION_AND_RISK_REGISTER.md`
+
+The existing feature/KPI set is the parity baseline; no new portfolio module or KPI is introduced.
