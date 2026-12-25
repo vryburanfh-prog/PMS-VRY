@@ -194,7 +194,7 @@ The programme must not be declared operationally complete until PG-01 has an evi
 
 ## Current programme checkpoint — 2026-12-25
 
-WP-MDB01, WP-MDB02 and WP-MDB03 are Closed / Accepted. The owner explicitly accepted WP-MDB03 formal exit; Gates 1–10 passed and DR-01–DR-07 plus DR-08 Option A are binding.
+WP-MDB01, WP-MDB02 and WP-MDB03 are Closed / Accepted. The owner explicitly accepted WP-MDB03 formal exit; Gates 1–10 passed and DR-01–DR-07 remain binding. DR-08 Option A was historically accepted but is superseded by the 2026-12-25 owner-directed Client Presentation retirement addendum recorded in this charter and MDB05 change record.
 
 WP-MDB04 — Provisioning & Initialization Design — has started in design-only mode on `pms-multidb/project-isolated-databases`. Its scope is new-project Save Project provisioning, exact PROJECT-role initialization, verification, activation, idempotency and failure recovery. No source/test changes or test execution are authorized in MDB04. No live spreadsheet/Drive/permission/Script Property/trigger/email/deployment operation, migration, merge, cutover or production use is authorized.
 
