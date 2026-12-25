@@ -655,3 +655,11 @@ Continue with a final consistency review across the five MDB04 artifacts, partic
 Closed the design gap between the MDB02 Save Project UX and MDB04 idempotency/recovery: Project Register reload/refresh must perform a read-only CENTRAL status lookup from registry + journal, including partial reservations where the registry is absent/uncertain. It must show the authorized creator the derived state and last completed step without opening PROJECT or exposing Spreadsheet_ID/Drive markers. Polling never creates/retries; retries use the original Request_Key/fingerprint/Operation_ID. The future MDB07 regression cases are in the failure/recovery matrix.
 
 Next: final consistency review of the five MDB04 artifacts and exit-gate evidence. No implementation, tests, live Sheets/Drive operations, migration, merge, deployment or cutover.
+
+## 81. API and initial-data contract checkpoint — 2026-12-25
+
+The existing public Project Register APIs are mapped: `apiCreateProject(payload)` for Save Project, `apiGetProjectRegisterData(filters)` for CENTRAL-only derived provisioning status after reload, and `apiUpdateProject(...)` for metadata-only edits. No new public API is required; the current create implementation is not yet the provisioning orchestrator.
+
+The initial PROJECT data policy is reconciled: no required seed/reference row is evidenced by the current source/ownership review. Create one Project_Database_Metadata row; keep business tabs and Project_Event_Outbox header-only. Any future evidence of a required seed must be raised before implementation and contract-versioned.
+
+MDB04-01 through MDB04-09 are now Pass at design/specification level. MDB04-10 still requires explicit owner acceptance. Runtime identity/ACL remains Not Tested.
