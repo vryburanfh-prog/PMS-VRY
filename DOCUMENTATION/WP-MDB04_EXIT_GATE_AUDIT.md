@@ -11,7 +11,7 @@
 - **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-multidb/project-isolated-databases`
 - **Audited HEAD:** `131e2575d92f77309cad52b6c398b1df3d2e8e1f`
 - **Auditor:** Repository documentation and architecture review
-- **Owner review / approval reference:** Pending explicit owner decision
+- **Owner review / approval reference:** Explicit owner acceptance — 2026-12-25
 
 ## 2. Scope compliance
 
@@ -128,3 +128,8 @@ No new source defect was implemented or closed in MDB04. The 29 MDB03 findings F
 > I formally accept WP-MDB04 as complete — Design Complete. Close the design package, update the tracking documents, and report the next authorized step. This does not authorize implementation or live operations.
 
 **Disposition:** Closed / Accepted — Design Complete. The accepted scope is the design package only. No implementation, source/test changes, test execution, live Sheets/Drive operation, migration, merge, deployment, cutover or production use is authorized.
+
+
+## 12. Forward-status supersession — 2026-12-25
+
+The historical statement in Section 9 that MDB05 remained Not Started is superseded. Following MDB04 acceptance, the owner continued the programme and WP-MDB05 was opened as In Progress — Design Only. Current MDB05 status and deliverables are tracked in DOCUMENTATION/WP-MDB05_SCOPE_AND_EXIT_AUDIT.md and the multi-database status/handoff documents. This does not reopen MDB04 or authorize migration execution.
