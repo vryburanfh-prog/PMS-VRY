@@ -382,3 +382,16 @@ Section 45 traces Bootstrap, User List, role access, readiness, lifecycle, CSV a
 ## 41. MDB03 findings register reconciled
 
 Findings register is at 25 total (4 Critical, 13 High, 8 Medium); totals corrected. F19–F25 cover Project Controls/digest pre-auth lookups, digest read-side mutation, nested active-workbook service calls, ensure-tab side effects and User List auth schema creation. Continue remaining endpoint reconciliation and verify documentation/source HEAD; no implementation or live operations.
+
+## 42. WP-MDB03 continuation — workload/reference endpoints
+
+Current verified branch HEAD remains `328eef3e459457735a8206ec2bf43f0338cd970a` before this documentation-only update. New source trace covers `apiGetClientProjectOptions`, `apiGetProjectReferenceNames`, `apiGetProjectEmployeeDirectory` and `apiGetTeamWorkloadData`.
+
+Key outcomes:
+- F03 is reinforced by the workload endpoint loading all Projects and Team_Workload rows before filtering visible projects.
+- F26 (Medium): workload rollup falls back to Employee_Name when Employee_ID is missing; prohibited by the accepted global identity rule.
+- F27 (Medium): employee directory deduplicates by display name and retains the first ID, risking false merges.
+- Client project selector currently does not require registry ACTIVE/current verification before showing a project as selectable.
+- Project reference endpoint's authorization-before-read order is positive and should be preserved when context-aware repositories are implemented.
+
+After this handoff documentation update, recheck branch HEAD and all changed files. MDB03 remains open, design-only; no tests or runtime/live operations were run.
