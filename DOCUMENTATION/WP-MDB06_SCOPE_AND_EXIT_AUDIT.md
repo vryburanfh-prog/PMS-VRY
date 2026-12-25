@@ -173,3 +173,10 @@ The watermark's limits are explicit: it cannot detect business-row changes that 
 Employee_ID global uniqueness remains **NOT PROVEN / BLOCKED**: source code permits blank IDs and uses Employee_Name fallback; no complete live multi-database source audit is authorized or performed. Portfolio person-level workload/utilization cannot be labelled complete or merged by name.
 
 The MDB02 outbox contract requires Event_Hash on a canonicalized immutable envelope but does not freeze its exact algorithm or canonical byte serialization. OUTBOX_WM_V1 includes the stored Event_Hash in the outer SHA-256 digest; MDB07 must define/pin writer-reader Event_Hash semantics before claiming per-event hash verification. These remain implementation dependencies, not a reason to add schema in MDB06.
+
+
+## 15. UI gateway and direct-consumer checkpoint — 2026-12-25
+
+Static reconciliation of index.html and Security.gs confirms a single dashboard RPC gateway (`PMS_SERVER_RUN` → `apiDispatch`) with a closed server-side allowlist. There are 77 identifier-referenced API methods plus three explicit string-dispatched authentication methods, for 80 distinct UI RPC method names; all are allowlisted or explicitly permitted login/logout operations. The gateway authenticates and constrains method names but does not replace operation-specific page, assignment, module, action, registry, manifest and lifecycle checks.
+
+Direct report consumers across all MDB06 portfolio/report surfaces are confirmed. D26 records the target requirement that method schemas, typed scope and authority be server-defined; client arguments may narrow but never expand scope or choose storage. Static only; no browser/test execution.
