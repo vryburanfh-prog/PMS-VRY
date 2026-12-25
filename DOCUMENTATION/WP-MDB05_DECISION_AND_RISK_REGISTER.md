@@ -67,3 +67,8 @@ The uploaded workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx 
 ## 7. Mapping specification checkpoint — 2026-12-25
 
 Added WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md, which binds all 30 source tables to exact target roles, ownership predicates, source primary keys, field-preservation rules and special handling for split/extended/new infrastructure records. Added WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md with exact sample row counts, primary-key scan, relationship findings and restricted-token handling. The mapping remains design-level; live-source freshness, backup, and row-level execution evidence are not established.
+
+
+## 8. Reconciliation control strengthening — 2026-12-25
+
+The reconciliation plan now requires a stable migration-evidence-only Source_Row_Identity for every extracted row, built from source snapshot identity, tab, physical row locator and type-preserving checksum. This preserves multiplicity for duplicate-key groups without rewriting business IDs. Source rows must be exhaustively and mutually exclusively accounted as MIGRATED, SOURCE_ONLY_RETAINED or QUARANTINED. Key-set equality is used only for unique-key rows; duplicate-key groups require multiplicity-aware identity/checksum comparison. This is a design requirement, not an executed reconciliation.
