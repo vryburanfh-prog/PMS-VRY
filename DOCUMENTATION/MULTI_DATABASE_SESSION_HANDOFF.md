@@ -366,3 +366,7 @@ Created WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md for all 81 allowlisted
 ## 37. MDB03 authentication and scheduler deep trace — 2026-12-25
 
 Audit Section 42 confirms auth/session/role/assignment data is active-workbook based; login may create auth tabs/headers; session writes precede login audit; assignment read failure is swallowed into an empty assignment list. Admin assignment shortcut must not bypass registry validation. User-admin multi-tab writes are lock-serialized/stage-tracked but lack durable operation journal. Project create remains sequential Project → creator assignment → audit without provisioning/idempotency. Scheduled worker uses one Script Properties config and calls wrapped digest API without a typed trusted internal identity; runtime identity remains unverified. Next consolidate risk severity and formal MDB03 exit criteria. No source/test/live changes; tests run 0.
+
+## 38. MDB03 consolidated risk and exit-gate register — 2026-12-25
+
+Created WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md: 18 findings (4 Critical, 9 High, 5 Medium), acceptance evidence, downstream WP dependencies and ten formal exit gates. Critical architecture blockers are active-workbook resolution, auth/schema mutation, authorization-before-lookup and registry enforcement. Matrix covers 81 allowlist names, but exact nested call-graph verification remains open. Continue the endpoint source cross-check; do not close MDB03 or start implementation. Design-only; tests run 0.
