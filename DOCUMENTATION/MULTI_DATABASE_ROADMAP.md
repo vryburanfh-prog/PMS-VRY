@@ -554,3 +554,6 @@ Remaining MDB06 work: nested service/background call-graph reconciliation, same-
 
 
 Additional MDB06 checkpoint: static nested-call-graph review opened findings F06-07–F06-11 covering repeated public API composition, mutating dispatch-ledger reads, synthetic Administrator scheduled-job context, snapshot-history read recomputation, and zero-filling unavailable digest values. Controls are documented in the MDB06 matrix and decision/risk register. Finding count: 11 open / 0 closed. Design-only restrictions unchanged.
+
+
+MDB06 service-contract checkpoint: the logical request lifecycle, reusable per-project read snapshot, stable watermark requirement, transient API coverage/response envelope, read-only GET boundary, distinct scheduled-job principal and failure semantics are documented in matrix Section 14 and decisions D18–D24. No schema/KPI/enum expansion. Next: regression traceability, exact watermark representation and full nested/background caller inventory. Design-only.
