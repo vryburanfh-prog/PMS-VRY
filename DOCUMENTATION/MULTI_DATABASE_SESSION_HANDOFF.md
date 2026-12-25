@@ -492,3 +492,8 @@ Section 63 documents positive authorization-before-lookup in WBS archive/delete,
 ## 60. Baseline and progress-control checkpoint
 
 Section 64 confirms permission-before-read on baseline capture, weighted recalculation, childless Module progress and Gantt/WBS reads. Preserve snapshot/read-back, rollback, measurement/evidence, childless/orphan validation and shared progress/dependency projections. These still use active-workbook storage and need typed contexts plus durable journal/outbox. F28 remains the separate Gantt quick-update exception. No new finding or source/test/live actions.
+
+
+## 61. Portfolio aggregation and digest checkpoint
+
+Section 65 documents Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work pre-filter shared-workbook reads; target central-first visibility and bounded verified DB fan-out. F26 Employee_Name fallback remains. Unified digest uses nested public APIs; target shared typed internal context. Preserve digest idempotency/UNKNOWN no-resend. Phase 10 read lock is tested for snapshot consistency and should only be changed with measured replacement evidence. No new finding or source/test/live actions.
