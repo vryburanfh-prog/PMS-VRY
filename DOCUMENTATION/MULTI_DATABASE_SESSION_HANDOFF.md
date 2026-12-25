@@ -431,3 +431,7 @@ WP-MDB03 Section 51 adds the progress, weekly report, workload mutation, procure
 - Procurement/Financial read and reconciliation export currently hold a mutation ScriptLock despite being read-only; this reinforces F14.
 - F29 (Medium) records that Client project options do not require an ACTIVE/current registry binding and successful provisioning journal before showing a project as operationally selectable.
 - Findings: **29 total (4 Critical, 14 High, 11 Medium)**. No source/test changes; tests run 0; no live operations.
+
+## 48. Cross-module employee identity aggregation
+
+F26 now covers the Employee_ID-or-name fallback in Team Workload, Executive Dashboard and Alert Thresholds. The accepted target rule is strict: globally stable Employee_ID only for cross-project rollups; missing/unstable IDs are not name-merged and must be visible as data-quality exceptions. F27 remains project-directory deduplication by display name. No source/test changes or tests run.
