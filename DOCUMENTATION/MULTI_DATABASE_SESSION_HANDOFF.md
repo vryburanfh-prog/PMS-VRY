@@ -34,8 +34,8 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 
 ## 4. Current status
 
-Overall: WP-MDB01, WP-MDB02 and WP-MDB03 Closed / Accepted. WP-MDB04 In Progress — Design Only.  
-Current WP: MDB04 — Provisioning & Initialization Design.  
+Overall: WP-MDB01–WP-MDB04 Closed / Accepted. WP-MDB05 In Progress — Design Only.  
+Current WP: MDB05 — Existing Data Migration Design.  
 WP-MDB03 was formally closed by explicit owner acceptance on 2026-12-25; DR-01–DR-08 Option A are binding. F01–F29 remain downstream remediation requirements.  
 MDB04 is Closed / Accepted — Design Complete by owner decision on 2026-12-25. MDB05 is limited to existing-data migration design. No source/test implementation, data movement or live operation is authorized.
 
@@ -701,3 +701,10 @@ At session start, the active branch compared identical to prior HEAD 623c7f5e5b4
 **Next:** read the five MDB05 artifacts, accepted MDB02 allocation/ADR, MDB01 ownership and reference matrices, and MDB04 role manifest. Perform cross-artifact consistency review; record all remaining row-level evidence dependencies. Prepare exit audit only when design deliverables are complete. No live source profiling or migration execution is authorized by this handoff.
 
 **Not performed:** live data inspection, source backup verification, test-copy movement, tests, Apps Script/Drive/Sheets runtime, permissions, browser acceptance, production migration, cutover, merge or deployment.
+
+
+## 10. Superseding authoritative status — 2026-12-25
+
+This section supersedes older historical handoff entries that still show MDB04 as In Progress or MDB05 as Not Started. WP-MDB04 is Closed / Accepted — Design Complete by explicit owner acceptance on 2026-12-25. WP-MDB05 is the current package and is In Progress — Design Only. The latest continuation instructions are in MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md. Historical entries are retained for audit chronology and must not be treated as current status.
+
+MDB05 design artifacts: SOURCE_TO_TARGET_MIGRATION_MATRIX; IDENTITY_REFERENCE_AND_HISTORY_PRESERVATION; RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN; DECISION_AND_RISK_REGISTER; and SCOPE_AND_EXIT_AUDIT. No source data was inspected or moved. Actual row-level evidence and backup verification remain Not Tested. No tests, live Sheets/Drive operations, migration rehearsal, production migration, merge, deployment, cutover or source retirement are authorized.
