@@ -151,3 +151,8 @@ Section 58 cross-checks schema audit/repair, integrity verification, project con
 ### F28 source-path confirmation — Gantt quick update (2026-12-25)
 
 Section 59 re-read `apiQuickUpdateGanttActivityLocked_`: it retrieves the Task by Activity_ID, derives Project_ID from the record and only then calls WBS_Schedule.edit. Parent Module/Activity ownership, archive, measurement-method, evidence and schedule validations happen later and should be preserved. Target must require Project_ID explicitly, authorize centrally and pass the registry gate before opening PROJECT storage or looking up Activity_ID. Test same Activity_ID in two project DBs and assert unauthorized requests perform no local lookup. F28 remains High; no new finding.
+
+
+### Regression evidence clarification — F28 and V8 contract (2026-12-25)
+
+Section 60 confirms `tests/wbs_leaf_regression.test.js` covers Gantt quick-update partial failure but stubs permission success and does not assert authorization-before-Task-lookup, explicit Project_ID, registry verification or cross-database same-ID isolation. Project Controls, snapshot, digest and presentation suites similarly cover selected current single-workbook contracts, not target multi-DB invariants. `tests/api_dispatch_contract.test.js` still asserts schema V7 and V7 UI/header text while current schema source and integrity verifier require V8. This is stale test contract to reconcile under controlled MDB07 test modernization; V7 is not an approved alternative. No new finding added; F10/F28 and related existing findings remain.
