@@ -732,3 +732,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Client presentation public test still asserts legacy 32-hex raw-token lookup; target requires 64-hex/hash-only central index and project-local payload.
 - `DatabaseSchema.gs` and integrity verifier require V8, but `tests/api_dispatch_contract.test.js` still asserts V7 and V7 UI/header text. This is stale test contract; V7 is not a permitted target. Align tests/UI/source on V8 during MDB07.
 - No new finding. No source/test changes; tests run 0; no live operations.
+
+
+## 68. User administration and employee identity review — 2026-12-25
+
+- User update/status authorize before target lookup and preserve last-trusted-Administrator/self-deactivation safeguards; stage tracking is in-memory and multi-store writes need durable central journal. User List calls ensureHybridAuthTables_ during read; F25 remains.
+- Role access reads Role_Permissions (not legacy Roles) and redacts secret/token/hash fields. Preserve.
+- Employee directory deduplicates by display name (F27); Team Workload rollup reads all workload rows and falls back to Employee_Name (F26). Require globally stable Employee_ID only and bounded authorized fan-out.
+- Project reference endpoint checks assignment and composite permissions before reads; module report checks view+export before read and submitter-scopes progress. Preserve these positive controls; route to verified PROJECT context and central export audit.
+- Existing tests cover selected lock/validation/partial-failure/assignment precedence, not durable recovery, assignment-store outage, identity quality or multi-DB routing. No new finding; no source/test/live changes.
