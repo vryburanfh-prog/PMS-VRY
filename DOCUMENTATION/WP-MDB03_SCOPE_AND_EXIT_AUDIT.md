@@ -1934,12 +1934,12 @@ This is a preliminary gate assessment, not a WP closure or owner acceptance.
 | 6. Explicit uncertainty/untraced endpoint disposition | **PASS** | F01–F29 and special routes are explicitly dispositioned in Sections 62–74. PASS means documented disposition, not defect remediation. |
 | 7. Regression risk-to-test mapping | **PASS** | Section 74 maps every F01–F29 finding to relevant existing tests and explicit future assertions. No tests were executed; PASS is documentation/mapping only. |
 | 8. Governance/schema/branch constraints | **PASS** | V8-only, zero-cost, no scope expansion, existing-data preservation and branch restrictions remain intact. No source/test/live operation occurred. |
-| 9. Tracking-document consistency | **PARTIAL** | Scope audit, endpoint matrix, findings, status, roadmap, handoff and continuation have been updated through Section 75. Final gate disposition and decision register must be synchronized before exit. |
+| 9. Tracking-document consistency | **PASS** | All seven tracking documents are synchronized to Sections 75–76 and the same current gate/decision disposition. |
 | 10. Owner acceptance | **PENDING** | WP-MDB03 remains In Progress — Design Only. User must explicitly accept its exit before MDB04 design begins. |
 
 ### 72.1 Current disposition
 
-WP-MDB03 is not closed. Gates 1, 3, 4, 6, 7 and 8 are evidenced as satisfied. Gates 5 and 9 require final closure work; Gate 10 requires explicit owner acceptance. Do not start MDB04 design/implementation, source changes, provisioning, migration, deployment, merge, cutover or live validation based on this preliminary assessment.
+WP-MDB03 is not closed. Gates 1, 3, 4, 6, 7 and 8 are evidenced as satisfied. Gate 5 requires owner acceptance of DR-01–DR-08; Gate 10 requires explicit owner acceptance of WP-MDB03 exit. Do not start MDB04 design/implementation, source changes, provisioning, migration, deployment, merge, cutover or live validation based on this preliminary assessment.
 
 ### 72.2 Findings and evidence baseline
 
@@ -1951,7 +1951,7 @@ WP-MDB03 is not closed. Gates 1, 3, 4, 6, 7 and 8 are evidenced as satisfied. Ga
 
 ### 72.3 Next audit work
 
-Obtain owner acceptance of DR-01–DR-08 in Section 75, reconcile the final tracking documents, then re-run all ten gates. Gate 2 source-level semantic review is complete; known defects remain open for their assigned downstream work packages. Ask the user only for decisions that genuinely require owner policy/acceptance; do not ask for routine schema/table allocation.
+Obtain owner acceptance of DR-01–DR-08 in Section 75, then obtain explicit WP-MDB03 exit acceptance. Gates 1,2,3,4,6,7,8,9 are PASS; known defects remain open for their assigned downstream work packages. Ask the user only for the documented owner decisions; do not ask for routine schema/table allocation.
 
 
 ## 73. 81-endpoint evidence locator and route disposition — 2026-12-25
@@ -2053,3 +2053,21 @@ The source and test mapping review is complete at design-evidence level. This re
 ### 75.3 Owner acceptance boundary
 
 The technical defaults DR-01–DR-07 are recommended as one coherent architecture decision set. DR-08 requires the one explicit business choice described above. Acceptance of this decision register would close the design-decision portion of Gate 5; it would not authorize implementation, tests, live database operations, migration, merge, deployment, cutover or production use.
+
+
+## 76. Authoritative current disposition — 2026-12-25
+
+This section supersedes earlier interim checkpoint status statements in this file and the tracking set.
+
+- Gate 1 PASS — 81-name allowlist/source declaration/route reconciliation.
+- Gate 2 PASS — source-level semantic review and evidence locator cover all 81 allowlisted endpoints and special routes; defects remain open under F01–F29 for downstream remediation.
+- Gate 3 PASS — 17 Apps Script source files and platform/storage surfaces inventoried.
+- Gate 4 PASS — CENTRAL/PROJECT/CROSS ownership aligns with accepted MDB02.
+- Gate 5 PARTIAL — DR-01–DR-07 technical defaults and DR-08 link-continuity choice await owner acceptance.
+- Gate 6 PASS — all known defects, uncertainty paths and special routes explicitly dispositioned.
+- Gate 7 PASS — F01–F29 mapped to existing tests and future regression gaps; tests executed: 0.
+- Gate 8 PASS — V8-only, zero-cost, no scope expansion, data preservation and branch constraints maintained.
+- Gate 9 PASS — all seven tracking documents synchronized to this current disposition and Section 75 decision register.
+- Gate 10 PENDING — explicit user acceptance of WP-MDB03 exit.
+
+WP-MDB03 remains In Progress — Design Only until DR-01–DR-08 and package exit are accepted. MDB04 must not begin before Gate 10. No implementation, source/test changes, live database operations, migration, merge, deployment or cutover is authorized.
