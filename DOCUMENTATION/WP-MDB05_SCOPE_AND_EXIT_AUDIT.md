@@ -114,7 +114,7 @@ The migration design now explicitly distinguishes existing-project migration fro
 
 Static source review identified and documented the current read-only progress projection functions in `SOURCE_CODE/Database.gs` and `SOURCE_CODE/ProgressMeasurement.gs`. The field-level mapping now specifies the exact active-scope, parent-chain, manual/technical/legacy weight, quantity/duration, childless Activity/Module, Task measurement, two-decimal precision and unavailable/degraded rules for CENTRAL Overall_Planned_Progress and Overall_Actual_Progress.
 
-This closes algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture, or successful central aggregation. The target's five summary provenance fields remain required. Project_Health is an open source/target conflict under MDB05-O10: MDB02 requires a derived read-model, while V8 only stores/updates/filters the field and no derivation function was found. No source or test changes were made; no tests or live operations were performed.
+This closes the progress-algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture or successful central aggregation. The five summary provenance fields remain required. Project_Health has since been addressed by the owner-authorized PPC_HEALTH_V1 proposal; owner acceptance of thresholds/baseline/freshness rules and implementation verification remain open. No source or test changes were made; no tests or live operations were performed.
 
 
 ## 14. Project_Health metadata disposition — 2026-12-25
@@ -124,7 +124,7 @@ This initial metadata-preservation recommendation is superseded by Section 15. T
 
 ## 15. Project_Health contract conflict supersession — 2026-12-25
 
-This section supersedes Section 14's initial metadata-preservation conclusion. Cross-review against the accepted MDB02 ADR Section 19.11 found that target Project_Health is explicitly a derived read-model field. Current V8 source only stores/updates/filters Project_Health and no derivation function was found. Accordingly, preserve legacy values in source-retention evidence only; do not publish them in target CENTRAL as verified health. MDB05-O10 is open and blocks complete Projects-field mapping until a derivation/source contract is evidenced and approved. No source/data change occurred.
+This section supersedes Section 14's initial metadata-preservation conclusion. The owner later directed introduction of a derived health algorithm; PPC_HEALTH_V1 is documented in the Project Health Derivation Standard. Preserve legacy values in source-retention evidence only; do not publish them as calculated target health. MDB05-O10 now covers owner acceptance of the proposed dimensions, tolerance bands, baseline precedence, applicability and freshness rules; no source/data change occurred.
 
 
 ## 16. Owner direction and revised scope checkpoint — 2026-12-25
