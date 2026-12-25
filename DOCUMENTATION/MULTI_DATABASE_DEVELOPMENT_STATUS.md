@@ -838,3 +838,8 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Gates 2, 5, 6, 7 and 9 remain PARTIAL pending final semantic endpoint sign-off, design-decision register, explicit uncertain/untraced disposition, complete test mapping and final tracking-document synchronization.
 - Gate 10 is PENDING explicit owner acceptance. MDB03 remains In Progress — Design Only; do not begin MDB04.
 - Current register: 29 findings (4 Critical, 14 High, 11 Medium). Existing tests: 35; tests run during MDB03: 0. No source/test/live changes.
+
+
+## 80. Audit baseline reconciliation — 2026-12-25
+
+Scope-audit Section 15 has been reconciled: initial source inventory and broad endpoint review are complete through Sections 16–71; 81-name reconciliation and 17-file storage inventory are complete. Remaining work is exactly the partial gates in Section 72, not the superseded initial inventory tasks. WP-MDB03 remains open.
