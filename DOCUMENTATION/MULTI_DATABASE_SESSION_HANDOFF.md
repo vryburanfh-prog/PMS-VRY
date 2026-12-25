@@ -362,3 +362,7 @@ Audit Section 40 completes source tracing for Client Presentation, public publis
 ## 36. MDB03 consolidated endpoint matrix checkpoint — 2026-12-25
 
 Created WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md for all 81 allowlisted API names, with target ownership and permission/routing boundaries. Special password-login and public presentation routes are separately documented. Continue formal source cross-check for each endpoint's first authorization, tables, nested calls, mutation/audit/recovery path and regression test; do not treat the matrix as proof that every path has been fully verified. MDB03 remains design-only; tests run 0; no source/test/live changes.
+
+## 37. MDB03 authentication and scheduler deep trace — 2026-12-25
+
+Audit Section 42 confirms auth/session/role/assignment data is active-workbook based; login may create auth tabs/headers; session writes precede login audit; assignment read failure is swallowed into an empty assignment list. Admin assignment shortcut must not bypass registry validation. User-admin multi-tab writes are lock-serialized/stage-tracked but lack durable operation journal. Project create remains sequential Project → creator assignment → audit without provisioning/idempotency. Scheduled worker uses one Script Properties config and calls wrapped digest API without a typed trusted internal identity; runtime identity remains unverified. Next consolidate risk severity and formal MDB03 exit criteria. No source/test/live changes; tests run 0.
