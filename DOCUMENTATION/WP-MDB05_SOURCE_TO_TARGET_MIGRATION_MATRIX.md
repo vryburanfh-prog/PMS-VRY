@@ -105,7 +105,7 @@ Static data-integrity exceptions requiring controlled disposition before any mig
 3. Other sampled checks found no missing/unknown Project_ID in the principal project-scoped tables, no invalid Activity→Module parent, no invalid Task→Module/Activity parent, no invalid Project_Assignment user/project reference, no invalid Team_Workload Assigned_Project_ID or WBS link, and no invalid project-control WBS links in the checks performed. These results are limited to this static file and the checks listed; they are not a complete application-integrity verification.
 4. The two Escalations rows are project-scoped in this sample. PMO_Snapshots, Escalation_Project_Links and PMO_Digest_Dispatches contain no data rows in this sample; their empty state is not evidence that future/other sources have no records.
 
-**Updated evidence classification:** The schema/header baseline and this sample's row-level profile are now partially observed from a static Excel artifact. Actual live-source counts, freshness, concurrent-write consistency, live workbook metadata/ACL and whether this artifact is the migration source remain Not Tested. The two duplicate Audit_ID groups and 14 cross-project progress references are known sample exceptions and are migration blockers for the affected records until dispositioned. Preserve the original workbook unchanged.
+**Updated evidence classification:** The schema/header baseline and this sample's row-level profile are now partially observed from a static Excel artifact. Actual live-source counts, freshness, concurrent-write consistency, live workbook metadata/ACL and exact execution cut-off remain Not Tested. The owner attributes the two duplicate Audit_ID groups and fourteen cross-project progress references to manual deletion/edit activity and states backend programming should be working normally. Treat this as owner-reported cause only, not independent forensic proof or a backend defect. Preserve every affected source row unchanged and keep rows that violate target key/reference constraints out of active target tables unless a separate evidence-based representation is approved. No source or backend fix is made in MDB05.
 
 
 ## 8. Corrected exception classification — 2026-12-25
@@ -123,3 +123,12 @@ The accepted MDB01 table ownership/reference matrix records PMO_Snapshots scope 
 The owner has superseded the accepted V1 Client Presentation allocation. The feature is removed from the active target and application design because the Client role already provides PPCS access. PROJECT V2 has no Client_Presentations tab; CENTRAL V2 has no Client_Presentation_Publications table. The Client_Presentation_Export module is retired. Keep the Client role and its read-only PPCS permissions unchanged.
 
 The legacy V8 Client_Presentations tab remains a known source archive-only tab. The three sample deck rows receive SOURCE_ONLY_RETAINED dispositions; no payload, public token or hash is loaded to active target. The original source/archive is not edited. Do not expose raw tokens. The exact new V2 manifests/counts/hashes are recorded in WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md and WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md.
+
+
+## 11. Owner-directed migration strategy and approval key mapping — 2026-12-25
+
+The owner selected the controlled source write-freeze and verified source-retention copy strategy for future extraction. The freeze, live read, backup creation/verification and data movement remain separately authorized operations.
+
+The date-typed Approval_ID exception will use a migration-only replacement key. The source cell remains unchanged in the retention copy. Use the existing APR + four digit key convention. Scan the full execution snapshot for the next unused key; APR-0001 is only the sample-derived candidate if no collision exists. Map the replacement deterministically to Migration_ID + Source_Row_Identity in the restricted migration manifest and reuse it on retries.
+
+The two duplicate Audit_ID groups and fourteen approved cross-project Progress_Updates references are owner-attributed to manual deletion/edit activity. No backend defect is inferred. Preserve all rows and re-check against the exact execution snapshot. Invalid rows cannot be forced into active CENTRAL unique-key or PROJECT same-project parent relations.
