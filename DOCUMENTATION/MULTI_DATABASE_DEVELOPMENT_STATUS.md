@@ -723,3 +723,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project Register and Portfolio endpoints preload project-local WBS/control rows before visible-project filtering, reinforcing F03. Target central filtering before bounded project DB fan-out and explicit incomplete-source reporting.
 - Client project options still omit ACTIVE/current registry and successful journal gate (F29).
 - No new finding; no source/test/live changes.
+
+
+## 67. Regression-test mapping and V8/V7 drift — 2026-12-25
+
+- Existing Gantt quick-update regression verifies partial-failure auditing, not authorization-before-first-Task-lookup, explicit Project_ID, registry gate or same-ID cross-DB isolation (F28 remains open).
+- Project Controls, snapshot and digest tests verify selected current behavior, not typed multi-DB contexts, durable central journal/outbox, bounded fan-out or all first-read ordering.
+- Client presentation public test still asserts legacy 32-hex raw-token lookup; target requires 64-hex/hash-only central index and project-local payload.
+- `DatabaseSchema.gs` and integrity verifier require V8, but `tests/api_dispatch_contract.test.js` still asserts V7 and V7 UI/header text. This is stale test contract; V7 is not a permitted target. Align tests/UI/source on V8 during MDB07.
+- No new finding. No source/test changes; tests run 0; no live operations.
