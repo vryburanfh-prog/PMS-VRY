@@ -467,3 +467,8 @@ An uploaded workbook copy (CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.
 ## MDB05 field-level mapping and exception checkpoint — 2026-12-25
 
 The package now includes six design artifacts: source-to-target matrix, field-level mapping specification, static sample profile/exception ledger, identity/reference/history rules, reconciliation/rollback/rehearsal plan and decision/risk register. The static XLSX sample profile found two non-identical duplicate Audit_ID groups, fourteen Approved cross-project progress references with parent-chain mismatch, one valid Activity-only rejected progress log, one invalid Module-only rejected progress log, one date-typed Approval_ID and three published decks with legacy 32-hex tokens. The detailed report is WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md. The design is not exit-ready: affected data dispositions, PMO_Snapshots scope marker, projection baseline and authoritative source freshness remain unresolved. No live source read, data movement, test or rehearsal was performed.
+
+
+## Accepted predecessor baseline cross-review — 2026-12-25
+
+A source-level clarification was added to the accepted MDB01 ownership/reference matrix: apiGetRoleAccessAdminData() resolves logical 'roles' to Role_Permissions, not the separate workbook-only Roles tab. This confirms the accepted MDB02/MDB04 exclusion of legacy Roles from active manifests. The accepted MDB02 ADR/allocation matrix and MDB04 role manifest/exit audit headers were also reconciled to reflect their already-recorded owner acceptance and MDB05's current In Progress — Design Only status. No architecture decision was reopened; no source/test or live data change was made.
