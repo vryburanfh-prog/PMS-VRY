@@ -796,3 +796,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project archive preserves child-WBS blocker and audit-backed restore status; target must inspect verified local DB and keep business status separate from registry lifecycle.
 - Project Overview checks composite permissions before reads. Project Register and Portfolio still load shared project rows before visible-project filtering (F03). Client selector registry gate remains F29.
 - Existing tests cover selected create/update/archive and projection behavior, not idempotent provisioning or bounded multi-DB fan-out. No new finding; tests run 0; no source/test/live actions.
+
+
+## 75. WBS save authorization-order review — 2026-12-25
+
+- F03 is reinforced by three save handlers: Module save reads Main_WBS_ID, Activity save reads Sub_WBS_ID and Task save reads Activity_ID before privileged WBS/schedule authorization.
+- Target order: explicit Project_ID/action authorization → assignment → unique ACTIVE/current registry and provisioning journal → trusted PROJECT context → local lookup → ownership/parent validation.
+- Preserve weight/reparent approval, hierarchy, dependency, schedule, measurement, compensation and partial-failure safeguards.
+- Leaf Activity progress already checks privileged WBS edit/assignment before local execution-state reads; preserve and add registry/context.
+- Existing WBS tests do not assert first-local-lookup ordering/registry for these save handlers. No new finding; tests run 0; no source/test/live actions.
