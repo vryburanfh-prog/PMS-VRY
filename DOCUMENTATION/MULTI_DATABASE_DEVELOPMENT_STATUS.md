@@ -869,3 +869,8 @@ Section 73 of the scope audit now maps every one of the 81 allowlisted API names
 ## 83. Authoritative current MDB03 status — 2026-12-25
 
 Scope-audit Section 76 supersedes earlier interim gate summaries: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending owner acceptance of DR-01–DR-08; Gate 10 PENDING explicit WP-MDB03 exit acceptance. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Tests run 0. No source/test/live operations; MDB04 not started.
+
+
+## 84. WP-MDB03 owner decisions accepted — 2026-12-25
+
+The user explicitly accepted DR-01–DR-07 and DR-08 Option A. Gate 5 is PASS. DR-08 means controlled preservation and hash migration of existing links, a bounded/versioned legacy verification transition, and 64-character high-entropy tokens with SHA-256 hash-only storage for new publications. Gate 10 remains pending explicit WP-MDB03 exit acceptance. Design only; no source/test/live changes. Findings: 29 (4 Critical, 14 High, 11 Medium); tests executed: 0; MDB04 not started.
