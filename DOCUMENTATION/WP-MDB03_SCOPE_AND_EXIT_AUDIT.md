@@ -240,11 +240,26 @@ Every storage helper must take context as an explicit first argument. Examples: 
 - ScriptLock currently serializes all generic CRUD mutations across the entire Apps Script project. It is safe as a coarse correctness boundary but may become a portfolio-wide throughput bottleneck. Retain until a proven replacement is designed; do not claim per-project locks without a supported mechanism and concurrency evidence. Central registry/ID reservation/journal transitions require globally coordinated critical sections.
 - Cache and locks are performance/correctness mechanisms, never authorization boundaries. Revalidate user permission and registry state at the appropriate operation boundary.
 
-## 15. Current completion and remaining audit tasks
+## 15. Current completion and remaining audit tasks — reconciled 2026-12-25
 
-Completed in this checkpoint: branch source fetched for core Database.gs, Security.gs, Code.gs, DatabaseSchema.gs, ClientPresentation.gs, PmoDigestTriggers.gs, ProjectControlsRegistry.gs, PmoSnapshots.gs, DatabaseIntegrityVerification.gs, DatabaseSchemaReadOnlyAudit.gs and DatabaseSchemaRepair.gs; initial access paths and direct active-spreadsheet bypasses identified; relevant existing test suites mapped; initial context and resolver proposal recorded.
+The initial checkpoint list below is superseded by the detailed source and endpoint evidence in Sections 16–71.
 
-Still required before MDB03 exit: finish inventory of every source file and direct SpreadsheetApp/openById use; inspect all call sites and callers of generic storage helpers; inspect frontend API arguments for client-supplied IDs and routing assumptions; classify every API allowlist entry as CENTRAL/PROJECT/CROSS/PUBLIC/LIFECYCLE; trace backup/restore/export/import and trigger flows; inspect the remaining source/test contracts; refine failure/authorization matrices and sequence diagrams; produce full evidence references and formal exit audit. No tests have been run, no source/tests changed, and no runtime/live validation performed.
+Completed:
+- All 17 Apps Script .gs files and both HTML files were inventoried for routing, storage, identity and UI invocation concerns.
+- All 81 unique dispatcher allowlist names were reconciled to source declarations and the endpoint matrix. Password login/logout exceptions, the separate public presentation route and import-preview compatibility alias are distinguished.
+- Source-level endpoint and service traces cover authentication/user administration, project lifecycle, WBS/scheduling/progress, workload, weekly reports, procurement/financial, portfolio analytics, exports, Project Controls, escalations, snapshots, digest/trigger lifecycle, presentations and database lifecycle.
+- Direct SpreadsheetApp/openById/create usage, DriveApp, CacheService, LockService, PropertiesService and ScriptApp surfaces are classified.
+- Existing 35 .test.js files are inventoried; relevant suites have been selectively inspected and mapped to findings and future regression requirements.
+- Accepted MDB02 CENTRAL/PROJECT/CROSS ownership, typed context proposal, sequence/failure models and the F01–F29 findings register are incorporated.
+
+Still required before MDB03 exit:
+- Complete the final per-endpoint semantic sign-off, including any remaining nested-helper/failure-path uncertainty; name-level allowlist reconciliation is not sufficient.
+- Resolve and record the seven technical design choices in Section 12.4 with recommended defaults and owner acceptance where needed.
+- Close the explicit uncertain/untraced endpoint disposition and remaining test-to-risk mapping.
+- Reconcile all tracking documents to the final gate disposition and decision register.
+- Obtain explicit user acceptance of WP-MDB03 before MDB04 design begins.
+
+Preliminary ten-gate status is in Section 72: Gates 1, 3, 4 and 8 PASS; Gates 2, 5, 6, 7 and 9 PARTIAL; Gate 10 PENDING. No tests were executed, no source/test files were changed, and no Apps Script runtime, browser, Google Sheets, Drive, trigger, email or production operation was performed.
 
 ## 16. Expanded source and frontend routing findings — 2026-12-24
 
