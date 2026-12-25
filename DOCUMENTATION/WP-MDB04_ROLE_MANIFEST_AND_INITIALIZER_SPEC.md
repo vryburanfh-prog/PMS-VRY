@@ -55,7 +55,7 @@ All 22 tabs are required. No central-owned tabs are allowed in a PROJECT workboo
 
 `Project_ID, Project_Database_ID, Schema_Family, Schema_Contract_Version, Schema_Manifest_Hash, Initializer_Version, Initialized_At, Initialized_By, Created_At, Created_By`
 
-Exactly one data row is written during provisioning. The values bind the workbook to the reserved Project_ID, Project_Database_ID, `V8`, `PMS_PROJECT_V1`, the exact project manifest hash and initializer version. This is identity/schema provenance, not lifecycle authority.
+Exactly one data row is written during provisioning. The values bind the workbook to the reserved Project_ID, Project_Database_ID, `V8`, `PMS_PROJECT_V1`, the exact project manifest hash and initializer version. `Created_By` records the authenticated initiating user; `Initialized_By` records the effective deployment identity. This is identity/schema provenance, not lifecycle authority.
 
 ### 2.2 Project_Event_Outbox ordered headers
 
@@ -147,7 +147,7 @@ The canonical manifests were constructed from the exact V8 header arrays in `SOU
 | CENTRAL / `PMS_CENTRAL_V1` | `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8` |
 | PROJECT / `PMS_PROJECT_V1` | `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6` |
 
-The hash payload is exactly `JSON.stringify({schemaFamily:"V8",databaseRole:"CENTRAL"|"PROJECT",contractVersion:"PMS_CENTRAL_V1"|"PMS_PROJECT_V1",tabs:[{name,headers,required:true},...]})`, with JavaScript object property order as written and tab/header arrays in the canonical order above. The SHA-256 implementation was checked against the standard `abc` test vector before computing these values. No dynamic IDs, timestamps, row values or initializer actor enter the hash.
+The hash payload is one of two exact JSON serializations: `JSON.stringify({schemaFamily:"V8",databaseRole:"CENTRAL",contractVersion:"PMS_CENTRAL_V1",tabs:[...]})` or `JSON.stringify({schemaFamily:"V8",databaseRole:"PROJECT",contractVersion:"PMS_PROJECT_V1",tabs:[...]})`. Each tab object has keys in this order: `name`, `headers`, `required`; every required value is boolean true. JavaScript object property order and tab/header array order are fixed as written in this specification. The SHA-256 implementation was checked against the standard `abc` test vector before computing these values. No dynamic IDs, timestamps, row values or initializer actor enter the hash.
 
 These are structural manifest hashes. The role contract version also governs the semantic key/reference rules below; any structural or semantic contract change requires a new contract version and a newly computed hash. MDB07 must independently reproduce both hashes from the implementation's canonical manifest constants and pin them in regression tests before code can be accepted. A mismatch blocks initialization/activation.
 
@@ -237,6 +237,16 @@ At initial provisioning these references are vacuously satisfied because busines
 - No copied Project row, user, role, credential, assignment, global setting, audit, digest, publication or central registry data.
 - Project_ID is carried in the local metadata row; project-local business rows are subsequently validated by the server context and local schema rules.
 - No new default row is inserted into PMO_Snapshots, Escalations, Client_Presentations or any other optional-in-source table.
+
+
+### 5.1 Central Project row created during reservation
+
+The central Projects row remains the portfolio record; it is not copied into the project workbook. At initial reservation:
+- `Project_Status` retains the existing business default (Planning unless the approved project form explicitly selects another permitted business status); it is never set to PROVISIONING.
+- `Overall_Planned_Progress`, `Overall_Actual_Progress` and `Project_Health` remain blank until a verified project-source projection exists.
+- `Summary_Completeness_Status` is `UNAVAILABLE` until the first verified projection; `Summary_Source_Database_ID` is populated from the reserved Project_Database_ID once available; `Summary_As_Of`, `Summary_Source_Watermark` and `Summary_Calculation_Version` remain blank until a verified projection is written.
+- Project_ID is server-generated from the central namespace. A caller-supplied Project_ID is rejected; the browser submits only business fields and Request_Key.
+- The creator Project_Assignments row is central. It permits the creator to monitor the pending operation, but the registry/journal gate blocks ordinary project operations until effective ACTIVE.
 
 ## 6. Initializer contract
 
