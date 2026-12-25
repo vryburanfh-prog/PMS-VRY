@@ -447,3 +447,8 @@ WP-MDB03 Section 54 records exact test evidence and gaps. Existing suites cover 
 ## 51. Full source inventory recheck
 
 WP-MDB03 Section 55 re-fetches and scans all 17 current Apps Script files for API declarations and platform storage services. The source inventory aligns with the existing target design and findings: explicit central/project routing, DB-aware cache, script-wide lock/property/trigger coordination, read-only request paths and typed role-specific lifecycle operations. No new finding added; full nested call-graph reconciliation remains in progress. No source/test changes or tests run.
+
+
+## 52. Security helper and authentication flow checkpoint
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 56 and the F04/F02 clarifications in the findings register. Administrator fast returns in current permission helpers do not satisfy the target registry gate and currently bypass the helper's normal Project_ID-required check; target services must require Project_ID and apply registry ACTIVE/current verification to every role. Both login routes can create/extend auth tabs before credential validation, and session rows are persisted before LOGIN audit, creating an uncertain session/audit outcome. Assignment-store exceptions become empty assignment lists (F15). Preserve hashed sessions, expiry/revocation, Google verification, trusted-admin policy and role ceilings; redesign the target login as read-only CENTRAL with journaled outcomes. No source/test changes or tests run.
