@@ -678,3 +678,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Other relevant suites cover user admin, presentation, digest ledger/triggers, snapshots, schema/import/Start Fresh, weekly reports and Phase 10 adapters; none proves the full target multi-DB behavior.
 - MDB07 required test families are enumerated in Section 54, including registry gate for Administrator, bounded fan-out, read-only behavior, Employee_ID-only rollups, central journal/local outbox and lifecycle verification.
 - Test files were inspected only; tests run 0. No source/test changes or live operations.
+
+## 62. Full 17-file source inventory recheck — 2026-12-25
+
+- Re-fetched all 17 Apps Script source files on the active branch.
+- API declarations are distributed across Code.gs and specialized Security, Integrity, Schema Repair, Client Presentation, Digest, Escalation, Snapshot and Project Controls modules; locked helpers are not public allowlist entries.
+- Direct storage/platform surfaces remain: SpreadsheetApp in Code.gs/Database/Schema/Presentation/Digest ledger; DriveApp in Code/Database/Schema Repair; CacheService in Database; LockService in Code/Security/Database/Schema Repair/Digest ledger; PropertiesService in Code/Security/Database/Schema Repair/Presentation; ScriptApp in Code/Presentation/Digest Triggers.
+- Findings already cover the design consequences: explicit central/project resolver, DB-aware cache, script-wide lock/property/trigger coordination, no read-side schema mutation and role-specific lifecycle manifests.
+- No new finding added. The inventory scan is not full semantic closure of all nested calls. No source/test changes; tests run 0; no live operations.
