@@ -1628,3 +1628,42 @@ This batch reviewed the exact endpoint bodies and related security helpers in Co
 ### 62.5 Batch conclusion
 
 No new finding is added. Existing F01/F02/F04/F06/F09/F10/F11/F12/F15/F16 govern the observed issues. Positive controls to preserve are the WBS-depth assignment/role check before Project lookup, readiness permission checks before reads, closed dispatcher allowlist and request cleanup, strong credential/session validation, hashed session tokens, logout revocation, and restore preflight/backup/journal/read-back/uncertain-outcome safeguards. No source or test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
+
+
+## 63. WBS archive/delete, Progress Log review/delete, Weekly Report retention and workload delete trace — 2026-12-25
+
+This batch traced the locked mutation handlers and relevant existing test suites. Static source/test inspection only; no tests were run.
+
+### 63.1 WBS archive and permanent delete
+
+- `apiSetWbsRecordArchivedLocked_` calls `assertPrivilegedWbsRole_(Project_ID, 'edit')` before the first record lookup. The helper authenticates, requires Project_ID, checks assignment for non-Administrators, checks privileged project role and WBS_Structure.edit. It then verifies record ownership.
+- Archive checks active child Activities/Tasks before archiving a Module or Activity. Restore checks parent Module/Activity exists, belongs to the same Project_ID and is not archived; Task restore also requires a valid Activity parent. It writes the record, audits, recalculates Project progress and records partial failures if roll-up/audit fails.
+- `apiDeleteWbsRecordLocked_` similarly requires WBS_Structure.delete through the privileged WBS helper before record lookup. It verifies ownership, reads Progress_Updates, Schedule_Dependencies, Activity and Task rows, and blocks deletion when children, progress history or dependencies remain. Delete, primary audit and Project roll-up are separately stage-tracked; partial failures are audited without masking the original error.
+- Preserve these authorization-before-read, parent/child, history/dependency blocker and partial-failure controls. They still use active-workbook storage and do not provide typed PROJECT context or durable cross-file journal/outbox; target all local reads/writes through the registry-verified context and central Operation_ID.
+- Existing WBS tests cover archive/restore ordering, delete blockers, hierarchy integrity and partial-failure auditing. They do not prove the future registry gate, no-active-workbook fallback or same local ID isolation across project DBs.
+
+### 63.2 Progress Log review and delete
+
+- `apiDeleteProgressLogLocked_` requires Project_ID/Log_ID, checks Progress.edit first, and for non-Team Members also checks Progress.delete before looking up the log. It verifies project ownership, permits deletion only for unreviewed Submitted logs that have not been applied, and limits Project Team Members to their own submissions. Delete/audit failures trigger a persistence reread and partial-failure evidence; no speculative retry.
+- `apiReviewProgressLogLocked_` checks Progress.approve before looking up the log. It accepts only Approved/Rejected decisions, verifies project ownership and Submitted state, and prevents rejection of an already applied log. It writes review state and primary audit before optional schedule application. Application failures are separately audited; immutable reviewed evidence and stale/duplicate application guards must be preserved.
+- The application helper receives the already-authorized review context and applies approved evidence to the matching active Task or eligible leaf Activity, validates parent chain, measurement method, quantities/percentages and milestone evidence, updates the execution target, recalculates Project roll-up and audits each stage. This review/apply sequence is a multi-write operation and needs central journal/local outbox semantics in MDB07; preserve its explicit separation between evidence submission and reviewer-triggered application.
+- Existing progress lifecycle and WBS regression suites cover review state, immutable evidence, application idempotency/stale snapshots and partial-failure handling. They do not prove registry-before-local-read, typed context or durable cross-database recovery.
+
+### 63.3 Weekly Report delete and void
+
+- `apiDeleteWeeklyReportLocked_` and `apiVoidWeeklyReportLocked_` both require Project_ID and check Weekly_Reports.delete before schema-header validation or the first Report_ID lookup. They verify same-project ownership.
+- Hard delete is limited to Draft reports. Submitted, Approved and legacy reports must be voided with a reason; voiding retains the row, actor, timestamp and reason, and blocks Draft/already-Voided/unsupported states. Approved reports may be voided but remain retained. Write/audit failures reread persistence and record partial outcomes.
+- `assertWeeklyReportRetentionHeaders_` verifies required lifecycle/provenance headers and fails without adding columns. It runs after authorization. Preserve this non-mutating schema guard and lifecycle rules; route it to explicit PROJECT context and move any schema migration to the governed migration lifecycle.
+- `tests/weekly_report_mutation_recovery.test.js` directly covers lock release, Draft delete partial failure, void reason/retention and immutable hard-delete restrictions. Contract tests cover lifecycle/correction/provenance. These tests do not establish registry/context or first-read authorization under multi-DB routing.
+
+### 63.4 Team Workload delete
+
+- `apiDeleteTeamWorkloadAssignmentLocked_` checks Team_Workload.delete before looking up Assignment_ID, then verifies Assigned_Project_ID matches the requested project. It deletes the row and writes audit as separately tracked in-memory mutation stages; the returned Operation_ID is generated after the writes and is not a durable write-ahead journal key.
+- Preserve authorization-before-lookup, Assigned_Project_ID ownership and uncertain mutation reporting. Target local storage through PROJECT context and reserve a central Operation_ID/journal intent before mutation; the operation identifier must exist before writes and be shared with the outbox/audit path.
+- `tests/team_workload_server_validation.test.js` covers delete audit failure/uncertain outcome and UI refresh, but not authorization-before-first-lookup, registry verification, same-ID cross-DB isolation or durable journal recovery.
+
+### 63.5 Cross-handler comparison and findings impact
+
+- The positive ordering above does not close F03: save handlers for Progress Logs, Weekly Reports and Team Workload still perform existing-record lookup/ownership checks before module permission. The delete/review/archive handlers show useful ordering to preserve while correcting those save paths.
+- The in-memory stage tracking and audit-after-write patterns remain subject to F06/F13; active-workbook routing remains F01; registry parity for Administrators and other roles remains F04.
+- No new finding is added. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
