@@ -106,7 +106,7 @@ Use project-specific approved tolerances whenever they are recorded and authoriz
 | Forecast schedule slippage | Up to 5% of approved baseline duration | More than 5% up to 10% | More than 10%, or a hard contractual/critical milestone override |
 | Forecast cost overrun | Up to 5% above approved budget | More than 5% up to 10% | More than 10%, or approved budget/funding ceiling cannot support completion |
 
-These percentages are not mandated universal industry thresholds. They are proposed initial PMO policy values. A stricter approved contract, baseline, funding limit, safety/compliance requirement or project-specific tolerance overrides them. A hard-stop condition can make a dimension RED regardless of the percentage.
+These percentages are not mandated by GovS 002, PMI or HM Treasury as universal thresholds. They are proposed initial PMO policy values that the owner/PMO must explicitly approve or replace. A stricter approved contract, baseline, funding limit, safety/compliance requirement or project-specific tolerance overrides them. A hard-stop condition can make a dimension RED regardless of the percentage.
 
 Before implementation, the owner/PMO must accept these default bands or replace them with the organization's approved tolerances. Do not silently tune thresholds per project.
 
@@ -147,3 +147,15 @@ The existing allowed values remain `On Track`, `At Risk` and `Critical`; this pr
 - PMI, Introduction to a Healthcheck Process: https://www.pmi.org/learning/library/2019/04/07/15/34/introduction-healthcheck-process-7471
 - PMI, Understanding Project Health Metrics: https://www.pmi.org/learning/library/understanding-project-health-metrics-7540
 - HM Treasury, Guidance on developing business cases for projects and programmes, updated 30 June 2026: https://www.gov.uk/government/publications/guidance-on-developing-business-cases/guidance-on-developing-business-cases-for-projects-and-programmes
+
+
+## 10. Owner decision required before implementation
+
+The owner has authorized this algorithm proposal but has not yet approved its exact policy parameters. Before MDB07 implementation, request explicit acceptance or amendment of:
+- the five dimensions and their source/applicability rules;
+- the non-compensatory worst-dimension precedence (any RED → Critical; else any AMBER → At Risk; On Track only when all mandatory dimensions are current and GREEN);
+- the proposed 5%/10% schedule and cost default bands;
+- treatment of projects without approved baseline snapshots and the precedence of signed contract milestones versus WBS forecasts;
+- the minimum freshness window and the required table coverage needed for a CURRENT health result.
+
+A health result must be generated only as part of the same verified source read and watermark as the central summary. It is not a standalone cached calculation with a separate, untraceable as-of date. If completeness is not CURRENT, do not label the health current. Keep previous verified output only with the original timestamp/watermark and the appropriate STALE/PARTIAL state. No target health is synthesized from the legacy V8 field value.
