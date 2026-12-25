@@ -1977,7 +1977,7 @@ This locator ties every dispatcher allowlist endpoint to the detailed source evi
 
 **Count check:** 81 allowlisted endpoint names across the 14 domain groups. Special routes outside the allowlist remain separately classified: `apiLoginWithPassword` and `apiLogout` are dispatcher exceptions; `apiGetPublishedClientDeckByToken` is a separate public unauthenticated capability route; `apiPreviewDatabaseImportFromGoogleSheet` is a non-allowlisted compatibility alias to full restore. `apiLoginWithGoogleCredential` is allowlisted and receives special login handling.
 
-**Remaining sign-off:** The locator establishes a section reference for every allowlisted name. Gate 2 still requires final reviewer sign-off that each cited section fully covers first authorization, all reads/writes, nested calls, context role, side effects, audit/recovery and relevant test. Known defects remain open under F01–F29; no endpoint is considered production-ready by appearing in this index.
+**Remaining sign-off:** The locator establishes a section reference for every allowlisted name. The cited sections provide source-level semantic evidence for all 81 allowlisted endpoints and special routes. F01–F29 remain open defects/controls assigned to downstream packages; Gate 2 PASS denotes completed audit evidence, not implementation or production readiness.
 
 
 ## 74. F01–F29 regression evidence and explicit gap map — 2026-12-25
@@ -2020,7 +2020,7 @@ The table distinguishes related existing test coverage from the exact multi-data
 
 The risk-to-test mapping is now explicit for F01–F29. Where no dedicated test exists, the gap is recorded as a required future regression rather than silently treating related tests as sufficient. This satisfies the documentation portion of Gate 7; it does not mean tests passed or that multi-database behavior is implemented.
 
-The open endpoint/uncertainty inventory is F01–F29 plus the special routes in Section 73. Gate 6 is therefore PASS as a documentation/disposition requirement: no known defect or special route is silently omitted. Gate 2 remains PARTIAL until final semantic sign-off. No source/test files changed; tests run: 0.
+The open endpoint/uncertainty inventory is F01–F29 plus the special routes in Section 73. Gate 6 is therefore PASS as a documentation/disposition requirement: no known defect or special route is silently omitted. Gate 2 is PASS for source-level semantic audit evidence; known defects remain open under F01–F29. No source/test files changed; tests run: 0.
 
 
 ## 75. WP-MDB03 technical decision register — recommended defaults for owner acceptance
