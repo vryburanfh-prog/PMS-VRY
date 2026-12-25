@@ -770,3 +770,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Childless Module progress checks privileged WBS edit/assignment before lookup and preserves active-leaf, orphan, measurement/evidence and roll-up controls.
 - Gantt/WBS read endpoints check view permission before Project lookup and use shared progress/dependency projections. Preserve; route through verified PROJECT context.
 - F28 remains the distinct quick-update ordering defect. Existing tests cover selected behavior, not target registry/context/journal. No new finding; tests run 0; no source/test/live actions.
+
+
+## 72. Portfolio aggregation, digest and Phase 10 review — 2026-12-25
+
+- Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work authorize before reads but load shared project data before filtering visible projects. Target central-first filtering and bounded registry-verified project DB fan-out with explicit completeness/watermarks.
+- F26 Employee_Name fallback remains in executive/alert/workload aggregation; only proven globally stable Employee_ID may join people across projects.
+- Unified digest calls public dashboard/alert/risk APIs and repeats active-workbook reads; target internal service composition with one typed context. Preserve server-side digest rebuild, request-key idempotency and UNKNOWN/no-blind-resend.
+- Phase 10 read shares the CRUD mutation lock for a tested consistent snapshot; do not remove without a measured replacement consistency contract.
+- Existing schedule-risk, digest-ledger and Phase 10 tests cover selected current behavior, not multi-DB registry/fan-out/provenance. No new finding; tests run 0; no source/test/live actions.
