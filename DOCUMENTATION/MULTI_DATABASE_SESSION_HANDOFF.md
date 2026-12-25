@@ -902,3 +902,21 @@ Additional static source review confirmed:
 Findings F06-07–F06-11 and target controls are in MDB06 matrix Section 13 and decision/risk register Section 10. Total finding count: 11 open / 0 closed.
 
 Next: define the unified internal service graph and response envelope; make GET/read strictly side-effect free; use a server-created scheduled-job descriptor and central configuration; preserve null/coverage; finish regression mapping. No implementation, tests or live operations.
+
+
+## 31. WP-MDB06 unified service/response contract checkpoint — 2026-12-25
+
+Completed the logical target contract in matrix Section 14 and decisions D18–D24:
+- One authenticated, centrally authorized immutable request context per public report request.
+- Central authorization and authorized-project derivation before registry resolution/open.
+- One verified project read snapshot per request; internal digest/snapshot/escalation services reuse it rather than re-enter public APIs.
+- Existing Project_Event_Outbox/Event_Sequence and registry/manifest provenance anchor the source watermark; no new persisted watermark field or arbitrary age threshold.
+- Stable API envelope for scope, coverage, source results, existing completeness status, as-of, calculation version and bounded warnings; endpoint-specific data properties remain for UI compatibility.
+- No unauthorized projects in coverage; authorized failed sources remain visible. Null/unavailable never collapses to zero.
+- GET/read operations are side-effect free; snapshot capture, digest dispatch, ledger reconciliation and schedule mutation are separate authorized operations.
+- Scheduled digest uses central PMO_Digest_Configurations and a server-created service principal, not synthetic Administrator identity.
+- No new tables, columns, modules, KPIs or completeness enums.
+
+Important limitation: Google Sheets offers no multi-workbook read transaction. One read context and before/after watermark checks improve consistency but do not create atomic snapshot isolation.
+
+Next: map every regression case to API/service boundary and expected no-open/read count; finish full nested/background call graph; confirm deterministic watermark encoding; Employee_ID proof; MDB08-only performance measurement. No implementation, tests or live operations.
