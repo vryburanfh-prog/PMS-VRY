@@ -395,3 +395,10 @@ Key outcomes:
 - Project reference endpoint's authorization-before-read order is positive and should be preserved when context-aware repositories are implemented.
 
 After this handoff documentation update, recheck branch HEAD and all changed files. MDB03 remains open, design-only; no tests or runtime/live operations were run.
+
+## 43. Current verified checkpoint — 2026-12-25
+
+- Findings register is now **27 total (4 Critical, 13 High, 10 Medium)**, F01–F27. The 25-finding count in earlier handoff notes is historical and superseded.
+- Six commits were added after prior HEAD `328eef3e459457735a8206ec2bf43f0338cd970a`; compare shows six changed files, all documentation, zero source/test changes.
+- Latest work remains design-only. No tests executed and no live Apps Script, Sheets, Drive, browser, migration, deployment or cutover activity.
+- Continue exact reconciliation of the remaining allowlisted API call graphs and map evidence to existing regression tests. Do not treat the 81-name matrix as proof that every nested service path is fully traced.
