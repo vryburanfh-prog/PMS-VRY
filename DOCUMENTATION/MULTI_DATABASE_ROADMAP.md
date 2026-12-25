@@ -226,3 +226,7 @@ Source trace expanded to authentication context construction, trusted Administra
 ## WP-MDB03 — source inventory and API coverage checkpoint
 
 Completed a 17-file Apps Script storage-call inventory and classified direct/indirect active-workbook access, lifecycle-only Drive/spreadsheet creation, table-only cache keys, script-wide locks/properties/triggers, and schema-creation side effects. Reconciled 81 public allowlisted API names, 114 api* declarations including locked helpers, and 78 direct main-UI calls. Reviewed relevant existing tests without executing them and documented 15 required multi-database regression categories. MDB03 remains design-only; endpoint-by-endpoint ownership/auth/recovery mapping remains open.
+
+## WP-MDB03 — endpoint authorization ordering checkpoint
+
+Detailed WBS/schedule, progress, weekly-report and Team_Workload trace found several update handlers that look up caller-supplied record IDs before authorizing the requested project operation. Target must authorize centrally and validate registry before resolving or querying a project DB. Portfolio and Project Register readers must filter authorized Projects before bounded project-DB reads. WBS/progress/report/workload records remain project-local; cross-project workload aggregation is bounded and keyed by stable Employee_ID. Preserve lifecycle/recovery semantics with central journal and local outbox. No source/test/live changes; MDB03 remains design-only.
