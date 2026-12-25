@@ -1,0 +1,57 @@
+# WP-MDB05 — Decision and Risk Register
+
+**Status:** In Progress — Design Only  
+**Branch:** pms-multidb/project-isolated-databases  
+**Updated:** 2026-12-25
+
+## 1. Binding inherited decisions
+
+One portfolio, one Web App, one CENTRAL control plane and one PROJECT database per project. Accepted MDB02 ownership, MDB03 trusted context and MDB04 exact manifests/lifecycle govern target placement and access. Preserve Project_ID, primary keys, references, audit lineage and history. Team_Workload uses Assigned_Project_ID. Escalations and PMO_Snapshots split by explicit scope. Roles and Import_Export_History remain source-retained, not active manifests. No raw presentation token in CENTRAL. No email/digest side effects. No source mutation, data movement, rehearsal, production cutover, merge or deployment is authorized.
+
+## 2. Design decisions
+
+| ID | Decision | Rationale / evidence |
+|---|---|---|
+| MDB05-D01 | Preserve all Project_ID and source primary-key values exactly. | Avoid broken references and loss of identity. |
+| MDB05-D02 | Cross-database identity is Project_ID + Entity_Type + Record_ID. | Local keys are not globally unique after separation. |
+| MDB05-D03 | Partition Team_Workload by Assigned_Project_ID. | Source uses this distinct ownership field. |
+| MDB05-D04 | Split Escalations and PMO_Snapshots by explicit scope. | Accepted MDB02 mixed-scope allocation. |
+| MDB05-D05 | Preserve legacy Audit_Logs centrally; mark unproven attribution LEGACY_UNATTRIBUTED. | Legacy audit schema has no Project_ID; Record_ID alone is ambiguous. |
+| MDB05-D06 | Retain Roles and Import_Export_History unchanged in source archive. | Accepted no-consumer decision; excluded from active manifests. |
+| MDB05-D07 | Do not replay digest dispatches or fabricate historical outbox events. | Prevent external side effects and false history. |
+| MDB05-D08 | Keep source authoritative until separately approved cutover; no automatic deletion. | Reversibility and evidence retention. |
+| MDB05-D09 | Require exact key-set/checksum reconciliation and complete row disposition. | Row counts alone do not prove integrity. |
+| MDB05-D10 | After target-only writes, rollback requires controlled reverse-delta or recover-forward. | A simple routing flip would lose/fork data. |
+
+## 3. Open evidence dependencies
+
+| ID | Open item | Required evidence |
+|---|---|---|
+| MDB05-O01 | Actual source row counts and per-project volumes | Authorized read-only source snapshot. |
+| MDB05-O02 | Actual blank/duplicate keys and orphan/cross-project references | Per-table/project profiling. |
+| MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Actual value profiling and approved fixtures. |
+| MDB05-O04 | Historical Audit_Logs project attribution | Reliable contemporaneous evidence; otherwise unattributed. |
+| MDB05-O05 | Legacy Client_Presentations token transition | Exact Deck_ID/token binding review in restricted context. |
+| MDB05-O06 | Source backup and retention verification | Separately authorized backup verification. |
+| MDB05-O07 | Snapshot/freeze versus delta-capture approach | Write-rate and operational-window evidence. |
+| MDB05-O08 | Post-cutover reverse-delta procedure | MDB07 write lineage plus MDB08 rehearsal evidence. |
+
+## 4. Risks
+
+| ID | Risk | Control |
+|---|---|---|
+| R05-01 | Ambiguous ownership causes leakage or loss. | Fail closed; quarantine. |
+| R05-02 | ID rewrite or collision breaks references/audit. | Preserve keys; use tuple identity; exact key-set checks. |
+| R05-03 | Broken WBS/dependency/control references. | Same-project validation; no re-parenting. |
+| R05-04 | Mixed-scope duplication or omission. | Explicit scope partition; one-owner invariant. |
+| R05-05 | False historical audit attribution. | Preserve original fields; unattributed when unproven. |
+| R05-06 | Value transformation alters meaning. | Profile values; deterministic fixtures; source retention. |
+| R05-07 | Lost acknowledgement duplicates batches. | Stable batch keys/fingerprint/read-back. |
+| R05-08 | Concurrent source edits invalidate snapshot. | Approved freeze or delta method; watermark. |
+| R05-09 | Rollback loses target-only writes. | Freeze, reconcile and recover forward/reverse-delta. |
+| R05-10 | Secrets/tokens exposed in staging/logs. | Restricted artifacts, redaction, no raw tokens. |
+| R05-11 | Legacy-only tabs are discarded. | Verified source retention, no deletion. |
+
+## 5. Verification boundary
+
+Static/documentary design only. No live data, row counts, formulas, access controls, backup artifact, target workbook, migration script, tests, Apps Script runtime, Drive ACL or browser workflow was inspected or executed. Those remain Not Tested or Not Authorized.
