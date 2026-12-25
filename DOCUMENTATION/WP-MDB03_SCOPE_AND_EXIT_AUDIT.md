@@ -1505,3 +1505,30 @@ This batch re-read the lifecycle, integrity, repair, snapshot, project-control, 
 - Public `apiGetPublishedClientDeckByToken` remains a separate unauthenticated route outside the 81 dispatcher allowlist. It accepts 32-hex raw tokens, searches raw `Share_Token` in the active workbook and returns a sanitized deck payload. Target must resolve a high-entropy 64-hex token against a central SHA-256 hash-only publication index, then fetch the project-local payload after checking publication status, expiry and revocation. Raw tokens must not be centrally stored or logged.
 
 No new finding is added: the observations map to F01/F03/F06/F08/F09/F10/F11/F13/F16/F17/F19/F20/F21/F22/F23/F24. No source or test files changed, no tests were run, and no database, Drive, trigger, email or browser operation was executed.
+
+
+## 59. Gantt quick update and project/portfolio read-path cross-check — 2026-12-25
+
+### 59.1 Gantt quick update — F28 confirmation
+
+The exact `apiQuickUpdateGanttActivityLocked_` path confirms the existing F28 finding:
+
+1. It looks up the Task row by caller-supplied `Activity_ID` before it knows or authorizes the requested Project_ID.
+2. It derives Project_ID from the returned Task row and only then calls `assertPermission_('WBS_Schedule', 'edit', pid)`.
+3. It subsequently reads the Project, parent Module and parent Activity, checks ownership/archive/parent-chain consistency, validates manual progress/evidence rules, applies allowed schedule/progress fields and performs the update/recalculation/audit flow.
+
+The later validation is meaningful and must be preserved, but it cannot undo the pre-authorization local lookup or prevent record-existence disclosure. Target API contract must require Project_ID as explicit business scope; central authentication/assignment and WBS_Schedule.edit authorization plus registry ACTIVE/current verification must occur before the trusted PROJECT resolver opens the database or reads Activity_ID. Then verify Task.Project_ID matches the requested project and validate the Module/Activity parent chain. Never infer database scope from a record ID.
+
+### 59.2 Gantt and WBS read endpoints
+
+- `apiGetGanttAndBaselines` checks Gantt_Chart.view before Project lookup and reads Project, Module, Activity, Task, Schedule_Dependencies and Project_Baselines. This is a positive authorization-before-read sequence. Target splits central Project metadata from local WBS/dependency/baseline records and uses the verified project context.
+- `apiGetProjectWbsAndSchedule` similarly checks WBS_Schedule.view before Project and WBS/dependency reads, and validates parent chain/progress projections. Preserve those domain validations; target database binding is still required.
+- `apiGetProjectRegisterData` authenticates page access, but loads all Module/Activity/Task rows before filtering visible Projects and applying each project's WBS permission. This is F03: target must filter authorized central Projects first, then bounded fan-out to only ACTIVE/current registered project DBs. Unavailable DBs must be reported as unavailable, not silently treated as zero progress.
+- `apiGetPortfolioData` checks Portfolio.view and composite-source permissions, then reads Projects and all Milestones/Risks/Issues/Deliverables before filtering visible projects; it subsequently loads all Module/Activity/Task rows before calculating only visible-project summaries. Target must authorize/filter central Project IDs first, then read only relevant local tables from bounded verified DB contexts. Portfolio output must carry source coverage/watermarks/completeness so partial data is never represented as a complete portfolio.
+- `apiGetClientProjectOptions` authenticates Client role, Projects.view and assignments, but does not verify unique ACTIVE/current registry binding or successful provisioning journal before returning non-archived Projects. This is F29 and must be enforced before a client project is selectable.
+
+### 59.3 Regression and preservation notes
+
+Preserve Gantt's measurement-method restrictions (quantity/binary values are derived/approval-controlled), privileged manual progress correction with documented reason/evidence, and parent-chain/archive checks. Preserve permission-before-read behavior in the ordinary Gantt and WBS read endpoints. Add future tests that specifically assert F28 rejects an unauthorized or mismatched Project_ID before any Task/Module/Activity lookup, and that same Activity_ID in two project DBs cannot cross-read or mutate. Add portfolio tests for central filter-before-fan-out, registry gate, bounded concurrency and explicit incomplete-source reporting. Existing test inventory does not yet prove these multi-DB properties.
+
+No new finding is added. F03, F28 and F29 remain the governing entries. No source/test files changed; tests run 0; no live operations.
