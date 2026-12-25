@@ -191,3 +191,10 @@ The source lifecycle review refines existing decisions D11, D17, D22 and D23 wit
 | F06-14 | Scheduled trigger replacement can leave a partially completed configuration lifecycle when trigger creation, property persistence, old-trigger cleanup or audit fails at different points. Current trigger inventory is only current-user-visible, and a worker may otherwise overstate global trigger status. | MDB07 must make configuration state authoritative in CENTRAL, define recoverable trigger reconciliation, preserve partial-commit outcomes, and test all failure points in T29. No trigger operation is to be executed during MDB06. |
 
 MDB06 regression inventory now contains T01–T29. F06-01–F06-14 remain open; none is closed by static design review. No tests, source changes, live operations or external dispatch occurred.
+
+
+## 17. Internal consistency audit — 2026-12-25
+
+The formal internal audit is recorded in `DOCUMENTATION/WP-MDB06_EXIT_GATE_AUDIT.md`. It reconciles MDB02–MDB05 ownership, authorization, lifecycle, schema, snapshot, digest and health contracts against MDB06 matrix Sections 3–18. The audit found the target scheduler regression wording needed one correction: T29 now tests the accepted single bounded global scheduler and CENTRAL `PMO_Digest_Configurations`, not legacy per-project trigger replacement. `Config_Status` / `Config_Error_Code` remain the existing configuration-state fields; no new schema is introduced.
+
+**Audit result: HOLD — internal consistency review complete; owner acceptance pending.** Design-level metric mapping, central-first access, coverage/partial semantics and T01–T29 specification pass. Numeric fan-out/row-volume limits remain unmeasured for separately authorized MDB08 validation. Employee_ID global uniqueness remains NOT PROVEN/BLOCKED; Event_Hash writer/reader canonicalization remains an MDB07 prerequisite. F06-01–F06-14 remain 14 open / 0 closed; no test or source remediation is claimed. MDB06 remains In Progress — Design Only.
