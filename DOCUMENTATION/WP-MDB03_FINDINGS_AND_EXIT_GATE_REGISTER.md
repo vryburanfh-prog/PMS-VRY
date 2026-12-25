@@ -186,3 +186,8 @@ Section 65 confirms Executive Dashboard, Alert Thresholds, Schedule Risk and Cro
 ### F01/F03/F06/F12/F13/F14/F18 clarification — Phase 10 and report endpoints (2026-12-25)
 
 Section 66 confirms Procurement/Financial save handlers authorize before identity lookup and use schema-aware adapters, same-project/WBS checks and audit compensation; delete handlers authorize before lookup and preserve physical row values/formulas during recovery. Project module reports use a closed map and view+export permission before data reads, with additional WBS_Schedule.view for Progress and Assigned_Project_ID for Team Workload. Preserve these controls. All still use active-workbook storage and require typed PROJECT context plus durable central journal/audit. Phase 10 read lock is intentionally tested for snapshot consistency. No new finding; no source/test/live changes.
+
+
+### F01/F03/F04/F06/F07/F13/F29 clarification — project lifecycle and portfolio paths (2026-12-25)
+
+Section 67 reconfirms Project creation checks Projects.create before lookup but remains Project → assignment → audit with no request-key idempotency or DB provisioning (F07). Project update preserves closed field allowlist, WBS approval, rollback and baseline behavior but becomes a CENTRAL/PROJECT cross-context operation. Archive preserves local-child blocker and audit-backed restore status. Project Overview checks permissions before reads; Project Register loads all WBS rows before visible-project filtering and per-project permission; Portfolio loads shared project data before filtering (F03). Client selector still lacks the ACTIVE/current registry and successful journal gate (F29). No new finding; no source/test/live changes.
