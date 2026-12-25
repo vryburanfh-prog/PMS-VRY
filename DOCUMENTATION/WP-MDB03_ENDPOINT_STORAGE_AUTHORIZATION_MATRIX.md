@@ -250,3 +250,17 @@ Existing progress, workload and assignment tests cover selected permission, vali
 | `runScheduledPmoDigestTrigger_` | Validates config/UID/recipients, builds digest via public API, dispatches with synthetic Administrator-shaped audit context | Trusted internal job descriptor, per-project registry gate, bounded fan-out and durable central ledger |
 
 Existing trigger tests cover selected replacement/cleanup/UID/hour semantics, not target central configuration, trusted worker identity or registry fan-out. No trigger or email action executed.
+
+
+## 27. Presentation, escalation, snapshot and Project Controls matrix — Section 71
+
+| Service | Current ordering / side effects | Target |
+|---|---|---|
+| Presentation scope options | Privileged + Projects.view + export.view + composite permissions before ensureClientPresentationsSheet_ and source reads | Read-only scope options; verified PROJECT reads; no ensure-on-read |
+| Presentation generation | Privileged + Projects.edit + export permission + source permissions before generation; local payload and audit; Script Properties provider config | PROJECT payload + central hash-only publication index; zero-cost/provider disclosure gate |
+| Public deck token route | Separate unauthenticated route; 32-hex raw token lookup in active workbook; PUBLISHED check and sanitizer | 64-hex token; central SHA-256 hash-only index; expiry/revocation; exact PROJECT payload; preserve sanitizer |
+| Escalation upsert | Scope authority before ensure; separate parent/link writes; audit then nested public getter | CENTRAL portfolio parent/link + PROJECT local record; typed service, durable journal/outbox, no ensure-on-read/public-wrapper re-entry |
+| Snapshot getter/capture | Permission/scope checks; capture same-key replay; ensure tab on new capture; append/audit and nested public getter | PROJECT local snapshots, CENTRAL derived portfolio snapshots with provenance; no read-side schema creation; durable journal/outbox |
+| Project Controls getter/save/delete | Getter and delete authorize before lookup; save looks up/ownership-checks before permission (F19) | Verified PROJECT context; save authorization/registry before lookup; durable central journal/audit |
+
+Existing suites cover selected presentation sanitization/generation, snapshot scope/idempotency/escalation governance and Project Controls validation/uncertainty. Public token and snapshot migration tests still contain legacy V7/32-hex contracts. Tests not run.
