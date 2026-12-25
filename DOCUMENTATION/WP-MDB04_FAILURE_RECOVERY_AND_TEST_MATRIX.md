@@ -179,3 +179,7 @@ The current source implementations are not yet multi-database provisioning imple
 ### 10.1 Project Register mixed read-model qualification
 
 The `apiGetProjectRegisterData` page is a CENTRAL-first mixed read model because ACTIVE projects still require their existing WBS progress projection. Future tests must assert the ordering: CENTRAL authentication/visibility filter → registry/journal freshness and ACTIVE predicate → WBS permission → typed PROJECT resolution/read. PENDING/FAILED/UNKNOWN/partial reservations return status from CENTRAL only and must not open their project workbook. This qualification does not weaken the no-project-open rule for the provisioning-status branch.
+
+### 10.2 Partial-reservation visibility tests
+
+Future MDB07 tests must verify that the Project Register read model can return a creator's operation-status entry from the central journal even when the Projects row, creator assignment or registry row is missing/uncertain. This status collection is separate from the normal Projects list and is filtered by the authenticated actor (or a separately authorized project/administrator visibility rule). It must never expose another user's operation or any Spreadsheet_ID/Drive marker. No local workbook is opened for this pending/uncertain status.
