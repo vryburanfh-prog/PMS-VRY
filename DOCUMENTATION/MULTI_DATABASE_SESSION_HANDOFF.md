@@ -443,3 +443,7 @@ WP-MDB03 Section 53 documents positive permission-before-read paths and the rema
 ## 50. Regression-test mapping and MDB07 requirements
 
 WP-MDB03 Section 54 records exact test evidence and gaps. Existing suites cover selected progress permission, workload validation, scoped CSV allowlists/audit failure, assignment precedence, dispatcher parity, WBS blockers and Project Controls validation. They do not prove the future registry-before-read gate, no active-workbook fallback, same-ID cross-project isolation, or all first-local-lookup ordering. Additional current suites for user admin, presentation, digest, snapshots, schema/lifecycle, weekly reports and Phase 10 are relevant but not sufficient for target multi-DB behavior. MDB07 must add the 14 test families listed in Section 54. No tests were executed.
+
+## 51. Full source inventory recheck
+
+WP-MDB03 Section 55 re-fetches and scans all 17 current Apps Script files for API declarations and platform storage services. The source inventory aligns with the existing target design and findings: explicit central/project routing, DB-aware cache, script-wide lock/property/trigger coordination, read-only request paths and typed role-specific lifecycle operations. No new finding added; full nested call-graph reconciliation remains in progress. No source/test changes or tests run.
