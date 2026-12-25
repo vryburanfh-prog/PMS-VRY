@@ -346,3 +346,7 @@ WP-MDB03 audit Sections 32–35 now trace central identity resolution, user admi
 ## 32. MDB03 source storage and API coverage checkpoint — 2026-12-25
 
 Audit Sections 36–37 inventory the 17 Apps Script files, classify active-workbook storage paths by target CENTRAL/PROJECT/CROSS ownership, and reconcile the 81-method API allowlist against 114 api* declarations and 78 main-UI API calls. Key cross-cutting risks: table-only cache namespace, script-wide locks/properties/triggers, ensure-tab side effects during auth/ordinary reads, and missing multi-database regression suites. Existing test files were inspected but not executed. Next: finish endpoint-by-endpoint mapping for remaining business API families and prepare MDB03 formal exit review. Design-only; no source/test/live changes.
+
+## 33. MDB03 endpoint authorization ordering checkpoint — 2026-12-25
+
+Audit Section 38 traces WBS/schedule, progress-log, weekly-report and Team_Workload paths. Several update handlers lookup caller-supplied record IDs before authorizing the requested Project_ID; target must authorize centrally and validate registry before opening a project DB or looking up a local record. Project Register and Portfolio readers also preload shared local data before visibility filtering. Keep WBS/progress/reports/workload local, with only bounded Employee_ID-based portfolio aggregation. Preserve immutable progress/report lifecycle and use central journal/local outbox for split writes. No source/test/live changes; tests run 0.
