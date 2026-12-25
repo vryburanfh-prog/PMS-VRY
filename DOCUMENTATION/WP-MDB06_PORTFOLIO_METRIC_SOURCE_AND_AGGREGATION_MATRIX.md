@@ -506,6 +506,8 @@ The current scheduled worker's trigger-UID check is limited to triggers visible 
 
 ### 18.4 Regression traceability extension
 
+- **F06-14 — Scheduler partial-commit/reconciliation risk:** trigger creation, configuration persistence, stale-trigger cleanup and audit are separate operations; current-user trigger inventory is not global proof. Target recovery and truthful partial-state reporting are required.
+
 Add MDB06-T29: scheduled configuration replacement where trigger creation succeeds but configuration persistence fails; configuration commits but old-trigger cleanup fails; configuration commits but audit fails; status inventory is unavailable/current-user-limited; and stale trigger invocation is rejected. Assert no duplicate dispatch, truthful partial-state reporting, no synthetic human identity, and no unapproved external side effect. This is a specification only; no test was run.
 
 This lifecycle review does not add modules, KPIs, tables, columns or status enums. It completes static caller/side-effect classification, not runtime proof.
