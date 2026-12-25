@@ -136,3 +136,8 @@ Static recheck confirms `assertPermission_` returns early for Administrator befo
 ### F02/F06/F11/F12 evidence clarification — authentication flow (2026-12-25)
 
 Both login routes call `ensureHybridAuthTables_` before validating credentials, so unauthenticated login can create/extend Auth_Credentials and Auth_Sessions. Password and Google login persist a session before appending the LOGIN audit event; an audit failure can therefore leave a valid session despite a failed response. The target must make login read-only against a pre-provisioned CENTRAL manifest and reconcile session/audit outcomes through the central operation journal. No source changes or tests were made.
+
+
+### F06/F07/F13/F29 evidence clarification — project and user lifecycle (2026-12-25)
+
+Section 57 confirms Project creation remains Project → creator assignment → audit with partial-failure handling but no request-key idempotency, registry reservation, provisioning journal or dedicated workbook. Project update and archive preserve useful permission-before-read, field allowlist, child-archive blocker and read-back safeguards, but require CENTRAL/PROJECT split and a journaled CROSS operation. Client project options still omit the ACTIVE/current registry gate (F29). User create/reset/delete use ordered in-memory stage tracking and best-effort audit rather than a durable central write-ahead journal; preserve last-Administrator protection, exact deletion confirmation and audit history. No new finding is added.
