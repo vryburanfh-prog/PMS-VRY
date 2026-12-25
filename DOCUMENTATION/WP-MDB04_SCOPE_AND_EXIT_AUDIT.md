@@ -136,7 +136,7 @@ PROJECT has 20 V8 source tabs / 349 headers plus Project_Database_Metadata / 10 
 5. `WP-MDB04_DECISION_AND_RISK_REGISTER.md` — decisions, risks, assumptions and owner-review items.
 6. Cross-reviewed sequence diagrams and endpoint/record write-order map.
 7. Test plan with static/mock/runtime evidence classifications; no execution in this design WP.
-8. Updated seven programme tracking documents and next-session handoff.
+8. Updated applicable programme tracking documents and next-session handoff; stable charter, generic audit template and PG-01 gate remain unchanged unless governing policy changes.
 
 ## 8. Acceptance / exit criteria
 
@@ -283,3 +283,8 @@ This distinction preserves the existing Project Register progress purpose while 
 ### 13.2 Partial-reservation status visibility
 
 The Project Register read model must not require a complete Projects/assignment/registry chain before it can display an operation that has already been journaled. It must return a separate, actor-scoped pending-operation/status collection from CENTRAL so the initiating creator can see a partial reservation even when the Projects row, creator assignment or registry row is missing/uncertain. The status collection contains only safe operation reference/state/last-step/redacted detail; it does not expose database IDs or Drive markers. Normal project visibility rules continue to govern other users.
+
+
+## 16. Exit audit preparation — 2026-12-25
+
+The formal exit audit is prepared at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 is pending explicit owner review and acceptance. The package remains In Progress — Design Only until that decision is recorded. The audit does not authorize MDB07 implementation, MDB08 runtime operations, migration, merge, deployment or cutover.
