@@ -508,3 +508,12 @@ Target manifests for future implementation are superseded from V1 to V2: V9 acti
 The owner authorized a proposed industry-aligned Project_Health algorithm. PPC_HEALTH_V1 is a multi-dimensional RAG proposal (schedule, cost, scope/deliverables/quality, risks/issues, resources/prerequisites) using severity precedence, evidence completeness and baseline controls. 5%/10% schedule/cost bands are proposed PMO starting thresholds, not universal standards; owner approval is still required before implementation.
 
 The owner selected a controlled source write-freeze and verified retention-copy approach for future extraction. No live source freeze, backup, read, data movement, runtime rehearsal, source/test code change, merge, deployment or cutover occurred. WP-MDB05 remains In Progress — Design Only.
+
+
+## MDB05 owner decisions and current verified checkpoint — 2026-12-25
+
+The owner has confirmed the Version12.23.2026 workbook is the downloaded reference sample, not yet the exact execution snapshot. Duplicate Audit_ID and cross-project Progress_Updates anomalies are owner-attributed to manual deletion/edit activity; no backend defect is assigned, and no backend code changes are proposed. Records remain preserved and are subject to target-safe disposition after the exact snapshot is verified.
+
+The owner selected a target-only APR-#### replacement for the date-typed Approval_ID, subject to full-snapshot next-unused allocation. The Client Presentation feature is retired from future active source/target design; the Client role/PPCS access remains. Target V9/CENTRAL V2/PROJECT V2 counts and hashes are documented. PPC_HEALTH_V1 is owner-authorized as a proposal, but thresholds/baseline/applicability/freshness gates need acceptance before implementation. Controlled source write-freeze and verified retention-copy are the selected future extraction strategy; no live operation is authorized/performed.
+
+At this checkpoint the branch was verified at `9869aea488d2635ec394ff3abe6311aeb0b5fe45`; subsequent tracking-only commits update the exact handoff and scope. WP-MDB05 remains In Progress — Design Only. No tests or source edits, live Sheets/Drive operations, migration, merge, deployment or cutover occurred.
