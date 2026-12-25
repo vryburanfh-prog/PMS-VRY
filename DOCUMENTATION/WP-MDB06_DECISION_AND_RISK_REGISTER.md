@@ -174,3 +174,20 @@ Neither evidence gate authorizes live database access, data repair, schema chang
 ## 15. UI RPC gateway contract — 2026-12-25
 
 **MDB06-D26 — Selected design baseline:** retain one closed dashboard RPC gateway and explicit server API allowlist. Every public method is mapped to a server-defined argument/request schema and operation descriptor. Authentication context, typed scope, database binding and module/action allowlist are server-created; browser arguments may narrow filters only and cannot choose authority or storage. The gateway authenticates; each operation still enforces page/project/module/action and registry/manifest/lifecycle authorization before project open. This preserves the existing dashboard RPC architecture without introducing another transport or public API surface.
+
+
+## 16. Scheduled and mutation lifecycle completion — 2026-12-25
+
+The source lifecycle review refines existing decisions D11, D17, D22 and D23 without expanding the target feature set.
+
+- Scheduled digest status is a read-only status query with current-user-limited trigger inventory. Schedule save is a privileged mutation that can partially complete: replacement trigger creation, Script Properties persistence, old-trigger cleanup and audit are separate steps. The worker validates event/config trigger identity, builds the digest and invokes the email dispatch ledger.
+- The scheduled worker is not a browser RPC call. Its current synthetic Administrator-shaped audit context is not a valid human principal. MDB07 must resolve the accepted CENTRAL `PMO_Digest_Configurations` contract at run time and create a distinct server-side scheduled principal/job descriptor, then reauthorize scope, recipient policy, registry and module access.
+- Snapshot history GET currently recomputes current metrics and reaches a schema-ensure helper; capture is a separate idempotent write with audit/compensation and a post-write refresh. The target must separate history, current metrics and capture.
+- Escalation GET takes a WBS mutation lock and recursively calls alert/schedule APIs. Target reads must be lock-free with shared internal service context; escalation upsert remains an explicit write command.
+- Dispatch-ledger GET changes stale PENDING rows to UNKNOWN. Explicit reconciliation changes state first and audits afterward; audit failure does not undo the committed ledger transition. Preserve evidence-first/no-blind-repeat behavior.
+
+| ID | Risk / limitation | Control / evidence still required |
+|---|---|---|
+| F06-14 | Scheduled trigger replacement can leave a partially completed configuration lifecycle when trigger creation, property persistence, old-trigger cleanup or audit fails at different points. Current trigger inventory is only current-user-visible, and a worker may otherwise overstate global trigger status. | MDB07 must make configuration state authoritative in CENTRAL, define recoverable trigger reconciliation, preserve partial-commit outcomes, and test all failure points in T29. No trigger operation is to be executed during MDB06. |
+
+MDB06 regression inventory now contains T01–T29. F06-01–F06-14 remain open; none is closed by static design review. No tests, source changes, live operations or external dispatch occurred.
