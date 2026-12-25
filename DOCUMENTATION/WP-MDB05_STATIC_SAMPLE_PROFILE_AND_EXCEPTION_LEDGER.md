@@ -4,7 +4,7 @@
 **Artifact:** CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx  
 **Format/size:** XLSX, 589,572 bytes  
 **Inspection:** Offline, read-only; 2026-12-25  
-**Authority status:** Not confirmed as the authoritative/current migration source.
+**Authority status:** Owner-confirmed as a downloaded sample of the updated Google Sheets database and accepted static design reference; not confirmed as the exact live execution snapshot/cut-off.
 
 ## 1. Structural profile
 
@@ -180,3 +180,14 @@ Therefore the fourteen approved cross-project sample rows must be caught by the 
 ## 12. Owner-directed Client Presentation disposition — 2026-12-25
 
 The owner has directed complete removal of the Client Presentation feature because the existing Client role provides PPCS access. This supersedes EX-007's former token/hash-index migration recommendation. All three observed rows remain SOURCE_ONLY_RETAINED in the restricted original/source-retention artifact; none are loaded to PROJECT V2 or CENTRAL V2, no hash index is created and raw token values remain undisclosed. The legacy source tab must be retained unchanged unless the owner separately approves destructive erasure. The Client system role is unaffected.
+
+
+## 13. Owner explanation and migration treatment — 2026-12-25
+
+The owner attributes the two duplicate Audit_ID groups and fourteen approved cross-project Progress_Updates references to manual deletion/edit activity in the database and states that backend programming should be working normally. This is an owner-reported explanation, not independent forensic evidence of the exact changes. These findings are not assigned as backend code defects. Do not repair source code, delete/deduplicate audit rows, rewrite IDs, reassign progress records, change WBS parents or replay approvals on the basis of this sample.
+
+Preserve all four duplicate Audit_Logs rows and all fourteen approved cross-project Progress_Updates rows exactly. At authorized migration execution, verify whether each anomaly still exists in the exact source snapshot. Any remaining row that violates the active CENTRAL unique-Audit_ID rule or PROJECT same-project/WBS parent rule cannot be loaded into an invalid target relationship; retain/quarantine it with row identity/checksum and owner-visible exception disposition. No historical row is silently dropped.
+
+## 14. Client Presentation owner-directed source-only retention — 2026-12-25
+
+The owner has directed complete retirement of Client Presentation. The three PUBLISHED rows (including their payloads and raw Share_Token values) are not migrated or hashed. Their sole disposition is SOURCE_ONLY_RETAINED in the restricted verified source-retention artifact. The active target V9/V2 manifests have no Client_Presentations or Client_Presentation_Publications tables. This changes no Client role/PPCS access. Do not reproduce raw token values in reports. The current source workbook itself is not modified by this design direction.
