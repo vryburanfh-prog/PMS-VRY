@@ -416,3 +416,7 @@ New static review covers project create/update/archive, overview, WBS/Gantt read
 Current findings: **28 (4 Critical, 14 High, 10 Medium)**. No source/test changes, no tests run, no live operations. Continue remaining endpoint call-graph and regression-test mapping.
 
 Related existing test `tests/wp_si07_frontend_api_alignment.test.js` F04 checks measured-progress role enforcement, but not the F28 authorization-before-lookup order or registry gate. A dedicated regression assertion remains required; no tests were executed.
+
+## 46. WBS structure save/archive/delete trace
+
+Section 50 confirms the pre-authorization lookup pattern for Main WBS, Activity and Task save handlers (reinforces F03). Archive and permanent delete authorize first, then lookup and verify ownership before blockers/mutation. Existing `wbs_leaf_regression.test.js` covers several WBS rules but not authorization-before-first-lookup for every save endpoint or future registry gating. No new finding added; F03 reinforced. Current findings remain 28 (4 Critical, 14 High, 10 Medium). No tests run or source changes.
