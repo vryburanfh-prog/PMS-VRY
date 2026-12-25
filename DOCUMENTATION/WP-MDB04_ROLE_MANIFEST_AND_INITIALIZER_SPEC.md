@@ -342,3 +342,16 @@ If MDB07 source mapping identifies a genuinely required seed row, stop before im
 ## 12. Acceptance status supersession — 2026-12-25
 
 This specification is part of the WP-MDB04 design package formally accepted by the owner on 2026-12-25. The manifest hashes and role contracts in this document are the accepted design baseline. Earlier references in Sections 8–9 to pending final exit review are historical checkpoints superseded by DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md. Acceptance is design-only and does not authorize implementation, tests, live database operations, migration, merge, deployment or cutover.
+
+
+## Owner-directed V2 role manifest supersession — 2026-12-25
+
+The owner has directed complete retirement of Client Presentation and all feature-specific components. The V1 manifests accepted with MDB04 remain preserved as historical acceptance evidence, but their active target use is superseded by V2:
+- CENTRAL V2 / V9 / PMS_CENTRAL_V2: 15 tabs / 222 ordered headers; SHA-256 `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`.
+- PROJECT V2 / V9 / PMS_PROJECT_V2: 21 tabs / 373 ordered headers; SHA-256 `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`.
+
+The only removed role-owned structures are PROJECT Client_Presentations (13 ordered headers) and CENTRAL Client_Presentation_Publications (14 ordered headers). No other ordered headers, tab definitions, requiredness or lifecycle decisions are changed by this supersession. All remaining role-owned tabs remain required.
+
+MDB07 must reproduce the exact hashes from canonical implementation constants and test the V2 tab counts, ordered header arrays, absence of presentation tables and absence of the Client_Presentation_Export module. The Client system role and its existing PPCS read-only page/module grants must remain intact. The V8 legacy Client_Presentations tab is archive-only input and must not cause a schema mismatch when the authorized source reader handles it. Preserve it in source retention; do not migrate or erase the three sample deck rows/tokens.
+
+No source, test, target spreadsheet, initializer or deployment was changed as part of this addendum.
