@@ -269,3 +269,12 @@ The 12/146 and 20/349 figures remain the source-defined V8 subset baselines. Nei
 ## Acceptance status clarification — 2026-12-25
 
 This matrix is the accepted logical ownership allocation baseline under WP-MDB02, not a pending draft. Its selected table ownership and mixed-scope rules are confirmed by the accepted WP-MDB02 ADR and scope/exit audit. The physical target manifests and hashes were subsequently finalized in WP-MDB04. This status clarification does not authorize implementation, live schema changes, migration or cutover.
+
+
+## Owner-directed Client Presentation retirement addendum — 2026-12-25
+
+The owner directs complete removal of the Client Presentation feature. This supersedes the Client_Presentations and Client_Presentation_Publications allocation rows in the active target design. Neither table is present in CENTRAL V2 or PROJECT V2. The legacy V8 Client_Presentations tab and its three sample records are source-retained only; no deck payload migration, token hash/index, raw token transfer or public-link compatibility mechanism is to be implemented. The historical source-retention copy must remain restricted and unchanged unless a separate deletion/retention decision is approved.
+
+The Client_Presentation_Export system permission module and all presentation-specific public/API/UI consumers are also retired. This is not the Client user role: retain the Client role and current PPCS read-only access exactly as defined by Security.gs and the existing Client role tests.
+
+Superseding role counts: CENTRAL V2 = 15 tabs / 222 headers; PROJECT V2 = 21 tabs / 373 headers. New contract versions are PMS_CENTRAL_V2 / PMS_PROJECT_V2, schema family V9, with hashes recorded in the MDB05 owner decision and Client Presentation retirement change records. No other table allocation or mixed-scope rule changes.
