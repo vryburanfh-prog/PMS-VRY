@@ -1239,3 +1239,26 @@ Source inspected: `SOURCE_CODE/Code.gs` — `apiGetProjectOverviewData` (529–6
 ### 49.5 Existing regression-test mapping for F28
 
 The existing branch test `tests/wp_si07_frontend_api_alignment.test.js`, test **“F04: Gantt measured-progress authorization uses initialized permission context”** (lines 59–76), invokes `apiQuickUpdateGanttActivityLocked_` with a stubbed Task lookup and asserts that the caller's role reaches the manual-correction privilege check. It covers the measured-progress authorization rule, but it does **not** assert that project authorization occurs before the first `findRecordRowById_` call, nor does it require an explicit Project_ID / registry validation before the local Task lookup. Therefore it is related coverage, not a regression test for F28's ordering defect. Add a focused order assertion and cross-database resolver/registry cases in the controlled implementation/test work package. Test source was inspected only; it was not executed.
+
+## 50. WBS structure save, archive and permanent-delete authorization trace — 2026-12-25
+
+The three WBS save handlers and two structure lifecycle handlers were rechecked against their exact locked implementations.
+
+### 50.1 Confirmed pre-authorization lookup paths (reinforces F03)
+
+- `apiSaveMainWbsLocked_`: when Main_WBS_ID is supplied, it reads the Module by ID and checks record ownership before calling `assertPrivilegedWbsRole_(Project_ID, create/edit)`.
+- `apiSaveSubWbsLocked_`: when Sub_WBS_ID is supplied, it reads the Activity by ID and checks ownership before calling `assertPrivilegedWbsRole_(Project_ID, create/edit)`.
+- `apiSaveActivityLocked_`: when Activity_ID is supplied, it reads the Task by ID and checks ownership before calling `assertScheduleActivityPermission_(Project_ID, create/edit, existing)`.
+- After those initial checks, the save handlers perform additional project policy, parent hierarchy, dependency, reparent, progress and weight reads, followed by writes/rollups/audit. Those later calls are currently active-workbook based and must move to the already-authorized PROJECT context; approval checks for weight changes/reparenting remain additional controls.
+
+These three endpoints are already cited in earlier MDB03 findings as pre-authorization lookup exceptions and reinforce F03. This Section 50 source trace does not create duplicate findings.
+
+### 50.2 Positive structure lifecycle ordering
+
+- `apiSetWbsRecordArchivedLocked_` calls `assertPrivilegedWbsRole_(projectId,'edit')` before record lookup, then verifies Project_ID ownership before hierarchy/child checks and mutation.
+- `apiDeleteWbsRecordLocked_` calls `assertPrivilegedWbsRole_(projectId,'delete')` before record lookup, then verifies ownership and checks Progress_Updates, Dependencies, Activity and Task blockers before permanent deletion.
+- Preserve these authorization-first and blocker-first sequences when moving reads and writes to a project-specific context. The target must still pass the registry ACTIVE/current verification gate before opening the project DB; current code has no multi-database resolver.
+
+### 50.3 Existing test mapping
+
+`tests/wbs_leaf_regression.test.js` contains relevant tests for the WBS role/assignment/permission guard, Task authorization, permanent-delete blockers, WBS weight approvals, and schedule-date validation. The test source also checks some save-handler structural contracts. However, the guard unit test is isolated from the save handlers and the deletion-blocker test stubs authorization; these tests do not prove that each save endpoint authorizes before its first record lookup or that archive/delete resolve a verified project DB before local reads. A dedicated ordering test matrix should be added during controlled implementation. Test source inspected only; no tests run.
