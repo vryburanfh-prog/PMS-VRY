@@ -1,69 +1,190 @@
 # WP-MDB04 — Provisioning & Initialization Design
 
-**Status:** Not Started  
+**Status:** In Progress — Design Only  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Predecessor:** See programme roadmap  
-**Successor:** Next authorized WP only  
+**Predecessor:** WP-MDB03 — Closed / Accepted  
+**Successor:** WP-MDB05 / WP-MDB06 design packages, then WP-MDB07 implementation only after design reconciliation and approval  
+**Authority:** Accepted WP-MDB02 ADR Sections 17–20; accepted WP-MDB03 DR-01–DR-08  
+**Current source baseline:** V8 only; no V7 target
 
 ## 1. Objective
 
-Design automatic creation of a project spreadsheet when a project is created, with deterministic initialization, validation, activation and recovery.
+Define the complete, safe, idempotent and recoverable process by which **Project Register → Save Project** creates exactly one dedicated Google Sheets database for a new project, initializes only the approved PROJECT-role manifest, verifies the new workbook and activates the project only after all evidence agrees.
 
-## 2. Included scope
+The central workbook remains the permanent control plane. Save Project must not create another central workbook, Apps Script project, full V8 clone, or project database for an existing-project metadata edit.
 
-- Define provisioning state machine
-- file naming/location/ownership/sharing
-- idempotency key
-- duplicate creation protection
-- template/schema source
-- tab/header initialization
-- validation and schema version
-- registry write ordering
-- retry/reconciliation
-- orphan file recovery
-- permissions and audit trail.
+This package is design-only. It does not implement the provisioning path or create a spreadsheet.
 
-## 3. Explicit exclusions
+## 2. Binding architecture and predecessor decisions
 
-- Actual live spreadsheet creation
-- production project creation changes
-- schema migration of existing sheets
-- user sharing changes
-- paid Drive services
-- implementation before approval.
+- WP-MDB02 is Closed / Accepted. Its central/project allocation and field contracts are binding.
+- WP-MDB03 is Closed / Accepted. DR-01–DR-07 and DR-08 Option A are binding.
+- The central ID is resolved from trusted `PMS_CENTRAL_SPREADSHEET_ID`; no active-spreadsheet fallback.
+- Contexts and lifecycle/audit descriptors are private, server-created and factory-authentic.
+- Registry/verification/journal state is read fresh before project operations; no initial authoritative-status cache.
+- Project database destination is resolved only from the central registry; client-supplied Spreadsheet_ID is rejected.
+- Project records are isolated in one PROJECT workbook; central identity/auth/permissions/registry/journal never enter it.
+- Project_Assignments grants application access, not direct Drive sharing.
+- Cross-spreadsheet operations are not atomic. Use write-ahead journal, stable Operation_ID, idempotency and evidence-based reconciliation.
+- V8 is the only target schema family. Historical V2/V6 restore compatibility may be preserved where valid, but V7 is not a target.
+- Zero-cost tooling only. No scope expansion, paid services, billing changes, merge, deployment, cutover or production mutation.
 
-## 4. Required deliverables
+## 3. Included scope
 
-- Evidence-backed work-package report and decision record.
-- Traceable source/data-flow diagrams or matrices appropriate to this WP.
-- Findings, assumptions, dependencies, risks and unresolved decisions.
-- Test/verification plan and results, clearly distinguishing static, mock, runtime and live evidence.
-- Updated development status, handoff and continuation prompt.
-- Completed exit audit using `MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md`.
+1. New-project Save Project provisioning lifecycle and state machine.
+2. Stable request key, normalized payload fingerprint, Operation_ID, Project_ID and Project_Database_ID reservation.
+3. Central Projects, creator assignment, registry and append-only journal write ordering.
+4. Central ScriptLock reservation boundary and concurrency semantics.
+5. Trusted Drive folder, effective execution identity, file naming/marker and access model.
+6. Drive create uncertainty, orphan discovery, duplicate detection and retry/reconciliation rules.
+7. Exact PROJECT-role V8-derived manifest and new project infrastructure tabs.
+8. Deterministic initialization, initial row policy, manifest hashing and independent read-only verification.
+9. Registry activation predicate, Project Register progress/status behavior and existing-project edit separation.
+10. Failure classification, stop conditions, recovery evidence and future regression/runtime test design.
+11. Cross-review against MDB03 typed context/lifecycle descriptors and MDB02 data ownership.
 
-## 5. Acceptance / exit criteria
+## 4. Explicit exclusions
 
-- Every provisioning state and transition is defined
-- retries cannot create duplicate active DBs
-- partial initialization cannot be marked active
-- registry consistency and orphan cleanup are defined
-- access/ownership behavior is approved
-- failure/retry/reconciliation tests specified
-- owner approves provisioning design.
+- Source implementation or test-file changes/execution.
+- Actual spreadsheet creation or any live Google Sheets/Drive mutation.
+- Creation or reinitialization of the central workbook.
+- Existing-project data migration, splitting or legacy presentation-token migration (WP-MDB05).
+- Portfolio aggregation/performance design (WP-MDB06).
+- Schema upgrade, repair, Start Fresh, backup/restore, deletion or orphan cleanup.
+- Production Drive permission/sharing changes.
+- Deployment, merge, cutover or production use.
+- Paid tools/services or new business features.
+- Treating the existing full-schema template builder as a project initializer.
 
-## 6. Exit audit and moving-forward decision
+## 5. Evidence reviewed at package start
 
-The exit audit must record exact branch and commit, each criterion as Pass / Fail / Partial / Not Tested / N/A, evidence paths, tests and limitations, scope compliance, open risks, and an explicit decision: Close / Close with accepted residual risks / Rework / Block / Hold.
+| Evidence | Current finding | Design consequence |
+|---|---|---|
+| `SOURCE_CODE/DatabaseSchema.gs` | V8; 30 tabs; 469 ordered headers; five ancillary tabs marked optional for legacy single-workbook use | Build independent role manifests; all owned tabs required for new role DBs |
+| `getPMSDatabaseSchema_()` | Returns full V8 source manifest | Source of existing headers only; not the PROJECT target as a whole |
+| `createPMSDatabaseTemplateFromSchema_()` | Creates a full 30-tab workbook with SpreadsheetApp.create | Do not reuse; it would copy central-owned tables into a project workbook |
+| `validatePMSDatabaseSchema_()` | Validates full V8 schema and defaults to active workbook when no Spreadsheet supplied | Do not reuse as role verifier; new verifier must accept explicit typed target |
+| `PMS_DATABASE_SCHEMA_TEMPLATE_READY_` | False | Do not change or bypass in this package |
+| `SOURCE_CODE/Code.gs: apiCreateProjectLocked_()` | Creates Project, creator assignment and audit sequentially; no project DB provisioning/idempotency | New controlled provisioning service is required in MDB07 |
+| `tests/database_schema.test.js` | Asserts V7 / 462 against source V8 / 469 | Stale target assertion; reconcile under approved test implementation |
+| `tests/database_import_preflight.test.js` | V7/462 destination assumptions plus historical V2/V6 restore fixtures | Correct stale target expectations later; preserve valid historical compatibility cases |
+| Accepted WP-MDB02 ADR Sections 17–20 | 16-tab/236-header CENTRAL and 22-tab/386-header PROJECT target contracts | Exact role-specific initializer, not full-workbook copy |
+| Accepted WP-MDB03 DR-01–DR-08 | Trusted central config, typed context, fresh registry checks, explicit lifecycle routing | Provisioning uses trusted CENTRAL and PROJECT descriptors only |
 
-**Forward gate:** Do not implement until MDB02 and MDB03 contracts are reconciled and owner approves. No live project DB may be created in this design WP.
+Source and test files were inspected, not changed or executed.
 
-## 7. Monitoring
+## 6. Selected design baseline
 
-- Start date: Not started
-- Current status: Not Started
-- Evidence produced: None
-- Findings opened / closed: 0 / 0
-- Tests: Not run
-- Blockers: None recorded
-- Exit audit: Not started
-- Owner decision: Pending
+### 6.1 Save Project workflow
+
+- Client sends normalized project business fields and one stable Request_Key only.
+- Server authenticates and checks Projects.create before reservation or Drive access.
+- Server validates CENTRAL configuration/readiness and restricted project folder configuration.
+- Under a short central ScriptLock, it checks idempotency, fingerprints the payload, reserves Project_ID / Project_Database_ID / Operation_ID, and records Projects, creator assignment, registry and journal intent.
+- Lock is released before slow Drive/Sheets operations.
+- Server creates one file under the designated deployment identity, moves/places it in the configured restricted folder, records an operation marker and opens it by the exact returned Spreadsheet_ID.
+- Server initializes the 22-tab PROJECT manifest and writes one metadata row.
+- A separate read-only verifier checks exact file, access, tab order, headers, manifest hash, metadata and empty initial data.
+- Central registry and journal are read back. Effective ACTIVE requires all accepted MDB02 registry/journal/verification predicates.
+- Browser displays Validating → Creating project → Creating database → Initializing project schema → Verifying database → Active, or Failed / Needs reconciliation.
+- Existing project edits update central metadata only; they never create/rebind a project database.
+
+### 6.2 Idempotency and uncertainty
+
+- Same Request_Key + same normalized payload fingerprint returns the same Operation_ID/status.
+- Same Request_Key + different fingerprint is rejected.
+- New Project_ID allocation is serialized in CENTRAL.
+- Operation_ID and Project_Database_ID are server-generated opaque IDs.
+- Drive create is not assumed exactly-once. A lost create response becomes UNKNOWN and is reconciled by exact operation marker/file evidence before any retry.
+- Retry reuses the same Request_Key and Operation_ID. No blind second create, arbitrary candidate selection, automatic file deletion or false rollback claim.
+- At most one ACTIVE binding per Project_ID is guaranteed; a partial/duplicate orphan may exist but remains quarantined and non-active until reconciled.
+
+### 6.3 Drive configuration and access
+
+Required trusted Script Properties:
+- `PMS_CENTRAL_SPREADSHEET_ID`
+- `PMS_CENTRAL_DATABASE_CONFIG_VERSION`
+- `PMS_PROJECT_DATABASE_FOLDER_ID`
+- `PMS_PROJECT_DATABASE_FOLDER_CONFIG_VERSION`
+
+Missing/inaccessible configuration fails before project/file side effects. Use the effective deployment identity and a restricted organization-controlled folder. Project membership does not create direct Drive sharing. Exact Drive ownership, inherited ACL and effective identity behavior remain a non-production runtime verification item.
+
+### 6.4 Role-specific manifests
+
+| Role | Target tabs | Target header positions | Contract |
+|---|---:|---:|---|
+| CENTRAL | 16 | 236 | `PMS_CENTRAL_V1` |
+| PROJECT | 22 | 386 | `PMS_PROJECT_V1` |
+
+PROJECT has 20 V8 source tabs / 349 headers plus Project_Database_Metadata / 10 and Project_Event_Outbox / 27. All 22 are required, including tabs marked optional in the legacy schema. Central manifest is a readiness prerequisite only; Save Project does not create or clone CENTRAL. The exact order/counts and new ordered header contracts are in `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md`.
+
+### 6.5 Initial data and verification
+
+- All project business tabs are header-only.
+- Project_Database_Metadata contains exactly one matching identity/provenance row.
+- Project_Event_Outbox is header-only.
+- No users, credentials, sessions, role policy, assignments, Projects row, central registry/journal, global settings, central audit, digest or publication records are copied into the project workbook.
+- No unexpected tabs, headers, rows, formulas, identity mismatches or ACL deviations are accepted.
+- Registry ACTIVE + VERIFIED + exact binding + Last_Operation_Status=SUCCEEDED + terminal successful journal evidence and fresh read-back are all mandatory.
+
+## 7. Required deliverables
+
+1. `WP-MDB04_SCOPE_AND_EXIT_AUDIT.md` — scope, evidence, decisions, acceptance and final audit.
+2. `WP-MDB04_PROVISIONING_STATE_MACHINE.md` — state lifecycle, idempotency, Drive reservation, activation and recovery sequence.
+3. `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md` — role-specific tab/header contracts, initial data and verifier.
+4. `WP-MDB04_FAILURE_RECOVERY_AND_TEST_MATRIX.md` — failure classification, recovery rules, stop conditions and future tests.
+5. `WP-MDB04_DECISION_AND_RISK_REGISTER.md` — decisions, risks, assumptions and owner-review items.
+6. Cross-reviewed sequence diagrams and endpoint/record write-order map.
+7. Test plan with static/mock/runtime evidence classifications; no execution in this design WP.
+8. Updated seven programme tracking documents and next-session handoff.
+
+## 8. Acceptance / exit criteria
+
+| ID | Criterion | Current state |
+|---|---|---|
+| MDB04-01 | Save Project request identity, fingerprint and duplicate-submit semantics are defined | Partial — design baseline drafted |
+| MDB04-02 | CENTRAL reservation, Project_ID allocation, lock boundary and journal ordering are defined | Partial |
+| MDB04-03 | Drive identity, folder configuration, unique resource marker and access model are defined | Partial; actual ACL behavior Not Tested |
+| MDB04-04 | UNKNOWN create/move outcome and orphan/duplicate reconciliation are safe and deterministic | Partial |
+| MDB04-05 | Exact PROJECT manifest, ordered tabs/headers, requiredness and infrastructure rows are frozen | Partial — hashes/semantic keys pending |
+| MDB04-06 | Initializer and independent read-only verifier contracts are complete | Partial |
+| MDB04-07 | ACTIVE predicate is unambiguous and fail-closed | Partial — requires cross-review against MDB03 implementation descriptor |
+| MDB04-08 | Failure injection and regression suite cover every step and retry path | Partial — tests specified, not run |
+| MDB04-09 | Scope, security, zero-cost and no-production constraints pass | Pass at design checkpoint |
+| MDB04-10 | Owner reviews and accepts the complete MDB04 design | Pending |
+
+A criterion cannot pass solely because a document exists. The final exit audit must cite exact design evidence and record all runtime behavior as Not Tested until MDB08/PG-01.
+
+## 9. Risks, assumptions and dependencies
+
+- Drive/Sheets calls can complete despite lost acknowledgements; UNKNOWN reconciliation is mandatory.
+- Google Drive file creation and folder move behavior must be validated under the actual Apps Script deployment identity in non-production.
+- Folder ACL inheritance and custodian visibility must be proven; do not assume app assignment equals Drive access.
+- ScriptLock serializes central reservation only; it does not create a distributed transaction.
+- A partially initialized file must be preserved and quarantined rather than automatically deleted.
+- The current V8 source contains optional ancillary flags and the legacy full-schema template/validator; role-specific code must override legacy optionality without mutating the source schema in this design package.
+- Exact manifest hashes and semantic key/reference rules remain to be frozen before exit.
+- Existing projects remain on their current data store until WP-MDB05; this package applies only to newly saved projects after approved implementation.
+- WP-MDB07 is the source/mock implementation gate; WP-MDB08 is the controlled non-production runtime gate; PG-01 remains mandatory final integrated validation.
+
+## 10. Current verification record
+
+- Branch: `pms-multidb/project-isolated-databases`
+- WP-MDB04 start HEAD: `07a15045f6827d26b85d88e0f0661c29fe277905`
+- Source files inspected: DatabaseSchema.gs, Code.gs and Database.gs; test files inspected: database_schema.test.js and database_import_preflight.test.js; accepted MDB02/MDB03 design records reviewed.
+- Source/test files changed: 0.
+- Tests executed: 0.
+- Live Sheets/Drive operations: 0.
+- Script Properties/triggers/email/deployment changes: 0.
+- Runtime/ACL/browser verification: Not Tested.
+- Merge/deployment/cutover: Not authorized.
+
+## 11. Monitoring
+
+- Start: 2026-12-25.
+- Current state: In Progress — Design Only.
+- Deliverables: initial provisioning, manifest and failure/recovery specifications drafted.
+- Findings opened/closed: no new source finding formally opened; design risks tracked in the companion register.
+- Exit audit: not started; this file is the live scope and evidence log.
+- Owner design acceptance: pending.
+- Next permitted action: complete manifest/hash and key/reference review, cross-review state transitions and activation predicate, then assemble MDB04 exit audit for owner acceptance. Do not start MDB05/MDB06/MDB07 implementation or perform live operations by inference.
