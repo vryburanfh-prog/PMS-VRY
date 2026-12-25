@@ -724,3 +724,10 @@ Two additional design artifacts were added:
 - DOCUMENTATION/WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md
 
 The six-artifact MDB05 set now covers every V8 source table and role selector, exact source PKs, field-preservation rules, extended/new target fields, static sample counts, exact exception locators, and future reconciliation/recovery. Corrected sample findings: both Audit_ID duplicate groups differ at stored-value level; fourteen Approved progress logs point across projects and mismatch WBS parents; one blank Task key is valid Activity-only history while one is invalid Module-only history; one Approval_ID is a native date; three published decks contain legacy 32-hex tokens (not reproduced). Keep all rows and tokens protected. No data has been changed or moved. Mapping remains Partial pending explicit exception disposition and source snapshot confirmation.
+
+
+## 13. Accepted predecessor cross-review — 2026-12-25
+
+The current session cross-reviewed MDB05 field mapping against the accepted MDB01 ownership/reference matrix, MDB02 table allocation and ADR Sections 18–20, and MDB04 role manifest/initializer specification. One ambiguous MDB01 statement about the workbook-only Roles tab was corrected: the Phase 12 resolver maps logical 'roles' to Role_Permissions, not the legacy Roles worksheet. This supports the accepted exclusion of the legacy Roles tab. MDB02 ADR/allocation matrix and MDB04 manifest/exit-audit status headers were also reconciled with their already-recorded owner acceptance; no decision was reopened.
+
+Next work remains MDB05 design-only: finish field-level exception dispositions and verify reconciliation/control-total equations against the mapping spec. Keep the current sample-only limitations explicit. No source/test changes, tests, live Sheets/Drive operations, data movement, rehearsal, merge, deployment or cutover are authorized.
