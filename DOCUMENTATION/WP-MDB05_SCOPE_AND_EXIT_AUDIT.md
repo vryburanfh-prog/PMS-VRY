@@ -114,12 +114,12 @@ The migration design now explicitly distinguishes existing-project migration fro
 
 Static source review identified and documented the current read-only progress projection functions in `SOURCE_CODE/Database.gs` and `SOURCE_CODE/ProgressMeasurement.gs`. The field-level mapping now specifies the exact active-scope, parent-chain, manual/technical/legacy weight, quantity/duration, childless Activity/Module, Task measurement, two-decimal precision and unavailable/degraded rules for CENTRAL Overall_Planned_Progress and Overall_Actual_Progress.
 
-This closes algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture, or successful central aggregation. The target's five summary provenance fields remain required. Project_Health is a separately stored source metadata field and is not calculated by the progress summary function; its existing-project preservation policy must be made consistent with MDB04's new-project initialization rule before execution. No source or test changes were made; no tests or live operations were performed.
+This closes algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture, or successful central aggregation. The target's five summary provenance fields remain required. Project_Health is an open source/target conflict under MDB05-O10: MDB02 requires a derived read-model, while V8 only stores/updates/filters the field and no derivation function was found. No source or test changes were made; no tests or live operations were performed.
 
 
 ## 14. Project_Health metadata disposition — 2026-12-25
 
-The source API accepts Project_Health as a separately stored project metadata field and portfolio views read/filter it. The source WBS progress summary function does not calculate Project_Health. The field-level mapping therefore preserves existing Project_Health values exactly during migration (including blank/null distinction) and prohibits deriving it from planned/actual progress. MDB04's accepted blank initial state for newly provisioned projects remains unchanged. This resolves the mapping-policy ambiguity at design level; no source or data was changed.
+This initial metadata-preservation recommendation is superseded by Section 15. The accepted MDB02 target rule requires Project_Health as a derived read-model; current V8 only stores/updates/filters it and no derivation function was found. Preserve legacy values in source-retention evidence only. MDB05-O10 remains open; no source or data was changed.
 
 
 ## 15. Project_Health contract conflict supersession — 2026-12-25
