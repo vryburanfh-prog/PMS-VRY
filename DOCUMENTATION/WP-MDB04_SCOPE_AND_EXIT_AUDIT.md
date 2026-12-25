@@ -252,3 +252,11 @@ Design requirements now made explicit:
 - Actual deployment identity, Drive ownership, inherited ACL, folder/custodian visibility and move behavior remain Not Tested until MDB08.
 
 The 17-step failure map is a future MDB07 test specification only. No tests were run in MDB04. Remaining exit work is final consistency review of the design artifacts and owner presentation/acceptance; runtime evidence remains outside this package.
+
+## 13. Browser disconnect and status-recovery contract — 2026-12-25
+
+The accepted Save Project UX requires users to reopen Project Register after a browser disconnect and see the authoritative operation state without submitting a second project. The provisioning state-machine now makes that retrieval path explicit: the Project Register performs a read-only CENTRAL status read using the authenticated actor and visible Project_ID/Operation_ID evidence, derives status from registry plus journal, and can surface partial reservations from journal evidence even when the registry write is incomplete.
+
+The status response is limited to the Project_ID, Operation_ID/reference, derived state, last completed step, safe timestamp and redacted operator detail. It does not expose Spreadsheet_ID, Drive markers or secrets and does not open a PROJECT workbook. Polling is not a retry. Any retry/reconciliation reuses the original Request_Key/fingerprint/Operation_ID and must pass fresh authorization and CENTRAL evidence checks.
+
+This closes a design gap between the MDB02 reload/status UX requirement and the MDB04 idempotency/recovery design. It is a design-only requirement for MDB07 implementation and regression; no endpoint/source implementation or tests were created in MDB04.
