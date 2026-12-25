@@ -21,7 +21,7 @@ A source field absent from the target is never silently discarded. It must be as
 | Users | CENTRAL / Users | All global identity rows. | User_ID | Exact 1:1 V8 fields; preserve User_ID and email identity. Do not create users from assignment-only references. |
 | Auth_Credentials | CENTRAL / Auth_Credentials | All global credential rows. | Credential_ID | Exact 1:1; preserve User_ID relationship and credential status. Never copy credential rows to PROJECT. Do not expose credential material in reports/logs. |
 | Auth_Sessions | CENTRAL / Auth_Sessions | All session-history rows. | Session_ID | Exact 1:1; preserve expiry/revocation evidence. Migration must not create a live session or reactivate a revoked/expired session. |
-| Role_Permissions | CENTRAL / Role_Permissions | All global policy rows. | Permission_ID | Exact 1:1; preserve policy values and existing Role_Name + Module_Name semantics. Do not substitute legacy Roles tab. |
+| Role_Permissions | CENTRAL / Role_Permissions | All global policy rows except the retired `Module_Name=Client_Presentation_Export` feature rows. | Permission_ID | Preserve all remaining role/module policy rows 1:1; retain source rows for the removed module in restricted source-retention evidence. Do not alter the separate Client role or its PPCS page/module grants. Do not substitute legacy Roles tab. |
 | Project_Assignments | CENTRAL / Project_Assignments | All canonical user/project assignment rows. | Assignment_ID | Exact 1:1; validate User_ID → Users and Project_ID → Projects. Preserve active/inactive/status fields; do not infer or consolidate assignments by email. |
 | System_Settings | CENTRAL / System_Settings | Portfolio-wide settings only. | Setting_Key | Preserve exact keys/values/types. Project-specific or unknown settings are not silently centralized; classify separately. |
 | Audit_Logs | CENTRAL / Audit_Logs | All legacy audit rows, subject to duplicate-key disposition. | Audit_ID | Preserve ten V8 fields and append seven target fields. For legacy rows, new project-aware fields remain blank unless independently proven. Do not infer Project_ID from Record_ID alone; do not create historical outbox events. |
@@ -138,15 +138,17 @@ This contract is a static source-code interpretation, not a new calculation impl
 The read-only projection function and persisted recalculation engine must be compared with deterministic fixtures during a separately authorized MDB08 rehearsal to prove parity for manual, technical, legacy, quantity, duration, childless Activity, childless Module, archived and orphan-Task cases. Do not execute the persisted recalculation engine during migration merely to obtain a summary: it writes roll-ups back into the source project workbook.
 
 
-## 11. Project_Health source/target contract conflict — open blocker
+## 11. Project_Health derived model — proposed owner-directed resolution
 
-**Accepted target rule:** WP-MDB02 ADR Section 19.11 says Project_Health is a derived read-model field refreshed from the owning PROJECT database. WP-MDB04 initial central Projects row leaves Project_Health blank until a verified project-source projection exists.
+**Accepted target rule:** MDB02 ADR Section 19.11 requires `Project_Health` to be a derived read-model refreshed from the owning PROJECT database. MDB04 leaves the initial central value unavailable until a verified project-source projection exists.
 
-**Observed V8 source behavior:** Project_Health is stored on the shared Projects row, accepted by the ordinary project update API, and read/filtered by portfolio views. Static search found no source function that derives a health value from WBS progress, schedule, risk, issue or other project data.
+**Observed V8 source behavior:** Project_Health is stored on the shared Projects row, accepted by the ordinary project update API, and read/filtered by portfolio views. Static source review did not locate a V8 function that derives health from WBS, schedule, cost, risk, issue, scope, quality or resource data.
 
-**Safe migration disposition pending resolution:** preserve the original legacy Project_Health value exactly in the verified source-retention artifact and migration evidence; do not copy it into target CENTRAL as a verified derived value, do not infer a replacement, and do not silently discard it. Target Project_Health remains unavailable until a separate approved derivation contract and source input are defined. The progress percentage projection in Section 10 remains independently specified.
+**Owner direction:** introduce a health algorithm following industry practice and propose its criteria/principles. The proposed solution is DOCUMENTATION/WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md, rule-set `PPC_HEALTH_V1`. It uses multidimensional evidence and worst-dimension RAG precedence, rather than a simple progress percentage or average score. Legacy V8 Project_Health values remain unchanged in source-retention evidence and are not copied into target CENTRAL as calculated values.
 
-This conflict must be resolved through an evidence-backed design decision before MDB05 can claim complete Projects-field mapping or before any Project_Health value is published in CENTRAL. No source code or data was changed.
+The proposed standard covers schedule/milestones, cost/commercial, scope/deliverables/quality, risks/issues and resources/prerequisites. It uses the existing output values `On Track`, `At Risk`, `Critical` and the accepted five summary provenance fields; no new schema field is introduced. Its 5%/10% schedule/cost tolerances are proposed initial PMO defaults, not universal standards. The owner must accept/adjust dimensions, threshold bands, baseline precedence and data-quality/freshness gates before MDB07 implementation.
+
+This resolves the earlier source/target design ambiguity with a proposed derivation contract; policy approval and deterministic test/rehearsal evidence remain open. Do not claim a calculated value until source inputs, baseline, same-project binding, as-of watermark and completeness are verified.
 
 
 ## 12. Owner-directed retirement and source archive rule — 2026-12-25
