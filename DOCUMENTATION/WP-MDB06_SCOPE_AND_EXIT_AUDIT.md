@@ -180,3 +180,16 @@ The MDB02 outbox contract requires Event_Hash on a canonicalized immutable envel
 Static reconciliation of index.html and Security.gs confirms a single dashboard RPC gateway (`PMS_SERVER_RUN` → `apiDispatch`) with a closed server-side allowlist. There are 77 identifier-referenced API methods plus three explicit string-dispatched authentication methods, for 80 distinct UI RPC method names; all are allowlisted or explicitly permitted login/logout operations. The gateway authenticates and constrains method names but does not replace operation-specific page, assignment, module, action, registry, manifest and lifecycle checks.
 
 Direct report consumers across all MDB06 portfolio/report surfaces are confirmed. D26 records the target requirement that method schemas, typed scope and authority be server-defined; client arguments may narrow but never expand scope or choose storage. Static only; no browser/test execution.
+
+
+## 16. Scheduled-job and side-effect exit evidence — 2026-12-25
+
+The static lifecycle review now covers scheduled digest status/save/worker, digest dispatch reservation and reconciliation, snapshot history/capture, and escalation read/upsert.
+
+- Scheduled digest is a background worker, not a browser RPC request. Current configuration is legacy Script Properties; the worker uses trigger event identity and a current-user-visible trigger inventory, builds the digest, then performs an email side effect through the dispatch ledger. Current audit context is synthetic Administrator-shaped and must be replaced by a server-created scheduled principal under the accepted CENTRAL configuration contract.
+- Schedule save is a multi-step privileged mutation (replacement trigger, configuration persistence, old-trigger cleanup, audit, status refresh) and can partially complete. T29 specifies the failure/recovery assertions.
+- Snapshot history GET recomputes live metrics and can reach schema initialization/legacy migration. Capture is an explicit idempotent write with audit/compensation; its refresh path must not obscure a committed capture.
+- Escalation GET takes a WBS mutation lock and composes nested public report APIs. Escalation upsert is an explicit write with parent/link compensation and audit.
+- Dispatch-ledger GET changes stale PENDING state; reconciliation is explicit and can commit before its audit write fails.
+
+**Exit status:** lifecycle inventory is complete at static source-review level. MDB06 remains **In Progress — Design Only** because the target architecture, security, data identity, coverage, watermark, test specifications and owner acceptance gates are not yet closed. T01–T29 are specifications only; no tests were run. F06-01–F06-14 remain open / 0 closed.
