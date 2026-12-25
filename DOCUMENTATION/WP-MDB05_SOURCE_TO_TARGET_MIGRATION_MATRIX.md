@@ -84,3 +84,23 @@ Each mapping must define source and target header hashes, role/tab, key, ownersh
 ## 6. Stop conditions
 
 Stop before moving any row if source identity/schema differs, unknown tabs/columns appear, ownership is ambiguous, target hash/binding mismatches, duplicate keys exist, required references fail, mixed-scope discriminator is missing, source changes during extraction, or reconciliation totals do not match. Preserve evidence and request a bounded decision; do not repair the source or infer missing values.
+
+
+## 7. Provisional static workbook sample profile — 2026-12-25
+
+A previously uploaded Library artifact was located and inspected offline: **CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx** (Excel file, uploaded/modified 2026-12-23; 589,572 bytes). This is a static workbook copy, not a live Google Sheets inspection and not yet owner-confirmed as the authoritative migration snapshot. It must not be treated as a production row-count baseline or migration authorization.
+
+Structural observations:
+- 32 visible worksheets: the 30 V8 application tabs plus the two workbook-only tabs Roles and Import_Export_History.
+- The 30 application tabs contain 469 ordered header positions, matching the MDB01 V8 source-schema baseline. The two workbook-only tabs contain 16 additional header positions.
+- The workbook contains 572 non-empty data rows across the 30 application tabs, six rows in Roles and zero rows in Import_Export_History. It contains three Projects rows. These are sample-file counts only.
+- No formula cells, merged ranges or protected worksheets were found in this Excel artifact. Three worksheets contain data validations. This does not establish live Google Sheets protections, named ranges, sharing, Drive ACLs or Apps Script behavior.
+- All 30 application tabs are present. The workbook-only tabs are present and must remain preserved in the source-retention artifact under the accepted disposition.
+
+Static data-integrity exceptions requiring controlled disposition before any migration:
+1. Audit_Logs contains two duplicated Audit_ID values. One duplicate pair is byte/value-identical; the other pair has conflicting row content. No row may be deleted or merged automatically. Both duplicate-key groups must be entered in the exception ledger and resolved or explicitly retained under an approved legacy-audit identity policy before central unique-key acceptance.
+2. Progress_Updates contains 14 rows whose nonblank Activity_ID resolves to a Task primary key belonging to a different Project_ID than the progress row. The source code's import preflight treats Progress_Updates.Activity_ID as a Task key and requires project ownership alignment. These are cross-project reference exceptions; do not rewrite Project_ID or Activity_ID by inference. Two additional progress rows have blank Activity_ID; their intended target must be determined from the accepted source semantics and row evidence, not assumed.
+3. Other sampled checks found no missing/unknown Project_ID in the principal project-scoped tables, no invalid Activity→Module parent, no invalid Task→Module/Activity parent, no invalid Project_Assignment user/project reference, no invalid Team_Workload Assigned_Project_ID or WBS link, and no invalid project-control WBS links in the checks performed. These results are limited to this static file and the checks listed; they are not a complete application-integrity verification.
+4. The two Escalations rows are project-scoped in this sample. PMO_Snapshots, Escalation_Project_Links and PMO_Digest_Dispatches contain no data rows in this sample; their empty state is not evidence that future/other sources have no records.
+
+**Updated evidence classification:** The schema/header baseline and this sample's row-level profile are now partially observed from a static Excel artifact. Actual live-source counts, freshness, concurrent-write consistency, live workbook metadata/ACL and whether this artifact is the migration source remain Not Tested. The two duplicate Audit_ID groups and 14 cross-project progress references are known sample exceptions and are migration blockers for the affected records until dispositioned. Preserve the original workbook unchanged.
