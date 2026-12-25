@@ -309,3 +309,8 @@ Section 55 rechecked all 17 Apps Script files and their API/storage surface. Fin
 ## WP-MDB03 checkpoint — authentication and Administrator registry-gate recheck
 
 Security.gs static recheck confirms login schema creation before credential validation, session-before-audit ordering, assignment-store errors collapsed to empty, and Administrator helper fast returns before normal Project_ID/assignment checks. F04 remains Critical: Administrator may not bypass the target ACTIVE/current registry, exact binding, manifest and successful journal gate; every project-scoped service requires Project_ID. F02/F06/F11/F12/F15 evidence was clarified; no new finding. No source/test changes; tests run 0; no live operations.
+
+
+## WP-MDB03 checkpoint — project and user lifecycle review
+
+Section 57 rechecked Project create/update/archive, Client project selection and user create/reset/delete. Preserve permission-before-read, project field allowlist, WBS approval for weighting changes, active-child archive blocker, audit-backed restore status, exact delete confirmation and last-trusted-Administrator protection. Project creation still lacks idempotent provisioning/registry/journal (F07); user-admin mutation stages are in-memory with best-effort audit rather than durable journaling (F06/F13); selector registry gate remains F29. No new finding; no source/test/live operations.
