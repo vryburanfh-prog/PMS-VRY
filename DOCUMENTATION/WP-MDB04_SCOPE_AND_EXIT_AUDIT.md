@@ -238,3 +238,17 @@ Cross-review found one documentation-order inconsistency: the initializer contra
 - Initializer/journal evidence order: corrected; requires later independent implementation reproduction in MDB07.
 - Actual Drive ACL/effective identity: Not Tested; MDB08 runtime evidence required.
 - WP-MDB04 remains In Progress — Design Only. No source/test changes, tests, spreadsheet/Drive/Script Property/trigger/email/deployment operations, migration, merge, cutover or production use occurred or are authorized.
+
+
+## 12. Initializer/verifier and journal-boundary review — 2026-12-25
+
+The role-manifest specification now defines the new-workbook precondition, deterministic 22-tab initialization, metadata write/read-back order, independent read-only verification and the limits of repository-level ACL evidence. The failure/recovery matrix now maps each of the 17 journal steps to an explicit failure-injection boundary and same-operation recovery disposition.
+
+Design requirements now made explicit:
+- Only the exact newly created file with one verified blank default sheet may be initialized; unexpected extra/nonblank/hidden/protected structure is preserved and blocks initialization.
+- The metadata row is flushed/read back and journaled before the complete-manifest event.
+- The independent verifier checks exact tab order, headers, frozen first rows, metadata cardinality/identity, empty business/outbox data, forbidden central-only structures, manifest hash and CENTRAL registry/journal evidence.
+- The verifier is read-only and does not repair, delete, overwrite, clear, grant permissions or activate.
+- Actual deployment identity, Drive ownership, inherited ACL, folder/custodian visibility and move behavior remain Not Tested until MDB08.
+
+The 17-step failure map is a future MDB07 test specification only. No tests were run in MDB04. Remaining exit work is final consistency review of the design artifacts and owner presentation/acceptance; runtime evidence remains outside this package.
