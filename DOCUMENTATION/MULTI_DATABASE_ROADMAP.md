@@ -399,3 +399,8 @@ Scope-audit Section 15's initial inventory tasks are superseded by Sections 16�
 ## 70. 81-endpoint evidence locator
 
 Use scope-audit Section 73 to locate the source evidence for every allowlisted endpoint and special route. Continue semantic sign-off; Gate 2 remains PARTIAL.
+
+
+## WP-MDB03 checkpoint — decision register ready
+
+Section 75 consolidates DR-01–DR-07 technical defaults and DR-08 legacy presentation link continuity choice. Gate 2 is PASS for source-level semantic review; Gates 1,3,4,6,7,8 PASS; Gates 5,9 PARTIAL; Gate 10 pending. Owner review is next; no MDB04 start.
