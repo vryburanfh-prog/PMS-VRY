@@ -22,7 +22,7 @@
 | Formula cells | 0 |
 | Merged ranges | 0 |
 | Protected worksheets | 0 |
-| Worksheets with data validation | 3 |
+| Worksheets with data validation | 2 |
 
 These are properties of this static XLSX artifact only. Excel worksheet dimensions include formatted blank rows and are not data-row counts. The row counts below count only non-empty data rows after the header.
 
@@ -62,7 +62,7 @@ These are properties of this static XLSX artifact only. Excel worksheet dimensio
 | PMO_Digest_Dispatches | 0 | Request_Key |
 | **Total application rows** | **572** | |
 
-The 30-tab primary-key map matches the source PMS_DATABASE_PRIMARY_KEY_COLUMNS_ contract in SOURCE_CODE/DatabaseIntegrityVerification.gs. In this sample, no blank primary-key values were found. The only duplicate-key groups were in Audit_Logs. One additional type anomaly was found in Approvals (Section 5).
+The workbook contains three data-validation rules across Projects (two rules) and Schedule_Dependencies (one rule). The 30-tab primary-key map matches the source PMS_DATABASE_PRIMARY_KEY_COLUMNS_ contract in SOURCE_CODE/DatabaseIntegrityVerification.gs. In this sample, no blank primary-key values were found. The only duplicate-key groups were in Audit_Logs. One additional type anomaly was found in Approvals (Section 5).
 
 ## 3. Project distribution — selected project-owned records
 
