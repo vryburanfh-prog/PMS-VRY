@@ -331,3 +331,9 @@ The verifier performs no repair, tab creation/deletion, header rewrite, row clea
 ### 10.4 Verification limits
 
 Repository design can define the expected identity, manifest, folder and access predicates. It cannot prove actual Apps Script execution identity, Drive owner, inherited folder ACL, custodian visibility, file movement behavior or effective permissions. These remain **Not Tested** until the explicitly authorized MDB08 non-production runtime rehearsal. If runtime evidence cannot establish the effective identity/access boundary, provisioning must remain non-active.
+
+## 11. Initial baseline/reference data reconciliation — 2026-12-25
+
+MDB02 ADR Section 17.1 refers generically to required baseline/reference data. The current V8 source, ownership allocation and consumer review provide no evidence of a mandatory project-role seed/reference row at creation. Therefore the frozen MDB04 initial-data contract is: one Project_Database_Metadata row; zero Project_Event_Outbox events; all project business tabs header-only.
+
+If MDB07 source mapping identifies a genuinely required seed row, stop before implementation/manifest freeze and document the exact consumer, value, ownership and contract-version impact. Do not invent or silently add sample/default rows.
