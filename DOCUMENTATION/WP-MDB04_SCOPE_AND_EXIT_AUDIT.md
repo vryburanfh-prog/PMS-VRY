@@ -185,9 +185,9 @@ A criterion cannot pass solely because a document exists. The final exit audit m
 - Current state: In Progress — Design Only.
 - Deliverables: initial provisioning, manifest and failure/recovery specifications drafted.
 - Findings opened/closed: no new source finding formally opened; design risks tracked in the companion register.
-- Exit audit: not started; this file is the live scope and evidence log.
+- Exit audit: prepared in `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`; owner review/acceptance pending.
 - Owner design acceptance: pending.
-- Next permitted action: complete semantic key/reference cross-review, initializer/verifier completeness, Drive ACL evidence-boundary review and failure-injection coverage, then assemble the MDB04 exit audit for owner acceptance. Do not start MDB05/MDB06/MDB07 implementation or perform live operations by inference.
+- Next permitted action: owner review and explicit decision on the prepared MDB04 exit audit. Do not start MDB05/MDB06/MDB07 implementation or perform live operations by inference.
 
 
 ## 12. Canonical manifest checkpoint — 2026-12-25
