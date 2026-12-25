@@ -77,3 +77,7 @@ This is name-level reconciliation only. It does not certify complete endpoint ca
 ### Additional confirmed ordering exception — F28
 
 `apiQuickUpdateGanttActivity` currently discovers Project_ID by looking up the Task using Activity_ID before checking `WBS_Schedule.edit`. Target contract: accept/validate Project_ID as business scope, authorize and pass the registry gate first, resolve the trusted project context, then look up Activity_ID and verify ownership. Do not accept a client-supplied database ID/Spreadsheet_ID. This is recorded as F28 (High); no source patch is made in MDB03.
+
+## 7. Additional endpoint finding — client project selector registry gate
+
+The target selector must not equate an active Project row or valid Project_Assignment with an operational database. `apiGetClientProjectOptions` currently filters Projects by Client role, Projects.view, assigned Project_IDs and archive state, but does not inspect Project_Database_Registry or Database_Operation_Journal. This is recorded as F29 (Medium). A project is operationally selectable only when its registry binding is unique, ACTIVE, current and matched to a successful provisioning journal, consistent with the accepted MDB02 lifecycle invariant. No source patch is made in MDB03.
