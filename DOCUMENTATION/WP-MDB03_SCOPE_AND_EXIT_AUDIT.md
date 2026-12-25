@@ -1204,3 +1204,34 @@ A fresh static cross-check was completed against the current active branch:
 ### 48.1 Scope limitation
 
 This proves name-level declaration and matrix coverage only. It does **not** prove that every endpoint's complete nested call graph, first authorization check, table ownership, write/audit/recovery ordering, trigger invocation, or test coverage has been fully reconciled. The remaining MDB03 exit work must continue at that deeper level. No tests were executed and no source/test files were modified.
+
+## 49. WBS / project lifecycle endpoint authorization and mutation-path review — 2026-12-25
+
+A deeper source trace was completed for project lifecycle, project overview, WBS/schedule reads, baseline capture, progress-policy recalculation and Gantt quick update. This review distinguishes endpoints that authorize before lookup from those that discover project scope by reading a project-local record first.
+
+### 49.1 Positive ordering to preserve
+
+- `apiGetProjectOverviewData` calls `assertPermission_('Projects','view',projectId)` and composite source permissions before reading the Projects row and WBS/deliverable/risk/issue/milestone/report sources. Its future implementation must split central Project metadata from local project sources after the registry gate.
+- `apiGetProjectWbsAndSchedule` checks `WBS_Schedule.view` before reading Project/WBS/Task/dependency/baseline data.
+- `apiUpdateProjectLocked_` checks `Projects.edit` before reading the Project row. When progress policy changes, it additionally checks `WBS_Schedule.approve` before mutation. Current multi-step update/rollup/baseline/audit and compensating rollback are single-workbook flows; target requires central journal + local outbox and reconciliation.
+- `apiArchiveProjectLocked_` checks `Projects.edit` before reading Project metadata and checking child WBS rows. Target must then validate the registry and inspect the one verified project DB before archive/restore.
+- `apiCreateProjectLocked_` checks global `Projects.create` before central Project/assignment writes and checks WBS permission for non-default weighting policy. Current implementation creates Project, assignment and audit sequentially, without the accepted MDB02 request-key/idempotent dedicated database provisioning sequence; F07 remains open.
+- `apiCreateProjectBaselineLocked_` and `apiRecalculateWeightedProgressLocked_` check `WBS_Schedule.approve` before Project/WBS reads. Baseline capture reads Project, Module, Activity, Task and dependencies, writes/read-backs the baseline snapshot, then writes audit. Recalculation may update policy, roll up, audit and capture a baseline. These require project-local context plus central policy/audit coordination in the target architecture.
+- `apiUpdateLeafActivityProgress` and `apiUpdateChildlessModuleProgress` check privileged WBS authority for the explicit Project_ID before local record lookup. Preserve this sequence.
+
+### 49.2 Confirmed pre-authorization local lookup — F28
+
+`apiQuickUpdateGanttActivity(activityId, updates)` accepts only an Activity_ID and delegates to `apiQuickUpdateGanttActivityLocked_`. The locked implementation first calls `findRecordRowById_(ACTIVITIES, Activity_ID, activityId)`, then derives Project_ID from that row, and only afterward calls `assertPermission_('WBS_Schedule','edit',pid)`. Thus a project-local Task lookup occurs before the caller's project assignment/permission is checked. Subsequent parent Module/Activity lookups occur after the permission check.
+
+This is a concrete pre-authorization record-existence/read-order defect and is recorded as **F28 (High)**. The target API contract should carry the requested Project_ID as business scope, authorize it centrally, validate the ACTIVE/current registry binding, resolve the trusted PROJECT context, and only then look up Activity_ID and verify that the record belongs to that Project_ID. Do not trust a client-supplied Spreadsheet_ID or database handle. If backward compatibility requires the old signature temporarily, it must not preserve the current unauthorised local lookup behavior.
+
+### 49.3 Gantt / WBS read and mutation distinctions
+
+- `apiGetGanttAndBaselines` was inspected as a read endpoint; it checks `WBS_Schedule.view` before reading Project, Module, Activity, Task, dependencies and baselines. Target storage remains PROJECT for schedule/baseline and CENTRAL for project metadata/policy.
+- `apiSaveProjectWbsDepth` is a compatibility endpoint that checks privileged WBS edit authority before reading Project; it returns the fixed two-tier depth and performs no write in the current implementation.
+- `apiQuickUpdateGanttActivity` updates Task schedule/progress fields, recalculates project progress and writes audit under a shared mutation lock. Its catch path attempts a partial-failure audit, but there is no durable cross-file Operation_ID journal/outbox. Target must authorize/resolve first and use the accepted cross-database journal/outbox pattern.
+- `apiUpdateLeafActivityProgress` and `apiUpdateChildlessModuleProgress` also update a local row, write audit, then recalculate project rollups. If rollup fails after the record save, the endpoint reports failure and emits best-effort audit; this is not an atomic cross-database transaction. Preserve the explicit uncertain-state semantics and replace the persistence boundary with the approved journal/outbox design during controlled implementation.
+
+### 49.4 Evidence and limitations
+
+Source inspected: `SOURCE_CODE/Code.gs` — `apiGetProjectOverviewData` (529–682), `apiGetProjectWbsAndSchedule` (3068–3180), `apiArchiveProjectLocked_` (3247–3325), `apiCreateProjectLocked_` (1035–1142), `apiUpdateProjectLocked_` (1174–1337), `apiCreateProjectBaselineLocked_` (3624–3720), `apiRecalculateWeightedProgressLocked_` (3772–3867), `apiQuickUpdateGanttActivityLocked_` (3944–4069), `apiUpdateLeafActivityProgress` (1954–2061), and `apiUpdateChildlessModuleProgress` (3869–3935). No source/test files changed. Tests were not run; exact regression-test coverage for F28 was not established. This remains static source evidence only.
