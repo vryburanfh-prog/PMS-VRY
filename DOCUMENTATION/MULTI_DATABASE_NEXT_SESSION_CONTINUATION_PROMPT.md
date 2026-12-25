@@ -149,3 +149,10 @@ The final MDB04 consistency pass must confirm that the Project Register returns 
 ## 2026-12-25 exit-audit handoff
 
 The WP-MDB04 formal exit audit is prepared at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level; MDB04-10 awaits explicit owner acceptance. The next permitted action is owner review and explicit decision. Do not begin MDB05/MDB06/MDB07/MDB08 or live operations by inference.
+
+
+## 2026-12-25 — Accepted MDB04 closure / next session direction
+
+WP-MDB04 is **Closed / Accepted — Design Complete** by explicit owner acceptance. The formal exit audit is `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. Do not reopen MDB04 absent new evidence or a formally approved change.
+
+**Next permitted package:** WP-MDB05 — Existing Data Migration Design, design-only. It remains Not Started until the owner directs opening it. If continued, first read the roadmap, WP-MDB05 scope-control file, development status, handoff and this continuation prompt. Limit work to evidence-backed table/record disposition, source-to-target mapping, ID/FK/history preservation, control totals, reconciliation, rollback and rehearsal specifications. No source changes, tests, test-copy data movement, production migration, merge, deployment or live operations are authorized by MDB04 acceptance. Actual migration/rehearsal execution requires a separate explicit authorization.
