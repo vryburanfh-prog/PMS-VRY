@@ -557,3 +557,8 @@ Read scope-audit Section 75. DR-01–DR-07 are recommended technical defaults; D
 ## 73. Authoritative current handoff status
 
 Scope-audit Section 76 supersedes earlier interim checkpoint statements: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending DR-01–DR-08 owner acceptance; Gate 10 PENDING explicit WP-MDB03 exit acceptance. Findings 29 (4 Critical, 14 High, 11 Medium); tests run 0. Do not begin MDB04.
+
+
+## 74. Owner decisions accepted — 2026-12-25
+
+User accepted DR-01–DR-07 and DR-08 Option A. Gate 5 is PASS; Gate 10 remains pending explicit WP-MDB03 exit acceptance. No implementation or live operation approval.
