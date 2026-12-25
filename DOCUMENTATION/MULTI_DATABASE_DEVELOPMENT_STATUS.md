@@ -843,3 +843,8 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 ## 80. Audit baseline reconciliation — 2026-12-25
 
 Scope-audit Section 15 has been reconciled: initial source inventory and broad endpoint review are complete through Sections 16–71; 81-name reconciliation and 17-file storage inventory are complete. Remaining work is exactly the partial gates in Section 72, not the superseded initial inventory tasks. WP-MDB03 remains open.
+
+
+## 81-endpoint evidence locator — 2026-12-25
+
+Section 73 of the scope audit now maps every one of the 81 allowlisted API names to its detailed evidence sections and lists special routes outside the allowlist. This is an index only; semantic sign-off remains a partial exit gate.
