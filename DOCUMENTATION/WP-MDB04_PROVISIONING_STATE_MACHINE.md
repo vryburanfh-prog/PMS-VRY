@@ -224,6 +224,55 @@ The initializer writes the one metadata row after the 22-tab/header structure is
 
 Each journal step records a monotonically increasing Step_Sequence and Attempt_Number, timestamps, actor, result/error code, redacted message and evidence reference. The journal is append-only; a reconciliation action appends new evidence rather than rewriting the original failure.
 
+### 10.1 Cross-component provisioning sequence
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Provisioning Service
+  participant C as CENTRAL
+  participant D as Drive
+  participant P as Exact PROJECT Workbook
+  B->>S: Save Project(fields, Request_Key)
+  S->>C: Resolve trusted CENTRAL; authenticate; authorize Projects.create; verify readiness
+  S->>C: Lock; recheck idempotency; reserve IDs; append intent; write Project, creator assignment and REQUESTED registry; read back
+  S->>C: Release ScriptLock
+  S->>D: Create one spreadsheet; place in configured folder; write operation marker
+  D-->>S: Exact created Spreadsheet_ID
+  S->>P: Initialize 22 role tabs and ordered headers; write metadata row
+  P-->>S: Flush and read back metadata row
+  S->>C: Append PROJECT_METADATA_WRITTEN
+  S->>P: Read back complete 22-tab/header structure and metadata
+  S->>C: Append PROJECT_MANIFEST_INITIALIZED
+  S->>C: Append PROJECT_SCHEMA_VERIFICATION_STARTED
+  S->>P: Independent read-only schema, identity and initial-data verification
+  P-->>S: Verification evidence
+  S->>C: Append PROJECT_SCHEMA_VERIFIED and DRIVE_ACCESS_VERIFIED
+  S->>C: Append REGISTRY_ACTIVATION_STARTED; set registry ACTIVE/ACTIVATING; read back
+  S->>C: Append REGISTRY_ACTIVATED and PROVISIONING_SUCCEEDED
+  S->>C: Set Last_Operation_Status=SUCCEEDED; fresh registry/journal read-back
+  S-->>B: Success only if the complete effective-ACTIVE predicate passes
+```
+
+The diagram is a logical call/write order, not a claim of atomicity. Every CENTRAL write and external Drive/Sheets side effect is separately journaled and read back. A lost acknowledgement branches to UNKNOWN and same-Operation_ID reconciliation; it never branches to a new create. Existing-project metadata edits do not enter this sequence.
+
+### 10.2 Central/project write-order map
+
+| Order | Store | Record/resource | Required evidence before next step |
+|---:|---|---|---|
+| 1 | CENTRAL | Initial Database_Operation_Journal intent | Operation_Type, Request_Key, fingerprint and Operation_ID read back |
+| 2 | CENTRAL | Projects row | Server-generated Project_ID and business fields read back; Project_Status remains a business status |
+| 3 | CENTRAL | Creator Project_Assignments row | Canonical Project_ID/User_ID assignment read back |
+| 4 | CENTRAL | Project_Database_Registry reservation | Unique Project_ID, Project_Database_ID, REQUESTED state and operation binding read back |
+| 5 | Drive | One spreadsheet resource | Exact file ID/type/name/operation marker and configured folder placement |
+| 6 | PROJECT | 22 tabs and exact ordered headers | Same file identity; no missing/extra/duplicate tabs or headers |
+| 7 | PROJECT | One Project_Database_Metadata row | Exact identity/role/version/hash/initializer values flushed and read back |
+| 8 | PROJECT + CENTRAL journal | Complete initialization confirmation | All 22 tabs/headers plus metadata row read back; PROJECT_MANIFEST_INITIALIZED appended |
+| 9 | PROJECT + CENTRAL journal | Independent verification and access evidence | Exact manifest, empty initial business data, metadata, file identity and access boundary |
+| 10 | CENTRAL | Registry activation and terminal journal | Registry ACTIVE/VERIFIED, Last_Operation_Status SUCCEEDED, terminal journal success and fresh complete predicate read-back |
+
+The ordering intentionally records metadata before the complete-manifest event. The Project_Database_Metadata row is local provenance only; CENTRAL registry/journal remain authoritative.
+
 ## 11. Recovery rules
 
 - Known failure before Drive create: preserve central reservation and mark FAILED. A controlled same-operation retry may resume after checking central records and proving no create was attempted.
