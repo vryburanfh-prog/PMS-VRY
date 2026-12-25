@@ -1189,3 +1189,10 @@ No application source, tests, executable schema manifests, workflows, live Sheet
 ## 116. WP-MDB06 nested service call-graph checkpoint — 2026-12-25
 
 Static source review confirmed nested public API composition across digest, snapshots and escalations; dispatch ledger GET mutates stale PENDING entries to UNKNOWN; scheduled digest uses legacy Script Properties and an Administrator-shaped audit context; and digest text can collapse unavailable values into zero. Findings F06-07–F06-11 are recorded with controls in the MDB06 matrix and risk register. Finding count is now 11 open / 0 closed. No source/test changes, tests, live operations, trigger/email/snapshot execution or performance measurement occurred.
+
+
+## 117. WP-MDB06 unified service and response contract checkpoint — 2026-12-25
+
+Added matrix Section 14 and decisions D18–D24: one server-only request context; one verified per-project read snapshot reused across internal report services; stable source watermark and registry/manifest/provenance for CURRENT; a transient API coverage/response envelope; read-only GET semantics; distinct scheduled-service principal; and separation of request authorization failures from authorized source failures.
+
+Coverage semantics and source-level partial failures are explicit. No new DB columns/tables/enums/KPIs. Google Sheets has no multi-workbook transaction, so before/after watermark validation is required and is not represented as atomic snapshot isolation. Remaining work: full regression traceability, exact watermark encoding verification, nested/scheduled caller completion, Employee_ID proof and separately authorized performance measurement. No tests, source changes or live operations.
