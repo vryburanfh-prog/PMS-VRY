@@ -262,3 +262,15 @@ Next:
 6. Update status, roadmap, handoff, continuation prompt, MDB06 matrix/scope/risk register; do not close MDB06 without complete exit audit and explicit owner acceptance.
 
 Strict boundaries remain: design-only; zero-cost; no source/tests/schema/workflow edits, test runs, live Sheets/Drive reads, cache tuning, triggers, email, snapshot capture, runtime/browser checks, performance measurements, merge, deployment, migration or cutover.
+
+
+## Latest MDB06 source call-graph checkpoint — 2026-12-25
+
+New source-backed findings F06-07–F06-11 are open (MDB06 total: 11 open / 0 closed):
+- Nested digest/snapshot/escalation public API calls repeat context resolution and source reads.
+- Dispatch ledger GET mutates stale PENDING to UNKNOWN.
+- Scheduled digest uses Script Properties and a synthetic Administrator-shaped audit context.
+- Snapshot history GET recomputes live metrics through nested report APIs.
+- Digest output zero-fills values that may be unavailable/null.
+
+Read MDB06 matrix Section 13 and decision/risk register Section 10. Next define the single-context internal service graph, strict read-only GET semantics, central scheduled configuration/job identity, and null/coverage-preserving response DTO. No source implementation or tests in MDB06.
