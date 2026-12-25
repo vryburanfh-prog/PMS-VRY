@@ -262,3 +262,7 @@ Section 45 traces user administration reads, readiness, lifecycle operations, ex
 ## WP-MDB03 — findings register count correction
 
 The consolidated register now contains 25 findings (4 Critical, 13 High, 8 Medium), including F19–F25 from Project Controls, digest ledger, administration read side effects and cross-context services. MDB03 remains open pending complete endpoint reconciliation and owner acceptance.
+
+## WP-MDB03 checkpoint — 2026-12-25 (workload/reference endpoint trace)
+
+Four additional Code.gs endpoints were cross-checked. Findings F26 and F27 (both Medium) were added for display-name-based employee aggregation/deduplication. F03 was reinforced by the concrete all-workload-before-visibility-filter behavior in `apiGetTeamWorkloadData`. The Client project selector also requires a future central registry ACTIVE/current-verification gate. `apiGetProjectReferenceNames` has a positive authorization-before-read sequence to preserve. MDB03 remains In Progress — Design Only; no source/tests/live operations changed or executed.
