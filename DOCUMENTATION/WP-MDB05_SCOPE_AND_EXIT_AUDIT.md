@@ -1,8 +1,11 @@
 # WP-MDB05 — Existing Data Migration Design
 
-**Status:** Not Started  
+**Status:** In Progress — Design Only
+**Start date:** 2026-12-25
+**Current evidence checkpoint:** Source/target contract design assembled; live row profiling and execution evidence remain Not Tested / Not Authorized  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Predecessor:** See programme roadmap  
+**Predecessor:** WP-MDB01–MDB04 Closed / Accepted
+**Current branch HEAD at design baseline:** 8e117af27994e15e6e5b3e2b67504180726a8321  
 **Successor:** Next authorized WP only  
 
 ## 1. Objective
@@ -58,11 +61,22 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 ## 7. Monitoring
 
-- Start date: Not started
-- Current status: Not Started
-- Evidence produced: None
-- Findings opened / closed: 0 / 0
-- Tests: Not run
-- Blockers: None recorded
+- Start date: 2026-12-25
+- Current status: In Progress — Design Only
+- Evidence produced: source-to-target disposition matrix; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
+- Findings opened / closed: 8 evidence dependencies / 0 closed by live evidence
+- Tests: Not run; no data movement authorized
+- Blockers: actual source snapshot, row counts, anomalies, backup verification and transformation profiling require separate authorization
 - Exit audit: Not started
-- Owner decision: Pending
+- Owner decision: Design package not yet presented for acceptance
+
+
+## 8. Opening checkpoint — 2026-12-25
+
+WP-MDB05 was opened in design-only mode after explicit continuation from the accepted MDB04 closure. The first design baseline is recorded in:
+- DOCUMENTATION/WP-MDB05_SOURCE_TO_TARGET_MIGRATION_MATRIX.md
+- DOCUMENTATION/WP-MDB05_IDENTITY_REFERENCE_AND_HISTORY_PRESERVATION.md
+- DOCUMENTATION/WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md
+- DOCUMENTATION/WP-MDB05_DECISION_AND_RISK_REGISTER.md
+
+The design covers every source table/record class, CENTRAL/PROJECT/source-retention disposition, scope predicates, identity/reference/history rules, control totals, batch idempotency, recovery boundaries and future rehearsal scenarios. Actual row-level mapping remains conditional on an authorized source snapshot. No data was read, copied, modified or moved. No tests were run. This opening checkpoint is not an exit audit or owner acceptance.
