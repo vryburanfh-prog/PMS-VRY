@@ -545,3 +545,10 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project module report generation requires both view and export permission and uses a closed module allowlist; target remains PROJECT read + CENTRAL export audit.
 - V7 migration, Start Fresh, backup, template, restore and import compatibility endpoints remain allowlisted. Import alias is full restore, not selective import. Start Fresh and V8 repair enabled flags rechecked true. No lifecycle endpoint invoked or flag changed.
 - Remaining formal work is consolidated endpoint matrix, risk/gate review and WP-MDB03 exit report. Tests run: 0. No source/test/live changes.
+
+## 47. MDB03 consolidated 81-endpoint matrix checkpoint — 2026-12-25
+
+- Added DOCUMENTATION/WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md covering all 81 public dispatcher allowlist names, target CENTRAL/PROJECT/CROSS ownership and authorization/routing invariants.
+- Special apiLoginWithPassword route and public apiGetPublishedClientDeckByToken route are separately identified outside the allowlist array.
+- Matrix consolidates the endpoint families already traced in audit Sections 16–40; it does not replace final per-endpoint source call-graph verification.
+- WP-MDB03 formal exit review remains open. Tests run: 0. No source/test/live changes.
