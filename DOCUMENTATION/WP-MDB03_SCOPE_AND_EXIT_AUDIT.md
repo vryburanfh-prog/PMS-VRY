@@ -1299,3 +1299,14 @@ Previously inspected WBS tests and Gantt authorization test cover selected role 
 
 Source reviewed: `SOURCE_CODE/Code.gs` — Progress Log save/delete/review, Progress/Weekly Report read/save/delete/void, Team Workload save/delete/read, Procurement/Financial read/save/delete and reconciliation export endpoints. No source/test changes; no tests or live operations performed.
 
+## 52. Cross-module employee identity aggregation review — 2026-12-25
+
+A targeted source scan searched the full current `SOURCE_CODE/Code.gs` for cross-project employee aggregation keys.
+
+- `apiGetTeamWorkloadData` at line 5381, `apiGetExecutiveDashboardData` at line 6622 and `apiGetAlertThresholdsData` at line 7143 each use `(Employee_ID || Employee_Name).toLowerCase()` as the aggregation key.
+- This expands F26 beyond the Team Workload page: portfolio dashboard and alert-threshold calculations can also merge different people who share a display name or change identity when Employee_ID is missing.
+- `apiGetProjectEmployeeDirectory` remains a separate project-scoped issue (F27): it deduplicates by lower-cased display name and retains the first Employee_ID.
+- Target policy remains the accepted MDB02 rule: cross-project aggregation only by a globally stable Employee_ID. Records with missing/unstable IDs must be excluded from cross-project identity rollups and surfaced as data-quality exceptions; do not invent a new global identity from names.
+- This scan found exactly three `empId || empName` occurrences in Code.gs. It does not prove other source files or external consumers have no similar logic; those remain subject to final full-source and consumer review.
+
+No additional finding is added; F26 evidence is expanded. No source/test changes, tests run 0, and no live operations.
