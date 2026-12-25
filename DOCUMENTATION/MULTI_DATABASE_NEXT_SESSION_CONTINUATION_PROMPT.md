@@ -415,4 +415,4 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 61. Preserve authorization-before-
 ## MDB03 continuation — WBS depth, readiness/authentication and restore aliases
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 62 and WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md Section 18. Continue remaining endpoint call-graph reconciliation and exit gates. Preserve WBS-depth compatibility no-op semantics, readiness's permission-before-read behavior, password/Google credential safeguards, hashed session tokens and logout revocation. Resolve active-workbook auth routing, ensure-on-login schema mutation, session/audit uncertainty and assignment-store unavailable-vs-empty semantics (F15). Treat apiImportDatabaseFromGoogleSheet as a full restore alias, not selective import; never invoke it in MDB03. Design only; no source/test/live operations.
-undefinedundefinedundefinedundefinedundefinedundefinedundefinedundefinedundefined
+undefinedundefinedundefinedundefinedundefinedundefinedundefinedundefinedundefinedundefined
