@@ -108,7 +108,7 @@ The 30-tab source primary-key map was applied to non-empty records. Results:
 - One primary-key type anomaly: Approvals.Approval_ID is a date-typed Excel value.
 - No other duplicate/blank primary-key group was found in this static sample.
 
-The Progress_Updates scope/reference findings are listed separately in EX-003 through EX-005. The Approvals WBS references resolve within PRJ-BSCS in this sample. The sampled Project_Assignments User_ID/Project_ID links, Activity→Module parents, Task→Activity→Module parent chains and Team_Workload Assigned_Project_ID/WBS references passed the checks performed. This is not a complete application-integrity proof.
+The Progress_Updates scope/reference findings are listed separately in EX-003 through EX-005. The Approvals WBS references resolve within PRJ-BSCS in this sample. The sampled Project_Assignments User_ID/Project_ID links, Activity→Module parents, Task→Activity→Module parent chains and Team_Workload Assigned_Project_ID/WBS references passed the checks performed. Additional target uniqueness checks found no duplicate Role_Permissions Role_Name + Module_Name pairs, Project_Assignments Project_ID + User_ID pairs, Auth_Sessions Token_Hash values, Project_Baselines Project_ID + Revision_Number pairs, or Client_Presentations Share_Token values in this sample. This is not a complete application-integrity proof.
 
 ## 6. Additional table-specific observations
 
