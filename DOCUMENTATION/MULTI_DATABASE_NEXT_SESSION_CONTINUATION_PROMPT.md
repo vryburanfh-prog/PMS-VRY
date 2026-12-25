@@ -390,3 +390,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 56 and the latest F04/F02 clarific
 ## MDB03 continuation — project and user lifecycle review
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 57. Preserve Project update/archive permission-before-read, field allowlist, WBS approval for weighting changes, active-child archive blocker, audit-backed restore, user reset/delete authorization-before-read, exact delete confirmation and last trusted Administrator protection. Project creation remains non-idempotent and does not provision a project DB (F07); user-admin stage trackers are in-memory and partial-failure audit best-effort, not a durable central journal (F06/F13); Client selector remains blocked on F29 registry gate. Continue remaining endpoint call-graph reconciliation and exit evidence. Design only.
+
+
+## MDB03 continuation — lifecycle and PMO service trace
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 58. Continue endpoint/nested-service reconciliation, especially exact first authorization/storage-read ordering, typed context ownership, role-specific lifecycle manifests, snapshot provenance, scheduler identity, digest reconciliation and public token migration. Preserve existing safety semantics: V8-only, backup/read-back/PARTIAL_UNKNOWN, digest UNKNOWN/no-blind-resend, snapshot idempotent replay, sanitized public deck. No source/test/live operations in MDB03.
