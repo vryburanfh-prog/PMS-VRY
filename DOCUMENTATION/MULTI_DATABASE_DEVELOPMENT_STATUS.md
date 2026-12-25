@@ -972,3 +972,10 @@ This qualification preserves existing Project Register behavior while ensuring p
 ## 94. Partial-reservation status visibility — 2026-12-25
 
 Project Register status recovery must include a separate actor-scoped pending-operation collection from CENTRAL. This allows the initiating creator to see a journaled operation even if the Projects row, creator assignment or registry row is missing/uncertain. It must not require a complete record chain, expose another user's operation, expose Spreadsheet_ID/Drive markers, or open the non-active PROJECT workbook. This is a design contract for the existing Project Register workflow, not a new public API.
+
+
+## 95. WP-MDB04 formal exit audit prepared — 2026-12-25
+
+The formal exit audit is now available at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level; MDB04-10 is pending explicit owner review and acceptance. The audit records runtime/ACL/browser behavior as Not Tested and does not authorize MDB07 implementation, MDB08 runtime operations, migration, merge, deployment, cutover or production use.
+
+**Current WP-MDB04 state:** In Progress — Design Only / Exit Audit Prepared — Owner Decision Pending.
