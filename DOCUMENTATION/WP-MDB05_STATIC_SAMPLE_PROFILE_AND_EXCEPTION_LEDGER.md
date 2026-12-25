@@ -1,0 +1,133 @@
+# WP-MDB05 — Static Sample Profile and Exception Ledger
+
+**Status:** Provisional sample evidence — not a live-source baseline  
+**Artifact:** CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx  
+**Format/size:** XLSX, 589,572 bytes  
+**Inspection:** Offline, read-only; 2026-12-25  
+**Authority status:** Not confirmed as the authoritative/current migration source.
+
+## 1. Structural profile
+
+| Measure | Observed |
+|---|---:|
+| Visible worksheets | 32 |
+| V8 application worksheets | 30 |
+| V8 application ordered header positions | 469 |
+| Workbook-only legacy worksheets | 2 |
+| Additional workbook-only header positions | 16 |
+| Non-empty application data rows | 572 |
+| Roles rows (source-only) | 6 |
+| Import_Export_History rows (source-only) | 0 |
+| Projects rows | 3 |
+| Formula cells | 0 |
+| Merged ranges | 0 |
+| Protected worksheets | 0 |
+| Worksheets with data validation | 3 |
+
+These are properties of this static XLSX artifact only. Excel worksheet dimensions include formatted blank rows and are not data-row counts. The row counts below count only non-empty data rows after the header.
+
+## 2. Non-empty data rows by source tab
+
+| Source tab | Rows | Source primary key |
+|---|---:|---|
+| Users | 9 | User_ID |
+| PMO_Snapshots | 0 | Snapshot_ID |
+| Escalation_Project_Links | 0 | Link_ID |
+| Escalations | 2 | Escalation_ID |
+| Auth_Credentials | 3 | Credential_ID |
+| Auth_Sessions | 8 | Session_ID |
+| Client_Presentations | 3 | Deck_ID |
+| Role_Permissions | 155 | Permission_ID |
+| Project_Assignments | 15 | Assignment_ID |
+| Audit_Logs | 138 | Audit_ID |
+| System_Settings | 3 | Setting_Key |
+| Projects | 3 | Project_ID |
+| Module | 21 | Main_WBS_ID |
+| Activity | 75 | Sub_WBS_ID |
+| Task | 92 | Activity_ID |
+| Schedule_Dependencies | 0 | Dependency_ID |
+| Progress_Updates | 20 | Log_ID |
+| Project_Baselines | 2 | Baseline_ID |
+| Milestones | 1 | Milestone_ID |
+| Deliverables | 3 | Deliverable_ID |
+| Permits | 0 | Permit_ID |
+| Risks | 0 | Risk_ID |
+| Issues | 3 | Issue_ID |
+| Repository_Links | 3 | Repository_ID |
+| Weekly_Reports | 7 | Report_ID |
+| Team_Workload | 5 | Assignment_ID |
+| Approvals | 1 | Approval_ID |
+| Procurement_Logistics | 0 | Procurement_ID |
+| Financial_Monitoring | 0 | Financial_ID |
+| PMO_Digest_Dispatches | 0 | Request_Key |
+| **Total application rows** | **572** | |
+
+The 30-tab primary-key map matches the source PMS_DATABASE_PRIMARY_KEY_COLUMNS_ contract in SOURCE_CODE/DatabaseIntegrityVerification.gs. In this sample, no blank primary-key values were found. The only duplicate-key groups were in Audit_Logs. One additional type anomaly was found in Approvals (Section 5).
+
+## 3. Project distribution — selected project-owned records
+
+| Table | PRJ-BSCS | PRJ-LFSCS | PRJ-BFHB | Total |
+|---|---:|---:|---:|---:|
+| Module | 10 | 8 | 3 | 21 |
+| Activity | 55 | 8 | 12 | 75 |
+| Task | 27 | 14 | 51 | 92 |
+| Progress_Updates | 20 | 0 | 0 | 20 |
+| Weekly_Reports | 7 | 0 | 0 | 7 |
+| Team_Workload (Assigned_Project_ID) | 5 | 0 | 0 | 5 |
+| Escalations (Scope_Type=PROJECT) | 2 | 0 | 0 | 2 |
+| Project_Baselines | 2 | 0 | 0 | 2 |
+| Milestones | 1 | 0 | 0 | 1 |
+| Deliverables | 3 | 0 | 0 | 3 |
+| Issues | 3 | 0 | 0 | 3 |
+| Repository_Links | 2 | 1 | 0 | 3 |
+| Approvals | 1 | 0 | 0 | 1 |
+| Client_Presentations | 3 | 0 | 0 | 3 |
+
+This sample is highly uneven: most project-control history belongs to PRJ-BSCS, while the three projects have WBS records. Empty PMO_Snapshots, Schedule_Dependencies, permits, risks, procurement, financial and digest tables do not establish that other authoritative sources or future records are empty.
+
+## 4. Exception ledger
+
+| Exception ID | Source locator | Finding | Severity / disposition |
+|---|---|---|---|
+| MDB05-EX-001 | Audit_Logs rows 9–10, Audit_ID AUD-00008 | Duplicate primary key. The rows match on action/module/record/payload/reason but timestamps differ by one second (10:57:50 and 10:57:51). They are not exact duplicates. | High — preserve both source rows; do not deduplicate or regenerate Audit_ID. Resolve active central-key representation before loading. |
+| MDB05-EX-002 | Audit_Logs rows 34–35, Audit_ID AUD-00032 | Duplicate primary key at the same timestamp. Updated_Value JSON differs in boolean representation (false versus string "FALSE"); exact row values differ. | High — preserve both; do not normalize away the difference. Resolve active central-key representation before loading. |
+| MDB05-EX-003 | Progress_Updates rows 4–16 and 19; Log_IDs LOG-0003–LOG-0015 and LOG-0018 | Fourteen rows have Project_ID PRJ-BSCS but Activity_ID points to Task records in PRJ-BFHB (13 rows) or PRJ-LFSCS (1 row). The source task's Module/Activity parent chain also conflicts with the progress row's Main_WBS_ID/Sub_WBS_ID. All fourteen sample records have Approval_Status=Approved. | Critical — preserve approved history; never move to another project, rewrite IDs or apply/replay these logs to another project's Task. Keep affected records out of active progress roll-up until owner-approved evidence-backed disposition. |
+| MDB05-EX-004 | Progress_Updates row 20; Log_ID LOG-0019 | Activity_ID is blank; Sub_WBS_ID ACT-075 and Main_WBS_ID MOD-009 belong to PRJ-BSCS. ACT-075 has no Task children in the sample. Current apiSaveProgressLogLocked_ permits Activity-only logs only when the Activity has no active Tasks. Status is Rejected. | Not a defect by itself — preserve as a valid historical Activity-level scope; do not force a Task ID. |
+| MDB05-EX-005 | Progress_Updates row 21; Log_ID LOG-0020 | Both Sub_WBS_ID and Activity_ID are blank; only Main_WBS_ID is set. Status is Rejected. Current progress-log API rejects Module-only progress logs and directs Module-only progress to Update WBS Progress. | Medium — preserve as rejected historical evidence; classify invalid legacy scope; do not convert into a progress log or delete. |
+| MDB05-EX-006 | Approvals row 2; Approval_ID | Primary key cell is a native Excel date value (2001-04-01), not a string identifier. Project_ID is PRJ-BSCS; Related_Main_WBS_ID MOD-001 and Related_Sub_WBS_ID ACT-030 resolve to the same project and parent chain. | High — key type/format incompatibility. Do not stringify or generate a replacement Approval_ID without source evidence and owner-approved mapping. |
+| MDB05-EX-007 | Client_Presentations rows 2–4 | Three PUBLISHED decks in PRJ-BSCS have 32-character hexadecimal Share_Token values. Raw token values are intentionally not reproduced here. | High — restricted token transition. Verify each Deck_ID/Project_ID/token binding in trusted context, derive hash-only central publication index and retain legacy-link behavior under accepted DR-08; never expose raw token in CENTRAL/logs/reports. |
+| MDB05-EX-008 | PMO_Snapshots | No rows in sample; legacy portfolio-scope discriminator therefore not demonstrated. | Open — do not infer portfolio scope from a blank Project_ID or label. |
+| MDB05-EX-009 | Weekly_Reports rows 2–8 | Seven reports; Corrects_Report_ID is blank for all sample rows. | Informational only — no correction chain in this sample; preserve fields and do not infer that other sources have none. |
+
+## 5. Primary-key and relationship scan
+
+The 30-tab source primary-key map was applied to non-empty records. Results:
+- 572 application rows examined.
+- Zero blank primary-key values.
+- Two duplicate primary-key groups, both in Audit_Logs.
+- One primary-key type anomaly: Approvals.Approval_ID is a date-typed Excel value.
+- No other duplicate/blank primary-key group was found in this static sample.
+
+The Progress_Updates scope/reference findings are listed separately in EX-003 through EX-005. The Approvals WBS references resolve within PRJ-BSCS in this sample. The sampled Project_Assignments User_ID/Project_ID links, Activity→Module parents, Task→Activity→Module parent chains and Team_Workload Assigned_Project_ID/WBS references passed the checks performed. This is not a complete application-integrity proof.
+
+## 6. Additional table-specific observations
+
+- Escalations: both sample rows have Scope_Type=PROJECT and Project_ID=PRJ-BSCS. No portfolio-scope row is present to test central partitioning.
+- System_Settings: three sample keys describe default currency, financial-module enablement and workweek days; they appear portfolio-wide in this sample.
+- Auth_Sessions: all eight sample session rows have a Revoked_At timestamp. Preserve history; do not create or reactivate sessions.
+- Client_Presentations: all three sample decks are PUBLISHED and carry 32-hex legacy token values. No token value is printed in this report.
+- Project_Assignments: 15 rows across the three projects; preserve every assignment row and status.
+- Weekly_Reports: seven rows in PRJ-BSCS; no correction reference is populated in this sample.
+- PMO_Snapshots, Schedule_Dependencies, Escalation_Project_Links, Permits, Risks, Procurement_Logistics, Financial_Monitoring and PMO_Digest_Dispatches have zero rows in this sample. Empty sample tables are not a waiver of required target tabs or future record validation.
+
+## 7. Evidence limits
+
+This profile describes one static XLSX file only. It does not establish:
+- That the file is the current or authoritative live source.
+- Live Google Sheets row values, formula behavior, protections, named ranges, sharing or ACLs.
+- Drive ownership, workbook access by Apps Script execution identity, concurrent-write consistency or source freeze capability.
+- A verified immutable backup or retention copy.
+- Actual target workbook bindings, role manifest hashes in live Sheets, migration runtime, browser behavior or rollback.
+- That the sample exceptions are present in the live workbook today.
+
+No workbook or source data was modified. No data was moved. No test, migration rehearsal, live Sheets/Drive operation, deployment, merge or cutover was performed.
