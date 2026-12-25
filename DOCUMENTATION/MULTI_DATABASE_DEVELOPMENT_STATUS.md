@@ -1053,3 +1053,10 @@ A potential inconsistency in the accepted MDB01 ownership matrix was rechecked a
 The static sample exception ledger now includes recommended, non-executed dispositions. If the sample is confirmed authoritative: retain/quarantine both duplicate Audit_ID pairs until a unique legacy identity policy is approved; retain/quarantine fourteen Approved cross-project Progress_Updates rows from active roll-up; migrate LOG-0019 unchanged as valid Activity-only history; retain/quarantine rejected Module-only LOG-0020; retain/quarantine the date-typed Approval_ID pending proof; migrate three published decks only after trusted token/deck binding and hash-only central index creation; migrate seven Weekly_Reports unchanged. This is design guidance only. The workbook remains unconfirmed as the authoritative source and no data movement occurred.
 
 The reconciliation plan now uses a migration-only Source_Row_Identity and multiplicity-aware accounting to avoid losing duplicate-key rows. No schema, source or test code was changed; no tests or live operations were performed.
+
+
+## 102. MDB05 scope/value transformation cross-review — 2026-12-25
+
+The PMO_Snapshots partition rule is now defined from the accepted MDB01 scope contract: Project_ID=PORTFOLIO routes centrally; a canonical real Project_ID routes to that project's PROJECT database; blank/unknown/conflicting scope is quarantined. The sample has zero PMO_Snapshots rows, so the selector is not empirically exercised.
+
+Additional sample value profiling: all populated Client_Presentations Selected_WBS_JSON and Deck_JSON fields parse as JSON; all populated Audit_Logs Previous_Value and Updated_Value fields parse as JSON; both Project_Baselines Snapshot_JSON fields are blank. The AUD-00032 duplicate still differs semantically at serialized value level despite both JSON values parsing. Three data-validation rules exist across two worksheets (Projects and Schedule_Dependencies). No formulas, merged ranges or protected worksheets were found in the XLSX sample. These observations are static-file evidence only; semantic fixtures and live Sheets behavior remain Not Tested.
