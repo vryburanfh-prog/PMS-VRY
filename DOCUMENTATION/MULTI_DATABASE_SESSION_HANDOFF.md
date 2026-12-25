@@ -634,3 +634,17 @@ Updated design artifacts: WP-MDB04 scope audit, state machine, role manifest/ini
 **Continue next:** complete the detailed read-only verifier and initializer contract review, confirm every failure-injection point maps to a journal step and recovery disposition, and finish the Drive ACL/effective-identity evidence boundary. Then prepare the WP-MDB04 exit audit and present the complete design for explicit owner acceptance.
 
 Hard boundaries remain unchanged: no source/test edits or test execution in MDB04; no live spreadsheet/Drive/permission/Script Property/trigger/email changes; no migration, repair, backup/restore, Start Fresh, merge, deployment, cutover or production use. MDB05–MDB08 and PG-01 remain gated/not started.
+
+
+
+## 79. MDB04 initializer/verifier and failure-injection checkpoint — 2026-12-25
+
+Added to the isolated branch:
+- A sequence diagram and central/project record write-order map.
+- A strict new-workbook precondition and deterministic initializer contract.
+- An independent read-only verifier covering exact 22-tab order/headers, frozen headers, metadata row identity/cardinality, empty business/outbox data, forbidden central-only structures, manifest hash and central journal/registry evidence.
+- A 17-step failure-injection coverage map, including uncertain Drive creation, partial tab/header writes, metadata uncertainty, verifier failures and activation/journal uncertainty.
+
+The corrected journal order is: metadata row flush/read-back → PROJECT_METADATA_WRITTEN → complete 22-tab/header/metadata read-back → PROJECT_MANIFEST_INITIALIZED.
+
+Continue with a final consistency review across the five MDB04 artifacts, particularly whether every failure state and journal event has a matching recovery action and whether the verifier claims only evidence Apps Script/Drive can actually establish. Actual effective identity, owner, folder inheritance and custodian ACL behavior remain Not Tested until MDB08. WP-MDB04 is still Design Only and awaits explicit owner acceptance.
