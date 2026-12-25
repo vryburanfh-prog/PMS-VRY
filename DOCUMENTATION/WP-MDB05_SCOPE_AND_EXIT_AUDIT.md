@@ -64,7 +64,7 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Start date: 2026-12-25
 - Current status: In Progress — Design Only
 - Evidence produced: source-to-target disposition matrix; field-level mapping specification; static sample profile and exception ledger; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
-- Findings opened / closed: 8 evidence dependencies / 0 closed by live evidence
+- Findings opened / closed: 8 mapping/evidence dependencies plus 9 sample exception/information entries / 0 closed by live-source evidence
 - Tests: Not run; no data movement authorized
 - Blockers: confirm authoritative source snapshot/freshness; resolve two duplicate Audit_ID groups, fourteen approved cross-project progress references, Approval_ID date-type anomaly, legacy token transition and PMO_Snapshots portfolio discriminator; backup verification and full transformation profiling remain Not Tested
 - Exit audit: Not started
