@@ -9,7 +9,7 @@
 - **Title:** Provisioning & Initialization Design
 - **Scope document:** `DOCUMENTATION/WP-MDB04_SCOPE_AND_EXIT_AUDIT.md`
 - **Repository / branch:** `vryburanfh-prog/PMS-VRY` / `pms-multidb/project-isolated-databases`
-- **Audited HEAD:** `6836771eb898a39f3447a1a06dcd15b7e057152a`
+- **Audited HEAD:** `131e2575d92f77309cad52b6c398b1df3d2e8e1f`
 - **Auditor:** Repository documentation and architecture review
 - **Owner review / approval reference:** Pending explicit owner decision
 
