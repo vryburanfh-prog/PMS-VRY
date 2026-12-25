@@ -1203,3 +1203,8 @@ Coverage semantics and source-level partial failures are explicit. No new DB col
 Added 28 regression specifications (MDB06-T01–T28) covering auth-before-open, assignment scope, registry/metadata verification, module gates, composite record identity, one-read reuse, stable/changed watermarks, partial coverage, null-vs-zero, schema/read-only behavior, snapshot idempotency, digest UNKNOWN/reconciliation, scheduled identity, data minimization, Employee_ID and performance measurement. Mapped existing tests for reuse; no tests run.
 
 Opened F06-12 (snapshot GET can create/repair its tab/header) and F06-13 (Escalation GET uses a mutation lock). MDB06 now has 13 open / 0 closed findings. No implementation or live operations.
+
+
+## 119. WP-MDB06 deterministic watermark checkpoint — 2026-12-25
+
+Specified transient OUTBOX_WM_V1 in matrix Section 16 and decision D25: verified metadata identity/version/hash plus canonical SHA-256 of the complete ordered immutable outbox mutation envelope; excludes delivery-only fields and includes mutation state. CURRENT requires matching before/after watermarks, unchanged registry/manifest, valid required sources and no unresolved mutation event. No schema additions. Full scan cost is unmeasured; any optimization is MDB08-only after authorized non-production measurement. Watermark limitations for out-of-band edits and privileged rewrite are documented.
