@@ -238,3 +238,7 @@ Traced Procurement/Financial CRUD and recovery, executive dashboard, Alert Thres
 ## WP-MDB03 — presentation and lifecycle compatibility checkpoint
 
 Completed source tracing for Client Presentation, public published-deck retrieval, module report export and lifecycle compatibility. Target presentation storage is PROJECT payload plus CENTRAL hash-only token index; current public endpoint still uses raw 32-hex tokens and active workbook. Scope-options read may create its tab. Module reports require separate view/export authorization. Legacy lifecycle endpoints remain allowlisted; Start Fresh and V8 repair flags are true, and no lifecycle operation was invoked. Next consolidate the endpoint matrix and formal exit report. MDB03 remains design-only.
+
+## WP-MDB03 — consolidated endpoint matrix checkpoint
+
+Added a consolidated 81-endpoint storage/authorization/routing matrix covering target CENTRAL/PROJECT/CROSS ownership and permission boundaries, with password-login and public presentation routes separately identified. Formal exit review must still cross-check every endpoint against source call graphs and relevant tests; matrix inclusion is not proof of implementation or verification. MDB03 remains design-only.
