@@ -49,7 +49,7 @@ Create a reversible project-by-project migration plan from the current shared sp
 - source-to-target mapping is complete
 - control totals and reconciliation rules are measurable, multiplicity-aware and account for every source row exactly once
 - ID/reference preservation rules and measurable rehearsal assertions fully specified; actual proof is deferred to a separately authorized test-copy rehearsal
-- rollback and recovery paths are specified with explicit pre-/post-cutover write boundaries; actual restoration proof is deferred to a separately authorized rehearsal
+- existing-project migration reuses the MDB04 role initializer/verifier without creating duplicate Projects rows or Project_IDs; rollback and recovery paths are specified with explicit pre-/post-cutover write boundaries; actual restoration proof is deferred to a separately authorized rehearsal
 - duplicate/partial/retry behavior defined
 - owner explicitly approves migration plan.
 
@@ -103,3 +103,8 @@ The field-level specification covers all 30 V8 source tables, source-only retent
 ## 11. Reconciliation proof requirement — 2026-12-25
 
 The reconciliation plan now requires migration-evidence-only Source_Row_Identity for each source row and mutually exclusive/exhaustive dispositions MIGRATED, SOURCE_ONLY_RETAINED or QUARANTINED. Exact key-set equality alone is insufficient for duplicate-key source groups. Every migrated row must map to one target locator/checksum; every held row must remain in verified source retention with a reason. These are design acceptance requirements; no reconciliation was executed.
+
+
+## 12. Existing-project bootstrap sequence — 2026-12-25
+
+The migration design now explicitly distinguishes existing-project migration from new-project Save Project provisioning. It preserves each existing central Projects row and Project_ID, reserves a new Project_Database_ID/operation in CENTRAL, creates one PROJECT workbook through the accepted MDB04 role initializer/verifier, writes one metadata binding row, loads/reconciles project data, and activates only after the separate lifecycle/data-integrity gates pass. No duplicate Projects row, new Project_ID or creator assignment is created. This sequence is not executed or authorized for live/test data movement.
