@@ -121,3 +121,7 @@ The register contains **29 findings: 4 Critical, 14 High and 11 Medium (F01–F2
 F26 evidence expansion — 2026-12-25: the same `Employee_ID || Employee_Name` fallback is present in `apiGetTeamWorkloadData`, `apiGetExecutiveDashboardData` and `apiGetAlertThresholdsData` (Code.gs lines 5381, 6622 and 7143). The risk affects workload page, executive dashboard and portfolio alert calculations; no new finding is added.
 
 No new finding added in Section 53. Existing permission-before-read paths are recorded as positive controls to preserve. F01 remains the governing gap for the missing trusted registry-verified database context; F03 is reinforced by portfolio CSV reading all WBS tables before filtering eligible projects. F27 is confirmed by project employee-directory deduplication by display name.
+
+## 9. Regression-test mapping update — Section 54
+
+Exact source inspection was completed for seven relevant suites: progress WBS permission, Team Workload server validation, scoped CSV, canonical assignment precedence, API dispatcher contract, WBS leaf regression and Project Controls server validation. They cover selected permission, validation, dispatcher, blocker and export-failure contracts, but do not prove the future registry gate, no-active-spreadsheet resolver, per-project DB isolation or all first-local-lookup ordering defects. Additional relevant suites are listed in WP-MDB03 audit Section 54. No tests were executed.
