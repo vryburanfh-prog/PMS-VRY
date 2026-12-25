@@ -188,7 +188,7 @@ The source lifecycle review refines existing decisions D11, D17, D22 and D23 wit
 
 | ID | Risk / limitation | Control / evidence still required |
 |---|---|---|
-| F06-14 | Scheduled trigger replacement can leave a partially completed configuration lifecycle when trigger creation, property persistence, old-trigger cleanup or audit fails at different points. Current trigger inventory is only current-user-visible, and a worker may otherwise overstate global trigger status. | MDB07 must make configuration state authoritative in CENTRAL, define recoverable trigger reconciliation, preserve partial-commit outcomes, and test all failure points in T29. No trigger operation is to be executed during MDB06. |
+| F06-14 | Legacy per-project trigger/configuration replacement can partially complete across trigger creation, Script Properties persistence, cleanup and audit; current-user trigger inventory is not global proof. | Retire the legacy pattern. MDB07 must implement one bounded global scheduler with CENTRAL PMO_Digest_Configurations, only global trigger metadata in Script Properties, truthful Config_Status/Config_Error_Code and idempotent recovery. T29 verifies the accepted global-scheduler contract; no per-project triggers. No trigger operation is to be executed during MDB06. |
 
 MDB06 regression inventory now contains T01–T29. F06-01–F06-14 remain open; none is closed by static design review. No tests, source changes, live operations or external dispatch occurred.
 
