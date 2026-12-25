@@ -105,3 +105,5 @@ Counts after Section 45: 4 Critical, 13 High, 8 Medium (25 total). These are aud
 ## Count correction after Section 47 — 2026-12-25
 
 The register now contains **27 findings: 4 Critical, 13 High and 10 Medium**. F26 and F27 are the two additional Medium findings. The earlier 25-finding count above is a historical checkpoint before the Section 47 workload/reference endpoint review, not the current total.
+
+| MDB03-F28 | High | `apiQuickUpdateGanttActivityLocked_` reads a project-local Task by Activity_ID and derives Project_ID before checking `WBS_Schedule.edit`. This permits a pre-authorization record lookup and possible record-existence/timing disclosure. | Require Project_ID as business scope; authorize centrally; validate ACTIVE/current registry binding; resolve trusted PROJECT context; then look up Activity_ID and verify record ownership. No client Spreadsheet_ID/database handle. |
