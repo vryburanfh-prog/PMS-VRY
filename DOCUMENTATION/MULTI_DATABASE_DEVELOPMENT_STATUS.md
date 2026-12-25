@@ -7,7 +7,7 @@
 **Last updated:** 2026-12-25  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** WP-MDB01–WP-MDB04 CLOSED / ACCEPTED — WP-MDB05 IN PROGRESS (DESIGN ONLY)
+**Current overall status:** WP-MDB01–WP-MDB05 CLOSED / ACCEPTED (DESIGN); WP-MDB06 IN PROGRESS (DESIGN ONLY)
 
 ## 1. Current checkpoint
 
@@ -34,8 +34,8 @@
 | MDB02 — Target Architecture | Closed / Accepted (2026-12-24) | Integrated ADR, role manifests, ownership matrix, data flow, risk register and formal exit audit; explicit owner acceptance | Accepted; tests 0; design-only evidence | Baseline for MDB03/MDB04/MDB06; no implementation authorization |
 | MDB03 — Access Layer Design | Closed / Accepted | Gates 1–10 passed; DR-01–DR-08 accepted; formal owner closure recorded | Accepted | Use accepted context/resolver design as MDB04 dependency; F01–F29 remain downstream remediation requirements |
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
-| MDB05 — Migration Design | In Progress — Design Only | Six design artifacts: table disposition, field-level mapping, static sample profile/exception ledger, identity/history, reconciliation/rollback/rehearsal, decision/risk register | Not started | Complete evidence review, field-level mapping limits and exit audit; no data movement |
-| MDB06 — Aggregation & Security | Not Started | Depends on MDB01/MDB02 | Not started | Await architecture approval |
+| MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
+| MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
 | MDB07 — Implementation & Regression | Not Started | Depends on approved designs | Not started | No source implementation authorized |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
@@ -1158,3 +1158,16 @@ The audit assesses all design-scope acceptance criteria as specified: per-table/
 The only outstanding MDB05 design closure gate is explicit owner acceptance of the complete migration design package. Individual decisions do not substitute for whole-package acceptance. Exact live source identity/cut-off, verified retention copy, full-snapshot exception and APR key scans, fixture comparison, implementation, tests, migration and runtime/rehearsal proof remain execution or later-WP evidence—not passed MDB05 design evidence.
 
 **Programme status:** MDB05 remains In Progress — Design Only. MDB06 is not started pending MDB05 closure. No source/test/executable manifest/workflow changes, tests, live Sheets/Drive reads, freeze, backup, migration, merge, deployment or cutover occurred.
+
+## 114. MDB05 owner acceptance; MDB06 opened — 2026-12-25
+
+**WP-MDB05:** The owner explicitly accepted the complete migration design package on 2026-12-25. Formal audit `WP-MDB05_EXIT_GATE_AUDIT.md` is updated to **CLOSE / ACCEPTED — DESIGN COMPLETE**. The source remains authoritative. Live source snapshot/freeze/backup, migration, tests/rehearsal, merge, deployment and cutover were not performed or authorized by design acceptance.
+
+**WP-MDB06:** Opened **In Progress — Design Only** on the same branch following the predecessor closure. Initial source-backed artifacts:
+- `WP-MDB06_PORTFOLIO_METRIC_SOURCE_AND_AGGREGATION_MATRIX.md`
+- `WP-MDB06_DECISION_AND_RISK_REGISTER.md`
+- `WP-MDB06_SCOPE_AND_EXIT_AUDIT.md`
+
+Initial design findings: CENTRAL-first user-scope filtering before PROJECT DB access; verified registry binding and module-specific permissions; visible partial/stale/unavailable coverage; no Employee_Name identity merge; one authorized context/read set per project request to avoid nested repeated reads. No new metrics/modules.
+
+No application source, tests, executable schema manifests, workflows, live Sheets/Drive, triggers, cache, email, snapshots, permissions, deployment or production state were changed. No tests or performance measurements were run.
