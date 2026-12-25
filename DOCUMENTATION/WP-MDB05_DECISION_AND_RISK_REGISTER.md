@@ -29,7 +29,7 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 |---|---|---|
 | MDB05-O01 | Confirm authoritative source snapshot and current per-project volumes | A dated static Excel sample was inspected, but it is not confirmed as the authoritative/fresh migration source. |
 | MDB05-O02 | Full live-source anomaly profile and disposition | Static sample found two non-identical duplicate Audit_ID groups, 14 approved cross-project Progress_Updates references with mismatched WBS parents, one valid Activity-only rejected log, one invalid Module-only rejected log and a date-typed Approvals primary key; live confirmation and complete profiling remain required. |
-| MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Static sample has no formula cells and three data-validation sheets; value-level profiling and approved fixtures remain required. |
+| MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Static sample has no formula cells and three data-validation rules across two worksheets (Projects and Schedule_Dependencies); value-level profiling and approved fixtures remain required. |
 | MDB05-O04 | Historical Audit_Logs project attribution | Reliable contemporaneous evidence; otherwise unattributed. |
 | MDB05-O05 | Legacy Client_Presentations token transition | Exact Deck_ID/token binding review in restricted context. |
 | MDB05-O06 | Source backup and retention verification | Separately authorized backup verification. |
