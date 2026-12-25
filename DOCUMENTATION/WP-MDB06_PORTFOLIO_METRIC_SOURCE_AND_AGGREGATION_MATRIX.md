@@ -254,3 +254,114 @@ Current digest text construction uses fallback expressions such as `value || 0` 
 - **F06-11 — Digest output collapses unavailable values into zero:** target response/presentation must preserve null and coverage rather than use zero fallback for missing source evidence.
 
 All findings are static source observations; no test or runtime evidence was produced.
+
+
+## 14. Unified request context, project read snapshot and response contract — 2026-12-25
+
+This section completes the logical service and response contract for the existing report surfaces. It adds no database tables, columns, public modules, metrics or completeness enum. It is a target design for later MDB07 implementation and MDB08 validation.
+
+### 14.1 Request lifecycle and authorization order
+
+Every public read/report endpoint follows the same ordered lifecycle:
+
+1. **Authenticate once:** resolve the current active CENTRAL identity/session. Reject expired, revoked, inactive or unverifiable identities.
+2. **Authorize the operation:** check the relevant page, portfolio/project scope, action and every required source-module permission. A composite report must obtain its complete source permission allowlist before opening any project database. Do not silently drop a restricted source and present the rest as a complete report.
+3. **Derive authorized project set centrally:** use accepted CENTRAL `Project_Assignments`, `Role_Permissions`, project lifecycle and explicit portfolio authority. Browser Project_ID/filter values narrow an already authorized set; they never expand it. Unauthorized requested IDs receive a generic denial/not-found response that does not reveal registry/file existence.
+4. **Resolve trusted database bindings:** for each selected Project_ID, require exactly one ACTIVE/current registry binding, supported V9/PROJECT V2 manifest identity, matching local `Project_Database_Metadata`, and successful lifecycle/provisioning journal state. Resolve using server-side deployment authority. Do not accept a Spreadsheet_ID or context object from the browser.
+5. **Build one immutable request context:** include principal/job identity, operation, authorized project IDs, requested filters, permitted modules/actions, registry/manifest version and correlation ID. It is server-only and never serialized to the client.
+6. **Read each project once per request:** create one per-project read context, open its verified database once, read only the authorized required source tables in bounded batches, and reuse normalized records for every report service in that request. The same table/source must not be reopened by nested digest, snapshot or escalation composition.
+7. **Validate source identity and consistency:** validate Project_ID on every project-owned record and every parent/reference chain. Capture the accepted source watermark/read evidence before and after the source read. If the watermark changes during extraction, the source cannot contribute a CURRENT result.
+8. **Compose internal services:** report calculations receive the same immutable request context and project read snapshot. Internal services are not public RPC entrypoints and must not repeat authentication, permission resolution, registry lookup or workbook open.
+9. **Build coverage and response envelope:** every authorized selected project receives one terminal source result (CURRENT, STALE, PARTIAL, UNAVAILABLE or INCOMPATIBLE_SCHEMA). Never omit a failed project from coverage.
+10. **Serialize minimal DTOs:** return only fields needed by the requested UI/report. Exclude Spreadsheet_ID, Project_Database_ID, registry bindings, tokens, credentials, raw source tables, outbox internals and unrestricted audit rows.
+
+A source that is unauthorized is not opened. A source that is authorized but fails verification/read is included as unavailable/incompatible in coverage. These are different conditions and must not be conflated.
+
+### 14.2 Server-only context and per-project read snapshot (logical, not schema)
+
+The request context is an in-memory server object, not a persisted table or client payload. It carries:
+- authenticated principal type (human or scheduled service principal), stable principal ID, and authorization decision;
+- operation/report identifier and correlation ID;
+- requested scope (PROJECT or PORTFOLIO) and authorized Project_ID set;
+- permitted source modules/actions and normalized report options;
+- central policy/assignment version and the registry/manifest identity verified for each project.
+
+Each per-project read snapshot carries:
+- Project_ID and verified registry binding (server-only);
+- role manifest version/hash and local metadata verification result;
+- normalized records for only the authorized source tables;
+- source watermark evidence before/after read and source as-of time;
+- per-table read/schema/identity/reference validation outcome;
+- terminal completeness status and concise non-sensitive reason codes.
+
+The object is discarded after the request. No cross-request cache is part of the baseline. A future cache requires separate evidence and approval, with authorization before cache access and complete identity/version/watermark/filter invalidation keys.
+
+### 14.3 Watermark and consistency rule
+
+MDB02 ADR 19.3/19.6 and 19.11 establish the project-local `Project_Event_Outbox`, ordered `Event_Sequence`, immutable event identity, central audit ingestion and source-watermark provenance contract. MDB06 does not invent another persisted watermark column or a numeric freshness-age threshold.
+
+- MDB07 must formalize the deterministic source-watermark representation using the accepted project identity/outbox sequence and registry/manifest provenance.
+- A source read is CURRENT only when the exact verified project database and manifest remain bound, all required tables/records pass validation, and the source watermark is stable across the read.
+- If a source changes during extraction, the reader cannot claim an atomic spreadsheet transaction. Mark the source STALE or PARTIAL using the existing completeness semantics and retain the before/after evidence for controlled retry/reconciliation.
+- If a valid watermark cannot be established for a source, do not label the result CURRENT.
+- A central summary is usable as current only when `Summary_Source_Database_ID`, `Summary_Source_Watermark`, `Summary_As_Of`, `Summary_Calculation_Version` and `Summary_Completeness_Status` agree with the trusted registry/source contract. Never combine a stale central projection with a newer project read and call the combined response current.
+- A portfolio snapshot records the authorized source coverage and each project's source watermark in the already-approved central 18-column snapshot contract. It is a point-in-time derived record, not a distributed transaction.
+
+### 14.4 Response envelope (API DTO only; no schema change)
+
+All successful read/report APIs return a consistent outer shape, retaining their existing endpoint-specific data properties for UI compatibility:
+
+| Field | Meaning |
+|---|---|
+| `success` | `true` only when the request itself completed and returned a valid response; partial data can still be successful when explicitly labelled. |
+| `scope` | `PROJECT` or `PORTFOLIO`; never inferred from row values. |
+| `activeProjectId` | Requested/authorized project selector where applicable; blank for portfolio. |
+| `data` or existing endpoint properties | Minimal report-specific DTO; preserve current business field names where feasible. |
+| `coverage` | `authorizedProjectCount`, `moduleEligibleProjectCount`, `attemptedProjectCount`, and counts by the existing completeness statuses; excludes unauthorized projects from denominator. |
+| `sourceResults` | Per-authorized-project result with Project_ID, existing completeness status, source as-of, source watermark, calculation/manifest version and non-sensitive reason codes. |
+| `completenessStatus` | Exactly one existing status: CURRENT, STALE, PARTIAL, UNAVAILABLE or INCOMPATIBLE_SCHEMA. |
+| `asOf` | Server-generated response time; not a substitute for project source as-of/watermark. |
+| `calculationVersion` | Existing approved calculation/rule version, including PPC_HEALTH_V1 where health is consumed. |
+| `warnings` | Bounded, non-sensitive reason summaries; no raw exception, file ID or registry details. |
+
+Coverage meanings:
+- `authorizedProjectCount`: project set after central identity, assignment/portfolio authority, lifecycle visibility and user-selected business filters.
+- `moduleEligibleProjectCount`: projects within that set for which the requested report's complete module/action permission set is valid. A missing permission for a required module denies that composite operation; it is not silently subtracted to manufacture a complete result.
+- `attemptedProjectCount`: eligible projects for which the verified source read was actually attempted.
+- Status counts partition attempted/eligible sources. Authorized but inaccessible or incompatible sources remain in the response and denominator.
+- A zero count is valid only when the corresponding source was successfully read and validated. Null/unavailable must remain null/unavailable.
+- `CURRENT` requires all eligible sources in scope to be current and all required metrics computable. Any missing, stale, partial or incompatible required source prevents CURRENT.
+- Portfolio averages retain the existing no-false-average rule: if any required authorized source lacks valid progress, the portfolio progress average is unavailable/partial, not an average of only the successful subset.
+- When no project is eligible, return an explicit empty authorized scope; do not confuse it with a failed query or a zero-valued source result.
+
+For a request-level failure, return/throw the existing RPC error boundary with a generic stable error code/category. Do not include unauthorized Project_ID existence, Spreadsheet_ID, Drive path, registry status details, raw exception stack or source rows. A source-level failure in a multi-project report is instead represented in `sourceResults` and coverage so that it cannot disappear silently.
+
+### 14.5 Read/write and side-effect boundary
+
+- Portfolio, Project Register, executive, alert, schedule, cross-module, procurement/financial, escalation, saved-snapshot history, digest preview and ledger-history GET/read operations are read-only. They do not create tabs, add headers, repair schema, recalculate persisted values, change ledger state, capture snapshots, send email or mutate triggers.
+- Snapshot capture is an explicit write action; require capture permission, scope validation, request idempotency and verified source snapshot before writing to the correct CENTRAL or PROJECT owner.
+- Digest dispatch is a separate external side-effect action; independently authorize recipients/configuration and scope, reserve the central ledger, and preserve at-most-once UNKNOWN behavior.
+- Digest ledger reconciliation is a separate explicit action with evidence, reason, actor/job identity and audit. A ledger GET never changes PENDING/UNKNOWN.
+- Digest schedule status is read-only. Schedule save is a distinct CENTRAL configuration mutation.
+- Scheduled dispatch uses one bounded central scheduler and a server-created scheduled-service principal/job descriptor. It resolves `PMO_Digest_Configurations` at execution time and independently revalidates scope, recipient configuration, permissions, registry and project sources. It must not impersonate an Administrator or trust the old single-project Script Properties JSON.
+- Cross-database audit/event ingestion follows the accepted central intent + project outbox protocol; a missing acknowledgement or uncertain mutation remains visible as pending/unknown/reconciliation-required, never silently complete.
+
+### 14.6 Error and partial-result handling
+
+- Authentication/authorization failure: fail the request before project registry/file lookup; return generic denial.
+- Registry absent/duplicate/inactive/stale, metadata mismatch or unsupported manifest: do not open or read the project DB; report an authorized source as UNAVAILABLE or INCOMPATIBLE_SCHEMA without exposing its binding details.
+- File open/read failure: retain the project in coverage with UNAVAILABLE and a bounded reason code.
+- Required tab/header mismatch: INCOMPATIBLE_SCHEMA; no lazy creation or auto-repair.
+- Record Project_ID/reference mismatch or invalid critical date/metric: PARTIAL or UNAVAILABLE according to whether the affected metric can be safely isolated; never silently skip the defect.
+- Watermark changes during extraction: STALE/PARTIAL; no CURRENT projection or snapshot.
+- One project fails in portfolio aggregation: other valid project results may be returned only with explicit PARTIAL coverage. A report that requires a complete aggregate (such as portfolio average progress or current portfolio health) remains unavailable when its required source coverage is incomplete.
+- All eligible projects fail: UNAVAILABLE, not a successful all-zero portfolio.
+- Internal exception: log a redacted correlation-linked diagnostic server-side; return a generic error/reason. Never expose secrets, stack traces, raw spreadsheet content or file identifiers.
+
+### 14.7 Non-transactional Sheets read limitation
+
+Google Sheets does not provide a multi-workbook read transaction. Reusing one open workbook and one normalized table read per request reduces duplicate work but does not itself guarantee a simultaneous point-in-time snapshot. The before/after watermark protocol is therefore mandatory. If the watermark cannot prove stable source state, the report must disclose STALE/PARTIAL rather than claim transaction-level consistency. No hard numeric fan-out, batch size, timeout budget, row cap or parallelism value is selected until separately authorized non-production measurement under MDB08.
+
+### 14.8 Traceability to later verification
+
+The test matrix must exercise: authorization before registry lookup/open; no open on invalid binding; one open/read per project/source per request; nested service reuse; stable and changed watermark; current/stale/partial/unavailable/incompatible source states; exact coverage denominator; null versus zero; no false average; no permission bypass; no read-side writes; snapshot idempotency; digest UNKNOWN/no-blind-resend; scheduled service principal; and no secret/file-ID leakage. Static design is not test evidence.
