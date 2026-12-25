@@ -89,3 +89,24 @@ Required equations:
 If the static sample findings are confirmed in the authoritative source snapshot, the fourteen approved cross-project Progress_Updates rows and the date-typed Approval_ID affect PRJ-BSCS; both duplicate Audit_ID groups affect CENTRAL audit completeness; and the three legacy presentation tokens require verified hash-index transition. These are not reasons to rewrite the records. Under the current fail-closed design, affected project/central migration acceptance remains blocked until each row is migrated validly or is explicitly source-retained/quarantined with an owner-accepted impact and no false completeness/activation claim. No automatic partial activation state is invented by this plan.
 
 The valid Activity-only LOG-0019 is not a blocker by itself. The rejected Module-only LOG-0020 is historical evidence and must not be converted into a new Activity/Task progress record.
+
+
+## 9. Existing-project bootstrap and migration sequence
+
+Existing-project migration must not reuse the new-project Save Project flow in a way that generates a second Project_ID, inserts a duplicate Projects row or creates a second creator assignment. The canonical Project_ID and existing central Projects row are preserved.
+
+For each existing project, the future separately authorized migration orchestrator must:
+1. Verify the existing central Projects row and canonical Project_ID; reject missing/duplicate Project_ID before any target creation.
+2. Reserve a unique Project_Database_ID and migration binding in CENTRAL, with stable Migration_ID, Operation_ID, Request_Key and Request_Fingerprint; append the operation intent to Database_Operation_Journal before slow Drive operations.
+3. Create exactly one new PROJECT workbook for that existing Project_ID. Use the accepted MDB04 PROJECT manifest and initializer/verifier contracts; do not call the ordinary Save Project API to create a new business project.
+4. Reconcile Drive-create uncertainty by the exact reservation marker and same file; never create a second workbook or clean up a possibly valid file automatically.
+5. Initialize exactly 22 PROJECT tabs / 386 headers and one Project_Database_Metadata row bound to the existing Project_ID, reserved Project_Database_ID and exact manifest hash. Project_Event_Outbox starts header-only.
+6. Run the independent read-only PROJECT manifest verifier. A success response from the initializer is not sufficient.
+7. Load only that project's eligible, approved rows using the frozen field mapping and Migration_ID batch manifest. Preserve original primary keys; do not write central identity, credentials, assignments, global settings or central-only tables into the PROJECT workbook.
+8. Read back and reconcile every migrated row, key, checksum, reference and history chain. Quarantined/source-retained rows remain accounted for and cannot be silently omitted.
+9. Update the central registry/journal with verified migration state. The project remains non-active until the accepted MDB04 activation predicate and the approved migration data-integrity gates pass.
+10. Repeat independently for the next project. A failed/unknown project migration does not authorize retry by new file creation or imply that other projects are complete. Portfolio completeness remains PARTIAL until all required project and central scopes are reconciled.
+
+The central source-owned tables are migrated once to the CENTRAL role under the same Migration_ID and reconciliation controls. The canonical Projects rows and Project_Assignments remain central and are not copied to PROJECT databases. Central summary projections are refreshed only after project read-back using the accepted calculation/version contract. Historical Audit_Logs rows do not create Project_Event_Outbox events; new migration operation steps are recorded in Database_Operation_Journal as actual migration actions, not fabricated historical business events.
+
+This sequence is design-only. It does not authorize Drive file creation, test-copy initialization, live spreadsheet changes, data movement or production migration.
