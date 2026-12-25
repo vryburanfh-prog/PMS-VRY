@@ -37,7 +37,7 @@ Continue the separate multi-database architecture workstream: one PMS-VRY portfo
 Overall: WP-MDB01, WP-MDB02 and WP-MDB03 Closed / Accepted. WP-MDB04 In Progress — Design Only.  
 Current WP: MDB04 — Provisioning & Initialization Design.  
 WP-MDB03 was formally closed by explicit owner acceptance on 2026-12-25; DR-01–DR-08 Option A are binding. F01–F29 remain downstream remediation requirements.  
-MDB04 is limited to new-project provisioning, PROJECT-role initialization, verification, activation, idempotency and recovery design. No source/test implementation or live operation is authorized.
+MDB04 is Closed / Accepted — Design Complete by owner decision on 2026-12-25. MDB05 is limited to existing-data migration design. No source/test implementation, data movement or live operation is authorized.
 
 ## 5. Operating rules for continuation
 
@@ -54,7 +54,7 @@ MDB04 is limited to new-project provisioning, PROJECT-role initialization, verif
 
 ## 6. Handoff conclusion
 
-WP-MDB01, WP-MDB02 and WP-MDB03 are Closed / Accepted. WP-MDB04 is the active design-only package. Continue provisioning/initialization design from its five current artifacts; do not restart earlier audits or begin implementation/live operations.
+WP-MDB01–WP-MDB04 are Closed / Accepted. WP-MDB05 is the active design-only package. Continue from its four design artifacts; do not reopen earlier audits or begin implementation/live operations.
 
 
 ## 7. Mandatory final programme gate — PG-01
@@ -685,3 +685,19 @@ Formal exit audit: `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through
 WP-MDB04 is **Closed / Accepted — Design Complete** by explicit owner decision. See `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md` and `DOCUMENTATION/WP-MDB04_SCOPE_AND_EXIT_AUDIT.md`. This is design acceptance only; no implementation, test execution, live Sheets/Drive operations, migration, merge, deployment, cutover or production use is authorized.
 
 The next permitted package is WP-MDB05 — Existing Data Migration Design (design-only). WP-MDB05 remains Not Started until opened. It may define per-table mapping, identity/reference preservation, control totals, reconciliation, rollback and rehearsal plan. No data movement, source-row modification, test-copy migration or production migration without separate explicit authorization.
+
+
+## 9. WP-MDB05 session handoff — 2026-12-25
+
+MDB05 has opened in design-only mode. Current design artifacts:
+1. DOCUMENTATION/WP-MDB05_SOURCE_TO_TARGET_MIGRATION_MATRIX.md
+2. DOCUMENTATION/WP-MDB05_IDENTITY_REFERENCE_AND_HISTORY_PRESERVATION.md
+3. DOCUMENTATION/WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md
+4. DOCUMENTATION/WP-MDB05_DECISION_AND_RISK_REGISTER.md
+5. DOCUMENTATION/WP-MDB05_SCOPE_AND_EXIT_AUDIT.md
+
+At session start, the active branch compared identical to prior HEAD 623c7f5e5b426b9811fe68c43b2b7260ccb7f977. MDB05 documentation was added on this branch only. Verify current HEAD before the next session.
+
+**Next:** read the five MDB05 artifacts, accepted MDB02 allocation/ADR, MDB01 ownership and reference matrices, and MDB04 role manifest. Perform cross-artifact consistency review; record all remaining row-level evidence dependencies. Prepare exit audit only when design deliverables are complete. No live source profiling or migration execution is authorized by this handoff.
+
+**Not performed:** live data inspection, source backup verification, test-copy movement, tests, Apps Script/Drive/Sheets runtime, permissions, browser acceptance, production migration, cutover, merge or deployment.
