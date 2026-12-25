@@ -76,12 +76,12 @@ Source review confirms:
 - Tests have been inspected, not run.
 
 Open MDB04 items:
-1. Freeze canonical ordered manifest serialization and independently generated SHA-256 hashes for CENTRAL/PROJECT.
-2. Freeze semantic primary-key/reference/requiredness rules and versioning policy alongside the structural manifest.
-3. Cross-review the final journal/registry write ordering and activation predicate against MDB03 DR-01–DR-07.
-4. Confirm Drive folder ownership/ACL verification contract and distinguish design assertions from runtime-proven facts.
-5. Complete per-step failure-injection and reconciliation scenarios.
-6. Complete the WP-MDB04 exit audit and present it for explicit owner acceptance.
+1. Cross-review the frozen CENTRAL/PROJECT manifest order and structural SHA-256 values against V8 source and accepted MDB02 allocation. CENTRAL: `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8`; PROJECT: `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6`. MDB07 must independently reproduce both values in code/tests.
+2. Cross-review primary-key, uniqueness, Project_ID/Assigned_Project_ID and local/central reference rules; confirm any unresolved source semantics before package exit.
+3. Validate the final registry/journal activation write order and all recovery transitions against MDB03 DR-01–DR-07.
+4. Review Drive folder ownership, effective deployment identity and ACL verification. Keep actual Drive behavior Not Tested until MDB08 non-production runtime rehearsal.
+5. Complete initializer/verifier contract, per-step failure injection and reconciliation cases.
+6. Complete the WP-MDB04 exit audit and present the full design for explicit owner acceptance.
 
 ## Work-package execution controls
 - Design-only: inspect source/tests and author documentation, but do not modify application source, tests, schema or live data.
@@ -95,4 +95,4 @@ Open MDB04 items:
 - Before package closure, complete the mandatory exit audit using the template and obtain explicit owner acceptance.
 
 ## Next permitted action
-Continue MDB04 design review from the exact current repository HEAD. First resolve canonical manifest serialization/hash and key/reference policy; then reconcile journal/registry activation sequencing and ACL evidence boundaries. Do not ask the user to repeat accepted decisions or allocate individual tabs. Do not begin implementation or live operations.
+Continue MDB04 design review from the exact current repository HEAD. Structural manifests and hashes are recorded; focus next on semantic key/reference cross-review, initializer/verifier completeness, Drive ACL evidence boundaries and failure-injection coverage. Do not ask the user to repeat accepted decisions or allocate individual tabs. Do not begin implementation or live operations.
