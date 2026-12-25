@@ -329,3 +329,8 @@ Section 59 confirms F28: quick Gantt update looks up Task by Activity_ID and der
 ## WP-MDB03 checkpoint — regression mapping and V8 contract
 
 Section 60 confirms existing tests do not prove F28 authorization-before-lookup or the target multi-DB registry/context/journal invariants. The presentation test still tests legacy 32-hex raw tokens. The dispatcher test asserts V7 while DatabaseSchema.gs and integrity verification require V8; treat this as stale test/UI contract to reconcile in MDB07, not an alternative schema. No new finding; no source/test/live operations.
+
+
+## WP-MDB03 checkpoint — user administration and identity review
+
+Section 61 confirms User update/status authorization-before-read and last-Administrator/self-deactivation controls should be preserved; auth ensure-on-read and non-durable stage tracking remain. F26/F27 identity aggregation issues are confirmed; module reports retain useful closed permission/export and submitter controls. Existing tests do not prove multi-DB routing, durable journal or Employee_ID-only aggregation. No new finding; no source/test/live operations.
