@@ -416,3 +416,7 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 61. Preserve authorization-before-
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 62 and WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md Section 18. Continue remaining endpoint call-graph reconciliation and exit gates. Preserve WBS-depth compatibility no-op semantics, readiness's permission-before-read behavior, password/Google credential safeguards, hashed session tokens and logout revocation. Resolve active-workbook auth routing, ensure-on-login schema mutation, session/audit uncertainty and assignment-store unavailable-vs-empty semantics (F15). Treat apiImportDatabaseFromGoogleSheet as a full restore alias, not selective import; never invoke it in MDB03. Design only; no source/test/live operations.
 undefinedundefinedundefinedundefinedundefinedundefinedundefinedundefinedundefinedundefined
+
+## MDB03 continuation — audit baseline reconciled
+
+The original Section 15 initial-inventory checklist is superseded by Sections 16–72. Do not repeat source inventory or 81-name reconciliation. Continue with final semantic sign-off, Section 12.4 decision register, test mapping and ten-gate closure. WP-MDB03 remains open; no MDB04 start.
