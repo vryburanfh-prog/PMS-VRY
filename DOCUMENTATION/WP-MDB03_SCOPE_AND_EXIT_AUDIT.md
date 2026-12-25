@@ -994,3 +994,31 @@ apiExportPhase10ReconciliationReport requires both procurement and financial vie
 - Dashboard/alert/risk/cross-module aggregates must never enumerate or open all project DBs before central visibility/registry filtering.
 - Export is a distinct permission and a data-egress event. Central audit should record actor, project, dataset, operation, outcome and request identity, not a duplicate copy of the exported payload.
 - No source changes or test execution were performed during this audit.
+
+## 40. Client presentation, report export and lifecycle compatibility endpoint trace
+
+### 40.1 Client Presentation scope and generation
+
+apiGetPresentationScopeOptions checks privileged management role, Projects view, Client_Presentation_Export view and all required source-module view permissions before it calls ensureClientPresentationsSheet_(). It then reads Project, WBS, permits, milestones, risks and deliverables from the active workbook. The permission ordering is appropriate, but the ensure helper can create the presentation tab during an ordinary options/read request; this must be removed. All source reads must use the authorized PROJECT context.
+
+apiGenerateClientPresentation checks privileged management role, Projects edit, Client_Presentation_Export export and required source-module permissions before building the deck. It validates scope, custom modules, selected WBS count and prompt/title bounds. The generation/persistence flow still assumes one active workbook for local payload storage and uses Script Properties for external generation configuration/API key. Target storage remains PROJECT-local payload plus CENTRAL hash-only publication index. Provider invocation, project-data disclosure, quota and zero-cost constraints must be separately approved; no paid provider or billing activation is authorized.
+
+### 40.2 Public published-deck route
+
+apiGetPublishedClientDeckByToken is a public unauthenticated retrieval endpoint. It accepts only a 32-hex token, reads Share_Token directly from the active workbook, requires Status=PUBLISHED and sanitizes the stored deck before returning it. The sanitizer is a useful data-minimization boundary, but the current raw token storage/search and active-workbook lookup are incompatible with the accepted target.
+
+Target public retrieval must validate a high-entropy 64-hex token, hash it server-side, query only the CENTRAL publication index for Token_Hash, verify publication state/expiry/revocation and Project_ID/Deck_ID routing, then resolve the associated project payload through the trusted registry. Plaintext token is returned once at publication and never persisted in central or local tables, logs, or audit. The public route must return only sanitized payload and must not reveal database IDs or internal routing metadata.
+
+### 40.3 Project module report export
+
+apiGetProjectModuleReportData validates a fixed module-key map, requires both module view and export permissions, and then reads the project and module dataset. Procurement/financial use the Phase 10 adapter; other datasets use generic table helpers. This is a report/export operation, not an ordinary view. Target must preserve the closed module allowlist and separate export permission, read only the authorized PROJECT database, and write a CENTRAL export audit with Project_ID, dataset, actor, operation identity and outcome.
+
+### 40.4 Lifecycle and compatibility API boundary
+
+The allowlist still exposes legacy lifecycle endpoints including V7 schema migration, Start Fresh, backup, template creation, restore preview/restore and import compatibility aliases. Their current target is the active single workbook, not a project DB resolver. The import preview/import aliases route to the full restore preflight/restore path; they are not selective row-level import. Restore sourceSpreadsheetId remains caller supplied and is a separate source descriptor, not a registry binding.
+
+V8 repair and Start Fresh enabled flags were rechecked in source: both are currently true. The V7-named migration endpoint is also allowlisted. These are high-risk lifecycle surfaces and must remain uninvoked during MDB03. Later lifecycle design/implementation must apply role-specific manifests, explicit typed target binding, preflight, backup, durable operation journal, independent confirmation where required, and uncertain-state reconciliation. No source flag or allowlist change is made here.
+
+### 40.5 Final endpoint mapping boundary
+
+The source audit now covers identity/user administration, project lifecycle, scheduler, storage helpers, WBS/schedule, progress, weekly reports, workload, procurement/financial, portfolio analytics, exports, client presentation and database lifecycle compatibility. Remaining formal exit tasks are to consolidate per-endpoint table ownership and authorization ordering into one matrix, cross-check every allowlisted endpoint, confirm risk severity/required implementation gates, and prepare the WP-MDB03 exit report. This is still a design audit, not implementation authorization.
