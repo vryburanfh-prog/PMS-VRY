@@ -17,7 +17,7 @@
 
 ## 2. Table / record disposition
 
-Schema totals are contracts, not live data counts. Owner-directed active target contracts supersede MDB04 V1: CENTRAL V2 / 15 tabs / 222 headers; PROJECT V2 / 21 tabs / 373 headers. Source V9 active schema is 29 tabs / 456 headers; the legacy V8 Client_Presentations tab is archive-only.
+Schema totals are contracts, not live data counts. Owner-directed active target contracts supersede MDB04 V1: target schema V9 = 29 tabs / 456 headers; CENTRAL V2 = 15 tabs / 222 headers; PROJECT V2 = 21 tabs / 373 headers. The downloaded source sample remains V8; its legacy Client_Presentations tab is archive-only.
 
 | Source table / class | Target | Selection and preservation rule |
 |---|---|---|
@@ -46,7 +46,7 @@ Schema totals are contracts, not live data counts. Owner-directed active target 
 | Repository_Links | PROJECT | Filter by Project_ID; preserve Repository_ID, URL and access classification. |
 | Weekly_Reports | PROJECT | Filter by Project_ID; preserve Report_ID and Corrects_Report_ID chain; validate same-project chronology and references. |
 | Team_Workload | PROJECT | Partition by Assigned_Project_ID, not Project_ID. Preserve Assignment_ID and WBS references. |
-| Approvals | PROJECT | Filter by Project_ID; preserve Approval_ID, actor, decision and timestamps. |
+| Approvals | PROJECT | Filter by Project_ID; preserve valid Approval_ID values. Apply the owner-authorized target-only APR-#### replacement for the one date-typed sample key using the full snapshot next-unused key scan and deterministic Source_Row_Identity mapping. Preserve the original typed source value in the retention archive. |
 | Procurement_Logistics | PROJECT | Filter by Project_ID; preserve Procurement_ID and vendor/status/financial history; validate optional WBS references. |
 | Financial_Monitoring | PROJECT | Filter by Project_ID; preserve Financial_ID, amounts, currency, period and history; do not recalculate. |
 | PMO_Snapshots | Split | Project_ID=PORTFOLIO → CENTRAL; canonical real Project_ID → matching PROJECT DB; blank/unknown/conflicting scope → quarantine. Preserve Snapshot_ID, Request_Key and source watermarks. |
@@ -101,7 +101,7 @@ Static data-integrity exceptions requiring controlled disposition before any mig
 1. Audit_Logs contains two duplicated Audit_ID groups, and neither pair is an exact duplicate. AUD-00008 rows differ by one second in Timestamp; AUD-00032 rows have the same timestamp but differ in Updated_Value JSON boolean representation (native false versus text FALSE). Preserve both rows and do not delete, merge, normalize or regenerate IDs. See WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md.
 2. Fourteen Progress_Updates rows (LOG-0003–LOG-0015 and LOG-0018) have Project_ID PRJ-BSCS while Activity_ID resolves to Task records in PRJ-BFHB (13) or PRJ-LFSCS (1); their Module/Activity parent chain also conflicts. All fourteen are marked Approved in the sample. The current apiSaveProgressLogLocked_ source logic validates Task project ownership and exact Main_WBS_ID/Sub_WBS_ID parent chain. Preserve these approved historical records, but do not apply/replay them to foreign-project Tasks or include them in active progress roll-up until an evidence-backed owner disposition is approved.
 3. The two blank Activity_ID rows have different meanings. LOG-0019 has a valid Sub_WBS_ID and a leaf Activity with no active Tasks; the current source permits this Activity-only progress-log mode, and the row is Rejected. LOG-0020 has neither Sub_WBS_ID nor Activity_ID and is Module-only; the current API rejects new Module-only Progress Logs, and the sample row is Rejected. Preserve both historical records; do not classify every blank Activity_ID as an error or force a Task ID.
-4. Approvals contains one row whose Approval_ID cell is a native Excel date (2001-04-01), not a string identifier. Its Project_ID and Related_Main_WBS_ID / Related_Sub_WBS_ID references resolve to the same project and parent chain. This is a primary-key type/format blocker; do not stringify or regenerate the key without an approved evidence-based mapping.
+4. Approvals contains one row whose Approval_ID cell is a native Excel date (2001-04-01), not a string identifier. Its Project_ID and Related_Main_WBS_ID / Related_Sub_WBS_ID references resolve to the same project and parent chain. The owner has authorized a replacement key in the target only; preserve the original typed source cell and apply the deterministic APR-#### mapping defined in the field-level specification.
 3. Other sampled checks found no missing/unknown Project_ID in the principal project-scoped tables, no invalid Activity→Module parent, no invalid Task→Module/Activity parent, no invalid Project_Assignment user/project reference, no invalid Team_Workload Assigned_Project_ID or WBS link, and no invalid project-control WBS links in the checks performed. These results are limited to this static file and the checks listed; they are not a complete application-integrity verification.
 4. The two Escalations rows are project-scoped in this sample. PMO_Snapshots, Escalation_Project_Links and PMO_Digest_Dispatches contain no data rows in this sample; their empty state is not evidence that future/other sources have no records.
 
