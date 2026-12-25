@@ -156,3 +156,13 @@ Offline parsing of populated JSON-bearing fields found:
 - Project_Baselines: two rows exist, but Snapshot_JSON is blank in both; no baseline JSON payload was available to validate in this sample.
 
 These results establish syntax only for the sampled non-empty values; they do not establish semantic compatibility, canonicalization equivalence, payload completeness or live-source behavior. No token or presentation payload was printed.
+
+
+## 10. Workbook data-validation detail — 2026-12-25
+
+The three Excel data-validation rules are:
+- Projects!T2:T500: list values Planning, Active, On Hold, Completed, Delayed, Archived (Project_Status).
+- Projects!U2:U500: list values On Track, At Risk, Critical (Project_Health).
+- Schedule_Dependencies!E2:E500: list values FS, SS, FF, SF (Dependency_Type).
+
+These are Excel workbook validations only. They do not establish Google Sheets data validation, Apps Script server-side enum enforcement, named ranges, hidden/protected range behavior or deployed UI constraints. Do not use them as a replacement for the accepted source/API validation contract.
