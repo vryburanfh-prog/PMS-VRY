@@ -487,3 +487,8 @@ Read WP-MDB03 audit Section 62 and endpoint matrix Section 18. Preserve the WBS-
 ## 59. WBS and module mutation checkpoint
 
 Section 63 documents positive authorization-before-lookup in WBS archive/delete, Progress Log delete/review, Weekly Report delete/void and Team Workload delete. Preserve hierarchy blockers, parent restoration order, immutable progress evidence, Draft-only hard delete, reasoned report voiding, workload ownership and uncertain-outcome rereads. F03 remains open for save handlers that read existing records before permission. Team Workload delete currently creates its operation ID after writes; durable central write-ahead journal/outbox is still required. No new finding or source/test/live actions.
+
+
+## 60. Baseline and progress-control checkpoint
+
+Section 64 confirms permission-before-read on baseline capture, weighted recalculation, childless Module progress and Gantt/WBS reads. Preserve snapshot/read-back, rollback, measurement/evidence, childless/orphan validation and shared progress/dependency projections. These still use active-workbook storage and need typed contexts plus durable journal/outbox. F28 remains the separate Gantt quick-update exception. No new finding or source/test/live actions.
