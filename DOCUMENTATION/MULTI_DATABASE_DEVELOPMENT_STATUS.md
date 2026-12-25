@@ -967,3 +967,8 @@ MDB04-01 through MDB04-09 now pass at design/specification level; MDB04-10 await
 Source inspection confirmed `apiGetProjectRegisterData(filters)` also produces the existing WBS progress projection. Its target is therefore CENTRAL-first, not universally CENTRAL-only: authorize/filter Projects in CENTRAL, derive provisioning status from registry/journal, and only then resolve/read ACTIVE + currently verified project databases for progress after the MDB03 permission-before-resolution gate. PENDING/FAILED/UNKNOWN/partial reservations remain CENTRAL-only and their PROJECT workbook must not be opened. No active-workbook fallback or client Spreadsheet_ID.
 
 This qualification preserves existing Project Register behavior while ensuring pending-save reload/status recovery is safe. No source/test changes or tests.
+
+
+## 94. Partial-reservation status visibility — 2026-12-25
+
+Project Register status recovery must include a separate actor-scoped pending-operation collection from CENTRAL. This allows the initiating creator to see a journaled operation even if the Projects row, creator assignment or registry row is missing/uncertain. It must not require a complete record chain, expose another user's operation, expose Spreadsheet_ID/Drive markers, or open the non-active PROJECT workbook. This is a design contract for the existing Project Register workflow, not a new public API.
