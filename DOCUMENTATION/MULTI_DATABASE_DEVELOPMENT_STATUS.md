@@ -813,3 +813,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project reference names check authentication, assignment and composite source permissions before reads; Employee Directory checks Team_Workload.view before read.
 - Team Workload still loads all shared Projects/workload rows before visible-project filtering and falls back to Employee_Name (F03/F26); Employee Directory deduplicates by display name (F27). Use stable Employee_ID only for cross-project joins.
 - Preserve Assigned_Project_ID ownership and positive permission ordering; add verified PROJECT context/registry. Existing tests do not prove target multi-DB routing/fan-out/identity. No new finding; tests run 0; no source/test/live actions.
+
+
+## 77. Digest trigger endpoint review — 2026-12-25
+
+- Digest status checks privilege/Projects.view before reads and labels trigger inventory CURRENT_USER; preserve unknown-state semantics and never claim global absence from a user's trigger list.
+- Trigger config replaces the trigger before cleanup and stores UID/config in Script Properties; target central PMO_Digest_Configurations and bounded central scheduler.
+- Scheduled worker validates config/UID/recipients and uses digest ledger, but calls public builder and synthetic Administrator-shaped audit context. Target trusted internal job descriptor and per-project registry resolution.
+- Preserve stale trigger no-op, idempotency and UNKNOWN/no-blind-resend. No trigger/email action executed; no new finding; tests run 0.
