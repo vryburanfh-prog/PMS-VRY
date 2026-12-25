@@ -80,3 +80,12 @@ The V8 role-allocation arithmetic, source primary-key mapping, project-local ref
 The selected decisions MDB04-DR01–DR12 remain design recommendations/selected baseline as already recorded; this checkpoint does not constitute owner acceptance of WP-MDB04. Effective deployment identity, Drive folder placement, inherited ACL and custodian visibility remain runtime assumptions for MDB08, not design-level proof.
 
 WP-MDB04 remains In Progress — Design Only. No implementation, tests, live operations or production actions are authorized by this checkpoint.
+
+
+### R04-11 — Browser disconnect hides an uncertain provisioning operation
+
+| Risk | Impact | Control / evidence required | Owner WP |
+|---|---|---|---|
+| Browser reload loses the only client-held Request_Key/Operation_ID and the user submits again | Duplicate central Project or project workbook; uncertain operation is obscured | Project Register must perform a read-only CENTRAL status lookup by authenticated actor and visible Project_ID/Operation_ID; surface partial reservations from journal even if registry is incomplete; retries reuse original key/fingerprint/Operation_ID; status reads never create or repair | MDB04/MDB07 |
+
+The status lookup is part of the Save Project workflow, not an additional business feature. It does not expose Spreadsheet_ID or permit a client-selected database target.
