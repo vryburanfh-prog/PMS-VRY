@@ -462,3 +462,8 @@ Section 57 confirms the positive project/user controls to preserve and the remai
 ## 54. Lifecycle and PMO service checkpoint
 
 Section 58 documents the remaining database lifecycle and PMO service target gaps. Keep V8-only lifecycle, role-specific manifests, typed database contexts, and durable central journal. Preserve repair's backup/read-back/PARTIAL_UNKNOWN controls and digest UNKNOWN/no-blind-resend behavior. Project Controls save still reads before authorization (F19); digest reconciliation reads before Administrator authorization (F20); snapshot capture has replay but no durable journal; trigger worker uses synthetic identity; public presentation uses raw 32-hex token (F08). No new finding or source/test/live changes.
+
+
+## 55. Gantt and portfolio path checkpoint
+
+Section 59 confirms F28's exact lookup ordering and reinforces F03/F29. Preserve Gantt measurement/evidence/parent validation and permission-before-read on ordinary Gantt reads. Target quick update requires explicit Project_ID and registry gate before Task lookup; portfolio/project register must filter CENTRAL Projects before bounded local DB fan-out and report incomplete sources. No new finding or source/test/live change.
