@@ -1099,3 +1099,20 @@ The field-level mapping now uses the exact accepted MDB02 ADR Section 19.11 summ
 The CENTRAL summary completeness field is aligned with the accepted MDB02 values CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA. The source's Progress_Data_Quality remains separate and any mapping must be versioned.
 
 The prior Project_Health-as-metadata migration recommendation is superseded by accepted MDB02 ADR Section 19.11, which requires a derived read-model. V8 stores/updates/filters Project_Health but no derivation function was located. MDB05-O10 remains open; retain legacy values in source evidence only and do not publish as derived target health until an approved contract exists.
+
+
+## MDB05 owner decisions and schema supersession — 2026-12-25
+
+The owner has confirmed CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx is a downloaded sample of the updated Google Sheets database and accepted it as the static design reference. The native live source identity, freshness and exact execution snapshot remain to be verified.
+
+Duplicate Audit_ID groups and fourteen approved cross-project Progress_Updates references are attributed by the owner to manual deletion/edit activity. The owner states backend programming should be working normally; no backend defect is assigned and no code change is planned from these sample observations. This explanation is owner-reported and not independently proven. All affected rows must be preserved unchanged; no deduplication, normalization, key rewrite, reassignment, re-parenting or replay. Exact live snapshot checks and safe target disposition remain required.
+
+The owner selected replacement-key migration for the single date-typed Approval_ID. Preserve the source cell as-is and map to a deterministic next-unused APR-#### target key, with full snapshot key scan and Source_Row_Identity binding. APR-0001 is only the sample candidate.
+
+The owner directed complete Client Presentation retirement. New target V9/V2 manifests exclude PROJECT Client_Presentations and CENTRAL Client_Presentation_Publications; retire Client_Presentation_Export and presentation APIs/routes/UI/Presentation.html/feature-only configuration in the later implementation package. The Client role and its PPCS read-only grants remain unchanged. Three sample legacy decks/tokens are source-only retained and not hashed/migrated. See WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md. This supersedes MDB02/04 V1 presentation-specific decisions only.
+
+New active contracts: V9 source schema 29 tabs / 456 ordered headers; CENTRAL V2 15 tabs / 222 headers (hash e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7); PROJECT V2 21 tabs / 373 headers (hash 984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51). Hash values were recomputed and prior V1 hashes reproduced as a check; MDB07 must independently reproduce and test V2.
+
+The owner authorized a proposed Project_Health algorithm. PPC_HEALTH_V1 is a rules-based multi-dimensional RAG model. It is not yet approved for implementation; dimensions, 5%/10% starting tolerances, baselines, applicability and evidence-freshness gates require owner review. Legacy stored health values are kept in the source-retention archive, not copied as calculated target health.
+
+The owner selected a controlled source write-freeze plus verified retention-copy strategy. This is a future execution design choice only. No live source access, backup creation/verification, write freeze, data movement, tests, source code changes, merge or deployment occurred.
