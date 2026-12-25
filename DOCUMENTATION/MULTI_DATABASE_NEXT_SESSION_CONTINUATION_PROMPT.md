@@ -395,3 +395,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 57. Preserve Project update/archiv
 ## MDB03 continuation — lifecycle and PMO service trace
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 58. Continue endpoint/nested-service reconciliation, especially exact first authorization/storage-read ordering, typed context ownership, role-specific lifecycle manifests, snapshot provenance, scheduler identity, digest reconciliation and public token migration. Preserve existing safety semantics: V8-only, backup/read-back/PARTIAL_UNKNOWN, digest UNKNOWN/no-blind-resend, snapshot idempotent replay, sanitized public deck. No source/test/live operations in MDB03.
+
+
+## MDB03 continuation — Gantt and portfolio endpoint trace
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 59. F28 is confirmed: Gantt quick update must not infer Project_ID from a Task lookup; require explicit Project_ID, authorize and verify registry before local access. Preserve measurement/evidence/parent-chain controls. Continue endpoint matrix cross-check for every public API and nested helper, especially portfolio filtering/fan-out, registry gates and incomplete-source handling. No source/test/live operations.
