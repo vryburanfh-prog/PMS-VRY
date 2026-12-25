@@ -1,6 +1,8 @@
 # PMS-VRY Multi-Database Modernization — Next Session Continuation
 
-Continue WP-MDB05 — Existing Data Migration Design from the current repository branch. This is a bounded design-only package.
+**Current instruction — WP-MDB06 is active.** WP-MDB05 Existing Data Migration Design was explicitly accepted as Closed / Accepted — Design Complete by the owner on 2026-12-25. Do not resume MDB05 design or request its accepted decisions again. Continue WP-MDB06 — Portfolio Aggregation & Security Design as a bounded design-only package. Read the latest MDB06 scope, metric/source matrix and decision/risk register first.
+
+Historical MDB05 continuation material below is retained for traceability only and is superseded by this current instruction.
 
 ## Repository and branch
 - Repository: vryburanfh-prog/PMS-VRY
@@ -14,8 +16,8 @@ Continue WP-MDB05 — Existing Data Migration Design from the current repository
 - WP-MDB02 — Target Architecture & Data Ownership Design: Closed / Accepted.
 - WP-MDB03 — Database Context / Access Layer Design: Closed / Accepted.
 - WP-MDB04 — Provisioning & Initialization Design: Closed / Accepted — Design Complete by explicit owner acceptance on 2026-12-25.
-- WP-MDB05 — Existing Data Migration Design: In Progress — Design Only.
-- WP-MDB06 — Portfolio Aggregation & Security Design: Not Started.
+- WP-MDB05 — Existing Data Migration Design: Closed / Accepted — Design Complete (2026-12-25).
+- WP-MDB06 — Portfolio Aggregation & Security Design: In Progress — Design Only (opened 2026-12-25).
 - WP-MDB07 — Controlled Implementation & Regression: Not Started.
 - WP-MDB08 — Runtime, Migration & Final Acceptance: Not Started.
 - PG-01 — Integrated Live Validation & Operational Acceptance: mandatory final programme gate, Not Started.
@@ -217,3 +219,22 @@ The current audited design baseline is `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe
 If whole-package acceptance is received, record it as MDB05 design closure only and then begin MDB06 Portfolio Aggregation & Security Design on the same branch. Do not interpret that acceptance as authority for code changes, tests, live Sheets/Drive reads, write freeze, backup, data movement, migration, rehearsal, merge, deployment or cutover.
 
 Retain the zero-cost constraint. Do not introduce new features. Do not change source/tests/workflows or perform live operations under MDB05.
+
+## Current WP-MDB06 continuation instruction — 2026-12-25
+
+Continue on `pms-multidb/project-isolated-databases` only. Verify exact HEAD and reread the charter, roadmap, status, handoff, MDB06 scope, MDB06 portfolio metric/source matrix, MDB06 decision/risk register and accepted MDB02–MDB05 contracts.
+
+**MDB05 is Closed / Accepted — Design Complete.** Whole-package owner acceptance is recorded in `WP-MDB05_EXIT_GATE_AUDIT.md`. It is not migration execution authorization.
+
+**MDB06 is In Progress — Design Only.** Its objective is to define secure, accurate multi-database behavior for existing portfolio reporting and related digest/snapshot surfaces without creating any new KPI or module.
+
+Next bounded work:
+1. Reconcile every current portfolio/report/digest/snapshot/escalation source/API and UI consumer to the metric matrix.
+2. Finish the authorization matrix for roles, assigned project set, module permission and portfolio-only records.
+3. Finalize registry verification, one-request context reuse, bounded fan-out, same-project isolation, partial/stale/unavailable response and source-watermark rules.
+4. Resolve the Employee_ID evidence gate; do not merge by name while uniqueness is unproven.
+5. Define no-leak, partial source, timeout/quota, schema mismatch, stale summary, mixed-scope and digest UNKNOWN regression cases.
+6. Review Apps Script quotas and batch/performance guidance against official current Google documentation; do not invent fan-out caps or cache TTLs absent measurement.
+7. Maintain the MDB06 scope, risk, status, roadmap, handoff and continuation documents. Prepare the exit audit only when every design criterion is evidenced and obtain explicit owner acceptance.
+
+Zero-cost only. No source/tests/workflow changes or test runs in this design package. No live Sheets/Drive reads, cache tuning, trigger/email/snapshot execution, performance measurement, deployment, merge, migration or cutover. Any implementation or operational validation requires its own approved gate. No new KPIs, modules or scope expansion.
