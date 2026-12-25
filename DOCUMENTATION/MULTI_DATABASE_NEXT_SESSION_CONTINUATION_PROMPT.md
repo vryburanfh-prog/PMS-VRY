@@ -120,3 +120,10 @@ The MDB04 design now includes a cross-component sequence diagram, central/projec
 **Next action:** perform the final cross-artifact consistency pass across the five WP-MDB04 documents. Confirm every state transition, journal step, verifier predicate, failure-injection case and recovery action agrees; remove any duplicate or contradictory wording. Explicitly distinguish what source/document review can establish from what only MDB08 runtime rehearsal can prove. Then prepare the final WP-MDB04 exit audit for owner review.
 
 No implementation, source/test edits or test execution in MDB04. No live Sheets/Drive, permissions, Script Properties, triggers, email, migration, merge, deployment, cutover or production operations.
+
+
+## 2026-12-25 status-recovery continuation addendum
+
+MDB04 now explicitly covers browser disconnect/reload: Project Register must perform a read-only CENTRAL status lookup from registry + journal, including partial reservations when registry state is incomplete. It must return only safe status data, never expose Spreadsheet_ID/Drive markers, and never open PROJECT or trigger a retry. Retries reuse the original Request_Key/fingerprint/Operation_ID. See WP-MDB04 state machine Section 5.3 and failure/recovery matrix Section 10.
+
+Next, finish the final consistency review across all five MDB04 artifacts and verify the owner-approved reload/status behavior, 17-step journal map, initializer/verifier contract, and MDB03 activation/ACL boundary before preparing the exit audit.
