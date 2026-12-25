@@ -7,7 +7,7 @@
 **Integrated review checkpoint HEAD:** `9aadab4eb543f6cdd2b1b9b92965a435fe246c09`  
 **Accepted predecessor:** WP-MDB01, accepted by owner on 2026-12-24  
 **Reference baseline:** modernization branch `pms-modernization/workspace-actions-and-compact-forms`, read-only, HEAD `74b7afc3a44b75dd87a93ce7dca4c816714323fa`  
-**Decision status:** **SELECTED UNDER OWNER DELEGATION — FINAL PACKAGE REVIEW / ACCEPTANCE PENDING**  
+**Decision status:** **CLOSED / ACCEPTED — owner accepted integrated design package on 2026-12-24**  
 **Scope:** Architecture and data ownership design only.
 
 ## 1. Decision purpose and constraints
@@ -543,3 +543,8 @@ The email service is outside the spreadsheet transaction boundary. A ledger rese
 ### 19.14 Project creation and portfolio projection ownership
 
 The central Projects row is created as the canonical portfolio register entry and remains the source of truth for project identity, project classification, administrative metadata, contract/budget metadata and business Project_Status. Project execution detail remains project-local. The three existing Projects fields Overall_Planned_Progress, Overall_Actual_Progress and Project_Health are derived projections only; they are not independently edited in central storage. Their five appended provenance fields make the owning project database, source watermark, calculation version, freshness and completeness explicit. This separation prevents the central register from becoming a second authoritative copy of project execution data.
+
+
+## 21. Acceptance status supersession — 2026-12-25
+
+The original decision-status line above is updated to reflect the later formal WP-MDB02 closure recorded in DOCUMENTATION/WP-MDB02_SCOPE_AND_EXIT_AUDIT.md and the programme roadmap. The owner accepted the integrated architecture/data-ownership design package on 2026-12-24. This acceptance confirms the selected CENTRAL 16-tab/236-header and PROJECT 22-tab/386-header contracts and the owner-delegated central/project allocation decisions. It does not authorize source implementation, live spreadsheet changes, provisioning, migration execution, permission changes, deployment, merge or production cutover. Later design packages (MDB03–MDB06) refine their own bounded contracts without reopening MDB02 absent new evidence or approved change.
