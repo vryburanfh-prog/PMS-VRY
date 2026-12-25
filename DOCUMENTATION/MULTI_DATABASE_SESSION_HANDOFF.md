@@ -663,3 +663,9 @@ The existing public Project Register APIs are mapped: `apiCreateProject(payload)
 The initial PROJECT data policy is reconciled: no required seed/reference row is evidenced by the current source/ownership review. Create one Project_Database_Metadata row; keep business tabs and Project_Event_Outbox header-only. Any future evidence of a required seed must be raised before implementation and contract-versioned.
 
 MDB04-01 through MDB04-09 are now Pass at design/specification level. MDB04-10 still requires explicit owner acceptance. Runtime identity/ACL remains Not Tested.
+
+
+
+## 82. Project Register read-model qualification — 2026-12-25
+
+`apiGetProjectRegisterData(filters)` is CENTRAL-first and mixed only for ACTIVE projects: it first authenticates/filters CENTRAL Projects and reads registry/journal status; it may then resolve a currently verified ACTIVE PROJECT database for the existing WBS progress projection after the MDB03 permission gate. PENDING/FAILED/UNKNOWN/partial operations are status-only from CENTRAL and must not open their PROJECT workbook. No active-workbook fallback or caller-supplied Spreadsheet_ID.
