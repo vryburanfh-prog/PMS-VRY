@@ -848,3 +848,11 @@ Scope-audit Section 15 has been reconciled: initial source inventory and broad e
 ## 81-endpoint evidence locator — 2026-12-25
 
 Section 73 of the scope audit now maps every one of the 81 allowlisted API names to its detailed evidence sections and lists special routes outside the allowlist. This is an index only; semantic sign-off remains a partial exit gate.
+
+
+## 81. Risk-to-test and explicit open-item register — 2026-12-25
+
+- Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests and exact future regression gaps.
+- Gate 7 is now PASS for documentation/mapping only; tests run remain 0.
+- Gate 6 is PASS as an explicit disposition requirement: all known defects/special routes are captured in F01–F29 and Sections 62–73.
+- Gate 2 remains PARTIAL pending final semantic sign-off for each endpoint and nested helper/failure path. Gates 5 and 9 remain PARTIAL; Gate 10 awaits explicit user acceptance.
