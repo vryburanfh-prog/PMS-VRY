@@ -200,3 +200,18 @@ Existing tests cover schedule-risk schema/date/source behavior, digest request-k
 | Phase 10 read/report lock | Shared lock intentionally serializes reads with CRUD for consistent snapshot | Preserve until a measured cross-DB snapshot/version contract replaces it |
 
 `tests/phase10_schema_adapter.test.js` covers schema compatibility, permission-before-identity lookup, project-scoped CRUD and compensation/formula restoration. This is positive single-workbook coverage only; target registry/context/journal tests remain required. No tests run.
+
+
+## 23. Project lifecycle and portfolio read matrix — Section 67
+
+| Endpoint | Current authorization / first-read order | Target architecture requirement |
+|---|---|---|
+| `apiCreateProject` | Projects.create before ID allocation/duplicate lookup; writes Project → creator assignment → audit sequentially | MDB04 idempotent provisioning: central reservation/journal, exactly one project DB, role-specific V8 initialize/verify, ACTIVE only after successful binding |
+| `apiUpdateProject` | Projects.edit before Project lookup; closed field allowlist; WBS_Schedule.approve for policy changes | Explicit CENTRAL metadata update + PROJECT roll-up + CENTRAL derived projection with one journal/outbox Operation_ID |
+| `apiArchiveProject` | Projects.edit before Project lookup; checks local WBS children before archive; restore status from audit | Resolve verified PROJECT before child inspection; keep Project_Status separate from registry lifecycle |
+| `apiGetProjectOverviewData` | Projects.view + composite source permissions before Project lookup; optional Approvals read separately gated | CENTRAL metadata plus verified PROJECT sources; preserve permission-before-read and explicit incomplete source state |
+| `apiGetProjectRegisterData` | Page access only, then reads all WBS rows before filtering visible Projects and per-project WBS permission | CENTRAL filter/authorize first; bounded verified PROJECT fan-out |
+| `apiGetPortfolioData` | Portfolio.view + composite permissions before reads, but reads all central and shared project tables before visible-project filtering | CENTRAL visibility first, then bounded project DB fan-out with coverage/watermarks/completeness |
+| `apiGetClientProjectOptions` | Client assignment and business filters; no unique ACTIVE/current registry and successful journal gate | Apply F29 registry lifecycle/verification gate before selectable project is returned |
+
+Existing tests cover selected project create/update/archive and progress projection behaviors, not idempotent DB provisioning or central-first multi-DB filtering. Tests not run.
