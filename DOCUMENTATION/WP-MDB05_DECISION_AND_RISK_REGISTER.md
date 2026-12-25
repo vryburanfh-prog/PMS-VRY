@@ -22,22 +22,22 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-D08 | Keep source authoritative until separately approved cutover; no automatic deletion. | Reversibility and evidence retention. |
 | MDB05-D09 | Require exact key-set/checksum reconciliation and complete row disposition. | Row counts alone do not prove integrity. |
 | MDB05-D10 | After target-only writes, rollback requires controlled reverse-delta or recover-forward. | A simple routing flip would lose/fork data. |
-| MDB05-D11 | Do not migrate legacy Project_Health into target CENTRAL as a verified derived value until its derivation contract is defined. Preserve legacy values in source-retention evidence. | MDB02 ADR 19.11 requires a derived read-model; current V8 only stores/updates/filters a value and contains no located derivation function. |
+| MDB05-D11 | Replace the legacy stored Project_Health value with a rules-based derived read-model under an owner-approved rule-set. | Owner directed introduction of an industry-aligned algorithm; see PPC_HEALTH_V1 proposal. Never present the legacy field value as a calculated result. |
 
 ## 3. Open evidence dependencies
 
 | ID | Open item | Required evidence |
 |---|---|---|
-| MDB05-O01 | Confirm authoritative source snapshot and current per-project volumes | A dated static Excel sample was inspected, but it is not confirmed as the authoritative/fresh migration source. |
-| MDB05-O02 | Full live-source anomaly profile and disposition | Static sample found two non-identical duplicate Audit_ID groups, 14 approved cross-project Progress_Updates references with mismatched WBS parents, one valid Activity-only rejected log, one invalid Module-only rejected log and a date-typed Approvals primary key; live confirmation and complete profiling remain required. |
+| MDB05-O01 | Verify exact live source snapshot identity and cut-off | Owner confirms the downloaded Version12.23.2026.xlsx is a sample of the updated Google Sheets DB. It is the accepted static design reference, not yet verified as the exact execution snapshot. Read-only live identity/freshness and row totals remain required before execution. |
+| MDB05-O02 | Confirm live anomaly profile and row-level exception accounting | Owner attributes the two duplicate Audit_ID groups and fourteen approved cross-project Progress_Updates records to manual deletion/edit activity, and states that backend programming should be working normally. Record this as owner-reported context, not independently proven causation or a backend defect. Preserve all affected rows; never deduplicate/rewrite/reassign/replay. At execution, confirm whether the sample exceptions remain and account for every row; active targets must not violate unique-key or same-project reference constraints. |
 | MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Static sample has no formula cells and three data-validation rules across two worksheets (Projects and Schedule_Dependencies). All populated Client_Presentations JSON fields and populated Audit_Logs Previous_Value/Updated_Value cells parse syntactically; Project_Baselines Snapshot_JSON is blank in both rows. Semantic transformation fixtures and broader value profiling remain required. |
 | MDB05-O04 | Historical Audit_Logs project attribution | Reliable contemporaneous evidence; otherwise unattributed. |
-| MDB05-O05 | Legacy Client_Presentations token transition | Exact Deck_ID/token binding review in restricted context. |
+| MDB05-O05 | Client Presentation token transition | CLOSED BY OWNER DIRECTION: retire the feature completely; no payload/token migration, no hash index. Retain the three sample rows only in restricted source archive. See WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md. |
 | MDB05-O06 | Source backup and retention verification | Separately authorized backup verification. |
 | MDB05-O07 | Snapshot/freeze versus delta-capture approach | Write-rate and operational-window evidence. |
 | MDB05-O08 | Post-cutover reverse-delta procedure | MDB07 write lineage plus MDB08 rehearsal evidence. |
 | MDB05-O09 | First CENTRAL project progress projection and completeness semantics | Source-backed progress algorithm is specified in field mapping Section 10; exact provenance publication/integration and fixture parity remain for MDB07/MDB08. |
-| MDB05-O10 | Project_Health source/target semantic conflict | MDB02 defines target Project_Health as a derived read-model field, while V8 stores an editable value and has no located derivation function. Preserve legacy value in source retention; do not publish as derived until owner-approved calculation/source contract is defined. |
+| MDB05-O10 | Project_Health algorithm acceptance and baseline/source contract | Owner authorized a proposed rules-based derived RAG model. Proposed PPC_HEALTH_V1 is documented. Owner review of dimensions/tolerance bands, baseline precedence and mandatory data-completeness rules is still required before implementation; preserve legacy source value only in archive. |
 
 ## 4. Risks
 
@@ -90,3 +90,18 @@ This closes the progress-algorithm definition portion of MDB05-O09 at design lev
 ## 10. Project_Health source/target contract conflict — superseded decision
 
 The earlier recommendation to preserve Project_Health as ordinary target metadata is superseded by accepted MDB02 ADR Section 19.11. Current V8 stores/updates/filters Project_Health but no health derivation function was located. The accepted target requires a derived read-model. Preserve the exact legacy value in verified source-retention evidence only; do not publish it as target-derived health or invent a formula. MDB05-O10 remains open pending an evidence-backed, owner-approved derivation/source contract.
+
+
+## 11. Owner decision checkpoint — 2026-12-25
+
+The owner confirmed the supplied Version12.23.2026.xlsx is a downloaded sample of the updated Google Sheets database. Accept it as the static reference sample for design; do not claim it is the final execution snapshot. A new owner decision record is DOCUMENTATION/WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md.
+
+The owner attributes the duplicate Audit_ID groups and fourteen cross-project Progress_Updates references to manual database deletion/edit activity and states backend programming should be working normally. This is an owner-reported explanation, not independent proof of the historical edit sequence; do not open a source bug or change backend code on this evidence. Preserve all rows and do not normalize, deduplicate, reassign, re-parent or replay them. Any row that violates active target unique-key or same-project reference constraints remains source-retained/quarantined unless a separate approved evidence-based representation is adopted.
+
+The owner selected replacement-key migration handling for the date-typed Approval_ID. Candidate sample mapping is APR-0001 using the existing APR / four-digit prefix contract, pending full execution snapshot scan for next-unused collision-free key. Preserve original typed value in source archive and restricted key map; do not edit the source.
+
+The owner directed complete Client Presentation retirement. The three sampled rows are source-only retained, no token hash/publication index is created. Retire the feature and permission module but keep Client role/PPCS access. MDB05-O05 is closed at design level; implementation and tests are assigned to the later source implementation gate.
+
+The owner authorized a Project_Health algorithm proposal. PPC_HEALTH_V1 is documented in DOCUMENTATION/WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md. It proposes worst-dimension RAG (schedule, cost, scope/deliverables/quality, risks/issues, resources/prerequisites), with 5%/10% initial tolerances as PMO policy proposals rather than universal standards. MDB05-O10 is reframed as owner approval of thresholds/baseline/input rules, not as an unresolved claim that V8 derives health.
+
+The owner selected the controlled source write-freeze and verified-retention-copy approach for future migration. This is a design decision only; live freeze, backup and data extraction are still separately authorized execution operations.
