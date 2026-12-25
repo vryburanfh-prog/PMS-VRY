@@ -581,3 +581,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Snapshot read/capture authorize first and capture has request-key idempotency, but snapshot calculations re-enter multiple public APIs and all source/snapshot reads use active workbook.
 - Presentation scope/generate authorize before data reads; scope-options read may create Client_Presentations tab. Public deck endpoint remains raw 32-hex token/active workbook.
 - Tests run 0; no source/test/live operations. MDB03 remains In Progress — Design Only.
+
+## 51. MDB03 administration, lifecycle, export and report trace — 2026-12-25
+
+- Section 45 confirms Bootstrap reads approved settings and conditional central user/assignment/credential data only after authenticated context; User List checks Users_Admin.view but calls ensureHybridAuthTables_ during a read and may create/extend auth schema.
+- Role access admin uses Role_Permissions mapping, not excluded legacy Roles.
+- Readiness endpoint is a central control-plane report; current Spreadsheet_ID is display metadata only, never a project routing selector.
+- Lifecycle history is Script Properties diagnostic history, not durable central journal. V7 migration is incompatible with V8-only target; Start Fresh and V8 repair are enabled in source and remain uninvoked.
+- Export/report APIs use closed dataset/module allowlists and export permissions before data reads; target must read project datasets from authorized local DBs and centralize export audit.
+- MDB03 remains design-only; tests run 0; no source/test/live operations.
