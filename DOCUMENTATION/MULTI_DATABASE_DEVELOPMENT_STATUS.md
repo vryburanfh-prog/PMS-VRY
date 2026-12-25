@@ -590,3 +590,9 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Lifecycle history is Script Properties diagnostic history, not durable central journal. V7 migration is incompatible with V8-only target; Start Fresh and V8 repair are enabled in source and remain uninvoked.
 - Export/report APIs use closed dataset/module allowlists and export permissions before data reads; target must read project datasets from authorized local DBs and centralize export audit.
 - MDB03 remains design-only; tests run 0; no source/test/live operations.
+
+## 52. MDB03 findings register reconciliation — 2026-12-25
+
+- Findings register now contains 25 items: 4 Critical, 13 High and 8 Medium. Count arithmetic was corrected after Sections 44–45.
+- New findings F19–F25 include Project Controls pre-auth lookup, digest reconciliation pre-auth lookup, digest listing mutation during read, nested active-workbook services, ensure-tab read side effects, cross-context audit/recovery gaps and User List auth-schema creation during read.
+- No source/test changes; tests run 0; no live operations. MDB03 remains In Progress — Design Only.
