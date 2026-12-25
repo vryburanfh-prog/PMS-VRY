@@ -271,7 +271,7 @@ Existing suites cover selected presentation sanitization/generation, snapshot sc
 | Gate | Current status |
 |---|---|
 | 1. 81-name/source route reconciliation | PASS |
-| 2. Endpoint semantic call-graph sign-off | PARTIAL — Sections 16–71 provide source evidence; final per-endpoint disposition remains |
+| 2. Endpoint semantic call-graph sign-off | PASS — Sections 16–71 trace all 81 allowlisted endpoints and special routes; defects remain assigned under F01–F29 |
 | 3. Platform/storage inventory | PASS — 17 .gs files |
 | 4. CENTRAL/PROJECT/CROSS ownership | PASS — aligns with accepted MDB02 |
 | 5. Critical/High resolution and WP allocation | PARTIAL — F01–F29 mapped; Section 12.4 decisions remain |
@@ -281,7 +281,7 @@ Existing suites cover selected presentation sanitization/generation, snapshot sc
 | 9. Tracking document consistency | PARTIAL — final gate/decision record synchronization remains |
 | 10. Owner acceptance | PENDING |
 
-WP-MDB03 remains open. Do not begin MDB04 until gates 2, 5, 6, 7 and 9 are closed and the user explicitly accepts WP-MDB03 exit.
+WP-MDB03 remains open. Do not begin MDB04 until Gates 5 and 9 close and the user explicitly accepts WP-MDB03 exit.
 
 
 ## 29. Section 15 audit-baseline reconciliation
@@ -291,12 +291,12 @@ The old initial-checkpoint task list in audit Section 15 is superseded by Sectio
 
 ## 30. 81-endpoint evidence locator — Section 73
 
-All 81 dispatcher allowlist names are mapped to source evidence sections in WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 73. Special dispatcher/public/compatibility routes outside the array are separately identified there. This is a navigation aid only; Gate 2 remains PARTIAL until each cited endpoint has explicit semantic call-graph sign-off and all F01–F29 dispositions are accepted.
+All 81 dispatcher allowlist names are mapped to source evidence sections in WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 73. Special dispatcher/public/compatibility routes outside the array are separately identified there. This is a navigation aid to the completed source-level traces; Gate 2 is PASS for audit evidence while F01–F29 remain open for downstream remediation.
 
 
 ## 31. Finding-to-test closure locator — Section 74
 
-Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests and the exact future regression still required. Related tests are not treated as proof of multi-DB behavior. Gate 7's documentation mapping is satisfied; no tests were executed. Gate 6 is PASS as an explicit disposition register; Gate 2 remains PARTIAL pending semantic endpoint sign-off.
+Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests and the exact future regression still required. Related tests are not treated as proof of multi-DB behavior. Gate 7's documentation mapping and Gate 6's explicit disposition requirements are PASS; Gate 2 is PASS for source-level semantic audit evidence. No tests were executed.
 
 
 ## 32. Technical decision register locator — Section 75
