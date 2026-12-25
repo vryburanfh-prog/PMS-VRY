@@ -260,8 +260,10 @@ Initializer behavior:
 4. Rename the default blank sheet to the first canonical tab; create remaining tabs in exact order. Do not delete unexpected nonblank tabs or overwrite existing data.
 5. Write each exact header row and freeze row 1.
 6. Write exactly one metadata row and no other business rows.
-7. Flush pending spreadsheet writes before read-back.
-8. Return a structured stage result with counts and manifest hash; do not mark ACTIVE.
+7. Flush pending spreadsheet writes. Read back the exact metadata row and record the `PROJECT_METADATA_WRITTEN` journal step only after its identity and manifest fields match the reservation.
+8. Complete a read-back of all 22 tabs and ordered headers together with the metadata row; only then record `PROJECT_MANIFEST_INITIALIZED` and return a structured stage result with counts and manifest hash. Do not mark ACTIVE.
+
+The journal order is therefore `PROJECT_MANIFEST_INITIALIZATION_STARTED` → `PROJECT_METADATA_WRITTEN` → `PROJECT_MANIFEST_INITIALIZED`. A metadata row that may have been written but cannot be read back is an uncertain initialization outcome; preserve the same file, mark/reconcile UNKNOWN and never create a replacement workbook.
 9. A separate read-only verifier performs independent checks; the initializer's own success return is not verification evidence.
 
 Do not call the existing `createPMSDatabaseTemplateFromSchema_()` or `validatePMSDatabaseSchema_()` as the role initializer/verifier. The former creates the full 30-tab V8 workbook; the latter validates the legacy full-workbook schema and defaults to the active workbook when no argument is passed. A new explicit role-aware initializer/verifier is required in MDB07.
