@@ -1903,3 +1903,37 @@ No new finding is added. F09/F13/F17/F20/F21 remain applicable to script-wide co
 - Snapshot suites cover scope, idempotency and escalation parent/link governance; they include stale V7 migration assertions that must be reconciled to the V8-only target during controlled MDB07 test modernization.
 - Project Controls suite covers field/WBS validation and uncertain create/update/delete outcomes, but not F19 authorization-before-first-lookup or typed context/registry.
 - No new finding is added. F01/F03/F06/F08/F11/F13/F17/F19/F22/F23/F24 remain applicable. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser/trigger/email/provider operations were performed.
+
+
+## 72. Preliminary WP-MDB03 exit-gate assessment — 2026-12-25
+
+This is a preliminary gate assessment, not a WP closure or owner acceptance.
+
+| Gate | Status | Evidence / remaining condition |
+|---|---|---|
+| 1. Allowlist and source declaration reconciliation | **PASS** | 81 unique allowlisted names; all have source declarations and appear in the endpoint matrix and audit. Password login/logout dispatcher exceptions, public presentation route and compatibility aliases are separately identified. |
+| 2. Exact endpoint call-graph evidence | **PARTIAL** | Sections 16–71 trace current authorization order, storage, nested services, side effects, audit/recovery and test gaps across endpoint families. A final per-endpoint semantic sign-off and closure of remaining nested-helper uncertainties is still required; literal name coverage alone is insufficient. |
+| 3. Apps Script platform/storage inventory | **PASS** | All 17 .gs files were inventoried for SpreadsheetApp, DriveApp, CacheService, LockService, PropertiesService and ScriptApp use; direct active-workbook paths and script-wide services are classified. |
+| 4. CENTRAL/PROJECT/CROSS ownership | **PASS** | Target allocation and mixed-scope rules align with accepted MDB02 manifests and ownership decisions; no V7 schema target introduced. |
+| 5. Critical/High design resolution and WP allocation | **PARTIAL** | F01–F29 have target controls and downstream WP dependencies. Section 12.4 still has unresolved technical design decisions (central DB configuration, context branding/freeze, registry freshness, cache policy, lock strategy, lifecycle target descriptors and audit target descriptors); these need a consolidated decision record and owner acceptance. |
+| 6. Explicit uncertainty/untraced endpoint disposition | **PARTIAL** | F01–F29 and the endpoint-specific ordering/side-effect exceptions are recorded. Final audit must explicitly sign off each endpoint as resolved-by-design, known defect assigned downstream, or untraced/open; no implicit closure by matrix grouping. |
+| 7. Regression risk-to-test mapping | **PARTIAL** | The 35 existing .test.js files were reviewed selectively; Sections 13, 54, 60–71 map relevant suites and future assertions. No tests were executed. Final regression catalogue must close the remaining endpoint-to-test mapping and preserve all limitations. |
+| 8. Governance/schema/branch constraints | **PASS** | V8-only, zero-cost, no scope expansion, existing-data preservation and branch restrictions remain intact. No source/test/live operation occurred. |
+| 9. Tracking-document consistency | **PARTIAL** | Scope audit, endpoint matrix, findings, status, roadmap, handoff and continuation have been updated through Section 71. Final gate disposition and decision register must be synchronized before exit. |
+| 10. Owner acceptance | **PENDING** | WP-MDB03 remains In Progress — Design Only. User must explicitly accept its exit before MDB04 design begins. |
+
+### 72.1 Current disposition
+
+WP-MDB03 is not closed. Gates 1, 3, 4 and 8 are evidenced as satisfied. Gates 2, 5, 6, 7 and 9 require final closure work; Gate 10 requires explicit owner acceptance. Do not start MDB04 design/implementation, source changes, provisioning, migration, deployment, merge, cutover or live validation based on this preliminary assessment.
+
+### 72.2 Findings and evidence baseline
+
+- Current findings register: 29 findings — 4 Critical, 14 High, 11 Medium (F01–F29).
+- Source inventory: 17 Apps Script .gs files and 2 HTML files.
+- Existing test inventory: 35 .test.js files. Tests executed during MDB03: 0.
+- Current branch remains `pms-multidb/project-isolated-databases`; only the seven tracking documents were changed in the reviewed batches.
+- No live Apps Script, Google Sheets, Drive, trigger, email, provider, browser or production operation was performed.
+
+### 72.3 Next audit work
+
+Complete the remaining semantic endpoint sign-off, close test-to-risk mapping gaps, convert the seven open design choices in Section 12.4 into a concise decision register with recommended defaults and consequences, then re-run all ten gates and synchronize every tracking document. Ask the user only for decisions that genuinely require owner policy/acceptance; do not ask for routine schema/table allocation.
