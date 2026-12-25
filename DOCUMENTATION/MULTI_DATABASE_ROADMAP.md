@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01 and WP-MDB02 Closed / Accepted; WP-MDB03 In Progress — design only  
+**Programme state:** WP-MDB01, WP-MDB02 and WP-MDB03 Closed / Accepted; WP-MDB04 not started  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -419,3 +419,8 @@ DR-01–DR-07 and DR-08 Option A have been accepted. Gate 5 is PASS; Gate 10 sti
 ## WP-MDB03 post-acceptance gate reconciliation
 
 All seven tracking documents were re-fetched after update and contain the owner acceptance record. Gates 1–9 PASS; Gate 10 awaits explicit formal WP-MDB03 exit acceptance. MDB04 remains gated.
+
+
+## WP-MDB03 formal closure — 2026-12-25
+
+WP-MDB03 is Closed / Accepted — Design Complete by explicit user acceptance. Scope-audit Section 79 is authoritative; Gates 1–10 PASS. DR-01–DR-07 and DR-08 Option A are accepted. Findings F01–F29 remain implementation/remediation requirements for later governed work; tests run 0; no source/test/live changes or runtime verification. WP-MDB04 is next planned and not started.
