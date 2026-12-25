@@ -1190,3 +1190,17 @@ This section records a source-level cross-check of four Code.gs endpoints that h
 ### 47.2 Evidence boundary
 
 Reviewed source declarations: `SOURCE_CODE/Code.gs` — `apiGetProjectReferenceNames` (lines 5299–5322), `apiGetProjectEmployeeDirectory` (5323–5341), and `apiGetTeamWorkloadData` (5342–5474), plus `apiGetClientProjectOptions` (700–733). No source/test files were changed. Existing tests were not run; no specific test file was confirmed as covering the name-fallback and duplicate-name cases. Apps Script runtime, live Sheets, Drive ACL, and cross-database behavior remain unverified.
+
+## 48. Dispatcher allowlist-to-source declaration reconciliation — 2026-12-25
+
+A fresh static cross-check was completed against the current active branch:
+
+- Parsed the exact `PMS_API_ALLOWLIST_` declaration in `SOURCE_CODE/Security.gs`: **81 unique names**, zero duplicates.
+- Compared those 81 names against the endpoint matrix: **81/81 represented**, zero missing allowlist names and zero unexpected matrix endpoint names.
+- Inspected all 17 current `SOURCE_CODE/*.gs` files and collected 116 `api*` function declarations (this includes locked/internal helpers and compatibility functions). Every one of the 81 allowlisted names has a source declaration: **zero missing declarations**.
+- Confirmed special dispatcher routes: `apiLoginWithPassword` and `apiLogout` are permitted outside the 81-name array; `apiLoginWithGoogleCredential` is already in the allowlist and is also explicitly handled by the dispatcher. The public `apiGetPublishedClientDeckByToken` function exists in `ClientPresentation.gs` but is a separate unauthenticated presentation route, outside the private dispatcher allowlist.
+- The compatibility alias `apiPreviewDatabaseImportFromGoogleSheet` is a source declaration but is not an allowlisted public dispatcher name; the allowlisted import alias is `apiImportDatabaseFromGoogleSheet`.
+
+### 48.1 Scope limitation
+
+This proves name-level declaration and matrix coverage only. It does **not** prove that every endpoint's complete nested call graph, first authorization check, table ownership, write/audit/recovery ordering, trigger invocation, or test coverage has been fully reconciled. The remaining MDB03 exit work must continue at that deeper level. No tests were executed and no source/test files were modified.
