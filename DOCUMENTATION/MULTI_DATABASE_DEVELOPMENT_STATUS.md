@@ -751,3 +751,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Password/Google login retain strong credential checks, but ensureHybridAuthTables_ can create/extend auth tabs before validation. Session creation precedes LOGIN audit. Preserve security controls and add CENTRAL-only, read-only schema plus durable audit reconciliation.
 - Import alias is full restore, not selective import; sourceSpreadsheetId is the explicit source while destination remains active workbook. Preserve preflight/backup/journal/read-back/DO NOT RETRY; do not execute in MDB03.
 - No new finding. No source/test files changed; tests run 0; no live Sheets/Drive/runtime/browser actions.
+
+
+## 70. WBS and module mutation ordering — 2026-12-25
+
+- WBS archive/restore and permanent delete authorize privileged WBS role, Project_ID and assignment before local lookup. Preserve child/history/dependency blockers, parent restore order, roll-up and partial-failure audit.
+- Progress Log delete checks Progress permissions before lookup; review checks Progress.approve before lookup and audits approval before optional execution application. Preserve immutable reviewed/applied evidence, duplicate/stale guards and uncertainty handling.
+- Weekly Report delete/void check permission before header validation/record lookup. Preserve Draft-only hard delete, reasoned void retention and non-mutating header guard.
+- Team Workload delete checks permission before lookup and verifies Assigned_Project_ID; its operation ID is currently generated after writes, not as a durable write-ahead intent.
+- F03 remains open for save handlers that perform existing-record lookup/ownership before permission. All handlers still require typed PROJECT context/registry gate and durable central journal/outbox.
+- Existing tests cover selected lifecycle, blockers and partial-failure outcomes, not target multi-DB context/registry/order. No new finding; tests run 0; no source/test/live operations.
