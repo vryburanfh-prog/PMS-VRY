@@ -2,7 +2,8 @@
 
 **Status:** In Progress — Design Only  
 **Branch:** pms-multidb/project-isolated-databases  
-**Updated:** 2026-12-25
+**Updated:** 2026-12-25  
+**Target baseline:** V9 / CENTRAL V2 / PROJECT V2; legacy V8 sample remains the input reference
 
 ## 1. Binding inherited decisions
 
@@ -23,6 +24,9 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-D09 | Require exact key-set/checksum reconciliation and complete row disposition. | Row counts alone do not prove integrity. |
 | MDB05-D10 | After target-only writes, rollback requires controlled reverse-delta or recover-forward. | A simple routing flip would lose/fork data. |
 | MDB05-D11 | Replace the legacy stored Project_Health value with a rules-based derived read-model under an owner-approved rule-set. | Owner directed introduction of an industry-aligned algorithm; see PPC_HEALTH_V1 proposal. Never present the legacy field value as a calculated result. |
+| MDB05-D12 | Retire Client Presentation and all feature-specific dependencies from active V9/V2 targets. | Owner direction; preserve Client role/PPCS access and retain legacy presentation data in source archive only. |
+| MDB05-D13 | Use a controlled source write-freeze and verified retention copy as the future extraction strategy. | Owner selected this recommendation; execution remains separately authorized. |
+| MDB05-D14 | Replace the one date-typed Approval_ID only in target migration mapping. | Owner selected replacement-key handling; use APR-#### convention, stable source-row mapping, and full-snapshot next-unused-key scan. |
 
 ## 3. Open evidence dependencies
 
@@ -37,7 +41,8 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-O07 | Snapshot/freeze versus delta-capture approach | Write-rate and operational-window evidence. |
 | MDB05-O08 | Post-cutover reverse-delta procedure | MDB07 write lineage plus MDB08 rehearsal evidence. |
 | MDB05-O09 | First CENTRAL project progress projection and completeness semantics | Source-backed progress algorithm is specified in field mapping Section 10; exact provenance publication/integration and fixture parity remain for MDB07/MDB08. |
-| MDB05-O10 | Project_Health algorithm acceptance and baseline/source contract | Owner authorized a proposed rules-based derived RAG model. Proposed PPC_HEALTH_V1 is documented. Owner review of dimensions/tolerance bands, baseline precedence and mandatory data-completeness rules is still required before implementation; preserve legacy source value only in archive. |
+| MDB05-O11 | Collision-free Approval_ID target replacement | Owner has authorized replacement for the date-typed source key. Confirm full-snapshot next-unused APR-#### key and no source/consumer references; sample candidate APR-0001 is conditional only. |
+| MDB05-O10 | Owner approval of Project_Health rule parameters | PPC_HEALTH_V1 is proposed. Owner approval is still needed for dimensions, 5%/10% initial bands, baseline precedence, project applicability and freshness/completeness gates before implementation. |
 
 ## 4. Risks
 
@@ -105,3 +110,18 @@ The owner directed complete Client Presentation retirement. The three sampled ro
 The owner authorized a Project_Health algorithm proposal. PPC_HEALTH_V1 is documented in DOCUMENTATION/WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md. It proposes worst-dimension RAG (schedule, cost, scope/deliverables/quality, risks/issues, resources/prerequisites), with 5%/10% initial tolerances as PMO policy proposals rather than universal standards. MDB05-O10 is reframed as owner approval of thresholds/baseline/input rules, not as an unresolved claim that V8 derives health.
 
 The owner selected the controlled source write-freeze and verified-retention-copy approach for future migration. This is a design decision only; live freeze, backup and data extraction are still separately authorized execution operations.
+
+
+## 12. Owner authorization and retirement addendum — 2026-12-25
+
+The owner confirms the supplied Version12.23.2026.xlsx is a download of the updated Google Sheets database and accepts it as the static reference sample. It is not independently verified as the exact live execution snapshot; source ID/freshness/cut-off must be checked before an execution approval.
+
+The owner attributes duplicate Audit_ID and fourteen cross-project Progress_Updates findings to manual delete/edit activity and states backend programming should be working normally. This is recorded as owner-reported context only; no backend defect is assigned and no code correction is proposed on these findings. Preserve every affected row unchanged. Do not deduplicate, rewrite, re-parent, reassign or replay. Any row still violating active target key/reference constraints must remain source-retained/quarantined until a separate valid owner-approved disposition exists. No claim is made that the reported historical cause has been independently proven.
+
+Approval_ID: owner selected replacement-key mapping. Use the existing APR four-digit convention. APR-0001 is only the sample candidate; full snapshot scan and stable Source_Row_Identity mapping determine the execution key. Preserve the original native date value in the source archive. No source edit.
+
+Client Presentation: owner-directed complete feature retirement closes MDB05-O05. Remove both V1 target tables, APIs/routes/UI/permission and package dependencies in the later implementation package. Do not migrate or hash the three sample deck rows. Keep Client role/PPCS access unchanged. Active target V9/V2 role counts and hashes are recorded in the owner decision/retirement change files.
+
+Project_Health: owner authorized an algorithm proposal. PPC_HEALTH_V1 exists as a multi-dimensional, evidence-driven RAG standard. It is not yet accepted for implementation; owner review of thresholds, baselines and completeness gates remains MDB05-O10.
+
+Snapshot strategy: owner selected a controlled write-freeze and verified retention-copy approach. This closes strategy selection at design level; live freeze, source read, backup creation, backup verification and data movement remain separately authorized.
