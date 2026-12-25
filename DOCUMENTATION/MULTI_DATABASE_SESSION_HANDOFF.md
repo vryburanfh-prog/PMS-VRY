@@ -755,3 +755,10 @@ A bounded migration bootstrap sequence was added to the reconciliation plan. It 
 ## 17. MDB05 progress import-preflight finding — 2026-12-25
 
 The source review distinguishes normal save from restore/import preflight. apiSaveProgressLogLocked_ checks same-project Task ownership and exact Task → Activity → Module scope. The inspected restore/import preflight progress block resolves Task/Activity IDs for measurement checks but does not visibly enforce the Progress_Updates row's Project_ID and WBS parent chain for legacy rows. The fourteen Approved sample exceptions must therefore be detected by a migration-specific validator. Do not rely on the existing preflight as sufficient. This is static source evidence only; no tests/source edits were made.
+
+
+## 18. MDB05 CENTRAL progress projection source analysis — 2026-12-25
+
+The source-backed progress projection contract is now documented in WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md Section 10. It uses the read-only projection functions in Database.gs / ProgressMeasurement.gs and preserves current method/weight behavior, validated same-project parent chains, childless Activity/Module progress, Task measurement, two-decimal precision and degraded/unavailable states. Do not invoke the persisted recalculateProjectProgressEngine_ during migration; it writes roll-up values back into the source project workbook.
+
+Remaining projection items: prove read-only projection parity with deterministic fixtures in a separately authorized MDB08 rehearsal; bind source database/as-of/watermark and completeness/calculation version in CENTRAL; settle Project_Health metadata preservation for existing projects without deriving it from progress. MDB05 remains design-only. No source changes, tests, live Sheets/Drive operations or data movement.
