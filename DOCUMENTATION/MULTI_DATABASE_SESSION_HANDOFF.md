@@ -943,3 +943,10 @@ The full outbox scan is the correctness baseline; cost remains unmeasured. No ha
 Employee_ID global uniqueness remains NOT PROVEN/BLOCKED. No complete live multi-database audit was authorized or performed; no portfolio person-level utilization may merge by Employee_Name or be labelled complete.
 
 The MDB02 Project_Event_Outbox contract includes Event_Hash and canonicalized immutable event content but does not specify exact Event_Hash algorithm/canonical byte serialization. OUTBOX_WM_V1 uses SHA-256 for its outer token and includes the stored Event_Hash; MDB07 must freeze writer/reader Event_Hash semantics and test vectors before claiming content verification. No schema change is needed for this design checkpoint.
+
+
+## 35. WP-MDB06 UI RPC gateway checkpoint — 2026-12-25
+
+Confirmed the full dashboard RPC route in index.html/Security.gs: PMS_SERVER_RUN Proxy → apiDispatch → closed PMS_API_ALLOWLIST_, with explicit login/logout exceptions and authentication wrappers. Static count: 77 API method identifiers + 3 string-dispatched login/logout methods = 80 distinct UI RPC names. All are accepted by the allowlist or explicit exceptions. The direct report UI consumers match the MDB06 endpoint/source matrix.
+
+D26: preserve one closed RPC gateway; MDB07 binds each method to a server-defined request schema/typed operation descriptor and server-created scope/context. Client args can narrow only; no client-selected Spreadsheet_ID, project binding, principal, module allowlist or scope expansion. Gateway auth is not a substitute for endpoint authorization or registry/manifest/lifecycle checks.
