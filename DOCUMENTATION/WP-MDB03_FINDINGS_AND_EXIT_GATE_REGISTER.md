@@ -253,3 +253,8 @@ The user accepted DR-01–DR-07 and DR-08 Option A on 2026-12-25. Gate 5 is PASS
 ## 15. Post-acceptance gate reconciliation — 2026-12-25
 
 All seven tracking documents contain the DR-01–DR-08 owner acceptance record. Current authoritative disposition: Gates 1–9 PASS; Gate 10 PENDING explicit WP-MDB03 exit acceptance. Scope audit Sections 77–78 govern over older interim checkpoint notes.
+
+
+## WP-MDB03 closure reference — 2026-12-25
+
+Scope-audit Section 79 is authoritative: formal owner exit acceptance received; Gates 1–10 PASS; WP-MDB03 Closed / Accepted — Design Complete. F01–F29 remain open for downstream remediation. No tests were run and no implementation/live operations were authorized.
