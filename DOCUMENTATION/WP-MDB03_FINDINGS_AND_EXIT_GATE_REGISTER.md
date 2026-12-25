@@ -89,4 +89,12 @@ Do not start MDB04 implementation, modify application source, run lifecycle endp
 | MDB03-F23 | Medium | Presentation scope-options read can create Client_Presentations; snapshot and escalation paths use ensure helpers in ordinary/read-adjacent flows. | Reads never create/repair schema; provisioning/repair owns tab creation; side-effect assertions. |
 | MDB03-F24 | High | Escalation parent/link writes and digest reconciliation state writes can persist before later audit failure; snapshot capture has request-key idempotency but not cross-DB journal/outbox. | Durable central journal/local outbox and explicit uncertain-state reconciliation; preserve existing compensation and no-blind-retry semantics. |
 
-Section 44 is the source evidence for these additions. Counts now: 4 Critical, 15 High, 8 Medium (27 total). These are audit classifications, not evidence of a production incident.
+Section 44 is the source evidence for these additions. Counts after Section 44: 4 Critical, 13 High, 7 Medium (24 total). These are audit classifications, not evidence of a production incident.
+
+## 8. Administration read-side schema side effect
+
+| ID | Severity | Finding / source evidence | Required acceptance evidence |
+|---|---|---|---|
+| MDB03-F25 | Medium | `apiGetUsersList` checks Users_Admin.view but calls `ensureHybridAuthTables_` during a read, which can create/extend central authentication tables. | User listing and all ordinary auth/admin reads are observational; missing schema returns a controlled dependency error; only provisioning/repair may create or extend tabs. |
+
+Counts after Section 45: 4 Critical, 13 High, 8 Medium (25 total). These are audit classifications, not evidence of a production incident.
