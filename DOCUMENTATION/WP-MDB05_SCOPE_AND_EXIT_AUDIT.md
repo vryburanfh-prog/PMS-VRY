@@ -48,8 +48,8 @@ Create a reversible project-by-project migration plan from the current shared sp
 - Every table/record class has a migration disposition
 - source-to-target mapping is complete
 - control totals and reconciliation rules are measurable
-- ID/reference preservation proven in a test-copy rehearsal plan
-- rollback restores service/data state
+- ID/reference preservation rules and measurable rehearsal assertions fully specified; actual proof is deferred to a separately authorized test-copy rehearsal
+- rollback and recovery paths are specified with explicit pre-/post-cutover write boundaries; actual restoration proof is deferred to a separately authorized rehearsal
 - duplicate/partial/retry behavior defined
 - owner explicitly approves migration plan.
 
@@ -80,3 +80,10 @@ WP-MDB05 was opened in design-only mode after explicit continuation from the acc
 - DOCUMENTATION/WP-MDB05_DECISION_AND_RISK_REGISTER.md
 
 The design covers every source table/record class, CENTRAL/PROJECT/source-retention disposition, scope predicates, identity/reference/history rules, control totals, batch idempotency, recovery boundaries and future rehearsal scenarios. Actual row-level mapping remains conditional on an authorized source snapshot. No data was read, copied, modified or moved. No tests were run. This opening checkpoint is not an exit audit or owner acceptance.
+
+
+## 9. Static sample evidence boundary — 2026-12-25
+
+The Library workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was inspected offline. It is a static uploaded Excel copy, not a live Sheets read and not confirmed as the final migration source. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application rows, three Projects rows, six Roles rows and zero Import_Export_History rows. Sample findings include two duplicated Audit_ID groups (one conflicting) and 14 cross-project Progress_Updates.Activity_ID references, plus two blank Activity_ID rows. These are recorded in the migration and identity documents. No data was changed or moved.
+
+The design package may specify how future test-copy rehearsal will prove identity preservation and rollback, but cannot claim that migration integrity or rollback has been proven until an explicitly authorized rehearsal is executed and read back. The sample file's freshness, relation to the live workbook, Drive/Sheets metadata, ACLs and completeness remain Not Tested.
