@@ -2,7 +2,7 @@
 
 **Status:** In Progress — Design Only
 **Start date:** 2026-12-25
-**Current evidence checkpoint:** Source/target contract design assembled; live row profiling and execution evidence remain Not Tested / Not Authorized  
+**Current evidence checkpoint:** Source/target and field-level mapping design assembled; provisional static XLSX profile and exception ledger recorded; live-source freshness and execution evidence remain Not Tested / Not Authorized  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01–MDB04 Closed / Accepted
 **Current branch HEAD at design baseline:** 8e117af27994e15e6e5b3e2b67504180726a8321  
@@ -63,10 +63,10 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-25
 - Current status: In Progress — Design Only
-- Evidence produced: source-to-target disposition matrix; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
+- Evidence produced: source-to-target disposition matrix; field-level mapping specification; static sample profile and exception ledger; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
 - Findings opened / closed: 8 evidence dependencies / 0 closed by live evidence
 - Tests: Not run; no data movement authorized
-- Blockers: actual source snapshot, row counts, anomalies, backup verification and transformation profiling require separate authorization
+- Blockers: confirm authoritative source snapshot/freshness; resolve two duplicate Audit_ID groups, fourteen approved cross-project progress references, Approval_ID date-type anomaly, legacy token transition and PMO_Snapshots portfolio discriminator; backup verification and full transformation profiling remain Not Tested
 - Exit audit: Not started
 - Owner decision: Design package not yet presented for acceptance
 
@@ -87,3 +87,14 @@ The design covers every source table/record class, CENTRAL/PROJECT/source-retent
 The Library workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was inspected offline. It is a static uploaded Excel copy, not a live Sheets read and not confirmed as the final migration source. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application rows, three Projects rows, six Roles rows and zero Import_Export_History rows. Sample findings include two duplicated Audit_ID groups (one conflicting) and 14 cross-project Progress_Updates.Activity_ID references, plus two blank Activity_ID rows. These are recorded in the migration and identity documents. No data was changed or moved.
 
 The design package may specify how future test-copy rehearsal will prove identity preservation and rollback, but cannot claim that migration integrity or rollback has been proven until an explicitly authorized rehearsal is executed and read back. The sample file's freshness, relation to the live workbook, Drive/Sheets metadata, ACLs and completeness remain Not Tested.
+
+
+## 10. Field-level mapping and sample exception checkpoint — 2026-12-25
+
+Added:
+- DOCUMENTATION/WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md
+- DOCUMENTATION/WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md
+
+The field-level specification covers all 30 V8 source tables, source-only retention tabs, CENTRAL/PROJECT selectors, source primary keys, exact field-preservation defaults, central appended fields and new infrastructure population rules. The static sample report applies the source primary-key map to 572 application rows: no blank keys, two duplicate Audit_ID groups and one date-typed Approval_ID. It also records fourteen approved cross-project Progress_Updates references with parent-chain mismatch, one valid Activity-only rejected log, one invalid Module-only rejected log, and three legacy published-deck tokens requiring controlled hash-only index migration. These findings are sample-only and are not confirmed against the live source.
+
+**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but the exact PMO_Snapshots portfolio discriminator, duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, current Projects projection baseline and live source freshness remain open. Owner acceptance is not requested at this checkpoint.
