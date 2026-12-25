@@ -787,3 +787,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project module report export uses a closed module map, distinct view/export permissions before reads, Progress source permission and Assigned_Project_ID for Team Workload.
 - Preserve these controls; move storage to verified PROJECT context and central audit/journal/outbox. Phase 10 lock remains an intentional tested snapshot consistency contract.
 - Existing tests cover selected schema, permissions, CRUD compensation and formula restoration, not multi-DB registry/context/journal. No new finding; tests run 0; no source/test/live actions.
+
+
+## 74. Project lifecycle and portfolio path review — 2026-12-25
+
+- Project create checks Projects.create before lookup but remains Project → assignment → audit; no request-key idempotency, registry reservation or project DB provisioning (F07).
+- Project update preserves field allowlist, WBS approval, rollback and baseline safeguards; target splits CENTRAL metadata from PROJECT execution and derived summary under a journaled Operation_ID.
+- Project archive preserves child-WBS blocker and audit-backed restore status; target must inspect verified local DB and keep business status separate from registry lifecycle.
+- Project Overview checks composite permissions before reads. Project Register and Portfolio still load shared project rows before visible-project filtering (F03). Client selector registry gate remains F29.
+- Existing tests cover selected create/update/archive and projection behavior, not idempotent provisioning or bounded multi-DB fan-out. No new finding; tests run 0; no source/test/live actions.
