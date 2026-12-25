@@ -484,3 +484,10 @@ WP-MDB05 remains In Progress — Design Only. No source/test edits, tests, live 
 ## 14. MDB05 Project_Health contract conflict — 2026-12-25
 
 A cross-review against accepted MDB02 ADR Section 19.11 found a material target/source mismatch. The target contract defines Project_Health as a derived read-model from the owning PROJECT database; current V8 source stores an editable value on the shared Projects row and no derivation function was located. MDB05 now records this as open dependency MDB05-O10. Preserve legacy values in source-retention evidence only and do not publish them as verified target health until a separate derivation/source contract is evidenced and approved. This supersedes the earlier MDB05 checkpoint that described Project_Health as source-owned metadata for migration. No accepted MDB02/MDB04 decision is silently changed.
+
+
+## 15. MDB05 summary status and health contract checkpoint — 2026-12-25
+
+The field-level mapping now uses the exact accepted MDB02 Summary_Completeness_Status values: CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA. Progress_Data_Quality remains a separate source diagnostic and must map only through a versioned rule.
+
+The earlier MDB05 recommendation to preserve Project_Health as ordinary target metadata is superseded. Accepted MDB02 ADR Section 19.11 requires Project_Health as a derived read-model; current V8 source stores/updates/filters it but no derivation function was located. This is open dependency MDB05-O10. Preserve the legacy value in source-retention evidence only and do not publish it as verified derived health pending an approved derivation/source contract.
