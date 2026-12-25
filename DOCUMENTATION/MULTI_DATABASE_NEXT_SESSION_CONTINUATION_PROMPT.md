@@ -43,13 +43,15 @@ Read current branch versions of:
 ## MDB05 objective and current baseline
 Design a reversible project-by-project migration from the current shared workbook into the accepted CENTRAL and per-project PROJECT databases, preserving identity, relationships, audit lineage, history and data values.
 
-Initial design artifacts already exist:
+Current design artifacts:
 - WP-MDB05_SOURCE_TO_TARGET_MIGRATION_MATRIX.md
+- WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md
+- WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md
 - WP-MDB05_IDENTITY_REFERENCE_AND_HISTORY_PRESERVATION.md
 - WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md
 - WP-MDB05_DECISION_AND_RISK_REGISTER.md
 
-They define the source table dispositions, CENTRAL/PROJECT/source-retention routing, identity/reference rules, measurable control totals, idempotent batch reconciliation and rollback boundaries. A static uploaded Excel sample was inspected offline: 32 tabs (30 application tabs / 469 headers plus two workbook-only tabs), 572 application data rows and three Projects rows. It showed two duplicate Audit_ID groups (one conflicting), 14 cross-project Progress_Updates.Activity_ID references and two blank Activity_ID rows. This is not a live Sheets read or confirmed authoritative migration snapshot; live row counts, freshness, backup integrity and actual project volumes remain Not Tested.
+They define the source table dispositions, CENTRAL/PROJECT/source-retention routing, identity/reference rules, measurable control totals, idempotent batch reconciliation and rollback boundaries. A static uploaded Excel sample was inspected offline: 32 tabs (30 application tabs / 469 headers plus two workbook-only tabs), 572 application data rows and three Projects rows. It showed two non-identical duplicate Audit_ID groups; 14 Approved cross-project Progress_Updates references with mismatched WBS parent chains; one valid Activity-only rejected log and one invalid Module-only rejected log; one date-typed Approval_ID; and three published decks with legacy 32-hex tokens. See the detailed sample profile/exception ledger. This is not a live Sheets read or confirmed authoritative migration snapshot; live freshness, backup integrity and current project volumes remain Not Tested.
 
 ## Binding architecture and migration constraints
 - One portfolio, one Web App, one CENTRAL control plane, one PROJECT database per project.
@@ -86,3 +88,8 @@ They define the source table dispositions, CENTRAL/PROJECT/source-retention rout
 7. Any test-copy migration rehearsal or actual data movement requires a separate explicit execution authorization naming environment, source/target, project scope, operators, safeguards and recovery authority. Production migration/cutover requires separate explicit approval.
 
 Do not ask the owner to repeat accepted MDB01–MDB04 decisions. Continue from the current branch evidence and record the exact HEAD used.
+
+
+## Current MDB05 checkpoint — 2026-12-25
+
+The detailed sample report corrects the earlier duplicate classification: neither Audit_ID pair is exact. It also distinguishes the valid Activity-only log from the invalid Module-only log and records the date-typed Approval_ID. Before exit audit, resolve the mapping-level open items recorded in WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md and the exception ledger. Do not infer data corrections or ask the owner to re-upload the same Library workbook. No execution is authorized.
