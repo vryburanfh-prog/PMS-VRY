@@ -300,3 +300,7 @@ Section 53 documents positive permission-before-read controls in Project Referen
 ## WP-MDB03 checkpoint — exact test mapping
 
 Section 54 maps seven exact existing test files and related suites to current findings. Existing tests cover selected permissions, validation, dispatch parity, blockers, and export audit-failure handling. They do not prove registry-before-first-local-read, no active-workbook fallback, same-ID cross-project isolation, or all authorization-order defects. Fourteen required test families are allocated to MDB07. Tests inspected only; run count remains zero.
+
+## WP-MDB03 checkpoint — full source inventory
+
+Section 55 rechecked all 17 Apps Script files and their API/storage surface. Findings and target architecture already account for the identified direct storage/platform services. This does not close semantic call-graph verification for all endpoints. No new finding; no source/test changes; tests run 0.
