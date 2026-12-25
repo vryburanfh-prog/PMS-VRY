@@ -186,3 +186,12 @@ WP-MDB05 remains In Progress — Design Only. The exit audit has not been starte
 The final review added explicit data-coverage limits for PPC_HEALTH_V1 (baseline snapshots, quality inspection evidence, resource availability, and PV/EV/AC limitations), kept historical Audit_Logs presentation actions for audit lineage, and reconciled the Approval_ID replacement-key rule in the field mapping, migration matrix, sample ledger and identity rules.
 
 This checkpoint is documentation-only. No source/test/manifest code, tests, live Sheets/Drive operations, write freeze, backup, data movement, migration rehearsal, merge, deployment or cutover occurred. WP-MDB05 remains In Progress — Design Only; package exit audit not started.
+
+## 16. PPC_HEALTH_V1 owner approval and MDB05-O10 closure — 2026-12-25
+
+The owner approved PPC_HEALTH_V1 as the starting PMO Project_Health policy, including the 5%/10% schedule-slippage and cost-overrun default bands. The approval includes the documented five dimensions, worst-dimension severity precedence, hard-stop overrides, baseline and applicability rules, same-source/watermark freshness controls, fail-closed completeness behavior and explicit data-coverage limitations. MDB05-O10 is closed at the design/owner-policy level.
+
+The approved defaults remain subject to stricter formally approved project/contract/funding/milestone/compliance tolerances. Missing or stale mandatory evidence cannot produce On Track. No fixed universal freshness duration is inferred; CURRENT requires a consistent verified source read and watermark/as-of context as specified in the standard.
+
+**Exit-audit impact:** the Project_Health owner-policy dependency is resolved. This does not pass the MDB05 package exit audit. The exact live source snapshot, write-freeze/retention backup verification, complete execution-snapshot exception accounting, transformation fixtures, migration manifest/reconciliation proof and rehearsal evidence remain outstanding or not authorized. No source/test implementation, live operation, migration, merge, deployment or cutover occurred.
+
