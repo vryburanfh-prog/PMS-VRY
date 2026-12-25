@@ -73,3 +73,7 @@ A fresh static comparison verified 81 unique names in `SOURCE_CODE/Security.gs` 
 Special routes remain distinct: `apiLoginWithPassword` and `apiLogout` are dispatcher exceptions outside the 81-name array; `apiLoginWithGoogleCredential` is included in the array and specially handled; `apiGetPublishedClientDeckByToken` is a separate public presentation route outside the private dispatcher allowlist. The non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` remains a source compatibility alias, while `apiImportDatabaseFromGoogleSheet` is allowlisted.
 
 This is name-level reconciliation only. It does not certify complete endpoint call graphs, nested service behavior, authorization ordering, audit/recovery semantics or test coverage. No tests were run and no source/test files changed.
+
+### Additional confirmed ordering exception — F28
+
+`apiQuickUpdateGanttActivity` currently discovers Project_ID by looking up the Task using Activity_ID before checking `WBS_Schedule.edit`. Target contract: accept/validate Project_ID as business scope, authorize and pass the registry gate first, resolve the trusted project context, then look up Activity_ID and verify ownership. Do not accept a client-supplied database ID/Spreadsheet_ID. This is recorded as F28 (High); no source patch is made in MDB03.
