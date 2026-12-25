@@ -319,3 +319,8 @@ Section 57 rechecked Project create/update/archive, Client project selection and
 ## WP-MDB03 checkpoint — lifecycle, PMO and presentation service review
 
 Section 58 rechecked schema validation/audit/repair, integrity verification, Project Controls, snapshots, digest scheduler/ledger and Client Presentation. Preserve V8-only scope, backup/read-back/PARTIAL_UNKNOWN safeguards, digest request-key and UNKNOWN/no-blind-resend behavior, snapshot same-key replay and sanitized public deck response. Existing findings F08/F09/F11/F16/F17/F19/F20/F21/F22/F23/F24 remain the governing gaps. No new finding; no source/test/live operations.
+
+
+## WP-MDB03 checkpoint — Gantt and portfolio read-path review
+
+Section 59 confirms F28: quick Gantt update looks up Task by Activity_ID and derives Project_ID before WBS_Schedule.edit. Require explicit Project_ID and central authorization/registry gate before local lookup. Preserve measurement, evidence and parent-chain checks. Project Register/Portfolio preloads local data before filtering, reinforcing F03; client selector gate F29 remains. No new finding; no source/test/live operations.
