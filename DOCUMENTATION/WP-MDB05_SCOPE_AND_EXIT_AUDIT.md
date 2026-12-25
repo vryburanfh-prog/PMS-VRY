@@ -2,7 +2,7 @@
 
 **Status:** In Progress — Design Only
 **Start date:** 2026-12-25
-**Current evidence checkpoint:** Source/target and field-level mapping design assembled; provisional static XLSX profile and exception ledger recorded; live-source freshness and execution evidence remain Not Tested / Not Authorized  
+**Current evidence checkpoint:** Source/target and field-level mapping design assembled; provisional static XLSX profile and exception ledger recorded; source-backed progress projection algorithm specified; live-source freshness and execution evidence remain Not Tested / Not Authorized  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01–MDB04 Closed / Accepted
 **Current branch HEAD at design baseline:** 8e117af27994e15e6e5b3e2b67504180726a8321  
@@ -97,7 +97,7 @@ Added:
 
 The field-level specification covers all 30 V8 source tables, source-only retention tabs, CENTRAL/PROJECT selectors, source primary keys, exact field-preservation defaults, central appended fields and new infrastructure population rules. The static sample report applies the source primary-key map to 572 application rows: no blank keys, two duplicate Audit_ID groups and one date-typed Approval_ID. It also records fourteen approved cross-project Progress_Updates references with parent-chain mismatch, one valid Activity-only rejected log, one invalid Module-only rejected log, and three legacy published-deck tokens requiring controlled hash-only index migration. These findings are sample-only and are not confirmed against the live source.
 
-**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, current Projects projection baseline and live source freshness remain open. PMO_Snapshots selector is now defined from the accepted MDB01 source contract (Project_ID=PORTFOLIO for CENTRAL; real Project_ID for PROJECT), though no sample rows exist to exercise it. Owner acceptance is not requested at this checkpoint.
+**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, Project_Health preservation semantics, source freshness and backup identity remain open. The source-backed Overall_Planned_Progress / Overall_Actual_Progress calculation is now documented from the current read-only WBS projection functions; provenance enum/integration and fixture parity remain open. PMO_Snapshots selector is defined from MDB01 (Project_ID=PORTFOLIO for CENTRAL; real Project_ID for PROJECT), but no sample rows exist to exercise it. Owner acceptance is not requested at this checkpoint.
 
 
 ## 11. Reconciliation proof requirement — 2026-12-25
@@ -108,3 +108,10 @@ The reconciliation plan now requires migration-evidence-only Source_Row_Identity
 ## 12. Existing-project bootstrap sequence — 2026-12-25
 
 The migration design now explicitly distinguishes existing-project migration from new-project Save Project provisioning. It preserves each existing central Projects row and Project_ID, reserves a new Project_Database_ID/operation in CENTRAL, creates one PROJECT workbook through the accepted MDB04 role initializer/verifier, writes one metadata binding row, loads/reconciles project data, and activates only after the separate lifecycle/data-integrity gates pass. No duplicate Projects row, new Project_ID or creator assignment is created. This sequence is not executed or authorized for live/test data movement.
+
+
+## 13. Source-backed progress projection design checkpoint — 2026-12-25
+
+Static source review identified and documented the current read-only progress projection functions in `SOURCE_CODE/Database.gs` and `SOURCE_CODE/ProgressMeasurement.gs`. The field-level mapping now specifies the exact active-scope, parent-chain, manual/technical/legacy weight, quantity/duration, childless Activity/Module, Task measurement, two-decimal precision and unavailable/degraded rules for CENTRAL Overall_Planned_Progress and Overall_Actual_Progress.
+
+This closes algorithm definition only. It does not establish runtime parity, live source freshness, project data completeness, watermark capture, or successful central aggregation. The target's five summary provenance fields remain required. Project_Health is a separately stored source metadata field and is not calculated by the progress summary function; its existing-project preservation policy must be made consistent with MDB04's new-project initialization rule before execution. No source or test changes were made; no tests or live operations were performed.
