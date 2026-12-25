@@ -274,3 +274,29 @@ New source-backed findings F06-07–F06-11 are open (MDB06 total: 11 open / 0 cl
 - Digest output zero-fills values that may be unavailable/null.
 
 Read MDB06 matrix Section 13 and decision/risk register Section 10. Next define the single-context internal service graph, strict read-only GET semantics, central scheduled configuration/job identity, and null/coverage-preserving response DTO. No source implementation or tests in MDB06.
+
+
+## Latest MDB06 checkpoint — unified service/response contract
+
+Read matrix Section 14 and decision/risk register Section 11 before continuing.
+
+New decisions D18–D24:
+- one server-only authenticated/authorized request context;
+- one verified per-project read snapshot reused by internal report services;
+- CURRENT requires stable before/after source watermark plus registry/manifest/provenance;
+- one transient API response envelope with scope, coverage, source results, existing completeness status, as-of, calculation version and bounded warnings;
+- GET/read paths are strictly side-effect free;
+- scheduled jobs use central PMO_Digest_Configurations and a distinct server-created service principal;
+- request authorization failures are distinct from authorized project-source failures.
+
+Coverage excludes unauthorized projects; authorized failed sources remain visible. Missing permissions for required composite sources deny the operation before any source open. Null/unavailable is not zero. No new schema, enum, KPI or module.
+
+Next:
+1. Complete endpoint/call-graph and scheduled-job descriptor inventory.
+2. Map every security, coverage, consistency, partial-failure and side-effect regression case to API/service and expected open/read count.
+3. Formalize deterministic watermark encoding against accepted Project_Event_Outbox/Event_Sequence contract.
+4. Keep Employee_ID global uniqueness unproven until evidence is separately authorized.
+5. Do not invent fan-out caps/TTL/age thresholds; require separately authorized MDB08 non-production measurement.
+6. Keep MDB06 open until all exit criteria have evidence and owner acceptance.
+
+Design-only boundaries unchanged: no source/tests/schema/workflow edits, test runs, live Sheets/Drive, triggers, email, snapshot capture, runtime/browser checks, performance measurements, merge, deployment, migration or cutover.
