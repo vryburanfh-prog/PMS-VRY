@@ -410,3 +410,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 60. The current Gantt test covers 
 ## MDB03 continuation — user administration and employee identity
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 61. Preserve authorization-before-read and last-Administrator/self-deactivation controls, role-field redaction, canonical assignment precedence, closed module/export permissions and submitter scoping. Address F25 auth ensure-on-read, F26 Employee_Name fallback, F27 display-name deduplication and durable journal/typed context gaps. Continue remaining endpoint call-graph and exit-gate cross-check. Design only.
+
+
+## MDB03 continuation — WBS depth, readiness/authentication and restore aliases
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 62 and WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md Section 18. Continue remaining endpoint call-graph reconciliation and exit gates. Preserve WBS-depth compatibility no-op semantics, readiness's permission-before-read behavior, password/Google credential safeguards, hashed session tokens and logout revocation. Resolve active-workbook auth routing, ensure-on-login schema mutation, session/audit uncertainty and assignment-store unavailable-vs-empty semantics (F15). Treat apiImportDatabaseFromGoogleSheet as a full restore alias, not selective import; never invoke it in MDB03. Design only; no source/test/live operations.
