@@ -569,3 +569,8 @@ MDB06 evidence gates: Employee_ID global uniqueness remains unproven without a s
 
 
 MDB06 UI RPC reconciliation: confirmed one dashboard gateway (PMS_SERVER_RUN → apiDispatch) and closed allowlist; 80 distinct UI RPC methods were statically reconciled. D26 preserves the gateway while requiring server-defined request schemas, typed scope and server-created context. Endpoint-specific authorization and registry/manifest/lifecycle checks remain mandatory.
+
+
+MDB06 scheduled-job and side-effect lifecycle checkpoint — 2026-12-25
+
+Static source review completed the scheduled digest, snapshot, escalation and dispatch-ledger lifecycle inventory. The detailed classification is in matrix Section 18. Schedule replacement can partially complete; the scheduled worker currently uses legacy Script Properties and a synthetic Administrator-shaped audit context; snapshot history GET can recompute and initialize schema; escalation GET holds a mutation lock; and dispatch-ledger GET mutates stale PENDING rows. Added regression specification T29 and open finding F06-14. MDB06 remains Design Only, 14 open / 0 closed findings, T01–T29 specified but not run. No source/tests/live operations or paid services used.
