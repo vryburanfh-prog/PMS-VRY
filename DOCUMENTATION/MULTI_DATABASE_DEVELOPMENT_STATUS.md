@@ -631,3 +631,5 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Reconfirmed F07: current project creation writes Project, creator assignment and audit sequentially; no request-key idempotent dedicated DB provisioning.
 - Current findings register: **28 total — 4 Critical, 14 High, 10 Medium (F01–F28)**.
 - No source/test files changed; tests run 0; no live runtime/Sheets/Drive/browser operations.
+
+- Related test mapping for F28: `tests/wp_si07_frontend_api_alignment.test.js` F04 covers measured-progress role enforcement but does not assert authorization-before-first-record-lookup or explicit Project_ID/registry gating. A focused regression test is still required; test not run.
