@@ -158,3 +158,17 @@ The existing `api_dispatch_contract.test.js` verifies allowlist parity/dispatche
 | Team Workload delete | Yes — Team_Workload.delete before lookup | Assigned_Project_ID ownership; staged delete/audit uncertainty | Operation_ID is generated after writes; replace with pre-write durable central intent |
 
 Existing suites: `wbs_leaf_regression.test.js` covers WBS archive/delete blockers and partial failures; `progress_log_lifecycle.test.js` and WBS regression cover review/application lifecycle; `weekly_report_mutation_recovery.test.js` covers Draft delete and void retention/recovery; `team_workload_server_validation.test.js` covers delete uncertain outcomes. These do not establish the target registry gate, typed contexts, same-ID isolation or durable multi-DB journal. F03 remains open for the save handlers that read before permission. No tests run.
+
+
+## 20. Baseline, recalculation, childless Module and Gantt/WBS endpoint matrix — Section 64
+
+| Endpoint | Authorization ordering | Current storage/work | Target contract |
+|---|---|---|---|
+| `apiCreateProjectBaseline` | WBS_Schedule.approve before Project lookup | Captures Project policy/schedule, Module/Activity/Task and dependencies; inserts revisioned JSON snapshot, reads back and audits | One verified PROJECT context; durable central Operation_ID/outbox; preserve snapshot/version/size/read-back |
+| `apiRecalculateWeightedProgress` | WBS_Schedule.approve before Project lookup | May update Project.Progress_Method, recalculate WBS, rollback on roll-up failure, audit and capture baseline | Explicit CROSS operation: central policy/projection + local roll-up + journal/outbox; preserve rollback and uncertainty |
+| `apiUpdateChildlessModuleProgress` | Privileged WBS edit/assignment before Module lookup | Validates active leaf Module, orphan Tasks, measurement method/evidence, then write/roll-up/audit | PROJECT context before hierarchy read; preserve eligibility/evidence/roll-up contracts |
+| `apiGetGanttAndBaselines` | Gantt_Chart.view before Project lookup | Reads Project, hierarchy, dependencies and baseline data; builds shared progress/dependency projection | Requested verified PROJECT only; preserve diagnostics and no-zero-on-unavailable |
+| `apiGetProjectWbsAndSchedule` | WBS_Schedule.view before Project lookup | Reads Project, hierarchy and dependencies; builds shared projections/orphan diagnostics | Requested verified PROJECT only; preserve permission-before-read |
+| `apiQuickUpdateGanttActivity` | Exception F28: Task lookup and Project_ID derivation precede WBS_Schedule.edit | Reads local Task before requested project is authorized | Require explicit Project_ID, authorize and verify registry before Task lookup |
+
+Existing regression suites cover baseline partial failures, rollback, childless Module eligibility, measurement/evidence and calculation behavior, but not the target registry/context/journal/fan-out contract. No tests run.
