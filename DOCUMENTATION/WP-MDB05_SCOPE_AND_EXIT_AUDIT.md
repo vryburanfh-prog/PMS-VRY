@@ -159,3 +159,21 @@ The owner has directed the introduction of an industry-aligned Project_Health al
 ## 19. Source freeze and retention protocol completed at design level — 2026-12-25
 
 The owner selected controlled source write-freeze plus two retained artifacts (native Google Sheets/Drive copy and export) with independent, cell-type-aware verification. The reconciliation plan now specifies pre-freeze authorization, editor/automation pause, freeze evidence, snapshot identity/watermark, independent backup checks, transformation fixtures and failure/thaw rules. No live freeze, copy, export, access change or backup verification has occurred; those actions remain separately authorized.
+
+
+## 20. Current verified MDB05 continuation checkpoint — 2026-12-25
+
+**Repository HEAD:** `9869aea488d2635ec394ff3abe6311aeb0b5fe45` on `pms-multidb/project-isolated-databases` at this checkpoint.
+
+Current deliverables:
+- owner decision/direction record;
+- Client Presentation retirement impact/change specification and superseding V9/CENTRAL V2/PROJECT V2 manifest counts/hashes;
+- PPC_HEALTH_V1 proposed derived Project_Health standard;
+- field-level V9/V2 mapping, including Role_Permissions exclusion for the retired Client_Presentation_Export module and source-only Client_Presentations retention;
+- owner-authorized deterministic target Approval_ID replacement mapping using APR-#### and full snapshot next-unused scan;
+- owner-selected controlled source-freeze, native retention-copy/export, independent backup verification, watermark and transformation-fixture protocol;
+- updated MDB02/MDB04 supersession addenda and programme tracking/handoff documents.
+
+Compare from prior recorded checkpoint `8f95f5cf7b54eb9ed70e4ae3d611760da5201b6b`: 70 commits ahead / 0 behind; 18 changed files, all under DOCUMENTATION/. No SOURCE_CODE, tests, workflow or deployment file changed. No tests were run. No live Sheets/Drive access, source freeze, backup creation, data movement, migration rehearsal, merge, deployment or cutover occurred.
+
+WP-MDB05 remains In Progress — Design Only. The exit audit has not been started and the entire package has not been presented for owner acceptance.
