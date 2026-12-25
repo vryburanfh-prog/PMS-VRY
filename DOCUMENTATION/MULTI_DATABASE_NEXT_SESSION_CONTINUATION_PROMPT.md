@@ -161,3 +161,8 @@ Binding new directions:
 Active target manifests for future implementation: V9 29 tabs/456 headers; CENTRAL V2 15/222; PROJECT V2 21/373. Exact hashes in retirement change/owner decision docs. V1 is historical acceptance only. Do not reopen unrelated MDB02/MDB04 decisions.
 
 Continue MDB05 design-only. No source/test edits, tests, live Sheets/Drive operations, backup creation, freeze, data movement, migration rehearsal, merge, deployment or cutover. Keep the exit audit unstarted until field mapping/decision dependencies and verification design are complete.
+
+
+## Superseding Project_Health continuation note — 2026-12-25
+
+The earlier note that Project_Health remains an unresolved source/target conflict is superseded by the owner's direction to introduce a derived algorithm. Read `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md`. PPC_HEALTH_V1 is a proposed multidimensional RAG model; it is not yet approved for implementation. Owner acceptance is needed for dimensions, worst-dimension precedence, 5%/10% starting bands, baseline precedence, project applicability and freshness/completeness gates. Legacy V8 Project_Health values remain source-retained only. Do not implement or publish a calculated value before owner policy acceptance and authorized code/test work.
