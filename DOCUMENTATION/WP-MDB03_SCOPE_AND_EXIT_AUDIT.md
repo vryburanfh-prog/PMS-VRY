@@ -1030,3 +1030,59 @@ The 81-name dispatcher allowlist has been consolidated into [WP-MDB03_ENDPOINT_S
 This matrix is a navigation and completeness control, not a replacement for source-level call-graph evidence in Sections 16–40. Formal exit review must verify each allowlisted name against its current source implementation, first authorization check, storage/table dependencies, nested calls, write/audit/recovery path and relevant regression test. Any endpoint whose ownership or source path is ambiguous remains an open finding; do not infer completeness from the matrix grouping alone.
 
 WP-MDB03 remains In Progress — Design Only. No source/test changes, tests run, live Sheets/Drive/browser/trigger operations, provisioning, migration, deployment, merge or cutover.
+
+## 42. Authentication, user administration and scheduled-worker execution — deeper source verification
+
+### 42.1 Central identity and authentication data access
+
+The detailed Security.gs trace confirms that Users, Auth_Credentials, Auth_Sessions, Role_Permissions and Project_Assignments are currently read through generic helpers bound to getMasterSpreadsheet_(), which resolves SpreadsheetApp.getActiveSpreadsheet(). findValidAuthSession_() also directly opens Auth_Sessions from that active workbook. These tables must be CENTRAL-only in the target; no project workbook may be consulted for identity or session authority.
+
+Password and Google login both call ensureHybridAuthTables_() before credential processing. That helper can create Auth_Credentials/Auth_Sessions tabs, initialize empty headers, and append missing header names. Consequently, a login attempt can mutate schema. Authentication must not perform implicit provisioning/repair: target behavior is to read the exact CENTRAL auth manifest and fail closed with a diagnosable schema/configuration error if required structure is missing.
+
+Password login creates/updates credential state, inserts a hashed bearer session and then writes a login audit. Google login verifies token info, creates a hashed bearer session and writes audit. If session insertion succeeds but audit writing fails, the endpoint may return an error after a valid session has been persisted; reconciliation/compensation behavior is not explicit. The target central authentication operation should use a durable operation identity and defined session/audit ordering, without logging bearer secrets.
+
+### 42.2 Assignment lookup failure semantics
+
+buildAuthenticatedUserContext_() reads canonical Project_Assignments in a try/catch. If the read fails, it logs a warning and continues with assignedProjectIds = []. For non-Administrators, this is fail-closed for project access, but it is indistinguishable in the returned context from a legitimate user with no assignments. The application can therefore show misleading empty-access behavior rather than a central authorization-store unavailable error. Target must distinguish ASSIGNMENTS_EMPTY from ASSIGNMENTS_UNAVAILABLE and deny project operations with an explicit central dependency failure. Administrator/global visibility remains separate from assignment membership and must still require registry validation for every project DB.
+
+assertProjectAssignment_() grants Administrators an assignment shortcut. This is an assignment-policy shortcut only; the accepted MDB02 invariant requires Administrators to pass registry ACTIVE/current verification, exact binding and provisioning journal checks before any project database is resolved.
+
+### 42.3 Dispatcher and direct-call guards
+
+apiDispatch() allows only the 81-name allowlist plus apiLoginWithPassword, apiLoginWithGoogleCredential and apiLogout. It sets AUTH_CALL_TOKEN_ and clears AUTH_CALL_TOKEN_/AUTH_CONTEXT_CACHE_ in finally. The installed wrappers protect allowlisted functions against direct calls; apiLoginWithGoogleCredential is intentionally skipped by the wrapper because it is a public login entrypoint. Password login and logout are special dispatcher routes rather than entries in the allowlist array. The separate published-deck route remains outside this private API guard.
+
+The wrapper calls getCurrentUserContext_() with no explicit trusted service identity. Internal server-to-server calls to wrapped public APIs therefore do not automatically inherit a validated request context. Target internal service methods must receive immutable typed contexts and must not re-enter browser-facing wrappers. Public API authorization must be evaluated before any project context resolution.
+
+### 42.4 User administration mutation behavior
+
+Create, update, reset, delete and status-change operations use a shared user-administration mutation lock and mutation-stage tracking. They validate Administrator/Users_Admin authority, protect the last active trusted Administrator, revoke sessions on reset/deactivation, preserve historical audit and avoid deleting project records. The lock serializes Apps Script calls but does not make the multi-tab writes transactional.
+
+The operations update Users, Auth_Credentials, Auth_Sessions, Project_Assignments and Script Properties (trusted Administrator list) through separate writes. Partial failures are returned with stage/persistence evidence and best-effort audit; this is useful recovery information but is not a durable central operation journal. Target user administration remains CENTRAL-only and should use a durable operation record, idempotent stage transitions and explicit reconciliation for uncertain multi-record outcomes. Do not move app user/assignment data into project workbooks.
+
+### 42.5 Project creation/update/archive sequence confirmed
+
+apiCreateProjectLocked_() authorizes Projects.create before allocating Project_ID, checks uniqueness, constructs Project and creator Project_Assignments records, then sequentially inserts Projects, inserts the assignment and writes Audit_Logs. On failure it attempts read-back of Project and assignment and writes best-effort partial-failure audit. It does not create a dedicated project spreadsheet, registry row or provisioning journal and has no client request-key idempotency. This confirms the MDB02 Save Project provisioning target and duplicate/uncertain request reconciliation requirements.
+
+apiUpdateProjectLocked_() authorizes Projects.edit before Project lookup, then can update central project metadata and perform progress-method/rollup-related work. Target must coordinate central metadata changes with project-local data recalculation through an explicit Operation_ID/journal/outbox and preserve current rollback/read-back semantics.
+
+apiArchiveProjectLocked_() authorizes Projects.edit before reading Project, then reads Module/Activity/Task active children from the current shared workbook and blocks archive if children remain. Target must retain this business rule but perform the child check against the already-authorized and registry-verified project DB before changing central archive/business status.
+
+### 42.6 Scheduled digest worker
+
+The scheduled trigger validates a non-empty event triggerUid and checks it against the current user's ScriptApp.getProjectTriggers() inventory. It reads one script-wide JSON configuration from Script Properties; config contains a single projectId and triggerUid. Saving config installs a replacement trigger, writes Script Properties, deletes old visible triggers and then writes audit. If audit fails after configuration persistence, the API reports CONFIG_SAVED_AUDIT_FAILED even though trigger/configuration state has changed. Trigger inventory is actor-scoped; absence from one user's inventory is not proof that no trigger exists.
+
+The worker checks stored configuration, enabled state and trigger UID, builds a scheduled occurrence key, validates recipients, then calls apiBuildUnifiedPmoDigest(cfg.projectId, {}) before dispatching through the central-style ledger helper with a synthetic scheduled actor context. The digest builder is a wrapped public API and the worker does not establish a browser bearer token or a separately typed trusted internal identity before calling it. This creates an identity/context boundary that cannot be considered proven safe from static review. Target scheduler must use a dedicated trusted internal job descriptor, central config, bounded eligible project list, registry revalidation per project, internal service calls with immutable contexts, and explicit journal/UNKNOWN reconciliation. Do not run or install triggers during this audit.
+
+### 42.7 Required regression additions
+
+- Login fails without mutating schema when any required central auth table/header is absent.
+- Auth session creation and audit failure produce a reconcilable, non-ambiguous result; bearer token never appears in logs/audit.
+- Assignment lookup failure is distinguishable from an empty assignment set and denies project operations.
+- Administrator assignment shortcut does not bypass registry state/verification/journal checks.
+- Direct API wrappers reject absent/expired browser context; internal workers use only typed trusted service identity.
+- Scheduler trigger UID/config/occurrence are validated centrally; actor-scoped trigger inventory is not treated as global absence.
+- User administration partial writes are journaled and safely reconciled across Users, credentials, sessions, assignments and trusted-admin config.
+- Project create duplicate request key/payload replay provisions at most one database; differing payload under same key is rejected.
+- Project archive checks the authorized project's local child records before central status mutation.
+
+No source or test files were changed; no tests or runtime operations were executed.
