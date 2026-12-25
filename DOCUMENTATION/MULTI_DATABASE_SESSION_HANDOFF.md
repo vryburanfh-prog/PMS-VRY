@@ -414,3 +414,5 @@ Do not overstate this result: name-level coverage is complete, but full nested c
 New static review covers project create/update/archive, overview, WBS/Gantt reads, baseline capture, progress-policy recalculation, leaf Activity/childless Module progress and Gantt quick update. Positive authorization-before-read sequences are documented in MDB03 Section 49. F28 (High) records the Gantt quick-update pre-auth lookup: Activity_ID is read to derive Project_ID before WBS_Schedule.edit. Target must accept Project_ID as business scope, authorize and pass registry validation before local lookup.
 
 Current findings: **28 (4 Critical, 14 High, 10 Medium)**. No source/test changes, no tests run, no live operations. Continue remaining endpoint call-graph and regression-test mapping.
+
+Related existing test `tests/wp_si07_frontend_api_alignment.test.js` F04 checks measured-progress role enforcement, but not the F28 authorization-before-lookup order or registry gate. A dedicated regression assertion remains required; no tests were executed.
