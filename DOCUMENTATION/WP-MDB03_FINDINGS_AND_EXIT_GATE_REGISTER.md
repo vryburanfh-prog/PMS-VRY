@@ -191,3 +191,8 @@ Section 66 confirms Procurement/Financial save handlers authorize before identit
 ### F01/F03/F04/F06/F07/F13/F29 clarification — project lifecycle and portfolio paths (2026-12-25)
 
 Section 67 reconfirms Project creation checks Projects.create before lookup but remains Project → assignment → audit with no request-key idempotency or DB provisioning (F07). Project update preserves closed field allowlist, WBS approval, rollback and baseline behavior but becomes a CENTRAL/PROJECT cross-context operation. Archive preserves local-child blocker and audit-backed restore status. Project Overview checks permissions before reads; Project Register loads all WBS rows before visible-project filtering and per-project permission; Portfolio loads shared project data before filtering (F03). Client selector still lacks the ACTIVE/current registry and successful journal gate (F29). No new finding; no source/test/live changes.
+
+
+### F03 evidence expansion — WBS Module/Activity/Task save handlers (2026-12-25)
+
+Section 68 confirms three additional first-read ordering cases: apiSaveMainWbsLocked_ looks up Main_WBS_ID and checks ownership before privileged WBS authorization; apiSaveSubWbsLocked_ does the same for Sub_WBS_ID; apiSaveActivityLocked_ does the same for Activity_ID before schedule-activity authorization. Require explicit Project_ID, central action/assignment authorization and the registry gate before opening PROJECT storage or looking up the record; then verify record ownership and hierarchy. Preserve weight/reparent approval, dependency/schedule/measurement checks and compensation. apiUpdateLeafActivityProgress is a positive permission-before-read control to preserve, with registry/context added. No new finding; no source/test/live changes.
