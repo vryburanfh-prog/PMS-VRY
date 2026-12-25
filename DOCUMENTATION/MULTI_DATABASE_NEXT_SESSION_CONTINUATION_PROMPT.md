@@ -112,3 +112,8 @@ The detailed sample report corrects the earlier duplicate classification: neithe
 - All populated Client_Presentations Selected_WBS_JSON and Deck_JSON fields and Audit_Logs Previous_Value/Updated_Value cells parse as JSON. Project_Baselines Snapshot_JSON is blank in both sample rows. JSON syntax success does not prove semantic transformation equivalence.
 - The XLSX has three data-validation rules across two worksheets (Projects and Schedule_Dependencies), zero formula cells, zero merged ranges and no protected worksheets.
 - Continue to distinguish static XLSX evidence from live Sheets freshness, ACLs, formulas/validations, and runtime evidence.
+
+
+## Existing-project migration bootstrap review
+
+Review Section 9 of WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md and Section 9 of WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md. Confirm it aligns with MDB04 reservation, journal, initializer, independent verifier and activation predicates. Preserve existing Project_ID/Projects rows; never run ordinary Save Project as a migration shortcut. Do not create any Drive file or move data without separate explicit execution approval.
