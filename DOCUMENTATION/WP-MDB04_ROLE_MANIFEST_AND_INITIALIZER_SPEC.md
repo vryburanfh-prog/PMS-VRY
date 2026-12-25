@@ -140,7 +140,80 @@ The role manifest hash is SHA-256 over a canonical UTF-8 JSON representation wit
 
 The hash is lowercase hexadecimal. No timestamps, spreadsheet IDs, Project_IDs, dynamic metadata values, row counts or actor values enter the hash. A role change, tab-order change, header change, requiredness change or contract-version change produces a different hash. Semantic key/reference policy changes require a contract-version change even when headers remain identical.
 
-The exact hash constants are **not yet frozen** in this design checkpoint. They must be generated from the complete canonical manifest in the implementation/test package and independently checked against the source arrays before WP-MDB04 exit. Do not publish guessed hash values.
+The canonical manifests were constructed from the exact V8 header arrays in `SOURCE_CODE/DatabaseSchema.gs` (source blob SHA `a754afc5e355cfe349435f63f6d9601c57669826`), the accepted MDB02 extension headers, the tab order in Sections 2–3, and `required: true` for every role-owned tab. The canonical JSON uses the fixed property order and tab/header order described above. The independently computed SHA-256 values are:
+
+| Role | Canonical manifest SHA-256 |
+|---|---|
+| CENTRAL / `PMS_CENTRAL_V1` | `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8` |
+| PROJECT / `PMS_PROJECT_V1` | `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6` |
+
+The hash payload is exactly `JSON.stringify({schemaFamily:"V8",databaseRole:"CENTRAL"|"PROJECT",contractVersion:"PMS_CENTRAL_V1"|"PMS_PROJECT_V1",tabs:[{name,headers,required:true},...]})`, with JavaScript object property order as written and tab/header arrays in the canonical order above. The SHA-256 implementation was checked against the standard `abc` test vector before computing these values. No dynamic IDs, timestamps, row values or initializer actor enter the hash.
+
+These are structural manifest hashes. The role contract version also governs the semantic key/reference rules below; any structural or semantic contract change requires a new contract version and a newly computed hash. MDB07 must independently reproduce both hashes from the implementation's canonical manifest constants and pin them in regression tests before code can be accepted. A mismatch blocks initialization/activation.
+
+
+### 4.1 Primary-key and uniqueness contract
+
+The source primary-key map in `SOURCE_CODE/DatabaseIntegrityVerification.gs` is retained for all source-defined tables. The role-specific target applies the following keys:
+
+| Role | Tab | Primary key | Additional uniqueness / scope rule |
+|---|---|---|---|
+| CENTRAL | Projects | Project_ID | Unique across portfolio |
+| CENTRAL | Users | User_ID | Email normalization/uniqueness remains governed by auth contract |
+| CENTRAL | Auth_Credentials | Credential_ID | User_ID relationship to Users |
+| CENTRAL | Auth_Sessions | Session_ID | Token_Hash unique |
+| CENTRAL | Role_Permissions | Permission_ID | Role_Name + Module_Name unique |
+| CENTRAL | Project_Assignments | Assignment_ID | Project_ID + User_ID canonical active assignment rule |
+| CENTRAL | System_Settings | Setting_Key | Unique key |
+| CENTRAL | Audit_Logs | Audit_ID | Unique audit event |
+| CENTRAL | Escalations | Escalation_ID | PORTFOLIO scope only |
+| CENTRAL | Escalation_Project_Links | Link_ID | Escalation_ID + Project_ID unique |
+| CENTRAL | PMO_Snapshots | Snapshot_ID | PORTFOLIO scope only; Request_Key idempotency where supplied |
+| CENTRAL | PMO_Digest_Dispatches | Request_Key | Existing idempotency key |
+| CENTRAL | Project_Database_Registry | Project_ID | Project_Database_ID and Spreadsheet_ID also unique |
+| CENTRAL | Database_Operation_Journal | Journal_Entry_ID | Operation_ID + Step_Sequence unique; Request_Key unique within operation type/scope |
+| CENTRAL | Client_Presentation_Publications | Publication_ID | Token_Hash unique |
+| CENTRAL | PMO_Digest_Configurations | Schedule_ID | One current row per Project_ID, including at most one PORTFOLIO row |
+| PROJECT | Escalations | Escalation_ID | Real Project_ID scope only |
+| PROJECT | Client_Presentations | Deck_ID | Project_ID must equal metadata Project_ID |
+| PROJECT | Module | Main_WBS_ID | Unique within this project DB |
+| PROJECT | Activity | Sub_WBS_ID | Unique within this project DB |
+| PROJECT | Task | Activity_ID | Unique within this project DB |
+| PROJECT | Schedule_Dependencies | Dependency_ID | Both endpoints local to same project |
+| PROJECT | Project_Baselines | Baseline_ID | Unique within this project DB |
+| PROJECT | Progress_Updates | Log_ID | Unique within this project DB |
+| PROJECT | Milestones | Milestone_ID | Unique within this project DB |
+| PROJECT | Deliverables | Deliverable_ID | Unique within this project DB |
+| PROJECT | Permits | Permit_ID | Unique within this project DB |
+| PROJECT | Risks | Risk_ID | Unique within this project DB |
+| PROJECT | Issues | Issue_ID | Unique within this project DB |
+| PROJECT | Repository_Links | Repository_ID | Unique within this project DB |
+| PROJECT | Weekly_Reports | Report_ID | Corrects_Report_ID references same-project Report_ID when populated |
+| PROJECT | Team_Workload | Assignment_ID | Assigned_Project_ID must equal metadata Project_ID |
+| PROJECT | Approvals | Approval_ID | Unique within this project DB |
+| PROJECT | Procurement_Logistics | Procurement_ID | Unique within this project DB |
+| PROJECT | Financial_Monitoring | Financial_ID | Unique within this project DB |
+| PROJECT | PMO_Snapshots | Snapshot_ID | Project scope only |
+| PROJECT | Project_Database_Metadata | Project_Database_ID | Exactly one row; Project_ID also unique |
+| PROJECT | Project_Event_Outbox | Event_ID | Operation_ID + Event_Sequence unique |
+
+These are structural/semantic contracts, not Google Sheets-enforced constraints. Services and read-only verification must detect duplicates and fail closed; they must not silently rewrite or delete records.
+
+### 4.2 Project-local reference and scope rules
+
+- Every project-owned row carrying `Project_ID` must equal the single Project_ID in Project_Database_Metadata. The exception is Team_Workload, where `Assigned_Project_ID` must equal metadata Project_ID.
+- Activity.Parent_Main_WBS_ID references Module.Main_WBS_ID in the same project workbook.
+- Task.Main_WBS_ID and Task.Sub_WBS_ID reference Module.Main_WBS_ID and Activity.Sub_WBS_ID respectively in the same project workbook.
+- Schedule_Dependencies predecessor/successor endpoints must resolve within the same project workbook and Project_ID; no cross-project dependency is permitted.
+- Progress_Updates, Milestones, Deliverables, Permits, Risks, Issues and Approvals WBS references, when populated, resolve to same-project Module/Activity/Task identities according to their field semantics.
+- Team_Workload.Main_WBS_ID and Sub_WBS_ID, when populated, resolve to same-project Module/Activity; Assigned_Project_ID is the ownership field.
+- Weekly_Reports.Corrects_Report_ID, when populated, resolves to a prior report in the same project workbook.
+- Project Escalations and project PMO_Snapshots contain the owning Project_ID and never a PORTFOLIO record.
+- Project Client_Presentations rows bind to metadata Project_ID. New publications leave the legacy Share_Token cell blank; token lookup uses the central hash-only publication index.
+- Project_Event_Outbox.Project_ID and Project_Database_ID must match local metadata. Central ingestion identity is Project_ID + Event_ID.
+- No foreign key may resolve by Record_ID alone across project databases.
+
+At initial provisioning these references are vacuously satisfied because business tabs are empty. The verifier still checks metadata/outbox cardinality and exact role structure. Runtime mutation services enforce the same rules on subsequent records.
 
 ## 5. Initial data policy
 
