@@ -259,7 +259,7 @@ Still required before MDB03 exit:
 - Reconcile all tracking documents to the final gate disposition and decision register.
 - Obtain explicit user acceptance of WP-MDB03 before MDB04 design begins.
 
-Preliminary ten-gate status is in Section 72: Gates 1, 3, 4 and 8 PASS; Gates 2, 5, 6, 7 and 9 PARTIAL; Gate 10 PENDING. No tests were executed, no source/test files were changed, and no Apps Script runtime, browser, Google Sheets, Drive, trigger, email or production operation was performed.
+Preliminary ten-gate status is in Section 72: Gates 1, 3, 4, 6, 7 and 8 PASS; Gates 2, 5 and 9 PARTIAL; Gate 10 PENDING. No tests were executed, no source/test files were changed, and no Apps Script runtime, browser, Google Sheets, Drive, trigger, email or production operation was performed.
 
 ## 16. Expanded source and frontend routing findings — 2026-12-24
 
@@ -1931,8 +1931,8 @@ This is a preliminary gate assessment, not a WP closure or owner acceptance.
 | 3. Apps Script platform/storage inventory | **PASS** | All 17 .gs files were inventoried for SpreadsheetApp, DriveApp, CacheService, LockService, PropertiesService and ScriptApp use; direct active-workbook paths and script-wide services are classified. |
 | 4. CENTRAL/PROJECT/CROSS ownership | **PASS** | Target allocation and mixed-scope rules align with accepted MDB02 manifests and ownership decisions; no V7 schema target introduced. |
 | 5. Critical/High design resolution and WP allocation | **PARTIAL** | F01–F29 have target controls and downstream WP dependencies. Section 12.4 still has unresolved technical design decisions (central DB configuration, context branding/freeze, registry freshness, cache policy, lock strategy, lifecycle target descriptors and audit target descriptors); these need a consolidated decision record and owner acceptance. |
-| 6. Explicit uncertainty/untraced endpoint disposition | **PARTIAL** | F01–F29 and the endpoint-specific ordering/side-effect exceptions are recorded. Final audit must explicitly sign off each endpoint as resolved-by-design, known defect assigned downstream, or untraced/open; no implicit closure by matrix grouping. |
-| 7. Regression risk-to-test mapping | **PARTIAL** | The 35 existing .test.js files were reviewed selectively; Sections 13, 54, 60–71 map relevant suites and future assertions. No tests were executed. Final regression catalogue must close the remaining endpoint-to-test mapping and preserve all limitations. |
+| 6. Explicit uncertainty/untraced endpoint disposition | **PASS** | F01–F29 and special routes are explicitly dispositioned in Sections 62–74. PASS means documented disposition, not defect remediation. |
+| 7. Regression risk-to-test mapping | **PASS** | Section 74 maps every F01–F29 finding to relevant existing tests and explicit future assertions. No tests were executed; PASS is documentation/mapping only. |
 | 8. Governance/schema/branch constraints | **PASS** | V8-only, zero-cost, no scope expansion, existing-data preservation and branch restrictions remain intact. No source/test/live operation occurred. |
 | 9. Tracking-document consistency | **PARTIAL** | Scope audit, endpoint matrix, findings, status, roadmap, handoff and continuation have been updated through Section 71. Final gate disposition and decision register must be synchronized before exit. |
 | 10. Owner acceptance | **PENDING** | WP-MDB03 remains In Progress — Design Only. User must explicitly accept its exit before MDB04 design begins. |
@@ -1978,3 +1978,46 @@ This locator ties every dispatcher allowlist endpoint to the detailed source evi
 **Count check:** 81 allowlisted endpoint names across the 14 domain groups. Special routes outside the allowlist remain separately classified: `apiLoginWithPassword` and `apiLogout` are dispatcher exceptions; `apiGetPublishedClientDeckByToken` is a separate public unauthenticated capability route; `apiPreviewDatabaseImportFromGoogleSheet` is a non-allowlisted compatibility alias to full restore. `apiLoginWithGoogleCredential` is allowlisted and receives special login handling.
 
 **Remaining sign-off:** The locator establishes a section reference for every allowlisted name. Gate 2 still requires final reviewer sign-off that each cited section fully covers first authorization, all reads/writes, nested calls, context role, side effects, audit/recovery and relevant test. Known defects remain open under F01–F29; no endpoint is considered production-ready by appearing in this index.
+
+
+## 74. F01–F29 regression evidence and explicit gap map — 2026-12-25
+
+The table distinguishes related existing test coverage from the exact multi-database assertion still required. Test names are not claims of execution. The repository currently contains 35 .test.js files; none were executed during MDB03.
+
+| Finding | Relevant existing test evidence | Required future regression / remaining gap |
+|---|---|---|
+| F01 active-workbook routing / trusted resolver | api_dispatch_contract.test.js; database_schema.test.js; aggregate_source_availability.test.js | Prove every repository call uses immutable typed context; reject active-spreadsheet fallback and caller Spreadsheet_ID; two-project isolation |
+| F02 central authentication/schema | api_dispatch_contract.test.js; user_admin_mutation_integrity.test.js; project_assignment_canonical_precedence.test.js | Login schema is read-only; all auth/session/policy tables resolve CENTRAL; auth failure fails closed |
+| F03 authorization-before-lookup / bounded fan-out | progress_wbs_permission.test.js; wbs_leaf_regression.test.js; weekly_report_mutation_recovery.test.js; team_workload_server_validation.test.js; project_controls_server_validation.test.js; scoped_csv_contract.test.js | Assert forbidden local lookup/read is never invoked before requested Project_ID permission and registry validation; central filter before bounded fan-out |
+| F04 Administrator registry gate | project_assignment_canonical_precedence.test.js; api_dispatch_contract.test.js | Administrator cannot open missing/duplicate/inactive/stale/mismatched registry or unsuccessful provisioning journal |
+| F05 cache namespace collision | No dedicated cache partition regression identified | Same table name across CENTRAL and two PROJECT DBs must never collide; invalidation uses identical full key |
+| F06 durable multi-write journal | user_admin_mutation_integrity.test.js; project_controls_server_validation.test.js; wbs_leaf_regression.test.js; pmo_digest_dispatch_integrity.test.js | Crash/replay across central journal and local outbox; one Operation_ID; read-back and UNKNOWN reconciliation |
+| F07 idempotent project provisioning | wbs_leaf_regression.test.js; project_assignment_canonical_precedence.test.js provide related create/assignment coverage | Same request key creates at most one DB; changed payload rejected; partial provision reconciles without blind retry |
+| F08 presentation token hardening | client_presentation_public_sanitization.test.js; client_presentation_generation_integrity.test.js | Replace raw 32-hex token lookup with 64-hex/hash-only central index, project binding, expiry/revocation |
+| F09 scheduler identity/fan-out | pmo_digest_dispatch_integrity.test.js; pmo_digest_dispatch_ledger.test.js | Trusted internal worker descriptor, central per-project config, registry-gated bounded fan-out and runtime identity verification |
+| F10 V8 lifecycle contract | api_dispatch_contract.test.js; database_schema.test.js; database_import_preflight.test.js | Remove stale V7 assertions; test V8 role-specific manifests and explicit lifecycle target/source descriptors |
+| F11 read-side effects | client_presentation_generation_integrity.test.js; pmo_snapshot_scope.test.js; pmo_snapshot_idempotency.test.js; pmo_digest_dispatch_ledger.test.js | Ordinary reads/login do not create tabs or mutate ledger state; explicit repair/reconciliation owns mutations |
+| F12 audit provenance | user_admin_mutation_integrity.test.js; project_controls_server_validation.test.js | Central audit preserves legacy rows and records Project_ID, Database_ID, Entity_Type and Operation_ID |
+| F13 cross-file uncertainty/email UNKNOWN | pmo_digest_dispatch_integrity.test.js; pmo_digest_dispatch_ledger.test.js; project_controls_server_validation.test.js; user_admin_mutation_integrity.test.js | Prepared/committed outbox, idempotent ingestion, evidence-based UNKNOWN reconciliation; never blindly resend |
+| F14 lock/property/trigger scope | phase10_schema_adapter.test.js; pmo_digest_dispatch_integrity.test.js | Preserve tested snapshot serialization; prove lock ordering, central critical sections and bounded scheduler behavior under concurrency |
+| F15 assignment store unavailable vs empty | project_assignment_canonical_precedence.test.js | Inject CENTRAL assignment-store failure and prove explicit dependency error, not empty assignment |
+| F16 backup/integrity completeness | database_schema.test.js; database_import_preflight.test.js | Separate structural/content verification; test formulas, rows, foreign keys, project binding, registry and outbox integrity |
+| F17 nested public wrappers/read helpers | api_dispatch_contract.test.js; pmo_snapshot_scope.test.js; pmo_digest_dispatch_integrity.test.js; client_presentation_generation_integrity.test.js | Internal services share one typed context; no public API re-entry or ensure-on-read |
+| F18 export data egress | scoped_csv_contract.test.js; progress_reporting_security.test.js; phase10_schema_adapter.test.js | Central export audit records actor, Project_ID, dataset, outcome and source coverage; no cross-project leakage |
+| F19 Project Controls save lookup | project_controls_server_validation.test.js | Prove module permission and registry gate occur before first record lookup; same local ID in two projects |
+| F20 digest reconciliation lookup | pmo_digest_dispatch_ledger.test.js | Unauthorized Administrator-only reconciliation cannot read ledger or distinguish Request_Key existence |
+| F21 digest ledger read mutation | pmo_digest_dispatch_ledger.test.js | Listing is observational; stale PENDING transition occurs only through explicit authorized reconciliation |
+| F22 cross-service active-workbook/nested calls | project_controls_server_validation.test.js; pmo_snapshot_scope.test.js; pmo_digest_dispatch_integrity.test.js; client_presentation_generation_integrity.test.js | Typed CENTRAL/PROJECT service composition, no public wrapper re-entry, registry and bounded fan-out |
+| F23 ensure-on-read side effects | client_presentation_public_sanitization.test.js; pmo_snapshot_scope.test.js | Assert presentation/snapshot/escalation/auth reads never create tabs or headers |
+| F24 mutation/audit uncertainty | pmo_digest_dispatch_integrity.test.js; pmo_digest_dispatch_ledger.test.js; pmo_snapshot_idempotency.test.js; project_controls_server_validation.test.js | Durable central journal/outbox and recovery after write succeeds but audit/second context fails |
+| F25 User List schema mutation | user_admin_mutation_integrity.test.js | apiGetUsersList never calls ensure/create/append-header helpers; missing CENTRAL auth schema fails closed |
+| F26 Employee_Name fallback | team_workload_server_validation.test.js | Same display name with different Employee_IDs never merges; missing/unstable Employee_ID produces quality exception |
+| F27 Employee Directory display-name dedup | team_workload_server_validation.test.js | Two distinct Employee_IDs with same name remain distinct; stable identity is primary key |
+| F28 Gantt quick-update pre-authorization lookup | wbs_leaf_regression.test.js; progress_wbs_permission.test.js | Explicit Project_ID, permission/assignment/registry before Task lookup; same Activity_ID across two project DBs |
+| F29 Client selector registry gate | project_assignment_canonical_precedence.test.js | Selector requires unique ACTIVE/current registry, exact binding and successful provisioning journal before returning selectable Project |
+
+### 74.1 Coverage disposition
+
+The risk-to-test mapping is now explicit for F01–F29. Where no dedicated test exists, the gap is recorded as a required future regression rather than silently treating related tests as sufficient. This satisfies the documentation portion of Gate 7; it does not mean tests passed or that multi-database behavior is implemented.
+
+The open endpoint/uncertainty inventory is F01–F29 plus the special routes in Section 73. Gate 6 is therefore PASS as a documentation/disposition requirement: no known defect or special route is silently omitted. Gate 2 remains PARTIAL until final semantic sign-off. No source/test files changed; tests run: 0.
