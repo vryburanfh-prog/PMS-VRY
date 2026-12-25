@@ -344,3 +344,8 @@ Section 62 confirms the WBS-depth endpoint is a compatibility no-op (fixed depth
 ## WP-MDB03 checkpoint — WBS and module mutation ordering
 
 Section 63 rechecked WBS archive/delete, Progress Log review/delete, Weekly Report delete/void and Team Workload delete. Preserve positive permission-before-lookup controls, hierarchy/history/dependency blockers, immutable reviewed evidence, report retention, Assigned_Project_ID ownership and partial-failure handling. F03 remains open for save-handler pre-authorization lookups; F06/F13 remain for non-durable cross-file mutation tracking. Continue remaining endpoint and exit-gate review. Design only; no source/test/live operations.
+
+
+## WP-MDB03 checkpoint — baseline and progress-control paths
+
+Section 64 rechecked baseline capture, weighted recalculation, childless Module progress and Gantt/WBS reads. Preserve approval/privileged permission-before-read, snapshot read-back, rollback, measurement/evidence, orphan checks and shared projections. Move to verified PROJECT/CROSS contexts and durable journal/outbox. F28 remains separate. Continue remaining endpoint call graphs and exit gates. Design only.
