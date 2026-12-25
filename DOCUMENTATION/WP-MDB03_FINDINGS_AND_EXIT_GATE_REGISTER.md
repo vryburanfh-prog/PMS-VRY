@@ -1,0 +1,79 @@
+# WP-MDB03 — Consolidated Findings, Severity and Exit Gate Register
+
+**Status:** In Progress — Design Only  
+**Branch:** pms-multidb/project-isolated-databases  
+**Decision basis:** Accepted WP-MDB01 audit and WP-MDB02 target architecture.  
+**Scope control:** No source implementation, schema mutation, runtime verification, live database operation, migration, deployment, merge or cutover is authorized by this document.
+
+## 1. Severity definitions
+
+- **Critical:** Directly prevents safe multi-database operation or creates an unacceptable authorization/data-integrity boundary if implementation proceeds without resolution.
+- **High:** Can cause cross-project data access, incomplete/incorrect reporting, unresolved multi-step writes, token/identity exposure or unsafe lifecycle behavior.
+- **Medium:** Operational reliability, performance, observability or maintainability risk that must be addressed or explicitly accepted before implementation exit.
+- Severity is an audit assessment, not a claim that an exploit or production incident has occurred.
+
+## 2. Consolidated findings
+
+| ID | Severity | Finding / source evidence | Required design or implementation acceptance evidence |
+|---|---|---|---|
+| MDB03-F01 | Critical | Generic CRUD and many domain services resolve SpreadsheetApp.getActiveSpreadsheet() through getMasterSpreadsheet_(); no trusted project DB registry resolver exists. | Every business storage call receives immutable typed CENTRAL/PROJECT context; no active-spreadsheet fallback; registry-bound resolver tests. |
+| MDB03-F02 | Critical | Current authentication/session/role/assignment tables are active-workbook based; auth ensure helper can create/extend tables during login. | Central-only auth manifest; read-only login; schema absence fails closed; no identity lookup in project DB. |
+| MDB03-F03 | Critical | Several update handlers perform local record lookup before requested-project authorization; portfolio/dashboard readers load shared local data before filtering eligible Projects. | Automated tests prove authorization and registry checks occur before any project resolver, record lookup or local data read; bounded authorized fan-out. |
+| MDB03-F04 | Critical | Administrator assignment shortcut currently bypasses assignment membership; target must still require registry ACTIVE/current verification/exact binding/successful provisioning journal. | Registry gate applies to every role including Administrators; no database open on invalid/stale/unknown binding. |
+| MDB03-F05 | High | Cache namespace is table-only; same-named CENTRAL/PROJECT tables can collide. | Database_ID + manifest/schema/cache version in keys and invalidation; cross-project collision tests. |
+| MDB03-F06 | High | User-admin and project operations span multiple writes; current locks serialize execution but do not provide cross-file transactions or durable journal reconciliation. | Central write-ahead journal, local outbox where applicable, idempotent Operation_ID, read-back and UNKNOWN reconciliation tests. |
+| MDB03-F07 | High | Project creation writes Project → creator assignment → audit only; no request-key idempotency, project workbook provisioning, registry or provisioning journal. | Save Project sequence per MDB02; duplicate replay creates at most one DB; mismatched payload under same key rejected; activation only after exact verification. |
+| MDB03-F08 | High | Public presentation retrieval currently searches raw 32-hex Share_Token in active workbook. | 64-hex high-entropy token, hash-only CENTRAL index, PROJECT payload, expiry/revocation and sanitized public response tests. |
+| MDB03-F09 | High | Scheduled worker relies on one Script Properties config and calls wrapped digest API without an explicit trusted internal service descriptor; trigger inventory is actor-scoped. | Central per-project/portfolio config, bounded eligible projects, typed internal identity, registry revalidation and UNKNOWN/no-blind-resend tests; runtime identity verification. |
+| MDB03-F10 | High | V8 repair and Start Fresh are enabled in source; V7 migration endpoint remains allowlisted although V8 is sole target schema family. | Role-specific lifecycle target, feature gates, preflight/backup/journal/confirmation/reconciliation; retire or exclude V7 endpoint. No live invocation during design. |
+| MDB03-F11 | High | Escalation/snapshot/presentation/digest/auth ensure helpers may create tabs during ordinary reads/auth; digest ledger listing may change stale PENDING to UNKNOWN. | All ordinary reads/auth are observational; explicit provisioning/reconciliation owns schema and state transitions. Side-effect regression tests. |
+| MDB03-F12 | High | Audit_Logs currently lacks accepted project/database/operation/entity provenance fields; Record_ID can be ambiguous across project DBs. | Append-only compatible central audit extension; Project_ID, Database_ID, Entity_Type, Operation_ID; preserve legacy rows and field semantics. |
+| MDB03-F13 | High | Cross-file writes cannot be treated as atomic; email provider uncertainty can produce UNKNOWN dispatch outcome. | Prepared/committed outbox, central ingestion idempotency, explicit UNKNOWN and evidence-based reconciliation; never blindly resend. |
+| MDB03-F14 | Medium | ScriptLock, Script Properties and installable triggers are script-wide; read-side procurement/financial endpoint currently takes mutation lock. | Document lock ordering/scope and contention evidence; separate read paths from mutation locks; central scheduler bounded by quotas. |
+| MDB03-F15 | Medium | Assignment-store read exceptions are caught and returned as an empty assignment list, obscuring dependency outage. | Distinguish empty assignment from unavailable central store; fail closed with explicit dependency error and telemetry. |
+| MDB03-F16 | Medium | Backup verification currently checks structural tab/header properties rather than full workbook content/formulas; integrity verifier focuses on primary-key blanks/duplicates. | Distinct structural and complete-content verification levels; role-specific full manifest, formula, FK, project binding, registry and outbox checks. |
+| MDB03-F17 | Medium | Several read/ensure and nested public API patterns assume one workbook and browser identity. | Typed internal service contracts, no public-wrapper re-entry, no schema side effects, service call graph tests. |
+| MDB03-F18 | Medium | Export is a data-egress operation; module report/CSV routes have separate permissions but target audit semantics must remain explicit. | Preserve closed dataset/module allowlists, distinct export permission, central actor/project/dataset/outcome audit. |
+
+## 3. Work-package dependencies
+
+| Dependency | Required before |
+|---|---|
+| MDB03 accepted typed context, ownership and endpoint authorization design | Any implementation of resolver or multi-database CRUD |
+| MDB04 accepted provisioning and initialization design | Project creation can create a dedicated database |
+| MDB05 accepted migration design plus separate explicit migration approval | Any existing-project data move |
+| MDB06 accepted portfolio aggregation and security design | Cross-project reads, digest fan-out and portfolio projections |
+| MDB07 accepted implementation plan and separate implementation approval | Source/test implementation |
+| MDB08 approved runtime/migration/acceptance plan | Non-production runtime, controlled migration rehearsal and final verification |
+| PG-01 integrated live validation and operational acceptance | Programme completion / operational acceptance |
+| Separate production go/no-go | Production cutover or release |
+
+## 4. WP-MDB03 exit gate checklist
+
+WP-MDB03 cannot close until every item is evidenced and owner-accepted:
+
+1. [ ] 81-name allowlist reconciled to exact source function, wrapper/dispatcher route and public/private status.
+2. [ ] Every endpoint has exact first authorization check, table reads/writes, nested helper calls, context role, side effects, audit and recovery sequence.
+3. [ ] All source files with SpreadsheetApp, DriveApp, CacheService, LockService, PropertiesService and ScriptApp use are classified.
+4. [ ] CENTRAL/PROJECT/CROSS ownership matches the accepted MDB02 manifests and mixed-scope rules.
+5. [ ] All Critical and High findings have an accepted design resolution and downstream work-package allocation.
+6. [ ] Every uncertain or untraced endpoint is explicitly listed as an open item; no silent assumptions.
+7. [ ] Regression catalogue maps each risk to tests; tests are not claimed as executed unless actually run.
+8. [ ] No design decision conflicts with V8-only schema, zero-cost policy, no scope expansion, existing-data preservation, or branch controls.
+9. [ ] Exit audit, status, roadmap, handoff and continuation documents agree on scope, open decisions, gates and evidence.
+10. [ ] User explicitly accepts WP-MDB03 exit before MDB04 design begins.
+
+## 5. Evidence and limitations
+
+- WP-MDB01 and WP-MDB02 are accepted; their decisions are the governing baseline.
+- Sections 16–42 of WP-MDB03_SCOPE_AND_EXIT_AUDIT.md contain the source-domain findings; WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md contains the 81-name grouping and target ownership map.
+- The matrix confirms literal coverage of all 81 allowlisted names. It is not yet proof that every endpoint's full nested call graph has been individually verified.
+- Existing 35 .test.js files were reviewed selectively in earlier sessions; no tests were run during this audit.
+- Static source review cannot prove Apps Script execution identity, Google Drive ACL inheritance, cross-spreadsheet concurrency, trigger visibility, quotas, or Google Sheets runtime behavior.
+- No source/test files were modified. No live Sheets/Drive/browser/trigger/email operations were performed.
+
+## 6. Current disposition
+
+WP-MDB03 remains **In Progress — Design Only**. Critical findings F01–F04 are blocking architecture implementation until accepted context/routing/authorization contracts exist. High findings F05–F13 require resolution in MDB03 design and the dependent implementation/lifecycle packages. Medium findings F14–F18 require explicit controls or documented acceptance.
+
+Do not start MDB04 implementation, modify application source, run lifecycle endpoints, provision databases, migrate data, deploy, merge or cut over based solely on this register. Continue the remaining endpoint source cross-check and formal MDB03 exit review.
