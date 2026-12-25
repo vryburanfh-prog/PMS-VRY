@@ -911,3 +911,21 @@ The hashes use the V8 header arrays from DatabaseSchema.gs blob `a754afc5e355cfe
 The V8 primary-key map and project-local/CENTRAL reference rules are now documented. The provisioning state machine also specifies the final activation write order to avoid a registry/journal circular dependency: registry ACTIVE/ACTIVATING, journal terminal success, registry Last_Operation_Status SUCCEEDED, then fresh read-back of the complete activation predicate.
 
 WP-MDB04 remains In Progress — Design Only. Remaining design work: semantic reference/requiredness cross-review, initializer/verifier completeness, Drive ACL evidence boundary, failure injection coverage and final exit audit. Tests run 0; no source/test/live operations.
+
+
+
+## 89. WP-MDB04 cross-review checkpoint — 2026-12-25
+
+Verified isolated branch HEAD before this checkpoint: `ecf8b9986b8077a1a5b229640a0a48befd431289`. Work remains exclusively on `pms-multidb/project-isolated-databases`; the modernization branch remains read-only.
+
+Design review completed:
+- V8 role allocation reconciles to 30 unique source tabs / 469 ordered headers after accounting for the intentional Escalations and PMO_Snapshots role-scoped overlaps.
+- The 30 source-defined primary-key declarations align with the CENTRAL/PROJECT role allocation; project-local Project_ID, WBS, dependency, workload, report and outbox reference boundaries were cross-reviewed.
+- The effective ACTIVE predicate and fresh registry/journal checks align with accepted MDB03 DR-01–DR-07. No initial authoritative-status cache; no Project_Assignments-to-Drive-sharing assumption.
+- A journal-order inconsistency was found and corrected: `PROJECT_METADATA_WRITTEN` now follows metadata flush/read-back and precedes `PROJECT_MANIFEST_INITIALIZED`, which represents complete 22-tab/header/metadata read-back.
+
+Updated WP-MDB04 documents: scope/exit audit, provisioning state machine, role manifest/initializer spec, failure/recovery/test matrix and decision/risk register. The checkpoint is design evidence only.
+
+**Current status:** WP-MDB01/02/03 Closed / Accepted; WP-MDB04 In Progress — Design Only; WP-MDB05–08 and PG-01 Not Started. Remaining MDB04 work: detailed initializer/verifier completeness review, Drive ACL evidence boundary, full per-step failure-injection coverage, and final exit audit for explicit owner acceptance.
+
+Source/test files changed: 0. Tests executed: 0. Live Sheets/Drive/Script Properties/triggers/email/deployment operations: 0. Migration/merge/cutover: not authorized. No production operation occurred.
