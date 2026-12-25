@@ -293,3 +293,41 @@ The CENTRAL readiness verifier must independently check the 16-tab/236-header ta
 - Deterministic initializer and independent read-only verifier contract.
 - Failure-injection matrix and test cases.
 - Cross-review against WP-MDB03 typed descriptor, resolver, registry and journal decisions.
+
+
+## 10. Initial workbook precondition and independent verifier detail — 2026-12-25
+
+### 10.1 Exact new-workbook precondition
+
+The initializer accepts only the exact spreadsheet returned by the current provisioning operation and bound to its trusted server-created descriptor. Before renaming or creating tabs, it must confirm the new workbook contains exactly the one platform-created blank sheet expected from spreadsheet creation. That sheet must contain no values, formulas or user-entered content and must not be hidden or protected. The initializer may rename that one verified blank sheet to the first canonical PROJECT tab; it must not delete, clear, overwrite or repurpose any additional or nonblank sheet.
+
+Any extra sheet, unexpected content, hidden/protected state, identity mismatch or uncertain creation result blocks initialization. Preserve the exact file and evidence for reconciliation. Do not create a replacement workbook.
+
+### 10.2 Deterministic initialization
+
+- Create the remaining 21 tabs in the exact canonical order from Section 2; never rely on alphabetical order or an unordered object enumeration.
+- Write each exact header array to row 1 without renaming/reordering source headers; freeze the first row.
+- Write the single metadata row only after the role tab/header structure exists. Flush and read back the row before recording `PROJECT_METADATA_WRITTEN`.
+- The initializer's complete result is not `PROJECT_MANIFEST_INITIALIZED) until all 22 tab names/order, all row-1 header values and the exact metadata row have been read back from the same Spreadsheet_ID.
+- A partial/uncertain sheet or header write is reconciled against the same file. Never delete an unexpected tab or clear a nonblank range to make a manifest pass.
+
+### 10.3 Independent read-only verifier
+
+The verifier is a separate read-only stage and must not trust the initializer's return object, Drive marker, local metadata row or registry status in isolation. It independently reads the exact file and checks:
+
+1. Exact Spreadsheet_ID, Google Sheets file type and configured-folder membership.
+2. Exactly 22 tabs, exact canonical order and exact names; no extra, missing or duplicate tab.
+3. Exact row-1 header values and counts for every tab; no blank or duplicate header.
+4. First row frozen on each tab.
+5. All project business tabs and Project_Event_Outbox contain headers only; no unexpected business rows or formulas.
+6. Project_Database_Metadata contains exactly one data row, with every identity/role/version/hash/initializer field matching the reserved operation and accepted manifest.
+7. No central-only tables or central identity, authentication, assignment, registry, journal, portfolio settings or publication-index data are present.
+8. The canonical PROJECT manifest hash recomputes to `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6`.
+9. The CENTRAL registry and journal have unique, consistent, fresh read-back evidence for the same Operation_ID and Spreadsheet_ID.
+10. The effective deployment identity and Drive folder/file access are within the approved server/custodian boundary; Project_Assignments does not create or imply Drive access.
+
+The verifier performs no repair, tab creation/deletion, header rewrite, row clearing, permission grant or activation write. Any mismatch is a failed or uncertain verification outcome, not an invitation to self-heal.
+
+### 10.4 Verification limits
+
+Repository design can define the expected identity, manifest, folder and access predicates. It cannot prove actual Apps Script execution identity, Drive owner, inherited folder ACL, custodian visibility, file movement behavior or effective permissions. These remain **Not Tested** until the explicitly authorized MDB08 non-production runtime rehearsal. If runtime evidence cannot establish the effective identity/access boundary, provisioning must remain non-active.
