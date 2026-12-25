@@ -211,14 +211,16 @@ Minimum step sequence:
 7. DRIVE_FILE_IDENTIFIED
 8. DRIVE_FILE_PLACED_AND_MARKED
 9. PROJECT_MANIFEST_INITIALIZATION_STARTED
-10. PROJECT_MANIFEST_INITIALIZED
-11. PROJECT_METADATA_WRITTEN
+10. PROJECT_METADATA_WRITTEN
+11. PROJECT_MANIFEST_INITIALIZED
 12. PROJECT_SCHEMA_VERIFICATION_STARTED
 13. PROJECT_SCHEMA_VERIFIED
 14. DRIVE_ACCESS_VERIFIED
 15. REGISTRY_ACTIVATION_STARTED
 16. REGISTRY_ACTIVATED
 17. PROVISIONING_SUCCEEDED
+
+The initializer writes the one metadata row after the 22-tab/header structure is created. Record `PROJECT_METADATA_WRITTEN` only after that row has been flushed and read back against the reserved Project_ID, Project_Database_ID, role, contract version and manifest hash. Record `PROJECT_MANIFEST_INITIALIZED` only after the complete 22-tab structure, exact ordered headers and metadata row have all been read back successfully. This ordering keeps the journal sequence consistent with the initializer contract; a metadata write/read-back uncertainty remains UNKNOWN and blocks schema verification/activation.
 
 Each journal step records a monotonically increasing Step_Sequence and Attempt_Number, timestamps, actor, result/error code, redacted message and evidence reference. The journal is append-only; a reconciliation action appends new evidence rather than rewriting the original failure.
 
