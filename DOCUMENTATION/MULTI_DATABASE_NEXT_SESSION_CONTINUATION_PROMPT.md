@@ -144,3 +144,20 @@ The earlier continuation note saying to preserve Project_Health as target metada
 - Use only the accepted Summary_Completeness_Status values CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA from MDB02 ADR 19.11; do not invent values.
 - Keep Progress_Data_Quality separate from central summary completeness and define any mapping as versioned.
 - MDB05-O10 remains open: accepted target Project_Health is derived, but V8 only stores/updates/filters it and no derivation function was located. Preserve legacy value in source-retention evidence only; do not publish it as derived health until an approved contract exists.
+
+
+## Owner-directed MDB05 supersession — 2026-12-25
+
+**Read first:** WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md, WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md, WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md, latest WP-MDB05_SCOPE_AND_EXIT_AUDIT.md, field mapping, sample exception ledger, decision/risk register and reconciliation plan.
+
+Binding new directions:
+1. The Version12.23.2026.xlsx workbook is confirmed as a downloaded sample/reference, not the exact live execution snapshot.
+2. The owner attributes duplicate Audit_ID and fourteen approved cross-project Progress_Updates anomalies to manual deletion/edit activity and states backend programming should work normally. Record this as owner-reported context, do not assign a code defect, do not change source code on this evidence. Preserve records; do not deduplicate/reassign/re-parent/replay. Verify exact live snapshot before load.
+3. Replace the one date-typed Approval_ID only in migration mapping. Use the APR-#### convention, full snapshot next-unused key scan, deterministic Migration_ID + Source_Row_Identity assignment; APR-0001 is sample candidate only; never edit source.
+4. Client Presentation is fully retired from active target/source design. No Client_Presentations or Client_Presentation_Publications in V2, no Client_Presentation_Export, APIs, routes, UI/public deck page or feature config. Keep Client role/PPCS access. Three legacy rows are restricted source-only retained; no raw token hashing/index.
+5. PPC_HEALTH_V1 is proposed RAG policy. Obtain owner acceptance of five dimensions, worst-dimension logic, 5%/10% default bands, baseline precedence, applicability and completeness/freshness gates before code.
+6. Controlled source write-freeze and verified source retention copy is the selected future extraction strategy, but the live source read, freeze, backup and migration still require separate written execution authorization.
+
+Active target manifests for future implementation: V9 29 tabs/456 headers; CENTRAL V2 15/222; PROJECT V2 21/373. Exact hashes in retirement change/owner decision docs. V1 is historical acceptance only. Do not reopen unrelated MDB02/MDB04 decisions.
+
+Continue MDB05 design-only. No source/test edits, tests, live Sheets/Drive operations, backup creation, freeze, data movement, migration rehearsal, merge, deployment or cutover. Keep the exit audit unstarted until field mapping/decision dependencies and verification design are complete.
