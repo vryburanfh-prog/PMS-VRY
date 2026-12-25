@@ -1667,3 +1667,37 @@ This batch traced the locked mutation handlers and relevant existing test suites
 - The positive ordering above does not close F03: save handlers for Progress Logs, Weekly Reports and Team Workload still perform existing-record lookup/ownership checks before module permission. The delete/review/archive handlers show useful ordering to preserve while correcting those save paths.
 - The in-memory stage tracking and audit-after-write patterns remain subject to F06/F13; active-workbook routing remains F01; registry parity for Administrators and other roles remains F04.
 - No new finding is added. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
+
+
+## 64. Baseline, weighted recalculation, childless Module progress and Gantt/WBS read trace — 2026-12-25
+
+### 64.1 Baseline capture
+
+- `apiCreateProjectBaselineLocked_` checks WBS_Schedule.approve before the first Projects lookup, then reads the Project and project-filtered Module, Activity, Task and active dependency rows to construct a versioned snapshot of progress policy, schedule, hierarchy and dependencies.
+- It generates a revision number and Baseline_ID, enforces the Sheets 50,000-character cell limit, inserts Project_Baselines, reads back and validates the stored JSON, and audits the operation. Existing failure paths distinguish insert/read-back/audit uncertainty; no speculative retry is allowed.
+- Preserve approval-before-read, complete snapshot provenance, size guard, read-back and partial-failure audit. Target all snapshot sources in one verified PROJECT context and correlate baseline insertion/audit with a pre-write central Operation_ID and local outbox event.
+- Existing WBS regression tests cover baseline helper success/uncertain failure and insert/audit partial failures, but do not prove the public endpoint's registry-before-read or durable cross-DB journal contract.
+
+### 64.2 Weighted progress recalculation
+
+- `apiRecalculateWeightedProgressLocked_` checks WBS_Schedule.approve before reading the Project. If the method changes, it validates and writes the new Project.Progress_Method, then recalculates WBS roll-ups. A roll-up failure triggers an attempt to restore the previous method and audit the rollback; rollback/audit failures are separately surfaced. Successful recalculation is audited and may capture a weighted-recalculation baseline.
+- Preserve permission-before-read, method validation, rollback only when the roll-up fails, uncertainty reporting and final audit-before-success. The Project policy update, local roll-up, central summary projection, baseline capture and audit must become an explicit cross-context operation with durable journal/outbox and provenance; a script lock alone is not a distributed transaction.
+- Existing `wbs_leaf_regression.test.js` covers method rollback, audit failures and baseline helper failure paths; `project_progress_integrity.test.js` covers canonical method normalization and selected read contracts. These do not prove the target central/local transaction sequence or registry gate.
+
+### 64.3 Childless Module progress
+
+- `apiUpdateChildlessModuleProgress` requires Project_ID and Main_WBS_ID, calls the privileged WBS edit guard before the Module lookup, verifies ownership and active state, and validates the full hierarchy before allowing progress changes only when the Module has no active child Activities and no orphan Tasks.
+- It enforces measurement-method restrictions, manual evidence/remarks, finite 0–100 progress, and audit/read-back uncertainty; it recalculates Project progress and preserves manual/technical weighting behavior.
+- Preserve the privileged authorization-before-lookup, leaf eligibility, orphan rejection, measurement/evidence and roll-up contracts. Target local PROJECT hierarchy reads/writes plus central policy/summary projection through explicit contexts and Operation_ID.
+- Existing tests cover lock, childless eligibility, measurement method, manual evidence and roll-up behavior, but not the registry gate or multi-database routing.
+
+### 64.4 Gantt and WBS read endpoints
+
+- `apiGetGanttAndBaselines` checks Gantt_Chart.view before Project lookup; `apiGetProjectWbsAndSchedule` checks WBS_Schedule.view before Project lookup. Both then read the Project and hierarchy/dependency sources, build shared progress/dependency projections and surface orphan/relationship diagnostics.
+- Preserve these permission-before-read controls, shared calculation projections, active dependency filtering, parent-chain/orphan diagnostics and Gantt's monitoring-only progress boundary. In the target architecture, read only the requested verified PROJECT database; never preload another project's rows or convert unavailable data to zeros.
+- F28 remains the separate quick-update exception: `apiQuickUpdateGanttActivityLocked_` still looks up Task by Activity_ID and derives Project_ID before permission. Do not infer that the read endpoints' positive ordering closes F28.
+
+### 64.5 Regression evidence and conclusion
+
+- `wbs_leaf_regression.test.js` contains broad baseline, rollback, childless Module, Gantt and WBS behavior coverage. `project_progress_integrity.test.js` and `progress_measurement_contract.test.js` cover selected calculation/schema wiring. The reviewed tests do not establish registry verification, typed contexts, same-ID isolation, bounded fan-out or durable central journal/outbox.
+- No new finding is added. Existing F01/F03/F04/F06/F12/F13 govern active-workbook routing, pre-authorization save lookups, Administrator registry gate, multi-write uncertainty and audit provenance. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
