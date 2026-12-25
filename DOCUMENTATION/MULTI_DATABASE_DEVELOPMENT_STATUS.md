@@ -1065,3 +1065,8 @@ Additional sample value profiling: all populated Client_Presentations Selected_W
 ## 103. MDB05 existing-project bootstrap sequence — 2026-12-25
 
 The migration plan now explicitly prevents accidental creation of duplicate projects. Existing-project migration preserves the canonical central Projects row and Project_ID, reserves a new Project_Database_ID/Operation_ID in CENTRAL, creates one PROJECT workbook using the accepted MDB04 role manifest/initializer/verifier, writes one Project_Database_Metadata binding row, migrates only eligible project-owned data, performs read-back reconciliation, and activates only after the accepted lifecycle/data-integrity gates. It must not call the ordinary Save Project path in a way that generates a new Project_ID, duplicate Projects row or creator assignment. This sequence is design-only; no Drive file, test database or data movement was performed.
+
+
+## 104. MDB05 source-validation gap — legacy progress import preflight — 2026-12-25
+
+A static source review found that apiSaveProgressLogLocked_ enforces same-project Task ownership and exact Task → Activity → Module parent scope for new progress logs. The inspected restore/import preflight progress-specific block resolves Activity_ID to Task (or Sub_WBS_ID to Activity) for measurement checks, but does not visibly enforce the progress row's Project_ID and WBS parent chain against that target for legacy rows. The fourteen Approved cross-project sample rows therefore require an independent migration-specific validator; do not assume existing import preflight catches them. Recorded in the sample exception ledger, field-level mapping and risk register. No source code or tests were changed/run.
