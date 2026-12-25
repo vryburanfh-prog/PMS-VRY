@@ -239,3 +239,14 @@ Existing tests cover selected project create/update/archive and progress project
 | `apiGetProjectReferenceNames` | Auth + assignment + WBS_Schedule/Team_Workload composite permissions before reads | Preserve positive ordering; add registry/current verification and typed PROJECT context |
 
 Existing progress, workload and assignment tests cover selected permission, validation, UI and canonical assignment behavior, not the target registry/context/fan-out/identity contracts. Tests not run.
+
+
+## 26. Digest trigger endpoint matrix — Section 70
+
+| Endpoint | Current authorization and behavior | Target |
+|---|---|---|
+| `apiGetDigestTriggerStatus` | Privileged management + Projects.view before reads; current-user trigger inventory, single Script Properties config, visible-project history | Central per-project/portfolio configuration and explicit current-user versus global trigger visibility |
+| `apiSaveDigestTriggerConfig` | Projects.view then Administrator; creates replacement trigger, persists UID/config, then cleans old triggers | Central configuration plus bounded central scheduler and trusted target resolution |
+| `runScheduledPmoDigestTrigger_` | Validates config/UID/recipients, builds digest via public API, dispatches with synthetic Administrator-shaped audit context | Trusted internal job descriptor, per-project registry gate, bounded fan-out and durable central ledger |
+
+Existing trigger tests cover selected replacement/cleanup/UID/hour semantics, not target central configuration, trusted worker identity or registry fan-out. No trigger or email action executed.
