@@ -964,3 +964,8 @@ Static review completed the current scheduled digest and side-effect call graph.
 - T29 specifies schedule partial-completion and trigger-inventory cases. F06-14 is open. Total 14 open / 0 closed.
 
 Next: cross-check response DTO/status semantics and exact CENTRAL scheduled configuration contract against MDB02/MDB03/MDB05; reconcile all findings and T01–T29 across matrix, scope, status and risk register; then run the formal internal consistency audit. Do not begin MDB07 or tests. Keep all live operations and runtime activity outside MDB06.
+
+
+## 37. WP-MDB06 internal consistency audit — 2026-12-25
+
+Read `DOCUMENTATION/WP-MDB06_EXIT_GATE_AUDIT.md` and matrix Sections 3–18. Cross-package consistency against MDB02–MDB05 is complete. T29 was corrected to the accepted single bounded global scheduler/CENTRAL configuration model; per-project triggers are explicitly prohibited. MDB06 acceptance: metric/source mapping, auth-before-open, coverage and regression specification pass at design level; numeric fan-out profile is partial/deferred to separately authorized MDB08; owner acceptance pending. Employee_ID uniqueness is NOT PROVEN/BLOCKED; Event_Hash canonicalization remains MDB07 prerequisite. F06-01–F06-14 remain 14 open / 0 closed. Decision: HOLD pending owner acceptance. No implementation, tests or live operations.
