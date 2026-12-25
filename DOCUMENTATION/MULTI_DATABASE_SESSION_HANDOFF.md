@@ -547,3 +547,8 @@ Scope-audit Section 73 provides a domain-grouped evidence locator for all 81 all
 ## 71. Regression and open-item closure
 
 Read scope-audit Section 74 for F01–F29 to test mapping. Gate 7 is PASS for documentation only; no tests were run. Gate 6 is PASS because known defects/special routes are explicitly listed. Gate 2 remains PARTIAL for semantic endpoint sign-off; Gates 5/9 PARTIAL and Gate 10 pending.
+
+
+## 72. Technical decision register ready for owner review
+
+Read scope-audit Section 75. DR-01–DR-07 are recommended technical defaults; DR-08 asks whether to preserve or revoke/reissue existing 32-hex public presentation links. Gate 2 is PASS for source-level semantic review; Gates 5 and 9 remain PARTIAL, Gate 10 awaits owner acceptance. No implementation/live approval.
