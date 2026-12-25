@@ -74,7 +74,7 @@ The state diagram is a design contract, not executable source. A transition is v
 - Before the first Save Project submission, the browser creates one high-entropy `Request_Key` for that submission.
 - The same key is retained across double-clicks, retries, timeouts and browser reconnect/reload until the operation is resolved.
 - The key is an idempotency token only; it grants no authority and cannot select a database.
-- The request must not include a destination `Spreadsheet_ID`, `Project_Database_ID`, or caller-selected `Project_ID`.
+- The request must not include a destination `Spreadsheet_ID`, `Project_Database_ID`, or caller-selected `Project_ID`. The server allocates all three identities (Project_ID from the central namespace; the other two as opaque server-generated IDs).
 
 ### 5.2 Server fingerprint
 
@@ -97,11 +97,20 @@ The fingerprint is a consistency check, not a substitute for authorization or pa
 4. Normalize payload and compute fingerprint.
 5. Acquire ScriptLock for the short central reservation critical section.
 6. Recheck Request_Key and Project_ID uniqueness inside the lock.
-7. Allocate the Project_ID using the central Projects namespace; allocate opaque Project_Database_ID and Operation_ID server-side.
-8. Append the initial journal intent, then write the Projects row, creator Project_Assignments row and registry row in REQUESTED state, with per-step journal evidence and read-back.
+7. Allocate Project_ID using an explicit CENTRAL-scoped allocator under the lock; allocate opaque Project_Database_ID and Operation_ID server-side. Do not call the existing active-workbook `generateNextId_()` without replacing its storage context.
+8. Append the initial journal intent, then write the Projects row, creator Project_Assignments row and registry row in REQUESTED state, with per-step journal evidence and read-back. Preserve existing project-field validation/defaults, but keep provisioning lifecycle separate from Project_Status.
 9. Release ScriptLock in `finally`.
 
 Do not hold ScriptLock while calling Drive/Spreadsheet creation, moving files, initializing tabs, validating ACLs or doing other slow work. A global ScriptLock serializes the central reservation; it is not a per-project lock or a distributed transaction.
+
+### 6.1 Central Project row and creator assignment semantics
+
+- The central Projects row is created as the canonical portfolio record while the registry is REQUESTED/PROVISIONING. `Project_Status` remains the business status (for example Planning); never write a synthetic `PROVISIONING` business status.
+- Preserve the existing approved Project Register field validation, allowlists, progress-method rules, rollup-weight rules and safe defaults. The provisioning change does not add business fields or bypass existing controls.
+- `Project_ID` is server-generated. Reject a caller-supplied Project_ID rather than allowing a client to reserve or overwrite a portfolio identity.
+- Create the initiating user's canonical Project_Assignments row centrally. That assignment allows the creator to see the provisioning operation, but the MDB03 registry gate blocks ordinary project reads/writes until effective ACTIVE.
+- The central Projects projection fields `Overall_Planned_Progress`, `Overall_Actual_Progress` and `Project_Health` are derived, not initial business inputs. Before the first verified project-source projection, leave them blank and set `Summary_Completeness_Status=UNAVAILABLE`; do not seed false zero progress or an assumed health rating. Set `Summary_Source_Database_ID` to the reserved Project_Database_ID once known; leave source watermark/as-of/calculation version blank until a verified projection exists.
+- Existing-project metadata edits do not call the provisioning path and cannot replace the registry binding.
 
 ## 7. Drive resource creation and reconciliation identity
 
@@ -118,7 +127,7 @@ Missing, inaccessible or inconsistent configuration blocks provisioning before a
 
 ### 7.2 Deterministic file marker
 
-The server generates a deterministic file name containing the reserved identities, for example:
+The server generates a deterministic file name containing the reserved identities (not a client-supplied filename), for example:
 
 `PMS-VRY-PROJECT-DB__<Project_ID>__<Project_Database_ID>__<Operation_ID>`
 
