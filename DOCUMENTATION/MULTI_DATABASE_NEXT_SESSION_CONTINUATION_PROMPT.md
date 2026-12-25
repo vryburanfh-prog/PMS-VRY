@@ -137,3 +137,10 @@ The source-backed review resolved the Project_Health question: preserve existing
 ## Project_Health conflict — supersedes earlier note
 
 The earlier continuation note saying to preserve Project_Health as target metadata is superseded. Accepted MDB02 ADR Section 19.11 requires target Project_Health to be a derived read-model. Current V8 stores/updates/filters a value but no derivation function was located. Preserve legacy values in source-retention evidence only; do not publish them as verified target health or invent a formula. Resolve MDB05-O10 with evidence and an owner-approved derivation/source contract before complete Projects mapping or execution.
+
+
+## Summary provenance and Project_Health review
+
+- Use only the accepted Summary_Completeness_Status values CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA from MDB02 ADR 19.11; do not invent values.
+- Keep Progress_Data_Quality separate from central summary completeness and define any mapping as versioned.
+- MDB05-O10 remains open: accepted target Project_Health is derived, but V8 only stores/updates/filters it and no derivation function was located. Preserve legacy value in source-retention evidence only; do not publish it as derived health until an approved contract exists.
