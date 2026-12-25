@@ -537,3 +537,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Dashboard/alert/risk/cross-module readers filter Projects centrally/currently but load shared local tables before filtering rows by visible project IDs. Target must resolve only registry-eligible project DBs after central visibility filtering, with bounded fan-out and completeness provenance.
 - CSV export checks a distinct export permission before read; retain explicit dataset allowlist and central export audit. Reconciliation export is diagnostic/read-only, not repair.
 - Tests run: 0. No source/test/live changes.
+
+## 46. MDB03 presentation, report-export and lifecycle endpoint checkpoint — 2026-12-25
+
+- Audit Section 40 traces Client Presentation scope/generation, public published-deck retrieval, project module report export and lifecycle compatibility APIs.
+- Presentation scope options check permissions before reads but call a helper that may create Client_Presentations during an ordinary read. Public retrieval still accepts a 32-hex raw Share_Token from the active workbook; target is 64-hex token hashed into the central publication index and payload stored project-locally.
+- Project module report generation requires both view and export permission and uses a closed module allowlist; target remains PROJECT read + CENTRAL export audit.
+- V7 migration, Start Fresh, backup, template, restore and import compatibility endpoints remain allowlisted. Import alias is full restore, not selective import. Start Fresh and V8 repair enabled flags rechecked true. No lifecycle endpoint invoked or flag changed.
+- Remaining formal work is consolidated endpoint matrix, risk/gate review and WP-MDB03 exit report. Tests run: 0. No source/test/live changes.
