@@ -696,3 +696,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Confirmed Administrator fast returns bypass current module/Project_ID/assignment checks in generic helpers. This does not meet MDB02: every role must pass the unique ACTIVE/current registry, exact binding, manifest and successful provisioning-journal gate; project-scoped service contracts require Project_ID independently.
 - Assignment-store exceptions are logged and converted to an empty list, reinforcing F15.
 - F04 remains Critical; no new finding. No source/test changes; tests run 0; no live operations.
+
+
+## 64. Project and user lifecycle source recheck — 2026-12-25
+
+- Project create remains Project → creator assignment → audit, with no idempotent request key, registry reservation, dedicated workbook provisioning or verified activation; F07/F13 remain.
+- Project update and archive retain positive permission-before-read, explicit field allowlist, WBS approval on weighting changes, active-child archive blocker and audit-backed restore status. Target must split central/local data and journal the cross-file operation.
+- Client selector still omits the ACTIVE/current registry and successful provisioning-journal gate; F29 remains.
+- User create/reset/delete have useful validation, authorization-before-target-read (reset/delete), exact delete confirmation and last-trusted-Administrator protection. Their stage tracker is in-memory and partial-failure audit is best-effort, not a durable central journal (F06/F13).
+- No new finding. No source/test changes; tests run 0; no live operations.
