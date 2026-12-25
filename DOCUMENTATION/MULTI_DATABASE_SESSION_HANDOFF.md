@@ -673,3 +673,8 @@ MDB04-01 through MDB04-09 are now Pass at design/specification level. MDB04-10 s
 ## 83. Partial-reservation status visibility — 2026-12-25
 
 The Project Register read model must include a separate actor-scoped pending-operation collection from CENTRAL. It must surface a journaled operation to its creator even if Projects, creator assignment or registry reservation is incomplete. The status-only path never opens the non-active PROJECT workbook and does not expose Spreadsheet_ID/Drive markers. Normal project visibility rules continue for other users.
+
+
+## 84. WP-MDB04 exit audit prepared — 2026-12-25
+
+Formal exit audit: `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 awaits explicit owner acceptance. The package remains In Progress — Design Only until accepted. No source/test implementation, tests, live Sheets/Drive operations, migration, merge, deployment or cutover are authorized. Next permitted action: owner review and explicit decision on the exit audit.
