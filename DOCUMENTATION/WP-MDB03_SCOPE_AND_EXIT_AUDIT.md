@@ -1868,3 +1868,38 @@ F03 is reinforced; no separate finding is added. F01/F04 still govern active-wor
 ### 70.4 Conclusion
 
 No new finding is added. F09/F13/F17/F20/F21 remain applicable to script-wide configuration, synthetic worker identity, nested public API calls, ledger reconciliation and UNKNOWN handling. No source/test files changed; tests run: 0; no live operations.
+
+
+## 71. Client Presentation, escalation, snapshot and Project Controls service trace — 2026-12-25
+
+### 71.1 Client Presentation
+
+- `apiGetPresentationScopeOptions` checks privileged management, Projects.view, Client_Presentation_Export.view and composite WBS/Permits/Milestones/Deliverables/Risks permissions before calling `ensureClientPresentationsSheet_`. It then reads Project and project source data. The permission ordering is positive, but the ordinary scope-options read can create/initialize the presentation tab (F23).
+- `apiGenerateClientPresentation` checks privileged management, Projects.edit, Client_Presentation_Export.export and source-module permissions before generation. It validates scope/WBS selection limits, uses the presentation storage helper, writes the local deck payload and audit. The provider/API configuration remains in Script Properties; external generation provider use must remain zero-cost and data disclosure must be separately approved before any future execution.
+- `apiGetPublishedClientDeckByToken` is a separate unauthenticated public route, not the private dispatcher. It accepts 32-hex raw token, searches Share_Token in the active workbook, requires PUBLISHED status and sanitizes the deck. Current route has no central hash index or explicit expiry/revocation gate. Target is 64-hex high-entropy token, central SHA-256 hash-only publication record, exact verified PROJECT payload resolution, expiry/revocation and unchanged response sanitization (F08/F22).
+- Preserve public read as a narrow capability-token route; never require a normal user session for published deck access and never expose raw token in logs, audit or central index.
+
+### 71.2 Escalations
+
+- `apiUpsertEscalationItemLocked_` derives PROJECT versus PORTFOLIO scope, checks privileged management authority, then checks Projects.edit for project scope or portfolio escalation authority for portfolio scope before ensure-sheet and data writes. It creates/updates parent and project-link rows separately, audits and refreshes via nested public `apiGetEscalationsData`.
+- Preserve the distinct central portfolio parent/link ownership and project-local escalation records, normalized/deduplicated linked Project_IDs, active-project validation, authority boundary and compensation/uncertain-state reporting. Target internal service call with typed CENTRAL/PROJECT contexts, no ensure-on-read, one Operation_ID/journal/outbox and no public-wrapper re-entry.
+- `apiGetEscalationsData` is lock-protected and returns project/portfolio rows under role/visibility checks; ensure helpers and active-workbook reads remain incompatible with the target context model.
+
+### 71.3 PMO Snapshots
+
+- `apiGetSnapshotsAndTemplatesData` checks privileged management and Projects.view, computes current metrics, derives visible Projects and reads saved snapshots. Preserve project/portfolio visibility and source-coverage semantics; target central-first visibility, project-local snapshots and central portfolio-derived snapshots with provenance.
+- `apiCapturePmoSnapshotLocked_` checks privileged management, Projects.edit and portfolio scope authority before processing an idempotency key. Same-key replay reads the existing snapshot and returns the refreshed collection without recalculating or appending. New capture computes metrics, ensures the optional snapshot tab, appends a row, audits and refreshes via nested public getter.
+- Preserve same-key replay, collision-resistant snapshot identity, scope guard and audit. Move tab creation to provisioning, keep local project snapshots separate from central portfolio projections, add source coverage/watermarks/calculation version and durable central journal/outbox. No ordinary read may create a tab.
+
+### 71.4 Project Controls
+
+- `apiGetProjectControlRegistry` checks the configured module view permission before reading registry records and WBS references. Preserve this permission-before-read behavior and the closed field contracts.
+- `apiSaveProjectControlRecordLocked_` validates registry key/field allowlist, then looks up existing record and checks ownership before module create/edit permission. This confirms F19; target must authorize requested Project_ID/action and pass registry gate before local record lookup.
+- `apiDeleteProjectControlRecordLocked_` checks module delete permission before record lookup, verifies Project_ID, deletes and audits with in-memory mutation stages. Preserve positive ordering, field/WBS validation and uncertain outcomes; target typed PROJECT context plus durable central Operation_ID/journal/outbox.
+
+### 71.5 Existing tests and findings
+
+- Client Presentation suites cover storage headers, scope, collision-resistant Deck_ID, generation compensation, publication status and sanitization. The public token suite still tests legacy 32-hex raw-token lookup; replace with 64-hex/hash-only central index and expiry/revocation tests.
+- Snapshot suites cover scope, idempotency and escalation parent/link governance; they include stale V7 migration assertions that must be reconciled to the V8-only target during controlled MDB07 test modernization.
+- Project Controls suite covers field/WBS validation and uncertain create/update/delete outcomes, but not F19 authorization-before-first-lookup or typed context/registry.
+- No new finding is added. F01/F03/F06/F08/F11/F13/F17/F19/F22/F23/F24 remain applicable. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser/trigger/email/provider operations were performed.
