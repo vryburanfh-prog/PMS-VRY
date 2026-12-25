@@ -165,3 +165,12 @@ Future MDB07 regressions must prove:
 - Status polling performs no Drive lookup/create, no PROJECT workbook open, no new Request_Key/Project_ID/Operation_ID, no schema repair and no registry mutation.
 - A retry/reconciliation action reuses the original Request_Key, Request_Fingerprint and Operation_ID; changed payload under the same key rejects.
 - The response does not expose Spreadsheet_ID, Drive markers, credentials, tokens or unrestricted journal contents.
+
+## 11. Existing Project Register API contract for status recovery — 2026-12-25
+
+The source baseline contains `apiCreateProject(payload)`, `apiGetProjectRegisterData(filters)` and `apiUpdateProject(projectId, updates, reason)`. Future MDB07 implementation should preserve these public entry points rather than inventing a parallel Save Project API:
+- `apiCreateProject` accepts the business payload plus stable Request_Key and routes to private provisioning logic.
+- `apiGetProjectRegisterData` performs the read-only CENTRAL registry/journal join and returns derived status/last completed step for the authorized Project Register view. It never opens PROJECT or triggers a retry.
+- `apiUpdateProject` remains metadata-only and cannot provision or rebind.
+
+The current source implementations are not yet multi-database provisioning implementations. This is a target contract only; no source was changed.
