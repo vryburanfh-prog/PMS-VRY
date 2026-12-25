@@ -7,7 +7,7 @@
 **Last updated:** 2026-12-25  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** <b>WP-MDB01 CLOSED / ACCEPTED — WP-MDB02 CLOSED / ACCEPTED — WP-MDB03 CLOSED / ACCEPTED — WP-MDB04 IN PROGRESS (DESIGN ONLY)</b>
+**Current overall status:** WP-MDB01–WP-MDB04 CLOSED / ACCEPTED — WP-MDB05 IN PROGRESS (DESIGN ONLY)
 
 ## 1. Current checkpoint
 
@@ -33,8 +33,8 @@
 | MDB01 — Current-State Audit | Closed / Accepted | Full evidence package; formal exit audit accepted by owner 2026-12-24 | Accepted with documented residual findings | No further audit repetition; use as MDB02 baseline |
 | MDB02 — Target Architecture | Closed / Accepted (2026-12-24) | Integrated ADR, role manifests, ownership matrix, data flow, risk register and formal exit audit; explicit owner acceptance | Accepted; tests 0; design-only evidence | Baseline for MDB03/MDB04/MDB06; no implementation authorization |
 | MDB03 — Access Layer Design | Closed / Accepted | Gates 1–10 passed; DR-01–DR-08 accepted; formal owner closure recorded | Accepted | Use accepted context/resolver design as MDB04 dependency; F01–F29 remain downstream remediation requirements |
-| MDB04 — Provisioning Design | In Progress — Design Only | MDB02/MDB03 accepted; Save Project, role manifest, idempotency and failure-recovery design drafted | In progress | Complete exact manifest/hash and semantic key/reference review, reconcile activation sequence, then exit audit |
-| MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
+| MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
+| MDB05 — Migration Design | In Progress — Design Only | Four design artifacts: table disposition, identity/history, reconciliation/rollback/rehearsal, decision/risk register | Not started | Complete evidence review, field-level mapping limits and exit audit; no data movement |
 | MDB06 — Aggregation & Security | Not Started | Depends on MDB01/MDB02 | Not started | Await architecture approval |
 | MDB07 — Implementation & Regression | Not Started | Depends on approved designs | Not started | No source implementation authorized |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
@@ -988,3 +988,24 @@ The formal exit audit is now available at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDI
 **Closure limits:** No source/test implementation or execution; no live Sheets/Drive operations; no data migration, merge, deployment, cutover or production use. Drive identity/ACL, browser and runtime behavior remain Not Tested.
 
 **Next permitted package:** WP-MDB05 Existing Data Migration Design, design-only. It remains Not Started until opened. No test-copy data movement or migration execution is authorized; these require separate explicit approval.
+
+
+## 97. WP-MDB05 opened — design-only baseline (2026-12-25)
+
+**Status:** In Progress — Design Only. The owner continued the workstream after MDB04 acceptance; this opens MDB05 design work only and does not authorize migration execution.
+
+**Current branch:** pms-multidb/project-isolated-databases. Prior verified HEAD before the MDB05 documentation commits: 623c7f5e5b426b9811fe68c43b2b7260ccb7f977 (branch compared identical to this SHA at session start). Latest design baseline before this status update: 8e117af27994e15e6e5b3e2b67504180726a8321.
+
+**New deliverables:**
+- DOCUMENTATION/WP-MDB05_SOURCE_TO_TARGET_MIGRATION_MATRIX.md
+- DOCUMENTATION/WP-MDB05_IDENTITY_REFERENCE_AND_HISTORY_PRESERVATION.md
+- DOCUMENTATION/WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md
+- DOCUMENTATION/WP-MDB05_DECISION_AND_RISK_REGISTER.md
+
+**Established:** source/target table dispositions based on accepted MDB02/MDB04 contracts; Team_Workload partition by Assigned_Project_ID; explicit split for Escalations and PMO_Snapshots; source-only retention for Roles and Import_Export_History; exact identity preservation; cross-database tuple identity; conservative legacy audit attribution; measurable row/key/checksum/reference/history reconciliation; staged recovery and rollback boundaries.
+
+**Not established:** actual live row counts, project volumes, data anomalies, formula/value patterns, source backup integrity, live target binding/ACL, runtime behavior or migration correctness. No live data or workbook was inspected. No tests or migration rehearsal were run.
+
+**Safety confirmation:** no SOURCE_CODE or tests changed; no live Sheets/Drive/Script Properties/triggers/email/deployment operations; no row movement or source modification; no merge, deployment, cutover or production use.
+
+**Next bounded action:** perform cross-artifact consistency review against MDB02–MDB04 and source evidence; refine mapping exceptions and the migration run/recovery contract; then prepare the MDB05 exit audit. Any actual read-only source profiling, backup verification, test-copy rehearsal or data movement requires its own explicit authorization and environment boundary.
