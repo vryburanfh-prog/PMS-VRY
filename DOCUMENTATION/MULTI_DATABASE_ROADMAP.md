@@ -230,3 +230,7 @@ Completed a 17-file Apps Script storage-call inventory and classified direct/ind
 ## WP-MDB03 — endpoint authorization ordering checkpoint
 
 Detailed WBS/schedule, progress, weekly-report and Team_Workload trace found several update handlers that look up caller-supplied record IDs before authorizing the requested project operation. Target must authorize centrally and validate registry before resolving or querying a project DB. Portfolio and Project Register readers must filter authorized Projects before bounded project-DB reads. WBS/progress/report/workload records remain project-local; cross-project workload aggregation is bounded and keyed by stable Employee_ID. Preserve lifecycle/recovery semantics with central journal and local outbox. No source/test/live changes; MDB03 remains design-only.
+
+## WP-MDB03 — procurement/financial and portfolio analytics checkpoint
+
+Traced Procurement/Financial CRUD and recovery, executive dashboard, Alert Thresholds, Schedule Risk, Cross-Module Work and scoped exports. Source records remain PROJECT-owned; portfolio analytics must filter authorized and registry-eligible Projects centrally before bounded database fan-out. Export remains separately authorized and centrally audited. Read-only Procurement/Financial API currently acquires a mutation lock; review lock scope during implementation. No source/test/live changes; MDB03 remains design-only.
