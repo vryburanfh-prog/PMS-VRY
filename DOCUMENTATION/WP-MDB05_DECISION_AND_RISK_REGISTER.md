@@ -42,7 +42,7 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-O08 | Post-cutover reverse-delta procedure | MDB07 write lineage plus MDB08 rehearsal evidence. |
 | MDB05-O09 | First CENTRAL project progress projection and completeness semantics | Source-backed progress algorithm is specified in field mapping Section 10; exact provenance publication/integration and fixture parity remain for MDB07/MDB08. |
 | MDB05-O11 | Collision-free Approval_ID target replacement | Owner has authorized replacement for the date-typed source key. Confirm full-snapshot next-unused APR-#### key and no source/consumer references; sample candidate APR-0001 is conditional only. |
-| MDB05-O10 | Owner approval of Project_Health rule parameters | PPC_HEALTH_V1 is proposed. Owner approval is still needed for dimensions, 5%/10% initial bands, baseline precedence, project applicability and freshness/completeness gates before implementation. |
+| MDB05-O10 | Owner approval of Project_Health rule parameters | CLOSED BY OWNER APPROVAL (2026-12-25): PPC_HEALTH_V1 and its 5%/10% starting PMO default bands, dimension logic, baseline/applicability and fail-closed freshness/completeness controls are approved as the design contract. Implementation and runtime verification remain gated. |
 
 ## 4. Risks
 
@@ -127,8 +127,8 @@ Project_Health: owner authorized an algorithm proposal. PPC_HEALTH_V1 exists as 
 Snapshot strategy: owner selected a controlled write-freeze and verified retention-copy approach. This closes strategy selection at design level; live freeze, source read, backup creation, backup verification and data movement remain separately authorized.
 
 
-| R05-22 | Project_Health shows a false GREEN because baselines or mandatory evidence are missing/stale. | Implement PPC_HEALTH_V1 fail-closed completeness gates; On Track only when every mandatory/applicable dimension is current and GREEN; owner must accept baseline and freshness rules. |
-| R05-23 | Proposed generic 5%/10% health tolerances are inappropriate for a specific contract/project. | Treat bands as PMO starting defaults only; approved contract/project tolerances and hard-stop commitments override them; obtain owner policy acceptance before implementation. |
+| R05-22 | Project_Health shows a false GREEN because baselines or mandatory evidence are missing/stale. | Implement the owner-approved PPC_HEALTH_V1 fail-closed completeness gates; On Track only when every mandatory/applicable dimension is current and GREEN under an approved consistent baseline and source watermark; prove in MDB08 tests. |
+| R05-23 | PMO default health tolerances may be unsuitable for a specific contract/project. | Owner approved 5%/10% as starting PMO defaults; stricter formally approved project/contract/funding/milestone/compliance tolerances and hard stops take precedence. Prove threshold boundaries in MDB08 tests. |
 | R05-24 | Retired Client_Presentation_Export permission rows or APIs remain active after feature retirement. | Exclude those module rows from target Role_Permissions; remove feature APIs/routes/UI/package consumers in MDB07; retain Client role PPCS grants and regression tests. |
 
 ## 13. Owner approval — PPC_HEALTH_V1 policy gate closed — 2026-12-25
