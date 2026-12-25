@@ -238,3 +238,27 @@ Next bounded work:
 7. Maintain the MDB06 scope, risk, status, roadmap, handoff and continuation documents. Prepare the exit audit only when every design criterion is evidenced and obtain explicit owner acceptance.
 
 Zero-cost only. No source/tests/workflow changes or test runs in this design package. No live Sheets/Drive reads, cache tuning, trigger/email/snapshot execution, performance measurement, deployment, merge, migration or cutover. Any implementation or operational validation requires its own approved gate. No new KPIs, modules or scope expansion.
+
+
+## Latest MDB06 checkpoint — UI and authorization contract reconciled — 2026-12-25
+
+Continue on `pms-multidb/project-isolated-databases` only. Re-fetch exact HEAD and reread current MDB06 scope, matrix, decision/risk register, roadmap, status and handoff before further work.
+
+MDB05 remains Closed / Accepted — Design Complete. MDB06 remains In Progress — Design Only.
+
+Completed:
+- Reconciled current branch `SOURCE_CODE/index.html` direct consumers for Portfolio, Project Register, Executive Dashboard, Alerts, Schedule Risk, Cross-Module Work, Procurement/Financial, Escalations, Snapshots, Snapshot Capture, Digest Preview/Dispatch, Dispatch Ledger and Digest Schedule.
+- Recorded exact UI API call signatures and request-scope semantics in `WP-MDB06_PORTFOLIO_METRIC_SOURCE_AND_AGGREGATION_MATRIX.md` Section 12.
+- Reconciled MDB03 access contract: CENTRAL authentication, assignments and permissions precede registry resolution; all roles including Administrator pass ACTIVE/current verification and successful provisioning journal; no client Spreadsheet_ID; project record identity is Project_ID + Entity_Type + Record_ID.
+- Added MDB06 decisions D13–D17 and risks R06-13–R06-17.
+- Confirmed MDB03 V1 counts are historical and superseded by accepted MDB05 V9 / CENTRAL V2 / PROJECT V2 manifests.
+
+Next:
+1. Continue nested internal call-graph and scheduled-job descriptor reconciliation.
+2. Define one-request read context, source watermark consistency and response coverage/status envelope without adding enums or columns.
+3. Finish test case matrix and map each case to API, authorization gate, source read and expected no-open/no-leak behavior.
+4. Keep Employee_ID global uniqueness as an evidence gate; never merge people by Employee_Name.
+5. Do not invent numeric fan-out caps, time budgets, cache TTLs or freshness-age thresholds. Those require separately authorized non-production evidence.
+6. Update status, roadmap, handoff, continuation prompt, MDB06 matrix/scope/risk register; do not close MDB06 without complete exit audit and explicit owner acceptance.
+
+Strict boundaries remain: design-only; zero-cost; no source/tests/schema/workflow edits, test runs, live Sheets/Drive reads, cache tuning, triggers, email, snapshot capture, runtime/browser checks, performance measurements, merge, deployment, migration or cutover.
