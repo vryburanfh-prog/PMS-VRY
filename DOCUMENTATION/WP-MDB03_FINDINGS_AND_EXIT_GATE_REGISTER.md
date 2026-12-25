@@ -243,3 +243,8 @@ The seven Section 12.4 technical choices are converted to recommended defaults D
 ## 13. Authoritative current gate disposition — Section 76
 
 Scope-audit Section 76 is the latest gate authority: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending owner acceptance of DR-01–DR-08; Gate 10 PENDING explicit WP-MDB03 exit acceptance. This does not authorize implementation or live operations.
+
+
+## 14. Owner acceptance recorded — Section 77
+
+The user accepted DR-01–DR-07 and DR-08 Option A on 2026-12-25. Gate 5 is PASS. Gate 10 remains pending explicit WP-MDB03 package exit acceptance. No implementation, tests, live operations, migration, merge or deployment is authorized by this decision acceptance.
