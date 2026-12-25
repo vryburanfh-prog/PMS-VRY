@@ -284,8 +284,8 @@ The CENTRAL readiness verifier must independently check the 16-tab/236-header ta
 
 ## 9. Exit evidence still required
 
-- Exact role manifest JSON/constants and independently reproduced SHA-256 values.
-- Exact semantic key/reference validation contract versioned alongside the manifest.
+- Design-level canonical role manifests, exact ordered tab/header definitions and SHA-256 values are recorded in Sections 2–4; MDB07 must independently reproduce these values from implementation constants and tests.
+- Semantic key/reference validation contract is documented in Sections 4.1–4.3 and requires final cross-review/version confirmation.
 - Proof that every target tab's ordered headers match the V8 source and accepted extensions.
 - Explicit forbidden-tab and no-central-data assertions.
 - Deterministic initializer and independent read-only verifier contract.
