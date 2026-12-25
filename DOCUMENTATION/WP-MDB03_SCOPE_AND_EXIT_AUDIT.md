@@ -1843,3 +1843,28 @@ F03 is reinforced; no separate finding is added. F01/F04 still govern active-wor
 - `tests/team_workload_server_validation.test.js` covers workload input validation and selected partial failures, not Employee_ID-only identity or bounded fan-out.
 - `tests/project_assignment_canonical_precedence.test.js` covers canonical assignment status precedence, not assignment-store unavailable-versus-empty.
 - No new finding is added. F01/F03/F15/F26/F27 remain applicable. No source/test files changed; tests run: 0; no live operations.
+
+
+## 70. Digest trigger status, configuration and scheduled worker trace — 2026-12-25
+
+### 70.1 Trigger status read
+
+- `apiGetDigestTriggerStatus(activeProjectId)` checks privileged management role and Projects.view before reading. It loads Projects to derive visible Project_IDs, inventories Apps Script triggers visible to the current user, reads the single Script Properties configuration and returns bounded history filtered to visible projects.
+- It explicitly reports trigger inventory scope as CURRENT_USER and preserves unknown inventory/configuration states rather than treating unavailable as zero. Recipients are exposed only to Administrator. Preserve these disclosure and unknown-state controls.
+- Target configuration/history is central and project-aware; trigger visibility must remain clearly distinguished from global trigger existence. The status API must not use the current user's trigger inventory as proof that no trigger exists for other identities.
+
+### 70.2 Trigger configuration write
+
+- `apiSaveDigestTriggerConfigLocked_` checks Projects.view and then requires Administrator before validating the target Project_ID, frequency/hour and up to 50 recipients. It installs a replacement trigger first, validates its unique ID, persists the replacement configuration to Script Properties, and only then deletes older matching triggers. On config persistence failure it attempts to delete the replacement and retains the prior config. Audit failure after config save is an uncertain outcome.
+- Preserve replacement-before-cleanup and UID gating, hour 0 support, recipient validation, cleanup warnings and fail-closed invalid config. Target configuration is central PMO_Digest_Configurations with a bounded central scheduler; each scheduled project target is independently resolved through the registry. No one-project Script Properties singleton.
+- Existing `tests/pmo_digest_dispatch_integrity.test.js` covers hour 0, stale trigger identity, replacement-before-delete, cleanup failure and lock behavior. It does not prove central per-project configuration, trusted worker context or bounded registry-verified fan-out.
+
+### 70.3 Scheduled worker
+
+- `runScheduledPmoDigestTrigger_` reads Script Properties, fails closed on unavailable/invalid configuration, ignores disabled/stale trigger UID, validates recipients, builds the digest via the public `apiBuildUnifiedPmoDigest` function and dispatches through the idempotent ledger using a synthetic Administrator-shaped audit context and scheduled-trigger identity.
+- Preserve trigger UID validation, stale trigger no-op, occurrence-key idempotency, recipient bounds, server-generated digest and ledger UNKNOWN/no-blind-resend. Target must use a trusted internal job descriptor, not a synthetic public Administrator identity; central scheduler selects bounded project targets and resolves each registry binding. Runtime behavior and Apps Script trigger execution identity remain unverified.
+- No trigger was created/deleted and no scheduled worker or email was executed.
+
+### 70.4 Conclusion
+
+No new finding is added. F09/F13/F17/F20/F21 remain applicable to script-wide configuration, synthetic worker identity, nested public API calls, ledger reconciliation and UNKNOWN handling. No source/test files changed; tests run: 0; no live operations.
