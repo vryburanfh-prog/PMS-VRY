@@ -409,3 +409,8 @@ Section 75 consolidates DR-01–DR-07 technical defaults and DR-08 legacy presen
 ## WP-MDB03 authoritative current status
 
 Scope-audit Section 76 supersedes earlier interim gate notes: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending DR-01–DR-08 owner acceptance; Gate 10 PENDING explicit WP-MDB03 exit acceptance. No MDB04 start, implementation or live operations.
+
+
+## WP-MDB03 owner decisions accepted
+
+DR-01–DR-07 and DR-08 Option A have been accepted. Gate 5 is PASS; Gate 10 still requires explicit package exit acceptance. Do not begin MDB04 or implement without separate approvals.
