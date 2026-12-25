@@ -1208,3 +1208,8 @@ Opened F06-12 (snapshot GET can create/repair its tab/header) and F06-13 (Escala
 ## 119. WP-MDB06 deterministic watermark checkpoint — 2026-12-25
 
 Specified transient OUTBOX_WM_V1 in matrix Section 16 and decision D25: verified metadata identity/version/hash plus canonical SHA-256 of the complete ordered immutable outbox mutation envelope; excludes delivery-only fields and includes mutation state. CURRENT requires matching before/after watermarks, unchanged registry/manifest, valid required sources and no unresolved mutation event. No schema additions. Full scan cost is unmeasured; any optimization is MDB08-only after authorized non-production measurement. Watermark limitations for out-of-band edits and privileged rewrite are documented.
+
+
+## 120. WP-MDB06 evidence-gate disposition — 2026-12-25
+
+Employee_ID global uniqueness is NOT PROVEN/BLOCKED; no authorized complete live multi-database data audit was performed. No portfolio person-level utilization may merge by Employee_Name or claim complete identity coverage. MDB02 requires Event_Hash but does not freeze its exact algorithm/canonical serialization; OUTBOX_WM_V1 includes stored Event_Hash in its outer SHA-256 digest, while MDB07 must define/pin event writer-reader hash semantics. Both limitations are recorded; no live data or implementation was accessed.
