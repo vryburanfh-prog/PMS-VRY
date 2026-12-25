@@ -51,7 +51,7 @@ The exact PROJECT manifest is in `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md
 2. Effective execution identity is the intended deployment owner. Apps Script runtime must prove this and file ownership/move behavior.
 3. The current CENTRAL workbook will be separately initialized and verified against its 16/236 contract before any project Save Project operation is enabled.
 4. Project ID generation will retain the application's accepted Project_ID format but will execute against CENTRAL under lock; no active-workbook ID generator is permitted.
-5. The V8 source arrays remain the header source. Semantic key/reference rules and final canonical manifest hashes still need exact evidence/freeze.
+5. The V8 source arrays remain the header source. Structural canonical hashes are recorded; the semantic key/reference rules are documented and require final cross-review. MDB07 must independently reproduce hashes in code/tests.
 6. No project business/reference rows are required at provisioning beyond the single Project_Database_Metadata row. If a real source consumer proves a required seed row, document and approve it before freezing the manifest.
 7. Apps Script and Drive APIs do not provide a distributed transaction or exactly-once create guarantee. Recovery is reconciliation, not rollback fiction.
 
