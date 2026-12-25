@@ -929,3 +929,10 @@ Added regression specification MDB06-T01–T28 in matrix Section 15. The cases e
 Existing test reuse is mapped: snapshot scope/idempotency, digest ledger/integrity, schedule schema and workload server validation. New multi-database context/aggregation tests are required. None were run.
 
 Additional findings F06-12 and F06-13: snapshot history GET may create/migrate its tab/header through a helper; Escalation GET holds a WBS mutation lock. Target reads must not mutate schema or hold mutation locks across fan-out. Finding count: 13 open / 0 closed.
+
+
+## 33. WP-MDB06 deterministic watermark checkpoint — 2026-12-25
+
+Defined the transient `OUTBOX_WM_V1` representation in matrix Section 16 / decision D25. It combines the verified local metadata identity and manifest with a canonical digest of the complete ordered immutable Project_Event_Outbox mutation envelope. Delivery-only fields are excluded; Mutation_Status is included. Read A before source extraction and B after; CURRENT requires A=B, unchanged registry/manifest, valid records and no unresolved PREPARED/UNKNOWN/RECONCILIATION_REQUIRED events.
+
+The full outbox scan is the correctness baseline; cost remains unmeasured. No hash-chain, cache/checkpoint, schema field, TTL or shortcut selected. MDB07 must define/pin canonicalization and event-hash test vectors. MDB08 may measure full-scan cost in an authorized non-production copy. The watermark cannot detect out-of-band business-row edits or guarantee multi-workbook atomicity.
