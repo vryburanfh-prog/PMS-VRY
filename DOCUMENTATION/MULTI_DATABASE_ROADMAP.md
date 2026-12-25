@@ -280,3 +280,7 @@ The 81-name dispatcher allowlist was re-parsed and reconciled: 81 unique names, 
 Section 49 adds a deeper trace of Project lifecycle, WBS/Gantt, baseline and progress handlers. F28 (High) records the pre-authorization Task lookup in Gantt quick update. Positive authorization-before-read ordering in other reviewed handlers is documented for preservation. Current findings: **28 (4 Critical, 14 High, 10 Medium)**. MDB03 remains design-only and open.
 
 F28's related existing test checks measured-progress role enforcement but not authorization-before-lookup / registry gating; add focused regression coverage during controlled implementation.
+
+## WP-MDB03 checkpoint — WBS structure save/archive/delete
+
+Section 50 deepens F03 evidence: three WBS save paths read existing local records before requested Project_ID authorization; archive/delete authorize first and then verify ownership and blockers. Existing tests cover selected guard and blocker rules but not all endpoint ordering or registry gates. No new finding; MDB03 remains design-only.
