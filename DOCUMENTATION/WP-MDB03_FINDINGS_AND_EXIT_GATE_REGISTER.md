@@ -101,3 +101,7 @@ Counts after Section 45: 4 Critical, 13 High, 8 Medium (25 total). These are aud
 
 | MDB03-F26 | Medium | `apiGetTeamWorkloadData` groups cross-project utilization by `Employee_ID || Employee_Name`, allowing display-name fallback when Employee_ID is missing. This can merge different people and produce incorrect portfolio utilization. | Cross-project aggregation uses only a globally stable Employee_ID; missing IDs are not name-merged and are surfaced as data-quality exceptions. |
 | MDB03-F27 | Medium | `apiGetProjectEmployeeDirectory` deduplicates employees by lower-cased display name and retains the first Employee_ID, potentially collapsing distinct people with identical names and making results row-order dependent. | Directory identity uses Employee_ID where present; duplicate/missing identity is diagnosed rather than silently deduplicated by display name. |
+
+## Count correction after Section 47 — 2026-12-25
+
+The register now contains **27 findings: 4 Critical, 13 High and 10 Medium**. F26 and F27 are the two additional Medium findings. The earlier 25-finding count above is a historical checkpoint before the Section 47 workload/reference endpoint review, not the current total.
