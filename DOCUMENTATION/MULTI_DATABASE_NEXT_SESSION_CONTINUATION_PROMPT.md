@@ -144,3 +144,8 @@ The existing `apiGetProjectRegisterData(filters)` is CENTRAL-first, then may rea
 ## 2026-12-25 partial-reservation status check
 
 The final MDB04 consistency pass must confirm that the Project Register returns an actor-scoped pending-operation collection from CENTRAL, so a creator can see a journaled operation even if the Projects row, creator assignment or registry row is incomplete. This status path must not open the non-active PROJECT workbook or expose Spreadsheet_ID/Drive markers.
+
+
+## 2026-12-25 exit-audit handoff
+
+The WP-MDB04 formal exit audit is prepared at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level; MDB04-10 awaits explicit owner acceptance. The next permitted action is owner review and explicit decision. Do not begin MDB05/MDB06/MDB07/MDB08 or live operations by inference.
