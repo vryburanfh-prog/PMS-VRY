@@ -284,3 +284,7 @@ F28's related existing test checks measured-progress role enforcement but not au
 ## WP-MDB03 checkpoint — WBS structure save/archive/delete
 
 Section 50 deepens F03 evidence: three WBS save paths read existing local records before requested Project_ID authorization; archive/delete authorize first and then verify ownership and blockers. Existing tests cover selected guard and blocker rules but not all endpoint ordering or registry gates. No new finding; MDB03 remains design-only.
+
+## WP-MDB03 checkpoint — progress/report/workload and procurement/financial trace
+
+Section 51 documents pre-authorization record lookups in Progress Log save, Weekly Report save and Team Workload assignment save (reinforces F03); permission-before-read paths in delete/review/void and procurement/financial operations; and the separation of Progress Log approval from later schedule application. Procurement/Financial read and reconciliation export currently take a mutation ScriptLock despite being read-only (F14). F29 (Medium) records that Client project options lack an ACTIVE/current registry verification and successful provisioning-journal gate. Current findings: **29 (4 Critical, 14 High, 11 Medium)**. Design-only; no tests or live operations.
