@@ -233,3 +233,8 @@ Scope-audit Section 73 maps all 81 allowlisted names to the relevant source evid
 Scope-audit Section 74 contains the complete risk-to-test mapping: relevant existing suites, what remains unproven and required MDB07 regression assertions for every finding F01–F29. It explicitly identifies findings with no dedicated existing test and prevents related single-workbook coverage from being misrepresented as multi-DB proof.
 
 **Gate 7 disposition:** PASS for documentation/mapping only. Existing test inventory is 35 .test.js files; tests executed during MDB03 remain 0. This does not certify source behavior or runtime.
+
+
+## 12. Technical decision register — Section 75
+
+The seven Section 12.4 technical choices are converted to recommended defaults DR-01–DR-07 in scope-audit Section 75. DR-08 asks the owner to choose whether existing 32-hex published presentation links should be preserved through controlled hash migration or revoked/reissued. Acceptance of this register closes the design-decision portion of Gate 5 only; it does not authorize implementation or live operations.
