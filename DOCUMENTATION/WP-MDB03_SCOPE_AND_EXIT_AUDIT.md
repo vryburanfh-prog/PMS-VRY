@@ -1701,3 +1701,38 @@ This batch traced the locked mutation handlers and relevant existing test suites
 
 - `wbs_leaf_regression.test.js` contains broad baseline, rollback, childless Module, Gantt and WBS behavior coverage. `project_progress_integrity.test.js` and `progress_measurement_contract.test.js` cover selected calculation/schema wiring. The reviewed tests do not establish registry verification, typed contexts, same-ID isolation, bounded fan-out or durable central journal/outbox.
 - No new finding is added. Existing F01/F03/F04/F06/F12/F13 govern active-workbook routing, pre-authorization save lookups, Administrator registry gate, multi-write uncertainty and audit provenance. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
+
+
+## 65. Executive/alert/schedule-risk aggregation, unified digest and Phase 10 read trace — 2026-12-25
+
+### 65.1 Executive dashboard and alert thresholds
+
+- `apiGetExecutiveDashboardData` checks Projects.view and composite Team_Workload/Progress/Weekly_Reports/WBS_Schedule source permissions before its first read. It reads the central-intended Projects set, derives visible Project_IDs, then loads all Module/Activity/Task rows and workload rows before filtering workload by Assigned_Project_ID. The WBS rows are not restricted at storage-read time to the visible set.
+- `apiGetAlertThresholdsData` checks privileged management role, Projects.view and Team_Workload/Financial_Monitoring/Procurement_Logistics source permissions before reads. It derives visible Projects, then loads workload, financial and procurement rows from the shared workbook and filters afterward.
+- Both endpoints contain cross-project Employee_ID-or-Employee_Name fallback behavior already recorded as F26. Target must not merge people by display name; use a proven globally stable Employee_ID or surface an identity-quality exception.
+- Preserve the current permission-before-read checks and the distinction between unavailable source data and valid zero values. Target must first filter CENTRAL Projects/assignments, then fan out only to each eligible ACTIVE/current verified PROJECT database within a bounded batch. Missing/unavailable DBs must be marked incomplete with source watermarks, never silently omitted or treated as zero. F03/F26 apply.
+
+### 65.2 Schedule Risk and Cross-Module Work
+
+- `apiGetScheduleRiskData` and `apiGetCrossModuleWorkData` check privileged management role, Projects.view and composite WBS_Schedule/Milestones/Deliverables/Permits permissions before reading. They load Projects to derive visible IDs, then load shared Activity/Task/Milestone/Deliverable/Permit sources and filter by visible project afterward.
+- Preserve bounded lookahead input, date validation, actual-versus-forecast/baseline distinctions, completed-event suppression, permit-expiry handling, and explicit failure for invalid populated dates or unavailable required sources.
+- Target uses central visibility filtering before bounded per-project reads. Every source row is local to its verified project DB; central portfolio projections must include coverage, as-of/watermark, completeness and calculation version. Do not flatten partial data into an apparently complete portfolio list.
+- `tests/schedule_risk_schema_v2.test.js` covers schema-v2 Activity baseline/Task forecast dates, fallbacks, completed events, permit expiry, invalid dates and missing sources. It does not prove multi-DB registry gates, bounded fan-out or completeness provenance.
+
+### 65.3 Unified digest and email dispatch
+
+- `apiBuildUnifiedPmoDigest` checks privileged management role and Projects.view, then calls the public executive dashboard, alert-threshold and schedule-risk API functions. These nested public wrapper calls repeat authorization and independently read the active workbook rather than sharing one typed request context.
+- `apiDispatchPmoDigestEmail` checks privileged management role and Projects.view, validates a UUID request key and recipient list (including a 50-recipient bound), then rebuilds the digest server-side before dispatch. It does not trust a caller-supplied body as the authoritative digest. Preserve this control.
+- Existing digest ledger tests cover request-key idempotency, changed-attribute rejection, one-send behavior, UNKNOWN on uncertain mail response, no automatic resend, stale PENDING transition, Administrator reconciliation and SENT_AUDIT_FAILED handling. Preserve all these semantics; email provider exactly-once is not guaranteed.
+- Target internal service composition should pass one immutable typed context and shared operation correlation instead of re-entering public API wrappers. The bounded central scheduler must resolve each project independently from central config/registry. UNKNOWN remains a reconciliation state, never a blind retry. Existing F09/F13/F17/F20/F21 remain applicable.
+
+### 65.4 Procurement/Financial read serialization
+
+- `apiGetProcurementFinancialData` acquires the Phase 10 shared mutation lock, checks Procurement_Logistics.view and Financial_Monitoring.view, then reads the two source tables and builds schema-compatibility diagnostics/summary values.
+- The lock is also used by Phase 10 CRUD and is explicitly tested as a consistent-snapshot serialization contract. Do not remove it based solely on the fact that the endpoint is a read. In the multi-database design, the lock scope and cross-file consistency must be reconsidered; correctness must be provided by explicit context/snapshot/versioning, with any lock optimization based on measured evidence.
+- `tests/phase10_schema_adapter.test.js` covers schema compatibility, project scoping, CRUD compensation, permission-before-identity lookup, and shared read/write lock behavior. It does not establish typed database context or cross-database consistency.
+
+### 65.5 Findings and test conclusion
+
+- This batch adds no new finding. F03/F09/F13/F17/F20/F21/F26 continue to cover pre-filter portfolio reads, scheduler/digest context, cross-file uncertainty, nested public wrapper calls, digest reconciliation and employee identity. Preserve positive permission-before-read, source validation, bounded user options, digest server rebuild and no-blind-resend semantics.
+- No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser or email operations were performed.
