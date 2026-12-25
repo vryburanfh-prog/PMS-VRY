@@ -435,3 +435,7 @@ WP-MDB03 Section 51 adds the progress, weekly report, workload mutation, procure
 ## 48. Cross-module employee identity aggregation
 
 F26 now covers the Employee_ID-or-name fallback in Team Workload, Executive Dashboard and Alert Thresholds. The accepted target rule is strict: globally stable Employee_ID only for cross-project rollups; missing/unstable IDs are not name-merged and must be visible as data-quality exceptions. F27 remains project-directory deduplication by display name. No source/test changes or tests run.
+
+## 49. Project reference, overview, Gantt and export endpoint trace
+
+WP-MDB03 Section 53 documents positive permission-before-read paths and the remaining multi-database boundary. Project Reference Names, Employee Directory, Project Overview, Gantt/Baselines and module/CSV exports check the relevant assignment/module/export permissions before project-scoped record reads. Those checks must be retained and followed by registry ACTIVE/current verification and typed PROJECT resolution. Employee Directory confirms F27. Portfolio CSV reads shared WBS rows before filtering visible Projects, reinforcing F03. Project Overview conditionally reads Approvals only when authorized. Export audit failure must continue to withhold verified success. No new finding; no source/test changes or tests run.
