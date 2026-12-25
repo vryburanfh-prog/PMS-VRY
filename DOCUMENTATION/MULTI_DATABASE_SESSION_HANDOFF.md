@@ -616,3 +616,21 @@ The user explicitly accepted WP-MDB03 as complete and authorized closure. Scope-
 
 ### Hard boundaries
 No source or test changes/execution in MDB04. No live spreadsheet or Drive creation, no permission/Script Property/trigger/email changes, no backup/restore/repair/Start Fresh, no migration, no deployment, merge, cutover or production operation. Zero-cost only. Do not start MDB05/MDB06/MDB07 merely because MDB04 design work is underway.
+
+
+
+## 78. WP-MDB04 cross-review checkpoint — 2026-12-25
+
+Current verified work branch HEAD before this checkpoint: `ecf8b9986b8077a1a5b229640a0a48befd431289`; all subsequent documentation commits remain on the same isolated branch.
+
+The design cross-review verified:
+- CENTRAL source subset 12 tabs / 146 headers plus PROJECT source subset 20 tabs / 349 headers reconcile to V8's 30 unique tabs / 469 headers after subtracting the two intentionally shared role-scoped structures: Escalations (12) and PMO_Snapshots (14).
+- Source primary-key definitions align with the role manifests. New central/project infrastructure keys are explicitly specified. Project-local references remain within the metadata-bound Project_ID/workbook.
+- Accepted MDB03 DR-01–DR-07 controls are preserved in the MDB04 activation design: trusted central configuration, factory-authentic contexts, fresh registry/verification/journal reads, short ScriptLock reservation, and no automatic Drive sharing through assignments.
+- Corrected the initializer/journal ordering: metadata is written/flushed/read back and journaled as PROJECT_METADATA_WRITTEN before PROJECT_MANIFEST_INITIALIZED confirms the full 22-tab/header/metadata read-back.
+
+Updated design artifacts: WP-MDB04 scope audit, state machine, role manifest/initializer spec, failure/recovery matrix and decision/risk register. This is documentation-only.
+
+**Continue next:** complete the detailed read-only verifier and initializer contract review, confirm every failure-injection point maps to a journal step and recovery disposition, and finish the Drive ACL/effective-identity evidence boundary. Then prepare the WP-MDB04 exit audit and present the complete design for explicit owner acceptance.
+
+Hard boundaries remain unchanged: no source/test edits or test execution in MDB04; no live spreadsheet/Drive/permission/Script Property/trigger/email changes; no migration, repair, backup/restore, Start Fresh, merge, deployment, cutover or production use. MDB05–MDB08 and PG-01 remain gated/not started.
