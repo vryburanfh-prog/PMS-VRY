@@ -163,7 +163,7 @@ A criterion cannot pass solely because a document exists. The final exit audit m
 - ScriptLock serializes central reservation only; it does not create a distributed transaction.
 - A partially initialized file must be preserved and quarantined rather than automatically deleted.
 - The current V8 source contains optional ancillary flags and the legacy full-schema template/validator; role-specific code must override legacy optionality without mutating the source schema in this design package.
-- Exact manifest hashes and semantic key/reference rules remain to be frozen before exit.
+- Structural manifest hashes and role-specific key/reference rules are documented; semantic cross-review and implementation reproduction remain required.
 - Existing projects remain on their current data store until WP-MDB05; this package applies only to newly saved projects after approved implementation.
 - WP-MDB07 is the source/mock implementation gate; WP-MDB08 is the controlled non-production runtime gate; PG-01 remains mandatory final integrated validation.
 
@@ -187,7 +187,7 @@ A criterion cannot pass solely because a document exists. The final exit audit m
 - Findings opened/closed: no new source finding formally opened; design risks tracked in the companion register.
 - Exit audit: not started; this file is the live scope and evidence log.
 - Owner design acceptance: pending.
-- Next permitted action: complete manifest/hash and key/reference review, cross-review state transitions and activation predicate, then assemble MDB04 exit audit for owner acceptance. Do not start MDB05/MDB06/MDB07 implementation or perform live operations by inference.
+- Next permitted action: complete semantic key/reference cross-review, initializer/verifier completeness, Drive ACL evidence-boundary review and failure-injection coverage, then assemble the MDB04 exit audit for owner acceptance. Do not start MDB05/MDB06/MDB07 implementation or perform live operations by inference.
 
 
 ## 12. Canonical manifest checkpoint — 2026-12-25
