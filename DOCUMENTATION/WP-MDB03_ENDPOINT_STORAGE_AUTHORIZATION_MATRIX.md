@@ -93,3 +93,7 @@ Positive permission ordering to preserve: `apiGetProjectReferenceNames` checks a
 ## 10. Regression-test mapping update
 
 Section 54 of WP-MDB03_SCOPE_AND_EXIT_AUDIT.md maps seven exact existing test suites to current endpoint findings and distinguishes related coverage from missing assertions. It also identifies the additional existing suites relevant to users, presentation, digest, snapshots, schema/lifecycle, weekly reports and Phase 10. MDB07 must add registry-before-read, no active-workbook fallback, same-ID cross-project isolation, bounded fan-out, read-side-effect, Employee_ID identity, journal/outbox/UNKNOWN, presentation-token and full-content lifecycle tests. Tests remain unexecuted.
+
+## 11. Full Apps Script source inventory
+
+Section 55 of the WP-MDB03 audit rechecked all 17 current Apps Script files for API declarations and SpreadsheetApp/DriveApp/CacheService/LockService/PropertiesService/ScriptApp usage. The source inventory confirms storage surfaces already captured by the endpoint matrix and findings register. Specialized APIs reside in the security, integrity, schema repair, presentation, digest, escalation, snapshot and Project Controls modules. The review remains static and does not close every nested call graph.
