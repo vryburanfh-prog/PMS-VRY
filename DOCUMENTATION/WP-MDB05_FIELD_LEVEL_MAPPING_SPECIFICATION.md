@@ -152,3 +152,26 @@ This conflict must be resolved through an evidence-backed design decision before
 ## 12. Owner-directed retirement and source archive rule — 2026-12-25
 
 The previous Client_Presentations PROJECT mapping and central token-index transition are superseded by the owner direction. No Client Presentation payload, Deck_ID, Share_Token or token hash is mapped into active target V2. Each legacy source row receives SOURCE_ONLY_RETAINED, with its exact source-row identity/checksum captured in the restricted retention manifest. The old V8 tab is recognized as an explicitly excluded legacy source table, not treated as an unexplained/unexpected tab. The Client role and its PPCS access are not part of this feature retirement.
+
+
+## 13. Owner-authorized Approval_ID replacement mapping
+
+The owner selected replacement-key handling for the sample Approvals row whose V8 Excel cell is a native date (2001-04-01) instead of a stable identifier. This is a narrowly authorized migration transformation, not permission to edit the source cell or rewrite other valid Approval_IDs.
+
+### 13.1 Allocation rule
+
+- Preserve the original date-typed cell and its exact native value/type in the immutable source-retention copy and restricted migration mapping.
+- During an authorized execution snapshot, scan the complete authoritative Approvals table and all candidate target keys. Validate existing `APR-####` values and identify the highest valid numeric suffix and any gaps/collisions. Do not infer the next number from the three-project static sample alone.
+- Allocate the next unused key using the existing source key convention `APR-` plus four-digit zero padding. For the current one-row sample, `APR-0001` is the candidate only if the full execution snapshot proves that no collision exists. The authoritative execution mapping may therefore use a different next-unused key.
+- Bind the allocation to Migration_ID + Source_Row_Identity and record a deterministic replacement in the migration manifest before target write. A retry with the same migration identity must reuse the already assigned key; it must never generate another key.
+- If the proposed key is already in use, invalid, non-monotonic under the generator contract or otherwise ambiguous, stop and reserve a collision-free value through the central migration operation journal. Do not blindly append or reuse an unrelated record key.
+
+### 13.2 Mapping evidence
+
+For the affected row, the restricted mapping record must contain: Source_Snapshot_ID, source tab and physical row locator, Source_Row_Identity, original typed Approval_ID value, replacement Approval_ID, mapping rule/version, allocation evidence, Project_ID, source row checksum and target checksum. Raw source values remain restricted; exception reports should identify the source row by opaque locator and redacted evidence, not expose sensitive approval payload.
+
+The current V8 Approvals headers contain no separate foreign-key field referencing Approval_ID. Nevertheless, MDB07 must re-run the source/consumer reference inventory and the complete target key/reference scan before execution. If a consumer or external reference to the original identifier is discovered, stop for an explicit mapping extension rather than silently breaking it.
+
+### 13.3 Reconciliation
+
+The source row receives one exact disposition (MIGRATED with approved key transformation, SOURCE_ONLY_RETAINED or QUARANTINED). Reconcile the row through its Source_Row_Identity and value checksums, not by expecting the target Approval_ID to equal the invalid date-typed source cell. The restricted mapping must prove one-to-one source-to-target identity. The source workbook itself is never changed.
