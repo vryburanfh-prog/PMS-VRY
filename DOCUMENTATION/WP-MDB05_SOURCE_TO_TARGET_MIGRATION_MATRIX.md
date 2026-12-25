@@ -17,7 +17,7 @@
 
 ## 2. Table / record disposition
 
-Schema totals are contracts, not live data counts. Target contracts are CENTRAL 16 tabs / 236 headers and PROJECT 22 tabs / 386 headers.
+Schema totals are contracts, not live data counts. Owner-directed active target contracts supersede MDB04 V1: CENTRAL V2 / 15 tabs / 222 headers; PROJECT V2 / 21 tabs / 373 headers. Source V9 active schema is 29 tabs / 456 headers; the legacy V8 Client_Presentations tab is archive-only.
 
 | Source table / class | Target | Selection and preservation rule |
 |---|---|---|
@@ -31,7 +31,7 @@ Schema totals are contracts, not live data counts. Target contracts are CENTRAL 
 | Audit_Logs | CENTRAL | Preserve all legacy rows and original fields. Populate added project-aware fields only where attribution is proven; otherwise classify LEGACY_UNATTRIBUTED. Record_ID alone is insufficient. |
 | Escalations | Split | PORTFOLIO rows to CENTRAL; real Project_ID rows to exactly one PROJECT database. Invalid or ambiguous scope is quarantined. |
 | Escalation_Project_Links | CENTRAL | Preserve Link_ID; validate central portfolio Escalation_ID and Project_ID endpoints. |
-| Client_Presentations | PROJECT payload; CENTRAL hash index | Preserve Deck_ID/Project_ID. Payload stays local; central publication index contains only token hash and minimal routing metadata. Never centralize plaintext Share_Token. |
+| Client_Presentations (legacy V8 source tab) | SOURCE_ONLY_RETAINED | Owner-directed feature retirement. Keep the three sampled deck rows and all source values only in the restricted source-retention artifact. Do not migrate payloads, Deck_IDs, raw tokens or hashes into active target databases. No central publication index or public link transition is required. Existing links will cease to resolve after later decommission deployment. |
 | Module | PROJECT | Filter by Project_ID; preserve Main_WBS_ID and all values. |
 | Activity | PROJECT | Filter by Project_ID; preserve Sub_WBS_ID, Parent_Main_WBS_ID and legacy fields; validate parent Module in same project. |
 | Task | PROJECT | Filter by Project_ID; preserve Activity_ID primary key and Module/Activity/predecessor references; validate parent chain locally. |
@@ -116,3 +116,10 @@ The detailed offline reinspection supersedes the earlier shorthand description o
 ## 9. PMO_Snapshots scope selector clarification — 2026-12-25
 
 The accepted MDB01 table ownership/reference matrix records PMO_Snapshots scope as Project_ID / PORTFOLIO. Therefore the design selector is explicit: Project_ID exactly PORTFOLIO routes to CENTRAL; a canonical real Project_ID routes to that PROJECT database; blank, unknown or conflicting scope is quarantined. The uploaded sample has zero PMO_Snapshots rows, so this selector is source-contract evidence, not an empirical row-level test. No row was moved.
+
+
+## 10. Owner-directed Client Presentation retirement — 2026-12-25
+
+The owner has superseded the accepted V1 Client Presentation allocation. The feature is removed from the active target and application design because the Client role already provides PPCS access. PROJECT V2 has no Client_Presentations tab; CENTRAL V2 has no Client_Presentation_Publications table. The Client_Presentation_Export module is retired. Keep the Client role and its read-only PPCS permissions unchanged.
+
+The legacy V8 Client_Presentations tab remains a known source archive-only tab. The three sample deck rows receive SOURCE_ONLY_RETAINED dispositions; no payload, public token or hash is loaded to active target. The original source/archive is not edited. Do not expose raw tokens. The exact new V2 manifests/counts/hashes are recorded in WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md and WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md.
