@@ -332,3 +332,17 @@ Next: finish endpoint/UI/background caller reconciliation, reconcile response en
 ## Latest MDB06 UI RPC checkpoint
 
 Read matrix Section 17 and decision register Section 15. The dashboard uses PMS_SERVER_RUN → apiDispatch → closed PMS_API_ALLOWLIST_ (login/logout explicit exceptions). Static inventory: 77 identifier-referenced APIs + 3 string-dispatched login/logout methods = 80 UI RPC methods. D26 requires a server-defined method schema/typed operation descriptor and server-created scope/context for each method. Client args can narrow filters only, never choose storage or authority. Dispatcher authentication does not replace endpoint page/assignment/module/action/registry/manifest/lifecycle gates.
+
+
+## Latest MDB06 checkpoint — scheduled-job and side-effect lifecycle
+
+Read matrix Section 18, decision/risk register Section 16, and session handoff Section 36.
+
+- Scheduled digest status is read-only with current-user-limited trigger inventory. Schedule save is a multi-step privileged trigger/config/audit mutation that can partially complete.
+- Scheduled worker is a background job, not browser RPC. Current Script Properties configuration and synthetic Administrator-shaped audit context are legacy behavior; target uses CENTRAL PMO_Digest_Configurations and a server-created scheduled principal, reauthorizing every scope/recipient/registry at run time.
+- Snapshot history GET recomputes nested reports and can initialize/migrate schema; capture is explicit idempotent write.
+- Escalation GET holds a WBS mutation lock and recursively calls alert/schedule APIs; target pure reads are lock-free and reuse one service context.
+- Dispatch-ledger GET mutates stale PENDING to UNKNOWN; explicit reconciliation may commit before audit failure.
+- T29 adds scheduler partial-commit/trigger-inventory assertions. F06-14 is open; 14 open / 0 closed.
+
+Next: verify response DTO/status fields and scheduled configuration semantics against MDB02/MDB03/MDB05; run internal cross-document consistency audit; confirm 14 findings and T01–T29 everywhere. Do not start MDB07 implementation or run tests. Zero-cost and design-only constraints remain binding.
