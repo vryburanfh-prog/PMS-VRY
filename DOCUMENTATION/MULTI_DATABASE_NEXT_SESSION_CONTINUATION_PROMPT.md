@@ -311,3 +311,12 @@ Read matrix Section 15 and decision/risk register Section 12.
 - New open findings F06-12 (snapshot GET can create/migrate tab/header) and F06-13 (Escalation GET uses mutation lock); total findings 13 open / 0 closed.
 
 Next: verify every existing report endpoint and nested/background caller against this test matrix; finalize exact deterministic watermark encoding; check whether all response fields and status transitions are consistent with MDB02/MDB05; preserve design-only gate.
+
+
+## Latest MDB06 checkpoint — deterministic watermark
+
+Read metric matrix Section 16 and decision register Section 13. D25 specifies transient `OUTBOX_WM_V1`: verified metadata identity/manifest plus canonical SHA-256 digest of the complete ordered immutable Project_Event_Outbox mutation envelope. Exclude delivery-only fields; include Mutation_Status. Compute before/after source reads; CURRENT requires equal watermarks, unchanged registry/manifest, valid required data and no unresolved PREPARED/UNKNOWN/RECONCILIATION_REQUIRED events.
+
+No schema additions or performance shortcuts. Full scan cost is unmeasured; MDB08-only authorized non-production measurement may justify later optimization. MDB07 must pin canonicalization and event-hash test vectors. Watermark does not detect out-of-band edits or create transaction isolation.
+
+Next: finish endpoint/UI/background caller reconciliation, reconcile response envelope and digest/snapshot state transitions against MDB02/MDB03/MDB05, close Employee_ID evidence gate as unresolved if no permitted source proof exists, then conduct MDB06 internal consistency audit. Keep package open pending owner acceptance.
