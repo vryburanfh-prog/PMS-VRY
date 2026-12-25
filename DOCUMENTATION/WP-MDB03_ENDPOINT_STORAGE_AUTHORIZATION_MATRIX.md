@@ -264,3 +264,21 @@ Existing trigger tests cover selected replacement/cleanup/UID/hour semantics, no
 | Project Controls getter/save/delete | Getter and delete authorize before lookup; save looks up/ownership-checks before permission (F19) | Verified PROJECT context; save authorization/registry before lookup; durable central journal/audit |
 
 Existing suites cover selected presentation sanitization/generation, snapshot scope/idempotency/escalation governance and Project Controls validation/uncertainty. Public token and snapshot migration tests still contain legacy V7/32-hex contracts. Tests not run.
+
+
+## 28. Preliminary WP-MDB03 exit-gate status — Section 72
+
+| Gate | Current status |
+|---|---|
+| 1. 81-name/source route reconciliation | PASS |
+| 2. Endpoint semantic call-graph sign-off | PARTIAL — Sections 16–71 provide source evidence; final per-endpoint disposition remains |
+| 3. Platform/storage inventory | PASS — 17 .gs files |
+| 4. CENTRAL/PROJECT/CROSS ownership | PASS — aligns with accepted MDB02 |
+| 5. Critical/High resolution and WP allocation | PARTIAL — F01–F29 mapped; Section 12.4 decisions remain |
+| 6. Untraced/uncertain endpoint disposition | PARTIAL — findings listed; final per-endpoint sign-off remains |
+| 7. Regression risk/test mapping | PARTIAL — 35 test files selectively reviewed, tests run 0; final coverage closure remains |
+| 8. Governance and V8/zero-cost constraints | PASS |
+| 9. Tracking document consistency | PARTIAL — final gate/decision record synchronization remains |
+| 10. Owner acceptance | PENDING |
+
+WP-MDB03 remains open. Do not begin MDB04 until gates 2, 5, 6, 7 and 9 are closed and the user explicitly accepts WP-MDB03 exit.
