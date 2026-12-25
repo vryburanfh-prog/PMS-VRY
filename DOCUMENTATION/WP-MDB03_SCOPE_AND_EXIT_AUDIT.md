@@ -1343,3 +1343,46 @@ This batch traced selected read endpoints and their first authorization/record a
 Existing WBS/Gantt tests are related to authorization and hierarchy integrity, and export tests may cover allowlists/permissions, but this batch did not confirm exact tests asserting (a) each endpoint's first local read follows assignment + module authorization + registry verification, (b) no active-workbook fallback, or (c) central export audit with cross-database provenance. Treat those as explicit required tests in MDB07. No test files were executed.
 
 Source reviewed: `SOURCE_CODE/Code.gs` — `apiGetSessionContext`, `apiGetBootstrapData`, `apiGetProjectReferenceNames`, `apiGetProjectEmployeeDirectory`, `apiGetProjectOverviewData`, `apiGetProjectWbsAndSchedule`, `apiGetGanttAndBaselines`, `apiGetProjectModuleReportData`, `apiExportScopedDatasetCsv`. No source/test changes; no tests or live operations.
+## 54. Existing regression-test mapping — endpoint ordering and multi-database gaps
+
+This section maps selected current source findings to exact existing test files after reading their contents. It distinguishes directly covered behavior from related-but-insufficient tests and future requirements. Tests were not executed.
+
+| Finding / behavior | Existing test evidence | What it proves | What remains unproven / required |
+|---|---|---|---|
+| F03: composite permission before progress/WBS read | `tests/progress_wbs_permission.test.js` | Progress.view without WBS_Schedule.view is denied before WBS reads in `apiGetProgressAndWeeklyReports`. | Does not cover registry verification, trusted PROJECT resolver, or save-handler first lookup ordering for WBS/Progress/Weekly Report/Workload. |
+| F03: workload input validation | `tests/team_workload_server_validation.test.js` | Allocation/date/status validation and API field/WBS validation are present. | Does not assert that `apiSaveTeamWorkloadAssignmentLocked_` authorizes requested Project_ID before Assignment_ID lookup; does not cover DB isolation or registry. |
+| F03: portfolio CSV filtering and export | `tests/scoped_csv_contract.test.js` | Dataset allowlist, permission checks, read failure handling and audit-failure uncertainty are covered. | Existing test mocks source readers; it does not assert central Project filtering before any project-local table read or registry-gated per-project fan-out. |
+| Project assignment canonical precedence | `tests/project_assignment_canonical_precedence.test.js` | Assignment_Status canonical precedence and compatibility mirror behavior are covered. | Does not prove assignment-store outage is distinguished from empty result in all API paths, or that registry status gates project DB access. |
+| API dispatcher | `tests/api_dispatch_contract.test.js` | UI/API parity, allowlist-to-source declarations and dispatcher rejection of unknown names. | Does not prove every endpoint's nested internal call graph, authorization order, or database-context isolation. |
+| WBS structure and Gantt authorization | `tests/wbs_leaf_regression.test.js` | Broad WBS hierarchy, validation, archive/delete blockers and selected permission behaviors. | Does not prove every save handler's first local lookup occurs after requested-project authorization and registry verification. |
+| Project Controls validation | `tests/project_controls_server_validation.test.js` | Field allowlist, WBS parent/project scope and server-side validation. | Does not establish the Project Controls save endpoint's permission-before-first-record-lookup ordering or multi-DB context binding. |
+
+### 54.1 Other relevant suites already inventoried
+
+- `tests/user_admin_mutation_integrity.test.js`: user administration mutation safeguards; not a durable central operation-journal or multi-tab crash-recovery proof.
+- `tests/client_presentation_public_sanitization.test.js` and `tests/client_presentation_generation_integrity.test.js`: current presentation token sanitization, generation and compensation; not the target 64-hex token/hash-only central publication architecture.
+- `tests/pmo_digest_dispatch_ledger.test.js` and `tests/pmo_digest_dispatch_integrity.test.js`: current dispatch idempotency, UNKNOWN handling, trigger replacement and stale trigger behavior; not target per-project central configs, typed service identity or registry-routed fan-out.
+- `tests/pmo_snapshot_idempotency.test.js` and `tests/pmo_snapshot_scope.test.js`: current snapshot request-key and scope behavior; not target local/central snapshot split with cross-database provenance.
+- `tests/database_schema.test.js`, `tests/database_import_preflight.test.js`, and `tests/start_fresh_scope_recovery.test.js`: current V8/legacy schema and lifecycle contract tests; they contain previously recorded source/test/UI discrepancies and do not prove role-specific central/project manifests or safe multi-DB provisioning/migration.
+- `tests/weekly_report_contract.test.js` and `tests/weekly_report_mutation_recovery.test.js`: weekly report field/lifecycle/recovery behavior; not first-lookup-before-auth ordering or cross-file journal/outbox.
+- `tests/phase10_schema_adapter.test.js`: procurement/financial adapters and compensation; not central/project context or read-lock behavior.
+
+### 54.2 Required new test families in controlled implementation
+
+MDB07 must add explicit tests for:
+1. Each API's requested Project_ID authorization and registry verification before first local record/table read.
+2. No active-spreadsheet fallback for any project-owned operation.
+3. Same local Record_ID in two project DBs cannot cross-read, update, delete or leak existence.
+4. Registry missing/duplicate/PENDING/FAILED/stale verification or mismatched manifest denies access, including Administrator.
+5. Central project visibility/assignment filter occurs before bounded local DB fan-out.
+6. Assignment store unavailable differs from a valid empty assignment set.
+7. Cache keys/invalidation include Database_ID and manifest/schema version.
+8. Reads/auth/bootstrap/list endpoints do not create/repair tabs or mutate dispatch state.
+9. Employee cross-project aggregation requires globally stable Employee_ID; no display-name fallback/dedup.
+10. Central audit, local outbox, Operation_ID idempotency and UNKNOWN/reconciliation behavior under partial failures.
+11. Presentation hash-only token lookup and revocation/expiry.
+12. Scheduler trusted service identity, bounded fan-out and digest UNKNOWN no-blind-resend.
+13. Full-content backup verification, typed restore source/destination and role-specific V8 manifests.
+14. Export allowlists, project scoping and central audit provenance.
+
+This is a test-design mapping only. No test code was changed or run.
