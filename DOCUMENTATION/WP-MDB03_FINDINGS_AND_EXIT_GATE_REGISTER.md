@@ -226,3 +226,10 @@ The initial “remaining audit tasks” list in scope-audit Section 15 is supers
 ### 81-endpoint evidence locator — Section 73
 
 Scope-audit Section 73 maps all 81 allowlisted names to the relevant source evidence sections and separately lists password login/logout, public presentation retrieval and the import-preview alias. This closes the navigation index, not semantic call-graph review; Gate 2 remains PARTIAL pending final endpoint sign-off.
+
+
+## 11. F01–F29 regression evidence closure — Section 74
+
+Scope-audit Section 74 contains the complete risk-to-test mapping: relevant existing suites, what remains unproven and required MDB07 regression assertions for every finding F01–F29. It explicitly identifies findings with no dedicated existing test and prevents related single-workbook coverage from being misrepresented as multi-DB proof.
+
+**Gate 7 disposition:** PASS for documentation/mapping only. Existing test inventory is 35 .test.js files; tests executed during MDB03 remain 0. This does not certify source behavior or runtime.
