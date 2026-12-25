@@ -887,3 +887,18 @@ Next bounded tasks:
 5. Update all MDB06 records and prepare exit audit only after every criterion is evidenced; obtain explicit owner acceptance.
 
 No source/test/schema/workflow edits, tests, live Sheets/Drive reads, runtime/browser checks, triggers, email, snapshot capture, performance measurements, merge, deployment, migration or cutover occurred.
+
+
+## 30. WP-MDB06 nested call-graph checkpoint — 2026-12-25
+
+Additional static source review confirmed:
+- Digest builder re-enters Executive Dashboard, Alerts and Schedule Risk public APIs.
+- Snapshot current-metric calculation re-enters Executive Dashboard, Alerts, Schedule Risk and Escalations; Escalations itself re-enters Alerts and Schedule Risk.
+- Snapshot history GET therefore computes live metrics; capture computes metrics and then reloads through the public getter.
+- Dispatch ledger GET can mutate aged PENDING rows to UNKNOWN.
+- Scheduled digest uses single-project Script Properties and an Administrator-shaped synthetic audit context.
+- Digest rendering can show zero for unavailable/null values.
+
+Findings F06-07–F06-11 and target controls are in MDB06 matrix Section 13 and decision/risk register Section 10. Total finding count: 11 open / 0 closed.
+
+Next: define the unified internal service graph and response envelope; make GET/read strictly side-effect free; use a server-created scheduled-job descriptor and central configuration; preserve null/coverage; finish regression mapping. No implementation, tests or live operations.
