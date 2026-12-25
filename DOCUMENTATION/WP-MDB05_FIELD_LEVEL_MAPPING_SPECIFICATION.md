@@ -101,3 +101,38 @@ The accepted exclusion of the workbook-only Roles tab was cross-checked against 
 ## 9. Existing-project identity and initializer binding
 
 For migration, preserve the existing central Projects row and its Project_ID. A migration operation reserves a new Project_Database_ID and binds one new PROJECT workbook to that existing Project_ID through the central registry/journal. Do not invoke the ordinary Save Project path in a way that generates a new Project_ID, duplicate Projects row or duplicate creator assignment. Reuse the accepted MDB04 exact PROJECT manifest/initializer/verifier contracts, but through a distinct, journaled existing-project migration operation. Project_Database_Metadata receives the exact existing Project_ID plus the reserved Project_Database_ID and manifest hash; Project_Event_Outbox starts header-only. This is a design contract only and requires separate execution authorization.
+
+
+## 10. Source-backed CENTRAL project progress projection — 2026-12-25
+
+### 10.1 Authority and inputs
+
+Current V8 source contains a shared read-only calculation path:
+- `SOURCE_CODE/Database.gs`: `buildProjectWbsProgressProjection_()`
+- `SOURCE_CODE/ProgressMeasurement.gs`: `calculateProjectProgressSummaryFromProjection_()`
+
+The calculation accepts one canonical project configuration (Project_ID, Progress_Method and Rollup_Weight_Basis) plus that project's active Modules (Main_WBS), Activities (Sub_WBS), and Tasks (Activities). The migration/aggregation layer must load only rows whose Project_ID matches the canonical CENTRAL Projects.Project_ID and whose parent chain passes `validateTaskParentChain_()`. Approved Progress_Updates evidence may be consulted by the existing task measurement helper for milestone-binary evidence. Do not use rows from another project or unvalidated/orphan Tasks in the roll-up.
+
+### 10.2 Deterministic calculation contract
+
+1. **Active scope:** exclude archived Modules, Activities and Tasks. Validate Task → Activity → Module parent chain against the same Project_ID. Count orphan Tasks separately; they do not contribute to valid roll-up and make data quality DEGRADED.
+2. **Project-level Module weights:** for MANUAL_WBS_WEIGHT, use approved Module WBS_Weight percentages and require valid sibling allocation totaling 100% (tolerance 0.01). For TECHNICAL_WBS_WEIGHT, use non-negative approved weights normalized by their sum; a non-empty Module set with zero total is unavailable. LEGACY_COMPATIBILITY uses the existing Progress_Method fallback rules below.
+3. **Activity-level weights:** within each Module, allocate its project weight across active Activities using Activity WBS_Weight (or the legacy/technical weight basis); manual sibling percentages must total 100%. A Module with no Activities uses its own valid Module execution progress and Planned_Progress.
+4. **Task-level weights:** within each Activity that has active Tasks, allocate that Activity's share across valid Tasks using Activity_Weight; manual Task sibling percentages must total 100%. An Activity with no active Tasks is itself the execution/progress-bearing unit and uses its own effective execution progress and Planned_Progress. Do not manufacture a Task.
+5. **Legacy weight fallback:** `getProjectRollupWeight_()` uses manual WBS weights for Manually Approved WBS Weights; Target_Quantity for Quantity-Based Accomplishment when positive; Baseline_Duration for Duration-Based Weighting when positive; otherwise positive WBS_Weight / Activity_Weight, falling back to 1 where the legacy rule requires a non-zero default. Preserve the configured Rollup_Weight_Basis and Progress_Method; do not silently switch methods.
+6. **Task actual progress:** use the existing `getEffectiveTaskActualProgress_()` contract, including explicit measurement methods, approved evidence for milestone-binary completion, quantity-based calculation where applicable, and the existing Completed-with-zero fallback. Planned progress is bounded to 0–100. Do not overwrite the source Task value merely to calculate a projection.
+7. **Aggregation and precision:** calculate Task → Activity → Module → Project. Mirror the source's persisted intermediate Activity precision (two decimal places) before higher-level aggregation; output overall planned and actual progress rounded to two decimal places. A missing active Module set or zero project-weight denominator yields UNAVAILABLE, not a fabricated zero.
+8. **Provenance:** write the result only to the CENTRAL Projects row after independent PROJECT read-back and reconciliation. Populate `Summary_Source_Database_ID`, `Summary_As_Of`, `Summary_Source_Watermark`, `Summary_Completeness_Status` and `Summary_Calculation_Version` together with the summary values. No stale/partial result may be represented as current or complete.
+
+### 10.3 Projection result and quality
+
+- `Overall_Planned_Progress` and `Overall_Actual_Progress` are derived from the validated project WBS projection; do not copy legacy Projects values as if they were verified target values.
+- `Summary_Completeness_Status` must distinguish at least UNAVAILABLE, PARTIAL/DEGRADED and COMPLETE according to the approved source coverage and validation result. The exact accepted enum must match the MDB02/MDB04 contract; do not invent a new enum in implementation.
+- If any required WBS data, source watermark, database binding, calculation input or validation is missing/uncertain, do not publish a complete current summary. Retain the last verified value only with its original as-of/watermark and a non-current completeness state, or clear the projection if no verified prior result exists, as required by the accepted contract.
+- `Project_Health` is not produced by `calculateProjectProgressSummaryFromProjection_()`. Current V8 source treats it as a separately stored project field (read, filtered and updated as metadata). Do not derive or overwrite Project_Health from planned/actual progress. Existing-project migration must preserve its source value only under the accepted metadata-preservation policy; new-project initialization must follow MDB04's separate initial-state rule. This difference must be made explicit in the final migration mapping before execution.
+
+### 10.4 Evidence boundary and remaining dependency
+
+This contract is a static source-code interpretation, not a new calculation implementation or runtime result. Source inspected: `SOURCE_CODE/Database.gs` functions `buildProjectWbsProgressProjection_()`, `validateTaskParentChain_()`, `recalculateProjectProgressEngine_()`; `SOURCE_CODE/ProgressMeasurement.gs` functions `calculateProjectProgressSummaryFromProjection_()`, `getProjectRollupWeight_()`, `getEffectiveTaskActualProgress_()`. No source or tests were changed/run.
+
+The read-only projection function and persisted recalculation engine must be compared with deterministic fixtures during a separately authorized MDB08 rehearsal to prove parity for manual, technical, legacy, quantity, duration, childless Activity, childless Module, archived and orphan-Task cases. Do not execute the persisted recalculation engine during migration merely to obtain a summary: it writes roll-ups back into the source project workbook.
