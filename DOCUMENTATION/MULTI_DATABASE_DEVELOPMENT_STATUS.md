@@ -929,3 +929,16 @@ Updated WP-MDB04 documents: scope/exit audit, provisioning state machine, role m
 **Current status:** WP-MDB01/02/03 Closed / Accepted; WP-MDB04 In Progress — Design Only; WP-MDB05–08 and PG-01 Not Started. Remaining MDB04 work: detailed initializer/verifier completeness review, Drive ACL evidence boundary, full per-step failure-injection coverage, and final exit audit for explicit owner acceptance.
 
 Source/test files changed: 0. Tests executed: 0. Live Sheets/Drive/Script Properties/triggers/email/deployment operations: 0. Migration/merge/cutover: not authorized. No production operation occurred.
+
+
+
+## 90. WP-MDB04 initializer/verifier and failure-map checkpoint — 2026-12-25
+
+The design was advanced without crossing the MDB04 design-only boundary:
+- Added a cross-component provisioning sequence diagram and CENTRAL/PROJECT write-order map.
+- Detailed the exact blank-new-workbook precondition, safe 22-tab initialization, metadata flush/read-back, and independent read-only verifier.
+- Defined verifier checks for exact tab order/headers, frozen header rows, metadata identity/cardinality, empty business/outbox rows, forbidden central-only structures, manifest hash, registry/journal evidence and access boundary.
+- Added a 17-step failure-injection map linking each journal step to its uncertain/failed boundary, operator state, recovery evidence and forbidden side effects.
+- Kept actual Drive owner, effective deployment identity, inherited ACL, custodian visibility and file-move behavior Not Tested until MDB08.
+
+The metadata/journal ordering correction remains in force: PROJECT_METADATA_WRITTEN precedes PROJECT_MANIFEST_INITIALIZED. No source/test files changed; no tests, Sheets/Drive operations, Script Property, permission, trigger, email or deployment actions were performed. WP-MDB04 remains In Progress — Design Only; final consistency review and explicit owner exit acceptance remain outstanding.
