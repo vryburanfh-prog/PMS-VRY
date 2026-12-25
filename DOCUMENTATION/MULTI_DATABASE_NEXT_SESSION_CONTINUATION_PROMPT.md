@@ -181,3 +181,14 @@ Latest design state:
 - Owner-reported manual delete/edit explanation for the duplicate audit and fourteen progress anomalies is not independent proof. Do not treat as backend defect; preserve and revalidate the source snapshot.
 
 No implementation/tests/live operations/data movement have been performed. Continue design-only and do not start exit audit until remaining evidence and owner policy decisions have been completed.
+
+
+## Final verified HEAD and remaining owner gate — 2026-12-25
+
+Before next work, fetch current branch HEAD again. Last verified HEAD was `33e204ffeefc771e9e13ba3f46c9a977c98189e2`. All 18 changed files versus the prior checkpoint are documentation-only (77 commits ahead / 0 behind); no source/tests/workflows changed and no tests/live operations/data movement occurred.
+
+PPC_HEALTH_V1 now explicitly records the current data limitations: Project_Baselines Snapshot_JSON is blank in the sample; the V8 source lacks dedicated quality inspection/non-conformance and resource availability/capacity data; there is no proven time-phased PV/EV/AC set; do not infer GREEN or fabricate EVM metrics. Owner acceptance is still required for policy parameters before implementation.
+
+Historical Audit_Logs entries that refer to Client Presentation remain part of audit history and are preserved; only the feature-specific active code/tables/permissions/UI/routes are retired. Client role/PPCS access remains unchanged.
+
+Do not start code changes, tests, live freeze, backup, migration, rehearsal, merge, deployment or cutover under this design-only package.
