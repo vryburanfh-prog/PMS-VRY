@@ -519,3 +519,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Relevant tests cover user-admin mutation safety, assignment precedence, dispatcher parity, aggregate source availability, presentation sanitization, digest dispatch/ledger and snapshot scope. They were inspected but not executed and do not prove Apps Script runtime or multi-database behavior.
 - Section 37.3 defines 15 required multi-database regression categories before implementation exit.
 - Remaining audit: complete endpoint-by-endpoint authorization/storage/write/recovery mapping for WBS/schedule, progress/weekly reports, workload, procurement/financial, dashboard/alerts, exports, public presentation and lifecycle compatibility. Tests run: 0. No source/test/live changes.
+
+## 44. MDB03 endpoint authorization ordering and execution-data checkpoint — 2026-12-25
+
+- Audit Section 38 identifies pre-authorization record lookups in Main WBS, Activity/Sub WBS, Progress Log, Weekly Report and Team Workload update handlers. These handlers later check ownership/permission, but the lookup ordering can expose record-existence distinctions and violates the target authorize-before-resolve/read invariant.
+- Target order: central authorization and assignment → registry ACTIVE/current verification/journal → server-side project resolver → local record lookup and ownership validation → mutation/audit/outbox/reconciliation.
+- WBS hierarchy, progress logs, weekly reports and workload are project-local; portfolio workload utilization is a bounded cross-project aggregation keyed only by globally stable Employee_ID.
+- Project Register and Portfolio readers currently preload shared local rows before project visibility filtering. Target must filter authorized Projects centrally before opening only eligible project DBs.
+- Weekly-report delete/void and progress/WBS/workload mutation paths have multi-step local write + central audit requirements and need Operation_ID/outbox/reconciliation.
+- Tests run: 0. No source/test/live changes.
