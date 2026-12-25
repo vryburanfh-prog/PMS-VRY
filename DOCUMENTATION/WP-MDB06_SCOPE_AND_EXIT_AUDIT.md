@@ -122,3 +122,18 @@ This is an initial evidence checkpoint, not a completed aggregation design or an
 - Establish numeric fan-out/time/row-volume limits only through separately authorized non-production measurement. No performance measurement was performed here.
 - Complete the test specification for role/module denial, unauthorized no-open, registry mismatch, source watermark mismatch, partial coverage, mixed-scope snapshots/escalations, and digest UNKNOWN.
 - Static evidence only. No tests were run. No source/test/schema/workflow changes, live Sheets/Drive reads, runtime, browser, trigger, email, snapshot or performance operation occurred.
+
+
+## 10. Nested call-graph findings — 2026-12-25
+
+The static call-graph review of the portfolio reporting services confirmed five additional findings, bringing the MDB06 finding register to **11 open findings / 0 closed**:
+
+- F06-07: Digest, snapshot and escalation composition recursively call public report APIs, repeating authorization/context resolution and source reads.
+- F06-08: Dispatch ledger GET changes stale PENDING rows to UNKNOWN; read and state transition must be separated.
+- F06-09: Scheduled digest uses legacy Script Properties and an Administrator-shaped synthetic audit context; target requires a central configuration and a server-created job identity.
+- F06-10: Snapshot history GET recomputes current metrics through nested reports; saved history retrieval must not trigger an expensive report graph.
+- F06-11: Digest text uses zero fallbacks for nullable/unavailable values; target output must preserve null and explicit completeness/coverage.
+
+Evidence paths: `SOURCE_CODE/Code.gs`, `SOURCE_CODE/PmoSnapshots.gs`, `SOURCE_CODE/PmoEscalations.gs`, `SOURCE_CODE/PmoDigestTriggers.gs`, `SOURCE_CODE/DigestDispatchLedger.gs`. Detailed evidence and target controls are in metric matrix Section 13 and decision/risk register Section 10.
+
+No tests, source/test/schema/workflow changes, runtime, live Sheets/Drive, trigger, email, snapshot capture or performance measurement were performed.
