@@ -1167,3 +1167,26 @@ No source or test files were changed; no tests, live Sheets, Drive, trigger, ema
 - The 81-name matrix remains name-complete, but this section is a domain cross-check rather than a claim that all 81 nested helper call graphs have now been individually proven.
 
 No source/test files changed. No tests, live Sheets, Drive copies, lifecycle endpoints, external services, deployments or migrations were run.
+
+## 47. Team workload and project reference endpoint cross-check — 2026-12-25
+
+This section records a source-level cross-check of four Code.gs endpoints that had not previously been individually reconciled in the endpoint narrative. Source inspected at the current branch baseline; this is static evidence only.
+
+| Endpoint | Current authorization and storage behavior | MDB03 target / conclusion |
+|---|---|---|
+| `apiGetClientProjectOptions` | Requires authenticated Client role and Projects.view; returns early when no assigned project IDs; reads central-like Projects rows from the active workbook, filters to the caller's assigned IDs and non-archived projects, then rechecks each assignment. | Projects selector metadata is CENTRAL-owned. Filter by centrally authorized project IDs before returning. Each selectable project must also have an ACTIVE, currently verified registry binding before it is offered as operationally selectable. The current endpoint does not validate registry lifecycle. |
+| `apiGetProjectReferenceNames` | Validates Project_ID, authenticated user, assignment and composite WBS_Schedule / Team_Workload source permissions before reading Module, Activity, Task, Team_Workload and Projects rows. | Authorization-before-read ordering is directionally correct. All project execution/reference rows must come from the one verified PROJECT context; project name/metadata must come from CENTRAL. The endpoint must not use active-workbook row filters as a substitute for isolation. |
+| `apiGetProjectEmployeeDirectory` | Calls Team_Workload.view permission before reading workload rows filtered by Assigned_Project_ID; excludes Cancelled, Released and Inactive assignments; deduplicates employees by lower-cased display name and retains the first encountered Employee_ID/position. | PROJECT read after permission is directionally correct. Name-based deduplication can collapse distinct people sharing a name and make the selected Employee_ID dependent on row order. Use Employee_ID as the stable key when present; missing/duplicate identity must be reported as a data-quality condition rather than silently merged by display name. |
+| `apiGetTeamWorkloadData` | Checks Team_Workload.view for the requested project, then reads all Projects and all Team_Workload rows before deriving visible project IDs and filtering cross-project utilization. The aggregation key is `Employee_ID || Employee_Name`, lower-cased, so display name is used as a fallback identity. | Confirms F03's concrete pre-filter portfolio-load pattern. The target must first authorize/filter project IDs centrally, then open only eligible project databases with bounded fan-out. Cross-project grouping is permitted only by globally stable Employee_ID. Records without a proven global Employee_ID must remain unaggregated / data-quality flagged, never grouped by display name. |
+
+### 47.1 Finding disposition
+
+- **F03 reinforced:** `apiGetTeamWorkloadData` reads all project workload rows before the visible-project set is applied. This is not a new duplicate finding; it is an additional concrete endpoint trace supporting the existing Critical authorization-before-resolution / bounded-fan-out concern.
+- **F26 added (Medium):** cross-project workload aggregation falls back to Employee_Name when Employee_ID is absent, which can merge distinct employees and produce incorrect utilization/project summaries. The accepted MDB02 identity rule prohibits display-name aggregation.
+- **F27 added (Medium):** project employee directory deduplicates by display name and keeps the first Employee_ID, potentially collapsing distinct employees with identical names and making output row-order dependent.
+- `apiGetProjectReferenceNames` was confirmed to check assignment and composite source permissions before its reads; retain that ordering while moving the storage calls to explicit verified contexts.
+- `apiGetClientProjectOptions` currently filters by assignment but does not gate operational selection on registry ACTIVE/current verification. The registry gate remains mandatory before a project becomes usable.
+
+### 47.2 Evidence boundary
+
+Reviewed source declarations: `SOURCE_CODE/Code.gs` — `apiGetProjectReferenceNames` (lines 5299–5322), `apiGetProjectEmployeeDirectory` (5323–5341), and `apiGetTeamWorkloadData` (5342–5474), plus `apiGetClientProjectOptions` (700–733). No source/test files were changed. Existing tests were not run; no specific test file was confirmed as covering the name-fallback and duplicate-name cases. Apps Script runtime, live Sheets, Drive ACL, and cross-database behavior remain unverified.
