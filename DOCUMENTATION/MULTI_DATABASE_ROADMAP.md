@@ -349,3 +349,8 @@ Section 63 rechecked WBS archive/delete, Progress Log review/delete, Weekly Repo
 ## WP-MDB03 checkpoint — baseline and progress-control paths
 
 Section 64 rechecked baseline capture, weighted recalculation, childless Module progress and Gantt/WBS reads. Preserve approval/privileged permission-before-read, snapshot read-back, rollback, measurement/evidence, orphan checks and shared projections. Move to verified PROJECT/CROSS contexts and durable journal/outbox. F28 remains separate. Continue remaining endpoint call graphs and exit gates. Design only.
+
+
+## WP-MDB03 checkpoint — portfolio aggregation and digest
+
+Section 65 rechecked Executive Dashboard, Alert Thresholds, Schedule Risk, Cross-Module Work, Unified Digest and Phase 10 read serialization. Preserve permission-before-read, source/date validation, server-side digest rebuild, request-key idempotency, UNKNOWN/no-blind-resend and the tested Phase 10 snapshot lock. Target central-first filtering, bounded verified project DB fan-out, stable Employee_ID joins, completeness provenance and shared typed service context. Continue remaining endpoint and exit-gate review. Design only.
