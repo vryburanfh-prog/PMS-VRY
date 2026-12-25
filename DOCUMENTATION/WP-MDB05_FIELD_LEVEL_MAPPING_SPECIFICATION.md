@@ -138,13 +138,13 @@ This contract is a static source-code interpretation, not a new calculation impl
 The read-only projection function and persisted recalculation engine must be compared with deterministic fixtures during a separately authorized MDB08 rehearsal to prove parity for manual, technical, legacy, quantity, duration, childless Activity, childless Module, archived and orphan-Task cases. Do not execute the persisted recalculation engine during migration merely to obtain a summary: it writes roll-ups back into the source project workbook.
 
 
-## 11. Project_Health derived model — proposed owner-directed resolution
+## 11. Project_Health derived model — owner-authorized proposal pending policy acceptance
 
 **Accepted target rule:** MDB02 ADR Section 19.11 requires `Project_Health` to be a derived read-model refreshed from the owning PROJECT database. MDB04 leaves the initial central value unavailable until a verified project-source projection exists.
 
 **Observed V8 source behavior:** Project_Health is stored on the shared Projects row, accepted by the ordinary project update API, and read/filtered by portfolio views. Static source review did not locate a V8 function that derives health from WBS, schedule, cost, risk, issue, scope, quality or resource data.
 
-**Owner direction:** introduce a health algorithm following industry practice and propose its criteria/principles. The proposed solution is DOCUMENTATION/WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md, rule-set `PPC_HEALTH_V1`. It uses multidimensional evidence and worst-dimension RAG precedence, rather than a simple progress percentage or average score. Legacy V8 Project_Health values remain unchanged in source-retention evidence and are not copied into target CENTRAL as calculated values.
+**Owner direction:** introduce a health algorithm following industry practice and propose its criteria/principles. The owner authorized the proposal, DOCUMENTATION/WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md, rule-set `PPC_HEALTH_V1`. It uses multidimensional evidence and worst-dimension RAG precedence, rather than a simple progress percentage or average score. This resolves the design direction for the former source/target conflict; the policy parameters still await owner acceptance before implementation. Legacy V8 Project_Health values remain unchanged in source-retention evidence and are not copied into target CENTRAL as calculated values.
 
 The proposed standard covers schedule/milestones, cost/commercial, scope/deliverables/quality, risks/issues and resources/prerequisites. It uses the existing output values `On Track`, `At Risk`, `Critical` and the accepted five summary provenance fields; no new schema field is introduced. Its 5%/10% schedule/cost tolerances are proposed initial PMO defaults, not universal standards. The owner must accept/adjust dimensions, threshold bands, baseline precedence and data-quality/freshness gates before MDB07 implementation.
 
