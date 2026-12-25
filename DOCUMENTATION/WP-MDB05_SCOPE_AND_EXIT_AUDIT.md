@@ -97,7 +97,7 @@ Added:
 
 The field-level specification covers all 30 V8 source tables, source-only retention tabs, CENTRAL/PROJECT selectors, source primary keys, exact field-preservation defaults, central appended fields and new infrastructure population rules. The static sample report applies the source primary-key map to 572 application rows: no blank keys, two duplicate Audit_ID groups and one date-typed Approval_ID. It also records fourteen approved cross-project Progress_Updates references with parent-chain mismatch, one valid Activity-only rejected log, one invalid Module-only rejected log, and three legacy published-deck tokens requiring controlled hash-only index migration. These findings are sample-only and are not confirmed against the live source.
 
-**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but the exact PMO_Snapshots portfolio discriminator, duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, current Projects projection baseline and live source freshness remain open. Owner acceptance is not requested at this checkpoint.
+**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, current Projects projection baseline and live source freshness remain open. PMO_Snapshots selector is now defined from the accepted MDB01 source contract (Project_ID=PORTFOLIO for CENTRAL; real Project_ID for PROJECT), though no sample rows exist to exercise it. Owner acceptance is not requested at this checkpoint.
 
 
 ## 11. Reconciliation proof requirement — 2026-12-25
