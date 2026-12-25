@@ -551,3 +551,6 @@ MDB06 remains **In Progress — Design Only**. The current checkpoint reconciled
 The design now explicitly treats browser-supplied Project_ID as requested business scope only; central role/assignment/page/module/action policy and current registry/provisioning verification remain mandatory before project database access for every role. MDB03 V1 schema counts are historical and superseded by the accepted MDB05 V9/V2 target contracts.
 
 Remaining MDB06 work: nested service/background call-graph reconciliation, same-request source/watermark and partial-result envelope, Employee_ID identity evidence gate, complete security/partial/failure regression specification, and separately authorized non-production performance measurement before any numeric fan-out limits. No source/test/schema/workflow changes, tests, live operations, performance measurements, merge, deployment, migration or cutover occurred.
+
+
+Additional MDB06 checkpoint: static nested-call-graph review opened findings F06-07–F06-11 covering repeated public API composition, mutating dispatch-ledger reads, synthetic Administrator scheduled-job context, snapshot-history read recomputation, and zero-filling unavailable digest values. Controls are documented in the MDB06 matrix and decision/risk register. Finding count: 11 open / 0 closed. Design-only restrictions unchanged.
