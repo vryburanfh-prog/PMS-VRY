@@ -209,3 +209,12 @@ WP-MDB01, WP-MDB02, WP-MDB03 and WP-MDB04 are Closed / Accepted. WP-MDB04 was ex
 ## MDB05 detailed mapping checkpoint — 2026-12-25
 
 WP-MDB05 now has a field-level mapping specification and a detailed static sample profile/exception ledger in addition to its initial design artifacts. The sample review refined the earlier provisional findings: both duplicate Audit_ID groups differ at stored-value level; fourteen Approved progress logs cross project boundaries and mismatch WBS parent chains; one Activity-only rejected log is structurally valid, one Module-only rejected log is not a valid new progress-log scope; Approvals has a date-typed primary key; and three published decks require controlled legacy token hashing. These are static XLSX observations, not confirmed live-source findings. WP-MDB05 remains In Progress — Design Only; no source/test changes, live Sheets/Drive operations, data movement, rehearsal, migration, merge, deployment or cutover are authorized.
+
+
+## Owner-directed Client Presentation decommission supersession — 2026-12-25
+
+The owner has explicitly superseded the prior DR-08 Option A / Client Presentation publication-index design. The Client Presentation feature is to be removed completely from the future active application and database architecture because the existing Client system role already gives clients PPCS access.
+
+Remove PROJECT Client_Presentations, CENTRAL Client_Presentation_Publications, the Client_Presentation_Export permission module, deck-generation/public-token APIs, public Presentation page/route, feature UI and feature-only configuration. Keep the Client role and existing read-only PPCS workspace access unchanged. Legacy source deck records/tokens are retained only in restricted source-retention archives; no tokens are hashed/indexed or migrated. Existing public deck links will cease to resolve after the future decommission implementation is deployed. Do not erase archives/backups without a separate destructive retention decision.
+
+The future target manifest baseline is V9 / CENTRAL V2 / PROJECT V2 with 29/456 source schema tabs/headers, CENTRAL 15/222 and PROJECT 21/373. Exact V2 manifest hashes are recorded in the MDB05 owner decision/change documents. MDB07 must implement and verify these contracts; this charter addendum does not authorize source edits, live data operations, test execution, deployment or cutover in MDB05.
