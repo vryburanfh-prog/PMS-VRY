@@ -54,7 +54,7 @@ MDB04 is limited to new-project provisioning, PROJECT-role initialization, verif
 
 ## 6. Handoff conclusion
 
-The branch remains in controlled read-only audit, not implementation. Continue MDB01 only. MDB02 cannot begin until the full current-state dependency inventory is complete, exit-audited and accepted by the owner.
+WP-MDB01, WP-MDB02 and WP-MDB03 are Closed / Accepted. WP-MDB04 is the active design-only package. Continue provisioning/initialization design from its five current artifacts; do not restart earlier audits or begin implementation/live operations.
 
 
 ## 7. Mandatory final programme gate — PG-01
@@ -608,10 +608,10 @@ The user explicitly accepted WP-MDB03 as complete and authorized closure. Scope-
 - Existing project metadata edit never provisions/rebinds a workbook.
 
 ### Next actions
-1. Complete exact canonical manifest serialization/hash and key/reference policy review.
-2. Cross-check the state machine's final activation/journal ordering against MDB03 typed lifecycle descriptors and the 18/24-column central registry/journal contracts.
+1. Cross-review the frozen CENTRAL/PROJECT manifest order and hashes (CENTRAL `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8`; PROJECT `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6`) and the documented key/reference rules.
+2. Validate the final registry/journal activation ordering against MDB03 typed lifecycle descriptors.
 3. Review Drive folder ownership/ACL verification assumptions and identify which are only provable in MDB08 runtime rehearsal.
-4. Complete failure-injection coverage and package exit audit.
+4. Complete initializer/verifier review, failure-injection coverage and package exit audit.
 5. Present the complete MDB04 design for explicit owner acceptance.
 
 ### Hard boundaries
