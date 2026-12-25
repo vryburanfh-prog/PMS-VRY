@@ -130,3 +130,12 @@ Snapshot strategy: owner selected a controlled write-freeze and verified retenti
 | R05-22 | Project_Health shows a false GREEN because baselines or mandatory evidence are missing/stale. | Implement PPC_HEALTH_V1 fail-closed completeness gates; On Track only when every mandatory/applicable dimension is current and GREEN; owner must accept baseline and freshness rules. |
 | R05-23 | Proposed generic 5%/10% health tolerances are inappropriate for a specific contract/project. | Treat bands as PMO starting defaults only; approved contract/project tolerances and hard-stop commitments override them; obtain owner policy acceptance before implementation. |
 | R05-24 | Retired Client_Presentation_Export permission rows or APIs remain active after feature retirement. | Exclude those module rows from target Role_Permissions; remove feature APIs/routes/UI/package consumers in MDB07; retain Client role PPCS grants and regression tests. |
+
+## 13. Owner approval — PPC_HEALTH_V1 policy gate closed — 2026-12-25
+
+The owner approved PPC_HEALTH_V1 as the starting PMO policy, including the 5%/10% default schedule-slippage and cost-overrun bands and the complete policy controls in the Project Health Derivation Standard. **MDB05-O10 is CLOSED at the owner-policy/design level.** The dimensions, worst-dimension precedence, hard stops, baseline precedence, project applicability and fail-closed completeness/freshness rules are accepted as the implementation design contract.
+
+Use 5%/10% as starting PMO defaults. A stricter formally approved contract/project tolerance, funding ceiling, critical milestone or compliance obligation takes precedence. Do not silently tune the defaults. Missing, stale, inconsistent or incomplete mandatory evidence must never yield On Track. CURRENT health must use the same verified source identity, read context and watermark/as-of basis as the central summary. The source coverage limitations in PPC_HEALTH_V1 remain binding.
+
+This closes the policy decision only. Implementation, source/schema changes, tests, live reads, write freeze, backup, data movement, migration, runtime validation, merge, deployment and cutover remain separately gated. Update R05-22/R05-23 controls accordingly: R05-22 is controlled by approved fail-closed evidence rules; R05-23 is controlled by owner-approved defaults plus stricter project/contract override precedence. Residual implementation and runtime verification risk remains open until tested.
+
