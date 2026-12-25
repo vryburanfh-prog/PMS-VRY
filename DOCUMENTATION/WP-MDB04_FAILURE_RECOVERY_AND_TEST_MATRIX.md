@@ -155,3 +155,13 @@ MDB07's future regression suite must inject failures at each journal boundary be
 | PROVISIONING_SUCCEEDED | Terminal journal or final registry status acknowledgement is lost | Re-read registry + complete journal + exact PROJECT metadata/manifest; report success only if the full effective-ACTIVE predicate is freshly proven. |
 
 Every failure test must assert both the returned operator state and the absence of forbidden side effects: no second Project_ID, no duplicate assignment/registry row, no second spreadsheet, no destructive cleanup, no automatic ACL grant and no ACTIVE/selectable project before final proof.
+
+## 10. Browser reload/status recovery tests — 2026-12-25
+
+Future MDB07 regressions must prove:
+- A completed/ACTIVE operation is shown from fresh registry + journal evidence after browser reload; the client does not submit Save Project again.
+- A pending or UNKNOWN operation remains non-selectable and displays the correct last completed journal step.
+- A partial central reservation with no registry row is still surfaced from the central operation journal to its authorized creator/Project Register view.
+- Status polling performs no Drive lookup/create, no PROJECT workbook open, no new Request_Key/Project_ID/Operation_ID, no schema repair and no registry mutation.
+- A retry/reconciliation action reuses the original Request_Key, Request_Fingerprint and Operation_ID; changed payload under the same key rejects.
+- The response does not expose Spreadsheet_ID, Drive markers, credentials, tokens or unrestricted journal contents.
