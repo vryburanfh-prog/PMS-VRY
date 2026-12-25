@@ -942,3 +942,12 @@ The design was advanced without crossing the MDB04 design-only boundary:
 - Kept actual Drive owner, effective deployment identity, inherited ACL, custodian visibility and file-move behavior Not Tested until MDB08.
 
 The metadata/journal ordering correction remains in force: PROJECT_METADATA_WRITTEN precedes PROJECT_MANIFEST_INITIALIZED. No source/test files changed; no tests, Sheets/Drive operations, Script Property, permission, trigger, email or deployment actions were performed. WP-MDB04 remains In Progress — Design Only; final consistency review and explicit owner exit acceptance remain outstanding.
+
+
+## 91. WP-MDB04 browser-disconnect recovery checkpoint — 2026-12-25
+
+A design gap was identified between the owner-approved Save Project UX (reopen Project Register and see status after browser disconnect) and the earlier reliance on the browser retaining Request_Key/Operation_ID. The design now requires a read-only CENTRAL status read on Project Register load/refresh, deriving state from registry + journal and surfacing partial reservations from journal evidence even if the registry row is missing/uncertain.
+
+Status output is limited to Project_ID, Operation_ID/reference, derived state, last completed step, safe timestamp and redacted operator detail. It does not expose Spreadsheet_ID/Drive markers/secrets and does not open PROJECT. Polling does not create or repair; retries/reconciliation reuse the original Request_Key/fingerprint/Operation_ID. Future MDB07 tests are specified. This is part of the existing Save Project workflow, not scope expansion.
+
+WP-MDB04 remains In Progress — Design Only. No source/test changes or execution; no live operations.
