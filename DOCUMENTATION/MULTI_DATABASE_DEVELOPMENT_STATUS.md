@@ -761,3 +761,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Team Workload delete checks permission before lookup and verifies Assigned_Project_ID; its operation ID is currently generated after writes, not as a durable write-ahead intent.
 - F03 remains open for save handlers that perform existing-record lookup/ownership before permission. All handlers still require typed PROJECT context/registry gate and durable central journal/outbox.
 - Existing tests cover selected lifecycle, blockers and partial-failure outcomes, not target multi-DB context/registry/order. No new finding; tests run 0; no source/test/live operations.
+
+
+## 71. Baseline and progress-control endpoint review — 2026-12-25
+
+- Baseline capture checks WBS_Schedule.approve before Project lookup, snapshots project policy/schedule/WBS/dependencies, reads back stored JSON and audits.
+- Weighted recalculation checks approval before Project lookup, preserves method validation/rollback and final audit; target needs explicit central policy/local roll-up operation and durable journal/outbox.
+- Childless Module progress checks privileged WBS edit/assignment before lookup and preserves active-leaf, orphan, measurement/evidence and roll-up controls.
+- Gantt/WBS read endpoints check view permission before Project lookup and use shared progress/dependency projections. Preserve; route through verified PROJECT context.
+- F28 remains the distinct quick-update ordering defect. Existing tests cover selected behavior, not target registry/context/journal. No new finding; tests run 0; no source/test/live actions.
