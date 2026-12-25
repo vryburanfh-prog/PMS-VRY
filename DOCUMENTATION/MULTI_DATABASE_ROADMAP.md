@@ -242,3 +242,7 @@ Completed source tracing for Client Presentation, public published-deck retrieva
 ## WP-MDB03 — consolidated endpoint matrix checkpoint
 
 Added a consolidated 81-endpoint storage/authorization/routing matrix covering target CENTRAL/PROJECT/CROSS ownership and permission boundaries, with password-login and public presentation routes separately identified. Formal exit review must still cross-check every endpoint against source call graphs and relevant tests; matrix inclusion is not proof of implementation or verification. MDB03 remains design-only.
+
+## WP-MDB03 — authentication and scheduler deep trace checkpoint
+
+Deep source trace confirms login can create/extend auth schema, assignment-store errors are hidden as empty assignments, and user-admin writes are multi-step rather than durable-journal transactions. Project creation remains sequential Project/assignment/audit without provisioning or request-key idempotency. Scheduled digest worker calls a wrapped public digest API without an explicit trusted internal service identity. All are target design requirements; no source changes or runtime tests. MDB03 remains design-only.
