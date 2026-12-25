@@ -266,3 +266,7 @@ The consolidated register now contains 25 findings (4 Critical, 13 High, 8 Mediu
 ## WP-MDB03 checkpoint — 2026-12-25 (workload/reference endpoint trace)
 
 Four additional Code.gs endpoints were cross-checked. Findings F26 and F27 (both Medium) were added for display-name-based employee aggregation/deduplication. F03 was reinforced by the concrete all-workload-before-visibility-filter behavior in `apiGetTeamWorkloadData`. The Client project selector also requires a future central registry ACTIVE/current-verification gate. `apiGetProjectReferenceNames` has a positive authorization-before-read sequence to preserve. MDB03 remains In Progress — Design Only; no source/tests/live operations changed or executed.
+
+## WP-MDB03 findings count update — 2026-12-25
+
+Following Section 47, the current register is **27 findings (4 Critical, 13 High, 10 Medium)**. The earlier 25-finding count is superseded. MDB03 remains open and design-only; complete endpoint call-graph reconciliation and formal owner acceptance remain exit requirements.
