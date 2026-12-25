@@ -104,3 +104,11 @@ The detailed sample report corrects the earlier duplicate classification: neithe
 - Verify Source_Row_Identity, mutually exclusive row disposition, and multiplicity-aware reconciliation equations in the updated rollback/reconciliation plan.
 - Reconcile the accepted predecessor docs' status headers and the MDB01 Roles resolver clarification; do not reopen accepted decisions.
 - Do not infer the PMO_Snapshots portfolio discriminator, repair the duplicate audit IDs, reassign the fourteen progress logs, stringify Approval_ID, or expose presentation tokens. Keep unresolved records held until evidence and approval exist.
+
+
+## Latest static-profile refinements — 2026-12-25
+
+- PMO_Snapshots selector: Project_ID=PORTFOLIO → CENTRAL; canonical real Project_ID → matching PROJECT DB; blank/unknown/conflicting values → quarantine. No sample rows exist to test the selector.
+- All populated Client_Presentations Selected_WBS_JSON and Deck_JSON fields and Audit_Logs Previous_Value/Updated_Value cells parse as JSON. Project_Baselines Snapshot_JSON is blank in both sample rows. JSON syntax success does not prove semantic transformation equivalence.
+- The XLSX has three data-validation rules across two worksheets (Projects and Schedule_Dependencies), zero formula cells, zero merged ranges and no protected worksheets.
+- Continue to distinguish static XLSX evidence from live Sheets freshness, ACLs, formulas/validations, and runtime evidence.
