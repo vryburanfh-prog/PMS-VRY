@@ -750,3 +750,8 @@ Sample JSON syntax checks passed for all populated Client_Presentations Selected
 ## 16. MDB05 existing-project bootstrap sequence — 2026-12-25
 
 A bounded migration bootstrap sequence was added to the reconciliation plan. It explicitly preserves the existing central Projects row and Project_ID, reserves Project_Database_ID/Operation_ID centrally, creates one project workbook under the accepted MDB04 role initializer/verifier, binds one metadata row, migrates/reconciles project records and only then considers activation. It must not use ordinary Save Project in a way that creates a new Project_ID, Projects row or creator assignment. This is design-only; no file creation or data movement occurred.
+
+
+## 17. MDB05 progress import-preflight finding — 2026-12-25
+
+The source review distinguishes normal save from restore/import preflight. apiSaveProgressLogLocked_ checks same-project Task ownership and exact Task → Activity → Module scope. The inspected restore/import preflight progress block resolves Task/Activity IDs for measurement checks but does not visibly enforce the Progress_Updates row's Project_ID and WBS parent chain for legacy rows. The fourteen Approved sample exceptions must therefore be detected by a migration-specific validator. Do not rely on the existing preflight as sufficient. This is static source evidence only; no tests/source edits were made.
