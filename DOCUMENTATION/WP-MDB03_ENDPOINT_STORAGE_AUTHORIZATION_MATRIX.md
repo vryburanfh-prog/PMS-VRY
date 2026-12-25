@@ -143,3 +143,18 @@ User update/status endpoints authorize before target lookup and preserve last-tr
 | `apiPreviewDatabaseImportFromGoogleSheet` | Source alias delegates to Administrator-guarded restore preview; alias itself not allowlisted | Explicit source ID; active-workbook destination; read-only preflight | Keep source/destination distinct; verify no mutation; no direct alias behavior test found |
 
 The existing `api_dispatch_contract.test.js` verifies allowlist parity/dispatcher behavior and Admin guards on underlying preview/restore functions, but it does not directly test WBS-depth behavior, readiness/session central isolation, auth-table no-creation during login, assignment-store outage semantics, or alias full-restore/source-destination behavior. `tests/database_schema.test.js` verifies selected V8 schema helper behavior but still contains stale V7 assertions; do not treat it as a passing V8 contract. Static review only; tests not run.
+
+
+## 19. WBS, Progress Log, Weekly Report and Team Workload mutation ordering — Section 63
+
+| Endpoint family | Authorization before first record lookup? | Important preserved contract | Multi-DB gap |
+|---|---|---|---|
+| WBS archive/restore | Yes — privileged WBS role, Project_ID and assignment before lookup | Child blockers; parent restore order; ownership; roll-up and partial-failure audit | Active workbook; no registry-verified PROJECT context or durable central journal |
+| WBS permanent delete | Yes — privileged WBS delete permission before lookup | Blocks child, progress-history and dependency deletion; staged delete/audit/roll-up recovery | Active workbook; cross-file operation journal/outbox absent |
+| Progress Log delete | Yes — Progress.edit and, for non-Team Members, Progress.delete before lookup | Submitted/unapplied only; Team Member own-record rule; reread and uncertain audit | Active workbook; no registry gate or durable central journal |
+| Progress Log review/apply | Yes — Progress.approve before lookup | Approved/Rejected only; immutable evidence; audit before optional application; idempotent/stale application guards | Application is a multi-write local execution update plus roll-up/audit; needs Operation_ID/outbox |
+| Weekly Report hard delete | Yes — Weekly_Reports.delete before schema check/lookup | Draft-only delete; schema guard does not add headers; persistence reread on uncertainty | Active workbook; no registry gate/journal |
+| Weekly Report void | Yes — Weekly_Reports.delete before schema check/lookup | Reason required; retained actor/time/reason; Approved may be voided; no repeat void | Active workbook; no registry gate/journal |
+| Team Workload delete | Yes — Team_Workload.delete before lookup | Assigned_Project_ID ownership; staged delete/audit uncertainty | Operation_ID is generated after writes; replace with pre-write durable central intent |
+
+Existing suites: `wbs_leaf_regression.test.js` covers WBS archive/delete blockers and partial failures; `progress_log_lifecycle.test.js` and WBS regression cover review/application lifecycle; `weekly_report_mutation_recovery.test.js` covers Draft delete and void retention/recovery; `team_workload_server_validation.test.js` covers delete uncertain outcomes. These do not establish the target registry gate, typed contexts, same-ID isolation or durable multi-DB journal. F03 remains open for the save handlers that read before permission. No tests run.
