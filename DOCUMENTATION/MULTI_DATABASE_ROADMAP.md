@@ -274,3 +274,7 @@ Following Section 47, the current register is **27 findings (4 Critical, 13 High
 ## WP-MDB03 checkpoint — dispatcher name reconciliation
 
 The 81-name dispatcher allowlist was re-parsed and reconciled: 81 unique names, all represented in the endpoint matrix and all declared in source across 17 Apps Script files. No missing names or duplicate allowlist entries. This closes only name-level inventory; nested call-graph and security/control-path evidence remains an exit requirement.
+
+## WP-MDB03 checkpoint — WBS/lifecycle endpoint review
+
+Section 49 adds a deeper trace of Project lifecycle, WBS/Gantt, baseline and progress handlers. F28 (High) records the pre-authorization Task lookup in Gantt quick update. Positive authorization-before-read ordering in other reviewed handlers is documented for preservation. Current findings: **28 (4 Critical, 14 High, 10 Medium)**. MDB03 remains design-only and open.
