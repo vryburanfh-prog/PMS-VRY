@@ -166,3 +166,10 @@ Total MDB06 findings: **13 open / 0 closed**. All evidence is static source revi
 The exact deterministic watermark representation is now specified in metric matrix Section 16 and decision MDB06-D25. It uses only the accepted local metadata and complete ordered immutable Project_Event_Outbox envelope; it adds no persisted schema. A before/after watermark pair and unresolved-mutation gate determine CURRENT eligibility. Delivery-only status changes are excluded; mutation-state transitions are included. Full outbox scanning is the correctness baseline; performance cost remains unmeasured and is reserved for separately authorized MDB08 non-production measurement.
 
 The watermark's limits are explicit: it cannot detect business-row changes that bypass the outbox or prove a distributed transaction. Writer/reader canonicalization and hash test vectors remain MDB07 implementation obligations.
+
+
+## 14. Evidence-gate disposition — 2026-12-25
+
+Employee_ID global uniqueness remains **NOT PROVEN / BLOCKED**: source code permits blank IDs and uses Employee_Name fallback; no complete live multi-database source audit is authorized or performed. Portfolio person-level workload/utilization cannot be labelled complete or merged by name.
+
+The MDB02 outbox contract requires Event_Hash on a canonicalized immutable envelope but does not freeze its exact algorithm or canonical byte serialization. OUTBOX_WM_V1 includes the stored Event_Hash in the outer SHA-256 digest; MDB07 must define/pin writer-reader Event_Hash semantics before claiming per-event hash verification. These remain implementation dependencies, not a reason to add schema in MDB06.
