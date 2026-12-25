@@ -805,3 +805,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Preserve weight/reparent approval, hierarchy, dependency, schedule, measurement, compensation and partial-failure safeguards.
 - Leaf Activity progress already checks privileged WBS edit/assignment before local execution-state reads; preserve and add registry/context.
 - Existing WBS tests do not assert first-local-lookup ordering/registry for these save handlers. No new finding; tests run 0; no source/test/live actions.
+
+
+## 76. Progress, workload and project-reference read review — 2026-12-25
+
+- Progress/Weekly Report read checks Progress.view and WBS_Schedule source permission before reads; Weekly Reports remain conditionally visible and Team Member Progress Logs are submitter-scoped.
+- Project reference names check authentication, assignment and composite source permissions before reads; Employee Directory checks Team_Workload.view before read.
+- Team Workload still loads all shared Projects/workload rows before visible-project filtering and falls back to Employee_Name (F03/F26); Employee Directory deduplicates by display name (F27). Use stable Employee_ID only for cross-project joins.
+- Preserve Assigned_Project_ID ownership and positive permission ordering; add verified PROJECT context/registry. Existing tests do not prove target multi-DB routing/fan-out/identity. No new finding; tests run 0; no source/test/live actions.
