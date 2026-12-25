@@ -874,3 +874,8 @@ Scope-audit Section 76 supersedes earlier interim gate summaries: Gates 1,2,3,4,
 ## 84. WP-MDB03 owner decisions accepted — 2026-12-25
 
 The user explicitly accepted DR-01–DR-07 and DR-08 Option A. Gate 5 is PASS. DR-08 means controlled preservation and hash migration of existing links, a bounded/versioned legacy verification transition, and 64-character high-entropy tokens with SHA-256 hash-only storage for new publications. Gate 10 remains pending explicit WP-MDB03 exit acceptance. Design only; no source/test/live changes. Findings: 29 (4 Critical, 14 High, 11 Medium); tests executed: 0; MDB04 not started.
+
+
+## 85. Post-acceptance gate reconciliation — 2026-12-25
+
+All seven tracking documents were re-fetched after update and contain the owner acceptance record. Current authoritative disposition: Gates 1–9 PASS; Gate 10 PENDING explicit formal WP-MDB03 exit acceptance. Findings remain 29 (4 Critical, 14 High, 11 Medium); tests executed: 0. No source/test/live operations; MDB04 not started.
