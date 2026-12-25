@@ -477,3 +477,8 @@ Section 60 maps exact tests to remaining gaps. Gantt quick-update test does not 
 ## 57. User administration and identity checkpoint
 
 Section 61 rechecked User update/status, Role Access, Project references, Employee Directory, Team Workload and module reports. Preserve authorization-before-read, last-Administrator/self-deactivation safeguards, redaction, canonical assignments, closed module/export permissions and submitter scoping. F25 ensure-on-read, F26 Employee_Name fallback, F27 display-name deduplication and durable journal/typed context gaps remain. No new finding or source/test/live changes.
+
+
+## 58. WBS-depth, readiness/session, authentication and restore-alias checkpoint
+
+Read WP-MDB03 audit Section 62 and endpoint matrix Section 18. Preserve the WBS-depth endpoint as a fixed-depth compatibility no-op; it does not implement a configurable hierarchy. Readiness/session still use active-workbook context; assignment-store errors must not become empty assignments (F15). Login keeps password lockout, Google claim and hashed-session controls, but schema ensure-on-login and session-before-audit need CENTRAL provisioning and durable reconciliation. Import alias means full restore, not selective import; source and active-workbook destination remain distinct. Preserve restore preflight/backup/journal/read-back/DO NOT RETRY. No new finding; no source/test/live actions.
