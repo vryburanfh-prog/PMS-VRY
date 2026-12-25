@@ -1196,3 +1196,10 @@ Static source review confirmed nested public API composition across digest, snap
 Added matrix Section 14 and decisions D18–D24: one server-only request context; one verified per-project read snapshot reused across internal report services; stable source watermark and registry/manifest/provenance for CURRENT; a transient API coverage/response envelope; read-only GET semantics; distinct scheduled-service principal; and separation of request authorization failures from authorized source failures.
 
 Coverage semantics and source-level partial failures are explicit. No new DB columns/tables/enums/KPIs. Google Sheets has no multi-workbook transaction, so before/after watermark validation is required and is not represented as atomic snapshot isolation. Remaining work: full regression traceability, exact watermark encoding verification, nested/scheduled caller completion, Employee_ID proof and separately authorized performance measurement. No tests, source changes or live operations.
+
+
+## 118. WP-MDB06 regression traceability checkpoint — 2026-12-25
+
+Added 28 regression specifications (MDB06-T01–T28) covering auth-before-open, assignment scope, registry/metadata verification, module gates, composite record identity, one-read reuse, stable/changed watermarks, partial coverage, null-vs-zero, schema/read-only behavior, snapshot idempotency, digest UNKNOWN/reconciliation, scheduled identity, data minimization, Employee_ID and performance measurement. Mapped existing tests for reuse; no tests run.
+
+Opened F06-12 (snapshot GET can create/repair its tab/header) and F06-13 (Escalation GET uses a mutation lock). MDB06 now has 13 open / 0 closed findings. No implementation or live operations.
