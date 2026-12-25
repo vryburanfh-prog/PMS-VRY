@@ -146,3 +146,13 @@ Subject to confirmation that this workbook is the authoritative migration snapsh
 - Migrate the seven Weekly_Reports rows unchanged; no correction chain exists in this sample.
 
 This is a design recommendation, not a data movement instruction or an owner-approved exception disposition. No source row has been changed or moved.
+
+
+## 9. JSON payload profile — 2026-12-25
+
+Offline parsing of populated JSON-bearing fields found:
+- Client_Presentations: all three non-empty Selected_WBS_JSON values and all three non-empty Deck_JSON values parse as JSON. Payload contents are not reproduced in this report.
+- Audit_Logs: all 60 non-empty Previous_Value cells and all 120 non-empty Updated_Value cells parse as JSON. The duplicate AUD-00032 pair remains a value-level conflict because its Updated_Value uses different boolean representations (native false versus text FALSE), even though both payloads are syntactically parseable.
+- Project_Baselines: two rows exist, but Snapshot_JSON is blank in both; no baseline JSON payload was available to validate in this sample.
+
+These results establish syntax only for the sampled non-empty values; they do not establish semantic compatibility, canonicalization equivalence, payload completeness or live-source behavior. No token or presentation payload was printed.
