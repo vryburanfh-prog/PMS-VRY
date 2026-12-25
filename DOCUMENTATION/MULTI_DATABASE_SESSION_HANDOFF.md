@@ -678,3 +678,10 @@ The Project Register read model must include a separate actor-scoped pending-ope
 ## 84. WP-MDB04 exit audit prepared — 2026-12-25
 
 Formal exit audit: `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 awaits explicit owner acceptance. The package remains In Progress — Design Only until accepted. No source/test implementation, tests, live Sheets/Drive operations, migration, merge, deployment or cutover are authorized. Next permitted action: owner review and explicit decision on the exit audit.
+
+
+## 85. WP-MDB04 closure and next permitted step — 2026-12-25
+
+WP-MDB04 is **Closed / Accepted — Design Complete** by explicit owner decision. See `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md` and `DOCUMENTATION/WP-MDB04_SCOPE_AND_EXIT_AUDIT.md`. This is design acceptance only; no implementation, test execution, live Sheets/Drive operations, migration, merge, deployment, cutover or production use is authorized.
+
+The next permitted package is WP-MDB05 — Existing Data Migration Design (design-only). WP-MDB05 remains Not Started until opened. It may define per-table mapping, identity/reference preservation, control totals, reconciliation, rollback and rehearsal plan. No data movement, source-row modification, test-copy migration or production migration without separate explicit authorization.
