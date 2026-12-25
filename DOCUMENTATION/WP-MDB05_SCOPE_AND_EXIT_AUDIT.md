@@ -2,7 +2,7 @@
 
 **Status:** In Progress — Design Only
 **Start date:** 2026-12-25
-**Current evidence checkpoint:** Source/target and field-level mapping design assembled; provisional static XLSX profile and exception ledger recorded; source-backed progress projection algorithm specified; live-source freshness and execution evidence remain Not Tested / Not Authorized  
+**Current evidence checkpoint:** Owner-confirmed static sample; field-level mapping; source-backed progress projection; Client Presentation retirement/V9-V2 manifests; Approval_ID replacement mapping; PPC_HEALTH_V1 proposal; controlled write-freeze strategy. Live source freshness, backup, execution and runtime evidence remain Not Tested / Not Authorized.  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB01–MDB04 Closed / Accepted
 **Current branch HEAD at design baseline:** 8e117af27994e15e6e5b3e2b67504180726a8321  
@@ -84,7 +84,7 @@ The design covers every source table/record class, CENTRAL/PROJECT/source-retent
 
 ## 9. Static sample evidence boundary — 2026-12-25
 
-The Library workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was inspected offline. It is a static uploaded Excel copy, not a live Sheets read and not confirmed as the final migration source. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application rows, three Projects rows, six Roles rows and zero Import_Export_History rows. Sample findings are detailed in the static profile/exception ledger: two non-identical duplicate Audit_ID groups; fourteen Approved cross-project Progress_Updates references with parent-chain mismatch; one valid Activity-only rejected log and one invalid Module-only rejected log; one date-typed Approval_ID; and three published decks with legacy 32-hex tokens. No data was changed or moved.
+The owner confirms CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx is a downloaded copy of the updated Google Sheets database supplied as a sample. It was inspected offline as a static Excel copy, not as a live Sheets read or verified final execution snapshot. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application rows, three Projects rows, six Roles rows and zero Import_Export_History rows. Sample findings are detailed in the static profile/exception ledger: two non-identical duplicate Audit_ID groups; fourteen Approved cross-project Progress_Updates references with parent-chain mismatch; one valid Activity-only rejected log and one invalid Module-only rejected log; one date-typed Approval_ID; and three published decks with legacy 32-hex tokens. No data was changed or moved.
 
 The design package may specify how future test-copy rehearsal will prove identity preservation and rollback, but cannot claim that migration integrity or rollback has been proven until an explicitly authorized rehearsal is executed and read back. The sample file's freshness, relation to the live workbook, Drive/Sheets metadata, ACLs and completeness remain Not Tested.
 
@@ -97,7 +97,7 @@ Added:
 
 The field-level specification covers all 30 V8 source tables, source-only retention tabs, CENTRAL/PROJECT selectors, source primary keys, exact field-preservation defaults, central appended fields and new infrastructure population rules. The static sample report applies the source primary-key map to 572 application rows: no blank keys, two duplicate Audit_ID groups and one date-typed Approval_ID. It also records fourteen approved cross-project Progress_Updates references with parent-chain mismatch, one valid Activity-only rejected log, one invalid Module-only rejected log, and three legacy published-deck tokens requiring controlled hash-only index migration. These findings are sample-only and are not confirmed against the live source.
 
-**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, source freshness and backup identity remain open. Project_Health is an additional open contract conflict: MDB02 requires a derived read-model, while V8 only stores/updates/filters a value and no derivation function was located. Legacy values are retained in source evidence only pending an approved derivation contract. The source-backed Overall_Planned_Progress / Overall_Actual_Progress calculation is now documented from the current read-only WBS projection functions; provenance enum/integration and fixture parity remain open. PMO_Snapshots selector is defined from MDB01 (Project_ID=PORTFOLIO for CENTRAL; real Project_ID for PROJECT), but no sample rows exist to exercise it. Owner acceptance is not requested at this checkpoint.
+**Exit status:** Mapping completeness is Partial: table-level and field-level rules are documented, but duplicate audit identity disposition, progress exception disposition, Approval_ID key mapping, source freshness and backup identity remain open. Project_Health is now addressed by proposed PPC_HEALTH_V1, a rules-based multi-dimensional RAG standard. It remains owner-review only: thresholds, baseline precedence, applicability and freshness/data-completeness gates are not yet approved. Legacy V8 health values are preserved only in source-retention evidence. The Overall_Planned_Progress / Overall_Actual_Progress projection algorithm is separately documented; provenance integration and fixture parity remain open. PMO_Snapshots selector is defined from MDB01 (Project_ID=PORTFOLIO for CENTRAL; real Project_ID for PROJECT), but no sample rows exist to exercise it. Owner acceptance is not requested at this checkpoint.
 
 
 ## 11. Reconciliation proof requirement — 2026-12-25
@@ -140,3 +140,12 @@ Client Presentation is retired from future active source/target design: remove a
 The owner authorized a proposed Project_Health algorithm. PPC_HEALTH_V1 is documented separately with multidimensional worst-dimension RAG and proposed 5%/10% schedule/cost bands. These default bands and baseline/applicability rules remain owner-review items; no code implementation or calculated target health is approved yet.
 
 The controlled source write-freeze plus verified retention copy is selected as the future extraction method. No live source freeze, backup, live read or row movement occurred. MDB05 remains In Progress — Design Only; exit audit not started and owner has not accepted the whole package.
+
+
+## 17. V9 / V2 target baseline and health proposal — 2026-12-25
+
+Owner-directed Client Presentation retirement supersedes the MDB04 V1 manifest for future implementation. Active source target is V9 (29 tabs / 456 headers), CENTRAL V2 (15 / 222) and PROJECT V2 (21 / 373), with hashes recorded in the retirement change document. Legacy V8 Client_Presentations is recognized archive-only input; the three sample deck rows are source-retained and are not migrated or hashed. The Client role and PPCS access remain unchanged.
+
+The owner's sample confirmation, exception explanation, Approval_ID replacement instruction and write-freeze selection are recorded in the owner decision record. Duplicate Audit_ID and cross-project Progress_Updates causes are owner-reported, not independently proven; they are not assigned as backend defects. Preserve affected rows and validate exact live snapshot before any target load. Approval_ID replacement must use a deterministic Source_Row_Identity mapping and a full-snapshot next-unused APR-#### scan; APR-0001 is a sample candidate only.
+
+PPC_HEALTH_V1 is a proposed integrated health model, not approved implementation policy. The 5%/10% bands are proposed starting tolerances, not universal industry thresholds. Owner acceptance is still required before code. No source/test changes, tests, backup, live source freeze, Drive/Sheets access or data movement have been performed.
