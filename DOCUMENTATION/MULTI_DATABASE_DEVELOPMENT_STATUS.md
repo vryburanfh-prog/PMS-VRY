@@ -1092,3 +1092,10 @@ A further cross-review found that the earlier MDB05 recommendation to preserve P
 ## 108. MDB05 summary completeness enum alignment — 2026-12-25
 
 The field-level mapping now uses the exact accepted MDB02 ADR Section 19.11 summary completeness values: CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA. Source progress quality (VALID/DEGRADED/UNAVAILABLE) remains a separate diagnostic and must map only through a versioned rule. No new enum is introduced. The Project_Health conflict remains open as MDB05-O10; preserve its legacy value in source-retention evidence only until an approved derived health contract exists.
+
+
+## 109. MDB05 exact summary status and health contract — 2026-12-25
+
+The CENTRAL summary completeness field is aligned with the accepted MDB02 values CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA. The source's Progress_Data_Quality remains separate and any mapping must be versioned.
+
+The prior Project_Health-as-metadata migration recommendation is superseded by accepted MDB02 ADR Section 19.11, which requires a derived read-model. V8 stores/updates/filters Project_Health but no derivation function was located. MDB05-O10 remains open; retain legacy values in source evidence only and do not publish as derived target health until an approved contract exists.
