@@ -772,3 +772,8 @@ Project_Health is a separately stored project metadata field, not an output of t
 ## 20. MDB05 Project_Health contract conflict — 2026-12-25
 
 Important correction: the prior handoff statement that Project_Health was to be preserved as ordinary target metadata is superseded. Accepted MDB02 ADR Section 19.11 says target Project_Health is a derived read-model from the owning PROJECT database. Current V8 only stores/updates/filters the value; no derivation function was found. Keep legacy value only in verified source-retention evidence and do not publish it as verified target health. MDB05-O10 is open until the health derivation/source contract is evidenced and approved. Do not reopen MDB02; record the conflict and request the narrow decision at the appropriate design gate.
+
+
+## 21. MDB05 summary completeness enum alignment — 2026-12-25
+
+The central summary completeness contract is aligned to MDB02 ADR Section 19.11: CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA. Do not substitute source Progress_Data_Quality values or invent a COMPLETE/DEGRADED enum in Summary_Completeness_Status. Use an explicitly versioned mapping rule. Project_Health remains open under MDB05-O10 because accepted target architecture requires a derived read-model while V8 has no located derivation function.
