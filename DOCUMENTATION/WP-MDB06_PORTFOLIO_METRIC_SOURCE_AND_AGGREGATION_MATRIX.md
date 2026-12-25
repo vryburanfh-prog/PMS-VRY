@@ -365,3 +365,50 @@ Google Sheets does not provide a multi-workbook read transaction. Reusing one op
 ### 14.8 Traceability to later verification
 
 The test matrix must exercise: authorization before registry lookup/open; no open on invalid binding; one open/read per project/source per request; nested service reuse; stable and changed watermark; current/stale/partial/unavailable/incompatible source states; exact coverage denominator; null versus zero; no false average; no permission bypass; no read-side writes; snapshot idempotency; digest UNKNOWN/no-blind-resend; scheduled service principal; and no secret/file-ID leakage. Static design is not test evidence.
+
+
+## 15. Security, consistency and side-effect regression traceability — 2026-12-25
+
+This is a test specification only. The existing test files were inspected in earlier checkpoints but no test was run in MDB06. Test fixtures must use synthetic/non-production CENTRAL and PROJECT workbooks, controlled registry rows and stubbed open/read counters. Do not use live Sheets or Drive for this package.
+
+| Test ID | API/service boundary | Scenario / fixture | Required assertion | Evidence status |
+|---|---|---|---|---|
+| MDB06-T01 | Every portfolio/report entrypoint; central context resolver | Unauthenticated, expired, revoked, inactive or unverifiable user | Deny before registry lookup or project file open; generic auth error | Specified; not run |
+| MDB06-T02 | Portfolio scope resolver | Assigned user requests unassigned Project_ID | Generic denial/not-found; no registry/file existence disclosure; zero project opens | Specified; not run |
+| MDB06-T03 | Portfolio scope resolver | Assigned user supplies Project_ID in filters outside assigned set | Filter cannot expand central authorized set; no unauthorized record in response | Specified; not run |
+| MDB06-T04 | Every project open boundary | Registry missing, duplicate, inactive, stale/unverified or journal not provisioned | Do not open PROJECT file; authorized source result is UNAVAILABLE; no fallback workbook | Specified; not run |
+| MDB06-T05 | Project context factory | Registry binding valid but local Project_Database_Metadata Project_ID/Database_ID/hash/version mismatches | No business-table read; INCOMPATIBLE_SCHEMA or UNAVAILABLE per verification failure; no repair | Specified; not run |
+| MDB06-T06 | Project context factory | Correct Project_ID but wrong project database file / stale registry identity | Reject before business reads; never accept matching local record ID as proof | Specified; not run |
+| MDB06-T07 | Composite report permission gate | One required source module permission absent | Deny composite request before any PROJECT open; no partial report that silently drops the module | Specified; not run |
+| MDB06-T08 | Administrator and portfolio-authorized roles | Global portfolio role with invalid project registry or missing lifecycle proof | No bypass of registry/manifest/lifecycle gate; no PROJECT open | Specified; not run |
+| MDB06-T09 | Record normalizer/reference validator | Same local Record_ID exists in two projects | Preserve isolation by Project_ID + Entity_Type + Record_ID; never cross-join | Specified; not run |
+| MDB06-T10 | Per-project read snapshot | Digest + snapshot + escalation request needs overlapping source tables | One project open and one normalized read per required table per request; internal services reuse same snapshot | Specified; not run |
+| MDB06-T11 | Source watermark validator | Source watermark unchanged before/after all required reads | Eligible complete source may be CURRENT when every other contract gate passes | Specified; not run |
+| MDB06-T12 | Source watermark validator | Source changes during extraction / before-after watermark differs | Do not publish CURRENT; return STALE/PARTIAL and retain bounded evidence; no false atomic snapshot claim | Specified; not run |
+| MDB06-T13 | Response/coverage composer | One of N authorized projects unavailable or incompatible | Keep failed project in sourceResults and denominator; response PARTIAL; do not silently omit | Specified; not run |
+| MDB06-T14 | Response/coverage composer | All eligible project sources fail | UNAVAILABLE; never all-zero success | Specified; not run |
+| MDB06-T15 | Metric serializers | Valid observed count/value is zero versus null/unavailable | Preserve zero only for validated observation; null/unavailable remains explicit and rendered unavailable | Specified; not run |
+| MDB06-T16 | Portfolio progress aggregator | One required project lacks valid/current progress | Portfolio average progress unavailable/partial; no averaging only successful subset | Specified; not run |
+| MDB06-T17 | Project table validator | Required role tab/header missing or manifest unsupported | INCOMPATIBLE_SCHEMA; no lazy tab/header creation or auto-upgrade | Specified; not run |
+| MDB06-T18 | `apiGetSnapshotsAndTemplatesData` and generic GETs | Read request against absent ancillary tab | No insertSheet/header write; report schema/availability state; preserve read-only guarantee | Specified; not run |
+| MDB06-T19 | `apiGetPmoDigestDispatchLedger` | GET with stale PENDING record | Return stored state unchanged; no PENDING→UNKNOWN transition or sheet write | Specified; not run |
+| MDB06-T20 | `apiReconcilePmoDigestDispatch` | Authorized evidence-based reconciliation of PENDING/UNKNOWN | Explicit state transition, reason/evidence/actor, audit; disallow unsupported or duplicate transition | Specified; not run |
+| MDB06-T21 | `apiCapturePmoSnapshot` | New capture and idempotent replay, project and portfolio scopes | Explicit permission; correct owner database; one consistent source snapshot; replay no duplicate; source coverage/watermarks persisted centrally for portfolio | Specified; not run |
+| MDB06-T22 | `apiBuildUnifiedPmoDigest` | Preview with partial/unavailable source and null financial values | Read-only; digest text and DTO disclose partial/unavailable; no null-to-zero substitution | Specified; not run |
+| MDB06-T23 | `apiDispatchPmoDigestEmail` and ledger | Provider outcome uncertain after send begins | UNKNOWN retained; same request key cannot blind resend; preview never sends | Specified; not run |
+| MDB06-T24 | Scheduled digest worker | Job configuration references valid, invalid, inactive and unauthorized projects | Server-created scheduled principal; central config resolved at run time; reauthorize each scope/recipient/registry; no synthetic Administrator context | Specified; not run |
+| MDB06-T25 | All DTO serializers and audit | Attempted response containing Spreadsheet_ID, token, credential, raw outbox or unrestricted project rows | Sensitive/internal fields absent; redacted diagnostics keyed by correlation ID | Specified; not run |
+| MDB06-T26 | Portfolio aggregation coordinator | Large authorized set at candidate fan-out sizes | Measure execution time, service calls, rows and timeout margin only in separately authorized MDB08 test copy; derive bounded/resumable strategy from evidence | Not measurable in MDB06 |
+| MDB06-T27 | Team_Workload aggregation | Employee_ID missing, duplicate or unstable across projects | Do not merge by Employee_Name; person-level portfolio utilization remains partial/unavailable until global identity proof | Specified; not run |
+| MDB06-T28 | Escalation and snapshot scope routers | PROJECT and PORTFOLIO records coexist with linked projects across access scopes | One authoritative owner per record; filter links to visible projects; no portfolio record disclosure to unentitled actor | Specified; not run |
+
+### 15.1 Existing test-file reuse map
+
+- `tests/pmo_snapshot_scope.test.js`: extend for MDB06-T21 and mixed project/portfolio ownership; it does not establish multi-database registry/open isolation.
+- `tests/pmo_snapshot_idempotency.test.js`: extend for MDB06-T10, T11/T12 and T21; current tests do not prove cross-workbook stable watermark.
+- `tests/pmo_digest_dispatch_ledger.test.js` and `tests/pmo_digest_dispatch_integrity.test.js`: extend for MDB06-T19/T20/T23 and scheduled job identity; current source's GET mutation must be reversed in target design.
+- `tests/schedule_risk_schema_v2.test.js`: reuse for date/schema behavior inside MDB06-T17 and partial-source reporting.
+- `tests/team_workload_server_validation.test.js`: reuse for row validation; it does not prove global Employee_ID uniqueness or cross-project identity.
+- New multi-database context/aggregation tests are required for T01–T10, T13–T18, T24–T28. They must assert project-open/read counters, not merely inspect filtered output.
+
+No test execution is implied by this matrix. Test results remain NOT RUN until separately authorized.
