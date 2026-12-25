@@ -1816,3 +1816,30 @@ This batch traced the locked mutation handlers and relevant existing test suites
 ### 68.4 Findings and conclusion
 
 F03 is reinforced; no separate finding is added. F01/F04 still govern active-workbook routing and registry checks for every role; F06/F13 govern Task/Activity/Module multi-write and reparent/dependency/audit uncertainty. Preserve all existing hierarchy, measurement, dependency, reparent compensation and partial-failure safeguards. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
+
+
+## 69. Progress/Weekly Report, workload and project-reference read endpoints — 2026-12-25
+
+### 69.1 Progress and Weekly Reports
+
+- `apiGetProgressAndWeeklyReports` requires Project_ID, checks Progress.view and WBS_Schedule source permission before reading. It filters Progress_Updates by Project_ID and applies submitter-only scoping for Project Team Members. Weekly Reports are read only when the authenticated role permission map grants Weekly_Reports.view. It then reads Project and WBS rows to construct current progress projection/diagnostics.
+- Preserve separate Progress/WBS source permissions, submitter scope, optional Weekly Report visibility, immutable history and shared progress projection. Target all records from one registry-verified PROJECT context and central audit/journal where applicable. Unavailable required source must be explicit, not represented as empty history or zero progress.
+
+### 69.2 Team Workload and employee directory
+
+- `apiGetTeamWorkloadData` checks Team_Workload.view for the requested Project_ID, then reads all central Projects and all shared Team_Workload rows to build project assignments and cross-project utilization. It filters visible projects after the full read and groups by Employee_ID or falls back to Employee_Name (F26). It also reads Module/Activity references for display.
+- `apiGetProjectEmployeeDirectory` checks Team_Workload.view before reading Assigned_Project_ID-scoped rows, but deduplicates by lower-cased Employee_Name and retains the first Employee_ID (F27).
+- Preserve the positive permission-before-read behavior and Assigned_Project_ID as the workload ownership key. Target CENTRAL visibility first, bounded reads from verified project DBs, and Employee_ID-only cross-project aggregation where global stability is proven. Within one project, missing/duplicate identity must be a quality exception; do not silently merge different people by display name.
+
+### 69.3 Project reference names
+
+- `apiGetProjectReferenceNames` requires Project_ID, authenticates, checks project assignment and composite WBS_Schedule/Team_Workload permissions before reading Module/Activity/Task, Team_Workload and Project reference data. This is a positive authorization-before-read path.
+- Preserve its closed project scope and reference projection; add the ACTIVE/current registry gate and explicit PROJECT context before local reads. Do not use the returned display maps as authoritative identity or permission data.
+
+### 69.4 Regression mapping
+
+- `tests/progress_wbs_permission.test.js` covers Progress.view plus WBS_Schedule.view before WBS lookup; it does not cover registry resolution or every report read.
+- `tests/progress_reporting_security.test.js` covers evidence-only submission and explicit reviewer application UI separation, not multi-DB routing.
+- `tests/team_workload_server_validation.test.js` covers workload input validation and selected partial failures, not Employee_ID-only identity or bounded fan-out.
+- `tests/project_assignment_canonical_precedence.test.js` covers canonical assignment status precedence, not assignment-store unavailable-versus-empty.
+- No new finding is added. F01/F03/F15/F26/F27 remain applicable. No source/test files changed; tests run: 0; no live operations.
