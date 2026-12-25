@@ -172,3 +172,18 @@ Existing suites: `wbs_leaf_regression.test.js` covers WBS archive/delete blocker
 | `apiQuickUpdateGanttActivity` | Exception F28: Task lookup and Project_ID derivation precede WBS_Schedule.edit | Reads local Task before requested project is authorized | Require explicit Project_ID, authorize and verify registry before Task lookup |
 
 Existing regression suites cover baseline partial failures, rollback, childless Module eligibility, measurement/evidence and calculation behavior, but not the target registry/context/journal/fan-out contract. No tests run.
+
+
+## 21. Portfolio aggregation, risk, digest and Phase 10 read matrix — Section 65
+
+| Endpoint | Current permission/read order | Current multi-project behavior | Target contract |
+|---|---|---|---|
+| `apiGetExecutiveDashboardData` | Projects.view + composite source permissions before reads | Reads Projects, then all shared Module/Activity/Task and workload rows; filters workload afterward; Employee_Name fallback (F26) | Central visibility first; bounded verified project DB fan-out; Employee_ID only; completeness/watermarks |
+| `apiGetAlertThresholdsData` | Privileged management + Projects.view + composite permissions before reads | Loads shared workload/financial/procurement sources, filters visible IDs afterward; Employee_Name fallback | Same central-first bounded fan-out and stable identity contract |
+| `apiGetScheduleRiskData` | Privileged management + Projects.view + composite permissions before reads | Loads shared WBS/Milestones/Deliverables/Permits sources after visible-project set | Per-project verified DB reads; preserve date/source failure semantics; report incomplete coverage |
+| `apiGetCrossModuleWorkData` | Privileged management + Projects.view + composite permissions before reads | Loads shared Activity/Milestone/Deliverable/Permit rows and filters later | Central-first bounded fan-out and provenance |
+| `apiBuildUnifiedPmoDigest` | Privileged management + Projects.view | Calls public dashboard/alert/risk APIs, re-entering wrappers and repeating active-workbook reads | Internal service composition with shared typed context; central scheduler and per-project registry resolution |
+| `apiDispatchPmoDigestEmail` | Privileged management + Projects.view; validates UUID request key and recipients | Rebuilds digest server-side, then uses dispatch ledger/email state machine | Preserve server rebuild, request-key idempotency, UNKNOWN/no-blind-resend and durable central ledger |
+| `apiGetProcurementFinancialData` | Shared Phase 10 lock, then both module view permissions before source reads | Reads procurement and financial data plus schema diagnostics | Preserve snapshot consistency; explicit PROJECT context and measured lock strategy |
+
+Existing tests cover schedule-risk schema/date/source behavior, digest request-key/UNKNOWN/reconciliation and Phase 10 schema/CRUD/lock behavior. They do not establish central-first filtering, bounded multi-DB fan-out, registry gates or completeness provenance. Tests not run.
