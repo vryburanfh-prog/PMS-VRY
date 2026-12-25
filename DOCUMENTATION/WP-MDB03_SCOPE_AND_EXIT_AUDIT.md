@@ -958,3 +958,39 @@ Do not rely on record ownership checks as a substitute for authorization-before-
 ### 38.5 Required correction boundary
 
 These findings are design/audit findings only. Do not patch source in MDB03. During the controlled implementation package, correct pre-authorization lookup ordering, implement explicit contexts and bounded portfolio fan-out, preserve current WBS/progress/report/workload lifecycle rules, and add tests that prove forbidden reads do not occur before authorization and registry validation.
+
+## 39. Procurement, financial, dashboard, alerts, risk and export endpoint trace
+
+### 39.1 Procurement and financial records
+
+Procurement and Financial_Monitoring are project-owned business records. apiGetProcurementFinancialData checks both module view permissions for the requested Project_ID before reading the two tables and filters rows to that project. It currently acquires the Phase 10 mutation ScriptLock even for this read path, unnecessarily coupling reads to the mutation lock and increasing contention risk.
+
+apiSaveProcurementItem and apiSaveFinancialItem authorize create/edit before resolving an existing record, validate schema compatibility and project/module scope, then write through Phase 10 physical-schema adapters with compensation/recovery helpers and audit. Delete endpoints authorize before lookup, capture raw row values/formulas, delete, invalidate cache, attempt restoration on write failure, then audit. These protections are useful single-workbook recovery behavior but do not provide cross-file atomicity or central journal/outbox guarantees.
+
+Target ownership is PROJECT. Each operation must resolve the authorized project DB after registry checks, use its role-specific manifest and local ID allocation, and publish central audit/journal evidence with Project_ID + entity identity + Operation_ID. Existing alias/schema compatibility behavior must be retained only where supported by the accepted V8 role manifest; no project may silently create or depend on a different schema family.
+
+### 39.2 Portfolio executive dashboard
+
+apiGetExecutiveDashboardData authorizes Projects view and composite source permissions, loads the central/current Projects list, filters visible Projects, then loads all shared Module/Activity/Task rows. It subsequently loads all Team_Workload rows and filters by visible project IDs; financial and procurement reads are conditional on permissions and similarly filter after retrieval.
+
+Target must keep Projects and permissions CENTRAL, determine the visible and registry-eligible project set before opening project DBs, and fetch only the permitted local datasets. Fan-out must be bounded and completeness-aware. A failed/unavailable project source cannot be silently treated as an empty project or zero metric. Team_Workload and Financial/Procurement data remain local; aggregate summaries must carry source coverage, watermark and calculation version.
+
+### 39.3 Alert Thresholds, Schedule Risk and Cross-Module Work
+
+apiGetAlertThresholdsData and apiGetScheduleRiskData first enforce a privileged management role, then Projects view and composite source permissions, and build a visible project ID set from the Projects register. They nevertheless read workload, financial, procurement, WBS, milestone, deliverable and permit tables from the shared workbook and filter the records after loading.
+
+apiGetCrossModuleWorkData follows a similar privileged management and project visibility pattern, then loads shared WBS/schedule-related tables and derives cross-module work. Target behavior must preserve the privileged management restriction, resolve eligible project databases only after central filtering, and distinguish unavailable source coverage from genuine zero-risk/zero-work states. Portfolio-derived outputs belong in CENTRAL only when explicitly treated as derived projections with provenance; source records remain PROJECT.
+
+### 39.4 Exports and reconciliation reports
+
+apiExportScopedDatasetCsv validates an exact dataset allowlist and performs operation-specific export permission checks before loading data. Workload, procurement and financial exports are project-scoped; portfolio export is a separate portfolio permission path. The target must continue to authorize export separately from view, resolve only the requested authorized project DB, and prevent arbitrary table names or database IDs from being selected by the caller. Audit evidence for export belongs CENTRAL and must identify the project/database scope without copying sensitive local data into the central audit record.
+
+apiExportPhase10ReconciliationReport requires both procurement and financial view permissions and reads their schema diagnostics for one Project_ID. It is a diagnostic/export operation, not a repair. Keep it read-only in the target; any repair must be a separately authorized lifecycle operation with preflight, backup, journal and approval.
+
+### 39.5 Additional target invariants
+
+- Phase 10 physical-schema adapters and recovery helpers must receive an explicit PROJECT context; they cannot continue to call active-workbook helpers.
+- Read APIs should not acquire mutation locks unless a documented consistency requirement justifies it. Measure and specify lock scope.
+- Dashboard/alert/risk/cross-module aggregates must never enumerate or open all project DBs before central visibility/registry filtering.
+- Export is a distinct permission and a data-egress event. Central audit should record actor, project, dataset, operation, outcome and request identity, not a duplicate copy of the exported payload.
+- No source changes or test execution were performed during this audit.
