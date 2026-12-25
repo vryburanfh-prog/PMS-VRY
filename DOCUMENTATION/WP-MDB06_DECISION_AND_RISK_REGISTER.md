@@ -143,3 +143,11 @@ These are source-backed design findings, not claims that the current single-work
 ### 11.2 Watermark limitation
 Google Sheets provides no multi-workbook read transaction. One per-request source read plus before/after source watermark validation is the chosen consistency control, not a claim of atomic snapshot isolation. The exact deterministic watermark encoding must be formalized against the accepted Project_Event_Outbox/Event_Sequence contract before implementation. No numeric fan-out, timeout, row cap, TTL or age threshold is invented.
 
+
+## 12. Additional side-effect and verification risks — 2026-12-25
+
+| ID | Type | Evidence | Required target control | Status |
+|---|---|---|---|---|
+| F06-12 | Read-side schema mutation | `readPhase19RowsSafe_` calls `ensurePhase19Sheet_`; the helper creates the PMO snapshot tab/header when absent and can perform legacy header migration. `apiGetSnapshotsAndTemplatesData` invokes it on a read path. | Required role tabs are initialized explicitly; GET reports missing tab/header as schema integrity/availability failure and never creates or repairs. | Open |
+| F06-13 | Read contention | `apiGetEscalationsData` wraps its read-only composition in `withWbsExecutionMutationLock_`. | Use no mutation lock for pure reads; if a read needs a coordination primitive, define it separately and measure contention. Do not hold a global script lock across multi-project fan-out. | Open |
+
