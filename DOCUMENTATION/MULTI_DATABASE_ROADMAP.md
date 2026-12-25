@@ -560,3 +560,6 @@ MDB06 service-contract checkpoint: the logical request lifecycle, reusable per-p
 
 
 MDB06 regression checkpoint: test specification T01–T28 is now mapped to authorization, read isolation, coverage, null/zero, schema/read-side effects, snapshot/digest, scheduled job, privacy, identity and performance boundaries. Existing test files are mapped for reuse; no tests run. Findings F06-12/F06-13 add read-side schema mutation and mutation-lock contention. Total 13 open / 0 closed.
+
+
+MDB06 watermark checkpoint: transient OUTBOX_WM_V1 and before/after source-read protocol are specified in matrix Section 16 / decision D25. Uses existing metadata/outbox only; no schema addition. Full scan cost unmeasured and any optimization is MDB08-only with separate authorization. MDB07 must pin canonicalization/hash test vectors. Watermark limitations are explicit.
