@@ -260,3 +260,15 @@ The accepted Save Project UX requires users to reopen Project Register after a b
 The status response is limited to the Project_ID, Operation_ID/reference, derived state, last completed step, safe timestamp and redacted operator detail. It does not expose Spreadsheet_ID, Drive markers or secrets and does not open a PROJECT workbook. Polling is not a retry. Any retry/reconciliation reuses the original Request_Key/fingerprint/Operation_ID and must pass fresh authorization and CENTRAL evidence checks.
 
 This closes a design gap between the MDB02 reload/status UX requirement and the MDB04 idempotency/recovery design. It is a design-only requirement for MDB07 implementation and regression; no endpoint/source implementation or tests were created in MDB04.
+## 15. API entry-point and design exit-status reconciliation — 2026-12-25
+
+The existing source entry points were confirmed:
+- `apiCreateProject(payload)` remains the Save Project submission and will route through private provisioning logic in MDB07.
+- `apiGetProjectRegisterData(filters)` is the CENTRAL-only Project Register read model for derived provisioning status after reload, including partial reservations.
+- `apiUpdateProject(projectId, updates, reason)` remains metadata-only and must never provision or rebind a project database.
+
+No new public API is required. The current `apiCreateProjectLocked_()` is not the target provisioning implementation; it currently writes Project, creator assignment and Audit_Logs sequentially.
+
+The generic MDB02 phrase “required baseline/reference data” was reconciled against the current V8 source and ownership/consumer evidence. No mandatory project-role seed row was identified. The initial PROJECT workbook therefore contains only the one metadata row; business tabs and outbox remain header-only. Any later source evidence of a required seed row must be documented and contract-versioned before implementation.
+
+**Authoritative design-level exit status:** MDB04-01 through MDB04-09 are now PASS at design/specification level, based on the cross-review, sequence/write-order map, initializer/verifier contract, reload-safe status contract and 17-step failure-injection matrix. This does not mean MDB07 tests have run or MDB08 runtime behavior is verified. MDB04-10 remains PENDING explicit owner acceptance. Actual Drive identity, ownership, folder inheritance, ACL/custodian visibility and browser/runtime behavior remain Not Tested.
