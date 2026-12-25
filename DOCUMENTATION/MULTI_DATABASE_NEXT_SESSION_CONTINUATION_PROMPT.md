@@ -300,3 +300,14 @@ Next:
 6. Keep MDB06 open until all exit criteria have evidence and owner acceptance.
 
 Design-only boundaries unchanged: no source/tests/schema/workflow edits, test runs, live Sheets/Drive, triggers, email, snapshot capture, runtime/browser checks, performance measurements, merge, deployment, migration or cutover.
+
+
+## Latest MDB06 checkpoint — regression traceability
+
+Read matrix Section 15 and decision/risk register Section 12.
+
+- MDB06-T01–T28 now specify authorization-before-open, no-leak, registry/metadata/manifest validation, module permission, same-project identity, one-read reuse, stable/changed watermark, partial coverage, null-vs-zero, no-false-average, no read-side schema mutation, ledger GET read-only, explicit reconciliation, snapshot idempotency, digest UNKNOWN, scheduled service principal, data minimization, Employee_ID gate and MDB08-only performance measurement.
+- Existing snapshot, digest, schedule and workload tests are mapped for reuse. New multi-database context/aggregation tests are required. No tests run.
+- New open findings F06-12 (snapshot GET can create/migrate tab/header) and F06-13 (Escalation GET uses mutation lock); total findings 13 open / 0 closed.
+
+Next: verify every existing report endpoint and nested/background caller against this test matrix; finalize exact deterministic watermark encoding; check whether all response fields and status transitions are consistent with MDB02/MDB05; preserve design-only gate.
