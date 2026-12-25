@@ -959,3 +959,11 @@ The existing source entry points were mapped: `apiCreateProject(payload)` remain
 The MDB02 generic reference to required baseline/reference data was reconciled against current source/ownership evidence. No mandatory project-role seed row was identified; initial PROJECT data remains one metadata row, with business tabs and outbox header-only. Any newly discovered mandatory seed row must be evidenced and contract-versioned before implementation.
 
 MDB04-01 through MDB04-09 now pass at design/specification level; MDB04-10 awaits explicit owner acceptance. This is not source/test implementation or runtime proof.
+
+
+
+## 93. Project Register central-first read-model clarification — 2026-12-25
+
+Source inspection confirmed `apiGetProjectRegisterData(filters)` also produces the existing WBS progress projection. Its target is therefore CENTRAL-first, not universally CENTRAL-only: authorize/filter Projects in CENTRAL, derive provisioning status from registry/journal, and only then resolve/read ACTIVE + currently verified project databases for progress after the MDB03 permission-before-resolution gate. PENDING/FAILED/UNKNOWN/partial reservations remain CENTRAL-only and their PROJECT workbook must not be opened. No active-workbook fallback or client Spreadsheet_ID.
+
+This qualification preserves existing Project Register behavior while ensuring pending-save reload/status recovery is safe. No source/test changes or tests.
