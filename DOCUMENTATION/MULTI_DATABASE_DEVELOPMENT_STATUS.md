@@ -34,7 +34,7 @@
 | MDB02 — Target Architecture | Closed / Accepted (2026-12-24) | Integrated ADR, role manifests, ownership matrix, data flow, risk register and formal exit audit; explicit owner acceptance | Accepted; tests 0; design-only evidence | Baseline for MDB03/MDB04/MDB06; no implementation authorization |
 | MDB03 — Access Layer Design | Closed / Accepted | Gates 1–10 passed; DR-01–DR-08 accepted; formal owner closure recorded | Accepted | Use accepted context/resolver design as MDB04 dependency; F01–F29 remain downstream remediation requirements |
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
-| MDB05 — Migration Design | In Progress — Design Only | Four design artifacts: table disposition, identity/history, reconciliation/rollback/rehearsal, decision/risk register | Not started | Complete evidence review, field-level mapping limits and exit audit; no data movement |
+| MDB05 — Migration Design | In Progress — Design Only | Six design artifacts: table disposition, field-level mapping, static sample profile/exception ledger, identity/history, reconciliation/rollback/rehearsal, decision/risk register | Not started | Complete evidence review, field-level mapping limits and exit audit; no data movement |
 | MDB06 — Aggregation & Security | Not Started | Depends on MDB01/MDB02 | Not started | Await architecture approval |
 | MDB07 — Implementation & Regression | Not Started | Depends on approved designs | Not started | No source implementation authorized |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
@@ -1023,3 +1023,21 @@ A previously uploaded Library artifact, CENTRAL PROJECT REPORTING DATABASE_Versi
 - Other tested checks passed for Activity→Module, Task→Module/Activity, Project_Assignments user/project, Team_Workload Assigned_Project_ID/WBS and selected project-control WBS references. This is a bounded sample profile, not full integrity acceptance.
 
 **Disposition:** All exceptions remain in source and must be included in the future migration exception ledger. Do not reassign IDs/project ownership, deduplicate audit rows or repair data during migration design. Confirm the sample's freshness and authoritative status before using its counts as a control-total baseline. No source data was changed or moved; no tests or migration rehearsal were run.
+
+
+## 99. MDB05 field-level mapping and exception review — 2026-12-25
+
+**New artifacts:**
+- DOCUMENTATION/WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md
+- DOCUMENTATION/WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md
+
+The field-level mapping now covers all 30 V8 source tables, exact source primary keys, target role and row selectors, exact-field preservation defaults, central extensions, new infrastructure records and special mixed-scope/token/history handling. The static profile applies the source primary-key map in SOURCE_CODE/DatabaseIntegrityVerification.gs to 572 non-empty application rows in the uploaded XLSX sample.
+
+**Corrected/expanded sample findings:**
+- Two duplicate Audit_ID groups; neither pair is exact. AUD-00008 differs by one second in Timestamp. AUD-00032 differs in Updated_Value JSON boolean representation (native false versus text FALSE).
+- Fourteen Approved Progress_Updates rows (LOG-0003–LOG-0015 and LOG-0018) have Project_ID PRJ-BSCS but reference Task records in PRJ-BFHB/PRJ-LFSCS and conflict with the Task's Module/Activity parent chain.
+- LOG-0019 has blank Activity_ID but is a valid rejected Activity-only historical log: its Activity has no active Tasks. LOG-0020 is a rejected Module-only historical row, which the current progress-log API does not permit as a new progress-log scope.
+- Approvals row 2 has a native Excel date value in Approval_ID; the key type/meaning requires disposition before loading.
+- Three published Client_Presentations rows contain 32-hex legacy Share_Token values; tokens were not printed. A verified hash-only central publication index is required to preserve accepted legacy link behavior.
+
+**Mapping remains Partial:** PMO_Snapshots legacy portfolio discriminator, duplicate Audit_ID representation, progress exception disposition, Approval_ID type mapping, first central Projects projection and source snapshot freshness remain open. No live Sheets source was inspected, no data was changed or moved, and no tests or rehearsal were run.
