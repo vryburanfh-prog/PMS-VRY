@@ -372,3 +372,7 @@ F26 now covers all three Code.gs cross-project rollups that fall back from Emplo
 ## MDB03 continuation — read-path/export review
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 53. Preserve existing permission-before-read ordering in Project Reference Names, Employee Directory, Project Overview, Gantt/Baselines and module/CSV exports, then add the accepted central registry ACTIVE/current verification and typed PROJECT context before local reads. F27 is confirmed by Employee Directory display-name deduplication; F03 is reinforced by portfolio CSV reading all WBS rows before filtering eligible Projects. Project Overview conditionally reads Approvals only for Administrator/Approvals.view. Export audit failure must not report verified success. No new finding. Continue remaining source files, nested calls and test mapping; design-only.
+
+## MDB03 continuation — test mapping checkpoint
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 54. Seven exact suites were inspected (progress WBS permission, Team Workload validation, scoped CSV, assignment precedence, API dispatcher, WBS leaf regression, Project Controls validation). They cover selected contracts but not registry-before-first-local-read, trusted DB context, no active-workbook fallback or same-ID cross-project isolation. Other related suites cover user admin, presentation, digest, snapshots, schema/lifecycle, weekly reports and Phase 10. MDB07 must add the 14 test families in Section 54. Tests were not run.
