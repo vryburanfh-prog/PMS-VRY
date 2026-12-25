@@ -1,0 +1,67 @@
+# WP-MDB03 — Endpoint Storage, Authorization and Routing Matrix
+
+**Status:** Design evidence only  
+**Branch:** pms-multidb/project-isolated-databases  
+**Source basis:** 81 names in SOURCE_CODE/Security.gs PMS_API_ALLOWLIST_; 17 Apps Script source files.  
+**Important:** This is a target ownership/routing matrix, not evidence that multi-database routing is implemented. Current storage is still predominantly active-workbook based. Do not use it as production authorization configuration.
+
+## 1. Routing and authorization invariants
+
+1. Every authenticated request starts with CENTRAL identity, session, role policy and assignment records.
+2. For project-scoped operations, authorize requested Project_ID and operation centrally before resolving a project database or looking up a local record.
+3. Validate registry state ACTIVE, current schema verification, exact Spreadsheet_ID binding, and successful latest provisioning journal before opening a project DB. Administrator status never bypasses this lifecycle gate.
+4. Resolve database IDs only from trusted server-side registry/configuration. Never accept client Spreadsheet_ID/databaseId as a routing selector.
+5. Project-local IDs are scoped by Project_ID + Entity_Type + Record_ID. Physical row indexes and spreadsheet handles remain server-only.
+6. Cross-context writes use one Operation_ID, central write-ahead journal, local prepared/committed outbox, read-back and reconciliation. Unknown outcomes block blind retry.
+7. Portfolio operations first filter authorized/eligible Projects centrally, then perform bounded fan-out. Partial/unavailable source coverage must not be represented as zero.
+8. Export is separately authorized from view and is recorded as a central data-egress audit event.
+9. Schema creation/repair is not permitted as a side effect of login or ordinary reads.
+10. Public presentation retrieval is a separate unauthenticated route and must use the central hash-only publication index.
+
+## 2. Public dispatcher endpoint matrix
+
+The target ownership column describes where authoritative data resides after the accepted MDB02 design. “CROSS” means the operation coordinates CENTRAL and one or more PROJECT contexts. The named permission modules are current source concepts; their future enforcement must occur before project resolution.
+
+| Domain | Public allowlisted API names | Target ownership and routing | Authorization / control boundary |
+|---|---|---|---|
+| Authentication and user administration | apiGetSessionContext; apiGetBootstrapData; apiGetUsersList; apiGetRoleAccessAdminData; apiCreateUser; apiUpdateUser; apiAdminResetPassword; apiAdminDeleteUser; apiToggleUserStatus; apiLoginWithGoogleCredential | CENTRAL only | Login entrypoint is unauthenticated by design; all other user/admin actions require central identity and role policy. User assignments are central authorization records, not Drive sharing. |
+| Project register and lifecycle | apiGetClientProjectOptions; apiGetProjectRegisterData; apiGetProjectOverviewData; apiCreateProject; apiUpdateProject; apiArchiveProject; apiGetPortfolioData | CENTRAL for Projects/register metadata; PROJECT for execution sources; CROSS for create/update/archive and derived progress | Projects/Portfolio view/create/edit and module composite permissions. Create uses stable request key and idempotent provisioning. Archive checks project-local child state after registry validation. |
+| WBS and schedule | apiGetProjectWbsAndSchedule; apiGetGanttAndBaselines; apiCreateProjectBaseline; apiRecalculateWeightedProgress; apiQuickUpdateGanttActivity; apiSaveMainWbs; apiSaveSubWbs; apiSaveActivity; apiSetWbsRecordArchived; apiDeleteWbsRecord; apiSaveProjectWbsDepth; apiUpdateLeafActivityProgress; apiUpdateChildlessModuleProgress | PROJECT for Module/Activity/Task, dependencies, baselines and hierarchy rollups; CENTRAL for project-level policy/configuration and derived portfolio summary; CROSS for policy changes that recalculate local progress | WBS_Schedule view/create/edit/delete/approve as applicable. Authorize Project_ID and registry before any local ID lookup. Preserve hierarchy, dependency, blocker and progress rules. |
+| Progress and weekly reporting | apiGetProgressAndWeeklyReports; apiSaveProgressLog; apiDeleteProgressLog; apiReviewProgressLog; apiSaveWeeklyReport; apiDeleteWeeklyReport; apiVoidWeeklyReport | PROJECT for progress evidence and weekly report lifecycle; CENTRAL for audit/journal; CROSS when approved progress changes schedule or summary projections | Progress and Weekly_Reports permissions; review requires approve; preserve immutable reviewed logs, Draft delete, Submitted/Approved void/correction rules. |
+| Team workload | apiGetProjectEmployeeDirectory; apiGetProjectReferenceNames; apiGetTeamWorkloadData; apiSaveTeamWorkloadAssignment; apiDeleteTeamWorkloadAssignment | PROJECT for Team_Workload and project references; bounded CROSS for permitted portfolio utilization | Team_Workload permissions. Cross-project aggregation only by globally stable Employee_ID, never display name. |
+| Procurement and financial monitoring | apiGetProcurementFinancialData; apiSaveProcurementItem; apiDeleteProcurementItem; apiSaveFinancialItem; apiDeleteFinancialItem; apiExportPhase10ReconciliationReport | PROJECT for Procurement_Logistics and Financial_Monitoring; CENTRAL for audit | Module-specific view/create/edit/delete; reconciliation export remains diagnostic/read-only. Preserve supported V8 schema contract and existing compensation semantics. |
+| Portfolio analytics and exports | apiGetExecutiveDashboardData; apiGetAlertThresholdsData; apiGetScheduleRiskData; apiGetCrossModuleWorkData; apiExportScopedDatasetCsv | CENTRAL for project visibility and policy; PROJECT for source records; derived results may be CENTRAL projections with provenance | Portfolio/Projects view plus composite module permissions; management role where currently required. Export permission is distinct and must be audited centrally. Filter eligible Projects before fan-out. |
+| Project Controls registry | apiGetProjectControlRegistry; apiSaveProjectControlRecord; apiDeleteProjectControlRecord | PROJECT for control-register records; CENTRAL for audit/journal | Registry module view/create/edit/delete. Permission check before local lookup; validate WBS references inside the same project DB. |
+| Escalations and snapshots | apiGetEscalationsData; apiUpsertEscalationItem; apiGetSnapshotsAndTemplatesData; apiCapturePmoSnapshot | PROJECT for project escalation records and snapshots; CENTRAL for portfolio escalation parent/link records and portfolio-derived snapshots | Project/portfolio scope permission and privileged capture guard. Avoid tab creation in reads; preserve provenance and source coverage. |
+| Digest and scheduled dispatch | apiBuildUnifiedPmoDigest; apiDispatchPmoDigestEmail; apiGetPmoDigestDispatchLedger; apiReconcilePmoDigestDispatch; apiGetDigestTriggerStatus; apiSaveDigestTriggerConfig | CENTRAL for configurations, dispatch ledger, scheduler and audit; PROJECT for source data | Authenticated module permissions for interactive calls; trusted internal job descriptor for scheduled calls. Bounded fan-out; UNKNOWN is not automatically resent. |
+| Client presentation | apiGetPresentationScopeOptions; apiGenerateClientPresentation | PROJECT for deck payload; CENTRAL for publication index and token hash | Privileged management role plus Projects and Client_Presentation_Export permissions and source-module permissions. Scope-options read must not create schema. |
+| Database lifecycle and readiness | apiGetSystemReadinessStatus; apiAuditDatabaseCompleteness; apiGetDatabaseLifecycleHistory; apiVerifyDatabaseIntegrity; apiCreateDatabaseBackupCopy; apiCreateDatabaseTemplateCopy; apiPreviewDatabaseRestoreFromGoogleSheet; apiRestoreDatabaseFromGoogleSheet; apiImportDatabaseFromGoogleSheet; apiRepairDatabaseSchemaV8; apiMigrateDatabaseSchemaV7; apiStartFreshDatabase | CENTRAL or PROJECT only through an explicit typed lifecycle target; restore source is a separate source descriptor; never infer target from active workbook | Administrator/lifecycle authority, exact role manifest, preflight, backup, durable operation journal, explicit confirmation and reconciliation. V7 migration is legacy and incompatible with V8-only target; Start Fresh and V8 repair currently have enabled flags and must not be invoked during MDB03. |
+| Project module report export | apiGetProjectModuleReportData | PROJECT for report source; CENTRAL for export audit | Closed module allowlist; require both view and export permission. |
+| Google login | apiLoginWithGoogleCredential | CENTRAL only | Unauthenticated login entrypoint; validate provider token claims and create central session. |
+
+**Count reconciliation:** 81 public allowlisted names. api* declaration counts in source are higher because they include locked implementation helpers. The separate public presentation retrieval route apiGetPublishedClientDeckByToken is intentionally not in the dispatcher allowlist.
+
+## 3. Known ordering exceptions / design defects
+
+- Main WBS, Sub WBS, Task, Progress Log, Weekly Report and Team Workload update handlers currently perform record lookup and/or ownership inspection before authorization of the requested Project_ID. Correct this in the controlled implementation work package; MDB03 does not patch source.
+- Project Register, Portfolio, Executive Dashboard, Alert Thresholds, Schedule Risk and Cross-Module Work load shared project-local tables before fully filtering/iterating eligible Projects. Target central filtering must precede project DB fan-out.
+- User administration mutation lock serializes calls but does not make multiple central sheet/property writes atomic. Partial failure uses best-effort audit, not durable journal reconciliation.
+- Project creation is not idempotent provisioning; it writes current single-workbook Project, assignment and audit rows only.
+- Read-only procurement/financial aggregation currently acquires a mutation lock.
+- Presentation scope-options read may create the presentation tab; public token lookup uses raw 32-hex Share_Token in active workbook.
+- Digest ledger listing can mutate stale PENDING rows to UNKNOWN; this transition should be an explicit reconciliation action, not a read side effect.
+- Auth/ancillary ensure helpers can create tabs during ordinary request paths.
+- Lifecycle endpoints still target the active workbook; the import compatibility alias is full restore, not selective import.
+
+## 4. UI invocation exceptions
+
+Three allowlisted utility/compatibility APIs have no direct main-UI invocation: apiGetSystemReadinessStatus, apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth. This does not make them unreachable: dispatcher/compatibility/other internal callers may still invoke them. Preserve their explicit route and authorization review.
+
+## 5. Verification status and exit requirements
+
+- Matrix is source-level static evidence only.
+- No tests were executed for this audit.
+- No source/test files were changed.
+- No Apps Script runtime, browser, Sheets, Drive, trigger or email operations were performed.
+- Before WP-MDB03 exit, cross-check every endpoint above against the exact source call graph, first authorization check, tables read/written, nested service calls, audit/recovery behavior and regression test. Then conduct formal risk/severity and exit review.
+- This matrix does not authorize implementation, production migration, deployment, merge, cutover or live acceptance.
