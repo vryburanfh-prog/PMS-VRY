@@ -151,3 +151,13 @@ Google Sheets provides no multi-workbook read transaction. One per-request sourc
 | F06-12 | Read-side schema mutation | `readPhase19RowsSafe_` calls `ensurePhase19Sheet_`; the helper creates the PMO snapshot tab/header when absent and can perform legacy header migration. `apiGetSnapshotsAndTemplatesData` invokes it on a read path. | Required role tabs are initialized explicitly; GET reports missing tab/header as schema integrity/availability failure and never creates or repairs. | Open |
 | F06-13 | Read contention | `apiGetEscalationsData` wraps its read-only composition in `withWbsExecutionMutationLock_`. | Use no mutation lock for pure reads; if a read needs a coordination primitive, define it separately and measure contention. Do not hold a global script lock across multi-project fan-out. | Open |
 
+
+## 13. Deterministic source-watermark design baseline — 2026-12-25
+
+**MDB06-D25 — Selected design baseline:** derive a transient `OUTBOX_WM_V1` token from verified local metadata (schema version/hash and project/database identity) plus a canonical SHA-256 digest of the complete ordered immutable `Project_Event_Outbox` mutation envelope. Exclude delivery-only lifecycle fields. Include mutation status so PREPARED/COMMITTED/ABORTED/UNKNOWN transitions are visible. No new persisted field or table.
+
+The read protocol computes watermark A before business-table extraction and B after. CURRENT requires A=B, unchanged registry/manifest binding, valid source records and no PREPARED/UNKNOWN/RECONCILIATION_REQUIRED mutation at either boundary. Equal watermarks do not override an unresolved event. Delivery-only changes do not invalidate business-source consistency.
+
+Full outbox scanning is the correctness baseline; its cost is unmeasured. No hash-chain, cached checkpoint, extra schema, TTL or shortcut is selected. MDB07 must pin canonicalization/hash test vectors; MDB08 may measure cost in an authorized non-production copy and propose an evidence-backed optimization separately.
+
+Limit: this protocol detects only source changes represented by the accepted outbox. It is not a multi-workbook transaction and cannot prove integrity against out-of-band manual edits or privileged rewrite of both data and outbox.
