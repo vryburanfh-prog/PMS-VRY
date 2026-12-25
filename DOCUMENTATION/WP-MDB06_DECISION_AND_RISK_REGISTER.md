@@ -106,3 +106,16 @@ The accepted MDB03 endpoint authorization matrix confirms the target routing con
 Historical MDB03 V1 counts (CENTRAL 16/236; PROJECT 22/386) are superseded by the accepted MDB05 V9/V2 target manifests. MDB06 uses V9 (29 tabs/456 headers), CENTRAL V2 (15/222) and PROJECT V2 (21/373) with the approved hashes already recorded in the MDB05 owner/retirement records.
 
 No source/test/schema/workflow changes, tests, live data operations, runtime checks or performance measurements were performed. Employee_ID proof and measured fan-out limits remain open.
+
+
+## 10. Source call-graph findings — 2026-12-25
+
+| ID | Type | Evidence | Required target control | Status |
+|---|---|---|---|---|
+| F06-07 | Performance/consistency | Digest calls Executive/Alerts/Schedule public APIs; snapshot metrics call Executive/Alerts/Schedule/Escalations; escalation calls Alerts/Schedule. | One authorized internal service graph and per-request/project read snapshot; no nested public API re-entry. | Open |
+| F06-08 | Read-side-effect defect | Dispatch ledger GET marks stale PENDING rows UNKNOWN. | Ledger read is strictly read-only; explicit authorized reconciliation transition owns state mutation and audit. | Open |
+| F06-09 | Security/identity | Scheduled trigger reads Script Properties and constructs an Administrator-shaped audit context. | Central digest configuration plus server-created scheduled-job principal/descriptor; no fabricated human Administrator authority. | Open |
+| F06-10 | Read-path cost | Snapshot history GET invokes current metric composition; capture invokes composition and then the getter again. | Separate history retrieval, current metric composition and explicit capture service; reuse one source snapshot. | Open |
+| F06-11 | Data quality | Digest presentation falls back to zero for values that may be unavailable/null. | Preserve null, completeness and reasons through DTO and rendering; only observed zero is zero. | Open |
+
+These are source-backed design findings, not claims that the current single-workbook implementation is already multi-database. No source or tests were changed.
