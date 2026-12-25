@@ -62,3 +62,30 @@ Record expected state, read-back, control totals, exception ledger and recovery 
 No execution until owner approves a separate migration execution plan and environment; source snapshot and verified retention backup are identified; schemas/hashes are exact; mappings and transformations frozen; ownership and identity anomalies dispositioned; thresholds approved; operator identity/access/window/recovery authority confirmed; rollback rehearsed in authorized non-production; and project-by-project acceptance plus explicit routing decision recorded.
 
 Production migration, deployment, merge, source retirement and permission changes remain separate approvals.
+
+
+## 8. Row-level reconciliation strengthening — 2026-12-25
+
+### 8.1 Stable source-row identity
+
+A primary key alone is not sufficient to account for duplicate-key source rows. Each extracted source row must receive a migration-evidence-only Source_Row_Identity derived from the immutable Source_Snapshot_ID, source tab name, physical source row locator and type-preserving source-row checksum. This locator is not a replacement business key and must never be written into an existing primary-key field. It distinguishes two source rows that share an Audit_ID and allows every row to receive exactly one disposition. Keep the row locator and checksum in the restricted migration manifest/exception ledger; do not expose secrets or raw presentation tokens.
+
+### 8.2 Reconciliation by row disposition and key multiplicity
+
+For each source table/scope, account for every non-empty source row exactly once as MIGRATED, SOURCE_ONLY_RETAINED or QUARANTINED. The three dispositions are mutually exclusive and exhaustive. A quarantined row remains in the verified source-retention artifact and exception ledger until its disposition is approved. A source row must never disappear merely because its primary key is duplicated or its foreign reference is invalid.
+
+For rows with unique valid business keys, compare exact source-to-target key sets and per-record checksums. For duplicate-key source groups, compare row multiplicity and Source_Row_Identity, not a set of Audit_ID values; a set comparison would hide lost duplicates. Every MIGRATED row maps to one exact target role/project/tab/key and target checksum. Every SOURCE_ONLY_RETAINED or QUARANTINED row has a reason, source locator, checksum and approval/disposition state. Target unique-key constraints remain mandatory; unresolved duplicate keys cannot be loaded as if valid.
+
+Required equations:
+- source_nonempty_rows = migrated_rows + source_only_retained_rows + quarantined_rows.
+- eligible_source_rows = migrated_rows + eligible_quarantined_rows (where eligible_quarantined_rows is explicitly defined as the subset of quarantined rows that otherwise satisfy ownership selection but fail a separate integrity gate).
+- target_business_rows = migrated_rows for the same role/table/scope, excluding approved infrastructure rows created by the migration operation itself.
+- unaccounted_source_rows = 0.
+- migrated_source_row_identities = target_mapping_manifest_source_row_identities (exact multiplicity-aware equality).
+- For each unique-key target table: target blank keys = 0 and target duplicate keys = 0.
+
+### 8.3 Conditional activation impact of known sample exceptions
+
+If the static sample findings are confirmed in the authoritative source snapshot, the fourteen approved cross-project Progress_Updates rows and the date-typed Approval_ID affect PRJ-BSCS; both duplicate Audit_ID groups affect CENTRAL audit completeness; and the three legacy presentation tokens require verified hash-index transition. These are not reasons to rewrite the records. Under the current fail-closed design, affected project/central migration acceptance remains blocked until each row is migrated validly or is explicitly source-retained/quarantined with an owner-accepted impact and no false completeness/activation claim. No automatic partial activation state is invented by this plan.
+
+The valid Activity-only LOG-0019 is not a blocker by itself. The rejected Module-only LOG-0020 is historical evidence and must not be converted into a new Activity/Task progress record.
