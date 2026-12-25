@@ -177,3 +177,10 @@ The current V8 Approvals headers contain no separate foreign-key field referenci
 ### 13.3 Reconciliation
 
 The source row receives one exact disposition (MIGRATED with approved key transformation, SOURCE_ONLY_RETAINED or QUARANTINED). Reconcile the row through its Source_Row_Identity and value checksums, not by expecting the target Approval_ID to equal the invalid date-typed source cell. The restricted mapping must prove one-to-one source-to-target identity. The source workbook itself is never changed.
+
+## Owner-approved Project_Health derivation contract — 2026-12-25
+
+PPC_HEALTH_V1 is owner-approved as the starting PMO policy, including the 5%/10% schedule and cost default bands. Treat the complete Project Health Derivation Standard as the approved target derivation contract: five dimensions, non-compensatory severity precedence, hard-stop overrides, approved baseline/project applicability rules, same-project verified source and same-watermark requirements, fail-closed freshness/completeness and explicit coverage limitations. Stricter formally approved project/contract tolerances take precedence. This supersedes any earlier wording in this mapping that says owner approval of the policy or default bands is still pending.
+
+Do not produce On Track if mandatory evidence is missing, stale, inconsistent, unavailable or incompatible. The value is a derived CENTRAL read-model with the existing provenance/completeness fields; legacy V8 values remain source-retention evidence only. Policy approval does not itself authorize implementation or operational migration.
+
