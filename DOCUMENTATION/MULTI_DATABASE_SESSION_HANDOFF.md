@@ -731,3 +731,10 @@ The six-artifact MDB05 set now covers every V8 source table and role selector, e
 The current session cross-reviewed MDB05 field mapping against the accepted MDB01 ownership/reference matrix, MDB02 table allocation and ADR Sections 18–20, and MDB04 role manifest/initializer specification. One ambiguous MDB01 statement about the workbook-only Roles tab was corrected: the Phase 12 resolver maps logical 'roles' to Role_Permissions, not the legacy Roles worksheet. This supports the accepted exclusion of the legacy Roles tab. MDB02 ADR/allocation matrix and MDB04 manifest/exit-audit status headers were also reconciled with their already-recorded owner acceptance; no decision was reopened.
 
 Next work remains MDB05 design-only: finish field-level exception dispositions and verify reconciliation/control-total equations against the mapping spec. Keep the current sample-only limitations explicit. No source/test changes, tests, live Sheets/Drive operations, data movement, rehearsal, merge, deployment or cutover are authorized.
+
+
+## 14. MDB05 exception disposition and reconciliation checkpoint — 2026-12-25
+
+The static sample ledger now recommends conservative handling if the workbook is confirmed authoritative: source-retain/quarantine duplicate Audit_ID rows, fourteen Approved cross-project progress logs, the invalid Module-only rejected log and the date-typed Approval_ID; migrate the valid Activity-only rejected log unchanged; migrate Weekly_Reports unchanged; migrate legacy presentations only after trusted token/deck verification and hash-only central index creation. These are recommendations, not approvals or execution.
+
+The reconciliation design now requires a stable migration-only Source_Row_Identity for every row, mutually exclusive/exhaustive dispositions, and multiplicity-aware comparison for duplicate-key source rows. Do not rely on key-set equality alone. Continue with cross-artifact reconciliation and exit-criteria assessment. No tests, source edits, live operations or data movement.
