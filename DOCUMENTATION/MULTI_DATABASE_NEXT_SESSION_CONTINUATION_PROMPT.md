@@ -400,3 +400,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 58. Continue endpoint/nested-servi
 ## MDB03 continuation — Gantt and portfolio endpoint trace
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 59. F28 is confirmed: Gantt quick update must not infer Project_ID from a Task lookup; require explicit Project_ID, authorize and verify registry before local access. Preserve measurement/evidence/parent-chain controls. Continue endpoint matrix cross-check for every public API and nested helper, especially portfolio filtering/fan-out, registry gates and incomplete-source handling. No source/test/live operations.
+
+
+## MDB03 continuation — exact test gaps and schema contract drift
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 60. The current Gantt test covers partial-failure audit, not F28 first-read authorization or registry gating; Project Controls/snapshot/digest tests do not prove target multi-DB contexts/journal/fan-out; presentation tests assert legacy 32-hex tokens. api_dispatch_contract.test.js still asserts V7 while schema source/integrity verifier require V8. Treat as stale test/UI contract to reconcile under MDB07; V7 is not a target. Continue remaining endpoint matrix and exit gate reconciliation. Design only; no source/test/live operations.
