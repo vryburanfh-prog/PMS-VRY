@@ -745,3 +745,8 @@ The reconciliation design now requires a stable migration-only Source_Row_Identi
 The PMO_Snapshots selector is now grounded in the accepted MDB01 scope field: Project_ID=PORTFOLIO goes to CENTRAL; a canonical real Project_ID goes to its PROJECT DB; blank/unknown/conflicting values are quarantined. The sample has zero snapshot rows, so no empirical partition test is possible.
 
 Sample JSON syntax checks passed for all populated Client_Presentations Selected_WBS_JSON / Deck_JSON values and all populated Audit_Logs Previous_Value / Updated_Value values. Both Project_Baselines Snapshot_JSON cells are blank. This is syntax-only evidence; no semantic transformation fixtures or live behavior were tested. Data validation: three rules across Projects and Schedule_Dependencies. Continue the remaining exception dispositions and mapping/exit review; no source/test/live operations.
+
+
+## 16. MDB05 existing-project bootstrap sequence — 2026-12-25
+
+A bounded migration bootstrap sequence was added to the reconciliation plan. It explicitly preserves the existing central Projects row and Project_ID, reserves Project_Database_ID/Operation_ID centrally, creates one project workbook under the accepted MDB04 role initializer/verifier, binds one metadata row, migrates/reconciles project records and only then considers activation. It must not use ordinary Save Project in a way that creates a new Project_ID, Projects row or creator assignment. This is design-only; no file creation or data movement occurred.
