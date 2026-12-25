@@ -72,7 +72,7 @@ CPI/CV/EVM indicators may be added only if valid, time-phased PV, EV and AC inpu
 
 ### 4.3 Scope, deliverables and acceptance
 
-- **GREEN:** approved scope/baseline remains controlled; key deliverables are forecast to meet submission and acceptance dates; approvals are progressing within required dates.
+- **GREEN:** approved scope/baseline remains controlled; key deliverables are forecast to meet submission and acceptance dates; approvals are progressing within required dates; applicable acceptance/quality criteria and their evidence are current.
 - **AMBER:** a material change or deliverable is at risk, or approval is forecast late, but impact is assessed, change authority is known and recovery/acceptance action is credible.
 - **RED:** unauthorized scope change threatens an agreed outcome; a critical/key deliverable is rejected or missed without a viable recovery; or a mandatory approval/acceptance condition prevents completion.
 - Inputs: approved Project_Baselines, Deliverables (submission dates, Approval_Status, General_Status, Priority), Approvals (Required_Approval_Date, Approval_Status), Milestones.
@@ -159,3 +159,16 @@ The owner has authorized this algorithm proposal but has not yet approved its ex
 - the minimum freshness window and the required table coverage needed for a CURRENT health result.
 
 A health result must be generated only as part of the same verified source read and watermark as the central summary. It is not a standalone cached calculation with a separate, untraceable as-of date. If completeness is not CURRENT, do not label the health current. Keep previous verified output only with the original timestamp/watermark and the appropriate STALE/PARTIAL state. No target health is synthesized from the legacy V8 field value.
+
+
+## 11. Explicit schema coverage limitations
+
+PPC_HEALTH_V1 must expose the limits of the available PMS data rather than impute missing evidence:
+- The supplied sample's two Project_Baselines rows have blank Snapshot_JSON. Their presence is not proof of an approved baseline snapshot.
+- Current WBS date fields may be populated but do not, by themselves, prove sponsor/authority approval of the baseline.
+- The current schema does not provide a dedicated quality inspection/non-conformance/rework register.
+- Team_Workload captures assignments and allocation percentages but not a complete resource calendar, availability, skills or absence model.
+- The current schema does not provide an explicit time-phased Planned Value / Earned Value / Actual Cost dataset suitable for full EVM; do not calculate CPI/SPI from overall percent progress or a single cumulative cost total.
+- Empty Risks, Issues, Permits, Procurement or Deliverables tables do not prove absence of exposure unless applicability and coverage are independently evidenced.
+
+Where a mandatory project health dimension cannot be reliably assessed, the health output must not be On Track. Set summary completeness to PARTIAL/UNAVAILABLE (or STALE for a previously verified projection) and return the missing evidence reasons.
