@@ -1386,3 +1386,46 @@ MDB07 must add explicit tests for:
 14. Export allowlists, project scoping and central audit provenance.
 
 This is a test-design mapping only. No test code was changed or run.
+## 55. Full 17-file Apps Script source inventory recheck — 2026-12-25
+
+All 17 current `SOURCE_CODE/*.gs` files were fetched from the active multi-database branch and scanned for API declarations and references to SpreadsheetApp, DriveApp, CacheService, LockService, PropertiesService and ScriptApp. This is a source inventory scan, not a complete semantic review of every call site.
+
+### 55.1 API declaration distribution
+
+- `Code.gs`: 89 `api*` declarations including locked/internal helpers and compatibility alias.
+- `Security.gs`: 4 declarations — password login, Google credential login, logout and dispatcher.
+- `DatabaseIntegrityVerification.gs`: 1 public integrity verification API.
+- `DatabaseManagementAudit.gs`: 1 completeness audit API.
+- `DatabaseSchemaRepair.gs`: 1 V8 repair API.
+- `ClientPresentation.gs`: 3 presentation routes (scope options, generation, public published-deck retrieval).
+- `DigestDispatchLedger.gs`: 2 ledger APIs.
+- `PmoDigestTriggers.gs`: 3 declarations including locked config helper.
+- `PmoEscalations.gs`: 4 declarations including locked helpers.
+- `PmoSnapshots.gs`: 3 declarations including locked capture helper.
+- `ProjectControlsRegistry.gs`: 5 declarations including locked save/delete helpers.
+- `Database.gs`, `DatabaseSchema.gs`, `DatabaseBackupIntegrity.gs`, `DatabaseSchemaMigration.gs`, `DatabaseSchemaReadOnlyAudit.gs` and `ProgressMeasurement.gs`: no `api*` declarations.
+
+The Code.gs declaration count is higher than the private allowlist because locked implementation helpers and compatibility functions are not public dispatcher entries. API definitions spread across all 17 files; the 81-name dispatcher allowlist remains reconciled separately in Section 48.
+
+### 55.2 Storage and platform surface scan
+
+- Direct `SpreadsheetApp` references were found in Code.gs, Database.gs, DatabaseSchema.gs, ClientPresentation.gs and DigestDispatchLedger.gs. The other files generally call shared helpers/adapters or contain pure logic.
+- `DriveApp` references were found in Code.gs, Database.gs and DatabaseSchemaRepair.gs.
+- `CacheService` references are in Database.gs; the previously identified table-only cache namespace is still the key multi-database collision risk.
+- `LockService` references occur in Code.gs, Security.gs, Database.gs, DatabaseSchemaRepair.gs and DigestDispatchLedger.gs; locks remain script-wide rather than distributed transactions.
+- `PropertiesService` references occur in Code.gs, Security.gs, Database.gs, DatabaseSchemaRepair.gs and ClientPresentation.gs; configuration/journal values remain script-wide unless explicitly partitioned.
+- `ScriptApp` references occur in Code.gs, ClientPresentation.gs and PmoDigestTriggers.gs; trigger inventory/configuration is script-wide.
+
+This scan confirms no additional Apps Script source file outside the 17-file inventory is currently in scope. It does not prove every indirect helper call is semantically safe; per-endpoint call-graph reconciliation remains the outstanding task.
+
+### 55.3 Target ownership and design consequences
+
+The storage inventory is consistent with the accepted MDB02 design:
+- CENTRAL identity/security, project registry, operation journal, publication index, digest configuration/dispatch and portfolio-derived projections must be opened explicitly through central configuration.
+- PROJECT business records must be opened only through a trusted server-side registry resolver after authentication, assignment/permission and registry lifecycle verification.
+- CROSS operations must declare source/destination contexts and Operation_ID; no active spreadsheet fallback or client-provided Spreadsheet_ID.
+- Cache key and invalidation must include database identity and manifest/schema version.
+- Script Properties and triggers must be treated as global coordination resources; project-specific configuration belongs in central records, not one mutable global property.
+- DatabaseSchema/template/repair/backup/restore paths require typed lifecycle targets and role-specific V8 manifests; ordinary reads must not create or repair tabs.
+
+No source/test files changed, no tests were executed, and no live Sheets/Drive/trigger operations were performed.
