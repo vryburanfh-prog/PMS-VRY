@@ -85,3 +85,7 @@ The target selector must not equate an active Project row or valid Project_Assig
 ## 8. Cross-module employee identity aggregation evidence
 
 F26 applies to three Code.gs cross-project rollups: `apiGetTeamWorkloadData`, `apiGetExecutiveDashboardData` and `apiGetAlertThresholdsData`. Each currently uses Employee_Name when Employee_ID is absent. All cross-project rollups must use a proven globally stable Employee_ID only; otherwise report an identity-quality exception and do not merge records. F27 separately governs project employee-directory deduplication.
+
+## 9. Additional read-path evidence — Section 53
+
+Positive permission ordering to preserve: `apiGetProjectReferenceNames` checks authentication, assignment and composite source permissions before reading; `apiGetProjectEmployeeDirectory` checks Team_Workload.view before reading; `apiGetProjectOverviewData` checks Projects.view and composite permissions before the first Project lookup; `apiGetGanttAndBaselines` checks Gantt_Chart.view before Project lookup; and module/CSV export paths validate module or dataset export permissions before project-scoped reads. All still require the accepted ACTIVE/current registry gate and typed PROJECT context before local storage access. Portfolio CSV currently reads all WBS rows before filtering eligible projects, reinforcing F03. No new finding added.
