@@ -471,3 +471,41 @@ Static inspection of the complete current `SOURCE_CODE/index.html` (13,060 lines
 - The current generic dispatcher resolves a global function by name and applies the arguments supplied by the browser. MDB07 must retain a closed allowlist but bind each operation to a server-defined request schema, typed scope and server-created context. Client arguments cannot select a Spreadsheet_ID, database binding, principal, module allowlist or authorization scope.
 
 Static inventory is not a browser test and does not establish every feature path's runtime behavior. No tests were run.
+
+
+## 18. Scheduled-job and side-effect lifecycle reconciliation — 2026-12-25
+
+This checkpoint completes the static lifecycle classification for the currently reviewed scheduled digest, snapshot, escalation and dispatch-ledger paths. It is source inspection only; no endpoint, trigger, email, snapshot or reconciliation operation was executed.
+
+### 18.1 Scheduled digest lifecycle
+
+| Entry point | Current source behavior | Side-effect / authority classification | MDB07 target rule |
+|---|---|---|---|
+| `apiGetDigestTriggerStatus` | Reads Script Properties, current-user Apps Script trigger inventory, CENTRAL project visibility and recent digest audit history. Returns trigger counts as current-user-visible, not global truth. | Read/status operation; it must not create/delete triggers or repair configuration. | Read CENTRAL `PMO_Digest_Configurations` through authorized service context; disclose inventory visibility limitations; no writes. |
+| `apiSaveDigestTriggerConfig` / locked helper | Takes WBS mutation lock; checks Administrator role; validates recipients and scope; creates replacement trigger, stores Script Properties config, deletes older matching triggers, writes audit, then calls status getter. | Explicit privileged configuration mutation with external scheduler side effects. Trigger creation precedes config persistence; cleanup and audit may fail after the new configuration is already committed. | Central per-project/PORTFOLIO configuration; distinct explicit command; idempotent/recoverable trigger reconciliation; record partial completion and never imply rollback after commit. |
+| `runScheduledPmoDigestTrigger` | Requires event trigger UID and checks it against the current user's project trigger inventory; worker reads legacy Script Properties, checks configured UID and occurrence, builds digest, then dispatches via ledger and MailApp/GmailApp. | Background worker and external email side effect. It is not a browser RPC request. | Server-created scheduled-job principal and immutable job descriptor; central configuration resolved at run time; reauthorize every scope, recipient policy and registry binding; never synthesize a human Administrator context. |
+| `dispatchPmoDigestWithLedger_` | Reserves request key, marks send-started, sends email, then marks SENT; uncertain provider or ledger outcomes remain UNKNOWN/no-blind-resend. | Explicit irreversible external side effect with idempotency ledger. | Preserve at-most-once behavior and explicit evidence-based reconciliation; no retry from preview/status/read. |
+
+The current scheduled worker's trigger-UID check is limited to triggers visible to the executing user. A missing trigger in that inventory is not proof of global absence. The worker currently constructs an audit context labelled Administrator for the scheduled-trigger actor; this is not acceptable proof of a human administrator action. These are target security/identity requirements, not evidence that the future multi-database scheduler already exists.
+
+### 18.2 Snapshot and escalation lifecycle
+
+| Entry point | Current source behavior | Classification | MDB07 target rule |
+|---|---|---|---|
+| `apiGetSnapshotsAndTemplatesData` | Recomputes current executive, alert, schedule and escalation metrics before reading history. Its safe row reader calls an ensure helper that may create a missing tab/header or reject legacy schema. | GET is computationally expensive and can mutate schema. | Separate history-only read from optional current metrics; never initialize/repair schema on GET; reuse one authorized source snapshot. |
+| `apiCapturePmoSnapshot` | Explicit edit operation; uses WBS mutation lock, request-key replay check, metric composition, schema ensure, append and audit; attempts compensating row deletion on failure; refreshes through the GET path. | Explicit persistent snapshot write with idempotency and compensating rollback; a failed refresh does not mean the capture failed. | Separate command from query; preserve original idempotency result; persist scope/source provenance; no blind retry after UNKNOWN or saved-but-refresh-failed state. |
+| `apiGetEscalationsData` | Takes WBS mutation lock while reading central escalation/link rows and composing alert/schedule candidates through nested public APIs. | Read composition with unnecessary mutation-lock contention and repeated source reads. | Pure read without mutation lock; internal service composition on the same request context/read snapshot. |
+| `apiUpsertEscalationItem` | Explicit create/update; may replace link rows, write audit, compensate parent/link rows on failure, then refresh via GET. | Explicit multi-row mutation with compensating rollback and possible UNKNOWN state. | Keep write command isolated; preserve same-project/link validation and audit; refresh must not re-enter a second authorization/read graph or obscure committed outcome. |
+
+### 18.3 Dispatch-ledger lifecycle
+
+- `apiGetPmoDigestDispatchLedger` is currently a mutating GET: under the ledger lock it changes stale PENDING rows to UNKNOWN before returning records. The target GET must return stored state unchanged; staleness classification/reconciliation must be an explicit authorized command.
+- `apiReconcilePmoDigestDispatch` changes PENDING/UNKNOWN (and a narrowly defined SENT audit-failure case) to a reconciled state under lock, then writes audit outside the lock. If audit fails, the ledger transition remains committed and the response reports an audit failure; callers must inspect evidence, not repeat blindly.
+- Ledger initialization currently occurs on reservation/reconciliation through an ensure helper. This is acceptable only within an explicit write command, not a read or preview.
+- Preserve request-key conflict detection, recipient fingerprint matching, UNKNOWN/no-blind-resend and evidence-required reconciliation.
+
+### 18.4 Regression traceability extension
+
+Add MDB06-T29: scheduled configuration replacement where trigger creation succeeds but configuration persistence fails; configuration commits but old-trigger cleanup fails; configuration commits but audit fails; status inventory is unavailable/current-user-limited; and stale trigger invocation is rejected. Assert no duplicate dispatch, truthful partial-state reporting, no synthetic human identity, and no unapproved external side effect. This is a specification only; no test was run.
+
+This lifecycle review does not add modules, KPIs, tables, columns or status enums. It completes static caller/side-effect classification, not runtime proof.
