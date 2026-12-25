@@ -175,6 +175,19 @@ Effective ACTIVE is true only when all are true:
 
 Any missing, duplicate, stale, inaccessible or mismatched evidence blocks activation. An API response alone never proves ACTIVE.
 
+### 9.1 Exact final activation write order
+
+To avoid a circular dependency between the registry and the append-only journal, use this order:
+
+1. Keep the registry in VERIFYING while the Drive file, PROJECT manifest, metadata, folder/access and initial-data checks are completed.
+2. Append `REGISTRY_ACTIVATION_STARTED` to the central journal.
+3. Update the registry row to `Lifecycle_State=ACTIVE`, `Verification_Status=VERIFIED`, and `Last_Operation_Status=ACTIVATING`; read it back and verify every binding field.
+4. Append `REGISTRY_ACTIVATED` and then terminal `PROVISIONING_SUCCEEDED` journal entries for the same Operation_ID, Project_ID, Project_Database_ID, Spreadsheet_ID, manifest hash and request fingerprint. Read the journal back.
+5. Update the registry `Last_Operation_Status=SUCCEEDED` and read the registry back again.
+6. Recompute the complete effective-ACTIVE predicate from fresh CENTRAL registry/journal reads and the verified local metadata/manifest evidence. Only then return success and make the project selectable.
+
+If step 3 succeeds but step 4 or 5 is uncertain, the registry may temporarily show ACTIVE/ACTIVATING; this is **not effective ACTIVE** because Last_Operation_Status is not SUCCEEDED and/or the terminal journal evidence is absent. Return UNKNOWN / Needs reconciliation. Reconciliation completes only the missing step for the same Operation_ID after verifying the existing file; it never creates a replacement workbook. If the final status update succeeds but the response is lost, a later fresh read may establish ACTIVE only if all registry, journal, file, metadata and manifest predicates agree.
+
 ## 10. Journal sequence and recovery evidence
 
 Use the accepted 24-column append-only `Database_Operation_Journal` contract. Append a new journal row for every step/transition; never overwrite earlier evidence. `Operation_ID` correlates the central Projects row, creator assignment, registry, Drive marker and any future local event.
