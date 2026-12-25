@@ -91,3 +91,16 @@ The 5%/10% schedule/cost bands are proposed starting tolerances, not a universal
 The sample's duplicate Audit_ID and cross-project progress findings are now owner-acknowledged source-edit exceptions, not assigned backend defects. They remain migration-integrity exceptions and cannot be silently loaded into unique/same-project target structures. The Approval_ID replacement rule and Client Presentation retirement are approved design directions. Project-health thresholds remain proposed pending owner acceptance. Live-source freshness, backup proof, full transformation profiling and migration rehearsal remain unverified.
 
 No application source or test file was changed, no tests were run, and no live Sheets/Drive operation or data movement was performed.
+
+## 9. Owner approval — PPC_HEALTH_V1 policy accepted — 2026-12-25
+
+**Owner decision:** APPROVED. The owner approves PPC_HEALTH_V1 as the starting PMO Project_Health policy, including the proposed 5%/10% default schedule-slippage and cost-overrun tolerance bands.
+
+**Approved policy contract:** adopt the five documented assessment dimensions (schedule/milestones; cost/commercial; scope/deliverables/quality; risks/issues; resources/prerequisites), non-compensatory worst-dimension severity precedence, hard-stop overrides, approved-baseline precedence, project applicability controls, and fail-closed evidence freshness/completeness rules. Any applicable RED/hard stop produces Critical; otherwise any AMBER produces At Risk; On Track is permitted only when every mandatory/applicable dimension is verified GREEN with current, valid inputs and an approved, internally consistent baseline. Missing, stale, inconsistent, unavailable or incompatible mandatory evidence must not produce On Track.
+
+The 5%/10% values are approved as initial PMO defaults, not universal industry requirements. A stricter, formally approved project/contract/baseline tolerance, funding ceiling, milestone commitment or compliance requirement takes precedence. Do not silently tune thresholds per project.
+
+**Implementation boundary:** this approval closes the owner-policy decision in MDB05 at the design level and authorizes PPC_HEALTH_V1 to be used as the approved design contract for a later, separately governed implementation package. It does not itself authorize source-code changes, schema changes, tests, live Sheets/Drive reads, backup/freeze, data movement, migration, runtime validation, deployment, merge or production cutover. The documented source-coverage limitations remain binding; unavailable quality, resource-capacity or time-phased EVM evidence must not be inferred or fabricated.
+
+The legacy V8 Project_Health value remains source-retention evidence only. A target health value must be produced from the verified project source and same current summary watermark under the approved rule-set, with completeness status and reasons exposed.
+
