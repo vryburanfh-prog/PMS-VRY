@@ -1116,3 +1116,14 @@ New active contracts: V9 source schema 29 tabs / 456 ordered headers; CENTRAL V2
 The owner authorized a proposed Project_Health algorithm. PPC_HEALTH_V1 is a rules-based multi-dimensional RAG model. It is not yet approved for implementation; dimensions, 5%/10% starting tolerances, baselines, applicability and evidence-freshness gates require owner review. Legacy stored health values are kept in the source-retention archive, not copied as calculated target health.
 
 The owner selected a controlled source write-freeze plus verified retention-copy strategy. This is a future execution design choice only. No live source access, backup creation/verification, write freeze, data movement, tests, source code changes, merge or deployment occurred.
+
+
+## 110. MDB05 owner directions, target retirement and design verification checkpoint — 2026-12-25
+
+Repository branch `pms-multidb/project-isolated-databases` verified at HEAD `9869aea488d2635ec394ff3abe6311aeb0b5fe45`.
+
+The owner-confirmed sample, owner-reported manual-deletion explanation for duplicate Audit_ID/cross-project progress exceptions, target-only Approval_ID replacement, complete Client Presentation retirement, Client role retention, PPC_HEALTH_V1 proposal and controlled write-freeze/verified-retention strategy are documented. New active target baseline is V9 / CENTRAL V2 / PROJECT V2 with 29/456, 15/222 and 21/373 tab/header counts respectively and V2 hashes in the owner decision/change record. The presentation-only permission rows are excluded from target Role_Permissions by Module_Name; the Client role's PPCS grants stay unchanged.
+
+The exact next-unused Approval_ID cannot be finalized from the static sample; APR-0001 is only a candidate pending full snapshot scan. PPC_HEALTH_V1 thresholds/baseline/applicability/freshness rules need owner acceptance before code. Live source identity/cut-off, backup and controlled freeze remain unverified/not performed.
+
+Compare from prior design checkpoint 8f95f5cf7b54eb9ed70e4ae3d611760da5201b6b: 70 commits ahead / 0 behind; 18 changed files, all documentation. No application source/test/workflow changes, no tests, no live DB operations, no data movement, no rehearsal, no merge/deployment/cutover. WP-MDB05 remains Design Only.
