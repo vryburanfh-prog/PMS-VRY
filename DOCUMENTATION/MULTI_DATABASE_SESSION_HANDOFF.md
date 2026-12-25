@@ -467,3 +467,8 @@ Section 58 documents the remaining database lifecycle and PMO service target gap
 ## 55. Gantt and portfolio path checkpoint
 
 Section 59 confirms F28's exact lookup ordering and reinforces F03/F29. Preserve Gantt measurement/evidence/parent validation and permission-before-read on ordinary Gantt reads. Target quick update requires explicit Project_ID and registry gate before Task lookup; portfolio/project register must filter CENTRAL Projects before bounded local DB fan-out and report incomplete sources. No new finding or source/test/live change.
+
+
+## 56. Test-contract checkpoint
+
+Section 60 maps exact tests to remaining gaps. Gantt quick-update test does not prove F28 ordering or registry gate; Project Controls/snapshot/digest tests do not prove target multi-DB journaling/context/fan-out; presentation test still asserts legacy 32-hex token. One explicit drift: source schema and integrity verifier require V8 while api_dispatch_contract.test.js still asserts V7 and V7 UI text. Reconcile as stale test contract under MDB07; never use V7 as target. No tests run or source/test changes.
