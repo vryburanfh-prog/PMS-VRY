@@ -238,3 +238,8 @@ Scope-audit Section 74 contains the complete risk-to-test mapping: relevant exis
 ## 12. Technical decision register — Section 75
 
 The seven Section 12.4 technical choices are converted to recommended defaults DR-01–DR-07 in scope-audit Section 75. DR-08 asks the owner to choose whether existing 32-hex published presentation links should be preserved through controlled hash migration or revoked/reissued. Acceptance of this register closes the design-decision portion of Gate 5 only; it does not authorize implementation or live operations.
+
+
+## 13. Authoritative current gate disposition — Section 76
+
+Scope-audit Section 76 is the latest gate authority: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending owner acceptance of DR-01–DR-08; Gate 10 PENDING explicit WP-MDB03 exit acceptance. This does not authorize implementation or live operations.
