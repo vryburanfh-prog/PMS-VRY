@@ -1262,3 +1262,40 @@ These three endpoints are already cited in earlier MDB03 findings as pre-authori
 ### 50.3 Existing test mapping
 
 `tests/wbs_leaf_regression.test.js` contains relevant tests for the WBS role/assignment/permission guard, Task authorization, permanent-delete blockers, WBS weight approvals, and schedule-date validation. The test source also checks some save-handler structural contracts. However, the guard unit test is isolated from the save handlers and the deletion-blocker test stubs authorization; these tests do not prove that each save endpoint authorizes before its first record lookup or that archive/delete resolve a verified project DB before local reads. A dedicated ordering test matrix should be added during controlled implementation. Test source inspected only; no tests run.
+## 51. Progress, weekly report, workload mutation and procurement/financial endpoint trace — 2026-12-25
+
+This batch traced progress-log lifecycle, weekly-report lifecycle, workload mutation/read endpoints, and procurement/financial reads and writes in the current Code.gs source. Static review only; no source or tests were altered.
+
+### 51.1 Pre-authorization record lookup paths — reinforces F03
+
+- `apiSaveProgressLogLocked_` reads an existing Progress_Updates row by Log_ID and checks ownership/review state before `assertPermission_('Progress', create/edit, Project_ID)`. It then performs Module/Activity/Task and correction-log lookups. The first record lookup must move after central authorization and verified PROJECT context resolution.
+- `apiSaveWeeklyReportLocked_` reads an existing Weekly_Reports row and checks ownership before `assertPermission_('Weekly_Reports', create/edit, Project_ID)`; it also reads a correction target before mutation. Authorize requested Project_ID and registry binding before any report lookup.
+- `apiSaveTeamWorkloadAssignmentLocked_` reads Assignment_ID and checks ownership before `assertPermission_('Team_Workload', create/edit, Project_ID)`. This reinforces F03.
+- These are not duplicate findings. They extend F03: a caller-supplied local ID must not reveal record existence/ownership before authorization for the requested Project_ID and the registry gate.
+
+### 51.2 Positive authorization ordering and lifecycle controls to preserve
+
+- `apiDeleteProgressLogLocked_` checks Progress.edit and, for non-team members, Progress.delete before reading the log. It enforces Submitted-only deletion, rejects applied logs, checks team-member ownership, and preserves unknown persistence on delete/audit failure without speculative retry.
+- `apiReviewProgressLogLocked_` checks Progress.approve before reading the log. Approval/rejection is immutable after review. Schedule application is a later step; if application fails, approved evidence remains and an application-failure audit is attempted. Target design must represent approval and application as separately reconciled stages.
+- `apiDeleteWeeklyReportLocked_` and `apiVoidWeeklyReportLocked_` check Weekly_Reports.delete before lookup, enforce Draft-only permanent deletion and reason-based voiding for retained reports, and preserve partial-failure evidence.
+- `apiGetProgressAndWeeklyReports` checks Progress.view and WBS_Schedule source permissions before reading Progress_Updates, Weekly_Reports, Project and WBS hierarchy. Weekly rows are read only when Weekly_Reports.view is present. Target must source central Project metadata/policy from CENTRAL and progress/report/hierarchy rows from verified PROJECT context.
+
+### 51.3 Workload and identity implications
+
+- `apiGetTeamWorkloadData` reads all Projects and Team_Workload rows before filtering visible projects; this reinforces bounded fan-out in F03.
+- `apiGetTeamWorkloadData` groups by Employee_ID with Employee_Name fallback (F26). `apiGetProjectEmployeeDirectory` deduplicates by display name (F27).
+- `apiSaveTeamWorkloadAssignmentLocked_` has the pre-authorization lookup described in 51.1. `apiDeleteTeamWorkloadAssignmentLocked_` authorizes Team_Workload.delete before lookup.
+- Workload rows remain PROJECT-owned. Cross-project rollups must use only globally stable Employee_ID; missing/duplicate identities must be visible data-quality exceptions, not merged by display name.
+
+### 51.4 Procurement and financial controls
+
+- `apiGetProcurementFinancialData` checks Procurement_Logistics.view and Financial_Monitoring.view before reading both project datasets and WBS references. However, it wraps this read path in the Phase 10 mutation ScriptLock; this is unnecessary read-side lock contention and reinforces F14. The target read path should avoid mutation locks unless a measured consistency requirement justifies them.
+- `apiSaveProcurementItem`, `apiDeleteProcurementItem`, `apiSaveFinancialItem` and `apiDeleteFinancialItem` check relevant permission before looking up the existing record. Save paths use physical-schema adapters and compensation if write/audit fails; delete paths preserve row values/formulas for restoration if audit fails. These are positive single-workbook controls, but do not replace central journal/local outbox for cross-file writes.
+- `apiExportPhase10ReconciliationReport` checks both view permissions before diagnostic reads and emits row/field diagnostics without cell values. It is read-only but takes the Phase 10 mutation lock; target export remains a distinct permission/data-egress event and must not mutate or repair source rows.
+
+### 51.5 Regression-test evidence boundary
+
+Previously inspected WBS tests and Gantt authorization test cover selected role guards, blockers and measured-progress rules, but do not establish authorization-before-first-local-lookup for Progress Log, Weekly Report and workload save paths, nor the future registry gate. No test file was confirmed in this batch as covering these exact ordering cases. Add explicit call-order and context/registry assertions during controlled implementation. Test source was not executed.
+
+Source reviewed: `SOURCE_CODE/Code.gs` — Progress Log save/delete/review, Progress/Weekly Report read/save/delete/void, Team Workload save/delete/read, Procurement/Financial read/save/delete and reconciliation export endpoints. No source/test changes; no tests or live operations performed.
+
