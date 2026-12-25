@@ -312,3 +312,8 @@ Current authoritative status (supersedes older interim checkpoint statements): G
 ## 34. Owner acceptance recorded — Section 77
 
 On 2026-12-25 the user accepted DR-01–DR-07 and DR-08 Option A (controlled preservation/hash migration of legacy presentation links; 64-character tokens for new publications). Gate 5 is PASS. Gate 10 remains pending formal WP-MDB03 exit acceptance. Design approval only; no implementation or live operations.
+
+
+## 35. Post-acceptance gate reconciliation — 2026-12-25
+
+All seven tracking documents contain the DR-01–DR-08 owner acceptance record. Current authoritative disposition: Gates 1–9 PASS; Gate 10 PENDING explicit WP-MDB03 exit acceptance. Scope audit Sections 77–78 govern over older interim checkpoint notes.
