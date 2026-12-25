@@ -840,3 +840,20 @@ Current verified design baseline: `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe`; au
 Do not confuse design acceptance with execution authorization. No exact live snapshot, freeze, retention backup, migration, target write, test or rehearsal has been executed. Keep source rows unchanged; preserve duplicates and cross-project records; quarantine target-invalid rows at execution; keep Client Presentation source-only retained; use the full-snapshot APR-#### scan when separately authorized.
 
 Next: obtain explicit owner acceptance of the entire MDB05 migration design. After closure, proceed to MDB06 Portfolio Aggregation & Security Design under the roadmap. Keep all work on the multi-database branch, zero-cost, with no source implementation or live operations unless separately authorized.
+
+## 28. WP-MDB05 accepted; WP-MDB06 current work — 2026-12-25
+
+**WP-MDB05:** Closed / Accepted — Design Complete following the owner's explicit whole-package acceptance in this conversation on 2026-12-25. The formal accepted exit audit is `DOCUMENTATION/WP-MDB05_EXIT_GATE_AUDIT.md`. Its closure does not authorize migration execution or any live operation.
+
+**Current WP-MDB06:** In Progress — Design Only on `pms-multidb/project-isolated-databases`. Read first:
+- `WP-MDB06_SCOPE_AND_EXIT_AUDIT.md`
+- `WP-MDB06_PORTFOLIO_METRIC_SOURCE_AND_AGGREGATION_MATRIX.md`
+- `WP-MDB06_DECISION_AND_RISK_REGISTER.md`
+- accepted MDB02 ADR Sections 19.11–19.14;
+- MDB03 endpoint/storage/authorization matrix and access-layer audit;
+- MDB04 role manifest/initializer/verifier contract;
+- MDB05 V9/V2 and PPC_HEALTH_V1 approved design.
+
+Initial evidence confirms that current portfolio APIs use one active workbook, so they are not evidence of an implemented multi-DB aggregator. The target must authorize the visible project set centrally before opening PROJECT DBs, independently enforce each source module permission, verify every registry binding, preserve same-project references, and label partial/stale/unavailable sources. Do not merge Team_Workload people by Employee_Name; global Employee_ID uniqueness is still unproven. Digest/snapshot composition should reuse an already-authorized request context rather than re-enter public APIs and repeat full reads.
+
+Keep the scope to current-report parity, existing data and security/failure behavior. No new KPI or module. Exact fan-out caps/cache TTL/performance thresholds remain unmeasured. No tests, runtime, live Sheets/Drive, performance or quota measurements, source changes, snapshots, emails, merge, deployment or cutover occurred.
