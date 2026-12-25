@@ -117,3 +117,8 @@ The detailed sample report corrects the earlier duplicate classification: neithe
 ## Existing-project migration bootstrap review
 
 Review Section 9 of WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md and Section 9 of WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md. Confirm it aligns with MDB04 reservation, journal, initializer, independent verifier and activation predicates. Preserve existing Project_ID/Projects rows; never run ordinary Save Project as a migration shortcut. Do not create any Drive file or move data without separate explicit execution approval.
+
+
+## Progress row validation gap
+
+Review the new finding in WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md and R05-19. The ordinary progress-log save path checks project/parent scope, but the inspected restore/import preflight does not visibly enforce the same project and WBS-parent checks for legacy progress rows. Any later migration validator must enforce those checks independently; do not treat import preflight as proof.
