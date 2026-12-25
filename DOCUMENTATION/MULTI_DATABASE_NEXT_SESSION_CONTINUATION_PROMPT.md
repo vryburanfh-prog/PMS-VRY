@@ -139,3 +139,8 @@ MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 remains p
 ## 2026-12-25 Project Register read-model qualification
 
 The existing `apiGetProjectRegisterData(filters)` is CENTRAL-first, then may read a PROJECT database only for ACTIVE/currently verified projects after the MDB03 permission/registry gate to preserve the existing WBS progress projection. Pending/failed/unknown provisioning status remains CENTRAL-only and must not open that project workbook. Keep this distinction in the final MDB04 consistency review and MDB07 endpoint contract.
+
+
+## 2026-12-25 partial-reservation status check
+
+The final MDB04 consistency pass must confirm that the Project Register returns an actor-scoped pending-operation collection from CENTRAL, so a creator can see a journaled operation even if the Projects row, creator assignment or registry row is incomplete. This status path must not open the non-active PROJECT workbook or expose Spreadsheet_ID/Drive markers.
