@@ -552,3 +552,16 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Special apiLoginWithPassword route and public apiGetPublishedClientDeckByToken route are separately identified outside the allowlist array.
 - Matrix consolidates the endpoint families already traced in audit Sections 16–40; it does not replace final per-endpoint source call-graph verification.
 - WP-MDB03 formal exit review remains open. Tests run: 0. No source/test/live changes.
+
+## 48. MDB03 deeper authentication, user-admin, project-lifecycle and scheduler checkpoint — 2026-12-25
+
+- Audit Section 42 confirms all identity/session/policy/assignment data currently resolves through active-workbook helpers; login calls ensureHybridAuthTables_(), which may create or extend auth schema during login.
+- Password/Google login insert hashed sessions before writing login audit; audit failure after session insertion can leave a persisted session although the API reports failure.
+- Assignment-store exceptions are caught and converted to an empty assignedProjectIds list. Non-admin access is denied, but dependency outage is indistinguishable from a genuine no-assignment state.
+- Administrator assignment shortcut does not satisfy the target registry verification gate.
+- Dispatcher allows 81 allowlisted APIs plus special password login, Google login and logout; wrappers do not provide a typed internal service identity for scheduled jobs.
+- User-admin mutations are lock-serialized and stage-tracked, but multi-tab changes and trusted-admin Script Properties are not durable journal transactions.
+- Project create sequence confirmed: Project → creator assignment → audit, with best-effort read-back on failure; no database provisioning, registry, operation journal or request-key idempotency.
+- Project update/archive target requires cross-context coordination; archive child check must query authorized local project DB.
+- Scheduled worker uses one Script Properties config and actor-scoped trigger inventory; it calls wrapped apiBuildUnifiedPmoDigest without a browser token or explicit trusted internal descriptor. Runtime identity remains unverified.
+- Tests run: 0. No source/test/live changes.
