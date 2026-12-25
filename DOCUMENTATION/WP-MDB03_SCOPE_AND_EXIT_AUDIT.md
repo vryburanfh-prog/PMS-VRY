@@ -1791,3 +1791,28 @@ This batch traced the locked mutation handlers and relevant existing test suites
 
 - Existing tests cover project create partial-persistence/audit stages, update progress-method rollback, archive child blockers/restore status, overview/Gantt progress projection and portfolio visibility/weighting. They do not prove request-key idempotent provisioning, registry-before-open, central-first filter-before-local-read, bounded fan-out or cross-database journal/outbox.
 - No new finding is added. F01/F03/F04/F06/F07/F13/F29 remain applicable. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
+
+
+## 68. WBS Module/Activity/Task save and leaf-progress authorization-order trace — 2026-12-25
+
+### 68.1 Existing-record save ordering
+
+- `apiSaveMainWbsLocked_` looks up an existing Module by Main_WBS_ID and checks its Project_ID ownership before calling `assertPrivilegedWbsRole_`. Only after that does it check any changed weight approval and read Project/hierarchy rows. This confirms a pre-authorization existence/ownership lookup under F03.
+- `apiSaveSubWbsLocked_` similarly looks up an existing Activity by Sub_WBS_ID and checks ownership before privileged WBS edit/create authorization. It then evaluates weight/reparent approval, execution mode, parent Module, child Task references and reparent synchronization. This is the same F03 first-read ordering defect; preserve the later approval, parent-chain, reparent and compensation controls.
+- `apiSaveActivityLocked_` looks up an existing Task by Activity_ID and checks Project_ID ownership before `assertScheduleActivityPermission_`. It then validates Module/Activity parent chain, dependencies, schedule and measurement contracts; synchronizes dependencies; writes/audits Task; and recalculates Project progress. This is also F03 and should be fixed only by authorizing requested Project_ID/action and passing the registry gate before the first local lookup.
+- Target order for all three: validate explicit business Project_ID and action; authenticate/authorize central role and assignment; verify unique ACTIVE/current registry, exact Project_ID/database binding, role manifest and successful provisioning journal; open the trusted PROJECT context; then look up the record and verify its stored Project_ID/parent ownership. Do not accept client Spreadsheet_ID.
+
+### 68.2 Leaf Activity progress
+
+- `apiUpdateLeafActivityProgress` requires Project_ID/Sub_WBS_ID and checks privileged WBS edit/assignment before calling `getActivityExecutionState_` and reading the Activity/parent Module. It rejects non-leaf Activities, invalid parent chains and archived parents; applies measurement/evidence validation, writes progress, audits, recalculates roll-up and audits roll-up failure.
+- Preserve this positive authorization-before-read behavior and the Activity-only leaf rule. Target still requires the same registry/current verification gate and typed PROJECT context before execution-state reads.
+
+### 68.3 Existing tests and regression gap
+
+- `tests/wbs_leaf_regression.test.js` covers privileged WBS role/assignment/permission, Task authorization, hierarchy, parent-chain, dependency, progress measurement, reparent compensation, partial-write/audit and leaf progress behavior. It does not assert that Main_WBS_ID/Sub_WBS_ID/Activity_ID lookup occurs only after permission and registry verification.
+- `tests/progress_wbs_permission.test.js` verifies Progress and WBS_Schedule source permissions before WBS lookup in the Progress endpoint; it does not cover these three WBS save first-lookups.
+- Future MDB07 tests must instrument the first local lookup for each create/update endpoint, prove unauthorized requests do not invoke it, require explicit Project_ID, reject mismatched registry bindings, and use identical local IDs in two project DBs to prove isolation.
+
+### 68.4 Findings and conclusion
+
+F03 is reinforced; no separate finding is added. F01/F04 still govern active-workbook routing and registry checks for every role; F06/F13 govern Task/Activity/Module multi-write and reparent/dependency/audit uncertainty. Preserve all existing hierarchy, measurement, dependency, reparent compensation and partial-failure safeguards. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
