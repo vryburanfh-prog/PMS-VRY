@@ -613,3 +613,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Current source trace checkpoint: Sections 44–47; endpoint matrix covers the 81-name dispatcher allowlist, while nested call-graph reconciliation remains incomplete.
 - The branch was rechecked against pre-update HEAD `328eef3e459457735a8206ec2bf43f0338cd970a`: six commits ahead, zero behind; the six changed paths are documentation only. No source or test paths changed.
 - WP-MDB03 remains In Progress — Design Only. Tests run: 0. Live Apps Script/Sheets/Drive/browser verification: not performed.
+
+## 55. Dispatcher/source name reconciliation — 2026-12-25
+
+- Re-parsed the current `PMS_API_ALLOWLIST_`: 81 unique names, no duplicates.
+- Confirmed 81/81 names appear in the endpoint matrix and all 81 have source declarations across the 17 Apps Script files.
+- Source scan found 116 `api*` declarations overall, including locked/internal helpers and compatibility functions; no allowlisted name is undeclared.
+- Confirmed dispatcher exceptions/special routes: password login and logout outside the allowlist array; Google login included and specially handled; public presentation token lookup outside the private dispatcher allowlist.
+- This closes the name-level coverage check only. Nested call-graph, authorization-order, storage, audit/recovery and test mapping remain incomplete.
+- No tests run; no source/test files changed.
