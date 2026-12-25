@@ -522,3 +522,8 @@ Section 69 confirms positive permission-before-read in Progress/Weekly Report, P
 ## 66. Digest trigger checkpoint
 
 Section 70 traces trigger status/configuration and scheduled worker. Preserve current-user inventory labeling, unknown-state semantics, replacement-before-cleanup, UID gate, stale-trigger no-op and ledger UNKNOWN/no-blind-resend. Target central per-project config, trusted worker descriptor and registry-verified bounded fan-out. No trigger/email action; no new finding or source/test/live changes.
+
+
+## 67. Presentation, escalation, snapshot and controls checkpoint
+
+Section 71 confirms public presentation remains 32-hex raw-token/active-workbook, scope-options can ensure a tab, escalation and snapshot services use nested public wrappers, and Project Controls save remains F19. Preserve sanitizer, scope, snapshot idempotency, escalation governance and controls validation; target typed contexts, hash-only publication index, no ensure-on-read and durable journal/outbox. No new finding or source/test/live actions.
