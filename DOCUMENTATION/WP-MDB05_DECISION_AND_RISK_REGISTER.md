@@ -22,7 +22,7 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-D08 | Keep source authoritative until separately approved cutover; no automatic deletion. | Reversibility and evidence retention. |
 | MDB05-D09 | Require exact key-set/checksum reconciliation and complete row disposition. | Row counts alone do not prove integrity. |
 | MDB05-D10 | After target-only writes, rollback requires controlled reverse-delta or recover-forward. | A simple routing flip would lose/fork data. |
-| MDB05-D11 | Preserve existing Project_Health as source-owned project metadata; never infer it from progress. | Current source update API accepts Project_Health as a separate field; WBS progress summary does not calculate it. MDB04 new-project initial blank state remains unchanged. |
+| MDB05-D11 | Do not migrate legacy Project_Health into target CENTRAL as a verified derived value until its derivation contract is defined. Preserve legacy values in source-retention evidence. | MDB02 ADR 19.11 requires a derived read-model; current V8 only stores/updates/filters a value and contains no located derivation function. |
 
 ## 3. Open evidence dependencies
 
@@ -36,7 +36,8 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-O06 | Source backup and retention verification | Separately authorized backup verification. |
 | MDB05-O07 | Snapshot/freeze versus delta-capture approach | Write-rate and operational-window evidence. |
 | MDB05-O08 | Post-cutover reverse-delta procedure | MDB07 write lineage plus MDB08 rehearsal evidence. |
-| MDB05-O09 | First CENTRAL project progress projection and completeness semantics | Source-backed algorithm is specified in field mapping Section 10; exact provenance enum, read-only aggregation integration and fixture parity remain for MDB07/MDB08 design/verification gates. |
+| MDB05-O09 | First CENTRAL project progress projection and completeness semantics | Source-backed progress algorithm is specified in field mapping Section 10; exact provenance publication/integration and fixture parity remain for MDB07/MDB08. |
+| MDB05-O10 | Project_Health source/target semantic conflict | MDB02 defines target Project_Health as a derived read-model field, while V8 stores an editable value and has no located derivation function. Preserve legacy value in source retention; do not publish as derived until owner-approved calculation/source contract is defined. |
 
 ## 4. Risks
 
