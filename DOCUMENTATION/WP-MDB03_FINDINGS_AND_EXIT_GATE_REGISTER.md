@@ -201,3 +201,8 @@ Section 68 confirms three additional first-read ordering cases: apiSaveMainWbsLo
 ### F01/F03/F15/F26/F27 clarification — Progress, workload and project-reference reads (2026-12-25)
 
 Section 69 confirms Progress/Weekly Report reads check Progress and WBS source permissions before local reads and submitter-scope Team Member logs; Project reference names check auth, assignment and composite permissions before reads; Employee Directory checks Team_Workload.view before read. Preserve these positive controls and Assigned_Project_ID ownership. Team Workload still loads all shared Projects/workload rows before visibility filtering and uses Employee_Name fallback (F03/F26); Employee Directory deduplicates by display name (F27). Assignment-store outage remains distinct from empty assignment (F15). No new finding; no source/test/live changes.
+
+
+### F09/F13/F17/F20/F21 clarification — digest trigger status/configuration/worker (2026-12-25)
+
+Section 70 confirms digest status is permission-gated and distinguishes current-user trigger visibility from global existence; preserve that distinction. Trigger configuration replaces the trigger before cleanup and commits its UID to Script Properties, with uncertain audit outcome after configuration persistence. Scheduled worker validates config/UID and dispatches through the idempotent ledger but calls the public digest API and constructs a synthetic Administrator-shaped audit context. Target central per-project configuration, trusted internal job descriptor, registry-verified bounded fan-out and durable ledger. No new finding; no source/test/live changes.
