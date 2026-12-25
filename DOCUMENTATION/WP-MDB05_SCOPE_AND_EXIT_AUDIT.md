@@ -64,9 +64,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Start date: 2026-12-25
 - Current status: In Progress — Design Only
 - Evidence produced: source-to-target disposition matrix; field-level mapping specification; static sample profile and exception ledger; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
-- Findings opened / closed: 8 mapping/evidence dependencies plus 9 sample exception/information entries / 0 closed by live-source evidence
+- Findings: see MDB05 decision/risk register; MDB05-O09 progress algorithm definition is documented at design level, while MDB05-O10 Project_Health contract conflict remains open
 - Tests: Not run; no data movement authorized
-- Blockers: confirm authoritative source snapshot/freshness; resolve two duplicate Audit_ID groups, fourteen approved cross-project progress references, Approval_ID date-type anomaly, legacy token transition; PMO_Snapshots has a defined selector but zero sample rows for empirical verification; backup verification and full transformation profiling remain Not Tested
+- Blockers: confirm authoritative source snapshot/freshness and backup identity; resolve two duplicate Audit_ID groups, fourteen approved cross-project progress references, Approval_ID date-type anomaly and legacy token transition; resolve MDB05-O10 Project_Health derived-source contract; finalize summary watermark/provenance integration and full transformation profiling. PMO_Snapshots selector is defined but has zero sample rows for empirical verification.
 - Exit audit: Not started
 - Owner decision: Design package not yet presented for acceptance
 
