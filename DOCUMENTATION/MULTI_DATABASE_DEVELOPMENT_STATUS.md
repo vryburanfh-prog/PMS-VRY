@@ -1009,3 +1009,17 @@ The formal exit audit is now available at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDI
 **Safety confirmation:** no SOURCE_CODE or tests changed; no live Sheets/Drive/Script Properties/triggers/email/deployment operations; no row movement or source modification; no merge, deployment, cutover or production use.
 
 **Next bounded action:** perform cross-artifact consistency review against MDB02–MDB04 and source evidence; refine mapping exceptions and the migration run/recovery contract; then prepare the MDB05 exit audit. Any actual read-only source profiling, backup verification, test-copy rehearsal or data movement requires its own explicit authorization and environment boundary.
+
+
+## 98. MDB05 static workbook sample inspection — 2026-12-25
+
+A previously uploaded Library artifact, CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx, was located and inspected offline. It is a static Excel copy, not a live Google Sheets inspection and not yet confirmed as the authoritative migration source.
+
+**Observed structure:** 32 visible tabs; 30 application tabs / 469 headers; two workbook-only tabs (Roles and Import_Export_History) / 16 additional headers. The sample contains 572 non-empty application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows. No formulas, merged ranges or protected worksheets were found in the Excel artifact; three sheets contain data validations. Live Sheets protections, named ranges, sharing and ACL remain unverified.
+
+**Migration blockers found in the sample:**
+- Audit_Logs has two duplicated Audit_ID groups; one duplicate pair is identical and one pair has conflicting row content. No deduplication or repair performed.
+- Progress_Updates has 14 rows whose Activity_ID points to a Task primary key in a different Project_ID. Source Code.gs import-preflight logic confirms Activity_ID is validated against Task.Activity_ID and same-project ownership. Two additional rows have blank Activity_ID.
+- Other tested checks passed for Activity→Module, Task→Module/Activity, Project_Assignments user/project, Team_Workload Assigned_Project_ID/WBS and selected project-control WBS references. This is a bounded sample profile, not full integrity acceptance.
+
+**Disposition:** All exceptions remain in source and must be included in the future migration exception ledger. Do not reassign IDs/project ownership, deduplicate audit rows or repair data during migration design. Confirm the sample's freshness and authoritative status before using its counts as a control-total baseline. No source data was changed or moved; no tests or migration rehearsal were run.
