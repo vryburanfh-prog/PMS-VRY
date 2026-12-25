@@ -354,3 +354,7 @@ Section 49 documents project create/update/archive, overview, WBS/Gantt reads, b
 Current register: **28 findings — 4 Critical, 14 High, 10 Medium (F01–F28)**. Continue deep endpoint call-graph and regression-test mapping; no source changes, test execution, runtime/live operations or WP-MDB04 start.
 
 F28 test mapping: existing `tests/wp_si07_frontend_api_alignment.test.js` F04 covers measured-progress role enforcement only, not pre-lookup authorization or registry gating. Add focused regression coverage during controlled implementation; do not run tests during MDB03.
+
+## MDB03 checkpoint — WBS structure lifecycle trace (2026-12-25)
+
+Section 50 confirms Main WBS, Activity and Task save handlers perform existing-record lookup/ownership checks before Project_ID authorization (F03). Archive and permanent delete authorize before lookup and verify ownership before blocker checks. Existing WBS tests cover guard rules and blockers but not all endpoint-level authorization-before-first-lookup / registry-gate requirements. No new finding; F03 reinforced. Current register: 28 (4 Critical, 14 High, 10 Medium).
