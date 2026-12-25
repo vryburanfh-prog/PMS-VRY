@@ -379,3 +379,8 @@ Section 69 rechecked Progress/Weekly Reports, Team Workload, Employee Directory 
 ## WP-MDB03 checkpoint — digest trigger lifecycle
 
 Section 70 rechecked digest trigger status, replacement configuration and scheduled worker. Preserve current-user visibility scope, fail-closed config, replacement-before-cleanup, trigger UID and idempotent ledger semantics. Target central per-project config, trusted internal job identity and registry-verified bounded fan-out. No trigger/email action. Continue exit-gate reconciliation. Design only.
+
+
+## WP-MDB03 checkpoint — presentation, escalation, snapshots and Project Controls
+
+Section 71 rechecked Client Presentation, escalation, snapshot and Project Controls paths. Preserve public deck sanitizer, scope/authority rules, snapshot same-key replay, escalation links, field/WBS validation and uncertain outcomes. Resolve raw token/active workbook, ensure-on-read, nested public wrappers, F19 save ordering and durable journal/outbox. No new finding; continue formal exit review. Design only.
