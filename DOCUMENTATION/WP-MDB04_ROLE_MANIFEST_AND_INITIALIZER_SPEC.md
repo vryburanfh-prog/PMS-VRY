@@ -215,6 +215,19 @@ These are structural/semantic contracts, not Google Sheets-enforced constraints.
 
 At initial provisioning these references are vacuously satisfied because business tabs are empty. The verifier still checks metadata/outbox cardinality and exact role structure. Runtime mutation services enforce the same rules on subsequent records.
 
+### 4.3 CENTRAL reference and scope rules
+
+- Auth_Credentials.User_ID and Auth_Sessions.User_ID reference central Users.User_ID.
+- Project_Assignments.User_ID references Users.User_ID and Project_Assignments.Project_ID references Projects.Project_ID; assignment status remains the canonical application authorization source.
+- Central Escalations contain `Scope_Type=PORTFOLIO` only. Escalation_Project_Links.Escalation_ID references a central portfolio Escalations row and Project_ID references Projects.Project_ID.
+- Central PMO_Snapshots contain portfolio-derived records only; their coverage/watermark metadata describes authorized project sources.
+- Project_Database_Registry.Project_ID references Projects.Project_ID. Project_Database_ID and Spreadsheet_ID are unique infrastructure bindings.
+- Database_Operation_Journal.Project_ID references Projects.Project_ID when the operation is project-scoped; Project_Database_ID and Spreadsheet_ID must match the registry binding. Portfolio/global operations may leave project identity blank only where the operation type genuinely has no project target.
+- Client_Presentation_Publications.Project_ID and Project_Database_ID must match one ACTIVE registry binding. Deck_ID is verified against the local Client_Presentations row only after token hash, publication status, expiry/revocation and registry checks pass.
+- PMO_Digest_Configurations.Project_ID references Projects.Project_ID, except the one reserved `PORTFOLIO` scope. PMO_Digest_Dispatches.Project_ID must be a valid project or the explicitly reserved portfolio scope.
+- New project business events in Audit_Logs carry Project_ID, Project_Database_ID, Entity_Type, Record_ID, Operation_ID and Event_ID; central ingestion deduplicates by Project_ID + Event_ID.
+- A CENTRAL row must never reference a PROJECT record by Record_ID alone.
+
 ## 5. Initial data policy
 
 - All business tabs are header-only at creation.
