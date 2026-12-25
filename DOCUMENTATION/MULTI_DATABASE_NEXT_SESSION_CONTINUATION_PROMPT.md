@@ -380,3 +380,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 54. Seven exact suites were inspec
 ## MDB03 continuation — full source inventory checkpoint
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 55. All 17 Apps Script source files were re-fetched and scanned for API declarations and SpreadsheetApp/DriveApp/CacheService/LockService/PropertiesService/ScriptApp references. Existing findings cover the identified routing/cache/global coordination/lifecycle consequences; this scan does not close every nested helper call graph. Continue endpoint-by-endpoint semantic reconciliation and final decision register; no tests/live operations.
+
+
+## MDB03 continuation — Security.gs authentication and registry-gate review
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 56 and the latest F04/F02 clarification. Current Administrator fast returns in assertPermission_/assertProjectAssignment_ do not satisfy the accepted MDB02 registry gate and also skip the generic helper's normal Project_ID-required check. Every target project-scoped service must require Project_ID and every role, including Administrator, must pass registry ACTIVE/current verification, exact binding, manifest and successful provisioning journal before local access. Login routes currently ensure/create auth tabs before credential validation; password/Google login persist session before LOGIN audit; assignment-store exceptions become empty lists. Preserve hashed sessions, Google claim validation and role ceilings, but target login must be read-only CENTRAL and uncertain session/audit writes journaled. Continue remaining endpoint/nested call-graph reconciliation and exact test mapping. Design only; no source/test/live operations.
