@@ -622,3 +622,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Confirmed dispatcher exceptions/special routes: password login and logout outside the allowlist array; Google login included and specially handled; public presentation token lookup outside the private dispatcher allowlist.
 - This closes the name-level coverage check only. Nested call-graph, authorization-order, storage, audit/recovery and test mapping remain incomplete.
 - No tests run; no source/test files changed.
+
+## 56. WBS / lifecycle endpoint deep trace — 2026-12-25
+
+- Reviewed project creation/update/archive, overview and WBS/Gantt reads, baseline capture, weighted progress recalculation, childless Module/leaf Activity updates, and Gantt quick update.
+- Positive ordering to preserve: overview, WBS/schedule, Gantt/baseline, Project update/archive, baseline capture and weighted recalculation check relevant permission before their first Project/local data lookup. Childless Module and leaf Activity updates authorize explicit Project_ID before local lookup.
+- Confirmed F28 (High): `apiQuickUpdateGanttActivityLocked_` looks up Task by Activity_ID, derives Project_ID, then checks WBS_Schedule.edit. Target must authorize requested Project_ID and pass the registry gate before local lookup; no client database ID.
+- Reconfirmed F07: current project creation writes Project, creator assignment and audit sequentially; no request-key idempotent dedicated DB provisioning.
+- Current findings register: **28 total — 4 Critical, 14 High, 10 Medium (F01–F28)**.
+- No source/test files changed; tests run 0; no live runtime/Sheets/Drive/browser operations.
