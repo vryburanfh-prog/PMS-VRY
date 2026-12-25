@@ -221,3 +221,8 @@ Section 72 of the scope audit records the preliminary gate result: Gates 1, 3, 4
 ### Audit-baseline reconciliation — Section 72
 
 The initial “remaining audit tasks” list in scope-audit Section 15 is superseded by Sections 16–72. All 17 .gs and both HTML files are inventoried; 81 names are reconciled; source/service traces and selective test mapping extend through Section 71. Final semantic sign-off, seven Section 12.4 design choices, test mapping and owner acceptance remain open. WP-MDB03 remains In Progress — Design Only.
+
+
+### 81-endpoint evidence locator — Section 73
+
+Scope-audit Section 73 maps all 81 allowlisted names to the relevant source evidence sections and separately lists password login/logout, public presentation retrieval and the import-preview alias. This closes the navigation index, not semantic call-graph review; Gate 2 remains PARTIAL pending final endpoint sign-off.
