@@ -705,3 +705,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Client selector still omits the ACTIVE/current registry and successful provisioning-journal gate; F29 remains.
 - User create/reset/delete have useful validation, authorization-before-target-read (reset/delete), exact delete confirmation and last-trusted-Administrator protection. Their stage tracker is in-memory and partial-failure audit is best-effort, not a durable central journal (F06/F13).
 - No new finding. No source/test changes; tests run 0; no live operations.
+
+
+## 65. Lifecycle, PMO services and presentation cross-check — 2026-12-25
+
+- Database validation/read-only audit/integrity/repair remain active-workbook based. Integrity verification is limited to declared primary-key blank/duplicate checks; repair has backup/read-back/PARTIAL_UNKNOWN controls but full V8 manifest, Script Properties journal and enabled flag. Do not invoke.
+- Project Controls save performs a record lookup before module authorization (F19); delete authorizes first but row delete and audit are separate writes. Snapshot capture has same-key replay but still active storage, ensure-tab and nested public API behavior.
+- Digest trigger configuration is script-wide and stores one projectId; scheduled worker uses a synthetic Administrator-shaped context and public digest API wrapper (F09/F17). Preserve trigger UID stale rejection, request-key ledger, UNKNOWN/no-blind-resend and explicit audit-failure semantics. Reconciliation reads ledger before Administrator authorization and writes state before audit (F20/F24).
+- Presentation scope read can ensure/create a tab. Public presentation token route remains unauthenticated, raw 32-hex token and active-workbook lookup; target is central SHA-256 hash-only publication index and project-local deck payload (F08/F22/F23).
+- No new finding. No source/test changes; tests run 0; no live operations.
