@@ -1092,3 +1092,45 @@ No source or test files were changed; no tests or runtime operations were execut
 Created [WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md](WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md). It consolidates 18 findings with Critical/High/Medium severity, source evidence, required acceptance evidence, downstream WP dependencies and ten formal MDB03 exit gates. Severity denotes architectural risk, not proof of an incident. Critical findings F01–F04 block multi-database implementation until typed context, auth, authorization ordering and registry gates are accepted. High findings F05–F13 require resolution through MDB03 design and dependent packages. Medium findings F14–F18 require controls or explicit acceptance.
 
 The register is not a closure declaration. The 81-name matrix is complete by literal name coverage, but individual nested source call-graph verification remains incomplete. WP-MDB03 remains In Progress — Design Only.
+
+## 44. Project Controls, escalations, snapshots, presentation and digest ledger endpoint cross-check
+
+### 44.1 Project Controls registry endpoints
+
+- `apiGetProjectControlRegistry` resolves the registry configuration, validates Project_ID and checks module view permission before reading the configured registry table plus Module and Activity lookup tables. This is the correct current authorization order, but all reads still use active-workbook generic helpers and therefore require a typed PROJECT context after registry verification.
+- `apiSaveProjectControlRecord` reads the payload's record ID to classify the mutation before acquiring the mutation lock. Its locked implementation validates the payload, calls `findRecordRowById_` and checks record ownership before calling `assertPermission_`. This is a confirmed pre-authorization local lookup. It can reveal existence/ownership distinctions and must be reordered: authorize the requested project and resolve its verified DB before record lookup; then verify ownership within that same context.
+- `apiDeleteProjectControlRecord` checks module delete permission before record lookup, then verifies Project_ID ownership. Its order is acceptable at the API level, but physical row deletion and cache invalidation use the active workbook; audit follows the delete and has no cross-file journal/outbox.
+- Save uses a mutation-step wrapper for row write and audit, but the durable recovery boundary is not a central operation journal. Delete returns an Operation_ID only after the delete/audit sequence and has no write-ahead intent.
+
+### 44.2 Escalations
+
+- `apiGetEscalationsData` checks privileged management role, Projects.view and composite source permissions before reading Projects, Escalation_Project_Links and Escalations. It then filters project-scoped rows and portfolio link visibility. This is authorization-before-read in the current single workbook, but it loads central parent/link data from one active workbook and does not resolve only authorized project DBs. It also calls `apiGetAlertThresholdsData` and `apiGetScheduleRiskData` through public API functions; target internal service calls must share immutable typed contexts and avoid public wrapper re-entry.
+- `apiUpsertEscalationItem` determines PROJECT versus PORTFOLIO scope, authorizes privileged role and project edit / portfolio authority before reading the existing escalation row. Parent and link rows are written as separate operations, then audit is written. It attempts parent/link compensation on failure and distinguishes WRITE_ROLLED_BACK from UNKNOWN_DO_NOT_RETRY. This recovery logic is valuable but remains single-workbook and must become journaled cross-context orchestration. Project escalation payload belongs in the local project DB; portfolio parent and link records belong centrally under MDB02.
+- The getter takes the WBS mutation lock even though it is read-oriented; lock contention and nested API calls require a read-path design review.
+
+### 44.3 PMO snapshots
+
+- `apiGetSnapshotsAndTemplatesData` checks privileged management role and Projects.view before computing current metrics and reading saved snapshots. Its calculation calls Executive Dashboard, Alert Thresholds, Schedule Risk and Escalations APIs, then reads Projects and PMO_Snapshots through active-workbook helpers. Target snapshot composition must use local project snapshot storage for project scope and central derived portfolio snapshots with explicit source coverage/watermarks/completeness.
+- `apiCapturePmoSnapshot` checks role, Projects.edit and portfolio snapshot scope before idempotency-key lookup or schema creation. It hashes the request key, detects scope conflicts and returns an existing snapshot for a retry. However, the replay branch calls the public snapshot getter again. The target should use a shared internal service context. Snapshot tab creation/header validation remains an implicit ensure operation in the mutation path; provisioning must own schema creation.
+- Current snapshot calculation composes several public APIs that independently resolve the active workbook and permissions. Cross-database orchestration requires one immutable request context, explicit per-source availability, no portfolio-zero substitution, and provenance fields. Existing snapshot idempotency is useful but does not replace central journal/outbox and cross-DB request identity.
+
+### 44.4 Client presentations
+
+- `apiGetPresentationScopeOptions` checks privileged role, Projects.view, Client_Presentation_Export.view and source module permissions before calling `ensureClientPresentationsSheet_`; it then reads Projects, Module, Activity, Task, Permits, Milestones, Risks and Client_Presentations. Thus authorization precedes data reads, but an ordinary options/read endpoint can create the presentation tab. Target must keep presentation payload local and move only publication/token routing metadata centrally.
+- `apiGenerateClientPresentation` checks privileged role, Projects.edit, export permission and required source module permissions before reading project data. It then reads all source datasets from the active workbook, uses Script Properties for provider configuration/API key, generates payload and stores it in the active-workbook Client_Presentations tab. Provider data disclosure and no-paid-provider constraints remain separate controls; do not enable or invoke external generation as part of MDB03.
+- Published deck listing currently returns raw Share_Token and URL to authorized management users. Public `apiGetPublishedClientDeckByToken` is outside the dispatcher allowlist, accepts a 32-hex raw token, searches the active workbook and returns sanitized deck JSON. Target contract remains 64-hex high-entropy token, central SHA-256 hash-only index, local payload, explicit expiry/revocation and no plaintext token persisted/logged centrally or locally.
+
+### 44.5 Digest dispatch ledger
+
+- `apiGetPmoDigestDispatchLedger` checks Administrator and Projects.view before reading the central-intended ledger. It then calls `markStalePmoDigestPendingLocked_`, changing stale PENDING rows to UNKNOWN during a read. Ordinary ledger listing is therefore not observational and must not perform reconciliation state transitions.
+- `apiReconcilePmoDigestDispatch` validates basic input, acquires the ledger lock, creates/ensures the ledger sheet and looks up the request key before calling `assertAdministrator_` and project edit permission. This is a confirmed pre-authorization ledger lookup and possible schema-creation path. Authorization must precede any ledger read; then verify dispatch/project scope and perform a journaled, evidence-based state transition. The current audit follows the ledger mutation and can fail after reconciliation has persisted.
+- The dispatch helper correctly reserves a request key, rejects mismatched replay attributes, transitions to UNKNOWN on uncertain mail outcome, blocks blind resend, marks SENT only after provider success, and records SENT_AUDIT_FAILED if audit fails. Preserve these semantics while moving the ledger to CENTRAL and adding explicit operation/journal identity.
+- The ledger helper uses ScriptLock and Script Properties/trigger execution remains script-wide; these are coordination mechanisms, not cross-file transaction guarantees.
+
+### 44.6 Newly confirmed authorization-order findings
+
+- Project Controls save: record lookup and ownership check occur before module permission.
+- Digest reconciliation: ledger ensure/read/record lookup occur before Administrator permission.
+- Both must be added to the pre-authorization lookup regression suite. The Project Controls getter and delete path, escalation upsert, snapshot capture, and presentation read/generate paths check permissions before their principal data reads; their remaining issues are context routing, implicit ensure side effects, nested wrapper calls and cross-context recovery.
+
+No source or test files were changed; no tests, live Sheets, Drive, trigger, email or external presentation-provider operations were executed.
