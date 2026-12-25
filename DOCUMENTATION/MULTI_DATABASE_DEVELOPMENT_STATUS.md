@@ -652,3 +652,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Added F29 (Medium): Client project selector does not require ACTIVE/current registry verification and successful provisioning journal before presenting a project as operationally selectable.
 - Current register: **29 findings — 4 Critical, 14 High, 11 Medium (F01–F29)**.
 - No source/test files changed; tests run 0; no live Apps Script, Sheets, Drive, browser, trigger, migration, deployment or merge operations.
+
+## 59. Cross-module employee identity aggregation — 2026-12-25
+
+- Full Code.gs scan found three cross-project aggregation fallbacks using `Employee_ID || Employee_Name`: Team Workload, Executive Dashboard and Alert Thresholds.
+- F26 evidence now covers all three; no additional finding added.
+- Target cross-project utilization/alert rollups use only globally stable Employee_ID; missing or unstable IDs remain unmerged and visible as data-quality exceptions.
+- F27 remains the separate Project Employee Directory display-name deduplication finding.
+- No source/test changes; tests run 0; no live operations.
