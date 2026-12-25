@@ -714,3 +714,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Digest trigger configuration is script-wide and stores one projectId; scheduled worker uses a synthetic Administrator-shaped context and public digest API wrapper (F09/F17). Preserve trigger UID stale rejection, request-key ledger, UNKNOWN/no-blind-resend and explicit audit-failure semantics. Reconciliation reads ledger before Administrator authorization and writes state before audit (F20/F24).
 - Presentation scope read can ensure/create a tab. Public presentation token route remains unauthenticated, raw 32-hex token and active-workbook lookup; target is central SHA-256 hash-only publication index and project-local deck payload (F08/F22/F23).
 - No new finding. No source/test changes; tests run 0; no live operations.
+
+
+## 66. Gantt quick-update and portfolio read-path recheck — 2026-12-25
+
+- F28 confirmed at source: Gantt quick update reads Task by Activity_ID and derives Project_ID before WBS_Schedule.edit. Target requires explicit Project_ID and authorization/registry before any local lookup; preserve measurement/evidence and parent-chain checks.
+- Gantt and WBS read endpoints check permissions before reads; preserve this positive ordering while routing through verified PROJECT context.
+- Project Register and Portfolio endpoints preload project-local WBS/control rows before visible-project filtering, reinforcing F03. Target central filtering before bounded project DB fan-out and explicit incomplete-source reporting.
+- Client project options still omit ACTIVE/current registry and successful journal gate (F29).
+- No new finding; no source/test/live changes.
