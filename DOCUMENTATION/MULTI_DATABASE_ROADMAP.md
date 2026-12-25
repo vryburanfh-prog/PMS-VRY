@@ -369,3 +369,8 @@ Section 67 rechecked project create/update/archive and Overview/Register/Portfol
 ## WP-MDB03 checkpoint — WBS save ordering
 
 Section 68 expands F03 to Module, Activity and Task save handlers: existing local IDs are looked up before WBS/schedule authorization. Future implementation must authorize explicit Project_ID and verify registry before local lookup, then verify ownership. Preserve hierarchy, weighting, reparent, dependency, measurement and compensation controls. Leaf Activity progress already authorizes before read. Continue remaining exit evidence. Design only.
+
+
+## WP-MDB03 checkpoint — Progress, workload and reference reads
+
+Section 69 rechecked Progress/Weekly Reports, Team Workload, Employee Directory and Project reference names. Preserve positive permission-before-read, Team Member submitter scope, conditional Weekly Report visibility and Assigned_Project_ID ownership. F03/F26/F27 remain for pre-filter workload reads and name-based identity; F15 remains for assignment-store failure semantics. Continue remaining endpoint and exit-gate review. Design only.
