@@ -340,3 +340,9 @@ Next: continue exact reconciliation of remaining allowlisted endpoints and dispa
 ## Current count and branch verification correction — 2026-12-25
 
 The findings register is **27 total: 4 Critical, 13 High, 10 Medium (F01–F27)** after F26/F27. Earlier 25-finding counts are historical checkpoints. The branch compare from prior HEAD `328eef3e459457735a8206ec2bf43f0338cd970a` shows six documentation-only commits, zero source/test changes. Continue endpoint/call-graph reconciliation; do not close MDB03 or begin MDB04/implementation without the required exit evidence and owner acceptance.
+
+## MDB03 checkpoint — dispatcher name reconciliation (2026-12-25)
+
+Name-level reconciliation is complete: 81 unique names in `PMS_API_ALLOWLIST_`; 81/81 in the endpoint matrix; 81/81 have declarations across 17 source files; zero missing or duplicate allowlist names. The source scan found 116 `api*` declarations including locked/internal helpers. Password login/logout are dispatcher exceptions, Google login is in the allowlist and specially handled, and public presentation-token retrieval is a separate route.
+
+Continue with deep endpoint call-graph review; this check does not close authorization-order, nested-service, storage, audit/recovery or regression-test coverage. No tests or runtime/live operations.
