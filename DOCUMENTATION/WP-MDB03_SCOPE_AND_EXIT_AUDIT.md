@@ -2086,8 +2086,13 @@ The user explicitly confirmed and accepted all eight decisions in Section 75.
 - DR-07 accepted: private server-created audit target descriptors; authorized, bounded, read-only audit targets; no caller-supplied arbitrary Spreadsheet ID.
 - DR-08 accepted — Option A: preserve existing 32-hex Client Presentation links through a controlled, verified hash migration with a narrowly scoped/versioned legacy verification transition; issue 64-character high-entropy tokens for new publications and store only SHA-256 hashes for new tokens. Ambiguous, revoked or expired legacy publications must not be silently activated.
 
-**Gate 5 is now PASS** for the owner decision component. Gate 9 is to be revalidated after this acceptance record is synchronized across the tracking set. Gate 10 remains PENDING: the user has accepted the decisions, but has not yet explicitly accepted formal WP-MDB03 package exit.
+**Gate 5 is now PASS** for the owner decision component. Gate 9 PASS — all seven tracking documents now contain the owner acceptance record; post-update re-fetch verification completed. Gate 10 remains PENDING: the user has accepted the decisions, but has not yet explicitly accepted formal WP-MDB03 package exit.
 
 This acceptance approves the design baseline only. It does not authorize source implementation, test execution, live Google Sheets/Drive mutation, legacy token migration, database migration, repair, merge, deployment, cutover or production use. Those retain separate work-package and explicit approval gates.
 
 WP-MDB03 remains In Progress — Design Only. Do not start MDB04 before formal WP-MDB03 exit acceptance.
+
+
+## 78. Post-acceptance gate reconciliation — 2026-12-25
+
+All seven tracking documents now contain the owner acceptance record. Gate 9 is therefore PASS after cross-document synchronization and source re-fetch verification. Current disposition: Gates 1–9 PASS; Gate 10 PENDING explicit formal WP-MDB03 exit acceptance. This is a design-only exit state; no implementation or live operation is authorized.
