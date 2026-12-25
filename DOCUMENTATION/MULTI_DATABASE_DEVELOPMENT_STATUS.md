@@ -606,3 +606,10 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Confirmed `apiGetProjectEmployeeDirectory` deduplicates by display name and keeps the first Employee_ID.
 - Added F26 and F27 (both Medium) to the findings register. The workload pre-filter read is recorded as further evidence for F03, not as a duplicate finding.
 - WP-MDB03 remains Design Only. No source/test files changed, no tests run, no live operations performed.
+
+## 54. Current checkpoint and findings count — 2026-12-25
+
+- Current WP-MDB03 findings register: **27 total — 4 Critical, 13 High, 10 Medium** (F01–F27). The prior 25-finding figure is superseded by F26/F27.
+- Current source trace checkpoint: Sections 44–47; endpoint matrix covers the 81-name dispatcher allowlist, while nested call-graph reconciliation remains incomplete.
+- The branch was rechecked against pre-update HEAD `328eef3e459457735a8206ec2bf43f0338cd970a`: six commits ahead, zero behind; the six changed paths are documentation only. No source or test paths changed.
+- WP-MDB03 remains In Progress — Design Only. Tests run: 0. Live Apps Script/Sheets/Drive/browser verification: not performed.
