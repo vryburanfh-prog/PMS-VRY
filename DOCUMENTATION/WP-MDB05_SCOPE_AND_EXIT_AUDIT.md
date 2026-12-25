@@ -64,9 +64,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Start date: 2026-12-25
 - Current status: In Progress — Design Only
 - Evidence produced: source-to-target disposition matrix; field-level mapping specification; static sample profile and exception ledger; identity/reference/history preservation rules; reconciliation/rollback/rehearsal plan; decision and risk register
-- Findings: see MDB05 decision/risk register; MDB05-O09 progress algorithm definition is documented at design level, while MDB05-O10 Project_Health contract conflict remains open
+- Findings: see MDB05 decision/risk register; Client Presentation feature retirement is accepted at design level; progress projection algorithm is specified; PPC_HEALTH_V1 is proposed for owner review; Approval_ID replacement mapping is defined subject to next-unused key scan
 - Tests: Not run; no data movement authorized
-- Blockers: confirm authoritative source snapshot/freshness and backup identity; resolve two duplicate Audit_ID groups, fourteen approved cross-project progress references, Approval_ID date-type anomaly and legacy token transition; resolve MDB05-O10 Project_Health derived-source contract; finalize summary watermark/provenance integration and full transformation profiling. PMO_Snapshots selector is defined but has zero sample rows for empirical verification.
+- Blockers: verify the exact live execution snapshot and source-retention backup; confirm whether owner-reported manual-deletion exceptions persist in live source and account for every row; scan the full snapshot before assigning the next-unused APR replacement ID; obtain owner approval of PPC_HEALTH_V1 thresholds/baseline/data-completeness rules; complete summary watermark/provenance integration, full type-transformation fixtures and authorized non-production rehearsal. PMO_Snapshots selector is defined but has zero sample rows in the sample.
 - Exit audit: Not started
 - Owner decision: Design package not yet presented for acceptance
 
@@ -125,3 +125,18 @@ This initial metadata-preservation recommendation is superseded by Section 15. T
 ## 15. Project_Health contract conflict supersession — 2026-12-25
 
 This section supersedes Section 14's initial metadata-preservation conclusion. Cross-review against the accepted MDB02 ADR Section 19.11 found that target Project_Health is explicitly a derived read-model field. Current V8 source only stores/updates/filters Project_Health and no derivation function was found. Accordingly, preserve legacy values in source-retention evidence only; do not publish them in target CENTRAL as verified health. MDB05-O10 is open and blocks complete Projects-field mapping until a derivation/source contract is evidenced and approved. No source/data change occurred.
+
+
+## 16. Owner direction and revised scope checkpoint — 2026-12-25
+
+The owner confirms the supplied Version12.23.2026.xlsx is a downloaded sample of the updated Google Sheets DB and is accepted as the static design reference. The native live-source identity/cut-off remains to be verified before migration.
+
+The owner attributes duplicate Audit_ID and fourteen cross-project Progress_Updates findings to manual deletion/edit activity and states backend programming should be working normally. No backend defect/fix is assigned from these sample findings. This owner context is recorded as an attribution, not independent forensic proof. Preserve original rows and do not deduplicate/rewrite/reassign/replay. Recheck full live snapshot and keep invalid target rows outside active target structures unless a separate evidence-based owner-approved mapping is selected.
+
+The owner approved generating a replacement Approval_ID for the date-typed sample key. Migration-only mapping candidate APR-0001 follows the source APR/four-digit convention, but execution must scan the full snapshot and reserve a deterministic next-unused key. Original source cell is untouched.
+
+Client Presentation is retired from future active source/target design: remove all presentation APIs, routes, UI, module permission, project/central presentation tables and dedicated packaging. The Client system role and existing PPCS read-only access remain unchanged. Three legacy sample deck rows remain restricted source-only retained; no hash index is created. The prior token transition is removed from MDB05 blockers.
+
+The owner authorized a proposed Project_Health algorithm. PPC_HEALTH_V1 is documented separately with multidimensional worst-dimension RAG and proposed 5%/10% schedule/cost bands. These default bands and baseline/applicability rules remain owner-review items; no code implementation or calculated target health is approved yet.
+
+The controlled source write-freeze plus verified retention copy is selected as the future extraction method. No live source freeze, backup, live read or row movement occurred. MDB05 remains In Progress — Design Only; exit audit not started and owner has not accepted the whole package.
