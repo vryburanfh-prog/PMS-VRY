@@ -1018,7 +1018,7 @@ A previously uploaded Library artifact, CENTRAL PROJECT REPORTING DATABASE_Versi
 **Observed structure:** 32 visible tabs; 30 application tabs / 469 headers; two workbook-only tabs (Roles and Import_Export_History) / 16 additional headers. The sample contains 572 non-empty application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows. No formulas, merged ranges or protected worksheets were found in the Excel artifact; three sheets contain data validations. Live Sheets protections, named ranges, sharing and ACL remain unverified.
 
 **Migration blockers found in the sample:**
-- Audit_Logs has two duplicated Audit_ID groups; one duplicate pair is identical and one pair has conflicting row content. No deduplication or repair performed.
+- Audit_Logs has two duplicated Audit_ID groups; neither pair is exact. AUD-00008 differs by one second in Timestamp; AUD-00032 differs in Updated_Value JSON boolean representation. No deduplication, normalization or repair performed.
 - Progress_Updates has 14 rows whose Activity_ID points to a Task primary key in a different Project_ID. Source Code.gs import-preflight logic confirms Activity_ID is validated against Task.Activity_ID and same-project ownership. Two additional rows have blank Activity_ID.
 - Other tested checks passed for Activity→Module, Task→Module/Activity, Project_Assignments user/project, Team_Workload Assigned_Project_ID/WBS and selected project-control WBS references. This is a bounded sample profile, not full integrity acceptance.
 
