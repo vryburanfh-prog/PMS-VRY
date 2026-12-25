@@ -119,3 +119,27 @@ No source/test/schema/workflow changes, tests, live data operations, runtime che
 | F06-11 | Data quality | Digest presentation falls back to zero for values that may be unavailable/null. | Preserve null, completeness and reasons through DTO and rendering; only observed zero is zero. | Open |
 
 These are source-backed design findings, not claims that the current single-workbook implementation is already multi-database. No source or tests were changed.
+
+
+## 11. Unified request/response contract decisions — 2026-12-25
+
+| ID | Decision | Control | Status |
+|---|---|---|---|
+| MDB06-D18 | One server-created immutable request context per public report request. | Authenticate/authorize once; derive the authorized set centrally; never serialize context or trust client database identifiers. | Selected design baseline |
+| MDB06-D19 | One verified per-project read snapshot per request, reused by all internal report services. | Open each project once; read each required table once; nested digest/snapshot/escalation calculations consume the same normalized snapshot. | Selected design baseline |
+| MDB06-D20 | CURRENT requires stable source watermark and verified registry/manifest/provenance. | Use accepted Project_Event_Outbox/Event_Sequence and source contract; do not invent a persisted watermark column or age threshold. | Selected design baseline |
+| MDB06-D21 | Use one API response envelope while retaining endpoint-specific data fields. | Include scope, coverage, source results, existing completeness status, as-of, calculation version and bounded warnings. No schema change. | Selected design baseline |
+| MDB06-D22 | Read APIs are side-effect free. | No lazy schema creation/repair, persisted recalculation, ledger mutation, snapshot capture, email or trigger changes during GET/read. | Selected design baseline |
+| MDB06-D23 | Scheduled jobs have a distinct server-created principal. | Resolve central PMO_Digest_Configurations and reauthorize each scope at execution; never synthesize Administrator identity. | Selected design baseline |
+| MDB06-D24 | Request-level authorization failures and project-level source failures have distinct handling. | Fail request before project lookup on authorization denial; preserve authorized failed sources in coverage with existing completeness states. | Selected design baseline |
+
+### 11.1 Coverage semantics fixed for design
+- Authorized project denominator is derived centrally after assignment/portfolio authority, lifecycle visibility and business filters.
+- Required module permissions are checked before any source access. A missing required permission denies the composite operation; it is not hidden by shrinking the denominator.
+- Attempted, current, stale, partial, unavailable and incompatible-schema sources are visible in coverage. Unauthorized projects never appear as unavailable.
+- A valid observed zero is distinct from null/unavailable. Portfolio average progress is unavailable/partial when any required authorized source is invalid or unavailable.
+- No source-level failure is silently omitted. A portfolio response with one failed source is PARTIAL; a complete aggregate cannot be labelled CURRENT.
+
+### 11.2 Watermark limitation
+Google Sheets provides no multi-workbook read transaction. One per-request source read plus before/after source watermark validation is the chosen consistency control, not a claim of atomic snapshot isolation. The exact deterministic watermark encoding must be formalized against the accepted Project_Event_Outbox/Event_Sequence contract before implementation. No numeric fan-out, timeout, row cap, TTL or age threshold is invented.
+
