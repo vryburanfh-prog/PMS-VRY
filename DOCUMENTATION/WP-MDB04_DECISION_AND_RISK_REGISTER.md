@@ -71,3 +71,12 @@ The canonical manifest specification now records:
 Source header baseline: `SOURCE_CODE/DatabaseSchema.gs`, blob SHA `a754afc5e355cfe349435f63f6d9601c57669826`. Hash payload is canonical JSON containing V8 schema family, role, contract version and ordered tab/header/requiredness records. The SHA-256 implementation was checked against the standard `abc` vector. See `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md` for exact method and tab contracts.
 
 The V8 primary-key map was also re-fetched from `SOURCE_CODE/DatabaseIntegrityVerification.gs`; the manifest specification now records role-specific primary keys, uniqueness constraints and project-local reference/scope rules. MDB04-DR08 is selected at design level; MDB07 must independently reproduce the hashes from implementation constants and regression tests. Runtime workbook verification remains Not Tested.
+
+
+## 7. Cross-review checkpoint — 2026-12-25
+
+The V8 role-allocation arithmetic, source primary-key mapping, project-local reference boundaries and MDB03 activation gate were cross-reviewed and recorded in `WP-MDB04_SCOPE_AND_EXIT_AUDIT.md` Section 11. No source-key mismatch or role-allocation discrepancy was identified. The one initializer/journal ordering inconsistency was corrected in the state-machine, role-manifest and failure/recovery specifications.
+
+The selected decisions MDB04-DR01–DR12 remain design recommendations/selected baseline as already recorded; this checkpoint does not constitute owner acceptance of WP-MDB04. Effective deployment identity, Drive folder placement, inherited ACL and custodian visibility remain runtime assumptions for MDB08, not design-level proof.
+
+WP-MDB04 remains In Progress — Design Only. No implementation, tests, live operations or production actions are authorized by this checkpoint.
