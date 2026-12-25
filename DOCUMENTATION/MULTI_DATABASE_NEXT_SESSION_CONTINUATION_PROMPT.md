@@ -192,3 +192,12 @@ PPC_HEALTH_V1 now explicitly records the current data limitations: Project_Basel
 Historical Audit_Logs entries that refer to Client Presentation remain part of audit history and are preserved; only the feature-specific active code/tables/permissions/UI/routes are retired. Client role/PPCS access remains unchanged.
 
 Do not start code changes, tests, live freeze, backup, migration, rehearsal, merge, deployment or cutover under this design-only package.
+
+## Superseding Project_Health owner approval — 2026-12-25
+
+The owner has approved PPC_HEALTH_V1 as the starting PMO Project_Health policy, including the 5%/10% default schedule-slippage and cost-overrun bands. This supersedes all earlier continuation instructions saying policy thresholds, dimensions or baseline/freshness rules still require owner approval. MDB05-O10 is closed at design level.
+
+Before further work, read `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md` Section 12 and apply the full approved contract. Keep stricter formally approved project/contract/funding/milestone/compliance tolerances ahead of the defaults. Do not report On Track unless every mandatory/applicable dimension is verified GREEN using an approved consistent baseline and current, consistent source/watermark. Missing, stale, inconsistent, unavailable or incompatible required evidence must fail closed and expose completeness/reasons. Do not fabricate quality, capacity or time-phased EVM metrics absent from source evidence.
+
+Continue WP-MDB05 as Design Only. The policy approval does not authorize source/schema edits, tests, live database reads, write freeze, backup, data movement, migration rehearsal, merge, deployment or cutover. The next work must address remaining MDB05 evidence and exit-gate items without reopening the approved policy or expanding scope.
+
