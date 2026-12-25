@@ -148,3 +148,14 @@ The design reuses accepted MDB02 contracts: PROJECT Project_Event_Outbox/Event_S
 No new tables, columns, modules, KPIs or completeness enums are proposed. The API response envelope is transient DTO only. Google Sheets has no multi-workbook read transaction; stable before/after watermark validation is required and does not claim atomic snapshot isolation.
 
 Remaining: map every regression case to API/service boundary and expected source-open/read count; finish full endpoint/call graph and scheduled job reconciliation; verify exact watermark encoding against the accepted outbox contract; resolve Employee_ID uniqueness evidence gate; retain measured fan-out/latency limits for separately authorized MDB08. Static design only; no tests or live operations.
+
+
+## 12. Regression traceability and additional read-path findings — 2026-12-25
+
+The first complete MDB06 regression specification is recorded in matrix Section 15 (T01–T28), including expected project-open/read counters, coverage and no-leak assertions. Existing snapshot/digest/schedule/workload tests are mapped for reuse; new multi-database context and aggregation tests remain required. No tests were run.
+
+Two additional source-backed findings were opened:
+- F06-12: PMO snapshot history read calls a helper that can create the missing snapshot tab/header or perform legacy header migration. Target read APIs must never initialize or repair schema.
+- F06-13: Escalation GET uses a WBS mutation lock despite being a read composition. Target pure reads must not hold mutation locks across project fan-out.
+
+Total MDB06 findings: **13 open / 0 closed**. All evidence is static source review. No implementation or live operations.
