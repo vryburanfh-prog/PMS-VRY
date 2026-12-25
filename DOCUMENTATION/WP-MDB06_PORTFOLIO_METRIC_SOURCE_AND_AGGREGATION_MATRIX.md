@@ -412,3 +412,43 @@ This is a test specification only. The existing test files were inspected in ear
 - New multi-database context/aggregation tests are required for T01–T10, T13–T18, T24–T28. They must assert project-open/read counters, not merely inspect filtered output.
 
 No test execution is implied by this matrix. Test results remain NOT RUN until separately authorized.
+
+
+## 16. Deterministic project source-watermark representation — 2026-12-25
+
+This is a deterministic, non-persisted read-evidence token derived from the already accepted PROJECT `Project_Database_Metadata` and `Project_Event_Outbox` contracts. It adds no tab, column, event type, counter, status enum or persisted watermark field.
+
+### 16.1 Canonical watermark input
+
+For one verified PROJECT database, construct the watermark from:
+
+1. `Schema_Contract_Version` and `Schema_Manifest_Hash` from the single matching `Project_Database_Metadata` row.
+2. `Project_ID` and `Project_Database_ID` from that metadata row, independently matched to the current CENTRAL registry binding.
+3. The complete ordered outbox event identity set, sorted numerically by `Event_Sequence`, then lexically by `Event_ID` as a defensive deterministic tie-breaker. Validate that `Event_Sequence` and `Event_ID` are unique within the project database.
+4. For each event, include only the immutable source-mutation envelope fields: `Event_ID, Operation_ID, Event_Sequence, Project_ID, Project_Database_ID, Entity_Type, Record_ID, Event_Type, Event_Version, Occurred_At, Event_Hash, Mutation_Status`. Validate each `Event_Hash` against the canonical immutable event content under the accepted event-hash algorithm.
+5. Exclude delivery-only mutable fields (`Delivery_Status, Delivery_Attempts, Last_Attempt_At, Delivered_At, Central_Audit_ID, Last_Error_Code, Last_Error_At`) because central audit delivery does not change the project business source state.
+
+Canonicalize field order, null representation, Unicode/string encoding, timestamps and numeric Event_Sequence representation before hashing. Compute SHA-256 over the canonical UTF-8 serialization. The transient token format is:
+
+`OUTBOX_WM_V1:<Project_Database_ID>:<Schema_Manifest_Hash>:<Max_Event_Sequence>:<SHA256>`
+
+For an empty outbox, `Max_Event_Sequence=0` and the digest is the SHA-256 of the canonical empty event set. The token is request evidence only; it is not written to a new column or used as a global record ID.
+
+### 16.2 CURRENT eligibility and before/after protocol
+
+- Read and validate the metadata and complete outbox event set immediately before project business-table extraction; calculate watermark A.
+- If any event has `Mutation_Status=PREPARED, UNKNOWN` or `RECONCILIATION_REQUIRED`, the source is not eligible for CURRENT. Preserve the evidence and report STALE/PARTIAL/UNAVAILABLE according to whether a safe prior result exists. ABORTED and COMMITTED are terminal mutation outcomes.
+- Read only the authorized business tables once and validate Project_ID, same-project references, required schema and record integrity.
+- Re-read metadata and the complete outbox event set after extraction; calculate watermark B.
+- CURRENT requires A = B, unchanged registry binding and manifest identity, no unresolved mutation event at either boundary, and all required business data/permissions valid.
+- If A differs from B, the source changed during extraction; do not publish CURRENT or capture a CURRENT snapshot. A bounded retry may be considered only in later implementation if the measured runtime budget permits; otherwise return STALE/PARTIAL.
+- An unresolved event that remains unchanged across both reads still blocks CURRENT. Equal watermarks alone do not mean a pending business mutation is safe.
+- Delivery-state changes alone do not change the watermark. Event mutation state changes (PREPARED→COMMITTED/ABORTED or UNKNOWN/reconciliation) do change the watermark because they affect source-mutation certainty.
+
+### 16.3 Integrity and cost boundaries
+
+The digest is deterministic only if the accepted outbox immutable-envelope canonicalization and Event_Hash algorithm are specified and implemented identically by writer and reader. MDB07 must pin test vectors for empty outbox, one committed event, multiple ordered events, duplicate sequence/ID, invalid hash, Unicode, nulls, timestamps and mutation-state transition. It must not silently invent a second hash algorithm.
+
+The full outbox scan is deliberately specified for correctness and tamper detection; its row-volume cost is not yet known. No optimization (cached digest, last-sequence shortcut, hash-chain field, compact checkpoint, extra index/table, or TTL) is selected. MDB08 may measure the full-scan cost in an authorized non-production copy and propose the smallest evidence-backed optimization separately. Do not weaken the source-integrity guarantee to meet an unmeasured performance target.
+
+The before/after watermark detects source mutations represented by the accepted outbox protocol. It cannot prove consistency if a writer bypasses that protocol, if a manual spreadsheet edit changes business rows without an outbox event, or if an actor can rewrite both business data and outbox history. Those remain controlled by source authorization, immutable-event enforcement, integrity audits and operational governance; the watermark is not a distributed transaction or a cryptographic proof against privileged spreadsheet editors.
