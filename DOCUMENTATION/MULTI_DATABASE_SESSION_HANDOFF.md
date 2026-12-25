@@ -420,3 +420,14 @@ Related existing test `tests/wp_si07_frontend_api_alignment.test.js` F04 checks 
 ## 46. WBS structure save/archive/delete trace
 
 Section 50 confirms the pre-authorization lookup pattern for Main WBS, Activity and Task save handlers (reinforces F03). Archive and permanent delete authorize first, then lookup and verify ownership before blockers/mutation. Existing `wbs_leaf_regression.test.js` covers several WBS rules but not authorization-before-first-lookup for every save endpoint or future registry gating. No new finding added; F03 reinforced. Current findings remain 28 (4 Critical, 14 High, 10 Medium). No tests run or source changes.
+
+## 47. Progress/report/workload and procurement/financial endpoint trace
+
+WP-MDB03 Section 51 adds the progress, weekly report, workload mutation, procurement and financial endpoint review.
+
+- F03 is reinforced by pre-authorization record lookups in Progress Log save, Weekly Report save and Team Workload assignment save.
+- Positive permission-before-read paths to preserve include Progress Log delete/review, Weekly Report delete/void, workload delete, procurement/financial save/delete, and procurement/financial read/export.
+- Progress approval and schedule application are distinct persistence stages; an application failure must not erase approved evidence.
+- Procurement/Financial read and reconciliation export currently hold a mutation ScriptLock despite being read-only; this reinforces F14.
+- F29 (Medium) records that Client project options do not require an ACTIVE/current registry binding and successful provisioning journal before showing a project as operationally selectable.
+- Findings: **29 total (4 Critical, 14 High, 11 Medium)**. No source/test changes; tests run 0; no live operations.
