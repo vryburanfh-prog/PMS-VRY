@@ -272,3 +272,10 @@ No new public API is required. The current `apiCreateProjectLocked_()` is not th
 The generic MDB02 phrase “required baseline/reference data” was reconciled against the current V8 source and ownership/consumer evidence. No mandatory project-role seed row was identified. The initial PROJECT workbook therefore contains only the one metadata row; business tabs and outbox remain header-only. Any later source evidence of a required seed row must be documented and contract-versioned before implementation.
 
 **Authoritative design-level exit status:** MDB04-01 through MDB04-09 are now PASS at design/specification level, based on the cross-review, sequence/write-order map, initializer/verifier contract, reload-safe status contract and 17-step failure-injection matrix. This does not mean MDB07 tests have run or MDB08 runtime behavior is verified. MDB04-10 remains PENDING explicit owner acceptance. Actual Drive identity, ownership, folder inheritance, ACL/custodian visibility and browser/runtime behavior remain Not Tested.
+
+
+### 13.1 Project Register read-model boundary clarification
+
+The existing `apiGetProjectRegisterData(filters)` also supplies the Project Register's WBS-derived progress projection. Its target must therefore be **CENTRAL-first**, not universally CENTRAL-only: authenticate and filter visible Projects/assignments in CENTRAL, derive registry/journal provisioning status, and open a PROJECT workbook only for a project that is ACTIVE/currently verified and only after the MDB03 permission-before-resolution gate. PENDING/FAILED/UNKNOWN/partial-reservation status is returned from CENTRAL and must not open that non-active PROJECT workbook. No active-spreadsheet fallback or caller-supplied Spreadsheet_ID is permitted.
+
+This distinction preserves the existing Project Register progress purpose while ensuring browser reload/status recovery for a pending save is read-only and does not touch an unprovisioned project workbook.
