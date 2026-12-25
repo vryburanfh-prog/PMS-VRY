@@ -798,3 +798,18 @@ Client Presentation is fully removed from the future active application/target a
 New active target contracts: V9 29/456, CENTRAL V2 15/222, PROJECT V2 21/373; exact hashes in the owner decision/retirement docs. These V2 contracts supersede only Client Presentation portions of accepted V1 manifests.
 
 PPC_HEALTH_V1 is an owner-authorized proposal, not approved implementation policy. Obtain owner approval of dimensions, 5%/10% defaults, baseline precedence and data completeness/freshness rules before code. Source freeze + verified backup/retention was selected as future snapshot approach, but live operations require separate written execution authorization. No code/tests/live operations/data movement/merge/deployment/cutover were done. MDB05 remains In Progress — Design Only.
+
+
+## 24. Verified MDB05 design-only checkpoint — 2026-12-25
+
+**Verified branch HEAD:** `9869aea488d2635ec394ff3abe6311aeb0b5fe45`.
+
+Before continuing, read the current status, roadmap, this handoff, continuation prompt, WP-MDB05 scope, owner decision record, Client Presentation retirement change, Project Health Derivation Standard, field mapping, static sample ledger, risk register and reconciliation plan.
+
+The V1 presentation design is superseded by V9/CENTRAL V2/PROJECT V2. Do not restore Client_Presentations, Client_Presentation_Publications, Client_Presentation_Export, public deck route/API/UI or Gemini deck generation. Keep Client role/PPCS read-only permissions. Three legacy deck rows remain restricted source-only retained; no hash index.
+
+The owner explanation for duplicate audit keys and fourteen cross-project approved progress references is recorded as manual delete/edit activity, not independently verified and not treated as a backend defect. Do not fix backend or rewrite these rows based on sample. Preserve unchanged; enforce target integrity at migration.
+
+Approval_ID uses a deterministic target replacement APR-#### after full snapshot next-unused-key scan; APR-0001 is only sample candidate. The owner selected controlled write freeze + verified native backup/export, but execution requires separate written authorization.
+
+PPC_HEALTH_V1 is proposed and owner review remains required for 5%/10% thresholds, dimension/applicability and baseline/freshness gates. No source/test changes, tests, live operations, freeze, backup, data movement, rehearsal, merge, deployment or cutover.
