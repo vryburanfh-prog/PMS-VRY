@@ -96,3 +96,11 @@ Do not ask the owner to repeat accepted MDB01–MDB04 decisions. Continue from t
 ## Current MDB05 checkpoint — 2026-12-25
 
 The detailed sample report corrects the earlier duplicate classification: neither Audit_ID pair is exact. It also distinguishes the valid Activity-only log from the invalid Module-only log and records the date-typed Approval_ID. Before exit audit, resolve the mapping-level open items recorded in WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md and the exception ledger. Do not infer data corrections or ask the owner to re-upload the same Library workbook. No execution is authorized.
+
+
+## Additional MDB05 controls for the next session
+
+- Review the corrected sample exception ledger, including recommended source-retain/quarantine versus unchanged-migration dispositions. These recommendations are not owner approvals.
+- Verify Source_Row_Identity, mutually exclusive row disposition, and multiplicity-aware reconciliation equations in the updated rollback/reconciliation plan.
+- Reconcile the accepted predecessor docs' status headers and the MDB01 Roles resolver clarification; do not reopen accepted decisions.
+- Do not infer the PMO_Snapshots portfolio discriminator, repair the duplicate audit IDs, reassign the fourteen progress logs, stringify Approval_ID, or expose presentation tokens. Keep unresolved records held until evidence and approval exist.
