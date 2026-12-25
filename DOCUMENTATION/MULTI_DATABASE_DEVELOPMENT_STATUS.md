@@ -670,3 +670,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Module report export preserves a closed module map and distinct export permission; Team Member Progress rows are submitter-scoped. Procurement/Financial export reads currently use mutation lock.
 - Portfolio CSV reads all shared WBS rows before filtering eligible projects; reinforces F03. Export audit occurs after serialization; audit failure must not produce verified success.
 - No new finding added. No source/test changes; tests run 0; no live operations.
+
+## 61. Existing test mapping and future test requirements — 2026-12-25
+
+- Section 54 of WP-MDB03 audit inspected seven exact test files: progress WBS permission, workload validation, scoped CSV, assignment precedence, API dispatcher, WBS leaf regression and Project Controls server validation.
+- Existing tests cover selected permission/validation/dispatcher/blocker/export-failure behavior, but not registry-before-first-project-read, trusted DB context, active-workbook fallback rejection or same-ID cross-project isolation.
+- Other relevant suites cover user admin, presentation, digest ledger/triggers, snapshots, schema/import/Start Fresh, weekly reports and Phase 10 adapters; none proves the full target multi-DB behavior.
+- MDB07 required test families are enumerated in Section 54, including registry gate for Administrator, bounded fan-out, read-only behavior, Employee_ID-only rollups, central journal/local outbox and lifecycle verification.
+- Test files were inspected only; tests run 0. No source/test changes or live operations.
