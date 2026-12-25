@@ -950,3 +950,17 @@ The MDB02 Project_Event_Outbox contract includes Event_Hash and canonicalized im
 Confirmed the full dashboard RPC route in index.html/Security.gs: PMS_SERVER_RUN Proxy → apiDispatch → closed PMS_API_ALLOWLIST_, with explicit login/logout exceptions and authentication wrappers. Static count: 77 API method identifiers + 3 string-dispatched login/logout methods = 80 distinct UI RPC names. All are accepted by the allowlist or explicit exceptions. The direct report UI consumers match the MDB06 endpoint/source matrix.
 
 D26: preserve one closed RPC gateway; MDB07 binds each method to a server-defined request schema/typed operation descriptor and server-created scope/context. Client args can narrow only; no client-selected Spreadsheet_ID, project binding, principal, module allowlist or scope expansion. Gateway auth is not a substitute for endpoint authorization or registry/manifest/lifecycle checks.
+
+
+## 36. WP-MDB06 scheduled-job and side-effect lifecycle checkpoint — 2026-12-25
+
+Static review completed the current scheduled digest and side-effect call graph. Read matrix Section 18 and decision/risk register Section 16.
+
+- Schedule status is a read; schedule save is a privileged multi-step trigger/config/audit mutation and can partially complete.
+- The scheduled worker is not a browser RPC request. It validates trigger identity, reads legacy Script Properties, builds the digest and dispatches through the email ledger. Current synthetic Administrator-shaped audit context must be replaced by a distinct server-created scheduled principal and CENTRAL configuration.
+- Snapshot history GET recomputes nested metrics and can initialize/migrate schema; capture is a separate idempotent write with audit/compensation.
+- Escalation GET holds a mutation lock and recursively calls alert/schedule public APIs; upsert is an explicit multi-row mutation.
+- Dispatch-ledger GET changes stale PENDING to UNKNOWN; reconciliation can commit before audit failure.
+- T29 specifies schedule partial-completion and trigger-inventory cases. F06-14 is open. Total 14 open / 0 closed.
+
+Next: cross-check response DTO/status semantics and exact CENTRAL scheduled configuration contract against MDB02/MDB03/MDB05; reconcile all findings and T01–T29 across matrix, scope, status and risk register; then run the formal internal consistency audit. Do not begin MDB07 or tests. Keep all live operations and runtime activity outside MDB06.
