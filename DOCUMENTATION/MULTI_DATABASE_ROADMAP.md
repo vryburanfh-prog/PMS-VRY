@@ -472,3 +472,10 @@ The package now includes six design artifacts: source-to-target matrix, field-le
 ## Accepted predecessor baseline cross-review — 2026-12-25
 
 A source-level clarification was added to the accepted MDB01 ownership/reference matrix: apiGetRoleAccessAdminData() resolves logical 'roles' to Role_Permissions, not the separate workbook-only Roles tab. This confirms the accepted MDB02/MDB04 exclusion of legacy Roles from active manifests. The accepted MDB02 ADR/allocation matrix and MDB04 role manifest/exit audit headers were also reconciled to reflect their already-recorded owner acceptance and MDB05's current In Progress — Design Only status. No architecture decision was reopened; no source/test or live data change was made.
+
+
+## 13. MDB05 progress projection algorithm checkpoint — 2026-12-25
+
+The source-backed algorithm for CENTRAL project progress summary is now documented in `WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md` Section 10. It reuses the current read-only WBS projection and summary calculation contract, including parent validation, configured weight basis, childless Activity/Module behavior, effective Task measurement and precision. This resolves the algorithm-definition portion only; source watermark, provenance/completeness publication, live data, Project_Health metadata policy and runtime parity remain open. The earlier MDB05 opening/checkpoint paragraphs that list the PMO_Snapshots discriminator as unresolved are superseded by the later MDB01-based selector clarification in the migration matrix and field-level mapping. PMO_Snapshots remains unexercised because the sample has no rows.
+
+WP-MDB05 remains In Progress — Design Only. No source/test edits, tests, live Sheets/Drive operations, data movement, rehearsal, merge, deployment or cutover occurred.
