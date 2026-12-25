@@ -1082,3 +1082,8 @@ This closes the algorithm-definition portion of the CENTRAL summary dependency o
 ## 106. MDB05 Project_Health metadata disposition — 2026-12-25
 
 Source inspection confirms Project_Health is a separately stored Projects metadata field: the existing project update API accepts it and portfolio views read/filter it; the WBS progress summary does not calculate it. MDB05 mapping now preserves existing Project_Health exactly (including blank/null distinction) and prohibits deriving it from progress. MDB04's accepted blank initial state for newly provisioned projects remains unchanged; later values must use an authorized business update. This closes the mapping-policy ambiguity at design level. No source code or data changed.
+
+
+## 107. MDB05 Project_Health architecture conflict — 2026-12-25
+
+A further cross-review found that the earlier MDB05 recommendation to preserve Project_Health as central metadata conflicts with accepted MDB02 ADR Section 19.11, which classifies target Project_Health as a derived read-model refreshed from the owning PROJECT database. Current V8 source accepts/stores/filters Project_Health but no derivation function was located. The earlier preservation-as-target-metadata recommendation is superseded. Preserve legacy values only in verified source-retention evidence; do not publish them as verified target health or invent a calculation. New open dependency MDB05-O10 requires an evidence-backed health derivation/source contract. This is a design blocker for complete Projects-field mapping. No source or data change.
