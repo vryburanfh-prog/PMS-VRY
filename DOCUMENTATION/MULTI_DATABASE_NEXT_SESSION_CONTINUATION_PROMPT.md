@@ -323,3 +323,16 @@ Read Section 45 and the findings register. Administration/lifecycle/export revie
 ## MDB03 findings register count correction — 2026-12-25
 
 The findings register contains 25 findings: 4 Critical, 13 High, 8 Medium. F19–F25 are documented. Continue final exact reconciliation of all 81 API allowlist entries to source declarations, dispatcher wrappers and authorization/storage call paths; do not assume complete nested-call verification from matrix coverage. No source/test/live changes; tests run 0.
+
+## MDB03 endpoint trace checkpoint — Section 47 (2026-12-25)
+
+Latest trace covered `apiGetClientProjectOptions`, `apiGetProjectReferenceNames`, `apiGetProjectEmployeeDirectory` and `apiGetTeamWorkloadData` in `SOURCE_CODE/Code.gs`.
+
+- F03 reinforced: `apiGetTeamWorkloadData` reads all Projects and Team_Workload rows before filtering visible projects; target must authorize centrally before bounded per-project fan-out.
+- F26 Medium: cross-project workload aggregation falls back to Employee_Name when Employee_ID is absent; never aggregate cross-project by display name.
+- F27 Medium: project employee directory deduplicates by display name and keeps first Employee_ID; use stable identity and diagnose duplicates/missing IDs.
+- Client project options do not currently gate selection on registry ACTIVE/current verification.
+- `apiGetProjectReferenceNames` already checks assignment and composite source permissions before reading; preserve this sequence.
+- No source/test files changed; no tests run; no live Sheets/Drive/runtime actions.
+
+Next: continue exact reconciliation of remaining allowlisted endpoints and dispatcher/service call paths; map each to actual tests without executing them; maintain honest coverage limitations. Do not close MDB03 until every exit gate has evidence and the user accepts. Do not begin MDB04 or implementation.
