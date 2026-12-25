@@ -258,3 +258,7 @@ Section 44 documents Project Controls, escalation, snapshot, presentation and di
 ## WP-MDB03 — administration and lifecycle endpoint trace
 
 Section 45 traces user administration reads, readiness, lifecycle operations, exports and module reports. User List's schema-ensure read side effect and Script Properties-only lifecycle history remain open; V7 migration is excluded by V8-only target. Export/report permission order is retained as a target invariant. Design-only; no runtime actions.
+
+## WP-MDB03 — findings register count correction
+
+The consolidated register now contains 25 findings (4 Critical, 13 High, 8 Medium), including F19–F25 from Project Controls, digest ledger, administration read side effects and cross-context services. MDB03 remains open pending complete endpoint reconciliation and owner acceptance.
