@@ -132,3 +132,8 @@ Read Section 10 of WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md and Section 9 o
 ## Project_Health mapping checkpoint
 
 The source-backed review resolved the Project_Health question: preserve existing values exactly as separately stored metadata; do not derive from progress. Keep MDB04's accepted blank initial state for newly provisioned projects. See WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md Section 10 and the decision/risk register. Do not reopen this mapping without contrary source evidence or an approved change.
+
+
+## Project_Health conflict — supersedes earlier note
+
+The earlier continuation note saying to preserve Project_Health as target metadata is superseded. Accepted MDB02 ADR Section 19.11 requires target Project_Health to be a derived read-model. Current V8 stores/updates/filters a value but no derivation function was located. Preserve legacy values in source-retention evidence only; do not publish them as verified target health or invent a formula. Resolve MDB05-O10 with evidence and an owner-approved derivation/source contract before complete Projects mapping or execution.
