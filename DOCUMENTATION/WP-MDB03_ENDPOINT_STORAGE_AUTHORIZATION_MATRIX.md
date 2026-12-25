@@ -97,3 +97,8 @@ Section 54 of WP-MDB03_SCOPE_AND_EXIT_AUDIT.md maps seven exact existing test su
 ## 11. Full Apps Script source inventory
 
 Section 55 of the WP-MDB03 audit rechecked all 17 current Apps Script files for API declarations and SpreadsheetApp/DriveApp/CacheService/LockService/PropertiesService/ScriptApp usage. The source inventory confirms storage surfaces already captured by the endpoint matrix and findings register. Specialized APIs reside in the security, integrity, schema repair, presentation, digest, escalation, snapshot and Project Controls modules. The review remains static and does not close every nested call graph.
+
+
+## 12. Authentication and authorization helper contract — Section 56
+
+The exact Security.gs recheck confirms the dispatcher allowlist and direct-call wrappers, central identity/session/role/assignment dependencies, and current privilege ordering. Preserve hashed session tokens, expiry/revocation, Google issuer/audience/email verification, trusted-admin policy, role permission ceilings and response sanitization. Target authentication must be read-only against CENTRAL; assignment-store failure must be distinguishable from an empty assignment set; project-scoped APIs must require Project_ID even for Administrator; and every role, including Administrator, must pass the same ACTIVE/current registry and successful provisioning-journal gate before PROJECT storage access. Current Administrator fast returns in `assertPermission_`/`assertProjectAssignment_` are not sufficient. Login session insertion precedes audit today, so target journal/reconciliation must explicitly handle an audit failure after session persistence. Static review only; no source/test/live changes.
