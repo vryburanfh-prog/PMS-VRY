@@ -512,3 +512,8 @@ Section 67 confirms Project create still writes Project → assignment → audit
 ## 64. WBS save ordering checkpoint
 
 Section 68 confirms F03 for Module, Activity and Task save handlers: existing-record lookup and ownership checks precede authorization. Require Project_ID/action/assignment/registry before local lookup. Preserve weight/reparent approvals, dependency and parent-chain validation, measurement rules and compensation. Leaf Activity progress is a positive auth-before-read path; add registry/context. No new finding or source/test/live actions.
+
+
+## 65. Progress, workload and reference-read checkpoint
+
+Section 69 confirms positive permission-before-read in Progress/Weekly Report, Project references and Employee Directory. Team Workload remains a pre-filter all-project read and Employee_Name fallback (F03/F26); Employee Directory display-name dedup remains F27. Preserve submitter scoping, Assigned_Project_ID ownership and source permissions; add typed PROJECT context and registry gate. No new finding or source/test/live actions.
