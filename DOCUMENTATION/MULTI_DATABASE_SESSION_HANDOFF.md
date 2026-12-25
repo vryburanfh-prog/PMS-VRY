@@ -767,3 +767,8 @@ Remaining projection items: prove read-only projection parity with deterministic
 ## 19. MDB05 Project_Health mapping resolved — 2026-12-25
 
 Project_Health is a separately stored project metadata field, not an output of the WBS progress projection. The source update API accepts it and portfolio views read/filter it. MDB05 now preserves existing Project_Health values exactly, including blank/null distinction, and does not derive or normalize them from progress. MDB04's blank initial state for new projects remains unchanged. This is documented in field mapping Section 10 and the decision/risk register. No source/data change.
+
+
+## 20. MDB05 Project_Health contract conflict — 2026-12-25
+
+Important correction: the prior handoff statement that Project_Health was to be preserved as ordinary target metadata is superseded. Accepted MDB02 ADR Section 19.11 says target Project_Health is a derived read-model from the owning PROJECT database. Current V8 only stores/updates/filters the value; no derivation function was found. Keep legacy value only in verified source-retention evidence and do not publish it as verified target health. MDB05-O10 is open until the health derivation/source contract is evidenced and approved. Do not reopen MDB02; record the conflict and request the narrow decision at the appropriate design gate.
