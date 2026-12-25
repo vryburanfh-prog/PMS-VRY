@@ -119,3 +119,12 @@ Immediately stop provisioning and keep the project non-active if any of these oc
 - Any uncertain side effect would require a blind retry or destructive cleanup to continue.
 
 Record the exact Operation_ID, state, last successful journal step and evidence references. Do not improvise recovery.
+
+
+## 8. Cross-review update — metadata write and complete-manifest boundary (2026-12-25)
+
+The initializer writes the single Project_Database_Metadata row before the complete initialization result is returned. The journal must record `PROJECT_METADATA_WRITTEN` only after the metadata row is flushed and read back with exact Project_ID, Project_Database_ID, V8 role/contract identity, manifest hash and initializer version. `PROJECT_MANIFEST_INITIALIZED` follows only after all 22 tabs, ordered headers and the metadata row pass the complete read-back.
+
+Required MDB07 failure-injection points include: metadata write rejected; metadata write may have persisted but acknowledgement is lost; metadata read-back unavailable; metadata row missing/duplicated/mismatched; and full-manifest read-back fails after metadata was verified. Every uncertain case preserves the same file and Operation_ID, remains non-active, and reconciles by read-only inspection. No replacement workbook, automatic clearing, row overwrite or cleanup is permitted.
+
+This update aligns the recovery matrix with the corrected journal order in `WP-MDB04_PROVISIONING_STATE_MACHINE.md`. It is a design/test-specification change only; no tests were run.
