@@ -12,7 +12,7 @@ A future run must bind Migration_ID, mapping/manifest version, exact source work
 1. Obtain written execution authorization naming environment, project set, source/target IDs, allowed tables, snapshot/freeze window, operators and rollback authority.
 2. Verify immutable source-retention backup and read-only snapshot; record identity, schema hash and source control totals.
 3. Verify CENTRAL and every PROJECT target role manifest, binding metadata, lifecycle and access. Never use the full V8 template builder.
-4. Freeze source writes for the approved window, or use an explicitly designed delta-capture method. Do not assume an atomic multi-tab Sheets snapshot.
+4. Use the owner-selected controlled write-freeze for the approved window. Pause application writes and coordinate a no-manual-edit window with every source editor/custodian. Record freeze start/end, authorized operators and confirmation that in-app and manual edits are stopped. Delta capture is not the default; it requires a separate evidenced and approved exception. Do not assume an atomic multi-tab Sheets snapshot.
 5. Extract to isolated staging without source mutation. Assign deterministic per-table/project batch manifests and checksums.
 6. Validate ownership, key uniqueness, references, data types, unknown fields and exception policy before target writes.
 7. Load CENTRAL and each PROJECT row set with stable Migration_ID and batch identity. Record journal intent and verified completion; retries reconcile exact keys/checksums.
@@ -110,3 +110,72 @@ For each existing project, the future separately authorized migration orchestrat
 The central source-owned tables are migrated once to the CENTRAL role under the same Migration_ID and reconciliation controls. The canonical Projects rows and Project_Assignments remain central and are not copied to PROJECT databases. Central summary projections are refreshed only after project read-back using the accepted calculation/version contract. Historical Audit_Logs rows do not create Project_Event_Outbox events; new migration operation steps are recorded in Database_Operation_Journal as actual migration actions, not fabricated historical business events.
 
 This sequence is design-only. It does not authorize Drive file creation, test-copy initialization, live spreadsheet changes, data movement or production migration.
+
+
+## 10. Owner-selected source freeze, backup and snapshot protocol — 2026-12-25
+
+The owner selected a controlled source write-freeze and verified retention-copy approach. The protocol below defines the future procedure but does not authorize its execution.
+
+### 10.1 Pre-freeze readiness
+
+Before the freeze window, an execution authorization must identify:
+- exact native source Spreadsheet_ID, Drive file ID, owner/custodian, container-bound Apps Script project/deployment identity and source schema version;
+- all application/manual editors and the authority responsible for declaring the source frozen;
+- freeze start/end window, time zone, read-only operators and recovery/thaw authority;
+- allowed source/target environments, project set, retention location/access list and backup verifier;
+- the Migration_ID, mapping version, target V2 manifest hashes and approved exception dispositions.
+
+Notify all editors and integrations to stop writing for the window. Disable/pause scheduled or automated writes only under the authorized run plan. Confirm no manual spreadsheet edits, imports, triggers or external automations can update source tabs. If the freeze cannot be enforced or an edit is observed, abort the snapshot and restart under a new Snapshot_ID after re-freeze; do not stitch together tabs from different time states.
+
+### 10.2 Two independent retention artifacts
+
+Create and preserve:
+1. a native Google Sheets/Drive retention copy that preserves workbook structure, hidden tabs, formulas, formatting, validations and native cell types; and
+2. a dated XLSX export (or other explicitly approved read-only extraction representation) used for offline profiling and checksum comparison.
+
+Record both artifacts' exact file IDs, names, owners, creation timestamps, size, checksum, access restrictions and relation to the frozen source Spreadsheet_ID. The native copy is the preservation/restoration candidate; the export is an analysis/extraction artifact. Neither is accepted solely because Drive reports a successful copy.
+
+Do not modify the source or retention copy to make validation pass. Preserve both through the approved observation and retention period. Source retirement/deletion is a separate decision.
+
+### 10.3 Independent backup verification
+
+A verifier who did not perform the copy must:
+- reopen both artifacts using read-only access;
+- compare exact worksheet names/order and ordered headers;
+- compare per-tab non-empty row counts and primary-key/blank/duplicate counts;
+- compare cell-type-aware row checksums and critical data values;
+- inspect formulas, calculated values, data validation, hidden/protected sheets/ranges, named ranges, time zones/locale and external references;
+- compare the export against the native copy and the frozen source's manifest/control totals;
+- record any unsupported features, formula evaluation differences or lossy export behavior.
+
+A failed verification means there is no verified backup/snapshot; stop before extraction or target writes. A second copy or another export is not considered verified until it passes the same independent checks.
+
+### 10.4 Snapshot identity and watermark
+
+Assign one immutable Source_Snapshot_ID only after the freeze is confirmed. Bind it to native Spreadsheet_ID/file ID, schema family and ordered-header hash, source time zone/locale, freeze interval, Drive modification metadata, native-copy identity, export identity and per-tab row/key/checksum control totals. Capture row-level typed checksums and Source_Row_Identity for all source rows, including rows routed to source-only retention or quarantine.
+
+Because Google Sheets does not provide a transactionally atomic multi-tab snapshot, the run must prove the freeze remained in force across every tab extraction. Record a final post-extraction comparison/verification and thaw only after evidence is captured. Any unverified write or changing tab invalidates the snapshot and the run must stop.
+
+### 10.5 Transformation fixture gate
+
+Before any target write, compare type-preserving source/target fixtures for:
+- date/time and time-zone values, native Excel/Sheets date serials and blank versus null;
+- strings, numbers, precision, currency and formula/cached-value distinctions;
+- Boolean false versus text "FALSE";
+- JSON parseability, canonicalization, escaped content and payload completeness;
+- URLs, hyperlinks, line breaks, validations, hidden/protected state and unknown headers;
+- deterministic Approval_ID replacement and its stable retry mapping;
+- source-only Client_Presentations row retention and removal of Client_Presentation_Export permission rows.
+
+No convenience normalization is allowed. Each non-identity transform needs a rule/version, original typed value, reversible mapping where applicable and source/target checksums. Unknown/unverified behavior stops the affected rows/table.
+
+### 10.6 Freeze/thaw and failure handling
+
+If freeze confirmation, backup verification, source watermark, row control totals or transformation fixtures fail:
+- do not begin migration writes;
+- preserve partial artifacts and evidence under a failed/unknown journal state;
+- retain the source as authoritative;
+- do not auto-delete a target, source or retention copy;
+- obtain a new authorization and a new Snapshot_ID before another attempt.
+
+Thaw the source only after the approved snapshot/export/backup evidence passes independent verification. Source writes may resume only when the run controller records the end-of-freeze time and confirms the next source baseline. No live freeze, backup copy, export, verification or data movement has been performed in MDB05.
